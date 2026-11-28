@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-kodyfin is a Kodi front end for a friend's Jellyfin server: a TV skin (remote), later a touch skin (phone), a plugin, a playback service, a setup wizard and a Kodi repository. Full spec: docs/spec.md. Mockups: docs/mockups (PNG renders plus their canvas sources, with exact sizes and colors).
+kodyfin is a Kodi front end for a friend's Jellyfin server, plus free live TV (Samsung TV Plus, Pluto TV, Runtime): a TV skin (remote), later a touch skin (phone), a plugin, a playback service, a setup wizard and a Kodi repository. Full spec: docs/spec.md. Mockups: docs/mockups (PNG renders plus their canvas sources, with exact sizes and colors).
 
 ## Add-on ids
 script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, skin.kodyfin.touch, script.kodyfin.setup, repository.kodyfin
@@ -10,6 +10,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Build for Kodi 21 Omega and 22 Piers at once: require xbmc.gui 5.17.0 and xbmc.python 3.0.0. Kodi 22 (RC2) still accepts both (abi 5.17.0 and 3.0.0); only Estuary 22 needs 5.18.0.
 - JellyCon stays unmodified: we call its play URLs, read its window properties and set a few of its settings from the setup wizard (JellyCon integration in the spec).
 - Logic shared by plugin and service lives in script.module.kodyfin with no Kodi imports, so pytest runs it on the computer.
+- Live TV comes from SlyGuy's Samsung TV Plus and Pluto TV add-ons through IPTV Merge and IPTV Simple, unmodified; we only restyle Kodi's PVR windows (Live TV in the spec).
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
 - Light but never abrupt: animate only position, scale and opacity, 160 to 300 ms (Motion in the spec).
 - Duplicates are one entry; play the highest resolution unless the user picks another version.
