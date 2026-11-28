@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <!-- Three sources in one repository, so installing kodyfin pulls in everything it needs:
      ours (GitHub Pages), Jellyfin's official one (JellyCon) and SlyGuy's (live TV).
-     Jellyfin publishes no addons.xml.md5, so that source has no checksum. -->
-<addon id="repository.kodyfin" name="kodyfin repository" version="0.1.0" provider-name="kodyfin">
+     Jellyfin's server answers only to Kodi's User-Agent: test its URLs as Kodi. -->
+<addon id="repository.kodyfin" name="kodyfin repository" version="0.1.1" provider-name="kodyfin">
   <requires>
     <import addon="xbmc.addon" version="12.0.0"/>
   </requires>
@@ -14,6 +14,7 @@
     </dir>
     <dir>
       <info compressed="false">https://repo.jellyfin.org/releases/client/kodi/addons.xml</info>
+      <checksum>https://repo.jellyfin.org/releases/client/kodi/addons.xml.md5</checksum>
       <datadir zip="true">https://repo.jellyfin.org/releases/client/kodi</datadir>
     </dir>
     <dir>
