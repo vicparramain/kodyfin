@@ -70,9 +70,9 @@
     </control>
   </include>
 
-  <!-- ===== Rail: icons on the left, widens with labels while it has focus =====
-       Buttons 9001-9005 sit in group 9000, hidden but focusable while the rail is
-       closed. Params mark the current section. -->
+  <!-- ===== Rail: icons on the left; it never expands =====
+       Buttons 9001-9005 sit in group 9000, hidden but focusable; the one with focus
+       shows its white pill. Params mark the current section. -->
 
   <include name="Rail">
     <param name="current_id" default="9002"/>
@@ -92,56 +92,16 @@
     <param name="right_alt" default="5100"/>
     <param name="alt_if" default="String.IsEqual(Window.Property(lastrow),5100)"/>
     <definition>
-      <!-- Dim the screen while the rail is open -->
-      <control type="image">
-        <left>0</left>
-        <top>0</top>
-        <width>1920</width>
-        <height>1080</height>
-        <texture colordiffuse="dim">white.png</texture>
-        <visible>ControlGroup(9000).HasFocus</visible>
-        <animation effect="fade" time="200">VisibleChange</animation>
-      </control>
-      <!-- Open rail: panel and its shadow slide in from the left -->
-      <control type="group">
-        <visible>ControlGroup(9000).HasFocus</visible>
-        <animation effect="fade" start="0" end="100" time="200" tween="cubic" easing="out">Visible</animation>
-        <animation effect="slide" start="-228,0" end="0,0" time="200" tween="cubic" easing="out">Visible</animation>
-        <animation effect="fade" start="100" end="0" time="200" tween="cubic" easing="in">Hidden</animation>
-        <animation effect="slide" start="0,0" end="-228,0" time="200" tween="cubic" easing="in">Hidden</animation>
-        <control type="image">
-          <left>0</left>
-          <top>0</top>
-          <width>340</width>
-          <height>1080</height>
-          <texture colordiffuse="panel">white.png</texture>
-        </control>
-        <control type="image">
-          <left>340</left>
-          <top>0</top>
-          <width>64</width>
-          <height>1080</height>
-          <texture>scrims/rail-shadow.png</texture>
-        </control>
-      </control>
-      <!-- Current section: short pill while closed, long pill while open and focus is elsewhere -->
+      <!-- The rail never opens: icons only. The current place keeps a soft pill; the button
+           with focus shows a white one, its icon dark. -->
       <control type="image">
         <left>18</left>
         <top>$PARAM[current_top]</top>
         <width>76</width>
         <height>64</height>
         <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-        <visible>!ControlGroup(9000).HasFocus</visible>
       </control>
-      <control type="image">
-        <left>18</left>
-        <top>$PARAM[current_top]</top>
-        <width>304</width>
-        <height>64</height>
-        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-        <visible>ControlGroup(9000).HasFocus + !Control.HasFocus($PARAM[current_id])</visible>
-      </control>
-      <!-- Buttons: white pill and label, only while the rail is open -->
+      <!-- Buttons: a white pill, only while the rail has focus -->
       <control type="group" id="9000">
         <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
@@ -249,9 +209,9 @@
         <pulseonselect>false</pulseonselect>
         <left>18</left>
         <top>$PARAM[top]</top>
-        <width>304</width>
+        <width>76</width>
         <height>64</height>
-        <label>$LOCALIZE[$PARAM[label]]</label>
+        <label></label>
         <font>$PARAM[font]</font>
         <textcolor>body</textcolor>
         <focusedcolor>ink</focusedcolor>
@@ -293,7 +253,7 @@
     </definition>
   </include>
 
-  <!-- ===== Landscape card, 384x216 (Seguir viendo) ===== -->
+  <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
 
   <include name="CardBody">
     <!-- Fallback tone, only when the server has no art: two masked layers would add up
@@ -301,8 +261,8 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>384</width>
-      <height>216</height>
+      <width>352</width>
+      <height>198</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
@@ -310,23 +270,23 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>384</width>
-      <height>216</height>
+      <width>352</width>
+      <height>198</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Art(landscape)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>384</width>
-      <height>216</height>
+      <width>352</width>
+      <height>198</height>
       <texture diffuse="masks/card.png">scrims/card.png</texture>
     </control>
     <control type="label">
-      <left>20</left>
-      <top>16</top>
-      <width>344</width>
-      <height>32</height>
+      <left>18</left>
+      <top>14</top>
+      <width>316</width>
+      <height>28</height>
       <scroll>false</scroll>
       <font>cardtitle</font>
       <textcolor>white</textcolor>
@@ -335,18 +295,18 @@
     </control>
     <!-- Backdrop art carries no title: put the clear logo on it -->
     <control type="image">
-      <left>20</left>
-      <top>18</top>
-      <width>219</width>
-      <height>61</height>
+      <left>18</left>
+      <top>16</top>
+      <width>200</width>
+      <height>56</height>
       <texture>$INFO[ListItem.Art(clearlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
     <control type="progress">
       <left>0</left>
-      <top>210</top>
-      <width>384</width>
+      <top>192</top>
+      <width>352</width>
       <height>6</height>
       <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
@@ -357,9 +317,9 @@
     <!-- Caption under the card, so the art (often with its own logo) stays clean -->
     <control type="label">
       <left>0</left>
-      <top>230</top>
-      <width>384</width>
-      <height>28</height>
+      <top>210</top>
+      <width>352</width>
+      <height>26</height>
       <scroll>false</scroll>
       <font>caption</font>
       <textcolor>body</textcolor>
@@ -367,14 +327,14 @@
     </control>
   </include>
 
-  <!-- ===== Poster, 188x282 ===== -->
+  <!-- ===== Poster, 150x225 ===== -->
 
   <include name="PosterBody">
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>188</width>
-      <height>282</height>
+      <width>150</width>
+      <height>225</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
@@ -382,25 +342,25 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>188</width>
-      <height>282</height>
+      <width>150</width>
+      <height>225</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>188</width>
-      <height>282</height>
+      <width>150</width>
+      <height>225</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
     <!-- Only when the server has no poster: the title over the fallback tone, centred
          like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
       <left>12</left>
-      <top>31</top>
-      <width>164</width>
-      <height>220</height>
+      <top>24</top>
+      <width>126</width>
+      <height>177</height>
       <aligny>center</aligny>
       <font>postertitle</font>
       <textcolor>white</textcolor>
@@ -410,24 +370,24 @@
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
       <control type="image">
-        <left>142</left>
+        <left>109</left>
         <top>10</top>
-        <width>36</width>
-        <height>27</height>
+        <width>31</width>
+        <height>24</height>
         <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>142</left>
+        <left>109</left>
         <top>10</top>
-        <width>36</width>
-        <height>27</height>
+        <width>31</width>
+        <height>24</height>
         <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
       </control>
       <control type="label">
-        <left>142</left>
+        <left>109</left>
         <top>10</top>
-        <width>36</width>
-        <height>27</height>
+        <width>31</width>
+        <height>24</height>
         <align>center</align>
         <aligny>center</aligny>
         <font>badge</font>
@@ -590,7 +550,7 @@
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>1000</width>
+        <width>900</width>
         <height>$PARAM[height]</height>
         <texture>scrims/hero-left.png</texture>
       </control>

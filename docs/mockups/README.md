@@ -5,7 +5,7 @@ Design references for the skins. Each PNG is a render of a board from the design
 | PNG | Screen | Source |
 |---|---|---|
 | 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
-| 02-home-dock-open.png | Inicio with the rail expanded | source/HomeDock.dc.html |
+| 02-home-dock-open.png | Inicio with the rail expanded (no longer used: the TV rail stays icons only) | source/HomeDock.dc.html |
 | 03-home-scrolled.png | Inicio further down: Top 10, Explorar por género, Porque viste… | source/InicioMas.dc.html |
 | 04-movies.png | Pelis: one row per library, each opening with a library tile | source/Pelis.dc.html |
 | 05-search.png | Buscar: own keyboard, results in Películas, Series and Personas | source/Buscar.dc.html |
@@ -23,7 +23,7 @@ Design references for the skins. Each PNG is a render of a board from the design
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
-- The skin draws text and cards larger than these boards (TV scale in docs/spec.md, Visual system): compare layout, colours and motion with them, and sizes with the spec.
+- The skin draws text a little larger than these boards (spec, Visual system); layout, cards, colours and motion follow them.
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
 - The UI text is Spanish because that is what the user sees (resource.language.es_es). Source strings in code stay English.
 - Exact sizes, positions and colors are in the sources. To view one live, run `python -m http.server` inside `source/` and open it in a browser. `support.js` is a small stand-in for the design canvas runtime.
