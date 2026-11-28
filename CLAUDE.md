@@ -7,7 +7,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 
 ## Hard rules
 - Never change or require anything on the Jellyfin server. Normal user token only.
-- Target Kodi 21 Omega (Python 3). Port to Kodi 22 when it is stable.
+- Build for Kodi 21 Omega and 22 Piers at once: require xbmc.gui 5.17.0 and xbmc.python 3.0.0. Kodi 22 (RC2) still accepts both (abi 5.17.0 and 3.0.0); only Estuary 22 needs 5.18.0.
 - JellyCon stays unmodified: we call its play URLs, read its window properties and set a few of its settings from the setup wizard (JellyCon integration in the spec).
 - Logic shared by plugin and service lives in script.module.kodyfin with no Kodi imports, so pytest runs it on the computer.
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
@@ -26,12 +26,19 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Tests: pytest with sanitised API fixtures for prefix stripping, duplicate grouping, the Seguir viendo merge and recommendation scoring.
 - Small commits, one add-on per change when possible.
 
+## Skin notes (Kodi behaviour that cost time)
+- Each list item is clipped to its layout box, zoomed with it. Leave a margin in itemlayout/focusedlayout for the focus ring and shift the list to compensate.
+- In static <content>, a value that is only digits is read as a string id ($LOCALIZE). Wrap numbers in $NUMBER[...].
+- Labels do not wrap inside list layouts; use a textbox. Kodi has no bottom alignment for text.
+- Rendering is about 1 % wider than the browser's; leave a few px of slack where the mockups fit text exactly.
+- The Spanish language pack picks the region "Canarias (12 horas)"; set "España (24 horas)" for the 24-hour clock.
+- Run python tools/lint_skin.py before pushing: Kodi reports missing includes, fonts, textures and strings only at run time.
+
 ## Testing on the TV
-- The dev computer runs Windows without admin rights and has no desktop Kodi. Every test runs on the Google TV Streamer.
+- The dev computer runs Windows without admin rights. Desktop Kodi 22 from the Microsoft Store (no admin needed) is for quick checks: python tools/dev.py --pc <command>, set up once with --pc setup. It runs in a 1600x900 window, so captures are compared after scaling. The Google TV Streamer is the final check (1080p pixels, Kodi 21, the remote).
 - adb comes from Android platform-tools in %LOCALAPPDATA%\Android\platform-tools (no admin rights). With USB debugging on, the Streamer takes adb on port 5555 without pairing (TV_ADB_ADDRESS in .env). Windows Firewall's prompt for adb can be cancelled: only outgoing connections are used.
 - Loop with tools/dev.py: push <addon_id> (installs it and reloads the skin), shot <name> (capture to captures/), log, status. Compare captures with the matching PNG in docs/mockups; the TV renders at 1920x1080 like the mockups.
 - Kodi keeps its data on the TV under Android/data/org.xbmc.kodi/files/.kodi/ (add-ons in addons/, log in temp/kodi.log). On Android 14 adb can read it and rewrite existing files, but cannot create files there. So dev.py stages add-ons in /sdcard/kodyfin-dev and the dev bridge (tools/devbridge, never published) copies them into place, called through Kodi's JSON-RPC ("Allow remote control via HTTP" on, credentials in .env).
 - Kodi must be the app in front: Android freezes it in the background and its JSON-RPC stops answering. python tools/dev.py front brings it back, but ask first if someone may be watching the TV.
 - Before a skin under development becomes active, check that tools/dev.py estuary switches Kodi back to Estuary.
-- Kodi's automatic update stays off on the TV while we target Kodi 21.
 - Keep captures and logs out of the repo.
