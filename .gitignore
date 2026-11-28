@@ -1,0 +1,23 @@
+# Local settings and secrets
+.env
+.claude/settings.local.json
+
+# Build output
+dist/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Captures and logs from the TV
+captures/
+*.log
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
