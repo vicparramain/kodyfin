@@ -201,9 +201,9 @@ One dark look, with color used only where it means something, applied to every w
 | UI font | Inter 400 to 700 | Everything else |
 | Mono font | JetBrains Mono 500 | Year, runtime, season and episode, counts |
 | Radius | 12 / 14 / 20 px | Posters / cards and buttons / dialogs |
-| Card sizes (1080p) | 180×270, 368×207, 300×225 | Poster / landscape / library tile (TV scale) |
+| Card sizes (1080p) | 176×264, 368×207, 300×225 | Poster / landscape / library tile (TV scale) |
 
-- **TV scale.** The mockups were drawn smaller than a couch at TV distance needs, so the skin sets text larger than they do, by role (Font.xml): body 29 px, row titles 36, meta line 26, small meta 23, captions under cards 21, hints 19 and nothing smaller, about Apple TV's sizes. Posters grow to 180×270 and the Seguir viendo cards to 368×207, and the plot on Inicio keeps to two lines so both rows still fit. Layout, colours and motion follow the mockups.
+- **TV scale.** The mockups were drawn smaller than a couch at TV distance needs, so the skin sets text larger than they do, by role (Font.xml): body 29 px, row titles 36, meta line 26, small meta 23, captions under cards 21, hints 19 and nothing smaller, about Apple TV's sizes. Posters grow to 176×264 and the Seguir viendo cards to 368×207. Inicio scrolls its rows under a fixed hero, as mockup 03 shows: the focused row sits under the hero and the next one peeks in, so the screen has room to breathe. Rows show whole items only (four cards, eight posters), ending with the same margin they start with. Layout, colours and motion follow the mockups.
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, power menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.

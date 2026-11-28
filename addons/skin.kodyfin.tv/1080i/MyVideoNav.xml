@@ -197,8 +197,8 @@
       <control type="fixedlist" id="810">
         <left>164</left>
         <top>1000</top>
-        <width>1756</width>
-        <height>278</height>
+        <width>1600</width>
+        <height>272</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>9</movement>
@@ -207,16 +207,16 @@
         <onleft>9003</onleft>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="204" height="278">
+        <itemlayout width="200" height="272">
           <control type="group">
             <left>4</left>
             <top>4</top>
             <include>PosterBody</include>
           </control>
         </itemlayout>
-        <focusedlayout width="204" height="278">
+        <focusedlayout width="200" height="272">
           <control type="group">
-            <include content="FocusZoom"><param name="center" value="94,139"/></include>
+            <include content="FocusZoom"><param name="center" value="92,136"/></include>
             <control type="group">
               <left>4</left>
               <top>4</top>
@@ -225,8 +225,8 @@
             <control type="image">
               <left>0</left>
               <top>0</top>
-              <width>188</width>
-              <height>278</height>
+              <width>184</width>
+              <height>272</height>
               <texture border="18">shapes/ring-r12.png</texture>
               <animation effect="fade" start="0" end="100" time="160">Focus</animation>
               <visible>Control.HasFocus(810)</visible>
