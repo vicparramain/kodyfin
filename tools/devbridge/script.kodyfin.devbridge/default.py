@@ -86,7 +86,9 @@ def run(command, rest):
         xbmc.executebuiltin(builtin, True)
         return f"ran {builtin}"
     if command == "async" and rest:
-        # For built-ins that open a dialog, which the computer then answers.
+        # For built-ins that open a dialog, which the computer then answers, and for any that
+        # runs a Python add-on (Container.Refresh, Container.Update, RunPlugin): waiting for
+        # those from this script deadlocks Kodi.
         builtin = " ".join(rest)
         xbmc.executebuiltin(builtin)
         return f"started {builtin}"
