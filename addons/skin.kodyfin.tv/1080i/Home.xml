@@ -166,9 +166,10 @@
         <left>168</left>
         <top>258</top>
         <width>900</width>
-        <height>90</height>
+        <height>86</height>
         <font>body</font>
         <textcolor>body</textcolor>
+        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
         <label>$VAR[HeroPlot]</label>
       </control>
       <control type="group">

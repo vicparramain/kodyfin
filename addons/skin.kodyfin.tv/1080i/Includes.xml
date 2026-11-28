@@ -54,15 +54,15 @@
     <control type="image">
       <right>0</right>
       <top>0</top>
-      <width>640</width>
-      <height>220</height>
+      <width>720</width>
+      <height>250</height>
       <texture>scrims/corner.png</texture>
     </control>
     <control type="label">
       <right>72</right>
-      <top>52</top>
+      <top>46</top>
       <width>300</width>
-      <height>34</height>
+      <height>44</height>
       <align>right</align>
       <font>clock</font>
       <textcolor>clock</textcolor>
@@ -230,36 +230,6 @@
         <param name="icon" value="settings"/>
         <param name="color" value="$PARAM[settings_color]"/>
       </include>
-      <!-- Profile: avatar with the user's initial; its label while open -->
-      <control type="image">
-        <left>34</left>
-        <top>52</top>
-        <width>44</width>
-        <height>44</height>
-        <texture>rail/avatar.png</texture>
-      </control>
-      <control type="label">
-        <left>34</left>
-        <top>52</top>
-        <width>44</width>
-        <height>44</height>
-        <align>center</align>
-        <aligny>center</aligny>
-        <font>initial19</font>
-        <textcolor>text</textcolor>
-        <label>V</label>
-      </control>
-      <control type="label">
-        <left>96</left>
-        <top>52</top>
-        <width>220</width>
-        <height>44</height>
-        <aligny>center</aligny>
-        <font>label22</font>
-        <textcolor>body</textcolor>
-        <label>$LOCALIZE[31006]</label>
-        <visible>ControlGroup(9000).HasFocus</visible>
-      </control>
     </definition>
   </include>
 

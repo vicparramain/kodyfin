@@ -261,13 +261,6 @@ def build_textures():
     save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
          "scrims/player-bottom.png")
 
-    # Rail avatar: 44 px circle, fill #1C1F26, 1.5 px border #2E323B.
-    big = Image.new("RGBA", (44 * SS, 44 * SS), (0, 0, 0, 0))
-    ImageDraw.Draw(big).ellipse([0, 0, 44 * SS - 1, 44 * SS - 1], fill=(0x2E, 0x32, 0x3B, 255))
-    ImageDraw.Draw(big).ellipse([1.5 * SS, 1.5 * SS, (44 - 1.5) * SS - 1, (44 - 1.5) * SS - 1],
-                                fill=(0x1C, 0x1F, 0x26, 255))
-    save(big.resize((44, 44), Image.LANCZOS), "rail/avatar.png")
-
     for name, shapes in ICONS.items():
         save(icon(32, shapes), f"icons/{name}.png")
     for name, (strokes, width, fills) in ACTION_ICONS.items():

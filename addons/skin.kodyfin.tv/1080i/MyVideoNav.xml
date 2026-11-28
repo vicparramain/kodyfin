@@ -48,6 +48,7 @@
         <height>110</height>
         <font>body24</font>
         <textcolor>body</textcolor>
+        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
       <control type="label">
@@ -263,6 +264,7 @@
         <height>74</height>
         <font>body24</font>
         <textcolor>body</textcolor>
+        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
 
@@ -367,6 +369,7 @@
         <height>70</height>
         <font>body22</font>
         <textcolor>body</textcolor>
+        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
         <label>$INFO[Container(700).ListItem.Property(plot)]</label>
       </control>
       <control type="label">
