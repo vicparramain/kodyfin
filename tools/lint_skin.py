@@ -41,6 +41,7 @@ def main():
     colors = {c.get("name") for c in trees[skin / "colors" / "defaults.xml"].iter("color")}
     includes = {i.get("name") for i in trees[res_dir / "Includes.xml"].iter("include") if i.get("name")}
     variables = {v.get("name") for v in trees[res_dir / "Includes.xml"].iter("variable")}
+    expressions = {e.get("name") for e in trees[res_dir / "Includes.xml"].iter("expression")}
     strings = set()
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
@@ -77,6 +78,9 @@ def main():
         for name in re.findall(r"\$VAR\[([^\]]+)\]", text):
             if name not in variables:
                 problem(path, f"unknown variable {name}")
+        for name in re.findall(r"\$EXP\[([^\]]+)\]", text):
+            if name not in expressions:
+                problem(path, f"unknown expression {name}")
         for number in re.findall(r"\$LOCALIZE\[(\d+)\]", text):
             if int(number) not in strings and int(number) not in KODI_STRINGS:
                 problem(path, f"undefined string {number}")

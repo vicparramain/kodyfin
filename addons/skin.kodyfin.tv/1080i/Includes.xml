@@ -5,9 +5,16 @@
   <!-- ===== Hero: shows the focused item of the row that last had focus ===== -->
 
   <variable name="HeroArt">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(hero)]</value>
-    <value>$INFO[Container(5000).ListItem.Property(hero)]</value>
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(fanart)]</value>
+    <value>$INFO[Container(5000).ListItem.Art(fanart)]</value>
   </variable>
+  <variable name="HeroLogo">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(clearlogo)]</value>
+    <value>$INFO[Container(5000).ListItem.Art(clearlogo)]</value>
+  </variable>
+  <!-- Outer brackets, so that negating an expression negates all of it -->
+  <expression name="HeroHasLogo">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Art(clearlogo))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Art(clearlogo))]]</expression>
+  <expression name="HeroHasRating">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Property(rating))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Property(rating))]]</expression>
   <variable name="HeroTitle">
     <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Label]</value>
     <value>$INFO[Container(5000).ListItem.Label]</value>
@@ -278,7 +285,7 @@
       <top>0</top>
       <width>352</width>
       <height>198</height>
-      <texture diffuse="masks/card.png">$INFO[ListItem.Thumb]</texture>
+      <texture diffuse="masks/card.png">$INFO[ListItem.Art(landscape)]</texture>
       <aspectratio>scale</aspectratio>
     </control>
     <control type="image">
@@ -296,6 +303,17 @@
       <font>display22</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text)</visible>
+    </control>
+    <!-- Backdrop art carries no title: put the clear logo on it -->
+    <control type="image">
+      <left>18</left>
+      <top>16</top>
+      <width>200</width>
+      <height>56</height>
+      <texture>$INFO[ListItem.Art(clearlogo)]</texture>
+      <aspectratio align="left" aligny="top">keep</aspectratio>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
     <include>ChipBuckets</include>
     <control type="label">
@@ -316,8 +334,8 @@
       <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
       <midtexture colordiffuse="accent">white.png</midtexture>
-      <info>ListItem.Property(percent)</info>
-      <visible>Integer.IsGreater(ListItem.Property(percent),0)</visible>
+      <info>ListItem.PercentPlayed</info>
+      <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
     </control>
   </include>
 
@@ -366,7 +384,7 @@
       <top>0</top>
       <width>150</width>
       <height>225</height>
-      <texture diffuse="masks/poster.png">$INFO[ListItem.Thumb]</texture>
+      <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio>scale</aspectratio>
     </control>
     <control type="image">
@@ -387,6 +405,7 @@
       <font>display16</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEqual(ListItem.Property(postertitle),true)</visible>
     </control>
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
