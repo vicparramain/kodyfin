@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú de un título: pulsación larga de OK</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<div aria-hidden="true" style="position:absolute; left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:linear-gradient(180deg, #b4c8dc 0%, #7d98b8 32%, #48627f 58%, #1c2a3c 100%)">
+<div style="position:absolute; left:0; top:300px; width:1400px; height:420px; background:linear-gradient(180deg, #eef3f8 0%, #a9bed3 30%, #5f7893 100%); clip-path:polygon(0 70%, 12% 45%, 22% 58%, 35% 24%, 47% 50%, 60% 16%, 72% 46%, 84% 30%, 100% 54%, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:0; top:470px; width:1400px; height:350px; background:linear-gradient(180deg, #3b5268 0%, #1a2635 100%); clip-path:polygon(0 62%, 14% 32%, 27% 56%, 43% 22%, 57% 52%, 73% 28%, 87% 54%, 100% 38%, 100% 100%, 0 100%)"></div>
+</div>
+<div aria-hidden="true" style="position:absolute; left:520px; top:0; width:860px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.8) 28%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" style="position:absolute; left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.85) 55%, #0A0B0E 100%)"></div>
+
+<p aria-hidden="true" style="position:absolute; right:72px; top:52px; margin:0; font:500 24px/1 'JetBrains Mono', monospace; color:#E6E8EC">17:18</p>
+
+<div aria-hidden="true" style="position:absolute; left:168px; top:120px; display:flex; flex-direction:column; gap:20px">
+<p style="margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; letter-spacing:-0.01em; text-transform:uppercase; white-space:nowrap; color:#F4F5F7">Hielo Fino</p>
+<p style="margin:0; font:500 22px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">Película · 2024 · 1 h 58 min · 4K HDR · también en HD</p>
+<p style="margin:0; width:820px; font:400 24px/1.5 'Inter', sans-serif; color:#C9CCD3">Una guía de montaña y un periodista quedan atrapados en un refugio durante la peor nevada en cuarenta años. Para bajar con vida tendrán que contarse lo que llevan años callando.</p>
+</div>
+
+<div aria-hidden="true" style="position:absolute; left:168px; top:452px; display:flex; flex-direction:column; gap:18px">
+<p style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Seguir viendo</p>
+<div style="display:flex; gap:24px">
+<sc-for list="{{continueItems}}" as="c" hint-placeholder-count="5">
+<div style="flex:0 0 352px; display:flex; flex-direction:column; gap:14px">
+<div style="width:352px; height:198px; border-radius:14px; background:{{c.art}}"></div>
+<span style="font:500 16px/1 'JetBrains Mono', monospace; color:#A3A7B0">{{c.caption}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div aria-hidden="true" style="position:absolute; left:168px; top:772px; display:flex; flex-direction:column; gap:18px">
+<p style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Novedades en pelis</p>
+<div style="display:flex; gap:24px">
+<sc-for list="{{posters}}" as="p" hint-placeholder-count="11">
+<div style="flex:0 0 150px; width:150px; height:225px; border-radius:12px; background:{{p.art}}; box-shadow:{{p.ring}}; transform:{{p.scale}}"></div>
+</sc-for>
+</div>
+</div>
+
+<nav aria-hidden="true" style="position:absolute; left:0; top:0; height:1080px; width:112px; box-sizing:border-box; padding:52px 0 48px; display:flex; flex-direction:column; gap:14px">
+<div style="display:flex; align-items:center; height:44px; padding:0 34px">
+<span style="flex:0 0 44px; width:44px; height:44px; box-sizing:border-box; border-radius:22px; border:1.5px solid #2E323B; background:#1C1F26; display:flex; align-items:center; justify-content:center; font:600 19px/1 'Inter', sans-serif; color:#F4F5F7">V</span>
+</div>
+<div style="flex:1 1 auto"></div>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; color:#8A8F99"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg></span>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border-radius:14px; background:rgba(244,245,247,0.10); color:#F4F5F7"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 4l8.5 6.5"></path><path d="M5.5 9.5V20h13V9.5"></path><path d="M10 20v-5.5h4V20"></path></svg></span>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; color:#8A8F99"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"></path></svg></span>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; color:#8A8F99"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="2.5"></rect><path d="M8 3l4 4 4-4"></path></svg></span>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; color:#8A8F99"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"></circle><path d="M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"></path></svg></span>
+<div style="flex:1 1 auto"></div>
+<span style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; color:#8A8F99"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg></span>
+</nav>
+
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.66)"></div>
+
+<section role="dialog" aria-labelledby="menu-title" style="position:absolute; left:580px; top:200px; width:760px; box-sizing:border-box; padding:40px; display:flex; flex-direction:column; border-radius:20px; border:1px solid #23262D; background:#121419; box-shadow:0 40px 90px rgba(0,0,0,0.6)">
+<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">PELÍCULA · 2024 · 1 H 58 MIN</p>
+<h1 id="menu-title" style="margin:12px 0 0; font:600 34px/1.2 'Inter', sans-serif; color:#F4F5F7">Hielo fino</h1>
+<div role="menu" style="display:flex; flex-direction:column; gap:8px; margin-top:28px">
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:0; border-radius:14px; background:#F4F5F7; color:#0A0B0E; font:600 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer; box-shadow:0 14px 30px rgba(0,0,0,0.35)">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>
+<span style="flex:1 1 auto">Reanudar desde 1:05:12</span>
+<span style="font:500 18px/1 'JetBrains Mono', monospace; color:#4A4F59">quedan 53 min</span>
+</button>
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:1.5px solid #2E323B; border-radius:14px; background:none; color:#C9CCD3; font:500 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"></path><path d="M5.5 15a7 7 0 1 0 1.6-7.4L4 10"></path></svg>
+<span style="flex:1 1 auto">Desde el principio</span>
+</button>
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:1.5px solid #2E323B; border-radius:14px; background:none; color:#C9CCD3; font:500 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"></rect><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"></path></svg>
+<span style="flex:1 1 auto">Ver tráiler</span>
+<span style="font:500 18px/1 'JetBrains Mono', monospace; color:#8A8F99">2:14</span>
+</button>
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:1.5px solid #2E323B; border-radius:14px; background:none; color:#C9CCD3; font:500 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l8.5 4.25L12 12 3.5 7.75z"></path><path d="M3.5 12L12 16.25 20.5 12"></path><path d="M3.5 16.25L12 20.5l8.5-4.25"></path></svg>
+<span style="flex:1 1 auto">Elegir versión</span>
+<span style="font:500 18px/1 'JetBrains Mono', monospace; color:#8A8F99">4K HDR</span>
+</button>
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:1.5px solid #2E323B; border-radius:14px; background:none; color:#C9CCD3; font:500 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+<span style="flex:1 1 auto">Marcar como vista</span>
+</button>
+</div>
+<div aria-hidden="true" style="height:1px; margin:20px 0; background:#23262D"></div>
+<button type="button" role="menuitem" style="display:flex; align-items:center; gap:16px; width:680px; height:64px; margin:0; padding:0 24px; box-sizing:border-box; border:1.5px solid #23262D; border-radius:14px; background:none; color:#A3A7B0; font:500 22px/1 'Inter', sans-serif; text-align:left; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z"></path></svg>
+Añadir a favoritos
+</button>
+<p style="margin:24px 0 0; font:500 15px/1.2 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5EE6B8","options":["#5EE6B8","#F2B544","#FF7A59","#7AA2FF"],"section":"Estilo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#5EE6B8';
+    const A = {
+      coast: 'radial-gradient(circle at 72% 56%, rgba(255,196,128,0.6) 0%, rgba(255,196,128,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 28%, #8c5b74 46%, #e59a63 57%, #1f3d47 60%, #0b171b 100%)',
+      desert: 'radial-gradient(circle at 30% 30%, rgba(255,236,190,0.55) 0%, rgba(255,236,190,0) 30%), linear-gradient(170deg, #f4c27a 0%, #d9844f 45%, #6e3b2a 78%, #2a1510 100%)',
+      forest: 'linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      pink: 'radial-gradient(circle at 65% 35%, rgba(255,220,210,0.5) 0%, rgba(255,220,210,0) 28%), linear-gradient(170deg, #ffb6a3 0%, #e86f86 45%, #5a2a5e 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      snow: 'linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      noir: 'radial-gradient(circle at 70% 25%, rgba(255,80,60,0.45) 0%, rgba(255,80,60,0) 35%), linear-gradient(135deg, #0b0b0b 0%, #2a0a0a 50%, #8f1a1a 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      jungle: 'linear-gradient(185deg, #c9e27b 0%, #4f8f3a 45%, #143a22 100%)',
+      concrete: 'linear-gradient(160deg, #b4b9be 0%, #6b7177 50%, #24282c 100%)',
+      space: 'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)'
+    };
+    const ring = '0 0 0 4px #F4F5F7, 0 28px 56px rgba(0,0,0,0.6)';
+    const continueItems = [
+      { art: A.coast, caption: 'T2 · E5 · quedan 17 min' },
+      { art: A.desert, caption: 'Película · quedan 1 h 04 min' },
+      { art: A.forest, caption: 'Siguiente · T1 · E3' },
+      { art: A.pink, caption: 'T3 · E1 · quedan 41 min' },
+      { art: A.teal, caption: 'T1 · E7 · quedan 25 min' }
+    ];
+    const posters = [A.snow, A.noir, A.golden, A.jungle, A.concrete, A.space, A.sea, A.desert, A.pink, A.forest, A.teal]
+      .map((art, index) => ({ art: art, ring: index === 0 ? ring : 'none', scale: index === 0 ? 'scale(1.06)' : 'none' }));
+    return { accent: accent, continueItems: continueItems, posters: posters };
+  }
+}
+</script>
+</body>
+</html>

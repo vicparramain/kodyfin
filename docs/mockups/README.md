@@ -16,6 +16,10 @@ Design references for the skins. Each PNG is a render of a board from the design
 | 10-resume-dialog.png | Kodi's resume dialog, restyled | source/Reanudar.dc.html |
 | 11-phone-home.png | Phone skin (touch), Inicio in landscape | source/Movil.dc.html |
 | 12-home-live.png | Inicio with the En directo row and the Directo place in the rail | source/InicioDirecto.dc.html |
+| 13-movie.png | Movie page: rating, plot, credits and progress; Reanudar, Desde el principio, Tráiler and Versión; Reparto; Más como esta below | source/Pelicula.dc.html |
+| 14-series.png | Series page: Seguir con the next episode, seasons as tabs, episodes with captions under the cards, the focused episode's plot, Reparto below | source/Serie.dc.html |
+| 15-item-menu.png | Item menu (long press of OK) over Inicio, in the resume dialog's style: the item's actions, then Kodi's | source/MenuTitulo.dc.html |
+| 16-loading.png | Inicio while loading: one frame of the busy indicator where the hero goes, placeholder cards in the rows | source/Cargando.dc.html |
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
