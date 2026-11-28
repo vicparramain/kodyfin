@@ -25,7 +25,7 @@
         <width>1400</width>
         <height>820</height>
         <texture>$VAR[HeroTone]</texture>
-        <aspectratio>scale</aspectratio>
+        <aspectratio>stretch</aspectratio>
         <fadetime>300</fadetime>
       </control>
       <control type="image">

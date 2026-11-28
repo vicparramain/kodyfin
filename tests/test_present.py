@@ -106,3 +106,11 @@ def test_trailing_year_in_the_name_is_dropped(spanish):
     assert present.clean_title("Sin año (1999)", None) == ("Sin año", 1999)
     assert present.clean_title("Otra (1999)", 2004) == ("Otra (1999)", 2004)
     assert present.clean_title("2001 (1968)", 1968) == ("2001", 1968)
+
+
+def test_a_dark_logo_gives_way_to_the_title(spanish):
+    item = series_episode(ParentThumbItemId=None, ParentThumbImageTag=None)
+    assert present.logo_ref(item) == ("series", "logo")
+    card = present.card(item, spanish, fake_image_url, dark_logos={"logo"})
+    assert "clearlogo" not in card.art
+    assert card.title_mode == "text"

@@ -5,16 +5,22 @@ plugin://plugin.video.kodyfin/?row=latest_movies   Novedades en pelis (first mov
 plugin://plugin.video.kodyfin/?action=play&id=..   play through JellyCon
 """
 
+import json
+import os
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 import xbmc
 import xbmcaddon
 import xbmcgui
 import xbmcplugin
+import xbmcvfs
 
-from kodyfin import jellyfin, present, rows
+from kodyfin import jellyfin, logo, present, rows
 
 ADDON = xbmcaddon.Addon()
+PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 JELLYCON = "plugin.video.jellycon"
 LIMIT = 20
 
@@ -46,16 +52,45 @@ def client():
                            version=ADDON.getAddonInfo("version"))
 
 
+def dark_logos(api, items):
+    """Logo tags too dark for our ground. Each logo is measured once, then cached."""
+    try:
+        with open(LOGO_CACHE, encoding="utf-8") as cached:
+            measured = json.load(cached)
+    except (OSError, ValueError):
+        measured = {}
+    todo = {ref[1]: ref for ref in map(present.logo_ref, items) if all(ref) and ref[1] not in measured}
+    if todo:
+        def measure(ref):
+            url = api.image_url(ref[0], "Logo", ref[1], maxWidth=160, format="Png")
+            try:
+                return ref[1], logo.luminance(api.fetch(url)), True
+            except jellyfin.JellyfinError:
+                return ref[1], None, False  # try again next time
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for tag, value, done in pool.map(measure, todo.values()):
+                if done:
+                    measured[tag] = value
+        os.makedirs(PROFILE, exist_ok=True)
+        with open(LOGO_CACHE, "w", encoding="utf-8") as cache:
+            json.dump(measured, cache)
+    return {tag for tag, value in measured.items() if value is not None and value < logo.DARK}
+
+
 def build_row(api, row):
     localised = texts()
     if row == "continue":
         entries = rows.continue_watching(api.resume(LIMIT), api.next_up(LIMIT), LIMIT)
-        return [present.card(entry.item, localised, api.image_url, next_up=entry.next_up) for entry in entries]
+        dark = dark_logos(api, [entry.item for entry in entries])
+        return [present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
+                for entry in entries]
     if row == "latest_movies":
         movies = [library for library in rows.libraries(api.views()) if library.kind == "movies"]
         if not movies:
             return []
-        return [present.card(item, localised, api.image_url) for item in api.latest(movies[0].id, LIMIT)]
+        items = api.latest(movies[0].id, LIMIT)
+        dark = dark_logos(api, items)
+        return [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
     log("unknown row " + row, xbmc.LOGWARNING)
     return []
 

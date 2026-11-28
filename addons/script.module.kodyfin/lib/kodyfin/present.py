@@ -56,7 +56,14 @@ def quality(item):
     return " ".join(part for part in (label, "HDR" if hdr else "") if part)
 
 
-def artwork(item, image_url):
+def logo_ref(item):
+    """(item id, image tag) of the clear logo a card would use: the series' for episodes."""
+    if item.get("Type") == "Episode":
+        return item.get("ParentLogoItemId"), item.get("ParentLogoImageTag")
+    return item.get("Id"), (item.get("ImageTags") or {}).get("Logo")
+
+
+def artwork(item, image_url, dark_logos=()):
     """Netflix-style art: poster, landscape for cards, fanart for the hero, clear logo.
 
     Episodes use their series' art. Returns (art dict, landscape_kind) where
@@ -102,7 +109,7 @@ def artwork(item, image_url):
             art["fanart"] = image_url(poster[0], "Primary", poster[1], fillWidth=1280, blur=40)
         elif kind == "still":
             art["fanart"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=1280)
-    if all(logo):
+    if all(logo) and logo[1] not in dark_logos:  # a dark logo vanishes on our ground
         art["clearlogo"] = image_url(logo[0], "Logo", logo[1], maxWidth=900)
     if "landscape" in art:
         art["thumb"] = art["landscape"]
@@ -141,7 +148,7 @@ def tone(item):
     return "{:02d}".format(zlib.crc32(key.encode("utf-8")) % TONES)
 
 
-def card(item, texts, image_url, next_up=False):
+def card(item, texts, image_url, next_up=False, dark_logos=()):
     """Build the Card for one Jellyfin item (movie or episode)."""
     episode = item.get("Type") == "Episode"
     user = item.get("UserData") or {}
@@ -170,7 +177,7 @@ def card(item, texts, image_url, next_up=False):
     if quality(item):
         meta.append(quality(item))
 
-    art, landscape_kind = artwork(item, image_url)
+    art, landscape_kind = artwork(item, image_url, dark_logos)
     if landscape_kind == "thumb":
         title_mode = "none"
     elif art.get("clearlogo"):
