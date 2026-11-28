@@ -204,7 +204,8 @@ def build_textures():
     save(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), "white.png")
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
-    for name, (w, h, r) in {"poster": (150, 225, 12), "card": (352, 198, 14), "tile": (300, 225, 12),
+    # Posters at 240x360, larger than the mockups draw them (the user's choice, spec Visual system)
+    for name, (w, h, r) in {"poster": (240, 360, 12), "card": (352, 198, 14), "tile": (300, 225, 12),
                             "genre": (240, 120, 14)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 
@@ -291,12 +292,12 @@ def build_textures():
             base.alpha_composite(tinted, (22, 20))
             save(base, f"buttons/{name}-{state}.png")
 
-    # Cast photos: 140 px circles with a 4 px focus ring outside them (9-slice, border = r + 6).
-    save(white(rounded_mask(140, 140, 70)), "masks/circle.png")
-    size = 2 * (70 + 6) + 8
-    outer = np.asarray(rounded_mask(size, size, 74), np.int16)
-    inner = np.asarray(rounded_mask(size, size, 70, inset=4), np.int16)
-    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r70.png")
+    # Cast photos: 168 px circles with a 4 px focus ring outside them (9-slice, border = r + 6).
+    save(white(rounded_mask(168, 168, 84)), "masks/circle.png")
+    size = 2 * (84 + 6) + 8
+    outer = np.asarray(rounded_mask(size, size, 88), np.int16)
+    inner = np.asarray(rounded_mask(size, size, 84, inset=4), np.int16)
+    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r84.png")
     # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2)
     save(white(rounded_mask(2 * 24 + 8, 2 * 24 + 8, 22)), "shapes/r22.png")
     save(icon(20, [("line", [(5, 12), (19, 12)]), ("line", [(13, 6), (19, 12), (13, 18)])], width=2),

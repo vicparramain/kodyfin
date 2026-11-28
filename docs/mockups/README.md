@@ -23,7 +23,7 @@ Design references for the skins. Each PNG is a render of a board from the design
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
-- The skin draws text a little larger than these boards (spec, Visual system); layout, cards, colours and motion follow them.
+- The skin draws text, posters and cast photos larger than these boards (spec, Visual system); layout, the other cards, colours and motion follow them.
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
 - The UI text is Spanish because that is what the user sees (resource.language.es_es). Source strings in code stay English.
 - Exact sizes, positions and colors are in the sources. To view one live, run `python -m http.server` inside `source/` and open it in a browser. `support.js` is a small stand-in for the design canvas runtime.
