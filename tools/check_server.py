@@ -33,11 +33,13 @@ ENDPOINTS = [
      ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff"]),
     ("Novedades: latest per library", "get", "/Items/Latest",
      ["userId", "parentId", "limit", "includeItemTypes", "groupItems", "fields", "enableImageTypes"]),
+    # The server index pages each library (DateCreated,SortName ascending), asks again with
+    # is4K for the 4K flag, with minDateLastSaved for the daily update, and counts with limit=0.
     ("Grids, search, index, Trakt catch-up", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",
-      "enableTotalRecordCount", "enableUserData", "enableImageTypes", "imageTypeLimit"]),
+      "enableTotalRecordCount", "enableUserData", "enableImages", "enableImageTypes", "imageTypeLimit"]),
     ("Item detail", "get", "/Items/{itemId}", ["userId"]),
     ("Porque viste: similar", "get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"]),
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
@@ -63,6 +65,7 @@ ENDPOINTS = [
 # Enum values we depend on: schema name -> values
 ENUMS = {
     "ItemSortBy": ["DateCreated", "SortName", "ProductionYear", "CommunityRating", "DatePlayed", "Random"],
+    "SortOrder": ["Ascending", "Descending"],
     "ItemFields": ["ProviderIds", "Overview", "People", "Genres", "DateCreated", "MediaSources",
                    "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
@@ -81,6 +84,7 @@ FIELDS = {
                     "RemoteTrailers", "OfficialRating", "PremiereDate", "EndDate", "Status", "SeasonId",
                     "SeasonName", "ParentLogoItemId", "ParentLogoImageTag", "ParentBackdropItemId",
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type"],
+    "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
                         "UnplayedItemCount"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
