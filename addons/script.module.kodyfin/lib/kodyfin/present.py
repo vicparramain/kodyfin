@@ -1,0 +1,157 @@
+"""What a card shows: texts and artwork for the skin. Pure: the caller passes the texts
+(localised by the plugin from its strings.po) and a function that builds image URLs."""
+
+TICKS_PER_SECOND = 10000000
+
+
+class Texts(object):
+    """Templates for the visible texts. English here; the plugin fills them from strings.po."""
+    movie = "Movie"
+    show = "Show"
+    next_up = "Next"
+    season_episode = "S{season} · E{episode}"
+    episode_ref = "S{season} E{episode}"
+    episode_title = "“{title}”"
+    minutes = "{minutes} min"
+    hours_minutes = "{hours} h {minutes} min"
+    remaining = "{time} left"
+    decimal = "."
+    separator = " · "
+
+
+class Card(object):
+    """One card of a row: everything the skin needs, already formatted."""
+
+    def __init__(self, **fields):
+        self.__dict__.update(fields)
+
+    def __repr__(self):
+        return "Card({})".format(self.title)
+
+
+def duration_text(seconds, texts):
+    minutes = int(round(seconds / 60.0))
+    if minutes < 60:
+        return texts.minutes.format(minutes=minutes)
+    return texts.hours_minutes.format(hours=minutes // 60, minutes=minutes % 60)
+
+
+def rating_text(value, texts):
+    if not value:
+        return ""
+    return "{:.1f}".format(float(value)).replace(".", texts.decimal)
+
+
+def quality(item):
+    """'4K HDR', '4K', 'HD HDR', 'HD' or '' from the first video stream."""
+    video = next((s for s in item.get("MediaStreams") or [] if s.get("Type") == "Video"), None)
+    if not video:
+        return ""
+    width, height = video.get("Width") or 0, video.get("Height") or 0
+    label = "4K" if width >= 3200 or height >= 2000 else "HD" if width >= 1200 or height >= 700 else ""
+    hdr = (video.get("VideoRangeType") or video.get("VideoRange") or "SDR").upper() not in ("SDR", "UNKNOWN")
+    return " ".join(part for part in (label, "HDR" if hdr else "") if part)
+
+
+def artwork(item, image_url):
+    """Netflix-style art: poster, landscape for cards, fanart for the hero, clear logo.
+
+    Episodes use their series' art. Returns (art dict, landscape_kind) where
+    landscape_kind is "thumb" (art that usually carries the title), "backdrop",
+    "still" or None.
+    """
+    episode = item.get("Type") == "Episode"
+    tags = item.get("ImageTags") or {}
+    backdrops = item.get("BackdropImageTags") or []
+    art = {}
+
+    if episode and item.get("SeriesPrimaryImageTag"):
+        art["poster"] = image_url(item["SeriesId"], "Primary", item["SeriesPrimaryImageTag"], fillWidth=300)
+    elif not episode and tags.get("Primary"):
+        art["poster"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=300)
+
+    if episode:
+        thumb = (item.get("ParentThumbItemId"), item.get("ParentThumbImageTag"))
+        backdrop = (item.get("ParentBackdropItemId"), (item.get("ParentBackdropImageTags") or [None])[0])
+        logo = (item.get("ParentLogoItemId"), item.get("ParentLogoImageTag"))
+    else:
+        thumb = (item.get("Id"), tags.get("Thumb"))
+        backdrop = (item.get("Id"), backdrops[0] if backdrops else None)
+        logo = (item.get("Id"), tags.get("Logo"))
+
+    kind = None
+    if all(thumb):
+        art["landscape"] = image_url(thumb[0], "Thumb", thumb[1], fillWidth=480)
+        kind = "thumb"
+    elif all(backdrop):
+        art["landscape"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, fillWidth=480)
+        kind = "backdrop"
+    elif episode and tags.get("Primary"):
+        art["landscape"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=480)
+        kind = "still"
+    if all(backdrop):
+        art["fanart"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, fillWidth=1280)
+    if all(logo):
+        art["clearlogo"] = image_url(logo[0], "Logo", logo[1], maxWidth=900)
+    if "landscape" in art:
+        art["thumb"] = art["landscape"]
+    return art, kind
+
+
+def card(item, texts, image_url, next_up=False):
+    """Build the Card for one Jellyfin item (movie or episode)."""
+    episode = item.get("Type") == "Episode"
+    user = item.get("UserData") or {}
+    runtime = (item.get("RunTimeTicks") or 0) / float(TICKS_PER_SECOND)
+    position = (user.get("PlaybackPositionTicks") or 0) / float(TICKS_PER_SECOND)
+    season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
+
+    if next_up:
+        chip = texts.separator.join([texts.next_up, texts.episode_ref.format(season=season, episode=number)])
+    elif episode:
+        chip = texts.season_episode.format(season=season, episode=number)
+    else:
+        chip = texts.movie
+
+    meta = [texts.show if episode else texts.movie]
+    if item.get("ProductionYear"):
+        meta.append(str(item["ProductionYear"]))
+    if episode:
+        reference = texts.episode_ref.format(season=season, episode=number)
+        if item.get("Name"):
+            reference += " " + texts.episode_title.format(title=item["Name"])
+        meta.append(reference)
+    if runtime:
+        meta.append(duration_text(runtime, texts))
+    if quality(item):
+        meta.append(quality(item))
+
+    art, landscape_kind = artwork(item, image_url)
+    if landscape_kind == "thumb":
+        title_mode = "none"
+    elif art.get("clearlogo"):
+        title_mode = "logo"
+    else:
+        title_mode = "text"
+
+    in_progress = position > 0 and not next_up
+    return Card(
+        item_id=item["Id"],
+        kind="episode" if episode else "movie",
+        title=item.get("SeriesName") if episode else item.get("Name"),
+        chip=chip,
+        meta=texts.separator.join(meta),
+        rating=rating_text(item.get("CommunityRating"), texts),
+        plot=item.get("Overview") or "",
+        percent=int(round(user.get("PlayedPercentage") or 0)) if in_progress else 0,
+        remaining=texts.remaining.format(time=duration_text(runtime - position, texts))
+        if in_progress and runtime > position else "",
+        resume_seconds=int(position) if in_progress else 0,
+        total_seconds=int(runtime),
+        resume_ticks=(user.get("PlaybackPositionTicks") or 0) if in_progress else 0,
+        is4k=quality(item).startswith("4K"),
+        art=art,
+        title_mode=title_mode,
+        poster_title=not art.get("poster"),
+        next_up=next_up,
+    )

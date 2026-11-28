@@ -1,0 +1,223 @@
+[
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000001",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a001"
+  },
+  "Name": "01.- Novedades Películas",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000002",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a002"
+  },
+  "Name": "02.- Películas",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000003",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a003"
+  },
+  "Name": "03.- Estrenos cine",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "tvshows",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000004",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a004"
+  },
+  "Name": "04.- Series",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "tvshows",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000005",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a005"
+  },
+  "Name": "05.- Miniseries",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000006",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a006"
+  },
+  "Name": "06.- Películas Infantil",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "tvshows",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000007",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a007"
+  },
+  "Name": "07.- Series infantiles",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000008",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a008"
+  },
+  "Name": "08.- Películas 4K",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "00000000000000000000000000000009",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a009"
+  },
+  "Name": "09.- Cine clásico",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "0000000000000000000000000000000a",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a00a"
+  },
+  "Name": "10.- Películas Anime",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "tvshows",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "0000000000000000000000000000000b",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a00b"
+  },
+  "Name": "11.- Series Anime",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "movies",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "0000000000000000000000000000000c",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a00c"
+  },
+  "Name": "12.- Documental Pelis",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ },
+ {
+  "Type": "CollectionFolder",
+  "CollectionType": "tvshows",
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Id": "0000000000000000000000000000000d",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a00d"
+  },
+  "Name": "13.- Documental Series",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  }
+ }
+]

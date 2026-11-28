@@ -1,0 +1,667 @@
+[
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 6.6,
+  "IsFolder": false,
+  "RunTimeTicks": 77303040000,
+  "Id": "00000000000000000000000000000054",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a053"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a054",
+   "Logo": "0000000000000000000000000000a055"
+  },
+  "Name": "Title 5",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100085",
+   "Tmdb": "100086"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.5,
+  "IsFolder": false,
+  "RunTimeTicks": 64105600000,
+  "Id": "00000000000000000000000000000057",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a056"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a057",
+   "Logo": "0000000000000000000000000000a058",
+   "Primary": "0000000000000000000000000000a059"
+  },
+  "Name": "Title 6",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100088",
+   "Tmdb": "100089"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1918,
+    "Height": 802,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7,
+  "IsFolder": false,
+  "RunTimeTicks": 13381969999,
+  "Id": "0000000000000000000000000000005a",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a05a"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a05b",
+   "Logo": "0000000000000000000000000000a05c"
+  },
+  "Name": "Title 7",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100091",
+   "Tmdb": "100092"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 5.688,
+  "IsFolder": false,
+  "RunTimeTicks": 64576640000,
+  "Id": "0000000000000000000000000000005d",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a05d"
+  ],
+  "ImageTags": {
+   "Logo": "0000000000000000000000000000a05e",
+   "Primary": "0000000000000000000000000000a05f",
+   "Thumb": "0000000000000000000000000000a060"
+  },
+  "Name": "Title 8",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100094",
+   "Tmdb": "100095"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "HDR10"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.1,
+  "IsFolder": false,
+  "RunTimeTicks": 67563200000,
+  "Id": "00000000000000000000000000000060",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a061"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a062",
+   "Thumb": "0000000000000000000000000000a063",
+   "Logo": "0000000000000000000000000000a064"
+  },
+  "Name": "Title 9",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100097",
+   "Tmdb": "100098",
+   "TmdbCollection": "100099"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 6.847,
+  "IsFolder": false,
+  "RunTimeTicks": 65503360000,
+  "Id": "00000000000000000000000000000064",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a065"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a066",
+   "Primary": "0000000000000000000000000000a067",
+   "Logo": "0000000000000000000000000000a068"
+  },
+  "Name": "Title 10",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100101",
+   "Tmdb": "100102"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1040,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 9,
+  "IsFolder": false,
+  "RunTimeTicks": 48517550000,
+  "Id": "00000000000000000000000000000067",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a069"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a06a",
+   "Logo": "0000000000000000000000000000a06b"
+  },
+  "Name": "Title 11",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100104",
+   "Tmdb": "100105"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.496,
+  "IsFolder": false,
+  "RunTimeTicks": 58374399999,
+  "Id": "0000000000000000000000000000006a",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a06c"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a06d",
+   "Logo": "0000000000000000000000000000a06e",
+   "Thumb": "0000000000000000000000000000a06f"
+  },
+  "Name": "Title 12",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100107",
+   "Tmdb": "100108"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 6.5,
+  "IsFolder": false,
+  "RunTimeTicks": 57461120000,
+  "Id": "0000000000000000000000000000006d",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a070",
+   "Primary": "0000000000000000000000000000a071",
+   "Logo": "0000000000000000000000000000a072"
+  },
+  "Name": "Title 13",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100110",
+   "Tmdb": "100111"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "RunTimeTicks": 87632000000,
+  "Id": "00000000000000000000000000000070",
+  "BackdropImageTags": [],
+  "ImageTags": {},
+  "Name": "Title 14",
+  "ProviderIds": {},
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 5.5,
+  "IsFolder": false,
+  "RunTimeTicks": 56243600000,
+  "Id": "00000000000000000000000000000071",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a073"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a074",
+   "Thumb": "0000000000000000000000000000a075"
+  },
+  "Name": "Title 15",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100114",
+   "Tmdb": "100115"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 5.2,
+  "IsFolder": false,
+  "RunTimeTicks": 52121280000,
+  "Id": "00000000000000000000000000000074",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a076"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a077",
+   "Thumb": "0000000000000000000000000000a078",
+   "Logo": "0000000000000000000000000000a079"
+  },
+  "Name": "Title 16",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100117",
+   "Tmdb": "100118"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.6,
+  "IsFolder": false,
+  "RunTimeTicks": 57038400000,
+  "Id": "00000000000000000000000000000077",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a07a"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a07b",
+   "Logo": "0000000000000000000000000000a07c",
+   "Thumb": "0000000000000000000000000000a07d"
+  },
+  "Name": "Title 17",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100120",
+   "Tmdb": "100121"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 960,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "RunTimeTicks": 52436160000,
+  "Id": "0000000000000000000000000000007a",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a07e"
+  },
+  "Name": "Title 18",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100123",
+   "Tmdb": "100124"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 872,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 10,
+  "IsFolder": false,
+  "RunTimeTicks": 48719360000,
+  "Id": "0000000000000000000000000000007d",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a07f"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a080"
+  },
+  "Name": "Title 19",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100126",
+   "Tmdb": "100127"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.25,
+  "IsFolder": false,
+  "RunTimeTicks": 65065280000,
+  "Id": "00000000000000000000000000000080",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a081"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a082",
+   "Logo": "0000000000000000000000000000a083",
+   "Primary": "0000000000000000000000000000a084"
+  },
+  "Name": "Title 20",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100129",
+   "Tmdb": "100130"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1040,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 6.5,
+  "IsFolder": false,
+  "RunTimeTicks": 72786560000,
+  "Id": "00000000000000000000000000000083",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a085"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a086",
+   "Logo": "0000000000000000000000000000a087"
+  },
+  "Name": "Title 21",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100132",
+   "Tmdb": "100133"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 6,
+  "IsFolder": false,
+  "RunTimeTicks": 100672000000,
+  "Id": "00000000000000000000000000000086",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a088"
+  },
+  "Name": "Title 22",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100135",
+   "Tmdb": "100136"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "RunTimeTicks": 47270080000,
+  "Id": "00000000000000000000000000000089",
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a089"
+  },
+  "Name": "Title 23",
+  "ProviderIds": {
+   "Imdb": "100138"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 872,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.5,
+  "IsFolder": false,
+  "RunTimeTicks": 74108160000,
+  "Id": "0000000000000000000000000000008b",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a08a"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a08b",
+   "Primary": "0000000000000000000000000000a08c",
+   "Logo": "0000000000000000000000000000a08d"
+  },
+  "Name": "Title 24",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100140",
+   "Tmdb": "100141"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 872,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ }
+]

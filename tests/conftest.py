@@ -1,0 +1,39 @@
+"""Tests run the shared module on the computer, without Kodi."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "addons" / "script.module.kodyfin" / "lib"))
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+@pytest.fixture
+def fixture():
+    """Load a sanitised response recorded by tools/record_fixtures.py."""
+    def load(name):
+        return json.loads((FIXTURES / (name + ".json")).read_text(encoding="utf-8"))
+    return load
+
+
+@pytest.fixture
+def spanish():
+    from kodyfin.present import Texts
+    texts = Texts()
+    texts.movie = "Película"
+    texts.show = "Serie"
+    texts.next_up = "Siguiente"
+    texts.season_episode = "T{season} · E{episode}"
+    texts.episode_ref = "T{season} E{episode}"
+    texts.episode_title = "«{title}»"
+    texts.remaining = "quedan {time}"
+    texts.decimal = ","
+    return texts
+
+
+def fake_image_url(item_id, kind, tag, index=None, **size):
+    return "img://{}/{}{}".format(item_id, kind, "" if index is None else "/{}".format(index))

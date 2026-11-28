@@ -1,0 +1,241 @@
+[
+ {
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "MediaType": "Video",
+  "CommunityRating": 3.6,
+  "IsFolder": false,
+  "RunTimeTicks": 29599040000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 5,
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "Id": "00000000000000000000000000000039",
+  "SeasonId": "00000000000000000000000000000038",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a035",
+  "ParentThumbImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a03a"
+  },
+  "Name": "Episode 6",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100058",
+   "Tmdb": "100059",
+   "Tvdb": "100060"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.5,
+  "IsFolder": false,
+  "RunTimeTicks": 16895040000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 7,
+  "ParentLogoItemId": "0000000000000000000000000000003d",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000003e",
+  "SeriesId": "0000000000000000000000000000003d",
+  "ParentThumbItemId": "0000000000000000000000000000003d",
+  "Id": "0000000000000000000000000000003f",
+  "SeasonId": "0000000000000000000000000000003e",
+  "ParentBackdropItemId": "0000000000000000000000000000003d",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a03b",
+  "ParentThumbImageTag": "0000000000000000000000000000a03c",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a03d",
+  "ParentLogoImageTag": "0000000000000000000000000000a03e",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a03f"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a040"
+  },
+  "Name": "Episode 7",
+  "SeriesName": "Series 7",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100064",
+   "Tmdb": "100065",
+   "Tvdb": "100066"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2013,
+  "MediaType": "Video",
+  "CommunityRating": 7,
+  "IsFolder": false,
+  "RunTimeTicks": 25729897500,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 3,
+  "ParentLogoItemId": "00000000000000000000000000000043",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000044",
+  "SeriesId": "00000000000000000000000000000043",
+  "ParentThumbItemId": "00000000000000000000000000000043",
+  "Id": "00000000000000000000000000000045",
+  "SeasonId": "00000000000000000000000000000044",
+  "ParentBackdropItemId": "00000000000000000000000000000043",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a041",
+  "ParentThumbImageTag": "0000000000000000000000000000a042",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a043",
+  "ParentLogoImageTag": "0000000000000000000000000000a044",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a045"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a046"
+  },
+  "Name": "Episode 8",
+  "SeriesName": "Series 8",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100070",
+   "Tmdb": "100071"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1280,
+    "Height": 718,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 8,
+  "IsFolder": false,
+  "RunTimeTicks": 26646400000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 6,
+  "ParentLogoItemId": "00000000000000000000000000000048",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000049",
+  "SeriesId": "00000000000000000000000000000048",
+  "ParentThumbItemId": "00000000000000000000000000000048",
+  "Id": "0000000000000000000000000000004a",
+  "SeasonId": "00000000000000000000000000000049",
+  "ParentBackdropItemId": "00000000000000000000000000000048",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a047",
+  "ParentThumbImageTag": "0000000000000000000000000000a048",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a049",
+  "ParentLogoImageTag": "0000000000000000000000000000a04a",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a04b"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a04c"
+  },
+  "Name": "Episode 9",
+  "SeriesName": "Series 9",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100075",
+   "Tmdb": "100076",
+   "Tvdb": "100077"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 816,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7.75,
+  "IsFolder": false,
+  "RunTimeTicks": 32064319999,
+  "ParentIndexNumber": 2,
+  "IndexNumber": 1,
+  "ParentLogoItemId": "0000000000000000000000000000004e",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000004f",
+  "SeriesId": "0000000000000000000000000000004e",
+  "ParentThumbItemId": "0000000000000000000000000000004e",
+  "Id": "00000000000000000000000000000050",
+  "SeasonId": "0000000000000000000000000000004f",
+  "ParentBackdropItemId": "0000000000000000000000000000004e",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a04d",
+  "ParentThumbImageTag": "0000000000000000000000000000a04e",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a04f",
+  "ParentLogoImageTag": "0000000000000000000000000000a050",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a051"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a052"
+  },
+  "Name": "Episode 10",
+  "SeriesName": "Series 10",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100081",
+   "Tmdb": "100082",
+   "Tvdb": "100083"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 960,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ }
+]

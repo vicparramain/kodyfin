@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.module.kodyfin" name="kodyfin core" version="0.1.0" provider-name="kodyfin">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.module" library="lib"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Shared code of the kodyfin add-ons</summary>
+    <description lang="en_GB">The Jellyfin client and the logic behind kodyfin's rows, kept free of Kodi imports so it can be tested on a computer.</description>
+    <platform>all</platform>
+  </extension>
+</addon>
