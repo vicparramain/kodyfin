@@ -189,6 +189,8 @@ def build_textures():
     strip = rounded_mask(352, 198, 14).crop((0, 192, 352, 198))
     save(white(strip), "shapes/card-bar-track.png")
     save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
+    # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.
+    save(Image.new("RGBA", (8, 6), (255, 255, 255, 255)), "shapes/card-bar-fill.png")
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):

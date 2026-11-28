@@ -315,17 +315,6 @@
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
-    <include>ChipBuckets</include>
-    <control type="label">
-      <left>26</left>
-      <top>148</top>
-      <width>310</width>
-      <height>28</height>
-      <aligny>center</aligny>
-      <font>mono16</font>
-      <textcolor>text</textcolor>
-      <label>$INFO[ListItem.Property(chip)]</label>
-    </control>
     <control type="progress">
       <left>0</left>
       <top>192</top>
@@ -333,47 +322,20 @@
       <height>6</height>
       <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
-      <midtexture colordiffuse="accent">white.png</midtexture>
+      <midtexture colordiffuse="accent">shapes/card-bar-fill.png</midtexture>
       <info>ListItem.PercentPlayed</info>
       <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
     </control>
-  </include>
-
-  <!-- Chip background: Kodi cannot size a texture to its label, but the chip font is
-       monospaced, so one width per character count (16 px padding + 9.6 px per char). -->
-  <include name="ChipBucket">
-    <param name="n"/>
-    <param name="w"/>
-    <definition>
-      <control type="image">
-        <left>18</left>
-        <top>148</top>
-        <width>$PARAM[w]</width>
-        <height>28</height>
-        <texture border="8" colordiffuse="chip">shapes/r6.png</texture>
-        <visible>String.IsEqual(ListItem.Property(chipchars),$PARAM[n])</visible>
-      </control>
-    </definition>
-  </include>
-  <include name="ChipBuckets">
-    <include content="ChipBucket"><param name="n" value="3"/><param name="w" value="45"/></include>
-    <include content="ChipBucket"><param name="n" value="4"/><param name="w" value="54"/></include>
-    <include content="ChipBucket"><param name="n" value="5"/><param name="w" value="64"/></include>
-    <include content="ChipBucket"><param name="n" value="6"/><param name="w" value="74"/></include>
-    <include content="ChipBucket"><param name="n" value="7"/><param name="w" value="83"/></include>
-    <include content="ChipBucket"><param name="n" value="8"/><param name="w" value="93"/></include>
-    <include content="ChipBucket"><param name="n" value="9"/><param name="w" value="102"/></include>
-    <include content="ChipBucket"><param name="n" value="10"/><param name="w" value="112"/></include>
-    <include content="ChipBucket"><param name="n" value="11"/><param name="w" value="122"/></include>
-    <include content="ChipBucket"><param name="n" value="12"/><param name="w" value="131"/></include>
-    <include content="ChipBucket"><param name="n" value="13"/><param name="w" value="141"/></include>
-    <include content="ChipBucket"><param name="n" value="14"/><param name="w" value="150"/></include>
-    <include content="ChipBucket"><param name="n" value="15"/><param name="w" value="160"/></include>
-    <include content="ChipBucket"><param name="n" value="16"/><param name="w" value="170"/></include>
-    <include content="ChipBucket"><param name="n" value="17"/><param name="w" value="179"/></include>
-    <include content="ChipBucket"><param name="n" value="18"/><param name="w" value="189"/></include>
-    <include content="ChipBucket"><param name="n" value="19"/><param name="w" value="198"/></include>
-    <include content="ChipBucket"><param name="n" value="20"/><param name="w" value="208"/></include>
+    <!-- Caption under the card, so the art (often with its own logo) stays clean -->
+    <control type="label">
+      <left>0</left>
+      <top>210</top>
+      <width>352</width>
+      <height>22</height>
+      <font>mono16</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(chip)][COLOR meta]$INFO[ListItem.Property(remaining), · ][/COLOR]</label>
+    </control>
   </include>
 
   <!-- ===== Poster, 150x225 ===== -->
