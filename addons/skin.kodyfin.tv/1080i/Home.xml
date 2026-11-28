@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Inicio (mockups 01 and 02). Milestone 1: static rows with the mockups'
-     placeholder data; from milestone 2 the rows come from plugin.video.kodyfin. -->
+<!-- Inicio (mockups 01 and 02). Rows come from plugin.video.kodyfin with the server's artwork. -->
 <window>
   <defaultcontrol always="true">5000</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
@@ -25,7 +24,7 @@
         <top>0</top>
         <width>1400</width>
         <height>820</height>
-        <texture>$VAR[HeroArt]</texture>
+        <texture background="true">$VAR[HeroArt]</texture>
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
       </control>
@@ -44,7 +43,18 @@
         <texture>scrims/hero-bottom.png</texture>
       </control>
 
-      <!-- Hero text. Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
+      <!-- Hero title: the clear logo, or the name in the display font.
+           Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
+      <control type="image">
+        <left>168</left>
+        <top>60</top>
+        <width>900</width>
+        <height>140</height>
+        <texture background="true">$VAR[HeroLogo]</texture>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>$EXP[HeroHasLogo]</visible>
+      </control>
       <control type="label">
         <left>168</left>
         <top>94</top>
@@ -53,6 +63,7 @@
         <font>display84</font>
         <textcolor>text</textcolor>
         <label>$VAR[HeroTitle]</label>
+        <visible>!$EXP[HeroHasLogo]</visible>
       </control>
       <control type="grouplist">
         <left>168</left>
@@ -67,8 +78,13 @@
           <width>22</width>
           <height>22</height>
           <texture colordiffuse="text">icons/star.png</texture>
+          <visible>$EXP[HeroHasRating]</visible>
         </control>
-        <control type="image"><width>8</width><height>26</height></control>
+        <control type="image">
+          <width>8</width>
+          <height>26</height>
+          <visible>$EXP[HeroHasRating]</visible>
+        </control>
         <control type="label">
           <width>auto</width>
           <height>26</height>
@@ -77,7 +93,11 @@
           <textcolor>text</textcolor>
           <label>$VAR[HeroRating]</label>
         </control>
-        <control type="image"><width>8</width><height>26</height></control>
+        <control type="image">
+          <width>8</width>
+          <height>26</height>
+          <visible>$EXP[HeroHasRating]</visible>
+        </control>
         <control type="label">
           <width>auto</width>
           <height>26</height>
@@ -85,15 +105,25 @@
           <font>mono15</font>
           <textcolor>meta</textcolor>
           <label>TMDb</label>
+          <visible>$EXP[HeroHasRating]</visible>
         </control>
-        <control type="image"><width>18</width><height>26</height></control>
+        <control type="image">
+          <width>18</width>
+          <height>26</height>
+          <visible>$EXP[HeroHasRating]</visible>
+        </control>
         <control type="image">
           <top>2</top>
           <width>1</width>
           <height>22</height>
           <texture colordiffuse="separator">white.png</texture>
+          <visible>$EXP[HeroHasRating]</visible>
         </control>
-        <control type="image"><width>18</width><height>26</height></control>
+        <control type="image">
+          <width>18</width>
+          <height>26</height>
+          <visible>$EXP[HeroHasRating]</visible>
+        </control>
         <control type="label">
           <width>auto</width>
           <height>26</height>
@@ -115,7 +145,7 @@
       <control type="group">
         <left>168</left>
         <top>396</top>
-        <visible>!String.IsEqual(Window.Property(lastrow),5100) + Integer.IsGreater(Container(5000).ListItem.Property(percent),0)</visible>
+        <visible>!String.IsEqual(Window.Property(lastrow),5100) + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
         <control type="progress">
           <left>0</left>
           <top>6</top>
@@ -123,7 +153,7 @@
           <height>6</height>
           <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
           <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
-          <info>Container(5000).ListItem.Property(percent)</info>
+          <info>Container(5000).ListItem.PercentPlayed</info>
         </control>
         <control type="label">
           <left>296</left>
@@ -161,6 +191,7 @@
         <onfocus>SetProperty(lastrow,5000)</onfocus>
         <ondown>5100</ondown>
         <onleft>9002</onleft>
+        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
         <itemlayout width="376" height="206">
           <control type="group">
             <left>4</left>
@@ -187,72 +218,7 @@
             </control>
           </control>
         </focusedlayout>
-        <content>
-          <item>
-            <label>Orilla Norte</label>
-            <thumb>special://skin/media/placeholder/card-coast.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-coast.jpg</property>
-            <property name="chip">T2 · E5</property>
-            <property name="chipchars">$NUMBER[7]</property>
-            <property name="percent">$NUMBER[68]</property>
-            <property name="remaining">quedan 17 min</property>
-            <property name="rating">8,1</property>
-            <property name="meta">Serie · 2025 · T2 E5 «El faro» · 52 min · 4K HDR</property>
-            <property name="plot">Inés vuelve al pueblo para cerrar la casa de su padre y descubre que el faro lleva meses encendiéndose solo. Nadie en el puerto quiere hablar de la última noche que estuvo abierto.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Ámbar</label>
-            <thumb>special://skin/media/placeholder/card-desert.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-desert.jpg</property>
-            <property name="chip">Película</property>
-            <property name="chipchars">$NUMBER[8]</property>
-            <property name="percent">$NUMBER[35]</property>
-            <property name="remaining">quedan 1 h 13 min</property>
-            <property name="rating">7,6</property>
-            <property name="meta">Película · 2023 · 1 h 52 min · HD</property>
-            <property name="plot">Una restauradora de vidrieras vuelve a Toledo para acabar el último encargo de su maestro y encuentra en el taller algo que nunca debió salir de allí.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Ciervo</label>
-            <thumb>special://skin/media/placeholder/card-forest.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-forest.jpg</property>
-            <property name="chip">Siguiente · T1 E3</property>
-            <property name="chipchars">$NUMBER[17]</property>
-            <property name="percent">$NUMBER[0]</property>
-            <property name="rating">7,2</property>
-            <property name="meta">Serie · 2024 · T1 E3 «La batida» · 47 min · HD</property>
-            <property name="plot">En un pueblo de la sierra, la desaparición de un guarda forestal enfrenta a dos familias que llevan generaciones repartiéndose el monte.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Ruido Rosa</label>
-            <thumb>special://skin/media/placeholder/card-pink.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-pink.jpg</property>
-            <property name="chip">T3 · E1</property>
-            <property name="chipchars">$NUMBER[7]</property>
-            <property name="percent">$NUMBER[12]</property>
-            <property name="remaining">quedan 33 min</property>
-            <property name="rating">7,8</property>
-            <property name="meta">Serie · 2022 · T3 E1 «Volumen» · 38 min · HD</property>
-            <property name="plot">Tres amigas montan un estudio de grabación en un bajo de Lavapiés mientras intentan que sus canciones les paguen el alquiler.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Cobalto</label>
-            <thumb>special://skin/media/placeholder/card-teal.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-teal.jpg</property>
-            <property name="chip">T1 · E7</property>
-            <property name="chipchars">$NUMBER[7]</property>
-            <property name="percent">$NUMBER[50]</property>
-            <property name="remaining">quedan 27 min</property>
-            <property name="rating">8,4</property>
-            <property name="meta">Serie · 2025 · T1 E7 «Mareas» · 55 min · 4K HDR</property>
-            <property name="plot">La ingeniera de una plataforma en alta mar empieza a recibir mensajes que parecen venir del fondo del océano.</property>
-            <onclick>noop</onclick>
-          </item>
-        </content>
+        <content target="videos">plugin://plugin.video.kodyfin/?row=continue</content>
       </control>
 
       <!-- Novedades en pelis -->
@@ -277,6 +243,7 @@
         <onfocus>SetProperty(lastrow,5100)</onfocus>
         <onup>5000</onup>
         <onleft>9002</onleft>
+        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
         <itemlayout width="174" height="233">
           <control type="group">
             <left>4</left>
@@ -303,111 +270,7 @@
             </control>
           </control>
         </focusedlayout>
-        <content>
-          <item>
-            <label>Hielo Fino</label>
-            <thumb>special://skin/media/placeholder/poster-snow.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-snow.jpg</property>
-            <property name="is4k">true</property>
-            <property name="rating">7,4</property>
-            <property name="meta">Película · 2024 · 1 h 58 min · 4K HDR · también en HD</property>
-            <property name="plot">Una guía de montaña y un periodista quedan atrapados en un refugio durante la peor nevada en cuarenta años. Para bajar con vida tendrán que contarse lo que llevan años callando.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Sal y Plomo</label>
-            <thumb>special://skin/media/placeholder/poster-noir.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-noir.jpg</property>
-            <property name="rating">6,9</property>
-            <property name="meta">Película · 2023 · 1 h 49 min · HD</property>
-            <property name="plot">Un forense de Cádiz descubre que el cadáver de su mesa lleva tres días muerto, aunque ayer lo vieron en el puerto.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Kilómetro 9</label>
-            <thumb>special://skin/media/placeholder/poster-golden.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-golden.jpg</property>
-            <property name="is4k">true</property>
-            <property name="rating">7,9</property>
-            <property name="meta">Película · 2025 · 1 h 46 min · 4K HDR</property>
-            <property name="plot">Una camionera y su hija recorren la nacional a contrarreloj para entregar un cargamento que nadie debería transportar.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Lince</label>
-            <thumb>special://skin/media/placeholder/poster-jungle.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-jungle.jpg</property>
-            <property name="rating">7,1</property>
-            <property name="meta">Película · 2022 · 1 h 34 min · HD</property>
-            <property name="plot">Una bióloga y un furtivo arrepentido siguen el rastro de la última hembra de lince del valle antes de que llegue la autovía.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Vértigo Blanco</label>
-            <thumb>special://skin/media/placeholder/poster-concrete.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-concrete.jpg</property>
-            <property name="rating">6,8</property>
-            <property name="meta">Película · 2021 · 1 h 41 min · HD</property>
-            <property name="plot">Un equipo de rescate queda incomunicado en el Pirineo con un herido que no quiere decir quién es.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Niebla Baja</label>
-            <thumb>special://skin/media/placeholder/poster-mist.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-mist.jpg</property>
-            <property name="rating">7,0</property>
-            <property name="meta">Película · 2024 · 1 h 37 min · HD</property>
-            <property name="plot">Un pescador de Muros encuentra un barco a la deriva sin tripulación y con la radio todavía encendida.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Doce Lunas</label>
-            <thumb>special://skin/media/placeholder/poster-space.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-space.jpg</property>
-            <property name="is4k">true</property>
-            <property name="rating">8,2</property>
-            <property name="meta">Película · 2025 · 2 h 4 min · 4K HDR</property>
-            <property name="plot">Una astronauta pasa un año en órbita mientras, en la Tierra, su hijo decide si la perdona.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Distancia</label>
-            <thumb>special://skin/media/placeholder/poster-dune.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-dune.jpg</property>
-            <property name="rating">7,3</property>
-            <property name="meta">Película · 2023 · 1 h 39 min · HD</property>
-            <property name="plot">Dos hermanos que no se hablan desde hace diez años cruzan España en coche para esparcir las cenizas de su madre.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>El Sexto Piso</label>
-            <thumb>special://skin/media/placeholder/poster-neon.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-neon.jpg</property>
-            <property name="rating">6,7</property>
-            <property name="meta">Película · 2024 · 1 h 44 min · HD</property>
-            <property name="plot">Los vecinos de un edificio de Madrid descubren que el piso vacío del sexto lleva meses pagando la comunidad.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Marea Viva</label>
-            <thumb>special://skin/media/placeholder/poster-sea.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-sea.jpg</property>
-            <property name="is4k">true</property>
-            <property name="rating">7,7</property>
-            <property name="meta">Película · 2025 · 1 h 52 min · 4K HDR</property>
-            <property name="plot">Una socorrista de Zarautz se enfrenta a la peor galerna en cuarenta años con media playa todavía en el agua.</property>
-            <onclick>noop</onclick>
-          </item>
-          <item>
-            <label>Cometa</label>
-            <thumb>special://skin/media/placeholder/poster-coral.jpg</thumb>
-            <property name="hero">special://skin/media/placeholder/hero-coral.jpg</property>
-            <property name="rating">7,5</property>
-            <property name="meta">Película · 2022 · 1 h 31 min · HD</property>
-            <property name="plot">Un niño de un pueblo de Teruel construye un telescopio para ver el cometa que su abuelo le prometió enseñarle.</property>
-            <onclick>noop</onclick>
-          </item>
-        </content>
+        <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
       </control>
 
       <include>Clock</include>
