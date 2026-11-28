@@ -585,7 +585,7 @@
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>900</width>
+        <width>1200</width>
         <height>$PARAM[height]</height>
         <texture>scrims/hero-left.png</texture>
       </control>
@@ -658,51 +658,51 @@
         <left>168</left>
         <top>$PARAM[top]</top>
         <width>1600</width>
-        <height>26</height>
+        <height>30</height>
         <orientation>horizontal</orientation>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <control type="image">
-          <top>2</top>
-          <width>22</width>
-          <height>22</height>
+          <top>3</top>
+          <width>24</width>
+          <height>24</height>
           <texture colordiffuse="text">icons/star.png</texture>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="image">
           <width>8</width>
-          <height>26</height>
+          <height>30</height>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>30</height>
           <aligny>center</aligny>
-          <font>rating24</font>
+          <font>rating</font>
           <textcolor>text</textcolor>
           <label>$INFO[Container.Property(kodyfin.rating)]</label>
         </control>
         <control type="image">
           <width>8</width>
-          <height>26</height>
+          <height>30</height>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>30</height>
           <aligny>center</aligny>
-          <font>mono15</font>
+          <font>hint</font>
           <textcolor>meta</textcolor>
           <label>TMDb</label>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="image">
           <width>18</width>
-          <height>26</height>
+          <height>30</height>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="image">
-          <top>2</top>
+          <top>4</top>
           <width>1</width>
           <height>22</height>
           <texture colordiffuse="separator">white.png</texture>
@@ -710,118 +710,118 @@
         </control>
         <control type="image">
           <width>18</width>
-          <height>26</height>
+          <height>30</height>
           <visible>!String.IsEmpty(Container.Property(kodyfin.rating))</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>30</height>
           <aligny>center</aligny>
-          <font>mono22</font>
+          <font>meta</font>
           <textcolor>body</textcolor>
           <label>$INFO[Container.Property(kodyfin.meta)]</label>
         </control>
         <control type="image">
           <width>18</width>
-          <height>26</height>
+          <height>30</height>
           <visible>!String.IsEmpty(Container.Property(kodyfin.age))</visible>
         </control>
         <control type="group">
           <width>40</width>
-          <height>26</height>
+          <height>30</height>
           <visible>String.IsEqual(Container.Property(kodyfin.agew),40)</visible>
           <control type="image">
-            <top>1</top>
+            <top>2</top>
             <width>40</width>
-            <height>24</height>
+            <height>26</height>
             <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>40</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
-            <font>mono15</font>
+            <font>hint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.age)]</label>
           </control>
         </control>
         <control type="group">
           <width>48</width>
-          <height>26</height>
+          <height>30</height>
           <visible>String.IsEqual(Container.Property(kodyfin.agew),48)</visible>
           <control type="image">
-            <top>1</top>
+            <top>2</top>
             <width>48</width>
-            <height>24</height>
+            <height>26</height>
             <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>48</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
-            <font>mono15</font>
+            <font>hint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.age)]</label>
           </control>
         </control>
         <control type="group">
           <width>56</width>
-          <height>26</height>
+          <height>30</height>
           <visible>String.IsEqual(Container.Property(kodyfin.agew),56)</visible>
           <control type="image">
-            <top>1</top>
+            <top>2</top>
             <width>56</width>
-            <height>24</height>
+            <height>26</height>
             <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>56</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
-            <font>mono15</font>
+            <font>hint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.age)]</label>
           </control>
         </control>
         <control type="group">
           <width>64</width>
-          <height>26</height>
+          <height>30</height>
           <visible>String.IsEqual(Container.Property(kodyfin.agew),64)</visible>
           <control type="image">
-            <top>1</top>
+            <top>2</top>
             <width>64</width>
-            <height>24</height>
+            <height>26</height>
             <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>64</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
-            <font>mono15</font>
+            <font>hint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.age)]</label>
           </control>
         </control>
         <control type="group">
           <width>72</width>
-          <height>26</height>
+          <height>30</height>
           <visible>String.IsEqual(Container.Property(kodyfin.agew),72)</visible>
           <control type="image">
-            <top>1</top>
+            <top>2</top>
             <width>72</width>
-            <height>24</height>
+            <height>26</height>
             <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>72</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
-            <font>mono15</font>
+            <font>hint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.age)]</label>
           </control>
@@ -860,7 +860,7 @@
         <width>auto</width>
         <height>64</height>
         <label>$INFO[Container.Property(kodyfin.b$PARAM[n])]</label>
-        <font>button22</font>
+        <font>button</font>
         <textcolor>body</textcolor>
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
@@ -924,7 +924,7 @@
           <width>$PARAM[text_w]</width>
           <height>44</height>
           <aligny>center</aligny>
-          <font>pill19</font>
+          <font>tab</font>
           <textcolor>body</textcolor>
           <label>$INFO[ListItem.Label]</label>
           <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + !String.IsEqual(ListItem.Property(fresh),true)</visible>
@@ -935,7 +935,7 @@
           <width>$PARAM[text_w]</width>
           <height>44</height>
           <aligny>center</aligny>
-          <font>pill19</font>
+          <font>tab</font>
           <textcolor>body</textcolor>
           <label>$INFO[ListItem.Label]</label>
           <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + String.IsEqual(ListItem.Property(fresh),true)</visible>
@@ -946,7 +946,7 @@
           <width>$PARAM[text_w]</width>
           <height>44</height>
           <aligny>center</aligny>
-          <font>pill19strong</font>
+          <font>tabstrong</font>
           <textcolor>ink</textcolor>
           <label>$INFO[ListItem.Label]</label>
           <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + !String.IsEqual(ListItem.Property(fresh),true)</visible>
@@ -957,7 +957,7 @@
           <width>$PARAM[text_w]</width>
           <height>44</height>
           <aligny>center</aligny>
-          <font>pill19strong</font>
+          <font>tabstrong</font>
           <textcolor>ink</textcolor>
           <label>$INFO[ListItem.Label]</label>
           <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + String.IsEqual(ListItem.Property(fresh),true)</visible>
@@ -969,7 +969,7 @@
           <height>44</height>
           <align>right</align>
           <aligny>center</aligny>
-          <font>mono17</font>
+          <font>caption</font>
           <textcolor>quiet</textcolor>
           <label>$INFO[ListItem.Label2]</label>
           <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
@@ -981,7 +981,7 @@
           <height>44</height>
           <align>right</align>
           <aligny>center</aligny>
-          <font>mono17</font>
+          <font>caption</font>
           <textcolor>inksub</textcolor>
           <label>$INFO[ListItem.Label2]</label>
           <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
@@ -990,7 +990,7 @@
     </definition>
   </include>
 
-  <!-- ===== Cast (mockup 13): a 140 px photo in a circle, name and role under it.
+  <!-- ===== Cast (mockup 13): a 168 px photo in a circle, name and role under it.
        Layout 192x236; the circle sits at 22,12 so ring and zoom stay inside the box. ===== -->
 
   <include name="CastBody">
@@ -1026,23 +1026,23 @@
     </control>
     <control type="label">
       <scroll>false</scroll>
-      <left>4</left>
+      <left>0</left>
       <top>194</top>
-      <width>204</width>
-      <height>26</height>
+      <width>212</width>
+      <height>28</height>
       <align>center</align>
-      <font>initial19</font>
+      <font>name</font>
       <textcolor>text</textcolor>
       <label>$INFO[ListItem.Label]</label>
     </control>
     <control type="label">
       <scroll>false</scroll>
-      <left>4</left>
-      <top>222</top>
-      <width>204</width>
-      <height>22</height>
+      <left>0</left>
+      <top>224</top>
+      <width>212</width>
+      <height>24</height>
       <align>center</align>
-      <font>mono15</font>
+      <font>hint</font>
       <textcolor>quiet</textcolor>
       <label>$INFO[ListItem.Label2]</label>
     </control>
@@ -1096,28 +1096,28 @@
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="group">
-      <left>266</left>
+      <left>260</left>
       <top>16</top>
       <visible>String.IsEqual(ListItem.Property(seen),true)</visible>
       <control type="image">
-        <width>78</width>
-        <height>24</height>
+        <width>84</width>
+        <height>27</height>
         <texture border="7" colordiffuse="chip">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>8</left>
-        <top>6</top>
+        <left>9</left>
+        <top>7</top>
         <width>12</width>
         <height>12</height>
         <texture colordiffuse="text">icons/check-small.png</texture>
       </control>
       <control type="label">
           <scroll>false</scroll>
-        <left>24</left>
-        <width>50</width>
-        <height>24</height>
+        <left>26</left>
+        <width>54</width>
+        <height>27</height>
         <aligny>center</aligny>
-        <font>mono13strong</font>
+        <font>badge</font>
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31034]</label>
       </control>
@@ -1138,18 +1138,18 @@
       <left>4</left>
       <top>218</top>
       <width>352</width>
-      <height>28</height>
-      <font>title20</font>
+      <height>30</height>
+      <font>name</font>
       <textcolor>text</textcolor>
       <label>$INFO[ListItem.Label]</label>
     </control>
     <control type="label">
           <scroll>false</scroll>
       <left>4</left>
-      <top>248</top>
+      <top>250</top>
       <width>352</width>
-      <height>22</height>
-      <font>mono16</font>
+      <height>24</height>
+      <font>caption</font>
       <textcolor>meta</textcolor>
       <label>$INFO[ListItem.Label2]</label>
     </control>

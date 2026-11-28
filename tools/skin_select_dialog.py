@@ -10,11 +10,11 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i" / "DialogSelect.xml"
 
 ROW = 72          # 64 px row + 8 px gap
-HEADER = 140      # padding 40, eyebrow 19, gap 12, title 41, gap 28
-PROGRESS = 38     # the resume question's progress row: gap 20 and 18 px
-FOOTER = 82       # gap 24, hint 18, padding 40
+HEADER = 144      # padding 38, eyebrow 24, gap 6, title 46, gap 30
+PROGRESS = 41     # the resume question's progress row: gap 20 and 21 px
+FOOTER = 86       # gap 24, hint 22, padding 40
 MAX_ROWS = 8
-TITLE_BOTTOM = 112  # padding 40, eyebrow 19, gap 12, title 41
+TITLE_BOTTOM = 114  # padding 38, eyebrow 24, gap 6, title 46
 PROGRESS_ON = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))"
 
 
@@ -81,8 +81,8 @@ def layout(tag, focused, icons):
                   '            <texture colordiffuse="{}">$INFO[ListItem.Property(icon),icons/action-,.png]</texture>'
                   .format("ink" if focused else "body"),
                   "          </control>"]
-    lines += label(text_x, text_w, "button22" if focused else "label22", "ink" if focused else "body", "ListItem.Label")
-    lines += label(text_x, text_w, "mono18", "inksub" if focused else "quiet", "ListItem.Label2", align="right")
+    lines += label(text_x, text_w, "button" if focused else "label", "ink" if focused else "body", "ListItem.Label")
+    lines += label(text_x, text_w, "metasmall", "inksub" if focused else "quiet", "ListItem.Label2", align="right")
     lines.append("        </{}>".format(tag))
     return lines
 
@@ -133,17 +133,17 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
         <left>40</left>
         <top>38</top>
         <width>680</width>
-        <height>22</height>
-        <font>mono16</font>
+        <height>24</height>
+        <font>caption</font>
         <textcolor>quiet</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.menu.eyebrow)]</label>
       </control>
       <control type="label" id="1">
         <left>40</left>
-        <top>66</top>
+        <top>68</top>
         <width>680</width>
-        <height>44</height>
-        <font>title34</font>
+        <height>46</height>
+        <font>heading</font>
         <textcolor>text</textcolor>
       </control>
       <control type="group">
@@ -151,7 +151,7 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
         <top>{progress_top}</top>
         <visible>{progress_on}</visible>
         <control type="progress">
-          <top>6</top>
+          <top>7</top>
           <width>320</width>
           <height>6</height>
           <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
@@ -161,9 +161,9 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
         <control type="label">
           <left>336</left>
           <width>340</width>
-          <height>18</height>
+          <height>21</height>
           <aligny>center</aligny>
-          <font>mono18</font>
+          <font>metasmall</font>
           <textcolor>meta</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.menu.progress)]</label>
         </control>
@@ -174,8 +174,8 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
         <left>40</left>
         <top>{hint_top}</top>
         <width>680</width>
-        <height>20</height>
-        <font>mono15</font>
+        <height>22</height>
+        <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31033]</label>
         <animation effect="slide" end="0,{progress}" time="0" condition="{progress_on}">Conditional</animation>

@@ -411,7 +411,10 @@ def build_layouts():
         out = ['  <include name="{}">'.format(include)]
         widths = list(range(limits[0], limits[1] + 1, pages.WIDTH_STEP))
         for width in widths + [default]:
-            condition = '' if width is default else ' condition="String.IsEqual({},{})"'.format(chooser, width)
+            # Kodi re-picks a list's layout only when the one in use stops matching, so a fallback
+            # without a condition, once picked, would stay: it holds only while the property is empty.
+            condition = (' condition="String.IsEmpty({})"'.format(chooser) if width is default
+                         else ' condition="String.IsEqual({},{})"'.format(chooser, width))
             for tag, focused in (("itemlayout", "false"), ("focusedlayout", "true")):
                 out.append('    <{tag} width="{lw}" height="{h}"{c}><include content="{p}"><param name="w" value="{w}"/>'
                            '<param name="text_w" value="{tw}"/><param name="focused" value="{f}"/></include></{tag}>'

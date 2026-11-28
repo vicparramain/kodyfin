@@ -41,7 +41,7 @@ def _fit(width, limits):
     return max(limits[0], min(limits[1], int(math.ceil(width / float(WIDTH_STEP))) * WIDTH_STEP))
 
 
-def _spaces(pixels, size=22):
+def _spaces(pixels, size=24):
     space = metrics.text_width(" ", "inter-semibold", size)
     return " " * max(1, int(round(pixels / space)))
 
@@ -55,9 +55,12 @@ def button_text(label, value=""):
 
 
 def tab_width(label, count, fresh=False):
-    """Season tab (mockup 14): 20 padding, [dot 10, gap 10], label, 10 gap, count, 20 padding."""
-    width = (20 + (20 if fresh else 0) + metrics.text_width(label, "inter-semibold", 19) * KODI_WIDER + 10
-             + metrics.text_width(str(count), "jetbrainsmono-medium", 17) * KODI_WIDER + 20)
+    """Season tab (mockup 14): 20 padding, [dot 10, gap 10], label, 10 gap, count, 20 padding.
+
+    Measured at the skin's sizes (Inter 21, JetBrains Mono 19), larger than the mockup's.
+    """
+    width = (20 + (20 if fresh else 0) + metrics.text_width(label, "inter-semibold", 21) * KODI_WIDER + 10
+             + metrics.text_width(str(count), "jetbrainsmono-medium", 19) * KODI_WIDER + 20)
     return _fit(width, TAB_WIDTHS)
 
 
@@ -147,8 +150,8 @@ def age_text(rating):
 
 
 def age_width(age):
-    """The badge that fits the rating (JetBrains Mono 15 px with 9 px each side)."""
-    needed = metrics.text_width(age, "jetbrainsmono-medium", 15) * KODI_WIDER + 18
+    """The badge that fits the rating (JetBrains Mono 17 px with 9 px each side)."""
+    needed = metrics.text_width(age, "jetbrainsmono-medium", 17) * KODI_WIDER + 18
     return next((width for width in AGE_WIDTHS if width >= needed), AGE_WIDTHS[-1])
 
 

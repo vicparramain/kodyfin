@@ -19,6 +19,13 @@
     <font><name>clock</name><filename>JetBrainsMono-Medium.ttf</filename><size>36</size></font>
     <font><name>cardtitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>
     <font><name>postertitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>24</size><style>uppercase</style></font>
+    <font><name>bodysmall</name><filename>Inter-Regular.ttf</filename><size>24</size><linespacing>1.24</linespacing></font>
+    <font><name>heading</name><filename>Inter-SemiBold.ttf</filename><size>36</size></font>
+    <font><name>button</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
+    <font><name>label</name><filename>Inter-Medium.ttf</filename><size>24</size></font>
+    <font><name>name</name><filename>Inter-SemiBold.ttf</filename><size>21</size></font>
+    <font><name>tab</name><filename>Inter-Medium.ttf</filename><size>21</size></font>
+    <font><name>tabstrong</name><filename>Inter-SemiBold.ttf</filename><size>21</size></font>
 
     <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
     <font><name>display60</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>60</size><style>uppercase</style></font>
