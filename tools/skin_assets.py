@@ -204,8 +204,8 @@ def build_textures():
     save(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), "white.png")
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
-    # TV scale: cards 368x207 and posters 180x270 (spec, Visual system)
-    for name, (w, h, r) in {"poster": (180, 270, 12), "card": (368, 207, 14), "tile": (300, 225, 12),
+    # TV scale: cards 368x207 and posters 176x264 (spec, Visual system)
+    for name, (w, h, r) in {"poster": (176, 264, 12), "card": (368, 207, 14), "tile": (300, 225, 12),
                             "genre": (240, 120, 14)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 

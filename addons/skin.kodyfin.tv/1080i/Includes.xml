@@ -367,14 +367,14 @@
     </control>
   </include>
 
-  <!-- ===== Poster, 180x270 ===== -->
+  <!-- ===== Poster, 176x264 ===== -->
 
   <include name="PosterBody">
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>180</width>
-      <height>270</height>
+      <width>176</width>
+      <height>264</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
@@ -382,25 +382,25 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>180</width>
-      <height>270</height>
+      <width>176</width>
+      <height>264</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>180</width>
-      <height>270</height>
+      <width>176</width>
+      <height>264</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
     <!-- Only when the server has no poster: the title over the fallback tone, centred
          like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
       <left>11</left>
-      <top>30</top>
-      <width>158</width>
-      <height>210</height>
+      <top>29</top>
+      <width>154</width>
+      <height>206</height>
       <aligny>center</aligny>
       <font>postertitle</font>
       <textcolor>white</textcolor>
@@ -410,21 +410,21 @@
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
       <control type="image">
-        <left>134</left>
+        <left>130</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
         <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>134</left>
+        <left>130</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
         <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
       </control>
       <control type="label">
-        <left>134</left>
+        <left>130</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
