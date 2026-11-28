@@ -6,12 +6,12 @@ We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It sho
 
 - **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
 - **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
-- **Kodi 21 Omega** is the target. Kodi 22 Piers is still a release candidate (RC2 since 10 November 2026), so we port when it ships. Once it reaches Google Play the TV may update by itself, and a skin built for 21 needs its version bump before Kodi 22 loads it.
+- **Kodi 21 Omega** is the target. Kodi 22 Piers is still a release candidate (RC2 since 10 November 2026), so we port when it ships. Once it reaches Google Play the TV may update by itself, and a skin built for 21 needs its version bump before Kodi 22 loads it, so automatic updates for Kodi stay off on the TV until we port.
 - **Light.** Few rows per screen, cached data, images sized by the server, no live blur.
 - **English in code.** Code, comments, identifiers and source UI strings are in English. Spanish comes from `resource.language.es_es`.
 - **No secrets in the repo.** The server URL, tokens and API keys are entered on the device. On the dev computer they live in a git-ignored `.env`.
 
-The server has 13 thematic libraries: 8 of movies and 5 of series, with 333 to 837 items each where the count is known. Mockups live in [docs/mockups](mockups/README.md).
+The server runs Jellyfin 12.4.0 (checked November 2026) and has 13 thematic libraries: 8 of movies and 5 of series, from 5 to 6,690 items each, about 13,900 movie and 5,300 series entries in all, counting duplicates across libraries. Mockups live in [docs/mockups](mockups/README.md).
 
 ## Architecture
 
@@ -44,6 +44,8 @@ flowchart TB
 *How the pieces talk: four run on the device, four are outside services we only call (dashed).*
 
 Our plugin fills the rows and hands play URLs to JellyCon. Our service watches what JellyCon plays and talks to the segment databases and Trakt.
+
+Plugin and service share the code that does not need Kodi (Jellyfin and TMDb clients, server index, duplicate grouping, scoring) through a module add-on, `script.module.kodyfin`, which the tests import on the computer.
 
 ## Screens and navigation
 
@@ -111,12 +113,27 @@ All data comes from the Jellyfin API with a normal user token, plus TMDb. A loca
 | Images | Item images, resized by the server | Posters about 300 px wide, backdrops about 1280 px |
 | Cast, people, logos | TMDb API, user's own key | Spanish first, English fallback; cache 7 days |
 
-- **Check every endpoint against the server's own OpenAPI document before using it.** Jellyfin moved several user routes in 10.9, and 12.0 removed the legacy `/emby/` routes.
+- **Check every endpoint against the server's own OpenAPI document before using it.** Add it to `tools/check_server.py` and run it. Jellyfin moved several user routes in 10.9, and 12.0 removed the legacy `/emby/` routes. On 12.4.0 every endpoint in this spec is documented.
+- **Documented routes only:** `/UserViews`, `/UserItems/Resume`, `/Items/Latest`, `/Items` and `/Items/{itemId}`, with `userId` as a query parameter. The old `/Users/{userId}/…` routes are missing from the document but still served, and JellyCon 1.1.0 depends on them, so `check_server.py` probes them to warn us before a server update breaks JellyCon.
+- **Filters that save work:** `is4K` (the index's 4K flag without reading media sources), `minDateLastSaved` (incremental index sync), `minDateLastSavedForUser` (Trakt catch-up), `groupItems` on `/Items/Latest` (latest episodes per series) and `nameStartsWith` (jump by letter).
 - **Library names:** strip the numeric prefix for display ("01.- Novedades Películas" becomes "Novedades Películas"). Keep the server's order and allow hiding a library in settings.
 - **Server index:** a SQLite file in the add-on profile. It holds the Jellyfin id, library, type, title, year, TMDb, IMDb and TVDb ids, date added and a 4K flag. Build it on first run in pages of 500, then update it with items changed since the last sync. Rebuild it fully when it is older than 7 days.
 - **Duplicates:** group items by TMDb id across libraries (fallback IMDb id, then title and year). Show one card with a 4K badge if any version is 2160p, and play the highest resolution by default. "Elegir versión" in the context menu picks another one, and a setting caps resolution or bitrate if the server's upload can't keep up.
 - **Logos:** the server's logo image first, then TMDb logos (Spanish, English, no language), then the title in the display font.
 - **Attribution:** TMDb is free for non-commercial use as long as it is credited, so its required notice (“This product uses the TMDB API but is not endorsed or certified by TMDB”) goes in Ajustes, with a short credit on the person page.
+
+## JellyCon integration
+
+JellyCon plays, streams and reports progress, and its code stays untouched. We call its play URL, read its window properties and set a few of its settings. Checked against JellyCon 1.1.0 (22 November 2026).
+
+| Need | How |
+|---|---|
+| Play | `plugin://plugin.video.jellycon/?mode=PLAY&item_id=<id>`, plus `auto_resume` in ticks (0 starts from the beginning), `media_source_id` for "Elegir versión", `audio_stream_index` and `subtitle_stream_index` |
+| Resume | Our plugin asks with its own dialog (mockup 10) and always passes `auto_resume`. Without it JellyCon opens its own dialog, whose "Resume from" text is hardcoded in English |
+| What is playing | Home window properties `currently_playing_id` (item id) and `now_playing` (JSON) |
+| No double prompts | JellyCon has its own segment skipper (media segments, set to Ask by default) and a play-next prompt when an episode stops past 90 %. The setup wizard turns both off: the five `*_skipper_action` settings to 2 (Do nothing) and `promptPlayNextEpisodePercentage` to 100 |
+| Its dialogs | The skin ships its own ActionMenu, BitrateDialog, PictureViewer, PlayNextDialog, ResumeDialog, SafeDeleteDialog and SkipDialog, matched by file name |
+| Login | Our add-ons log in with their own Quick Connect session. JellyCon keeps its own, and saves it to a file only when "save user" is on, so we never read it |
 
 ## Playback service
 
@@ -161,7 +178,8 @@ One dark look, with color used only where it means something, applied to every w
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
-- **Fonts:** all three are under the SIL Open Font License, so the skin bundles them.
+- **Fonts:** all three are under the SIL Open Font License, so the skin bundles them. Archivo goes in as its static Expanded ExtraBold file, so we do not depend on how Kodi handles variable fonts.
+- **Kodi draws no SVG or CSS.** Icons are PNG rendered from the mockups' SVG paths, rounded corners come from mask textures, and the focus ring, shadows and scrims are PNG textures that stretch (9-slice).
 - **No live blur.** Gradients only as scrims over artwork.
 
 ### Motion
@@ -203,14 +221,19 @@ One GitHub repo builds a Kodi repository on every push. The TV installs from it 
 ```text
 kodyfin/
   addons/
-    plugin.video.kodyfin/     rows, grids, search, person pages, server index
+    script.module.kodyfin/    shared code without Kodi imports: Jellyfin and TMDb clients, server index, dedupe, scoring
+    plugin.video.kodyfin/     rows, grids, search, person pages
     service.kodyfin/          segments, Trakt, track memory, daily rows, row refresh
     skin.kodyfin.tv/          TV skin
     skin.kodyfin.touch/       phone skin (phase 2)
     script.kodyfin.setup/     setup wizard
     repository.kodyfin/       points Kodi at the published repository
+  tests/                      pytest with sanitised API fixtures
   tools/build_repo.py         zips + addons.xml + addons.xml.md5
-  .github/workflows/          build, then publish to GitHub Pages
+  tools/check_server.py       endpoints against the server's OpenAPI, JellyCon's legacy routes, libraries
+  tools/jellyfin_login.py     Quick Connect login that saves the dev token in .env
+  tools/dev.py                adb loop: push, reload, capture, log, back to Estuary
+  .github/workflows/          tests and build, then publish to GitHub Pages
   docs/spec.md                this document
   docs/mockups/               mockup renders (PNG) and their canvas sources
   .env.example                local dev settings; the real .env is git-ignored
@@ -225,21 +248,40 @@ Setting up a new device:
 2. Add the GitHub Pages URL as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
 4. The wizard installs JellyCon and its dependencies from the official Jellyfin Kodi repository, then our add-ons and the skin.
-5. It applies Kodi settings: Spanish language, subtitles, refresh-rate matching and audio passthrough as the TV allows.
+5. It applies Kodi settings: Spanish language, subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
 - **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.
 - **Dev loop:** Claude Code runs on the computer, not in the cloud, so it can reach the server, the APIs and the TV. That computer runs Windows without admin rights and has no desktop Kodi, so every test runs on the TV. For each change, push the add-on over adb, reload the skin, compare an `adb exec-out screencap -p` capture with the matching mockup and read `kodi.log` over adb. The published repository on GitHub Pages is for real installs and updates.
+- **Dev token:** `tools/jellyfin_login.py` logs in with Quick Connect and saves the token in `.env`, so no password is typed anywhere.
+- **Way back:** before a skin under development becomes active on the TV, `tools/dev.py` must be able to switch Kodi back to Estuary, because a half-built skin can leave no menu to get out of it.
 - **adb on the Streamer:** wireless debugging needs the Streamer on Wi-Fi (it can't be turned on over Ethernet) and may need pairing again after a reboot. Android platform-tools runs from a plain folder, so it needs no admin rights.
 - **Tests:** pytest with recorded, sanitised API responses for prefix stripping, duplicate grouping and the Seguir viendo merge.
+
+## Build order
+
+Each milestone ends with something running on the TV, compared with its mockup where there is one.
+
+0. **Dev loop.** Dev token with Quick Connect, server check, adb over Wi-Fi, write access to Kodi's folder, Kodi's automatic update off, JellyCon playing something, and `tools/dev.py` with its way back to Estuary.
+1. **Static Inicio on the TV.** Fonts, colors, rail, clock and placeholder rows, with focus and motion. Compared with mockups 01 and 02.
+2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
+3. **Play.** Our resume dialog, JellyCon with `auto_resume`, and Seguir viendo refreshed on stop.
+4. **Pelis and Series.** Library rows, library grid, item detail, and the server index with duplicates.
+5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, and JellyCon's dialogs restyled.
+6. **Playback service.** Segment sources, skip button, up next and track memory per series.
+7. **Buscar and TMDb.** Own keyboard, person page, logos and attribution.
+8. **Every other window.** The definition-of-done checklist in Visual system.
+9. **Discovery.** Genres, the daily rows and Trakt.
+10. **Distribution.** The repository on GitHub Pages and the setup wizard.
+11. **Touch skin.**
 
 ## Open decisions
 
 - [x] Project name and add-on ids: kodyfin.
 - [x] Default version for duplicates: always the highest resolution.
+- [x] Login: our own Quick Connect session; JellyCon keeps its own (see JellyCon integration).
 - Which series libraries feed Novedades en series: all five, or without Series infantiles and Series Anime.
 - Default behaviour per segment type: button or auto-skip for intro, recap and credits.
-- One login shared with JellyCon, or a separate Quick Connect login for our add-on.
 - Person page default filter: Todo, or only what is on the server.
 
 ## CLAUDE.md for the repo root
@@ -248,7 +290,8 @@ The rules Claude Code follows live in [CLAUDE.md](../CLAUDE.md) at the repo root
 
 ## Sources
 
-- [JellyCon play_utils.py](https://raw.githubusercontent.com/jellyfin/jellycon/master/resources/lib/play_utils.py): the `currently_playing_id` window property and progress reporting to Jellyfin.
+- [JellyCon play_utils.py](https://raw.githubusercontent.com/jellyfin/jellycon/master/resources/lib/play_utils.py): the `currently_playing_id` window property and progress reporting to Jellyfin, the play parameters (`auto_resume` in ticks) and the resume dialog with its English text.
+- [JellyCon 1.1.0](https://github.com/jellyfin/jellycon) (22 November 2026): `intro_skipper_utils.py` and `playnext.py` for its own skip and play-next prompts, `utils.py` for `auth.json`, and `resources/skins/default/720p/` for the dialogs a skin can replace.
 - [Kodi WindowXML.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/interfaces/legacy/WindowXML.cpp): an add-on window is looked up in the active skin first.
 - [Kodi Android manifest](https://raw.githubusercontent.com/xbmc/xbmc/master/tools/android/packaging/xbmc/AndroidManifest.xml.in): the main activity is `sensorLandscape`.
 - [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin): intro, recap, credits and preview by TMDb id; the API key is optional.
