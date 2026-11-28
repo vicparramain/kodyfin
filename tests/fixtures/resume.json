@@ -1,0 +1,379 @@
+[
+ {
+  "Type": "Movie",
+  "ProductionYear": 2004,
+  "MediaType": "Video",
+  "CommunityRating": 6.356,
+  "IsFolder": false,
+  "RunTimeTicks": 56287879999,
+  "Id": "0000000000000000000000000000000e",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a00e"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a00f",
+   "Primary": "0000000000000000000000000000a010",
+   "Logo": "0000000000000000000000000000a011"
+  },
+  "Name": "Title 1",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100015",
+   "Tmdb": "100016",
+   "TmdbCollection": "100016"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 27043990000,
+   "PlayedPercentage": 48.045849302692616,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 7.8,
+  "IsFolder": false,
+  "RunTimeTicks": 62243520000,
+  "Id": "00000000000000000000000000000011",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a012"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a013",
+   "Logo": "0000000000000000000000000000a014",
+   "Thumb": "0000000000000000000000000000a015"
+  },
+  "Name": "Title 2",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100018",
+   "Tmdb": "100019"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 30136340000,
+   "PlayedPercentage": 48.41683118178406,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 3840,
+    "Height": 1600,
+    "VideoRangeType": "HDR10Plus"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2019,
+  "MediaType": "Video",
+  "CommunityRating": 6.3,
+  "IsFolder": false,
+  "RunTimeTicks": 24991040000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 9,
+  "ParentLogoItemId": "00000000000000000000000000000014",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000015",
+  "SeriesId": "00000000000000000000000000000014",
+  "ParentThumbItemId": "00000000000000000000000000000014",
+  "Id": "00000000000000000000000000000016",
+  "SeasonId": "00000000000000000000000000000015",
+  "ParentBackdropItemId": "00000000000000000000000000000014",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a016",
+  "ParentThumbImageTag": "0000000000000000000000000000a017",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a018",
+  "ParentLogoImageTag": "0000000000000000000000000000a019",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a01a"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a01b"
+  },
+  "Name": "Episode 1",
+  "SeriesName": "Series 1",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100023",
+   "Tmdb": "100024",
+   "Tvdb": "100025"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 17406020000,
+   "PlayedPercentage": 69.64904221673048,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 7.9,
+  "IsFolder": false,
+  "RunTimeTicks": 33777600000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 4,
+  "ParentLogoItemId": "0000000000000000000000000000001a",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000001b",
+  "SeriesId": "0000000000000000000000000000001a",
+  "ParentThumbItemId": "0000000000000000000000000000001a",
+  "Id": "0000000000000000000000000000001c",
+  "SeasonId": "0000000000000000000000000000001b",
+  "ParentBackdropItemId": "0000000000000000000000000000001a",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a01c",
+  "ParentThumbImageTag": "0000000000000000000000000000a01d",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a01e",
+  "ParentLogoImageTag": "0000000000000000000000000000a01f",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a020"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a021"
+  },
+  "Name": "Episode 2",
+  "SeriesName": "Series 2",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100029",
+   "Tmdb": "100030",
+   "Tvdb": "100031"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 12770920000,
+   "PlayedPercentage": 37.80884373075647,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 960,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "MediaType": "Video",
+  "CommunityRating": 5.8,
+  "IsFolder": false,
+  "RunTimeTicks": 59091840000,
+  "Id": "00000000000000000000000000000020",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a022"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a023",
+   "Thumb": "0000000000000000000000000000a024",
+   "Logo": "0000000000000000000000000000a025"
+  },
+  "Name": "Title 3",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100033",
+   "Tmdb": "100034",
+   "TmdbCollection": "100034"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 8523770000,
+   "PlayedPercentage": 14.4246142953071,
+   "Played": true
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 960,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 1983,
+  "MediaType": "Video",
+  "CommunityRating": 6.8,
+  "IsFolder": false,
+  "RunTimeTicks": 26418000000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 2,
+  "ParentLogoItemId": "00000000000000000000000000000023",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000024",
+  "SeriesId": "00000000000000000000000000000023",
+  "ParentThumbItemId": "00000000000000000000000000000023",
+  "Id": "00000000000000000000000000000025",
+  "SeasonId": "00000000000000000000000000000024",
+  "ParentBackdropItemId": "00000000000000000000000000000023",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a026",
+  "ParentThumbImageTag": "0000000000000000000000000000a027",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a028",
+  "ParentLogoImageTag": "0000000000000000000000000000a029",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a02a"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a02b"
+  },
+  "Name": "Episode 3",
+  "SeriesName": "Series 3",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100038",
+   "Tmdb": "100039",
+   "Tvdb": "100040"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 1728210000,
+   "PlayedPercentage": 6.541789688848512,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 720,
+    "Height": 576,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2014,
+  "MediaType": "Video",
+  "CommunityRating": 7.3,
+  "IsFolder": false,
+  "RunTimeTicks": 25436160000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 3,
+  "ParentLogoItemId": "00000000000000000000000000000029",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000002a",
+  "SeriesId": "00000000000000000000000000000029",
+  "ParentThumbItemId": "00000000000000000000000000000029",
+  "Id": "0000000000000000000000000000002b",
+  "SeasonId": "0000000000000000000000000000002a",
+  "ParentBackdropItemId": "00000000000000000000000000000029",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a02c",
+  "ParentThumbImageTag": "0000000000000000000000000000a02d",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a02e",
+  "ParentLogoImageTag": "0000000000000000000000000000a02f",
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a030"
+  ],
+  "BackdropImageTags": [],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a031"
+  },
+  "Name": "Episode 4",
+  "SeriesName": "Series 4",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100044",
+   "Tmdb": "100045",
+   "TvRage": "100046",
+   "Tvdb": "100047"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 5900060000,
+   "PlayedPercentage": 23.195560965177133,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "CommunityRating": 7,
+  "IsFolder": false,
+  "RunTimeTicks": 58516400000,
+  "Id": "00000000000000000000000000000030",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a032"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a033"
+  },
+  "Name": "Title 4",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100049",
+   "Tmdb": "100050"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 3415800000,
+   "PlayedPercentage": 5.837337908688847,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "Type": "Episode",
+  "ProductionYear": 2026,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "RunTimeTicks": 28719200000,
+  "ParentIndexNumber": 1,
+  "IndexNumber": 1,
+  "Id": "00000000000000000000000000000033",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000034",
+  "SeriesId": "00000000000000000000000000000034",
+  "SeasonId": "00000000000000000000000000000035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a034",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a034",
+  "BackdropImageTags": [],
+  "ImageTags": {},
+  "Name": "Episode 5",
+  "SeriesName": "Series 5",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Tmdb": "100054"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 13937200000,
+   "PlayedPercentage": 48.52920694169754,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ }
+]
