@@ -28,9 +28,10 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 
 ## Testing on the TV
 - The dev computer runs Windows without admin rights and has no desktop Kodi. Every test runs on the Google TV Streamer.
-- adb comes from Android platform-tools, unzipped in a user folder outside the repo. Connect with wireless debugging (adb pair, then adb connect). It needs the Streamer on Wi-Fi and may need pairing again after a reboot.
-- Loop: build, push the changed add-on to the TV, reload the skin, capture the screen with adb exec-out screencap -p, compare it with the matching PNG in docs/mockups, then read kodi.log.
-- Kodi keeps its data on the TV under Android/data/org.xbmc.kodi/files/.kodi/ (add-ons in addons/, log in temp/kodi.log). Check that adb can write there before relying on it.
-- Before a skin under development becomes active, check that tools/dev.py can switch Kodi back to Estuary.
+- adb comes from Android platform-tools in %LOCALAPPDATA%\Android\platform-tools (no admin rights). With USB debugging on, the Streamer takes adb on port 5555 without pairing (TV_ADB_ADDRESS in .env). Windows Firewall's prompt for adb can be cancelled: only outgoing connections are used.
+- Loop with tools/dev.py: push <addon_id> (installs it and reloads the skin), shot <name> (capture to captures/), log, status. Compare captures with the matching PNG in docs/mockups; the TV renders at 1920x1080 like the mockups.
+- Kodi keeps its data on the TV under Android/data/org.xbmc.kodi/files/.kodi/ (add-ons in addons/, log in temp/kodi.log). On Android 14 adb can read it and rewrite existing files, but cannot create files there. So dev.py stages add-ons in /sdcard/kodyfin-dev and the dev bridge (tools/devbridge, never published) copies them into place, called through Kodi's JSON-RPC ("Allow remote control via HTTP" on, credentials in .env).
+- Kodi must be the app in front: Android freezes it in the background and its JSON-RPC stops answering. python tools/dev.py front brings it back, but ask first if someone may be watching the TV.
+- Before a skin under development becomes active, check that tools/dev.py estuary switches Kodi back to Estuary.
 - Kodi's automatic update stays off on the TV while we target Kodi 21.
 - Keep captures and logs out of the repo.
