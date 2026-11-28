@@ -283,14 +283,18 @@
         <content target="videos">plugin://plugin.video.kodyfin/?row=seasons&amp;id=$INFO[Container.Property(kodyfin.seriesid)]</content>
       </control>
 
-      <!-- Episodes of the season on show: the focused tab while the tabs have focus -->
+      <!-- Episodes of the season on show: the focused tab while the tabs have focus.
+           Four whole cards fit and the edge cuts the fifth. Kodi lets a fixedlist's focus walk
+           from focusposition - movement to focusposition + movement, up to the cut slot, so
+           1 and 2 keep it between the first and the fourth: the first and last episodes
+           always show whole, with the one before the episode on show beside it. -->
       <control type="fixedlist" id="700">
         <left>164</left>
         <top>540</top>
         <width>1756</width>
         <height>284</height>
         <orientation>horizontal</orientation>
-        <focusposition>2</focusposition>
+        <focusposition>1</focusposition>
         <movement>2</movement>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
