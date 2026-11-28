@@ -68,7 +68,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 | Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos and Reparto buttons that show the current choice and open a side panel | Our service |
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
-- **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4.
+- **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4. A movie in progress offers Reanudar and Desde el principio as buttons; OK on an episode in progress asks where to start (mockup 10).
 - **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
 - **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
@@ -228,6 +228,8 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Side panels | Slide in from the right | 260 ms, ease out |
 | Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
 | OSD | Fades in and out | 180 ms |
+| Busy indicator | Three dots, each fading up and back in turn; shown only after 300 ms | 240 ms per dot |
+| Loading row | Placeholder cards fade into the real ones | 200 ms |
 
 - The hero waits for steady focus, so fast scrolling does not flash backdrops.
 - An optional slow zoom on the hero backdrop is off by default, because a constant animation keeps the GPU busy.
