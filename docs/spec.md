@@ -68,6 +68,8 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 | Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos and Reparto buttons that show the current choice and open a side panel | Our service |
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
+- **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4.
+- **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
 - The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line and up to three lines of plot. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
@@ -127,6 +129,13 @@ All data comes from the Jellyfin API with a normal user token, plus TMDb. A loca
 - **Duplicates:** group items by TMDb id across libraries (fallback IMDb id, then title and year). Show one card with a 4K badge if any version is 2160p, and play the highest resolution by default. "Elegir versión" in the context menu picks another one, and a setting caps resolution or bitrate if the server's upload can't keep up.
 - **Logos:** the server's logo image first, then TMDb logos (Spanish, English, no language), then the title in the display font.
 - **Attribution:** TMDb is free for non-commercial use as long as it is credited, so its required notice (“This product uses the TMDB API but is not endorsed or certified by TMDB”) goes in Ajustes, with a short credit on the person page.
+
+## Trailers
+
+- **Sources:** the server's remote trailers first (YouTube links in Jellyfin's metadata: 172 of the 400 newest movies in November 2026; no local trailer files), then TMDb's videos for the item, Spanish first, then English.
+- **Playback:** Kodi's official YouTube add-on (`plugin.video.youtube`, 7.4.4 on Kodi 22), with `plugin://plugin.video.youtube/play/?video_id=<id>`. It plays without an API key; keys are only needed for search and browsing. On first use it asks to run its setup wizard, so our wizard turns `kodion.setup_wizard` off.
+- **Where:** a Tráiler button on the item page. A muted trailer behind the item page's hero is a later option, off by default, because Light comes first.
+- It installs as a dependency of our add-ons from Kodi's official repository.
 
 ## JellyCon integration
 
@@ -266,7 +275,7 @@ Setting up a new device:
 1. Install Kodi from the Play Store and allow unknown sources.
 2. Add the GitHub Pages URL (https://vicparramain.github.io/kodyfin/) as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
-4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple (Kodi's official repository).
+4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple and YouTube (Kodi's official repository).
 5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
@@ -286,7 +295,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 1. **Static Inicio on the TV.** Fonts, colors, rail, clock and placeholder rows, with focus and motion. Compared with mockups 01 and 02.
 2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
 3. **Play.** Our resume dialog, JellyCon with `auto_resume`, and Seguir viendo refreshed on stop.
-4. **Pelis and Series.** Library rows, library grid, item detail, and the server index with duplicates.
+4. **Pelis and Series.** Mockups 13 and 14 first, then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), library rows, library grid, and the server index with duplicates.
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, and JellyCon's dialogs restyled.
 6. **Live TV.** Mockups first, then the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons (see Live TV).
 7. **Playback service.** Segment sources, skip button, up next and track memory per series.
