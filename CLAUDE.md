@@ -23,7 +23,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Analyse feasibility and agree the plan before writing code for a new part. Work in the spec's build order.
 - Check every Jellyfin endpoint against the server's OpenAPI document before using it: add it to tools/check_server.py and run it. Use only documented routes, never the legacy /Users/{userId}/… ones.
 - Dev token: python tools/jellyfin_login.py logs in with Quick Connect and fills JELLYFIN_TOKEN in .env. No passwords anywhere.
-- Build with python tools/build_repo.py (zips, addons.xml, addons.xml.md5). CI publishes to GitHub Pages.
+- Build with python tools/build_repo.py (zips, addons.xml, addons.xml.md5). CI runs the tests and the skin lint, then publishes to GitHub Pages. Kodi only updates an add-on whose version went up: bump addon.xml to ship a change.
+- Test fixtures come from python tools/record_fixtures.py, which strips anything identifying; never commit raw server responses.
 - Tests: pytest with sanitised API fixtures for prefix stripping, duplicate grouping, the Seguir viendo merge and recommendation scoring.
 - Small commits, one add-on per change when possible.
 
@@ -33,6 +34,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Labels do not wrap inside list layouts; use a textbox. Kodi has no bottom alignment for text.
 - Rendering is about 1 % wider than the browser's; leave a few px of slack where the mockups fit text exactly.
 - The Spanish language pack picks the region "Canarias (12 horas)"; set "España (24 horas)" for the 24-hour clock.
+- Kodi loads an add-on's strings.po only when Kodi starts: after adding an add-on or changing its strings, use python tools/dev.py push <id> --restart. Skin strings reload with the skin.
 - Run python tools/lint_skin.py before pushing: Kodi reports missing includes, fonts, textures and strings only at run time.
 
 ## Testing on the TV

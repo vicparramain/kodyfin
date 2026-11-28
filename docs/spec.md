@@ -262,7 +262,7 @@ Kodi installs from a Kodi repository (zips plus an `addons.xml` index), not from
 Setting up a new device:
 
 1. Install Kodi from the Play Store and allow unknown sources.
-2. Add the GitHub Pages URL as a file source and install the repository zip.
+2. Add the GitHub Pages URL (https://vicparramain.github.io/kodyfin/) as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
 4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple (Kodi's official repository).
 5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).

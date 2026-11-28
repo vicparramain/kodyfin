@@ -7,7 +7,8 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   setup                   --pc only: enable JSON-RPC with the .env credentials, install
                           the dev bridge and send screenshots to captures/
   status                  Kodi version, JSON-RPC, current skin and window, our add-ons
-  push <addon_id>...      install add-ons from addons/ (or tools/devbridge), reload the skin
+  push <addon_id>...      install add-ons from addons/ (or tools/devbridge), reload the skin;
+                          add --restart for a new add-on or changed strings.po
   reload                  reload the skin
   shot [name]             capture the screen to captures/<time>-<target>-<name>.png
   log [lines] [filter]    tail kodi.log, optionally only lines containing filter
@@ -332,7 +333,11 @@ def find_addon(addon_id):
     sys.exit(f"no add-on {addon_id} under addons/ or tools/devbridge/")
 
 
-def cmd_push(*addon_ids):
+def cmd_push(*args):
+    """Install add-ons. --restart restarts Kodi afterwards: Kodi loads an add-on's
+    strings.po only at start, so a new add-on or changed strings need it."""
+    restart = "--restart" in args
+    addon_ids = [arg for arg in args if arg != "--restart"]
     if not addon_ids:
         sys.exit("push needs at least one add-on id")
     for addon_id in addon_ids:
@@ -341,9 +346,12 @@ def cmd_push(*addon_ids):
         shutil.copytree(find_addon(addon_id), clean, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         started = time.time()
         print(TARGET.install(addon_id, clean))
-        if addon_id.startswith("skin."):
+        if addon_id.startswith("skin.") and not restart:
             print(bridge("builtin", "ReloadSkin()"))
         print(f"{addon_id}: done in {time.time() - started:.1f} s")
+    if restart:
+        cmd_restart()
+        wait_for_rpc(120)
 
 
 def cmd_reload():
