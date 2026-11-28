@@ -183,7 +183,7 @@
         <left>164</left>
         <top>500</top>
         <width>1756</width>
-        <height>206</height>
+        <height>240</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>4</movement>
@@ -192,14 +192,14 @@
         <ondown>5100</ondown>
         <onleft>9002</onleft>
         <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="376" height="206">
+        <itemlayout width="376" height="240">
           <control type="group">
             <left>4</left>
             <top>4</top>
             <include>CardBody</include>
           </control>
         </itemlayout>
-        <focusedlayout width="376" height="206">
+        <focusedlayout width="376" height="240">
           <control type="group">
             <include content="FocusZoom"><param name="center" value="180,103"/></include>
             <control type="group">
@@ -224,7 +224,7 @@
       <!-- Novedades en pelis -->
       <control type="label">
         <left>168</left>
-        <top>748</top>
+        <top>772</top>
         <width>1000</width>
         <height>34</height>
         <font>title28</font>
@@ -233,7 +233,7 @@
       </control>
       <control type="fixedlist" id="5100">
         <left>164</left>
-        <top>796</top>
+        <top>820</top>
         <width>1756</width>
         <height>233</height>
         <orientation>horizontal</orientation>

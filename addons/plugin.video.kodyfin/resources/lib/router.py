@@ -65,7 +65,6 @@ def list_item(card):
     item.setArt(card.art)
     item.setProperties({
         "chip": card.chip,
-        "chipchars": str(len(card.chip)),
         "meta": card.meta,
         "rating": card.rating,
         "plot": card.plot,
