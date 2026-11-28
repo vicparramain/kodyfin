@@ -37,6 +37,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - The Spanish language pack picks the region "Canarias (12 horas)"; set "España (24 horas)" for the 24-hour clock.
 - Kodi loads an add-on's strings.po only when Kodi starts: after adding an add-on or changing its strings, use python tools/dev.py push <id> --restart. Skin strings reload with the skin.
 - Run python tools/lint_skin.py before pushing: Kodi reports missing includes, fonts, textures and strings only at run time.
+- Kodi 22 RC2 on Windows leaves the Dim screensaver's 20 % layer on after waking, in Estuary too, so a dark capture (max luma 51) is not the skin. dev.py --pc setup turns the PC's screensaver off and dev.py reload clears a stuck one. Check the TV before relying on Dim there.
 
 ## Testing on the TV
 - The dev computer runs Windows without admin rights. Desktop Kodi 22 from the Microsoft Store (no admin needed) is for quick checks: python tools/dev.py --pc <command>, set up once with --pc setup. It runs in a 1600x900 window, so captures are compared after scaling. The Google TV Streamer is the final check (1080p pixels, Kodi 21, the remote).
