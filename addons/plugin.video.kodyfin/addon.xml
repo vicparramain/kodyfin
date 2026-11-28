@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="plugin.video.kodyfin" name="kodyfin" version="0.1.0" provider-name="kodyfin">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="script.module.kodyfin" version="0.1.0"/>
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">kodyfin rows for the skin</summary>
+    <description lang="en_GB">Builds kodyfin's rows from a Jellyfin server and hands playback to JellyCon.</description>
+    <platform>all</platform>
+  </extension>
+</addon>
