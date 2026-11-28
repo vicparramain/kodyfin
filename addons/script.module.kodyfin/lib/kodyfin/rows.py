@@ -25,12 +25,26 @@ def libraries(views):
             for view in views if view.get("CollectionType") in _KINDS]
 
 
-def continue_watching(resume, next_up, limit=20):
+def hide_key(item):
+    """What Quitar de Seguir viendo remembers: the card's series (or film) and where it stood.
+
+    The card comes back by itself once that changes: more of the film watched, or another
+    episode in progress or next. Returns (key, marker).
+    """
+    position = (item.get("UserData") or {}).get("PlaybackPositionTicks") or 0
+    if item.get("Type") == "Episode" and item.get("SeriesId"):
+        return item["SeriesId"], "{}:{}".format(item.get("Id"), position)
+    return item.get("Id"), "{}:{}".format(item.get("Id"), position)
+
+
+def continue_watching(resume, next_up, limit=20, hidden=None):
     """Seguir viendo: items in progress first, then the next episode of other series.
 
     One card per series: a series with an episode in progress does not get its
     next-up episode too. Both inputs keep the server's order (most recent first).
+    hidden: {key: marker} from hide_key for cards the user took out of the row.
     """
+    hidden = hidden or {}
     entries = []
     series_seen = set()
     for item in resume:
@@ -38,12 +52,18 @@ def continue_watching(resume, next_up, limit=20):
         if series:
             if series in series_seen:
                 continue
-            series_seen.add(series)
+            series_seen.add(series)  # hidden or not: its next-up must not stand in for it
+        key, marker = hide_key(item)
+        if hidden.get(key) == marker:
+            continue
         entries.append(Entry(item, False))
     for item in next_up:
         series = item.get("SeriesId")
         if series in series_seen:
             continue
         series_seen.add(series)
+        key, marker = hide_key(item)
+        if hidden.get(key) == marker:
+            continue
         entries.append(Entry(item, True))
     return entries[:limit]

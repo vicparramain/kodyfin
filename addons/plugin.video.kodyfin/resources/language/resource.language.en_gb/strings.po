@@ -175,6 +175,38 @@ msgctxt "#30049"
 msgid "Install YouTube to watch trailers"
 msgstr ""
 
+msgctxt "#30050"
+msgid "Remove from Continue watching"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Mark the series as watched"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Mark the series as unwatched"
+msgstr ""
+
+msgctxt "#30053"
+msgid "Mark season {number} as watched"
+msgstr ""
+
+msgctxt "#30054"
+msgid "Mark season {number} as unwatched"
+msgstr ""
+
+msgctxt "#30055"
+msgid "Mark the specials as watched"
+msgstr ""
+
+msgctxt "#30056"
+msgid "Mark the specials as unwatched"
+msgstr ""
+
+msgctxt "#30057"
+msgid "What do you want to mark?"
+msgstr ""
+
 # Settings
 msgctxt "#30100"
 msgid "Server"

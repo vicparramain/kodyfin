@@ -50,3 +50,32 @@ def test_recorded_rows_have_one_card_per_series(fixture):
     assert len(series) == len(set(series))
     flags = [e.next_up for e in entries]
     assert flags == sorted(flags), "in-progress items must come before next-up episodes"
+
+
+def _movie(item_id, ticks):
+    return {"Id": item_id, "Type": "Movie", "UserData": {"PlaybackPositionTicks": ticks}}
+
+
+def _episode(item_id, series, ticks=0):
+    return {"Id": item_id, "Type": "Episode", "SeriesId": series, "UserData": {"PlaybackPositionTicks": ticks}}
+
+
+def test_hidden_cards_stay_out_until_something_changes():
+    film = _movie("m1", 500)
+    in_progress = _episode("e5", "s1", 900)
+    next_one = _episode("e3", "s2")
+    hidden = dict([rows.hide_key(film), rows.hide_key(in_progress), rows.hide_key(next_one)])
+
+    entries = rows.continue_watching([film, in_progress], [_episode("e6", "s1"), next_one], hidden=hidden)
+    # The hidden episode in progress takes its series with it: its next-up does not appear.
+    assert entries == []
+
+    # More of the film watched, or the series moved on: the cards come back.
+    moved = rows.continue_watching([_movie("m1", 800)], [_episode("e4", "s2")], hidden=hidden)
+    assert [(e.item["Id"], e.next_up) for e in moved] == [("m1", False), ("e4", True)]
+
+
+def test_hiding_one_card_leaves_the_others():
+    film, other = _movie("m1", 500), _movie("m2", 100)
+    entries = rows.continue_watching([film, other], [], hidden=dict([rows.hide_key(film)]))
+    assert [e.item["Id"] for e in entries] == ["m2"]
