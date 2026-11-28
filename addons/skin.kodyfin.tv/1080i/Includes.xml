@@ -293,7 +293,7 @@
     </definition>
   </include>
 
-  <!-- ===== Landscape card, 400x225 (Seguir viendo) ===== -->
+  <!-- ===== Landscape card, 368x207 (Seguir viendo) ===== -->
 
   <include name="CardBody">
     <!-- Fallback tone, only when the server has no art: two masked layers would add up
@@ -301,8 +301,8 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>400</width>
-      <height>225</height>
+      <width>368</width>
+      <height>207</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
@@ -310,22 +310,22 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>400</width>
-      <height>225</height>
+      <width>368</width>
+      <height>207</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Art(landscape)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>400</width>
-      <height>225</height>
+      <width>368</width>
+      <height>207</height>
       <texture diffuse="masks/card.png">scrims/card.png</texture>
     </control>
     <control type="label">
       <left>20</left>
       <top>16</top>
-      <width>360</width>
+      <width>328</width>
       <height>32</height>
       <scroll>false</scroll>
       <font>cardtitle</font>
@@ -337,16 +337,16 @@
     <control type="image">
       <left>20</left>
       <top>18</top>
-      <width>228</width>
-      <height>64</height>
+      <width>210</width>
+      <height>59</height>
       <texture>$INFO[ListItem.Art(clearlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
     <control type="progress">
       <left>0</left>
-      <top>219</top>
-      <width>400</width>
+      <top>201</top>
+      <width>368</width>
       <height>6</height>
       <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
@@ -357,8 +357,8 @@
     <!-- Caption under the card, so the art (often with its own logo) stays clean -->
     <control type="label">
       <left>0</left>
-      <top>239</top>
-      <width>400</width>
+      <top>221</top>
+      <width>368</width>
       <height>28</height>
       <scroll>false</scroll>
       <font>caption</font>
@@ -367,14 +367,14 @@
     </control>
   </include>
 
-  <!-- ===== Poster, 160x240 ===== -->
+  <!-- ===== Poster, 180x270 ===== -->
 
   <include name="PosterBody">
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>160</width>
-      <height>240</height>
+      <width>180</width>
+      <height>270</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
@@ -382,25 +382,25 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>160</width>
-      <height>240</height>
+      <width>180</width>
+      <height>270</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>160</width>
-      <height>240</height>
+      <width>180</width>
+      <height>270</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
     <!-- Only when the server has no poster: the title over the fallback tone, centred
          like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
-      <left>10</left>
-      <top>26</top>
-      <width>140</width>
-      <height>188</height>
+      <left>11</left>
+      <top>30</top>
+      <width>158</width>
+      <height>210</height>
       <aligny>center</aligny>
       <font>postertitle</font>
       <textcolor>white</textcolor>
@@ -410,21 +410,21 @@
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
       <control type="image">
-        <left>114</left>
+        <left>134</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
         <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>114</left>
+        <left>134</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
         <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
       </control>
       <control type="label">
-        <left>114</left>
+        <left>134</left>
         <top>10</top>
         <width>36</width>
         <height>27</height>
