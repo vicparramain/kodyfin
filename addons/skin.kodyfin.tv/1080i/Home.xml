@@ -272,8 +272,9 @@
         <onfocus>SetProperty(lastrow,5100)</onfocus>
         <onup>5000</onup>
         <onleft>9002</onleft>
-        <!-- Milestone 4: open the item page. Seguir viendo is the only row that plays at once. -->
-        <onclick>noop</onclick>
+        <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
+             opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
+        <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
         <itemlayout width="174" height="233">
           <control type="group">
             <left>4</left>

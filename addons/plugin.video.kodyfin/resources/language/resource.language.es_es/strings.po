@@ -53,6 +53,122 @@ msgctxt "#30011"
 msgid "JellyCon is not installed"
 msgstr "JellyCon no está instalado"
 
+msgctxt "#30012"
+msgid "Play"
+msgstr "Reproducir"
+
+msgctxt "#30013"
+msgid "Resume from {time}"
+msgstr "Reanudar desde {time}"
+
+msgctxt "#30014"
+msgid "From the start"
+msgstr "Desde el principio"
+
+msgctxt "#30015"
+msgid "Trailer"
+msgstr "Tráiler"
+
+msgctxt "#30016"
+msgid "Version"
+msgstr "Versión"
+
+msgctxt "#30017"
+msgid "Continue with {ref}"
+msgstr "Seguir con {ref}"
+
+msgctxt "#30018"
+msgid "Watch {ref}"
+msgstr "Ver {ref}"
+
+msgctxt "#30019"
+msgid "Season {number}"
+msgstr "Temporada {number}"
+
+msgctxt "#30020"
+msgid "Specials"
+msgstr "Especiales"
+
+msgctxt "#30021"
+msgid "{count} seasons"
+msgstr "{count} temporadas"
+
+msgctxt "#30022"
+msgid "1 season"
+msgstr "1 temporada"
+
+msgctxt "#30023"
+msgid "E{episode} · {title}"
+msgstr "E{episode} · {title}"
+
+msgctxt "#30024"
+msgid "watched"
+msgstr "visto"
+
+msgctxt "#30025"
+msgid "Aired {date}"
+msgstr "Emitido el {date}"
+
+msgctxt "#30026"
+msgid "{month} {day}, {year}"
+msgstr "{day} {month} {year}"
+
+msgctxt "#30027"
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr "ene feb mar abr may jun jul ago sep oct nov dic"
+
+msgctxt "#30028"
+msgid "Directed by {names}"
+msgstr "Dirección {names}"
+
+msgctxt "#30029"
+msgid "Written by {names}"
+msgstr "Guion {names}"
+
+msgctxt "#30030"
+msgid "as {role}"
+msgstr "como {role}"
+
+msgctxt "#30040"
+msgid "Continue where you left off?"
+msgstr "¿Seguir donde lo dejaste?"
+
+msgctxt "#30041"
+msgid "{position} of {total}"
+msgstr "{position} de {total}"
+
+msgctxt "#30042"
+msgid "Watch the trailer"
+msgstr "Ver tráiler"
+
+msgctxt "#30043"
+msgid "Choose a version"
+msgstr "Elegir versión"
+
+msgctxt "#30044"
+msgid "Mark as watched"
+msgstr "Marcar como vista"
+
+msgctxt "#30045"
+msgid "Mark as watched (episode)"
+msgstr "Marcar como visto"
+
+msgctxt "#30046"
+msgid "Mark as unwatched"
+msgstr "Marcar como no vista"
+
+msgctxt "#30047"
+msgid "Mark as unwatched (episode)"
+msgstr "Marcar como no visto"
+
+msgctxt "#30048"
+msgid "Go to the series"
+msgstr "Ir a la serie"
+
+msgctxt "#30049"
+msgid "Install YouTube to watch trailers"
+msgstr "Instala YouTube para ver tráileres"
+
 msgctxt "#30100"
 msgid "Server"
 msgstr "Servidor"

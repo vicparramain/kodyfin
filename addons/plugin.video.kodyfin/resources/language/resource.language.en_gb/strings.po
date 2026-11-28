@@ -57,6 +57,124 @@ msgctxt "#30011"
 msgid "JellyCon is not installed"
 msgstr ""
 
+# Item pages: buttons, seasons, episodes, credits
+msgctxt "#30012"
+msgid "Play"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Resume from {time}"
+msgstr ""
+
+msgctxt "#30014"
+msgid "From the start"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Trailer"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Version"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Continue with {ref}"
+msgstr ""
+
+msgctxt "#30018"
+msgid "Watch {ref}"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Season {number}"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Specials"
+msgstr ""
+
+msgctxt "#30021"
+msgid "{count} seasons"
+msgstr ""
+
+msgctxt "#30022"
+msgid "1 season"
+msgstr ""
+
+msgctxt "#30023"
+msgid "E{episode} · {title}"
+msgstr ""
+
+msgctxt "#30024"
+msgid "watched"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Aired {date}"
+msgstr ""
+
+msgctxt "#30026"
+msgid "{month} {day}, {year}"
+msgstr ""
+
+msgctxt "#30027"
+msgid "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+msgstr ""
+
+msgctxt "#30028"
+msgid "Directed by {names}"
+msgstr ""
+
+msgctxt "#30029"
+msgid "Written by {names}"
+msgstr ""
+
+msgctxt "#30030"
+msgid "as {role}"
+msgstr ""
+
+# Our menus and the question where to start
+msgctxt "#30040"
+msgid "Continue where you left off?"
+msgstr ""
+
+msgctxt "#30041"
+msgid "{position} of {total}"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Watch the trailer"
+msgstr ""
+
+msgctxt "#30043"
+msgid "Choose a version"
+msgstr ""
+
+msgctxt "#30044"
+msgid "Mark as watched"
+msgstr ""
+
+msgctxt "#30045"
+msgid "Mark as watched (episode)"
+msgstr ""
+
+msgctxt "#30046"
+msgid "Mark as unwatched"
+msgstr ""
+
+msgctxt "#30047"
+msgid "Mark as unwatched (episode)"
+msgstr ""
+
+msgctxt "#30048"
+msgid "Go to the series"
+msgstr ""
+
+msgctxt "#30049"
+msgid "Install YouTube to watch trailers"
+msgstr ""
+
 # Settings
 msgctxt "#30100"
 msgid "Server"

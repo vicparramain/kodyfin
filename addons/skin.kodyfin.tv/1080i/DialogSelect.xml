@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's select dialog, which our menus use (mockups 10 and 15): the item menu, the
+     question where to start, the versions. The plugin puts an icon (ListItem.Property(icon))
+     and a value (Label2) on each row, and the header's eyebrow and progress line in
+     Window(Home).Property(kodyfin.menu.*). Kodi does not size this dialog to its items, so
+     there is a panel for each count up to 8, centred.
+     Written by tools/skin_select_dialog.py: edit the heights there and run it again. -->
+<window>
+  <defaultcontrol always="true">3</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="group">
+      <left>580</left>
+      <top>145</top>
+      <animation effect="slide" end="0,252" time="0" condition="[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,216" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,180" time="0" condition="[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,144" time="0" condition="[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,108" time="0" condition="[Integer.IsEqual(Container(3).NumItems,5) | Integer.IsEqual(Container(6).NumItems,5)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,72" time="0" condition="[Integer.IsEqual(Container(3).NumItems,6) | Integer.IsEqual(Container(6).NumItems,6)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,36" time="0" condition="[Integer.IsEqual(Container(3).NumItems,7) | Integer.IsEqual(Container(6).NumItems,7)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <animation effect="slide" end="0,197" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+      <control type="image">
+        <width>760</width>
+        <height>286</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>286</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>358</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>358</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>430</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>430</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>502</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>502</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>574</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,5) | Integer.IsEqual(Container(6).NumItems,5)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>574</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,5) | Integer.IsEqual(Container(6).NumItems,5)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>646</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,6) | Integer.IsEqual(Container(6).NumItems,6)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>646</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,6) | Integer.IsEqual(Container(6).NumItems,6)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>718</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,7) | Integer.IsEqual(Container(6).NumItems,7)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>718</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,7) | Integer.IsEqual(Container(6).NumItems,7)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>790</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>790</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)] + !!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>396</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>396</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+      </control>
+      <control type="label">
+        <left>40</left>
+        <top>38</top>
+        <width>680</width>
+        <height>22</height>
+        <font>mono16</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.menu.eyebrow)]</label>
+      </control>
+      <control type="label" id="1">
+        <left>40</left>
+        <top>66</top>
+        <width>680</width>
+        <height>44</height>
+        <font>title34</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="group">
+        <left>40</left>
+        <top>132</top>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))</visible>
+        <control type="progress">
+          <top>6</top>
+          <width>320</width>
+          <height>6</height>
+          <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+          <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+          <info>Container(6).ListItemAbsolute(0).PercentPlayed</info>
+        </control>
+        <control type="label">
+          <left>336</left>
+          <width>340</width>
+          <height>18</height>
+          <aligny>center</aligny>
+          <font>mono18</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.menu.progress)]</label>
+        </control>
+      </control>
+      <control type="list" id="3">
+        <left>40</left>
+        <top>140</top>
+        <width>680</width>
+        <height>568</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <animation effect="slide" end="0,38" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+        <itemlayout width="680" height="72">
+          <control type="image">
+            <width>680</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <width>632</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <font>label22</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <width>632</width>
+            <height>64</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <font>mono18</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="680" height="72">
+          <control type="image">
+            <width>680</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <width>632</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <font>button22</font>
+            <textcolor>ink</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <width>632</width>
+            <height>64</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <font>mono18</font>
+            <textcolor>inksub</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="list" id="6">
+        <left>40</left>
+        <top>140</top>
+        <width>680</width>
+        <height>568</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <animation effect="slide" end="0,38" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+        <itemlayout width="680" height="72">
+          <control type="image">
+            <width>680</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+          </control>
+          <control type="image">
+            <left>24</left>
+            <top>20</top>
+            <width>24</width>
+            <height>24</height>
+            <texture colordiffuse="body">$INFO[ListItem.Property(icon),icons/action-,.png]</texture>
+          </control>
+          <control type="label">
+            <left>64</left>
+            <width>592</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <font>label22</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>64</left>
+            <width>592</width>
+            <height>64</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <font>mono18</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="680" height="72">
+          <control type="image">
+            <width>680</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+          </control>
+          <control type="image">
+            <left>24</left>
+            <top>20</top>
+            <width>24</width>
+            <height>24</height>
+            <texture colordiffuse="ink">$INFO[ListItem.Property(icon),icons/action-,.png]</texture>
+          </control>
+          <control type="label">
+            <left>64</left>
+            <width>592</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <font>button22</font>
+            <textcolor>ink</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>64</left>
+            <width>592</width>
+            <height>64</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <font>mono18</font>
+            <textcolor>inksub</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="label">
+        <left>40</left>
+        <top>156</top>
+        <width>680</width>
+        <height>20</height>
+        <font>mono15</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+        <animation effect="slide" end="0,38" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
+        <animation effect="slide" end="0,72" time="0" condition="[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)]">Conditional</animation>
+        <animation effect="slide" end="0,144" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)]">Conditional</animation>
+        <animation effect="slide" end="0,216" time="0" condition="[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)]">Conditional</animation>
+        <animation effect="slide" end="0,288" time="0" condition="[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)]">Conditional</animation>
+        <animation effect="slide" end="0,360" time="0" condition="[Integer.IsEqual(Container(3).NumItems,5) | Integer.IsEqual(Container(6).NumItems,5)]">Conditional</animation>
+        <animation effect="slide" end="0,432" time="0" condition="[Integer.IsEqual(Container(3).NumItems,6) | Integer.IsEqual(Container(6).NumItems,6)]">Conditional</animation>
+        <animation effect="slide" end="0,504" time="0" condition="[Integer.IsEqual(Container(3).NumItems,7) | Integer.IsEqual(Container(6).NumItems,7)]">Conditional</animation>
+        <animation effect="slide" end="0,576" time="0" condition="[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)]">Conditional</animation>
+      </control>
+      <!-- Buttons Kodi expects; our menus do not use them -->
+      <control type="button" id="5"><visible>false</visible></control>
+      <control type="button" id="7"><visible>false</visible></control>
+      <control type="button" id="8"><visible>false</visible></control>
+    </control>
+  </controls>
+</window>

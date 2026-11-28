@@ -282,7 +282,7 @@ Setting up a new device:
 2. Add the GitHub Pages URL (https://vicparramain.github.io/kodyfin/) as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
 4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple and YouTube (Kodi's official repository).
-5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
+5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows, and no ".." parent folder items (`filelists.showparentdiritems` off), which would otherwise sit before an item page's buttons. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
 - **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.
