@@ -12,7 +12,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Logic shared by plugin and service lives in script.module.kodyfin with no Kodi imports, so pytest runs it on the computer.
 - Live TV comes from SlyGuy's Samsung TV Plus and Pluto TV add-ons through IPTV Merge and IPTV Simple, unmodified; we only restyle Kodi's PVR windows (Live TV in the spec).
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
-- Light but never abrupt: animate only position, scale and opacity, 160 to 300 ms (Motion in the spec). The one exception, the user's choice: plots scroll slowly by themselves.
+- Light but never abrupt: animate only position, scale and opacity, 160 to 300 ms (Motion in the spec). Nothing scrolls by itself: a plot that does not fit ends in an ellipsis and the item pages offer Leer más (Kodi's autoscroll moves in steps; the user turned it down).
 - Duplicates are one entry; play the highest resolution unless the user picks another version.
 - Only show what is on the server. Recommendation rows are computed once a day by the service and cached, never on Home load.
 - English for code, comments, identifiers and source strings (resource.language.en_gb). Spanish lives in resource.language.es_es.

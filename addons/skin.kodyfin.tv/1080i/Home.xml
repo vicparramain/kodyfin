@@ -169,7 +169,6 @@
         <height>120</height>
         <font>body</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$VAR[HeroPlot]</label>
       </control>
       <control type="group">
