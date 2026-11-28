@@ -327,14 +327,14 @@
     </control>
   </include>
 
-  <!-- ===== Poster, 150x225 ===== -->
+  <!-- ===== Poster, 240x360 (Novedades, Más como esta, library rows) ===== -->
 
   <include name="PosterBody">
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>240</width>
+      <height>360</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
@@ -342,25 +342,25 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>240</width>
+      <height>360</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>240</width>
+      <height>360</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
     <!-- Only when the server has no poster: the title over the fallback tone, centred
          like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
-      <left>12</left>
-      <top>24</top>
-      <width>126</width>
-      <height>177</height>
+      <left>18</left>
+      <top>38</top>
+      <width>204</width>
+      <height>284</height>
       <aligny>center</aligny>
       <font>postertitle</font>
       <textcolor>white</textcolor>
@@ -370,24 +370,24 @@
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
       <control type="image">
-        <left>109</left>
-        <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <left>192</left>
+        <top>12</top>
+        <width>36</width>
+        <height>27</height>
         <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>109</left>
-        <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <left>192</left>
+        <top>12</top>
+        <width>36</width>
+        <height>27</height>
         <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
       </control>
       <control type="label">
-        <left>109</left>
-        <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <left>192</left>
+        <top>12</top>
+        <width>36</width>
+        <height>27</height>
         <align>center</align>
         <aligny>center</aligny>
         <font>badge</font>
@@ -395,6 +395,41 @@
         <label>4K</label>
       </control>
     </control>
+  </include>
+
+  <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
+       ring. A list 1756 px wide shows six whole posters and the edge cuts the seventh, so
+       its movement is 5. Param list: the list's id. -->
+  <include name="PosterLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="264" height="368">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="264" height="368">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="124,184"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18">shapes/ring-r12.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
   </include>
 
   <!-- ===== Focus: zoom to 1.06 with a 4 px white ring, 160 ms ease out ===== -->
@@ -962,21 +997,21 @@
     <control type="image">
       <left>22</left>
       <top>12</top>
-      <width>140</width>
-      <height>140</height>
+      <width>168</width>
+      <height>168</height>
       <texture diffuse="masks/circle.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(thumb))</visible>
     </control>
     <control type="label">
-          <scroll>false</scroll>
+      <scroll>false</scroll>
       <left>22</left>
       <top>12</top>
-      <width>140</width>
-      <height>140</height>
+      <width>168</width>
+      <height>168</height>
       <align>center</align>
       <aligny>center</aligny>
-      <font>display36</font>
+      <font>display44</font>
       <textcolor>text</textcolor>
       <label>$INFO[ListItem.Property(initials)]</label>
       <visible>String.IsEmpty(ListItem.Art(thumb))</visible>
@@ -984,16 +1019,16 @@
     <control type="image">
       <left>22</left>
       <top>12</top>
-      <width>140</width>
-      <height>140</height>
+      <width>168</width>
+      <height>168</height>
       <texture diffuse="masks/circle.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="label">
-          <scroll>false</scroll>
+      <scroll>false</scroll>
       <left>4</left>
-      <top>166</top>
-      <width>176</width>
+      <top>194</top>
+      <width>204</width>
       <height>26</height>
       <align>center</align>
       <font>initial19</font>
@@ -1001,16 +1036,42 @@
       <label>$INFO[ListItem.Label]</label>
     </control>
     <control type="label">
-          <scroll>false</scroll>
+      <scroll>false</scroll>
       <left>4</left>
-      <top>194</top>
-      <width>176</width>
+      <top>222</top>
+      <width>204</width>
       <height>22</height>
       <align>center</align>
       <font>mono15</font>
       <textcolor>quiet</textcolor>
       <label>$INFO[ListItem.Label2]</label>
     </control>
+  </include>
+
+  <!-- A row of cast photos: layouts of 220x264, the 168 px photo at 22,12 and its ring
+       around it. Param list: the list's id. -->
+  <include name="CastLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="220" height="264">
+        <include>CastBody</include>
+      </itemlayout>
+      <focusedlayout width="220" height="264">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="106,96"/></include>
+          <include>CastBody</include>
+        </control>
+        <control type="image">
+          <left>12</left>
+          <top>2</top>
+          <width>188</width>
+          <height>188</height>
+          <texture>shapes/ring-r84.png</texture>
+          <animation effect="zoom" start="100" end="106" center="106,96" time="160" tween="cubic" easing="out">Focus</animation>
+          <visible>Control.HasFocus($PARAM[list])</visible>
+        </control>
+      </focusedlayout>
+    </definition>
   </include>
 
   <!-- ===== Episode card (mockup 14): the episode's frame, VISTO badge, progress, and the

@@ -201,9 +201,9 @@ One dark look, with color used only where it means something, applied to every w
 | UI font | Inter 400 to 700 | Everything else |
 | Mono font | JetBrains Mono 500 | Year, runtime, season and episode, counts |
 | Radius | 12 / 14 / 20 px | Posters / cards and buttons / dialogs |
-| Card sizes (1080p) | 150×225, 352×198, 300×225 | Poster / landscape / library tile |
+| Card sizes (1080p) | 240×360, 352×198, 300×225 | Poster (larger than the mockups, see below) / landscape / library tile |
 
-- **Text for the sofa.** The layout, cards and spacing follow the mockups; only the text is a little larger than they draw it, by role (Font.xml): row titles 32 px, plot 26, meta line 24, small meta 21, captions under cards 19, hints 17. A first try that also enlarged cards and rows lost the look, so sizes beyond the text stay as drawn. Rows run off the right edge, the next card cut by it, as on Netflix; the rail never expands.
+- **Text for the sofa.** The layout, cards and spacing follow the mockups; only the text is a little larger than they draw it, by role (Font.xml): row titles 32 px, plot 26, meta line 24, small meta 21, captions under cards 19, hints 17. A first try that also enlarged cards and rows lost the look, so sizes beyond the text stay as drawn, with two exceptions the user asked for: posters of 240×360 and cast photos of 168 px. With those posters Inicio no longer fits both rows, so its rows scroll under a fixed hero as mockup 03 shows: the focused row sits right under the hero, the next one peeks in at the bottom and the one above fades. Rows run off the right edge, the next card cut by it, as on Netflix, but the focus always stops on a whole card. The rail never expands.
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, power menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.

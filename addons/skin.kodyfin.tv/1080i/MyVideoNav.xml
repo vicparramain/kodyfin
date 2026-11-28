@@ -156,37 +156,20 @@
         <left>146</left>
         <top>692</top>
         <width>1774</width>
-        <height>236</height>
+        <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>8000</onup>
         <ondown>810</ondown>
         <onleft>9003</onleft>
-        <itemlayout width="192" height="236">
-          <include>CastBody</include>
-        </itemlayout>
-        <focusedlayout width="192" height="236">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="92,82"/></include>
-            <include>CastBody</include>
-          </control>
-          <control type="image">
-            <left>12</left>
-            <top>2</top>
-            <width>160</width>
-            <height>160</height>
-            <texture>shapes/ring-r70.png</texture>
-            <animation effect="zoom" start="100" end="106" center="92,82" time="160" tween="cubic" easing="out">Focus</animation>
-            <visible>Control.HasFocus(800)</visible>
-          </control>
-        </focusedlayout>
+        <include content="CastLayouts"><param name="list" value="800"/></include>
         <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.movieid)]</content>
       </control>
 
       <!-- Más como esta -->
       <control type="label">
         <left>168</left>
-        <top>950</top>
+        <top>978</top>
         <width>1000</width>
         <height>34</height>
         <font>title28</font>
@@ -196,43 +179,18 @@
       </control>
       <control type="fixedlist" id="810">
         <left>164</left>
-        <top>1000</top>
+        <top>1040</top>
         <width>1756</width>
-        <height>233</height>
+        <height>368</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
-        <movement>9</movement>
+        <movement>5</movement>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>800</onup>
         <onleft>9003</onleft>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="174" height="233">
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>PosterBody</include>
-          </control>
-        </itemlayout>
-        <focusedlayout width="174" height="233">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="79,116"/></include>
-            <control type="group">
-              <left>4</left>
-              <top>4</top>
-              <include>PosterBody</include>
-            </control>
-            <control type="image">
-              <left>0</left>
-              <top>0</top>
-              <width>158</width>
-              <height>233</height>
-              <texture border="18">shapes/ring-r12.png</texture>
-              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-              <visible>Control.HasFocus(810)</visible>
-            </control>
-          </control>
-        </focusedlayout>
+        <include content="PosterLayouts"><param name="list" value="810"/></include>
         <content target="videos">plugin://plugin.video.kodyfin/?row=similar&amp;id=$INFO[Container.Property(kodyfin.movieid)]</content>
       </control>
     </control>
@@ -412,29 +370,12 @@
         <left>146</left>
         <top>1020</top>
         <width>1774</width>
-        <height>236</height>
+        <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>700</onup>
         <onleft>9004</onleft>
-        <itemlayout width="192" height="236">
-          <include>CastBody</include>
-        </itemlayout>
-        <focusedlayout width="192" height="236">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="92,82"/></include>
-            <include>CastBody</include>
-          </control>
-          <control type="image">
-            <left>12</left>
-            <top>2</top>
-            <width>160</width>
-            <height>160</height>
-            <texture>shapes/ring-r70.png</texture>
-            <animation effect="zoom" start="100" end="106" center="92,82" time="160" tween="cubic" easing="out">Focus</animation>
-            <visible>Control.HasFocus(801)</visible>
-          </control>
-        </focusedlayout>
+        <include content="CastLayouts"><param name="list" value="801"/></include>
         <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.seriesid)]</content>
       </control>
     </control>

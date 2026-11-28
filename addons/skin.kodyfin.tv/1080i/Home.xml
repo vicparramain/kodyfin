@@ -197,112 +197,99 @@
         </control>
       </control>
 
-      <!-- Seguir viendo -->
-      <control type="label">
-        <left>168</left>
-        <top>454</top>
-        <width>1000</width>
-        <height>40</height>
-        <font>row</font>
-        <textcolor>text</textcolor>
-        <label>$LOCALIZE[31010]</label>
-      </control>
-      <!-- Kodi clips each item to its layout box (zoomed with it), so the box keeps a
-           4 px margin around the card for the focus ring; the list sits 4 px up and left. -->
-      <control type="fixedlist" id="5000">
-        <left>164</left>
-        <top>504</top>
-        <width>1756</width>
-        <height>240</height>
-        <orientation>horizontal</orientation>
-        <focusposition>0</focusposition>
-        <movement>4</movement>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onfocus>SetProperty(lastrow,5000)</onfocus>
-        <ondown>5100</ondown>
-        <onleft>9002</onleft>
-        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="376" height="240">
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>CardBody</include>
-          </control>
-        </itemlayout>
-        <focusedlayout width="376" height="240">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="180,103"/></include>
-            <control type="group">
-              <left>4</left>
-              <top>4</top>
-              <include>CardBody</include>
-            </control>
-            <control type="image">
-              <left>0</left>
-              <top>0</top>
-              <width>360</width>
-              <height>206</height>
-              <texture border="20">shapes/ring-r14.png</texture>
-              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-              <visible>Control.HasFocus(5000)</visible>
-            </control>
-          </control>
-        </focusedlayout>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
-      </control>
+      <!-- Rows under a fixed hero (mockup 03): the row with focus sits right under the hero and
+           the next one peeks in at the bottom; going down, the rows rise and the one above fades.
+           Kodi clips each item to its layout box (zoomed with it), so the box keeps a 4 px
+           margin around the card for the focus ring; the lists sit 4 px up and left.
+           movement: how far the focus may walk once the row reaches its end. Kodi lets it reach
+           the slot the edge cuts, so it stays one below the whole cards that fit (4 cards,
+           6 posters): the last item always ends on screen. -->
+      <control type="group">
+        <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window.Property(lastrow),5100)">Conditional</animation>
 
-      <!-- Novedades en pelis -->
-      <control type="label">
-        <left>168</left>
-        <top>774</top>
-        <width>1000</width>
-        <height>40</height>
-        <font>row</font>
-        <textcolor>text</textcolor>
-        <label>$LOCALIZE[31011]</label>
-      </control>
-      <control type="fixedlist" id="5100">
-        <left>164</left>
-        <top>822</top>
-        <width>1756</width>
-        <height>233</height>
-        <orientation>horizontal</orientation>
-        <focusposition>0</focusposition>
-        <movement>9</movement>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onfocus>SetProperty(lastrow,5100)</onfocus>
-        <onup>5000</onup>
-        <onleft>9002</onleft>
-        <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
-             opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
-        <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-        <itemlayout width="174" height="233">
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>PosterBody</include>
+        <!-- Seguir viendo -->
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="160" condition="String.IsEqual(Window.Property(lastrow),5100)">Conditional</animation>
+          <control type="label">
+            <left>168</left>
+            <top>454</top>
+            <width>1000</width>
+            <height>40</height>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[31010]</label>
           </control>
-        </itemlayout>
-        <focusedlayout width="174" height="233">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="79,116"/></include>
-            <control type="group">
-              <left>4</left>
-              <top>4</top>
-              <include>PosterBody</include>
-            </control>
-            <control type="image">
-              <left>0</left>
-              <top>0</top>
-              <width>158</width>
-              <height>233</height>
-              <texture border="18">shapes/ring-r12.png</texture>
-              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-              <visible>Control.HasFocus(5100)</visible>
-            </control>
+          <control type="fixedlist" id="5000">
+            <left>164</left>
+            <top>504</top>
+            <width>1756</width>
+            <height>240</height>
+            <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>3</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onfocus>SetProperty(lastrow,5000)</onfocus>
+            <ondown>5100</ondown>
+            <onleft>9002</onleft>
+            <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+            <itemlayout width="376" height="240">
+              <control type="group">
+                <left>4</left>
+                <top>4</top>
+                <include>CardBody</include>
+              </control>
+            </itemlayout>
+            <focusedlayout width="376" height="240">
+              <control type="group">
+                <include content="FocusZoom"><param name="center" value="180,103"/></include>
+                <control type="group">
+                  <left>4</left>
+                  <top>4</top>
+                  <include>CardBody</include>
+                </control>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>360</width>
+                  <height>206</height>
+                  <texture border="20">shapes/ring-r14.png</texture>
+                  <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+                  <visible>Control.HasFocus(5000)</visible>
+                </control>
+              </control>
+            </focusedlayout>
+            <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
           </control>
-        </focusedlayout>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
+        </control>
+
+        <!-- Novedades en pelis: posters of 240x360, the next one cut by the edge -->
+        <control type="label">
+          <left>168</left>
+          <top>774</top>
+          <width>1000</width>
+          <height>40</height>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31011]</label>
+        </control>
+        <control type="fixedlist" id="5100">
+          <left>164</left>
+          <top>834</top>
+          <width>1756</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <focusposition>0</focusposition>
+          <movement>5</movement>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onfocus>SetProperty(lastrow,5100)</onfocus>
+          <onup>5000</onup>
+          <onleft>9002</onleft>
+          <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
+               opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
+          <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+          <include content="PosterLayouts"><param name="list" value="5100"/></include>
+          <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
+        </control>
       </control>
 
       <include>Clock</include>
