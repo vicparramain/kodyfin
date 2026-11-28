@@ -1,6 +1,6 @@
 """service.kodyfin: runs inside Kodi for as long as Kodi runs.
 
-Milestone 3:
+Milestones 3 and 4:
 - Back during full-screen playback stops it and goes back, instead of Kodi's
   default of leaving the video playing behind the menus. A keymap does it, so
   only the remote's Back does it; nothing else that leaves the player.
@@ -21,8 +21,20 @@ HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
 
 # Android's Back key reaches Kodi as backspace; escape and browser_back cover keyboards.
+# The remote has no menu key: a long press of OK (return or enter) opens our item menu
+# instead of Kodi's context menu, on Inicio and on the item pages (Kodi's video window).
+MENU = "RunPlugin(plugin://plugin.video.kodyfin/?action=menu)"
+ITEM_MENU_KEYS = """    <keyboard>
+      <return mod="longpress">{0}</return>
+      <enter mod="longpress">{0}</enter>
+      <c>{0}</c>
+      <menu>{0}</menu>
+    </keyboard>
+    <remote>
+      <menu>{0}</menu>
+    </remote>""".format(MENU)
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
-<!-- Written by service.kodyfin: Back during playback stops it. -->
+<!-- Written by service.kodyfin: Back during playback stops it; a long press of OK opens our item menu. -->
 <keymap>
   <FullscreenVideo>
     <keyboard>
@@ -34,8 +46,14 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
       <back>Stop</back>
     </remote>
   </FullscreenVideo>
+  <Home>
+{menu}
+  </Home>
+  <Videos>
+{menu}
+  </Videos>
 </keymap>
-"""
+""".format(menu=ITEM_MENU_KEYS)
 
 
 def log(message):
@@ -55,7 +73,7 @@ def ensure_keymap():
     with open(path, "w", encoding="utf-8") as keymap:
         keymap.write(KEYMAP)
     xbmc.executebuiltin("Action(reloadkeymaps)")
-    log("keymap installed: Back stops playback")
+    log("keymap installed: Back stops playback, a long press of OK opens the item menu")
 
 
 class Player(xbmc.Player):

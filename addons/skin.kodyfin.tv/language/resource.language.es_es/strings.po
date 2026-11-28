@@ -59,3 +59,23 @@ msgstr "E"
 msgctxt "#31022"
 msgid "ends at"
 msgstr "termina a las"
+
+msgctxt "#31030"
+msgid "Cast"
+msgstr "Reparto"
+
+msgctxt "#31031"
+msgid "More like this"
+msgstr "Más como esta"
+
+msgctxt "#31032"
+msgid "Hold OK for more options"
+msgstr "Mantén OK para más opciones"
+
+msgctxt "#31033"
+msgid "Back to close"
+msgstr "Atrás para cerrar"
+
+msgctxt "#31034"
+msgid "WATCHED"
+msgstr "VISTO"

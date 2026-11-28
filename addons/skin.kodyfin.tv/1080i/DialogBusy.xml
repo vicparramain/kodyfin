@@ -1,15 +1,61 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Busy indicator: a rotating arc in the middle of the screen. -->
+<!-- Busy indicator (mockup 16): three dots that light up in turn, opacity only, 240 ms each.
+     The cycle is 960 ms so it starts and ends with every dot dim. It shows after 300 ms,
+     on a small dark pill so it reads over any artwork. -->
 <window>
+  <coordinates>
+    <left>904</left>
+    <top>512</top>
+  </coordinates>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="200" delay="300"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="160"/>
+  </animation>
   <controls>
-    <control type="image">
-      <centerleft>50%</centerleft>
-      <centertop>50%</centertop>
-      <width>64</width>
-      <height>64</height>
-      <texture colordiffuse="text">icons/spinner.png</texture>
-      <animation effect="fade" start="0" end="100" time="200" delay="300">WindowOpen</animation>
-      <animation effect="rotate" end="-360" center="auto" time="900" loop="true" reversible="false" condition="true">Conditional</animation>
+    <control type="group">
+      <control type="image">
+        <width>112</width>
+        <height>56</height>
+        <texture border="28" colordiffuse="chip">shapes/r28.png</texture>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>20</top>
+        <width>16</width>
+        <height>16</height>
+        <texture colordiffuse="text">masks/circle.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="fade" start="25" end="100" time="240" delay="0"/>
+          <effect type="fade" start="100" end="25" time="240" delay="240"/>
+          <effect type="fade" start="100" end="100" time="1" delay="959"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>56</left>
+        <top>20</top>
+        <width>16</width>
+        <height>16</height>
+        <texture colordiffuse="text">masks/circle.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="fade" start="25" end="100" time="240" delay="240"/>
+          <effect type="fade" start="100" end="25" time="240" delay="480"/>
+          <effect type="fade" start="100" end="100" time="1" delay="959"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>88</left>
+        <top>20</top>
+        <width>16</width>
+        <height>16</height>
+        <texture colordiffuse="text">masks/circle.png</texture>
+        <animation type="Conditional" condition="true" loop="true" reversible="false">
+          <effect type="fade" start="25" end="100" time="240" delay="480"/>
+          <effect type="fade" start="100" end="25" time="240" delay="720"/>
+          <effect type="fade" start="100" end="100" time="1" delay="959"/>
+        </animation>
+      </control>
     </control>
   </controls>
 </window>

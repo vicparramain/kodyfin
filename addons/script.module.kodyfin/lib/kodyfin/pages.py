@@ -6,9 +6,11 @@ into an action.
 """
 
 import datetime
+import math
 import re
 from collections import namedtuple
 
+from . import metrics
 from .present import TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, title_size, tone
 
 Button = namedtuple("Button", "kind label value")
@@ -20,6 +22,43 @@ Episode = namedtuple("Episode", "id number title meta plot aired percent seen re
 # A season counts as fresh (accent dot) while episodes it got in this many days are unwatched.
 FRESH_DAYS = 14
 _YOUTUBE = re.compile(r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/)|youtu\.be/)([\w-]{11})")
+
+
+# Kodi picks a list's layout for the whole list, never per item, so the season tabs of a
+# page share one width: the widest tab's, in steps of WIDTH_STEP (one layout per step).
+WIDTH_STEP = 10
+TAB_WIDTHS = (100, 400)
+KODI_WIDER = 1.02  # Kodi sets text about 1 % wider than the browser that drew the mockups
+
+# Page buttons are Kodi buttons sized to their label. The icon sits in the button's
+# background (MyVideoNav.xml), so the label starts with spaces that make room for it:
+# the text offset is 26, the label begins at 60 (22 + 24 icon + 14 gap).
+BUTTON_ICON_ROOM = 60 - 26
+BUTTON_VALUE_GAP = 12
+
+
+def _fit(width, limits):
+    return max(limits[0], min(limits[1], int(math.ceil(width / float(WIDTH_STEP))) * WIDTH_STEP))
+
+
+def _spaces(pixels, size=22):
+    space = metrics.text_width(" ", "inter-semibold", size)
+    return " " * max(1, int(round(pixels / space)))
+
+
+def button_text(label, value=""):
+    """A page button's label: room for its icon, the label, and the value in a quieter colour."""
+    text = _spaces(BUTTON_ICON_ROOM) + label
+    if value:
+        text += _spaces(BUTTON_VALUE_GAP) + "[COLOR quiet]" + value + "[/COLOR]"
+    return text
+
+
+def tab_width(label, count, fresh=False):
+    """Season tab (mockup 14): 20 padding, [dot 10, gap 10], label, 10 gap, count, 20 padding."""
+    width = (20 + (20 if fresh else 0) + metrics.text_width(label, "inter-semibold", 19) * KODI_WIDER + 10
+             + metrics.text_width(str(count), "jetbrainsmono-medium", 17) * KODI_WIDER + 20)
+    return _fit(width, TAB_WIDTHS)
 
 
 class Page(object):
@@ -96,6 +135,23 @@ def trailer(item):
     return None
 
 
+_COUNTRY_RATING = re.compile(r"^(?:ES|DE|FR|IT|PT|GB|UK|US|NL|AT|CH|MX|AR|BR)-(.+)$")
+AGE_WIDTHS = (40, 48, 56, 64, 72)
+
+
+def age_text(rating):
+    """'ES-18' -> '18': the country prefix says nothing here. 'PG-13', 'TV-14' or 'R' stay."""
+    rating = (rating or "").strip()
+    match = _COUNTRY_RATING.match(rating)
+    return match.group(1) if match else rating
+
+
+def age_width(age):
+    """The badge that fits the rating (JetBrains Mono 15 px with 9 px each side)."""
+    needed = metrics.text_width(age, "jetbrainsmono-medium", 15) * KODI_WIDER + 18
+    return next((width for width in AGE_WIDTHS if width >= needed), AGE_WIDTHS[-1])
+
+
 def initials(name):
     """'Marta Solís' -> 'MS': first and last word, for people without a photo."""
     words = [word for word in (name or "").split() if word[:1].isalpha()]
@@ -144,7 +200,7 @@ def _hero(item, texts, image_url, dark_logos):
         art=art,
         tone=tone(item),
         rating=rating_text(item.get("CommunityRating"), texts),
-        age=item.get("OfficialRating") or "",
+        age=age_text(item.get("OfficialRating")),
         plot=item.get("Overview") or "",
         cast=cast(item, texts, image_url),
         trailer=trailer(item),
