@@ -233,6 +233,7 @@ kodyfin/
   tools/check_server.py       endpoints against the server's OpenAPI, JellyCon's legacy routes, libraries
   tools/jellyfin_login.py     Quick Connect login that saves the dev token in .env
   tools/dev.py                adb loop: push, reload, capture, log, back to Estuary
+  tools/devbridge/            dev-only Kodi add-on that installs what dev.py stages (never published)
   .github/workflows/          tests and build, then publish to GitHub Pages
   docs/spec.md                this document
   docs/mockups/               mockup renders (PNG) and their canvas sources
@@ -254,15 +255,16 @@ Setting up a new device:
 - **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.
 - **Dev loop:** Claude Code runs on the computer, not in the cloud, so it can reach the server, the APIs and the TV. That computer runs Windows without admin rights and has no desktop Kodi, so every test runs on the TV. For each change, push the add-on over adb, reload the skin, compare an `adb exec-out screencap -p` capture with the matching mockup and read `kodi.log` over adb. The published repository on GitHub Pages is for real installs and updates.
 - **Dev token:** `tools/jellyfin_login.py` logs in with Quick Connect and saves the token in `.env`, so no password is typed anywhere.
+- **Installing over adb:** on Android 14 adb can read Kodi's folder and rewrite files in it, but cannot create new ones. `tools/dev.py push` stages an add-on in `/sdcard/kodyfin-dev`, which Kodi can read, and a dev-only add-on, the dev bridge, copies it into place and reloads the skin. The bridge is called through Kodi's JSON-RPC, so "Allow remote control via HTTP" is on with a password, and Kodi has to be the app in front: Android freezes it in the background.
 - **Way back:** before a skin under development becomes active on the TV, `tools/dev.py` must be able to switch Kodi back to Estuary, because a half-built skin can leave no menu to get out of it.
-- **adb on the Streamer:** wireless debugging needs the Streamer on Wi-Fi (it can't be turned on over Ethernet) and may need pairing again after a reboot. Android platform-tools runs from a plain folder, so it needs no admin rights.
+- **adb on the Streamer:** wireless debugging needs the Streamer on Wi-Fi (it can't be turned on over Ethernet) and may need pairing again after a reboot. With USB debugging on, the Streamer also takes adb on port 5555, which needs no pairing code. Android platform-tools runs from a plain folder, so it needs no admin rights.
 - **Tests:** pytest with recorded, sanitised API responses for prefix stripping, duplicate grouping and the Seguir viendo merge.
 
 ## Build order
 
 Each milestone ends with something running on the TV, compared with its mockup where there is one.
 
-0. **Dev loop.** Dev token with Quick Connect, server check, adb over Wi-Fi, write access to Kodi's folder, Kodi's automatic update off, JellyCon playing something, and `tools/dev.py` with its way back to Estuary.
+0. **Dev loop.** Dev token with Quick Connect, server check, adb over the network, the dev bridge that installs add-ons in Kodi's folder, Kodi's automatic update off, JellyCon logged in, and `tools/dev.py` with its way back to Estuary.
 1. **Static Inicio on the TV.** Fonts, colors, rail, clock and placeholder rows, with focus and motion. Compared with mockups 01 and 02.
 2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
 3. **Play.** Our resume dialog, JellyCon with `auto_resume`, and Seguir viendo refreshed on stop.
