@@ -847,6 +847,7 @@
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]4"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/></include>
     </definition>
   </include>
 
@@ -867,8 +868,97 @@
         <aligny>center</aligny>
         <texturefocus border="60,16,26,16">buttons/$PARAM[icon]-focus.png</texturefocus>
         <texturenofocus border="60,16,26,16">buttons/$PARAM[icon]-nofocus.png</texturenofocus>
-        <onclick>RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+        <!-- Leer más needs no Python: it opens the page's PlotPanel -->
+        <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+        <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
         <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Leer más: the whole plot in a panel over the page, while control $PARAM[id] has
+       focus. That control is the text's scrollbar: Up and Down move the text, Back returns to
+       the page's buttons. It always shows, even when the text fits, so it can hold focus. ===== -->
+
+  <include name="PlotPanel">
+    <param name="id"/>
+    <param name="box"/>
+    <param name="title"/>
+    <param name="text"/>
+    <definition>
+      <control type="group">
+        <visible allowhiddenfocus="true">Control.HasFocus($PARAM[id])</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>1080</height>
+          <texture colordiffuse="dialogdim">white.png</texture>
+        </control>
+        <control type="group">
+          <left>360</left>
+          <top>190</top>
+          <animation effect="zoom" start="96" end="100" center="960,540" time="200" tween="cubic" easing="out">Visible</animation>
+          <control type="image">
+            <width>1200</width>
+            <height>700</height>
+            <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+          </control>
+          <control type="image">
+            <width>1200</width>
+            <height>700</height>
+            <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+          </control>
+          <control type="label">
+            <left>56</left>
+            <top>44</top>
+            <width>1088</width>
+            <height>46</height>
+            <font>heading</font>
+            <textcolor>text</textcolor>
+            <label>$PARAM[title]</label>
+          </control>
+          <control type="textbox" id="$PARAM[box]">
+            <left>56</left>
+            <top>116</top>
+            <width>1050</width>
+            <height>508</height>
+            <font>body</font>
+            <textcolor>body</textcolor>
+            <pagecontrol>$PARAM[id]</pagecontrol>
+            <label>$PARAM[text]</label>
+          </control>
+          <control type="scrollbar" id="$PARAM[id]">
+            <left>1134</left>
+            <top>116</top>
+            <width>6</width>
+            <height>508</height>
+            <orientation>vertical</orientation>
+            <showonepage>true</showonepage>
+            <texturesliderbackground border="3" colordiffuse="line">shapes/bar.png</texturesliderbackground>
+            <texturesliderbar border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbar>
+            <texturesliderbarfocus border="3" colordiffuse="text">shapes/bar.png</texturesliderbarfocus>
+            <textureslidernib/>
+            <textureslidernibfocus/>
+            <onup>$PARAM[id]</onup>
+            <ondown>$PARAM[id]</ondown>
+            <onleft>$PARAM[id]</onleft>
+            <onright>$PARAM[id]</onright>
+            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onback>
+            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8000)</onback>
+          </control>
+          <control type="label">
+            <left>56</left>
+            <top>640</top>
+            <width>1088</width>
+            <height>22</height>
+            <font>hint</font>
+            <textcolor>quiet</textcolor>
+            <label>$LOCALIZE[31033]</label>
+          </control>
+        </control>
       </control>
     </definition>
   </include>

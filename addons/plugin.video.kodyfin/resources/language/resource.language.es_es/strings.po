@@ -201,6 +201,10 @@ msgctxt "#30057"
 msgid "What do you want to mark?"
 msgstr "¿Qué quieres marcar?"
 
+msgctxt "#30058"
+msgid "Read more"
+msgstr "Leer más"
+
 msgctxt "#30100"
 msgid "Server"
 msgstr "Servidor"

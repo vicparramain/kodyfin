@@ -197,6 +197,8 @@ ACTION_ICONS = {
     "seen": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2, []),
     "series": (ICONS["shows"], 1.8, []),
     "remove": ([("line", [(6.5, 6.5), (17.5, 17.5)]), ("line", [(17.5, 6.5), (6.5, 17.5)])], 2, []),
+    # Leer más: lines of text, the last one shorter
+    "more": ([("line", [(5, 7), (19, 7)]), ("line", [(5, 12), (19, 12)]), ("line", [(5, 17), (13, 17)])], 2, []),
 }
 
 
@@ -272,7 +274,7 @@ def build_textures():
     # each icon gets its own 9-slice background with the icon inside the left border
     # (border="60,16,26,16": icon at 22, label after it, 26 px right padding). As tall as the
     # button, so the icon is never stretched. Colours are baked in: icon and fill differ.
-    for name in ("play", "restart", "trailer", "versions", "seen", "series"):
+    for name in ("play", "restart", "trailer", "versions", "seen", "series", "more"):
         strokes, width, fills = ACTION_ICONS[name]
         for state, fill, line, ink in (("focus", (0xF4, 0xF5, 0xF7, 255), None, (0x0A, 0x0B, 0x0E)),
                                        ("nofocus", (10, 11, 14, 102), (0x2E, 0x32, 0x3B), (0xC9, 0xCC, 0xD3))):
@@ -369,7 +371,8 @@ def build_fallbacks():
 # ----- font metrics for the plugin ----------------------------------------------------
 
 METRICS = REPO / "addons" / "script.module.kodyfin" / "lib" / "kodyfin" / "metrics.py"
-METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf"}
+METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "inter-regular": "Inter-Regular.ttf",
+                "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf"}
 # Latin-1, Latin Extended-A and the punctuation our texts use
 METRIC_CHARS = [chr(c) for c in list(range(0x20, 0x7F)) + list(range(0xA0, 0x180))] + list("–—‘’“”«»…·•−")
 

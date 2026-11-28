@@ -69,12 +69,13 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
 - **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4. A movie in progress offers Reanudar and Desde el principio as buttons; OK on an episode in progress asks where to start (mockup 10).
+- **Plots** never scroll by themselves (Kodi's autoscroll moves in steps, and the user turned it down). The plugin cuts each one to the lines of its box with an ellipsis, measured with the font's metrics (kodyfin.fit). When the movie or series plot is cut, its page adds a Leer más button: the whole text in a panel over the page, Up and Down to move it, Back to close it, with no Python in between.
 - **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
 - **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
-- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line (with up to two genres; an episode shows its series' first) and three lines of plot that scroll by themselves. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
+- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line (with up to two genres; an episode shows its series' first) and three lines of plot, cut with an ellipsis when it goes on. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
 
 ## Discovery: genres and recommendations
 
@@ -228,7 +229,7 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Side panels | Slide in from the right | 260 ms, ease out |
 | Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
 | OSD | Fades in and out | 180 ms |
-| Plot (Inicio, item pages) | Crawls up slowly after a pause, then starts again from the top; the user chose it slow to read on the sofa, the one exception to the timings above | 6 s pause, then 7 s per line |
+| Leer más | The whole plot fades in over the page; Back closes it | 200 ms |
 | Busy indicator | Three dots, each fading up and back in turn; shown only after 300 ms | 240 ms per dot |
 | Loading row | Placeholder cards fade into the real ones | 200 ms |
 

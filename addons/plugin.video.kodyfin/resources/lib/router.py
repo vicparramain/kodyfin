@@ -28,7 +28,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import jellyfin, logo, pages, present, rows
+from kodyfin import fit, jellyfin, logo, pages, present, rows
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -52,6 +52,7 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
 NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011, 30040, 30041, 30042, 30043
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
 SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
+READ_MORE = 30058
 HIDDEN = os.path.join(PROFILE, "hidden.json")
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
@@ -145,7 +146,8 @@ def card_item(card):
         "chip": card.chip,
         "meta": card.meta,
         "rating": card.rating,
-        "plot": card.plot,
+        # Inicio's hero shows three lines, cut with an ellipsis; the info tag keeps the whole plot
+        "plot": fit.clamp(card.plot, *fit.HERO)[0],
         "remaining": card.remaining,
         "percent": str(card.percent),
         "titlemode": card.title_mode,
@@ -233,7 +235,8 @@ def episode_row(api, params):
         entry = xbmcgui.ListItem(episode.title, episode.meta, offscreen=True)
         if episode.thumb:
             entry.setArt({"thumb": episode.thumb, "landscape": episode.thumb})
-        entry.setProperties({"id": episode.id, "kind": "episode", "plot": episode.plot, "aired": episode.aired,
+        entry.setProperties({"id": episode.id, "kind": "episode", "plot": fit.clamp(episode.plot, *fit.EPISODE)[0],
+                             "plotfull": episode.plot, "aired": episode.aired,
                              "percent": str(episode.percent), "seen": "true" if episode.seen else "",
                              "tone": episode.tone})
         tag = entry.getVideoInfoTag()
@@ -248,7 +251,7 @@ def episode_row(api, params):
 # ----- pages ----------------------------------------------------------------------
 
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
-                "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen"}
+                "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more"}
 
 BUTTON_ACTIONS = {
     "resume": lambda page: url(action="play", id=page.item_id, ticks=page.resume_ticks),
@@ -260,6 +263,7 @@ BUTTON_ACTIONS = {
     "seen": lambda page: url(action="watched", id=page.item_id, played=1),
     "unseen": lambda page: url(action="watched", id=page.item_id, played=0),
     "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
+    "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
 }
 
 
@@ -281,6 +285,8 @@ def item_page(handle, api, params):
     else:
         page = pages.movie_page(item, texts(), api.image_url, dark)
         episode_index = 0
+    plot, cut = fit.clamp(page.plot, *(fit.SERIES if page.kind == "series" else fit.MOVIE))
+    buttons = list(page.buttons) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
 
     properties = {
         # movieid or seriesid: Kodi loads hidden lists too, and each kind's rows read their own
@@ -288,7 +294,7 @@ def item_page(handle, api, params):
         "title": page.title, "titlemode": page.title_mode,
         "titlesize": page.title_size, "tone": page.tone, "meta": page.meta, "rating": page.rating,
         "age": page.age, "agew": str(pages.age_width(page.age)) if page.age else "",
-        "plot": page.plot, "credits": page.credits, "percent": str(page.percent),
+        "plot": plot, "plotfull": page.plot, "credits": page.credits, "percent": str(page.percent),
         "remaining": page.remaining, "fanart": page.art.get("fanart", ""),
         "clearlogo": page.art.get("clearlogo", ""), "poster": page.art.get("poster", ""),
         "castcount": str(len(page.cast)),
@@ -300,8 +306,8 @@ def item_page(handle, api, params):
         # The season tabs mark the current one (season_row). Never touch a window from here:
         # while Kodi waits for this listing it can hold the GUI lock, and the call would hang.
         remember("page-" + item["Id"], {"season": page.current_season})
-    # The buttons are Kodi buttons sized to their label (MyVideoNav.xml), up to five
-    for index, button in enumerate(page.buttons[:5], 1):
+    # The buttons are Kodi buttons sized to their label (MyVideoNav.xml), up to six
+    for index, button in enumerate(buttons[:6], 1):
         properties["b{}".format(index)] = pages.button_text(button.label, button.value)
         properties["b{}icon".format(index)] = BUTTON_ICONS[button.kind]
         properties["b{}action".format(index)] = BUTTON_ACTIONS[button.kind](page)

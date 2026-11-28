@@ -48,7 +48,6 @@
         <height>120</height>
         <font>body</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
       <control type="label">
@@ -115,6 +114,7 @@
         <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/></include>
         <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/></include>
         <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/></include>
       </control>
       <control type="label">
         <left>168</left>
@@ -222,7 +222,6 @@
         <height>80</height>
         <font>body</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
 
@@ -254,6 +253,7 @@
         <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/></include>
         <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/></include>
         <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/></include>
       </control>
 
       <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
@@ -331,7 +331,6 @@
         <height>74</height>
         <font>bodysmall</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container(700).ListItem.Property(plot)]</label>
       </control>
       <control type="label">
@@ -385,8 +384,10 @@
     </control>
 
     <!-- ===================== Anything else: a plain list ===================== -->
+    <!-- Never for our own paths: while one of our pages loads (or if it fails) the window shows
+         only its background, the rail and the busy dots, not the plugin's name over a ".." row. -->
     <control type="group">
-      <visible>String.IsEmpty(Container.Property(kodyfin.page))</visible>
+      <visible>String.IsEmpty(Container.Property(kodyfin.page)) + !String.StartsWith(Container.FolderPath,plugin://plugin.video.kodyfin)</visible>
       <control type="label">
         <left>168</left>
         <top>60</top>
@@ -499,5 +500,12 @@
       <texture colordiffuse="text">icons/shows.png</texture>
       <visible>!Control.HasFocus(9004) + String.IsEqual(Container.Property(kodyfin.page),series)</visible>
     </control>
+    <!-- Leer más: the page's whole plot, over everything else -->
+    <include content="PlotPanel">
+      <param name="id" value="9700"/>
+      <param name="box" value="9701"/>
+      <param name="title" value="$INFO[Container.Property(kodyfin.title)]"/>
+      <param name="text" value="$INFO[Container.Property(kodyfin.plotfull)]"/>
+    </include>
   </controls>
 </window>
