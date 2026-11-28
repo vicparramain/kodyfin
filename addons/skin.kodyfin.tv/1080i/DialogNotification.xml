@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Notification toast, top right under the clock. Kodi's ids: 400 icon, 401 heading, 402 text. -->
+<window>
+  <controls>
+    <control type="group">
+      <right>72</right>
+      <top>112</top>
+      <width>560</width>
+      <height>104</height>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="220"/>
+        <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
+      </animation>
+      <animation type="WindowClose" reversible="false">
+        <effect type="fade" start="100" end="0" time="180"/>
+      </animation>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>560</width>
+        <height>104</height>
+        <texture border="16" colordiffuse="dialog">shapes/r14.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>560</width>
+        <height>104</height>
+        <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
+      </control>
+      <control type="image" id="400">
+        <left>24</left>
+        <top>28</top>
+        <width>48</width>
+        <height>48</height>
+        <aspectratio>keep</aspectratio>
+      </control>
+      <control type="label" id="401">
+        <left>92</left>
+        <top>20</top>
+        <width>444</width>
+        <height>30</height>
+        <font>button22</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="label" id="402">
+        <left>92</left>
+        <top>54</top>
+        <width>444</width>
+        <height>30</height>
+        <font>label22</font>
+        <textcolor>body</textcolor>
+      </control>
+    </control>
+  </controls>
+</window>

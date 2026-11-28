@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Visual system tokens from docs/spec.md and the mockups. AARRGGBB. -->
+<colors>
+  <!-- Grounds and surfaces -->
+  <color name="ground">FF0A0B0E</color>
+  <color name="surface">FF15171C</color>
+  <color name="panel">FF0F1115</color>
+  <color name="dialog">FF121419</color>
+  <color name="avatar">FF1C1F26</color>
+  <!-- Lines -->
+  <color name="line">FF2E323B</color>
+  <color name="dialogline">FF23262D</color>
+  <color name="separator">FF3A3F49</color>
+  <!-- Text: titles, body, meta, quiet; clock; dark text on white -->
+  <color name="text">FFF4F5F7</color>
+  <color name="body">FFC9CCD3</color>
+  <color name="meta">FFA3A7B0</color>
+  <color name="quiet">FF8A8F99</color>
+  <color name="clock">FFE6E8EC</color>
+  <color name="ink">FF0A0B0E</color>
+  <color name="inksub">FF4A4F59</color>
+  <color name="white">FFFFFFFF</color>
+  <!-- Accent: progress, availability, "new" only -->
+  <color name="accent">FF5EE6B8</color>
+  <!-- Translucent layers -->
+  <color name="selected">1AF4F5F7</color>
+  <color name="herotrack">33F4F5F7</color>
+  <color name="cardtrack">38F4F5F7</color>
+  <color name="chip">990A0B0E</color>
+  <color name="badge">730A0B0E</color>
+  <color name="badgeline">D9F4F5F7</color>
+  <color name="dim">8C050608</color>
+  <color name="dialogdim">A8050608</color>
+</colors>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Busy indicator: a rotating arc in the middle of the screen. -->
+<window>
+  <controls>
+    <control type="image">
+      <centerleft>50%</centerleft>
+      <centertop>50%</centertop>
+      <width>64</width>
+      <height>64</height>
+      <texture colordiffuse="text">icons/spinner.png</texture>
+      <animation effect="fade" start="0" end="100" time="200" delay="300">WindowOpen</animation>
+      <animation effect="rotate" end="-360" center="auto" time="900" loop="true" reversible="false" condition="true">Conditional</animation>
+    </control>
+  </controls>
+</window>

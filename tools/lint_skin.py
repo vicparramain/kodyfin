@@ -1,0 +1,94 @@
+"""Check a skin before it reaches the TV: Kodi only reports these at run time.
+
+Usage: python tools/lint_skin.py [skin_id]   (default skin.kodyfin.tv)
+
+Checks that every XML file parses, and that every include, font, colour,
+texture and $LOCALIZE string a window uses is defined. Exits 1 on problems.
+"""
+
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midtexture", "lefttexture",
+                "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus"}
+COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "selectedcolor", "invalidcolor"}
+KODI_STRINGS = range(0, 31000)  # Kodi's own strings; skin strings are 31000-31999
+
+
+def main():
+    target = sys.argv[1] if len(sys.argv) > 1 else "skin.kodyfin.tv"
+    skin = Path(target) if Path(target).is_dir() else REPO / "addons" / target
+    problems = []
+
+    def problem(path, message):
+        problems.append(f"{path.relative_to(skin)}: {message}")
+
+    trees = {}
+    for path in sorted(skin.rglob("*.xml")):
+        try:
+            trees[path] = ET.parse(path)
+        except ET.ParseError as error:
+            problem(path, f"XML error: {error}")
+
+    res_dir = skin / "1080i"
+    fonts = {f.findtext("name") for f in trees[res_dir / "Font.xml"].iter("font")}
+    for font in trees[res_dir / "Font.xml"].iter("font"):
+        if not (skin / "fonts" / font.findtext("filename")).exists():
+            problem(res_dir / "Font.xml", f"missing font file {font.findtext('filename')}")
+    colors = {c.get("name") for c in trees[skin / "colors" / "defaults.xml"].iter("color")}
+    includes = {i.get("name") for i in trees[res_dir / "Includes.xml"].iter("include") if i.get("name")}
+    variables = {v.get("name") for v in trees[res_dir / "Includes.xml"].iter("variable")}
+    strings = set()
+    for po in skin.glob("language/resource.language.en_gb/strings.po"):
+        strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+    for po in skin.glob("language/*/strings.po"):
+        found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+        if found != strings:
+            problem(po, f"string ids differ from en_gb: {sorted(found ^ strings)}")
+
+    def color_ok(value):
+        return not value or value in colors or re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", value) or "$" in value
+
+    for path, tree in trees.items():
+        if path.parent != res_dir:
+            continue
+        text = path.read_text(encoding="utf-8")
+        for element in tree.iter():
+            if element.tag == "include":
+                name = element.get("content") or (element.text or "").strip()
+                if name and element.get("name") is None and name not in includes:
+                    problem(path, f"unknown include {name}")
+            elif element.tag == "font" and path.name != "Font.xml":
+                if element.text and "$" not in element.text and element.text not in fonts:
+                    problem(path, f"unknown font {element.text}")
+            elif element.tag in COLOR_TAGS and not color_ok((element.text or "").strip()):
+                problem(path, f"unknown colour {element.text} in <{element.tag}>")
+            if element.tag in TEXTURE_TAGS:
+                if not color_ok(element.get("colordiffuse")):
+                    problem(path, f"unknown colour {element.get('colordiffuse')} on <{element.tag}>")
+                for value in (element.text, element.get("diffuse")):
+                    value = (value or "").strip()
+                    if value and "$" not in value and not value.startswith("special://"):
+                        if not (skin / "media" / value).exists():
+                            problem(path, f"missing texture media/{value}")
+        for name in re.findall(r"\$VAR\[([^\]]+)\]", text):
+            if name not in variables:
+                problem(path, f"unknown variable {name}")
+        for number in re.findall(r"\$LOCALIZE\[(\d+)\]", text):
+            if int(number) not in strings and int(number) not in KODI_STRINGS:
+                problem(path, f"undefined string {number}")
+        for media in re.findall(r"special://skin/media/([^<\"]+)", text):
+            if not (skin / "media" / media).exists():
+                problem(path, f"missing file media/{media}")
+
+    for line in problems:
+        print(line)
+    print(f"{len(trees)} XML files, {len(problems)} problems")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()
