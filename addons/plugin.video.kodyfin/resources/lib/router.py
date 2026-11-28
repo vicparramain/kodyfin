@@ -177,7 +177,9 @@ def card_rows(api, row, params):
     else:
         log("unknown row " + row, xbmc.LOGWARNING)
         return []
-    dark = dark_logos(api, items)
+    # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
+    # a dozen logos is slow on the TV (pure-Python PNG decoding).
+    dark = dark_logos(api, items) if row == "latest_movies" else ()
     cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
     return [(page_url(c.item_id), card_item(c), True) for c in cards]
 
