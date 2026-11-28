@@ -50,6 +50,8 @@ def spanish():
     texts.directed = "Dirección {names}"
     texts.written = "Guion {names}"
     texts.role = "como {role}"
+    texts.mark_seen = "Marcar como vista"
+    texts.mark_unseen = "Marcar como no vista"
     return texts
 
 

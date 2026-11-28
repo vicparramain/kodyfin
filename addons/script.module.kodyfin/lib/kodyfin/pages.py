@@ -233,6 +233,8 @@ def movie_page(item, texts, image_url, dark_logos=()):
         buttons.append(Button("trailer", texts.trailer, ""))
     if len(found) > 1:
         buttons.append(Button("version", texts.version, found[0].label))
+    played = bool(user.get("Played"))
+    buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
 
     return Page(kind="movie", meta=texts.separator.join(meta), credits=credits(item, texts),
                 percent=int(round(user.get("PlayedPercentage") or 0)) if in_progress else 0,
@@ -300,6 +302,8 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         next_ticks = user.get("PlaybackPositionTicks") or 0 if in_progress else 0
     if hero["trailer"]:
         buttons.append(Button("trailer", texts.trailer, ""))
+    # The whole series or the season on show: the plugin asks which (it knows the season then)
+    buttons.append(Button("seenmenu", texts.mark_seen, ""))
 
     current = next_episode.get("SeasonId") if next_episode else None
     if current not in [season.id for season in tabs]:

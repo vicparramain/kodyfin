@@ -46,9 +46,13 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "play": 30012, "resume_from": 30013, "from_start": 30014, "trailer": 30015, "version": 30016,
             "continue_with": 30017, "watch_episode": 30018, "season": 30019, "specials": 30020, "seasons": 30021,
             "one_season": 30022, "episode_label": 30023, "seen": 30024, "aired": 30025, "date": 30026,
-            "months": 30027, "directed": 30028, "written": 30029, "role": 30030}
+            "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
+            "mark_seen": 30044, "mark_unseen": 30046}
 # The menus' own texts
 NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011, 30040, 30041, 30042, 30043
+REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
+SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
+HIDDEN = os.path.join(PROFILE, "hidden.json")
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
 
@@ -164,11 +168,15 @@ def card_item(card):
 def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
-        entries = rows.continue_watching(api.resume(LIMIT), api.next_up(LIMIT), LIMIT)
+        entries = rows.continue_watching(api.resume(LIMIT), api.next_up(LIMIT), LIMIT, hidden=load_hidden())
         dark = dark_logos(api, [entry.item for entry in entries])
-        cards = [present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
-                 for entry in entries]
-        return [(url(action="play", id=c.item_id, ticks=c.resume_ticks), card_item(c), False) for c in cards]
+        listed = []
+        for entry in entries:
+            card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
+            listed_item = card_item(card)
+            listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
+            listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
+        return listed
     if row == "latest_movies":
         movies = [library for library in rows.libraries(api.views()) if library.kind == "movies"]
         items = api.latest(movies[0].id, LIMIT) if movies else []
@@ -234,7 +242,7 @@ def episode_row(api, params):
 # ----- pages ----------------------------------------------------------------------
 
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
-                "next": "play"}
+                "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen"}
 
 BUTTON_ACTIONS = {
     "resume": lambda page: url(action="play", id=page.item_id, ticks=page.resume_ticks),
@@ -243,6 +251,9 @@ BUTTON_ACTIONS = {
     "trailer": lambda page: url(action="trailer", video=page.trailer),
     "version": lambda page: url(action="version", id=page.item_id),
     "next": lambda page: url(action="play", id=page.next_episode_id, ticks=page.next_ticks, ask=0),
+    "seen": lambda page: url(action="watched", id=page.item_id, played=1),
+    "unseen": lambda page: url(action="watched", id=page.item_id, played=0),
+    "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
 }
 
 
@@ -408,6 +419,59 @@ def version(api, params):
     play({"id": item["Id"], "ticks": ticks, "source": found[choice].id, "ask": "1"})
 
 
+def load_hidden():
+    try:
+        with open(HIDDEN, encoding="utf-8") as stored:
+            return json.load(stored)
+    except (OSError, ValueError):
+        return {}
+
+
+def hide_from_continue(item):
+    """Quitar de Seguir viendo, on this device only: the card comes back once its film or
+    series moves on (rows.hide_key). The resume point on the server stays as it was."""
+    hidden = load_hidden()
+    key, marker = rows.hide_key(item)
+    hidden.pop(key, None)
+    hidden[key] = marker
+    hidden = dict(list(hidden.items())[-200:])  # the newest 200 are plenty
+    os.makedirs(PROFILE, exist_ok=True)
+    with open(HIDDEN, "w", encoding="utf-8") as stored:
+        json.dump(hidden, stored)
+    refresh_after_change()
+
+
+def season_option(season):
+    """('Marcar la temporada 2 como vista', played now) for a season item."""
+    number = season.get("IndexNumber")
+    played = bool((season.get("UserData") or {}).get("Played"))
+    if number == 0:
+        return string(SPECIALS_UNSEEN if played else SPECIALS_SEEN), played
+    return string(SEASON_UNSEEN if played else SEASON_SEEN).format(number=number), played
+
+
+def seen_menu(api, params):
+    """The series page's Marcar como vista: the whole series, or the season on show."""
+    series = api.item(params["id"])
+    # The season on show, as MyVideoNav.xml works it out (EpisodesSeason)
+    if xbmc.getInfoLabel("Window(Videos).Property(kodyfin.seasonfor)") == series["Id"]:
+        season_id = xbmc.getInfoLabel("Window(Videos).Property(kodyfin.season)")
+    else:
+        season_id = xbmc.getInfoLabel("Container.Property(kodyfin.season)")
+    options, actions = [], []
+    series_played = bool((series.get("UserData") or {}).get("Played"))
+    options.append((string(SERIES_UNSEEN if series_played else SERIES_SEEN), "seen", ""))
+    actions.append(lambda: watched(api, {"id": series["Id"], "played": "0" if series_played else "1"}))
+    if season_id:
+        label, season_played = season_option(api.item(season_id))
+        options.append((label, "seen", ""))
+        actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1"}))
+    title, _ = present.clean_title(series.get("Name"), series.get("ProductionYear"))
+    choice = ask(string(WHAT_TO_MARK), options, eyebrow=title.upper())
+    if choice is not None:
+        actions[choice]()
+
+
 def refresh_after_change():
     """Rows on Inicio and the page on screen show the new state."""
     HOME.setProperty("kodyfin.refresh", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
@@ -424,9 +488,16 @@ def item_menu(api, params):
     """The item menu (mockup 15) for whatever card or page has focus."""
     item_id = xbmc.getInfoLabel("ListItem.Property(id)")
     kind = xbmc.getInfoLabel("ListItem.Property(kind)")
-    if not item_id or kind in ("person", "season"):
+    in_continue = xbmc.getInfoLabel("ListItem.Property(continue)") == "true"
+    if not item_id or kind == "person":
         return
     item = api.item(item_id)
+    if kind == "season":
+        label, played = season_option(item)
+        heading, _ = present.clean_title(item.get("SeriesName"), None)
+        if ask(heading, [(label, "seen", "")], eyebrow=(item.get("Name") or "").upper()) == 0:
+            watched(api, {"id": item_id, "played": "0" if played else "1"})
+        return
     localised = texts()
     user = item.get("UserData") or {}
     position = pages.seconds(user.get("PlaybackPositionTicks"))
@@ -463,6 +534,8 @@ def item_menu(api, params):
     played = bool(user.get("Played"))
     mark = (MARK_UNSEEN_F if female else MARK_UNSEEN_M) if played else (MARK_SEEN_F if female else MARK_SEEN_M)
     add(string(mark), "seen", "", lambda: watched(api, {"id": item_id, "played": "0" if played else "1"}))
+    if item.get("Type") in ("Movie", "Episode") and (in_continue or in_progress):
+        add(string(REMOVE_FROM_CONTINUE), "remove", "", lambda: hide_from_continue(item))
 
     title, _ = present.clean_title(item.get("SeriesName") if item.get("Type") == "Episode" else item.get("Name"),
                                    item.get("ProductionYear"))
@@ -483,7 +556,7 @@ def run(argv):
         elif action == "trailer":
             trailer(params)
         elif action != "noop":
-            handler = {"version": version, "menu": item_menu, "watched": watched}.get(action)
+            handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu}.get(action)
             api = client()
             if not handler:
                 log("unknown action " + action, xbmc.LOGWARNING)

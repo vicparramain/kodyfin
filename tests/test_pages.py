@@ -74,7 +74,7 @@ def test_movie_not_started(movie, spanish):
     assert page.kind == "movie"
     assert page.title == "Hielo fino"  # the year in the name goes
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura · 4K HDR"  # one version: its quality
-    assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir")]
+    assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir"), ("seen", "Marcar como vista")]
     assert page.percent == 0 and page.remaining == "" and page.resume_ticks == 0
     assert page.age == pages.age_text(movie["OfficialRating"])
 
@@ -89,6 +89,7 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
         ("restart", "Desde el principio", ""),
         ("trailer", "Tráiler", ""),
         ("version", "Versión", "4K HDR"),
+        ("seen", "Marcar como vista", ""),
     ]
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura"  # the version button says it
     assert page.remaining == "quedan 53 min"
@@ -99,7 +100,8 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
 
 def test_movie_watched_offers_play_again(movie, spanish):
     movie["UserData"] = {"PlaybackPositionTicks": 0, "Played": True}
-    assert [b.kind for b in pages.movie_page(movie, spanish, fake_image_url).buttons] == ["play"]
+    assert [(b.kind, b.label) for b in pages.movie_page(movie, spanish, fake_image_url).buttons] == [
+        ("play", "Reproducir"), ("unseen", "Marcar como no vista")]
 
 
 def test_cast_and_credits(movie, spanish):
@@ -135,7 +137,8 @@ def test_series_page(fixture, spanish):
     page = pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url)
     assert page.kind == "series"
     assert page.meta == "Serie · 2023 – 2025 · 1 temporada · Drama · Misterio"
-    assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5")]
+    assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5"),
+                                                         ("seenmenu", "Marcar como vista")]
     assert page.current_season == next_episode["SeasonId"]
     assert page.season_index == 0
     assert page.next_episode_id == next_episode["Id"]

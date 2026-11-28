@@ -40,6 +40,8 @@ class Texts(object):
     directed = "Directed by {names}"
     written = "Written by {names}"
     role = "as {role}"
+    mark_seen = "Mark as watched"
+    mark_unseen = "Mark as unwatched"
 
 
 class Card(object):
