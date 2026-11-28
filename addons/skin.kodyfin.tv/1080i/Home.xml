@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Inicio (mockups 01 and 02, at the TV scale of the spec). Rows come from plugin.video.kodyfin with the server's artwork. -->
+<!-- Inicio (mockups 01 and 02, text a little larger). Rows come from plugin.video.kodyfin with the server's artwork. -->
 <window>
   <defaultcontrol always="true">5000</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
@@ -40,7 +40,7 @@
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>1000</width>
+        <width>860</width>
         <height>820</height>
         <texture>scrims/hero-left.png</texture>
       </control>
@@ -56,9 +56,9 @@
            Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
       <control type="image">
         <left>168</left>
-        <top>56</top>
-        <width>960</width>
-        <height>136</height>
+        <top>60</top>
+        <width>900</width>
+        <height>140</height>
         <texture background="true">$VAR[HeroLogo]</texture>
         <aspectratio align="left" aligny="bottom">keep</aspectratio>
         <fadetime>300</fadetime>
@@ -96,27 +96,27 @@
       </control>
       <control type="grouplist">
         <left>168</left>
-        <top>210</top>
+        <top>217</top>
         <width>1500</width>
-        <height>32</height>
+        <height>30</height>
         <orientation>horizontal</orientation>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <control type="image">
           <top>3</top>
-          <width>26</width>
-          <height>26</height>
+          <width>24</width>
+          <height>24</height>
           <texture colordiffuse="text">icons/star.png</texture>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
           <width>8</width>
-          <height>32</height>
+          <height>30</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>32</height>
+          <height>30</height>
           <aligny>center</aligny>
           <font>rating</font>
           <textcolor>text</textcolor>
@@ -124,12 +124,12 @@
         </control>
         <control type="image">
           <width>8</width>
-          <height>32</height>
+          <height>30</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>32</height>
+          <height>30</height>
           <aligny>center</aligny>
           <font>hint</font>
           <textcolor>meta</textcolor>
@@ -138,24 +138,24 @@
         </control>
         <control type="image">
           <width>18</width>
-          <height>32</height>
+          <height>30</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
-          <top>3</top>
+          <top>4</top>
           <width>1</width>
-          <height>26</height>
+          <height>22</height>
           <texture colordiffuse="separator">white.png</texture>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
           <width>18</width>
-          <height>32</height>
+          <height>30</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>32</height>
+          <height>30</height>
           <aligny>center</aligny>
           <font>meta</font>
           <textcolor>body</textcolor>
@@ -164,9 +164,9 @@
       </control>
       <control type="textbox">
         <left>168</left>
-        <top>258</top>
-        <width>900</width>
-        <height>86</height>
+        <top>268</top>
+        <width>860</width>
+        <height>120</height>
         <font>body</font>
         <textcolor>body</textcolor>
         <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
@@ -174,22 +174,22 @@
       </control>
       <control type="group">
         <left>168</left>
-        <top>354</top>
+        <top>402</top>
         <visible>!String.IsEqual(Window.Property(lastrow),5100) + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
         <control type="progress">
           <left>0</left>
-          <top>8</top>
-          <width>320</width>
+          <top>7</top>
+          <width>280</width>
           <height>6</height>
           <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
           <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
           <info>Container(5000).ListItem.PercentPlayed</info>
         </control>
         <control type="label">
-          <left>340</left>
+          <left>296</left>
           <top>0</top>
-          <width>600</width>
-          <height>23</height>
+          <width>400</width>
+          <height>21</height>
           <aligny>center</aligny>
           <font>metasmall</font>
           <textcolor>meta</textcolor>
@@ -197,122 +197,112 @@
         </control>
       </control>
 
-      <!-- Rows under a fixed hero (mockup 03): the row with focus sits right under the hero,
-           the next one peeks in at the bottom, the one before slides up and fades. Each row
-           shows whole items only (4 cards, 8 posters) and ends at the clock's margin (72 px).
-           Kodi clips each item to its layout box (zoomed with it), so the box keeps a 4 px
-           margin around the card for the focus ring; the lists sit 4 px up and left. -->
-      <control type="group">
-        <animation effect="slide" end="0,-396" time="240" tween="cubic" easing="out" condition="Control.HasFocus(5100)">Conditional</animation>
-
-        <!-- Seguir viendo -->
-        <control type="group">
-          <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(5100)">Conditional</animation>
-          <control type="label">
-            <left>168</left>
-            <top>424</top>
-            <width>1000</width>
-            <height>44</height>
-            <font>row</font>
-            <textcolor>text</textcolor>
-            <label>$LOCALIZE[31010]</label>
+      <!-- Seguir viendo -->
+      <control type="label">
+        <left>168</left>
+        <top>454</top>
+        <width>1000</width>
+        <height>40</height>
+        <font>row</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[31010]</label>
+      </control>
+      <!-- Kodi clips each item to its layout box (zoomed with it), so the box keeps a
+           4 px margin around the card for the focus ring; the list sits 4 px up and left. -->
+      <control type="fixedlist" id="5000">
+        <left>164</left>
+        <top>504</top>
+        <width>1756</width>
+        <height>240</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>4</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(lastrow,5000)</onfocus>
+        <ondown>5100</ondown>
+        <onleft>9002</onleft>
+        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+        <itemlayout width="376" height="240">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>CardBody</include>
           </control>
-          <control type="fixedlist" id="5000">
-            <left>164</left>
-            <top>480</top>
-            <width>1728</width>
-            <height>264</height>
-            <orientation>horizontal</orientation>
-            <focusposition>0</focusposition>
-            <movement>3</movement>
-            <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onfocus>SetProperty(lastrow,5000)</onfocus>
-            <ondown>5100</ondown>
-            <onleft>9002</onleft>
-            <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-            <itemlayout width="432" height="264">
-              <control type="group">
-                <left>4</left>
-                <top>4</top>
-                <include>CardBody</include>
-              </control>
-            </itemlayout>
-            <focusedlayout width="432" height="264">
-              <control type="group">
-                <include content="FocusZoom"><param name="center" value="196,112"/></include>
-                <control type="group">
-                  <left>4</left>
-                  <top>4</top>
-                  <include>CardBody</include>
-                </control>
-                <control type="image">
-                  <left>0</left>
-                  <top>0</top>
-                  <width>392</width>
-                  <height>224</height>
-                  <texture border="20">shapes/ring-r14.png</texture>
-                  <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-                  <visible>Control.HasFocus(5000)</visible>
-                </control>
-              </control>
-            </focusedlayout>
-            <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
+        </itemlayout>
+        <focusedlayout width="376" height="240">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="180,103"/></include>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include>CardBody</include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>360</width>
+              <height>206</height>
+              <texture border="20">shapes/ring-r14.png</texture>
+              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+              <visible>Control.HasFocus(5000)</visible>
+            </control>
           </control>
-        </control>
+        </focusedlayout>
+        <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
+      </control>
 
-        <!-- Novedades en pelis -->
-        <control type="label">
-          <left>168</left>
-          <top>820</top>
-          <width>1000</width>
-          <height>44</height>
-          <font>row</font>
-          <textcolor>text</textcolor>
-          <label>$LOCALIZE[31011]</label>
-        </control>
-        <control type="fixedlist" id="5100">
-          <left>164</left>
-          <top>872</top>
-          <width>1696</width>
-          <height>290</height>
-          <orientation>horizontal</orientation>
-          <focusposition>0</focusposition>
-          <movement>7</movement>
-          <scrolltime tween="cubic" easing="out">240</scrolltime>
-          <onfocus>SetProperty(lastrow,5100)</onfocus>
-          <onup>5000</onup>
-          <onleft>9002</onleft>
-          <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
-               opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
-          <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-          <itemlayout width="212" height="290">
+      <!-- Novedades en pelis -->
+      <control type="label">
+        <left>168</left>
+        <top>774</top>
+        <width>1000</width>
+        <height>40</height>
+        <font>row</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[31011]</label>
+      </control>
+      <control type="fixedlist" id="5100">
+        <left>164</left>
+        <top>822</top>
+        <width>1756</width>
+        <height>233</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>9</movement>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onfocus>SetProperty(lastrow,5100)</onfocus>
+        <onup>5000</onup>
+        <onleft>9002</onleft>
+        <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
+             opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
+        <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+        <itemlayout width="174" height="233">
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="174" height="233">
+          <control type="group">
+            <include content="FocusZoom"><param name="center" value="79,116"/></include>
             <control type="group">
               <left>4</left>
               <top>4</top>
               <include>PosterBody</include>
             </control>
-          </itemlayout>
-          <focusedlayout width="212" height="290">
-            <control type="group">
-              <include content="FocusZoom"><param name="center" value="98,145"/></include>
-              <control type="group">
-                <left>4</left>
-                <top>4</top>
-                <include>PosterBody</include>
-              </control>
-              <control type="image">
-                <left>0</left>
-                <top>0</top>
-                <width>196</width>
-                <height>290</height>
-                <texture border="18">shapes/ring-r12.png</texture>
-                <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-                <visible>Control.HasFocus(5100)</visible>
-              </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>158</width>
+              <height>233</height>
+              <texture border="18">shapes/ring-r12.png</texture>
+              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+              <visible>Control.HasFocus(5100)</visible>
             </control>
-          </focusedlayout>
-          <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
-        </control>
+          </control>
+        </focusedlayout>
+        <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
       </control>
 
       <include>Clock</include>

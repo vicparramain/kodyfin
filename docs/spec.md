@@ -57,7 +57,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 
 | Screen | What it shows | Data |
 |---|---|---|
-| Rail | TV: icons that expand with labels on focus. Touch: fixed, always labelled | Static |
+| Rail | TV: icons only; it never expands. Touch: fixed, always labelled | Static |
 | Inicio | Hero of the focused item. Rows: Seguir viendo, En directo, Novedades en pelis, Novedades en series | Resume and next up merged; channels watched lately with what is on now; the server's "Novedades Películas" library; latest episodes grouped by series |
 | Directo | Live channels: the guide by hour and the channel list | Kodi's PVR, fed by IPTV Simple (see Live TV) |
 | Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
@@ -74,7 +74,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
-- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line (with up to two genres; an episode shows its series' first) and two lines of plot that scroll by themselves. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
+- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line (with up to two genres; an episode shows its series' first) and three lines of plot that scroll by themselves. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
 
 ## Discovery: genres and recommendations
 
@@ -201,9 +201,9 @@ One dark look, with color used only where it means something, applied to every w
 | UI font | Inter 400 to 700 | Everything else |
 | Mono font | JetBrains Mono 500 | Year, runtime, season and episode, counts |
 | Radius | 12 / 14 / 20 px | Posters / cards and buttons / dialogs |
-| Card sizes (1080p) | 188×282, 384×216, 300×225 | Poster / landscape / library tile (TV scale) |
+| Card sizes (1080p) | 150×225, 352×198, 300×225 | Poster / landscape / library tile |
 
-- **TV scale.** The mockups were drawn smaller than a couch at TV distance needs, so the skin sets text larger than they do, by role (Font.xml): body 29 px, row titles 36, meta line 26, small meta 23, captions under cards 21, hints 19 and nothing smaller, about Apple TV's sizes. Posters grow to 188×282 and the Seguir viendo cards to 384×216, 48 px apart. Inicio scrolls its rows under a fixed hero, as mockup 03 shows: the focused row sits under the hero and the next one peeks in, so the screen has room to breathe. Rows show whole items only (four cards, eight posters) and end at the clock's margin, 72 px from the edge: no cut item, and no empty column either. Layout, colours and motion follow the mockups.
+- **Text for the sofa.** The layout, cards and spacing follow the mockups; only the text is a little larger than they draw it, by role (Font.xml): row titles 32 px, plot 26, meta line 24, small meta 21, captions under cards 19, hints 17. A first try that also enlarged cards and rows lost the look, so sizes beyond the text stay as drawn. Rows run off the right edge, the next card cut by it, as on Netflix; the rail never expands.
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, power menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
@@ -224,7 +224,6 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Moving along a row | Smooth scroll that settles on the card | 240 ms, ease out |
 | Hero change | Backdrop crossfade; logo, meta and plot fade in rising 12 px | 300 ms, after 200 ms of steady focus |
 | Section change | Content fades and slides 24 px | 200 ms |
-| Rail | Widens while the labels fade in | 200 ms |
 | Dialogs | Fade in, scaling from 0.96 | 180 ms |
 | Side panels | Slide in from the right | 260 ms, ease out |
 | Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
@@ -243,7 +242,7 @@ Light does not mean static. Every move animates only position, scale and opacity
 The phone gets its own skin on top of the same plugin and service, and it ships after the TV skin.
 
 - **Landscape only.** Kodi's Android activity is locked to landscape, so the phone layout is landscape too.
-- **Fixed rail with labels** and touch targets of at least 56 px, instead of a rail that expands on focus.
+- **Fixed rail with labels** and touch targets of at least 56 px, instead of the TV's icons-only rail.
 - **No focus-driven hero.** Tapping a card opens its detail page, and the play button on Seguir viendo cards plays directly.
 - **Rows scroll by swipe.** Back is the Android back gesture.
 - **Wide screens:** declare a resolution close to the phone's 20:9 aspect next to 16:9, so the layout is not stretched. Verify how Kodi picks between them.

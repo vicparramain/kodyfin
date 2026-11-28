@@ -6,19 +6,19 @@
     <!-- Kodi's fallback for windows that name no font -->
     <font><name>font13</name><filename>Inter-Regular.ttf</filename><size>24</size></font>
 
-    <!-- TV scale, by role: sizes for a couch at TV distance (about Apple TV's: body 29,
-         small print no less than 19). Windows move to these names; change a size here. -->
-    <font><name>row</name><filename>Inter-SemiBold.ttf</filename><size>36</size></font>
-    <font><name>body</name><filename>Inter-Regular.ttf</filename><size>29</size><linespacing>1.24</linespacing></font>
-    <font><name>rating</name><filename>Inter-SemiBold.ttf</filename><size>30</size></font>
-    <font><name>meta</name><filename>JetBrainsMono-Medium.ttf</filename><size>26</size></font>
-    <font><name>metasmall</name><filename>JetBrainsMono-Medium.ttf</filename><size>23</size></font>
-    <font><name>caption</name><filename>JetBrainsMono-Medium.ttf</filename><size>21</size></font>
-    <font><name>hint</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
-    <font><name>badge</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>15</size></font>
+    <!-- Text by role, a little larger than the mockups so it reads from the sofa. Windows
+         move to these names; change a size here. -->
+    <font><name>row</name><filename>Inter-SemiBold.ttf</filename><size>32</size></font>
+    <font><name>body</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.24</linespacing></font>
+    <font><name>rating</name><filename>Inter-SemiBold.ttf</filename><size>26</size></font>
+    <font><name>meta</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
+    <font><name>metasmall</name><filename>JetBrainsMono-Medium.ttf</filename><size>21</size></font>
+    <font><name>caption</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
+    <font><name>hint</name><filename>JetBrainsMono-Medium.ttf</filename><size>17</size></font>
+    <font><name>badge</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>13</size></font>
     <font><name>clock</name><filename>JetBrainsMono-Medium.ttf</filename><size>36</size></font>
-    <font><name>cardtitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>26</size><style>uppercase</style></font>
-    <font><name>postertitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>18</size><style>uppercase</style></font>
+    <font><name>cardtitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>
+    <font><name>postertitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>16</size><style>uppercase</style></font>
 
     <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
     <font><name>display60</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>60</size><style>uppercase</style></font>
