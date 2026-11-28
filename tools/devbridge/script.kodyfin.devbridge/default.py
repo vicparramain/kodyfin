@@ -9,7 +9,13 @@ Commands (the params of Addons.ExecuteAddon):
   [id=<request>] install <addon_id>   replace the add-on with the staged copy,
                                       register it, enable it (only ids
                                       containing "kodyfin")
+  [id=<request>] register <addon_id>  register and enable an add-on the computer
+                                      already copied into place (desktop Kodi)
+  [id=<request>] setting <addon_id> <key> <value>   set a setting of a
+                                      kodyfin add-on (dev login)
   [id=<request>] builtin <command>    run a Kodi built-in, e.g. ReloadSkin()
+  [id=<request>] async <command>      start a built-in without waiting, e.g. one
+                                      that opens a dialog the computer answers
 
 Kodi returns from ExecuteAddon before the script ends, so each run ends with
 one line in kodi.log, "kodyfin-devbridge: [<request>] ok: ..." or
@@ -23,6 +29,7 @@ import shutil
 import sys
 
 import xbmc
+import xbmcaddon
 import xbmcvfs
 
 STAGING = "/sdcard/kodyfin-dev/addons"
@@ -38,28 +45,53 @@ def rpc(method, **params):
     return json.loads(xbmc.executeJSONRPC(json.dumps(request)))
 
 
-def install(addon_id):
+def check_id(addon_id):
     if not SAFE_ID.match(addon_id):
-        raise ValueError(f"refusing to install {addon_id!r}: only kodyfin add-ons")
+        raise ValueError(f"refusing {addon_id!r}: only kodyfin add-ons")
+
+
+def install(addon_id):
+    check_id(addon_id)
     source = os.path.join(STAGING, addon_id)
     if not os.path.isfile(os.path.join(source, "addon.xml")):
         raise ValueError(f"nothing staged at {source}")
     target = xbmcvfs.translatePath(f"special://home/addons/{addon_id}")
     shutil.rmtree(target, ignore_errors=True)
     shutil.copytree(source, target)
+    return "installed, " + register(addon_id)
+
+
+def register(addon_id):
+    check_id(addon_id)
     xbmc.executebuiltin("UpdateLocalAddons", True)
     result = rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=True)
-    return f"installed {addon_id} (enable: {result.get('result', result.get('error'))})"
+    return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"
+
+
+def setting(addon_id, key, value):
+    check_id(addon_id)
+    xbmcaddon.Addon(addon_id).setSetting(key, value)
+    return f"set {addon_id} {key}"
 
 
 def run(command, rest):
     if command == "install" and len(rest) == 1:
         return install(rest[0])
+    if command == "register" and len(rest) == 1:
+        return register(rest[0])
+    if command == "setting" and len(rest) == 3:
+        return setting(*rest)
     if command == "builtin" and rest:
         builtin = " ".join(rest)
         xbmc.executebuiltin(builtin, True)
         return f"ran {builtin}"
-    raise ValueError(f"unknown command {[command, *rest]!r}")
+    if command == "async" and rest:
+        # For built-ins that open a dialog, which the computer then answers.
+        builtin = " ".join(rest)
+        xbmc.executebuiltin(builtin)
+        return f"started {builtin}"
+    # Never echo the arguments: a setting may carry a token.
+    raise ValueError(f"unknown command {command!r} with {len(rest)} arguments")
 
 
 def main(args):

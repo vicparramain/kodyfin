@@ -1,31 +1,35 @@
-"""Dev loop on the TV: push add-ons, reload, capture the screen, read the log.
+"""Dev loop: push add-ons to Kodi, reload the skin, capture the screen, read the log.
 
-Usage: python tools/dev.py <command> [args]
+Usage: python tools/dev.py [--pc] <command> [args]
 
-  status                  adb link, Kodi version, JSON-RPC, current skin and window
-  push <addon_id>...      stage add-ons on the TV and install them through the dev bridge
+Two targets: the TV over adb (default), or the desktop Kodi on this computer (--pc).
+
+  setup                   --pc only: enable JSON-RPC with the .env credentials, install
+                          the dev bridge and send screenshots to captures/
+  status                  Kodi version, JSON-RPC, current skin and window, our add-ons
+  push <addon_id>...      install add-ons from addons/ (or tools/devbridge), reload the skin
   reload                  reload the skin
-  shot [name]             capture the screen to captures/<time>-<name>.png
+  shot [name]             capture the screen to captures/<time>-<target>-<name>.png
   log [lines] [filter]    tail kodi.log, optionally only lines containing filter
   skin <addon_id>         make a skin the active one
   estuary                 way back: switch to Estuary through JSON-RPC
-  estuary --offline       way back when JSON-RPC is dead: stop Kodi, edit its
-                          settings file over adb, start Kodi again
+  estuary --offline       way back when JSON-RPC is dead: stop Kodi, edit its settings
+                          file, start Kodi again
+  login                   give plugin.video.kodyfin the dev login from .env
   rpc <method> [json]     call any Kodi JSON-RPC method
-  front                   bring Kodi to the front of the TV (it takes over the screen)
+  front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
 
-Kodi must be the app in front: Android 14 freezes it in the background, and
-then its JSON-RPC accepts connections but never answers.
+The TV: on Android 14 adb can read Kodi's folder and rewrite files that exist, but
+cannot create files there. So add-ons are staged in /sdcard/kodyfin-dev/addons and
+the dev bridge (tools/devbridge) copies them into place. Kodi must be the app in
+front: Android freezes it in the background and its JSON-RPC stops answering.
 
-Why the detour for push: on Android 14 adb can read Kodi's folder and rewrite
-files that already exist, but cannot create files there. Kodi can read shared
-storage, so add-ons are staged in /sdcard/kodyfin-dev/addons and the dev
-bridge (tools/devbridge) copies them into place. It runs through JSON-RPC, so
-Kodi's "Allow remote control via HTTP" must be on (credentials in .env).
+The computer: Kodi from the Microsoft Store keeps its data under
+%LOCALAPPDATA%\\Packages\\XBMCFoundation.Kodi_*\\LocalCache\\Roaming\\Kodi, which we
+can write, so add-ons are copied straight in and the bridge only registers them.
 
-The adb address comes from TV_ADB_ADDRESS in .env; adb is looked up on PATH,
-then in %LOCALAPPDATA%\\Android\\platform-tools.
+Both use Kodi's JSON-RPC with KODI_HTTP_USER/PASSWORD/PORT from .env.
 """
 
 import base64
@@ -39,20 +43,17 @@ import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from xml.sax.saxutils import escape
 
-from devenv import REPO, read_env
+from devenv import Jellyfin, REPO, read_env
 
-KODI_PACKAGE = "org.xbmc.kodi"
-KODI_HOME = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi"
-KODI_LOG = f"{KODI_HOME}/temp/kodi.log"
-GUISETTINGS = f"{KODI_HOME}/userdata/guisettings.xml"
-STAGING = "/sdcard/kodyfin-dev/addons"
 BRIDGE = "script.kodyfin.devbridge"
+PLUGIN = "plugin.video.kodyfin"
 ADDON_DIRS = [REPO / "addons", REPO / "tools" / "devbridge"]
 CAPTURES = REPO / "captures"
 
 
-# ----- adb -------------------------------------------------------------------
+# ----- targets -----------------------------------------------------------------
 
 def adb_path():
     found = shutil.which("adb")
@@ -64,49 +65,149 @@ def adb_path():
     sys.exit("adb not found: unzip Android platform-tools into %LOCALAPPDATA%\\Android")
 
 
-def tv_address():
-    address = read_env().get("TV_ADB_ADDRESS", "")
-    if not address:
-        sys.exit("TV_ADB_ADDRESS is empty in .env")
-    return address
+class Tv:
+    label = "tv"
+    package = "org.xbmc.kodi"
+    home = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi"
+    staging = "/sdcard/kodyfin-dev/addons"
+
+    def __init__(self):
+        self.address = read_env().get("TV_ADB_ADDRESS", "")
+        if not self.address:
+            sys.exit("TV_ADB_ADDRESS is empty in .env")
+
+    def host(self):
+        return self.address.split(":")[0]
+
+    def adb(self, *args, binary=False):
+        """Run adb against the TV, connecting first when it is not attached."""
+        command = [adb_path(), "-s", self.address, *args]
+        result = subprocess.run(command, capture_output=True)
+        if result.returncode != 0 and re.search(rb"not found|offline", result.stderr):
+            subprocess.run([adb_path(), "connect", self.address], capture_output=True)
+            result = subprocess.run(command, capture_output=True)
+        if result.returncode != 0:
+            sys.exit(f"adb {' '.join(args)} failed: {result.stderr.decode('utf-8', 'replace').strip()}")
+        return result.stdout if binary else result.stdout.decode("utf-8", "replace")
+
+    def shell(self, command):
+        return self.adb("shell", command)
+
+    def version(self):
+        match = re.search(r"versionName=(\S+)", self.shell(f"dumpsys package {self.package}"))
+        return match.group(1) if match else "not installed"
+
+    def in_front(self):
+        match = re.search(r"u0 ([\w.]+)/", self.shell("dumpsys activity activities | grep topResumedActivity"))
+        return match.group(1) if match else "?"
+
+    def log_tail(self, count):
+        return self.shell(f"tail -n {int(count)} {self.home}/temp/kodi.log").splitlines()
+
+    def install(self, addon_id, clean):
+        self.shell(f"rm -rf {self.staging}/{addon_id} && mkdir -p {self.staging}")
+        self.adb("push", str(clean), f"{self.staging}/{addon_id}")
+        return bridge("install", addon_id)
+
+    def capture(self, path):
+        path.write_bytes(self.adb("exec-out", "screencap", "-p", binary=True))
+
+    def read_settings(self):
+        return self.adb("exec-out", f"cat {self.home}/userdata/guisettings.xml", binary=True).decode("utf-8")
+
+    def write_settings(self, text):
+        # adb cannot create files in Kodi's folder, but it can rewrite this one in place.
+        temp = "/sdcard/kodyfin-dev/guisettings.xml"
+        local = REPO / "build" / "guisettings.xml"
+        local.parent.mkdir(exist_ok=True)
+        local.write_text(text, encoding="utf-8", newline="")
+        self.adb("push", str(local), temp)
+        self.shell(f"cat {temp} > {self.home}/userdata/guisettings.xml && rm {temp}")
+        local.unlink()
+
+    def stop(self):
+        self.shell(f"am force-stop {self.package}")
+
+    def start(self):
+        # Same intent as the launcher icon: brings a running Kodi to the front, or starts it.
+        self.shell(f"monkey -p {self.package} -c android.intent.category.LAUNCHER 1")
 
 
-def adb(*args, binary=False):
-    """Run adb against the TV and return its output (bytes if binary).
+class Pc:
+    label = "pc"
 
-    Connects first when the TV is not attached, as after a reboot of either side.
-    """
-    address = tv_address()
-    command = [adb_path(), "-s", address, *args]
+    def __init__(self):
+        local = Path(os.environ.get("LOCALAPPDATA", ""))
+        packages = sorted(local.glob("Packages/XBMCFoundation.Kodi_*"))
+        if not packages:
+            sys.exit("No Kodi from the Microsoft Store found on this computer")
+        self.package = packages[0].name
+        self.home = packages[0] / "LocalCache" / "Roaming" / "Kodi"
 
-    def run():
-        return subprocess.run(command, capture_output=True)
+    def host(self):
+        return "127.0.0.1"
 
-    result = run()
-    if result.returncode != 0 and re.search(rb"not found|offline", result.stderr):
-        subprocess.run([adb_path(), "connect", address], capture_output=True)
-        result = run()
-    if result.returncode != 0:
-        sys.exit(f"adb {' '.join(args)} failed: {result.stderr.decode('utf-8', 'replace').strip()}")
-    return result.stdout if binary else result.stdout.decode("utf-8", "replace")
+    def version(self):
+        log = self.home / "kodi.log"
+        match = re.search(r"Starting Kodi \(([^ )]+)", log.read_text("utf-8", "replace")) if log.exists() else None
+        return match.group(1) if match else "?"
+
+    def in_front(self):
+        return "n/a"
+
+    def log_tail(self, count):
+        lines = (self.home / "kodi.log").read_text("utf-8", "replace").splitlines()
+        return lines[-int(count):]
+
+    def install(self, addon_id, clean):
+        target = self.home / "addons" / addon_id
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(clean, target)
+        return bridge("register", addon_id)
+
+    def capture(self, path):
+        before = set(CAPTURES.glob("screenshot*.png"))
+        rpc("Input.ExecuteAction", {"action": "screenshot"})
+        for _ in range(40):
+            new = set(CAPTURES.glob("screenshot*.png")) - before
+            if new:
+                time.sleep(0.5)  # let Kodi finish writing
+                new.pop().replace(path)
+                return
+            time.sleep(0.25)
+        sys.exit("Kodi took no screenshot: is debug.screenshotpath set? Run: python tools/dev.py --pc setup")
+
+    def read_settings(self):
+        return (self.home / "userdata" / "guisettings.xml").read_text("utf-8")
+
+    def write_settings(self, text):
+        (self.home / "userdata" / "guisettings.xml").write_text(text, encoding="utf-8", newline="")
+
+    def running(self):
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq kodi.exe", "/NH"], capture_output=True, text=True)
+        return "kodi.exe" in out.stdout.lower()
+
+    def stop(self):
+        subprocess.run(["taskkill", "/IM", "kodi.exe"], capture_output=True)
+        for _ in range(40):
+            if not self.running():
+                return
+            time.sleep(0.5)
+        subprocess.run(["taskkill", "/F", "/IM", "kodi.exe"], capture_output=True)
+        time.sleep(1)
+
+    def start(self):
+        subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{self.package}!Kodi"])
 
 
-def shell(command):
-    return adb("shell", command)
+TARGET = None
 
 
-# ----- Kodi JSON-RPC ---------------------------------------------------------
-
-def foreground_package():
-    out = shell("dumpsys activity activities | grep topResumedActivity")
-    match = re.search(r"u0 ([\w.]+)/", out)
-    return match.group(1) if match else "?"
-
+# ----- Kodi JSON-RPC and the dev bridge ------------------------------------------
 
 def rpc(method, params=None, timeout=30):
     env = read_env()
-    host = tv_address().split(":")[0]
-    url = f"http://{host}:{env.get('KODI_HTTP_PORT') or '8080'}/jsonrpc"
+    url = f"http://{TARGET.host()}:{env.get('KODI_HTTP_PORT') or '8080'}/jsonrpc"
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode("utf-8")
     credentials = f"{env.get('KODI_HTTP_USER', 'kodi')}:{env.get('KODI_HTTP_PASSWORD', '')}".encode("utf-8")
     request = urllib.request.Request(url, data=body, headers={
@@ -117,14 +218,31 @@ def rpc(method, params=None, timeout=30):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             reply = json.loads(response.read())
     except (TimeoutError, OSError) as error:
-        front = foreground_package()
-        if front != KODI_PACKAGE:
-            raise RuntimeError(f"Kodi is in the background ({front} is in front) and Android freezes it there. "
-                               "Run: python tools/dev.py front") from error
+        if isinstance(TARGET, Tv) and TARGET.in_front() != Tv.package:
+            raise RuntimeError(f"Kodi is in the background ({TARGET.in_front()} is in front) and Android "
+                               "freezes it there. Run: python tools/dev.py front") from error
         raise
     if "error" in reply:
         raise RuntimeError(f"{method}: {reply['error']}")
     return reply.get("result")
+
+
+def wait_for_rpc(seconds=60):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        try:
+            rpc("JSONRPC.Ping", timeout=3)
+            return
+        except Exception:
+            time.sleep(1)
+    sys.exit("Kodi's JSON-RPC did not come up")
+
+
+def log_lines(count=40, contains=None):
+    lines = TARGET.log_tail(int(count) * (20 if contains else 1))
+    if contains:
+        lines = [line for line in lines if contains.lower() in line.lower()][-int(count):]
+    return lines
 
 
 def bridge(*args, timeout=60):
@@ -137,25 +255,60 @@ def bridge(*args, timeout=60):
         for line in log_lines(5, marker):
             result = line.split(marker, 1)[1]
             if result.startswith("FAILED"):
-                raise RuntimeError(f"dev bridge {' '.join(args)}: {result}")
+                raise RuntimeError(f"dev bridge {args[0]}: {result}")
             return result
         time.sleep(0.5)
     raise RuntimeError(f"the dev bridge did not answer within {timeout} s (python tools/dev.py log 50)")
 
 
-# ----- commands --------------------------------------------------------------
+def set_setting(xml, key, value):
+    """Set a setting in a guisettings.xml text, adding it when missing."""
+    new = f'<setting id="{key}">{escape(value)}</setting>'
+    pattern = re.compile(r'<setting id="%s"(?:[^>]*/>|[^>]*>.*?</setting>)' % re.escape(key), re.S)
+    if pattern.search(xml):
+        return pattern.sub(lambda _: new, xml, count=1)
+    return xml.replace("</settings>", f"    {new}\n</settings>")
 
-def log_lines(count=40, contains=None):
-    lines = shell(f"tail -n {int(count) * (20 if contains else 1)} {KODI_LOG}").splitlines()
-    if contains:
-        lines = [line for line in lines if contains.lower() in line.lower()][-int(count):]
-    return lines
+
+# ----- commands ------------------------------------------------------------------
+
+def cmd_setup():
+    if not isinstance(TARGET, Pc):
+        sys.exit("setup is for the desktop Kodi (--pc); the TV is set up by hand once")
+    env = read_env()
+    if not env.get("KODI_HTTP_PASSWORD"):
+        sys.exit("KODI_HTTP_PASSWORD is empty in .env")
+    CAPTURES.mkdir(exist_ok=True)
+    print("stopping Kodi")
+    TARGET.stop()
+    settings = TARGET.read_settings()
+    for key, value in {
+        "services.webserver": "true",
+        "services.webserverauthentication": "true",
+        "services.webserverusername": env.get("KODI_HTTP_USER", "kodi"),
+        "services.webserverpassword": env["KODI_HTTP_PASSWORD"],
+        "services.webserverport": env.get("KODI_HTTP_PORT") or "8080",
+        "debug.screenshotpath": str(CAPTURES) + os.sep,
+        # A 16:9 window that fits a 1920x1200 screen at 125 %; captures are compared
+        # with the mockups after scaling to 1920x1080, the TV gives the exact pixels.
+        "window.width": "1600",
+        "window.height": "900",
+    }.items():
+        settings = set_setting(settings, key, value)
+    TARGET.write_settings(settings)
+    shutil.rmtree(TARGET.home / "addons" / BRIDGE, ignore_errors=True)
+    shutil.copytree(find_addon(BRIDGE), TARGET.home / "addons" / BRIDGE,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    print("starting Kodi")
+    TARGET.start()
+    wait_for_rpc()
+    rpc("Addons.SetAddonEnabled", {"addonid": BRIDGE, "enabled": True})
+    print(bridge("builtin", "Notification(kodyfin,dev bridge ready,3000)"))
+    cmd_status()
 
 
 def cmd_status():
-    print("adb:", adb("get-state").strip(), "|", tv_address())
-    version = re.search(r"versionName=(\S+)", shell(f"dumpsys package {KODI_PACKAGE}"))
-    print("Kodi:", version.group(1) if version else "not installed", "| in front:", foreground_package())
+    print(f"target: {TARGET.label} | Kodi {TARGET.version()} | in front: {TARGET.in_front()}")
     try:
         app = rpc("Application.GetProperties", {"properties": ["version", "name"]})
         skin = rpc("Settings.GetSettingValue", {"setting": "lookandfeel.skin"})["value"]
@@ -164,9 +317,9 @@ def cmd_status():
         print("Skin:", skin)
         print("Window:", labels["System.CurrentWindow"], "| focus:", labels["System.CurrentControl"])
         addons = rpc("Addons.GetAddons", {"properties": ["version", "enabled"]}).get("addons", [])
-        ours = [a for a in addons if "kodyfin" in a["addonid"] or "jellycon" in a["addonid"]]
-        for addon in ours:
-            print(f"  {addon['addonid']} {addon['version']}{'' if addon['enabled'] else ' (disabled)'}")
+        for addon in addons:
+            if "kodyfin" in addon["addonid"] or "jellycon" in addon["addonid"]:
+                print(f"  {addon['addonid']} {addon['version']}{'' if addon['enabled'] else ' (disabled)'}")
     except Exception as error:
         print("JSON-RPC: not reachable:", error)
 
@@ -183,14 +336,11 @@ def cmd_push(*addon_ids):
     if not addon_ids:
         sys.exit("push needs at least one add-on id")
     for addon_id in addon_ids:
-        source = find_addon(addon_id)
         clean = REPO / "build" / "stage" / addon_id
         shutil.rmtree(clean, ignore_errors=True)
-        shutil.copytree(source, clean, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        shell(f"rm -rf {STAGING}/{addon_id} && mkdir -p {STAGING}")
-        adb("push", str(clean), f"{STAGING}/{addon_id}")
+        shutil.copytree(find_addon(addon_id), clean, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         started = time.time()
-        print(bridge("install", addon_id))
+        print(TARGET.install(addon_id, clean))
         if addon_id.startswith("skin."):
             print(bridge("builtin", "ReloadSkin()"))
         print(f"{addon_id}: done in {time.time() - started:.1f} s")
@@ -202,8 +352,8 @@ def cmd_reload():
 
 def cmd_shot(name="screen"):
     CAPTURES.mkdir(exist_ok=True)
-    path = CAPTURES / f"{datetime.now():%Y%m%d-%H%M%S}-{re.sub(r'[^A-Za-z0-9_-]', '_', name)}.png"
-    path.write_bytes(adb("exec-out", "screencap", "-p", binary=True))
+    path = CAPTURES / f"{datetime.now():%Y%m%d-%H%M%S}-{TARGET.label}-{re.sub(r'[^A-Za-z0-9_-]', '_', name)}.png"
+    TARGET.capture(path)
     print(path)
 
 
@@ -214,7 +364,7 @@ def cmd_log(count="40", contains=None):
 
 def cmd_skin(addon_id):
     rpc("Settings.SetSettingValue", {"setting": "lookandfeel.skin", "value": addon_id})
-    # Kodi may ask whether to keep the new skin and revert if nobody answers.
+    # Kodi asks whether to keep the new skin and reverts if nobody answers.
     # Click its Yes button (control 11 of the yes/no dialog, window 10100).
     for _ in range(20):
         time.sleep(0.5)
@@ -232,51 +382,55 @@ def cmd_estuary(*flags):
             return
         except Exception as error:
             print("JSON-RPC failed, editing the settings file instead:", error)
-    shell(f"am force-stop {KODI_PACKAGE}")
-    settings = adb("exec-out", f"cat {GUISETTINGS}", binary=True)
-    fixed = re.sub(rb'(<setting id="lookandfeel.skin"[^>]*>)[^<]*(</setting>)', rb"\1skin.estuary\2", settings)
-    if fixed == settings:
-        print("settings already point at Estuary")
-    else:
-        # adb cannot create files in Kodi's folder, but it can rewrite this one in place.
-        temp = "/sdcard/kodyfin-dev/guisettings.xml"
-        local = REPO / "build" / "guisettings.xml"
-        local.parent.mkdir(exist_ok=True)
-        local.write_bytes(fixed)
-        adb("push", str(local), temp)
-        shell(f"cat {temp} > {GUISETTINGS} && rm {temp}")
-        local.unlink()
-        print("settings now point at Estuary")
-    cmd_restart(stop=False)
+    TARGET.stop()
+    settings = TARGET.read_settings()
+    TARGET.write_settings(set_setting(settings, "lookandfeel.skin", "skin.estuary"))
+    print("settings now point at Estuary")
+    TARGET.start()
+
+
+def cmd_login():
+    server = Jellyfin()
+    if not server.token:
+        sys.exit("JELLYFIN_TOKEN is empty in .env: run python tools/jellyfin_login.py")
+    me = server.get("/Users/Me")
+    for key, value in (("server_url", server.base), ("user_id", me["Id"]), ("token", server.token),
+                       ("device_id", server.device_id)):
+        print(bridge("setting", PLUGIN, key, value))
 
 
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
 
-def cmd_restart(stop=True):
-    if stop:
-        shell(f"am force-stop {KODI_PACKAGE}")
-    cmd_front()
-
-
 def cmd_front():
-    # Same intent as the launcher icon: brings a running Kodi to the front, or starts it.
-    shell(f"monkey -p {KODI_PACKAGE} -c android.intent.category.LAUNCHER 1")
+    TARGET.start()
     print("Kodi in front")
 
 
+def cmd_restart():
+    TARGET.stop()
+    TARGET.start()
+    print("Kodi restarted")
+
+
 COMMANDS = {
-    "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot, "log": cmd_log,
-    "skin": cmd_skin, "estuary": cmd_estuary, "rpc": cmd_rpc, "restart": cmd_restart, "front": cmd_front,
+    "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
+    "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
+    "front": cmd_front, "restart": cmd_restart,
 }
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+    global TARGET
+    args = sys.argv[1:]
+    pc = "--pc" in args
+    args = [a for a in args if a != "--pc"]
+    if not args or args[0] not in COMMANDS:
         print(__doc__)
         sys.exit(1)
-    COMMANDS[sys.argv[1]](*sys.argv[2:])
+    TARGET = Pc() if pc else Tv()
+    COMMANDS[args[0]](*args[1:])
 
 
 if __name__ == "__main__":
