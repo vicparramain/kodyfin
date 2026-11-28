@@ -46,3 +46,16 @@ msgstr "Novedades en pelis"
 msgctxt "#31012"
 msgid "New shows"
 msgstr "Novedades en series"
+
+# Player: season and episode letters, and the finish time
+msgctxt "#31020"
+msgid "S"
+msgstr "T"
+
+msgctxt "#31021"
+msgid "E"
+msgstr "E"
+
+msgctxt "#31022"
+msgid "ends at"
+msgstr "termina a las"

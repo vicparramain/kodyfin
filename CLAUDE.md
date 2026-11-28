@@ -32,6 +32,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Each list item is clipped to its layout box, zoomed with it. Leave a margin in itemlayout/focusedlayout for the focus ring and shift the list to compensate.
 - In static <content>, a value that is only digits is read as a string id ($LOCALIZE). Wrap numbers in $NUMBER[...].
 - Labels do not wrap inside list layouts; use a textbox. Kodi has no bottom alignment for text.
+- Two images with the same rounded mask add up at the anti-aliased corners and leave a light rim: draw one masked layer at a time, and keep overlays 1 px inside the curve.
 - Rendering is about 1 % wider than the browser's; leave a few px of slack where the mockups fit text exactly.
 - The Spanish language pack picks the region "Canarias (12 horas)"; set "España (24 horas)" for the 24-hour clock.
 - Kodi loads an add-on's strings.po only when Kodi starts: after adding an add-on or changing its strings, use python tools/dev.py push <id> --restart. Skin strings reload with the skin.

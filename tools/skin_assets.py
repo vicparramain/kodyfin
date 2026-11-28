@@ -1,6 +1,6 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures]   (both by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks]   (all by default)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
@@ -186,7 +186,8 @@ def build_textures():
     # Card progress bar: the bottom 6 px of the card's rounded mask, so the bar follows
     # the corners as CSS overflow does. Kodi's progress control takes no mask, so the
     # track gets the whole strip and the fill its rounded left end.
-    strip = rounded_mask(352, 198, 14).crop((0, 192, 352, 198))
+    # 1 px inside the card's curve, so its anti-aliased edge never lightens the card's own.
+    strip = rounded_mask(352, 198, 14, inset=1).crop((0, 192, 352, 198))
     save(white(strip), "shapes/card-bar-track.png")
     save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
     # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.
@@ -223,6 +224,9 @@ def build_textures():
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     save(gradient_strip([(0, 0.55), (1, 0)], 64, vertical=False, color=(0, 0, 0)), "scrims/rail-shadow.png")
+    # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
+    save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
+         "scrims/player-bottom.png")
 
     # Rail avatar: 44 px circle, fill #1C1F26, 1.5 px border #2E323B.
     big = Image.new("RGBA", (44 * SS, 44 * SS), (0, 0, 0, 0))
@@ -261,10 +265,49 @@ def skin_icon():
     image.save(path, optimize=True)
 
 
+# ----- fallback artwork ------------------------------------------------------------
+
+# Tones from the mockups' palette (angle in degrees, [(position, hex)]), for items the
+# server has no art for. The plugin picks one per title or series, always the same.
+TONES = [
+    (180, [(0, "#16243f"), (0.5, "#8c5b74"), (1, "#0b171b")]),
+    (170, [(0, "#f4c27a"), (0.45, "#d9844f"), (1, "#2a1510")]),
+    (180, [(0, "#b7c4b4"), (0.5, "#2e4637"), (1, "#121c16")]),
+    (170, [(0, "#ffb6a3"), (0.45, "#e86f86"), (1, "#5a2a5e")]),
+    (190, [(0, "#0b3a4a"), (0.52, "#127c86"), (1, "#9fe0d4")]),
+    (180, [(0, "#e3edf5"), (0.42, "#9fbbd3"), (1, "#1a2738")]),
+    (135, [(0, "#0b0b0b"), (0.5, "#2a0a0a"), (1, "#8f1a1a")]),
+    (175, [(0, "#ffd58a"), (0.34, "#f0a04b"), (1, "#2b2414")]),
+    (185, [(0, "#c9e27b"), (0.45, "#4f8f3a"), (1, "#143a22")]),
+    (160, [(0, "#b4b9be"), (0.5, "#6b7177"), (1, "#24282c")]),
+    (200, [(0, "#12081f"), (0.4, "#3b1260"), (1, "#d43f8d")]),
+    (175, [(0, "#a8e6e0"), (0.45, "#2f9aa8"), (1, "#0d3b4f")]),
+]
+
+
+def linear_gradient(w, h, angle, stops):
+    ys, xs = np.mgrid[0:h, 0:w] + 0.5
+    theta = np.radians(angle)
+    dx, dy = np.sin(theta), -np.cos(theta)
+    t = np.clip(((xs - w / 2) * dx + (ys - h / 2) * dy) / (abs(w * dx) + abs(h * dy)) + 0.5, 0, 1)
+    positions = [p for p, _ in stops]
+    rgb = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for _, c in stops]
+    out = np.stack([np.interp(t, positions, [c[k] for c in rgb]) for k in range(3)], axis=-1)
+    return Image.fromarray(out.round().astype(np.uint8), "RGB")
+
+
+def build_fallbacks():
+    for index, (angle, stops) in enumerate(TONES):
+        save_path = MEDIA / "fallback" / "tone-{:02d}.jpg".format(index)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        linear_gradient(480, 270, angle, stops).save(save_path, quality=90)
+    print(len(TONES), "fallback tones written")
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks"]
     for step in steps:
-        {"fonts": build_fonts, "textures": build_textures}[step]()
+        {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks}[step]()
 
 
 if __name__ == "__main__":

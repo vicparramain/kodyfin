@@ -71,6 +71,8 @@ def list_item(card):
         "remaining": card.remaining,
         "percent": str(card.percent),
         "titlemode": card.title_mode,
+        "tone": card.tone,
+        "titlesize": card.title_size,
         "postertitle": "true" if card.poster_title else "",
         "is4k": "true" if card.is4k else "",
         "kind": card.kind,

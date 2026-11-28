@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Player OSD, milestone 3: what is playing, when it ends and the progress (mockup 07).
+     Milestone 5 adds the buttons, segment marks and side panels. -->
+<window>
+  <defaultcontrol always="true">9100</defaultcontrol>
+  <controls>
+    <control type="group">
+      <animation effect="fade" time="180">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
+      <include>PlayerTop</include>
+      <include>PlayerProgress</include>
+    </control>
+    <!-- Something focusable, so the remote's Back closes the OSD -->
+    <control type="button" id="9100">
+      <left>-100</left>
+      <top>-100</top>
+      <width>1</width>
+      <height>1</height>
+      <texturefocus/>
+      <texturenofocus/>
+      <onclick>PlayerControl(Play)</onclick>
+    </control>
+  </controls>
+</window>
