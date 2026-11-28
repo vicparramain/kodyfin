@@ -53,12 +53,13 @@ Plugin and service share the code that does not need Kodi (Jellyfin and TMDb cli
 
 ## Screens and navigation
 
-A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
+A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
 
 | Screen | What it shows | Data |
 |---|---|---|
 | Rail | TV: icons that expand with labels on focus. Touch: fixed, always labelled | Static |
-| Inicio | Hero of the focused item. Rows: Seguir viendo, Novedades en pelis, Novedades en series | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, En directo, Novedades en pelis, Novedades en series | Resume and next up merged; channels watched lately with what is on now; the server's "Novedades Películas" library; latest episodes grouped by series |
+| Directo | Live channels: the guide by hour and the channel list | Kodi's PVR, fed by IPTV Simple (see Live TV) |
 | Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
 | Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter | Paged items query |
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
@@ -73,7 +74,7 @@ A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The it
 
 ## Discovery: genres and recommendations
 
-Every row here shows only what is on the server and not yet watched, so every card plays. The service computes these rows once a day and caches them, so Inicio stays fast.
+Apart from En directo, every row here shows only what is on the server and not yet watched, so every card plays. The service computes these rows once a day and caches them, so Inicio stays fast.
 
 **Genres**
 
@@ -86,6 +87,7 @@ Every row here shows only what is on the server and not yet watched, so every ca
 | Row | Source | Rule |
 |---|---|---|
 | Seguir viendo | Jellyfin resume and next up | Always first |
+| En directo | Channels watched lately (Kodi's `pvr://channels/tv/*?view=lastplayed`), filled up with featured channels when there are few | Second. Each card shows what is on now, with the channel, its end time and how much has aired (mockup 12) |
 | Top 10 en tu servidor | Trakt trending this week, matched against the server index | Ranked with big numbers, as on Netflix |
 | Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
 | Recomendado para ti | Trakt personal recommendations matched against the server; TMDb recommendations of your best-rated plays as fallback | Personal |
@@ -146,7 +148,7 @@ Free, ad-supported channels from Samsung TV Plus and Pluto TV in Kodi's Live TV.
 - **Sources:** SlyGuy's add-ons by Matt Huisman. Samsung TV Plus (`slyguy.samsung.tv.plus`) and Pluto TV (`slyguy.pluto.tv.provider`) build the playlists on the device with fresh stream tokens. IPTV Merge (`plugin.program.iptv.merge`) merges them with their guides and sets up Kodi's PVR IPTV Simple Client (`pvr.iptvsimple`), whose multiple instances it supports. We never change their code, as with JellyCon.
 - **Why not plain M3U lists:** the public lists at i.mjh.nz stopped (404), because the streams need tokens that expire. The Spanish guides are still published there: 192 Samsung channels and 156 Pluto channels.
 - **DRM:** 13 Samsung channels use Widevine and do not play; they are left out.
-- **Screens:** a TV section in the rail, an "En directo" row on Inicio, the guide by hour, the channel list and the live player OSD, all in our look (Kodi's PVR windows restyled). Mockups come first, in docs/mockups.
+- **Screens:** Directo in the rail, an "En directo" row on Inicio (mockup 12: what is on now, end time and progress, in the same card language as Seguir viendo; the hero shows the programme, "quedan" and what comes next), the guide by hour, the channel list and the live player OSD, all in our look (Kodi's PVR windows restyled). The other mockups come first, in docs/mockups.
 - **Installation:** our repository lists three sources: ours, Jellyfin's official one and SlyGuy's. Our add-ons declare the others as dependencies, so Kodi installs JellyCon, the SlyGuy add-ons and IPTV Simple by itself. The wizard then picks Spain in the provider add-ons and runs IPTV Merge's setup.
 
 ## Playback service
