@@ -1,0 +1,50 @@
+{
+ "CommunityRating": 3.6,
+ "Genres": [],
+ "IndexNumber": 5,
+ "ParentIndexNumber": 1,
+ "RunTimeTicks": 29599040000,
+ "MediaType": "Video",
+ "IsFolder": false,
+ "Type": "Episode",
+ "ProductionYear": 2022,
+ "ParentThumbItemId": "00000000000000000000000000000037",
+ "ParentLogoItemId": "00000000000000000000000000000037",
+ "SeasonId": "00000000000000000000000000000038",
+ "Id": "00000000000000000000000000000039",
+ "ParentBackdropItemId": "00000000000000000000000000000037",
+ "SeriesId": "00000000000000000000000000000037",
+ "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+ "ParentThumbImageTag": "0000000000000000000000000000a035",
+ "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+ "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+ "ParentLogoImageTag": "0000000000000000000000000000a038",
+ "BackdropImageTags": [],
+ "ParentBackdropImageTags": [
+  "0000000000000000000000000000a039"
+ ],
+ "ImageTags": {
+  "Primary": "0000000000000000000000000000a03a"
+ },
+ "Name": "Episode 6",
+ "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+ "SeriesName": "Series 6",
+ "Overview": "Overview.",
+ "ProviderIds": {
+  "Imdb": "100058",
+  "Tmdb": "100059",
+  "Tvdb": "100060"
+ },
+ "UserData": {
+  "PlaybackPositionTicks": 0,
+  "Played": false
+ },
+ "MediaStreams": [
+  {
+   "Type": "Video",
+   "Width": 1920,
+   "Height": 1080,
+   "VideoRangeType": "SDR"
+  }
+ ]
+}

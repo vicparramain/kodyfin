@@ -1,0 +1,200 @@
+import copy
+import datetime
+
+import pytest
+
+from conftest import fake_image_url
+from kodyfin import pages
+
+TICKS = 10000000
+
+
+def source(width, height, bitrate, video_range="SDR"):
+    return {"Id": "{}x{}".format(width, height), "Bitrate": bitrate,
+            "MediaStreams": [{"Type": "Video", "Width": width, "Height": height, "VideoRangeType": video_range},
+                             {"Type": "Audio", "Channels": 6}]}
+
+
+@pytest.fixture
+def movie(fixture):
+    item = copy.deepcopy(fixture("movie"))
+    item.update(Name="Hielo fino (2024)", ProductionYear=2024, RunTimeTicks=7110 * TICKS,
+                Genres=["Drama", "Aventura", "Suspense"], RemoteTrailers=[],
+                UserData={"PlaybackPositionTicks": 0, "Played": False})
+    return item
+
+
+def test_clock_and_dates(spanish):
+    assert pages.clock(3912) == "1:05:12"
+    assert pages.clock(2120) == "35:20"
+    assert pages.date_text("2025-03-12T00:00:00.0000000Z", spanish) == "12 mar 2025"
+    assert pages.date_text(None, spanish) == ""
+    assert pages.date_text("2025-13-01", spanish) == ""
+
+
+@pytest.mark.parametrize("width, height, video_range, label", [
+    (3840, 1606, "DOVIWithHDR10Plus", "4K HDR"),  # letterboxed 4K
+    (3840, 2160, "SDR", "4K"),
+    (1920, 800, "SDR", "1080p"),
+    (1280, 720, "HDR10", "720p HDR"),
+    (720, 576, "SDR", "SD"),
+])
+def test_version_labels(width, height, video_range, label):
+    assert pages.version_label(source(width, height, 1, video_range))[0] == label
+
+
+def test_versions_best_first():
+    item = {"MediaSources": [source(1920, 1080, 20000000), source(3840, 2160, 15000000),
+                             source(1920, 1080, 8000000)]}
+    assert [(v.label, v.id) for v in pages.versions(item)] == [
+        ("4K", "3840x2160"), ("1080p", "1920x1080"), ("1080p", "1920x1080")]
+    assert [v.height for v in pages.versions(item)] == [2160, 1080, 1080]
+
+
+@pytest.mark.parametrize("url, video", [
+    ("https://www.youtube.com/watch?v=dQw4w9WgXcQ", "dQw4w9WgXcQ"),
+    ("https://www.youtube.com/watch?feature=share&v=dQw4w9WgXcQ", "dQw4w9WgXcQ"),
+    ("https://youtu.be/dQw4w9WgXcQ?t=3", "dQw4w9WgXcQ"),
+    ("https://www.youtube.com/embed/dQw4w9WgXcQ", "dQw4w9WgXcQ"),
+    ("https://vimeo.com/12345", None),
+])
+def test_trailer(url, video):
+    assert pages.trailer({"RemoteTrailers": [{"Url": url}]}) == video
+
+
+def test_initials():
+    assert pages.initials("Marta Solís") == "MS"
+    assert pages.initials("María José García") == "MG"
+    assert pages.initials("Cher") == "C"
+    assert pages.initials("") == ""
+
+
+def test_movie_not_started(movie, spanish):
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    assert page.kind == "movie"
+    assert page.title == "Hielo fino"  # the year in the name goes
+    assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura · 4K HDR"  # one version: its quality
+    assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir")]
+    assert page.percent == 0 and page.remaining == "" and page.resume_ticks == 0
+    assert page.age == movie["OfficialRating"]
+
+
+def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
+    movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": False}
+    movie["RemoteTrailers"] = [{"Url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]
+    movie["MediaSources"] = [source(1920, 1080, 9000000), source(3840, 2160, 30000000, "HDR10")]
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    assert [(b.kind, b.label, b.value) for b in page.buttons] == [
+        ("resume", "Reanudar desde 1:05:12", ""),
+        ("restart", "Desde el principio", ""),
+        ("trailer", "Tráiler", ""),
+        ("version", "Versión", "4K HDR"),
+    ]
+    assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura"  # the version button says it
+    assert page.remaining == "quedan 53 min"
+    assert page.percent == 55
+    assert page.resume_ticks == 3912 * TICKS
+    assert page.trailer == "dQw4w9WgXcQ"
+
+
+def test_movie_watched_offers_play_again(movie, spanish):
+    movie["UserData"] = {"PlaybackPositionTicks": 0, "Played": True}
+    assert [b.kind for b in pages.movie_page(movie, spanish, fake_image_url).buttons] == ["play"]
+
+
+def test_cast_and_credits(movie, spanish):
+    movie["People"] = [
+        {"Id": "p1", "Name": "Marta Solís", "Role": "Irene", "Type": "Actor", "PrimaryImageTag": "t1"},
+        {"Id": "p2", "Name": "Iker Domínguez", "Type": "Actor"},
+        {"Id": "p3", "Name": "Mario Ibarra", "Type": "Director"},
+        {"Id": "p4", "Name": "Lía Ferrer", "Type": "Writer"},
+        {"Id": "p3", "Name": "Mario Ibarra", "Type": "Writer"},
+        {"Id": "p5", "Name": "Productora", "Type": "Producer"},
+    ]
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    assert [(p.name, p.role, p.photo, p.initials) for p in page.cast] == [
+        ("Marta Solís", "como Irene", "img://p1/Primary", "MS"),
+        ("Iker Domínguez", "", "", "ID"),
+    ]
+    assert page.credits == "Dirección Mario Ibarra · Guion Lía Ferrer, Mario Ibarra"
+
+
+def test_cast_from_recorded_movie(fixture, spanish):
+    page = pages.movie_page(fixture("movie"), spanish, fake_image_url)
+    recorded = [p for p in fixture("movie")["People"] if p["Type"] == "Actor"]
+    assert len(page.cast) == min(20, len(recorded))
+    assert all(person.role.startswith("como ") for person in page.cast if person.role)
+
+
+def test_series_page(fixture, spanish):
+    series = copy.deepcopy(fixture("series"))
+    series.update(Name="Orilla Norte", ProductionYear=2023, Status="Ended", EndDate="2025-06-01T00:00:00Z",
+                  Genres=["Drama", "Misterio", "Thriller"], RemoteTrailers=[],
+                  UserData={"PlayedPercentage": 50})
+    next_episode = fixture("next_episode")
+    page = pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url)
+    assert page.kind == "series"
+    assert page.meta == "Serie · 2023 – 2025 · 1 temporada · Drama · Misterio"
+    assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5")]
+    assert page.current_season == next_episode["SeasonId"]
+    assert page.season_index == 0
+    assert page.next_episode_id == next_episode["Id"]
+
+
+def test_series_not_started_and_in_progress(fixture, spanish):
+    series = dict(fixture("series"), UserData={}, RemoteTrailers=[])
+    first = dict(fixture("next_episode"), ParentIndexNumber=1, IndexNumber=1,
+                 UserData={"PlaybackPositionTicks": 0, "Played": False})
+    assert pages.series_page(series, fixture("seasons"), first, spanish, fake_image_url).buttons[0].label == "Ver T1 E1"
+
+    started = dict(first, RunTimeTicks=3120 * TICKS, UserData={"PlaybackPositionTicks": 2100 * TICKS})
+    page = pages.series_page(series, fixture("seasons"), started, spanish, fake_image_url)
+    assert (page.buttons[0].label, page.buttons[0].value) == ("Seguir con T1 E1", "quedan 17 min")
+    assert page.next_ticks == 2100 * TICKS
+
+
+def test_series_years():
+    assert pages.series_years({"ProductionYear": 2023, "Status": "Continuing", "EndDate": "2025-01-01"}) == "2023"
+    assert pages.series_years({"ProductionYear": 2023, "Status": "Ended", "EndDate": "2023-11-01"}) == "2023"
+    assert pages.series_years({"PremiereDate": "2019-04-02T00:00:00Z"}) == "2019"
+    assert pages.series_years({}) == ""
+
+
+def test_season_list(spanish):
+    now = datetime.datetime(2026, 11, 28)
+    seasons = [
+        {"Id": "s0", "IndexNumber": 0, "ChildCount": 2, "UserData": {"UnplayedItemCount": 2}},
+        {"Id": "s2", "IndexNumber": 2, "ChildCount": 8, "UserData": {"UnplayedItemCount": 3}},
+        {"Id": "s3", "IndexNumber": 3, "ChildCount": 6, "DateLastMediaAdded": "2026-11-20T10:00:00Z",
+         "UserData": {"UnplayedItemCount": 6}},
+        {"Id": "s1", "IndexNumber": 1, "ChildCount": 8, "DateLastMediaAdded": "2026-11-27T10:00:00Z",
+         "UserData": {"UnplayedItemCount": 0}},
+    ]
+    tabs = pages.season_list(seasons, spanish, now)
+    assert [(t.id, t.label, t.count, t.fresh) for t in tabs] == [
+        ("s1", "Temporada 1", 8, False),  # new, but all watched
+        ("s2", "Temporada 2", 8, False),
+        ("s3", "Temporada 3", 6, True),
+        ("s0", "Especiales", 2, False),
+    ]
+
+
+def test_episodes(fixture, spanish):
+    items = copy.deepcopy(fixture("episodes"))
+    items[0].update(IndexNumber=3, Name="La subasta", RunTimeTicks=2940 * TICKS,
+                    UserData={"Played": True, "PlaybackPositionTicks": 0})
+    items[1].update(IndexNumber=5, Name="El faro", RunTimeTicks=3120 * TICKS,
+                    UserData={"Played": False, "PlaybackPositionTicks": 2100 * TICKS, "PlayedPercentage": 67.3})
+    items[2].update(IndexNumber=6, Name="La niebla", RunTimeTicks=3000 * TICKS, ImageTags={},
+                    UserData={"Played": False, "PlaybackPositionTicks": 0})
+    cards = pages.episodes(items[:3], spanish, fake_image_url)
+    assert [(c.title, c.meta, c.seen, c.percent) for c in cards] == [
+        ("E3 · La subasta", "49 min · visto", True, 0),
+        ("E5 · El faro", "52 min · quedan 17 min", False, 67),
+        ("E6 · La niebla", "50 min", False, 0),
+    ]
+    assert cards[1].resume_ticks == 2100 * TICKS
+    assert cards[0].aired == "Emitido el 12 mar 2025"
+    assert cards[0].thumb == "img://{}/Primary".format(items[0]["Id"])  # the episode's own frame
+    assert cards[2].thumb.startswith("img://{}/".format(items[2].get("ParentBackdropItemId")
+                                                       or items[2].get("ParentThumbItemId")))

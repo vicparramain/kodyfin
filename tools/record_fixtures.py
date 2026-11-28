@@ -18,7 +18,11 @@ from kodyfin.jellyfin import FIELDS  # noqa: E402
 
 OUT = REPO / "tests" / "fixtures"
 KEEP = {"Type", "IndexNumber", "ParentIndexNumber", "ProductionYear", "CommunityRating", "RunTimeTicks",
-        "CollectionType", "MediaType", "IsFolder"}
+        "CollectionType", "MediaType", "IsFolder", "OfficialRating", "Genres", "Status", "ChildCount"}
+# Dates say when someone added or watched something: every one becomes this, keeping the shape.
+FAKE_DATE = "2025-03-12T00:00:00.0000000Z"
+DATES = {"PremiereDate", "EndDate", "DateLastMediaAdded"}
+STREAM_KEYS = ("Type", "Codec", "Width", "Height", "VideoRange", "VideoRangeType", "Channels", "Language")
 IDS = {"Id", "SeriesId", "SeasonId", "ParentBackdropItemId", "ParentThumbItemId", "ParentLogoItemId",
        "ParentPrimaryImageItemId"}
 TAGS = {"SeriesPrimaryImageTag", "ParentThumbImageTag", "ParentLogoImageTag", "ParentPrimaryImageTag"}
@@ -59,8 +63,26 @@ def sanitise(item, fakes, keep_name=False):
     if "ImageTags" in item:
         out["ImageTags"] = {kind: fakes.tag(tag) for kind, tag in item["ImageTags"].items()}
     if "Name" in item:
-        out["Name"] = item["Name"] if keep_name else fakes.name(
-            item["Name"], "Episode" if item.get("Type") == "Episode" else "Title")
+        kind = {"Episode": "Episode", "Season": "Season"}.get(item.get("Type"), "Title")
+        out["Name"] = item["Name"] if keep_name else fakes.name(item["Name"], kind)
+    for key in DATES & item.keys():
+        out[key] = FAKE_DATE
+    if "People" in item:
+        out["People"] = [dict({"Id": fakes.id(person.get("Id")), "Name": fakes.name(person.get("Name"), "Person"),
+                               "Type": person.get("Type")},
+                              **({"Role": fakes.name(person["Role"], "Role")} if person.get("Role") else {}),
+                              **({"PrimaryImageTag": fakes.tag(person["PrimaryImageTag"])}
+                                 if person.get("PrimaryImageTag") else {}))
+                         for person in item["People"]]
+    if "RemoteTrailers" in item:
+        out["RemoteTrailers"] = [{"Url": "https://www.youtube.com/watch?v=fakeTrail{:02d}".format(index),
+                                  "Name": "Trailer"} for index, _ in enumerate(item["RemoteTrailers"], 1)]
+    if "MediaSources" in item:
+        out["MediaSources"] = [{"Id": fakes.id(source.get("Id")), "Bitrate": source.get("Bitrate"),
+                                "MediaStreams": [{key: stream[key] for key in STREAM_KEYS if key in stream}
+                                                 for stream in source.get("MediaStreams") or []
+                                                 if stream.get("Type") in ("Video", "Audio")]}
+                               for source in item["MediaSources"]]
     if "SeriesName" in item:
         out["SeriesName"] = fakes.name(item["SeriesName"], "Series")
     if item.get("Overview"):
@@ -70,7 +92,8 @@ def sanitise(item, fakes, keep_name=False):
                               item["ProviderIds"].items()}
     if "UserData" in item:
         out["UserData"] = {key: item["UserData"][key] for key in ("PlaybackPositionTicks", "PlayedPercentage",
-                                                                  "Played") if key in item["UserData"]}
+                                                                  "Played", "UnplayedItemCount")
+                           if key in item["UserData"]}
     if "MediaStreams" in item:
         out["MediaStreams"] = [{key: stream[key] for key in ("Type", "Width", "Height", "VideoRangeType")
                                 if key in stream} for stream in item["MediaStreams"] if stream.get("Type") == "Video"]
@@ -93,13 +116,32 @@ def main():
                                     includeItemTypes="Movie", fields=FIELDS, enableUserData="true",
                                     imageTypeLimit=1),
     }
+    # Item pages: the newest 4K film, and the series of the first next-up episode.
+    k4 = next((view for view in views if "4K" in (view.get("Name") or "")), first_movies)
+    movie_id = server.get("/Items/Latest", userId=user, parentId=k4["Id"], limit=1, includeItemTypes="Movie")[0]["Id"]
+    next_up = responses["next_up"][0]
+    series_id = next_up["SeriesId"]
+    responses.update({
+        "movie": server.get(f"/Items/{movie_id}", userId=user),
+        "similar": server.get(f"/Items/{movie_id}/Similar", userId=user, limit=12, fields=FIELDS)["Items"],
+        "series": server.get(f"/Items/{series_id}", userId=user),
+        "seasons": server.get(f"/Shows/{series_id}/Seasons", userId=user, enableUserData="true",
+                              fields="ChildCount,DateLastMediaAdded")["Items"],
+        "episodes": server.get(f"/Shows/{series_id}/Episodes", userId=user, seasonId=next_up["SeasonId"],
+                               fields="Overview,MediaStreams", enableUserData="true")["Items"],
+        "next_episode": server.get("/Shows/NextUp", userId=user, seriesId=series_id, limit=1, fields=FIELDS,
+                                   enableResumable="true", enableUserData="true")["Items"][0],
+    })
+
     OUT.mkdir(parents=True, exist_ok=True)
     for name, items in responses.items():
-        if name != "views":
+        if isinstance(items, dict):
+            items = sanitise(items, fakes)
+        elif name != "views":
             items = [sanitise(item, fakes) for item in items]
         (OUT / f"{name}.json").write_text(json.dumps(items, indent=1, ensure_ascii=False) + "\n",
                                           encoding="utf-8", newline="\n")
-        print(f"{name}: {len(items)} items")
+        print(f"{name}: {len(items) if isinstance(items, list) else 'one item'}")
 
 
 if __name__ == "__main__":

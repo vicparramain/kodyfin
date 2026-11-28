@@ -1,0 +1,293 @@
+"""Item pages as plain data: the movie page (mockup 13) and the series page (mockup 14).
+
+Pure like present.py: the caller passes the texts (localised from strings.po) and a
+function that builds image URLs. Buttons carry a kind; the plugin turns each kind
+into an action.
+"""
+
+import datetime
+import re
+from collections import namedtuple
+
+from .present import TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, title_size, tone
+
+Button = namedtuple("Button", "kind label value")
+Person = namedtuple("Person", "id name role photo initials tone")
+Version = namedtuple("Version", "id label height")
+Season = namedtuple("Season", "id label count fresh number")
+Episode = namedtuple("Episode", "id number title meta plot aired percent seen resume_ticks thumb tone season_id")
+
+# A season counts as fresh (accent dot) while episodes it got in this many days are unwatched.
+FRESH_DAYS = 14
+_YOUTUBE = re.compile(r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|embed/|shorts/)|youtu\.be/)([\w-]{11})")
+
+
+class Page(object):
+    """One item page: everything the skin shows, already formatted."""
+
+    def __init__(self, **fields):
+        self.__dict__.update(fields)
+
+    def __repr__(self):
+        return "Page({}, {})".format(self.kind, self.title)
+
+
+def seconds(ticks):
+    return (ticks or 0) / float(TICKS_PER_SECOND)
+
+
+def clock(value):
+    """Seconds as 1:05:12, or 35:20 under an hour."""
+    value = int(value)
+    hours, rest = divmod(value, 3600)
+    minutes, secs = divmod(rest, 60)
+    return "{}:{:02d}:{:02d}".format(hours, minutes, secs) if hours else "{}:{:02d}".format(minutes, secs)
+
+
+def date_text(stamp, texts):
+    """'2025-03-12T00:00:00Z' as '12 mar 2025' (or the English order). '' if unreadable."""
+    match = re.match(r"(\d{4})-(\d{2})-(\d{2})", stamp or "")
+    if not match:
+        return ""
+    year, month, day = (int(part) for part in match.groups())
+    months = texts.months.split()
+    if not 1 <= month <= len(months):
+        return ""
+    return texts.date.format(day=day, month=months[month - 1], year=year)
+
+
+def version_label(source):
+    """('4K HDR' | '1080p' | '720p' | 'SD', height rank) from a media source's video stream.
+
+    Films are often letterboxed, so the width counts as much as the height.
+    """
+    video = next((s for s in source.get("MediaStreams") or [] if s.get("Type") == "Video"), None)
+    if not video:
+        return "", 0
+    width, height = video.get("Width") or 0, video.get("Height") or 0
+    if width >= 3200 or height >= 2000:
+        label, rank = "4K", 2160
+    elif width >= 1800 or height >= 1000:
+        label, rank = "1080p", 1080
+    elif width >= 1200 or height >= 700:
+        label, rank = "720p", 720
+    else:
+        label, rank = "SD", height
+    hdr = (video.get("VideoRangeType") or video.get("VideoRange") or "SDR").upper() not in ("SDR", "UNKNOWN")
+    return (label + " HDR" if hdr else label), rank
+
+
+def versions(item):
+    """The item's versions, best first: highest resolution, then highest bitrate."""
+    found = []
+    for source in item.get("MediaSources") or []:
+        label, rank = version_label(source)
+        found.append((rank, source.get("Bitrate") or 0, Version(source.get("Id"), label, rank)))
+    found.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+    return [entry[2] for entry in found]
+
+
+def trailer(item):
+    """YouTube video id of the item's first remote trailer, or None."""
+    for entry in item.get("RemoteTrailers") or []:
+        match = _YOUTUBE.search(entry.get("Url") or "")
+        if match:
+            return match.group(1)
+    return None
+
+
+def initials(name):
+    """'Marta Solís' -> 'MS': first and last word, for people without a photo."""
+    words = [word for word in (name or "").split() if word[:1].isalpha()]
+    if not words:
+        return ""
+    return (words[0][0] + (words[-1][0] if len(words) > 1 else "")).upper()
+
+
+def cast(item, texts, image_url, limit=20):
+    people = []
+    for person in item.get("People") or []:
+        if person.get("Type") not in ("Actor", "GuestStar") or not person.get("Name"):
+            continue
+        photo = (image_url(person["Id"], "Primary", person["PrimaryImageTag"], fillWidth=280)
+                 if person.get("PrimaryImageTag") and person.get("Id") else "")
+        role = texts.role.format(role=person["Role"]) if person.get("Role") else ""
+        people.append(Person(person.get("Id"), person["Name"], role, photo, initials(person["Name"]), tone(person)))
+    return people[:limit]
+
+
+def credits(item, texts, limit=2):
+    """'Dirección Mario Ibarra · Guion Lía Ferrer'."""
+    def names(kind):
+        found = []
+        for person in item.get("People") or []:
+            if person.get("Type") == kind and person.get("Name") and person["Name"] not in found:
+                found.append(person["Name"])
+        return found[:limit]
+    parts = []
+    if names("Director"):
+        parts.append(texts.directed.format(names=", ".join(names("Director"))))
+    if names("Writer"):
+        parts.append(texts.written.format(names=", ".join(names("Writer"))))
+    return texts.separator.join(parts)
+
+
+def _hero(item, texts, image_url, dark_logos):
+    title, year = clean_title(item.get("Name"), item.get("ProductionYear"))
+    art, _ = artwork(item, image_url, dark_logos)
+    return dict(
+        item_id=item["Id"],
+        title=title,
+        year=year,
+        title_size=title_size(title),
+        title_mode="logo" if art.get("clearlogo") else "text",
+        art=art,
+        tone=tone(item),
+        rating=rating_text(item.get("CommunityRating"), texts),
+        age=item.get("OfficialRating") or "",
+        plot=item.get("Overview") or "",
+        cast=cast(item, texts, image_url),
+        trailer=trailer(item),
+    )
+
+
+def movie_page(item, texts, image_url, dark_logos=()):
+    user = item.get("UserData") or {}
+    runtime = seconds(item.get("RunTimeTicks"))
+    position = seconds(user.get("PlaybackPositionTicks"))
+    in_progress = position > 0 and not user.get("Played")
+    hero = _hero(item, texts, image_url, dark_logos)
+    found = versions(item)
+
+    meta = [texts.movie]
+    if hero["year"]:
+        meta.append(str(hero["year"]))
+    if runtime:
+        meta.append(duration_text(runtime, texts))
+    meta.extend((item.get("Genres") or [])[:2])
+    if len(found) == 1 and found[0].label:
+        meta.append(found[0].label)  # one version: its quality says enough
+
+    if in_progress:
+        buttons = [Button("resume", texts.resume_from.format(time=clock(position)), ""),
+                   Button("restart", texts.from_start, "")]
+    else:
+        buttons = [Button("play", texts.play, "")]
+    if hero["trailer"]:
+        buttons.append(Button("trailer", texts.trailer, ""))
+    if len(found) > 1:
+        buttons.append(Button("version", texts.version, found[0].label))
+
+    return Page(kind="movie", meta=texts.separator.join(meta), credits=credits(item, texts),
+                percent=int(round(user.get("PlayedPercentage") or 0)) if in_progress else 0,
+                remaining=texts.remaining.format(time=duration_text(runtime - position, texts))
+                if in_progress and runtime > position else "",
+                resume_ticks=user.get("PlaybackPositionTicks") or 0 if in_progress else 0,
+                buttons=buttons, versions=found, **hero)
+
+
+def _year_of(stamp):
+    match = re.match(r"(\d{4})", stamp or "")
+    return int(match.group(1)) if match else None
+
+
+def series_years(item):
+    """'2023 – 2025' for a series that ended, else its first year."""
+    start = item.get("ProductionYear") or _year_of(item.get("PremiereDate"))
+    end = _year_of(item.get("EndDate")) if item.get("Status") == "Ended" else None
+    if start and end and end != start:
+        return u"{} – {}".format(start, end)
+    return str(start) if start else ""
+
+
+def season_list(seasons, texts, now=None):
+    """Seasons in order with the specials last, labelled by us (server names vary by language)."""
+    now = now or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    out = []
+    for season in seasons:
+        number = season.get("IndexNumber")
+        user = season.get("UserData") or {}
+        added = re.match(r"(\d{4})-(\d{2})-(\d{2})", season.get("DateLastMediaAdded") or "")
+        recent = bool(added) and (now - datetime.datetime(*(int(p) for p in added.groups()))).days <= FRESH_DAYS
+        out.append(Season(season["Id"], texts.specials if number == 0 else texts.season.format(number=number),
+                          season.get("ChildCount") or 0, recent and (user.get("UnplayedItemCount") or 0) > 0,
+                          number))
+    return sorted(out, key=lambda s: (s.number == 0, s.number if s.number is not None else 9999))
+
+
+def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), now=None):
+    hero = _hero(item, texts, image_url, dark_logos)
+    tabs = season_list(seasons, texts, now)
+    regular = [season for season in tabs if season.number]
+
+    meta = [texts.show]
+    if series_years(item):
+        meta.append(series_years(item))
+    if regular:
+        meta.append(texts.one_season if len(regular) == 1 else texts.seasons.format(count=len(regular)))
+    meta.extend((item.get("Genres") or [])[:2])
+
+    buttons = []
+    next_ticks = 0
+    if next_episode:
+        user = next_episode.get("UserData") or {}
+        runtime = seconds(next_episode.get("RunTimeTicks"))
+        position = seconds(user.get("PlaybackPositionTicks"))
+        in_progress = position > 0 and not user.get("Played")
+        started = in_progress or (item.get("UserData") or {}).get("PlayedPercentage") or 0
+        reference = texts.episode_ref.format(season=next_episode.get("ParentIndexNumber"),
+                                             episode=next_episode.get("IndexNumber"))
+        value = (texts.remaining.format(time=duration_text(runtime - position, texts))
+                 if in_progress and runtime > position else "")
+        buttons.append(Button("next", (texts.continue_with if started else texts.watch_episode).format(ref=reference),
+                              value))
+        next_ticks = user.get("PlaybackPositionTicks") or 0 if in_progress else 0
+    if hero["trailer"]:
+        buttons.append(Button("trailer", texts.trailer, ""))
+
+    current = next_episode.get("SeasonId") if next_episode else None
+    if current not in [season.id for season in tabs]:
+        current = (regular or tabs)[0].id if tabs else None
+    return Page(kind="series", meta=texts.separator.join(meta), credits="", percent=0, remaining="",
+                resume_ticks=0, buttons=buttons, versions=[], seasons=tabs, current_season=current,
+                season_index=[season.id for season in tabs].index(current) if current else 0,
+                next_episode_id=next_episode["Id"] if next_episode else None, next_ticks=next_ticks, **hero)
+
+
+def _still(item, image_url):
+    """An episode's own frame, else its series' backdrop or thumb."""
+    tag = (item.get("ImageTags") or {}).get("Primary")
+    if tag:
+        return image_url(item["Id"], "Primary", tag, fillWidth=480)
+    backdrops = item.get("ParentBackdropImageTags") or []
+    if item.get("ParentBackdropItemId") and backdrops:
+        return image_url(item["ParentBackdropItemId"], "Backdrop", backdrops[0], index=0, fillWidth=480)
+    if item.get("ParentThumbItemId") and item.get("ParentThumbImageTag"):
+        return image_url(item["ParentThumbItemId"], "Thumb", item["ParentThumbImageTag"], fillWidth=480)
+    return ""
+
+
+def episodes(items, texts, image_url):
+    """The cards of a season: 'E5 · El faro' over '52 min · quedan 17 min'."""
+    out = []
+    for item in items:
+        user = item.get("UserData") or {}
+        runtime = seconds(item.get("RunTimeTicks"))
+        position = seconds(user.get("PlaybackPositionTicks"))
+        seen = bool(user.get("Played"))
+        in_progress = position > 0 and not seen
+        number = item.get("IndexNumber")
+        name = item.get("Name") or ""
+        title = texts.episode_label.format(episode=number, title=name) if number is not None else name
+        meta = [duration_text(runtime, texts)] if runtime else []
+        if seen:
+            meta.append(texts.seen)
+        elif in_progress and runtime > position:
+            meta.append(texts.remaining.format(time=duration_text(runtime - position, texts)))
+        aired = date_text(item.get("PremiereDate"), texts)
+        out.append(Episode(item["Id"], number, title, texts.separator.join(meta), item.get("Overview") or "",
+                           texts.aired.format(date=aired) if aired else "",
+                           int(round(user.get("PlayedPercentage") or 0)) if in_progress else 0, seen,
+                           user.get("PlaybackPositionTicks") or 0 if in_progress else 0,
+                           _still(item, image_url), tone(item), item.get("SeasonId")))
+    return out

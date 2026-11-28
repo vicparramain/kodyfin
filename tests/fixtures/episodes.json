@@ -1,0 +1,354 @@
+[
+ {
+  "CommunityRating": 6,
+  "IndexNumber": 1,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 37167680000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000db",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e1"
+  },
+  "Name": "Episode 11",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": true
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 4.7,
+  "IndexNumber": 2,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 29998400000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000dc",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e2"
+  },
+  "Name": "Episode 12",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": true
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 4.3,
+  "IndexNumber": 3,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 30520640000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000dd",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e3"
+  },
+  "Name": "Episode 13",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": true
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 4.2,
+  "IndexNumber": 4,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 33162560000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000de",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e4"
+  },
+  "Name": "Episode 14",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": true
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 3.6,
+  "IndexNumber": 5,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 29599040000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "00000000000000000000000000000039",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a03a"
+  },
+  "Name": "Episode 6",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 3.6,
+  "IndexNumber": 6,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 27836480000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000df",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e5"
+  },
+  "Name": "Episode 15",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 4.1,
+  "IndexNumber": 7,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 31039040000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000e0",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e6"
+  },
+  "Name": "Episode 16",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 3.4,
+  "IndexNumber": 8,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 38127680000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Episode",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "SeasonId": "00000000000000000000000000000038",
+  "Id": "000000000000000000000000000000e1",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000038",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentPrimaryImageTag": "0000000000000000000000000000a037",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0e7"
+  },
+  "Name": "Episode 17",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "Overview": "Overview.",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ }
+]
