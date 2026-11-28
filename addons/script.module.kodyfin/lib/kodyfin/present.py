@@ -196,6 +196,8 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
         meta.append(reference)
     if runtime:
         meta.append(duration_text(runtime, texts))
+    # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long
+    meta.extend((item.get("Genres") or [])[:1 if episode else 2])
     if quality(item):
         meta.append(quality(item))
 

@@ -204,8 +204,8 @@ def build_textures():
     save(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), "white.png")
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
-    # TV scale: cards 368x207 and posters 176x264 (spec, Visual system)
-    for name, (w, h, r) in {"poster": (176, 264, 12), "card": (368, 207, 14), "tile": (300, 225, 12),
+    # TV scale: cards 384x216 and posters 188x282 (spec, Visual system)
+    for name, (w, h, r) in {"poster": (188, 282, 12), "card": (384, 216, 14), "tile": (300, 225, 12),
                             "genre": (240, 120, 14)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 
@@ -213,7 +213,7 @@ def build_textures():
     # the corners as CSS overflow does. Kodi's progress control takes no mask, so the
     # track gets the whole strip and the fill its rounded left end.
     # 1 px inside the card's curve, so its anti-aliased edge never lightens the card's own.
-    strip = rounded_mask(368, 207, 14, inset=1).crop((0, 201, 368, 207))
+    strip = rounded_mask(384, 216, 14, inset=1).crop((0, 210, 384, 216))
     save(white(strip), "shapes/card-bar-track.png")
     save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
     # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.
@@ -245,7 +245,8 @@ def build_textures():
     save(shadow(pad=36, sigma=12, alpha=0.35), "shadows/rest.png")
 
     # Scrims and overlays (stretched strips).
-    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
+    # Wide and dense enough that a long meta line still reads over bright art (TV scale)
+    save(gradient_strip([(0, 1.0), (0.45, 0.9), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
     save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
@@ -253,7 +254,7 @@ def build_textures():
     # Behind the clock: ground colour fading out from the top right corner, so it reads on bright art
     ys, xs = np.mgrid[0:110, 0:320]
     distance = np.hypot((320 - xs) / 320.0, ys / 110.0)
-    alpha = (np.clip(1 - distance, 0, 1) ** 1.6 * 0.62 * 255).round().astype(np.uint8)
+    alpha = (np.clip(1 - distance, 0, 1) ** 1.6 * 0.78 * 255).round().astype(np.uint8)
     corner = Image.new("RGBA", (320, 110), (10, 11, 14, 0))
     corner.putalpha(Image.fromarray(alpha, "L"))
     save(corner, "scrims/corner.png")

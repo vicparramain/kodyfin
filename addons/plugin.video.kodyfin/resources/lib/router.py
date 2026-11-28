@@ -169,6 +169,12 @@ def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
         entries = rows.continue_watching(api.resume(LIMIT), api.next_up(LIMIT), LIMIT, hidden=load_hidden())
+        # Episodes carry no genres; their series do, fetched together in one call
+        genres = api.genres_of([e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"
+                                and e.item.get("SeriesId") and not e.item.get("Genres")])
+        for entry in entries:
+            if entry.item.get("Type") == "Episode" and not entry.item.get("Genres"):
+                entry.item["Genres"] = genres.get(entry.item.get("SeriesId"), [])
         dark = dark_logos(api, [entry.item for entry in entries])
         listed = []
         for entry in entries:

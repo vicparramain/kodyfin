@@ -66,6 +66,14 @@ class Client:
         return self.get("/Items/Latest", userId=self.user_id, parentId=parent_id, limit=limit,
                         includeItemTypes=item_type, fields=FIELDS, enableUserData="true", imageTypeLimit=1)
 
+    def genres_of(self, item_ids):
+        """{id: [genres]} for several items in one call, such as the series of a row's episodes."""
+        if not item_ids:
+            return {}
+        items = self.get("/Items", userId=self.user_id, ids=",".join(sorted(set(item_ids))),
+                         fields="Genres", enableImageTypes="").get("Items", [])
+        return {item["Id"]: item.get("Genres") or [] for item in items}
+
     # ----- item pages -----------------------------------------------------------------
 
     def item(self, item_id):

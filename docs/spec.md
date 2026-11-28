@@ -74,7 +74,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
-- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line and up to three lines of plot. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
+- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line (with up to two genres; an episode shows its series' first) and two lines of plot that scroll by themselves. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
 
 ## Discovery: genres and recommendations
 
@@ -201,9 +201,9 @@ One dark look, with color used only where it means something, applied to every w
 | UI font | Inter 400 to 700 | Everything else |
 | Mono font | JetBrains Mono 500 | Year, runtime, season and episode, counts |
 | Radius | 12 / 14 / 20 px | Posters / cards and buttons / dialogs |
-| Card sizes (1080p) | 176×264, 368×207, 300×225 | Poster / landscape / library tile (TV scale) |
+| Card sizes (1080p) | 188×282, 384×216, 300×225 | Poster / landscape / library tile (TV scale) |
 
-- **TV scale.** The mockups were drawn smaller than a couch at TV distance needs, so the skin sets text larger than they do, by role (Font.xml): body 29 px, row titles 36, meta line 26, small meta 23, captions under cards 21, hints 19 and nothing smaller, about Apple TV's sizes. Posters grow to 176×264 and the Seguir viendo cards to 368×207. Inicio scrolls its rows under a fixed hero, as mockup 03 shows: the focused row sits under the hero and the next one peeks in, so the screen has room to breathe. Rows show whole items only (four cards, eight posters), ending with the same margin they start with. Layout, colours and motion follow the mockups.
+- **TV scale.** The mockups were drawn smaller than a couch at TV distance needs, so the skin sets text larger than they do, by role (Font.xml): body 29 px, row titles 36, meta line 26, small meta 23, captions under cards 21, hints 19 and nothing smaller, about Apple TV's sizes. Posters grow to 188×282 and the Seguir viendo cards to 384×216, 48 px apart. Inicio scrolls its rows under a fixed hero, as mockup 03 shows: the focused row sits under the hero and the next one peeks in, so the screen has room to breathe. Rows show whole items only (four cards, eight posters) and end at the clock's margin, 72 px from the edge: no cut item, and no empty column either. Layout, colours and motion follow the mockups.
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, power menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
@@ -229,7 +229,7 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Side panels | Slide in from the right | 260 ms, ease out |
 | Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
 | OSD | Fades in and out | 180 ms |
-| Plot (Inicio, item pages) | Moves up a line at a time, then starts again from the top; the user chose it slow to read on the sofa, the one exception to the timings above | 6 s per line, 1.2 s to move |
+| Plot (Inicio, item pages) | Crawls up slowly after a pause, then starts again from the top; the user chose it slow to read on the sofa, the one exception to the timings above | 6 s pause, then 7 s per line |
 | Busy indicator | Three dots, each fading up and back in turn; shown only after 300 ms | 240 ms per dot |
 | Loading row | Placeholder cards fade into the real ones | 200 ms |
 
