@@ -204,12 +204,12 @@ def test_episodes(fixture, spanish):
 
 
 def test_button_text_leaves_room_for_the_icon():
-    # The label starts at 60 px: 26 of text offset plus about 34 px of spaces (Inter 22).
+    # The label starts at 60 px: 26 of text offset plus about 34 px of spaces (Inter 24).
     from kodyfin import metrics
     text = pages.button_text("Tráiler")
     padding = len(text) - len(text.lstrip(" "))
     assert text.lstrip(" ") == "Tráiler"
-    assert abs(metrics.text_width(" " * padding, "inter-semibold", 22) - 34) < 4
+    assert abs(metrics.text_width(" " * padding, "inter-semibold", 24) - 34) < 4
     # The value follows after a small gap, in the quieter colour.
     with_value = pages.button_text("Seguir con T2 E5", "quedan 17 min").lstrip(" ")
     label, value = with_value.split("[COLOR quiet]")
@@ -218,14 +218,15 @@ def test_button_text_leaves_room_for_the_icon():
 
 
 def test_tab_widths_follow_the_mockup():
-    # Mockup 14: "Temporada 2 · 8" is a 183 px pill, the fresh dot adds 20 px.
-    assert pages.tab_width("Temporada 2", 8) == 190
-    assert pages.tab_width("Temporada 3", 6, fresh=True) == 210
+    # Mockup 14 draws "Temporada 2 · 8" as a 183 px pill; the skin's text is larger (Inter 21),
+    # so the pill is too. The fresh dot adds 20 px.
+    assert pages.tab_width("Temporada 2", 8) == 200
+    assert pages.tab_width("Temporada 3", 6, fresh=True) == 220
 
 
 @pytest.mark.parametrize("rating, shown, width", [
-    ("ES-18", "18", 40), ("ES-TP", "TP", 40), ("PG-13", "PG-13", 64), ("TV-14", "TV-14", 64),
-    ("R", "R", 40), ("NC-17", "NC-17", 64), ("ES-16", "16", 40), ("", "", 40),
+    ("ES-18", "18", 40), ("ES-TP", "TP", 40), ("PG-13", "PG-13", 72), ("TV-14", "TV-14", 72),
+    ("R", "R", 40), ("NC-17", "NC-17", 72), ("ES-16", "16", 40), ("", "", 40),
 ])
 def test_age_rating(rating, shown, width):
     assert pages.age_text(rating) == shown

@@ -45,30 +45,30 @@
         <left>168</left>
         <top>278</top>
         <width>860</width>
-        <height>110</height>
-        <font>body24</font>
+        <height>120</height>
+        <font>body</font>
         <textcolor>body</textcolor>
         <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
       <control type="label">
         <left>168</left>
-        <top>408</top>
+        <top>414</top>
         <width>1100</width>
-        <height>19</height>
+        <height>21</height>
         <aligny>center</aligny>
-        <font>mono19</font>
+        <font>metasmall</font>
         <textcolor>meta</textcolor>
         <label>$INFO[Container.Property(kodyfin.credits)]</label>
       </control>
       <control type="group">
         <left>168</left>
-        <top>448</top>
+        <top>452</top>
         <!-- Kodi reads no number from a property: the page's listed item carries the resume point -->
         <visible>Integer.IsGreater(Container(50).ListItem.PercentPlayed,0)</visible>
         <control type="progress">
           <left>0</left>
-          <top>6</top>
+          <top>7</top>
           <width>280</width>
           <height>6</height>
           <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
@@ -79,9 +79,9 @@
           <left>296</left>
           <top>0</top>
           <width>600</width>
-          <height>19</height>
+          <height>21</height>
           <aligny>center</aligny>
-          <font>mono19</font>
+          <font>metasmall</font>
           <textcolor>meta</textcolor>
           <label>$INFO[Container.Property(kodyfin.remaining)]</label>
         </control>
@@ -103,7 +103,7 @@
       <!-- The page's buttons, each as wide as its label -->
       <control type="grouplist" id="8000">
         <left>168</left>
-        <top>512</top>
+        <top>516</top>
         <width>1700</width>
         <height>64</height>
         <orientation>horizontal</orientation>
@@ -118,10 +118,10 @@
       </control>
       <control type="label">
         <left>168</left>
-        <top>596</top>
+        <top>600</top>
         <width>800</width>
-        <height>20</height>
-        <font>mono15</font>
+        <height>22</height>
+        <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
       </control>
@@ -129,32 +129,32 @@
       <!-- Reparto -->
       <control type="grouplist">
         <left>168</left>
-        <top>650</top>
+        <top>652</top>
         <width>1600</width>
-        <height>34</height>
+        <height>40</height>
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <visible>Integer.IsGreater(Container(800).NumItems,0)</visible>
         <control type="label">
           <width>auto</width>
-          <height>34</height>
+          <height>40</height>
           <aligny>center</aligny>
-          <font>title28</font>
+          <font>row</font>
           <textcolor>text</textcolor>
           <label>$LOCALIZE[31030]</label>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>34</height>
+          <height>40</height>
           <aligny>center</aligny>
-          <font>mono19</font>
+          <font>metasmall</font>
           <textcolor>quiet</textcolor>
           <label>$INFO[Container.Property(kodyfin.castcount)]</label>
         </control>
       </control>
       <control type="list" id="800">
         <left>146</left>
-        <top>692</top>
+        <top>700</top>
         <width>1774</width>
         <height>264</height>
         <orientation>horizontal</orientation>
@@ -169,17 +169,17 @@
       <!-- Más como esta -->
       <control type="label">
         <left>168</left>
-        <top>978</top>
+        <top>986</top>
         <width>1000</width>
-        <height>34</height>
-        <font>title28</font>
+        <height>40</height>
+        <font>row</font>
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31031]</label>
         <visible>Integer.IsGreater(Container(810).NumItems,0)</visible>
       </control>
       <control type="fixedlist" id="810">
         <left>164</left>
-        <top>1040</top>
+        <top>1048</top>
         <width>1756</width>
         <height>368</height>
         <orientation>horizontal</orientation>
@@ -219,8 +219,8 @@
         <left>168</left>
         <top>258</top>
         <width>860</width>
-        <height>74</height>
-        <font>body24</font>
+        <height>80</height>
+        <font>body</font>
         <textcolor>body</textcolor>
         <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
@@ -241,7 +241,7 @@
       </control>
       <control type="grouplist" id="8100">
         <left>168</left>
-        <top>364</top>
+        <top>366</top>
         <width>1700</width>
         <height>64</height>
         <orientation>horizontal</orientation>
@@ -260,7 +260,7 @@
            keeps the one that had focus, in the window, tagged with its series. -->
       <control type="list" id="601">
         <left>164</left>
-        <top>464</top>
+        <top>466</top>
         <width>1700</width>
         <height>52</height>
         <orientation>horizontal</orientation>
@@ -290,7 +290,7 @@
            always show whole, with the one before the episode on show beside it. -->
       <control type="fixedlist" id="700">
         <left>164</left>
-        <top>540</top>
+        <top>542</top>
         <width>1756</width>
         <height>284</height>
         <orientation>horizontal</orientation>
@@ -326,20 +326,20 @@
       <!-- The episode on show: its plot and air date -->
       <control type="textbox">
         <left>168</left>
-        <top>836</top>
+        <top>838</top>
         <width>1100</width>
-        <height>70</height>
-        <font>body22</font>
+        <height>74</height>
+        <font>bodysmall</font>
         <textcolor>body</textcolor>
         <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$INFO[Container(700).ListItem.Property(plot)]</label>
       </control>
       <control type="label">
         <left>168</left>
-        <top>912</top>
+        <top>918</top>
         <width>1100</width>
-        <height>22</height>
-        <font>mono16</font>
+        <height>24</height>
+        <font>caption</font>
         <textcolor>quiet</textcolor>
         <label>$INFO[Container(700).ListItem.Property(aired)]</label>
       </control>
@@ -347,32 +347,32 @@
       <!-- Reparto, below the fold: the page rises while it has focus -->
       <control type="grouplist">
         <left>168</left>
-        <top>978</top>
+        <top>986</top>
         <width>1600</width>
-        <height>34</height>
+        <height>40</height>
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <visible>Integer.IsGreater(Container(801).NumItems,0)</visible>
         <control type="label">
           <width>auto</width>
-          <height>34</height>
+          <height>40</height>
           <aligny>center</aligny>
-          <font>title28</font>
+          <font>row</font>
           <textcolor>text</textcolor>
           <label>$LOCALIZE[31030]</label>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>34</height>
+          <height>40</height>
           <aligny>center</aligny>
-          <font>mono19</font>
+          <font>metasmall</font>
           <textcolor>quiet</textcolor>
           <label>$INFO[Container.Property(kodyfin.castcount)]</label>
         </control>
       </control>
       <control type="list" id="801">
         <left>146</left>
-        <top>1020</top>
+        <top>1028</top>
         <width>1774</width>
         <height>264</height>
         <orientation>horizontal</orientation>
@@ -391,8 +391,8 @@
         <left>168</left>
         <top>60</top>
         <width>1300</width>
-        <height>44</height>
-        <font>title34</font>
+        <height>46</height>
+        <font>heading</font>
         <textcolor>text</textcolor>
         <label>$INFO[Container.FolderName]</label>
       </control>
@@ -412,7 +412,7 @@
             <width>1050</width>
             <height>64</height>
             <aligny>center</aligny>
-            <font>label22</font>
+            <font>label</font>
             <textcolor>body</textcolor>
             <label>$INFO[ListItem.Label]</label>
           </control>
@@ -429,7 +429,7 @@
             <width>1050</width>
             <height>64</height>
             <aligny>center</aligny>
-            <font>button22</font>
+            <font>button</font>
             <textcolor>ink</textcolor>
             <label>$INFO[ListItem.Label]</label>
             <visible>Control.HasFocus(500)</visible>
@@ -439,7 +439,7 @@
             <width>1050</width>
             <height>64</height>
             <aligny>center</aligny>
-            <font>label22</font>
+            <font>label</font>
             <textcolor>body</textcolor>
             <label>$INFO[ListItem.Label]</label>
             <visible>!Control.HasFocus(500)</visible>
