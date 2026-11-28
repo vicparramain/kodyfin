@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.kodyfin.devbridge" name="kodyfin dev bridge" version="0.1.0" provider-name="kodyfin">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Development helper for kodyfin. Development TV only.</summary>
+    <description lang="en_GB">Installs kodyfin add-ons that the development computer staged on shared storage and runs Kodi built-ins for it. tools/dev.py calls it through JSON-RPC. It is never published in the kodyfin repository.</description>
+    <platform>all</platform>
+  </extension>
+</addon>
