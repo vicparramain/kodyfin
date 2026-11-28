@@ -127,7 +127,7 @@ def play_url(base, card):
 
 
 def play(params):
-    """Milestone 2: resume where it was left. Milestone 3 adds our resume dialog first."""
+    """Resume where it was left, as Seguir viendo does. The item page asks first (milestone 4)."""
     if not xbmc.getCondVisibility("System.HasAddon({})".format(JELLYCON)):
         xbmcgui.Dialog().notification("kodyfin", ADDON.getLocalizedString(30011), xbmcgui.NOTIFICATION_WARNING)
         return

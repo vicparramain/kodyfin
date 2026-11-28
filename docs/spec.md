@@ -69,6 +69,8 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
 - **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4.
+- **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
+- **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
@@ -203,7 +205,7 @@ One dark look, with color used only where it means something, applied to every w
 
 - **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
-- **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
+- **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, power menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
 - **Fonts:** all three are under the SIL Open Font License, so the skin bundles them. Archivo goes in as its static Expanded ExtraBold file, so we do not depend on how Kodi handles variable fonts.
 - **Kodi draws no SVG or CSS.** Icons are PNG rendered from the mockups' SVG paths, rounded corners come from mask textures, and the focus ring and scrims are PNG textures that stretch (9-slice). `tools/skin_assets.py` builds them, and the fonts, from the values in this section.
 - **No card shadows.** Kodi clips each list item to its layout box, so a soft shadow would be cut; on the dark ground it barely shows anyway.
@@ -296,8 +298,8 @@ Each milestone ends with something running on the TV, compared with its mockup w
 0. **Dev loop.** Dev token with Quick Connect, server check, adb over the network, the dev bridge that installs add-ons in Kodi's folder, JellyCon logged in, `tools/dev.py` with its way back to Estuary, and desktop Kodi 22 for quick checks.
 1. **Static Inicio on the TV.** Fonts, colors, rail, clock and placeholder rows, with focus and motion. Compared with mockups 01 and 02.
 2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
-3. **Play.** Our resume dialog, JellyCon with `auto_resume`, and Seguir viendo refreshed on stop.
-4. **Pelis and Series.** Mockups 13 and 14 first, then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), library rows, library grid, and the server index with duplicates.
+3. **Play.** JellyCon with `auto_resume`, Back stops playback, and Seguir viendo refreshed on stop.
+4. **Pelis and Series.** Mockups 13 to 16 first (movie page, series page, item menu, loading), then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), the item menu and our resume question (one Kodi window, see Item menu), the busy indicator and loading rows, library rows, library grid, and the server index with duplicates.
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, and JellyCon's dialogs restyled.
 6. **Live TV.** Mockups first, then the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons (see Live TV).
 7. **Playback service.** Segment sources, skip button, up next and track memory per series.
