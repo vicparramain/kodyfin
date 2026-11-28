@@ -1,16 +1,20 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks]   (all by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics]   (all by default)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
 textures      masks, 9-slice shapes, focus rings, shadows, scrims and icons,
               drawn from the mockups' CSS and SVG (Kodi renders neither)
+fallbacks     the twelve tones shown where the server has no art
+metrics       advance widths of the fonts the plugin sizes buttons for, written
+              to script.module.kodyfin (Kodi lists cannot size items to their text)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
 """
 
+import math
 import sys
 import urllib.parse
 import urllib.request
@@ -154,6 +158,13 @@ def icon(size, strokes, width=1.8, fills=()):
             draw.rounded_rectangle([x * scale - w / 2, y * scale - w / 2, (x + rw) * scale + w / 2,
                                     (y + rh) * scale + w / 2], radius=rx * scale + w / 2, outline=255,
                                    width=round(w))
+        elif kind == "arc":
+            # Angles in degrees, clockwise from three o'clock, drawn clockwise from start to end.
+            _, cx, cy, r, start, end = shape
+            draw.arc([(cx - r) * scale - w / 2, (cy - r) * scale - w / 2, (cx + r) * scale + w / 2,
+                      (cy + r) * scale + w / 2], start, end, fill=255, width=round(w))
+            for angle in (start, end):
+                dot(cx + r * math.cos(math.radians(angle)), cy + r * math.sin(math.radians(angle)))
     for polygon in fills:
         draw.polygon([(x * scale, y * scale) for x, y in polygon], fill=255)
     return white(downsample(mask, (size, size)))
@@ -173,6 +184,19 @@ ICONS = {
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
+# Buttons and menus (mockups 10, 13 to 15), 24 px: (strokes, stroke width, filled polygons)
+ACTION_ICONS = {
+    "play": ([], 2, [[(7, 5), (7, 19), (18, 12)]]),
+    # SVG "M4 4v6h6 M5.5 15a7 7 0 1 0 1.6-7.4L4 10": the arc's centre and angles worked out from it
+    "restart": ([("line", [(4, 4), (4, 10), (10, 10)]), ("line", [(7.1, 7.6), (4, 10)]),
+                 ("arc", 12.05, 12.54, 7, 224.9, 519.4)], 2, []),
+    "trailer": ([("rect", 2.5, 5, 19, 14, 3)], 1.8, [[(10, 9.2), (10, 14.8), (14.6, 12)]]),
+    "versions": ([("line", [(12, 3.5), (20.5, 7.75), (12, 12), (3.5, 7.75), (12, 3.5)]),
+                  ("line", [(3.5, 12), (12, 16.25), (20.5, 12)]),
+                  ("line", [(3.5, 16.25), (12, 20.5), (20.5, 16.25)])], 1.8, []),
+    "seen": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2, []),
+    "series": (ICONS["shows"], 1.8, []),
+}
 
 
 def build_textures():
@@ -237,7 +261,43 @@ def build_textures():
 
     for name, shapes in ICONS.items():
         save(icon(32, shapes), f"icons/{name}.png")
+    for name, (strokes, width, fills) in ACTION_ICONS.items():
+        save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
+    save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
     save(icon(22, [], fills=[STAR]), "icons/star.png")
+
+    # Page buttons (mockup 13): Kodi sizes a button to its label, but a button has no icon, so
+    # each icon gets its own 9-slice background with the icon inside the left border
+    # (border="60,16,26,16": icon at 22, label after it, 26 px right padding). As tall as the
+    # button, so the icon is never stretched. Colours are baked in: icon and fill differ.
+    for name in ("play", "restart", "trailer", "versions", "seen", "series"):
+        strokes, width, fills = ACTION_ICONS[name]
+        for state, fill, line, ink in (("focus", (0xF4, 0xF5, 0xF7, 255), None, (0x0A, 0x0B, 0x0E)),
+                                       ("nofocus", (10, 11, 14, 102), (0x2E, 0x32, 0x3B), (0xC9, 0xCC, 0xD3))):
+            w, h = 94, 64
+            base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            body = Image.new("RGBA", (w, h), fill)
+            base.paste(body, (0, 0), rounded_mask(w, h, 14))
+            if line:
+                outer = np.asarray(rounded_mask(w, h, 14), np.int16)
+                inner = np.asarray(rounded_mask(w, h, 12.5, inset=1.5), np.int16)
+                ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+                base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), line + (255,)),
+                                                     Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
+            glyph = icon(24, strokes, width=width, fills=fills)
+            tinted = Image.new("RGBA", (24, 24), ink + (255,))
+            tinted.putalpha(glyph.getchannel("A"))
+            base.alpha_composite(tinted, (22, 20))
+            save(base, f"buttons/{name}-{state}.png")
+
+    # Cast photos: 140 px circles with a 4 px focus ring outside them (9-slice, border = r + 6).
+    save(white(rounded_mask(140, 140, 70)), "masks/circle.png")
+    size = 2 * (70 + 6) + 8
+    outer = np.asarray(rounded_mask(size, size, 74), np.int16)
+    inner = np.asarray(rounded_mask(size, size, 70, inset=4), np.int16)
+    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r70.png")
+    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2)
+    save(white(rounded_mask(2 * 24 + 8, 2 * 24 + 8, 22)), "shapes/r22.png")
     save(icon(20, [("line", [(5, 12), (19, 12)]), ("line", [(13, 6), (19, 12), (13, 18)])], width=2),
          "icons/arrow-right.png")
     # Busy spinner: a 270 degree arc, 4 px wide, rotated by the skin.
@@ -304,10 +364,79 @@ def build_fallbacks():
     print(len(TONES), "fallback tones written")
 
 
+# ----- font metrics for the plugin ----------------------------------------------------
+
+METRICS = REPO / "addons" / "script.module.kodyfin" / "lib" / "kodyfin" / "metrics.py"
+METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf"}
+# Latin-1, Latin Extended-A and the punctuation our texts use
+METRIC_CHARS = [chr(c) for c in list(range(0x20, 0x7F)) + list(range(0xA0, 0x180))] + list("–—‘’“”«»…·•−")
+
+
+def build_metrics():
+    lines = ['"""Advance widths of the skin\'s fonts, so the plugin can size buttons to their text.',
+             "",
+             "Kodi cannot size a list item to its label, so the plugin measures labels with these",
+             "widths and the skin has one layout per width. Written by tools/skin_assets.py metrics.",
+             '"""',
+             "",
+             "# font -> (units per em, width of a character missing below, {character: advance width})",
+             "FONTS = {"]
+    for key, filename in METRIC_FONTS.items():
+        font = TTFont(FONTS / filename)
+        cmap, metrics = font.getBestCmap(), font["hmtx"].metrics
+        widths = {ch: metrics[cmap[ord(ch)]][0] for ch in METRIC_CHARS if ord(ch) in cmap}
+        average = round(sum(widths.values()) / len(widths))
+        body = ", ".join("{!r}: {}".format(ch, width) for ch, width in widths.items())
+        lines.append("    {!r}: ({}, {}, {{{}}}),".format(key, font["head"].unitsPerEm, average, body))
+    lines += ["}", "", "",
+              "def text_width(text, font, size):",
+              '    """Width in pixels of text set in one of FONTS at size px, before Kodi\'s rendering."""',
+              "    units, missing, widths = FONTS[font]",
+              "    return sum(widths.get(ch, missing) for ch in text or \"\") * size / float(units)",
+              ""]
+    METRICS.write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print("metrics written to", METRICS.relative_to(REPO))
+
+
+# ----- list layouts per width ----------------------------------------------------------
+
+def build_layouts():
+    """1080i/Layouts.xml: a season tab layout for every width a page can ask for."""
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import pages
+
+    def layouts(include, piece, limits, gap, height, text_offset, default, chooser):
+        out = ['  <include name="{}">'.format(include)]
+        widths = list(range(limits[0], limits[1] + 1, pages.WIDTH_STEP))
+        for width in widths + [default]:
+            condition = '' if width is default else ' condition="String.IsEqual({},{})"'.format(chooser, width)
+            for tag, focused in (("itemlayout", "false"), ("focusedlayout", "true")):
+                out.append('    <{tag} width="{lw}" height="{h}"{c}><include content="{p}"><param name="w" value="{w}"/>'
+                           '<param name="text_w" value="{tw}"/><param name="focused" value="{f}"/></include></{tag}>'
+                           .format(tag=tag, lw=width + gap, h=height, c=condition, p=piece, w=width,
+                                   tw=width - text_offset, f=focused))
+        out.append("  </include>")
+        return out
+
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             "<!-- Written by tools/skin_assets.py layouts. Kodi picks a list's layout for the whole",
+             "     list (its condition is not evaluated per item), so the season tabs of a page share",
+             "     one width: the plugin measures the widest tab with kodyfin.metrics and sets",
+             "     Container.Property(kodyfin.tabw). The last layout is the fallback. -->",
+             "<includes>"]
+    lines += layouts("SeasonTabLayouts", "SeasonTab", pages.TAB_WIDTHS, 14, 52, 40, 200,
+                     "Container.Property(kodyfin.tabw)")
+    lines.append("</includes>")
+    path = SKIN / "1080i" / "Layouts.xml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print("layouts written to", path.relative_to(REPO))
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts"]
     for step in steps:
-        {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks}[step]()
+        {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
+         "metrics": build_metrics, "layouts": build_layouts}[step]()
 
 
 if __name__ == "__main__":

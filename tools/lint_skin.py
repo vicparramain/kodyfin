@@ -34,14 +34,28 @@ def main():
             problem(path, f"XML error: {error}")
 
     res_dir = skin / "1080i"
+    unreadable = [res_dir / name for name in ("Font.xml", "Includes.xml") if res_dir / name not in trees]
+    if unreadable or skin / "colors" / "defaults.xml" not in trees:
+        # The checks below need these files; report what broke them and stop.
+        for line in problems:
+            print(line)
+        sys.exit(f"cannot check further: {', '.join(p.name for p in unreadable) or 'colors/defaults.xml'} unreadable")
     fonts = {f.findtext("name") for f in trees[res_dir / "Font.xml"].iter("font")}
     for font in trees[res_dir / "Font.xml"].iter("font"):
         if not (skin / "fonts" / font.findtext("filename")).exists():
             problem(res_dir / "Font.xml", f"missing font file {font.findtext('filename')}")
     colors = {c.get("name") for c in trees[skin / "colors" / "defaults.xml"].iter("color")}
-    includes = {i.get("name") for i in trees[res_dir / "Includes.xml"].iter("include") if i.get("name")}
-    variables = {v.get("name") for v in trees[res_dir / "Includes.xml"].iter("variable")}
-    expressions = {e.get("name") for e in trees[res_dir / "Includes.xml"].iter("expression")}
+    # Includes.xml and the files it pulls in with <include file="..."/>
+    include_trees = [trees[res_dir / "Includes.xml"]]
+    for reference in trees[res_dir / "Includes.xml"].iter("include"):
+        if reference.get("file"):
+            if (res_dir / reference.get("file")) in trees:
+                include_trees.append(trees[res_dir / reference.get("file")])
+            else:
+                problem(res_dir / "Includes.xml", f"missing include file {reference.get('file')}")
+    includes = {i.get("name") for t in include_trees for i in t.iter("include") if i.get("name")}
+    variables = {v.get("name") for t in include_trees for v in t.iter("variable")}
+    expressions = {e.get("name") for t in include_trees for e in t.iter("expression")}
     strings = set()
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
