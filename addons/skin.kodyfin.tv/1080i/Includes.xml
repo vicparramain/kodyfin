@@ -295,7 +295,7 @@
       <width>352</width>
       <height>198</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
-      <aspectratio>scale</aspectratio>
+      <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
     </control>
     <control type="image">
@@ -365,7 +365,7 @@
       <width>150</width>
       <height>225</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
-      <aspectratio>scale</aspectratio>
+      <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
     </control>
     <control type="image">

@@ -64,6 +64,15 @@ class Client:
 
     # ----- images ------------------------------------------------------------------
 
+    def fetch(self, url):
+        """Raw bytes of a public URL from this server, such as a small image."""
+        request = urllib.request.Request(url, headers={"User-Agent": self.client})
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                return response.read()
+        except (urllib.error.URLError, OSError) as error:
+            raise JellyfinError("GET {}: {}".format(url.split("?")[0], error)) from error
+
     def image_url(self, item_id, kind, tag, index=None, **size):
         """Image resized by the server. Public route: the URL carries no token.
 
