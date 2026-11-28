@@ -40,7 +40,7 @@
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>860</width>
+        <width>1000</width>
         <height>820</height>
         <texture>scrims/hero-left.png</texture>
       </control>
@@ -169,7 +169,7 @@
         <height>86</height>
         <font>body</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="6000" time="1200" repeat="6000">true</autoscroll>
+        <autoscroll delay="6000" time="7000" repeat="6000">true</autoscroll>
         <label>$VAR[HeroPlot]</label>
       </control>
       <control type="group">
@@ -199,11 +199,11 @@
 
       <!-- Rows under a fixed hero (mockup 03): the row with focus sits right under the hero,
            the next one peeks in at the bottom, the one before slides up and fades. Each row
-           shows whole items only (4 cards, 8 posters), with the left margin on the right too.
+           shows whole items only (4 cards, 8 posters) and ends at the clock's margin (72 px).
            Kodi clips each item to its layout box (zoomed with it), so the box keeps a 4 px
            margin around the card for the focus ring; the lists sit 4 px up and left. -->
       <control type="group">
-        <animation effect="slide" end="0,-412" time="240" tween="cubic" easing="out" condition="Control.HasFocus(5100)">Conditional</animation>
+        <animation effect="slide" end="0,-396" time="240" tween="cubic" easing="out" condition="Control.HasFocus(5100)">Conditional</animation>
 
         <!-- Seguir viendo -->
         <control type="group">
@@ -220,8 +220,8 @@
           <control type="fixedlist" id="5000">
             <left>164</left>
             <top>480</top>
-            <width>1600</width>
-            <height>256</height>
+            <width>1728</width>
+            <height>264</height>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>3</movement>
@@ -230,16 +230,16 @@
             <ondown>5100</ondown>
             <onleft>9002</onleft>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-            <itemlayout width="400" height="256">
+            <itemlayout width="432" height="264">
               <control type="group">
                 <left>4</left>
                 <top>4</top>
                 <include>CardBody</include>
               </control>
             </itemlayout>
-            <focusedlayout width="400" height="256">
+            <focusedlayout width="432" height="264">
               <control type="group">
-                <include content="FocusZoom"><param name="center" value="188,107"/></include>
+                <include content="FocusZoom"><param name="center" value="196,112"/></include>
                 <control type="group">
                   <left>4</left>
                   <top>4</top>
@@ -248,8 +248,8 @@
                 <control type="image">
                   <left>0</left>
                   <top>0</top>
-                  <width>376</width>
-                  <height>215</height>
+                  <width>392</width>
+                  <height>224</height>
                   <texture border="20">shapes/ring-r14.png</texture>
                   <animation effect="fade" start="0" end="100" time="160">Focus</animation>
                   <visible>Control.HasFocus(5000)</visible>
@@ -263,7 +263,7 @@
         <!-- Novedades en pelis -->
         <control type="label">
           <left>168</left>
-          <top>836</top>
+          <top>820</top>
           <width>1000</width>
           <height>44</height>
           <font>row</font>
@@ -272,9 +272,9 @@
         </control>
         <control type="fixedlist" id="5100">
           <left>164</left>
-          <top>888</top>
-          <width>1600</width>
-          <height>272</height>
+          <top>872</top>
+          <width>1696</width>
+          <height>290</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>7</movement>
@@ -285,16 +285,16 @@
           <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
                opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
           <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-          <itemlayout width="200" height="272">
+          <itemlayout width="212" height="290">
             <control type="group">
               <left>4</left>
               <top>4</top>
               <include>PosterBody</include>
             </control>
           </itemlayout>
-          <focusedlayout width="200" height="272">
+          <focusedlayout width="212" height="290">
             <control type="group">
-              <include content="FocusZoom"><param name="center" value="92,136"/></include>
+              <include content="FocusZoom"><param name="center" value="98,145"/></include>
               <control type="group">
                 <left>4</left>
                 <top>4</top>
@@ -303,8 +303,8 @@
               <control type="image">
                 <left>0</left>
                 <top>0</top>
-                <width>184</width>
-                <height>272</height>
+                <width>196</width>
+                <height>290</height>
                 <texture border="18">shapes/ring-r12.png</texture>
                 <animation effect="fade" start="0" end="100" time="160">Focus</animation>
                 <visible>Control.HasFocus(5100)</visible>

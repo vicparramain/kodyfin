@@ -114,3 +114,12 @@ def test_a_dark_logo_gives_way_to_the_title(spanish):
     card = present.card(item, spanish, fake_image_url, dark_logos={"logo"})
     assert "clearlogo" not in card.art
     assert card.title_mode == "text"
+
+
+def test_genres_in_the_meta_line(spanish):
+    movie = {"Id": "m", "Type": "Movie", "Name": "Hielo Fino", "ProductionYear": 2024, "RunTimeTicks": 118 * MINUTE,
+             "Genres": ["Drama", "Aventura", "Suspense"], "MediaStreams": video(1920, 800), "UserData": {}}
+    assert present.card(movie, spanish, fake_image_url).meta == "Película · 2024 · 1 h 58 min · Drama · Aventura · HD"
+    episode = series_episode(Genres=["Misterio", "Drama"])
+    assert present.card(episode, spanish, fake_image_url).meta == \
+        "Serie · 2025 · T2 E5 «El faro» · 52 min · Misterio · 4K HDR"
