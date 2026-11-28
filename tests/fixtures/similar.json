@@ -1,0 +1,513 @@
+[
+ {
+  "CommunityRating": 7.5,
+  "Genres": [
+   "Drama",
+   "Familia"
+  ],
+  "RunTimeTicks": 64105600000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2026,
+  "OfficialRating": "ES-12",
+  "Id": "00000000000000000000000000000057",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a056"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a057",
+   "Logo": "0000000000000000000000000000a058",
+   "Primary": "0000000000000000000000000000a059"
+  },
+  "Name": "Title 6",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100088",
+   "Tmdb": "100089"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1918,
+    "Height": 802,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6,
+  "Genres": [
+   "Acción",
+   "Aventura",
+   "Ciencia ficción",
+   "Comedia"
+  ],
+  "RunTimeTicks": 59484010000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2019,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000a6",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0a6"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0a7",
+   "Thumb": "0000000000000000000000000000a0a8",
+   "Logo": "0000000000000000000000000000a0a9"
+  },
+  "Name": "Title 25",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100167",
+   "Tmdb": "100168",
+   "TmdbCollection": "100168"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6.393,
+  "Genres": [
+   "Comedia",
+   "Familia",
+   "Fantasía"
+  ],
+  "RunTimeTicks": 63487040000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2023,
+  "OfficialRating": "PG",
+  "Id": "000000000000000000000000000000a9",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0aa"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0ab",
+   "Thumb": "0000000000000000000000000000a0ac",
+   "Logo": "0000000000000000000000000000a0ad"
+  },
+  "Name": "Title 26",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100170",
+   "Tmdb": "100171",
+   "TmdbCollection": "100171"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6.065,
+  "Genres": [
+   "Acción",
+   "Ciencia ficción",
+   "Suspense"
+  ],
+  "RunTimeTicks": 70608670000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2009,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000ac",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0ae"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0af",
+   "Logo": "0000000000000000000000000000a0b0",
+   "Thumb": "0000000000000000000000000000a0b1"
+  },
+  "Name": "Title 27",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100173",
+   "Tmdb": "100174",
+   "TmdbCollection": "100174"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 5.481,
+  "Genres": [
+   "Acción",
+   "Aventura",
+   "Comedia"
+  ],
+  "RunTimeTicks": 70120470000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2003,
+  "OfficialRating": "PG-13",
+  "Id": "000000000000000000000000000000af",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0b2"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a0b3",
+   "Primary": "0000000000000000000000000000a0b4",
+   "Logo": "0000000000000000000000000000a0b5"
+  },
+  "Name": "Title 28",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100176",
+   "Tmdb": "100177",
+   "TmdbCollection": "100177"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6.168,
+  "Genres": [
+   "Comedia",
+   "Terror"
+  ],
+  "RunTimeTicks": 51137600000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2017,
+  "OfficialRating": "ES-16",
+  "Id": "000000000000000000000000000000b2",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0b6"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0b7",
+   "Logo": "0000000000000000000000000000a0b8",
+   "Thumb": "0000000000000000000000000000a0b9"
+  },
+  "Name": "Title 29",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100179",
+   "Tmdb": "100180",
+   "TmdbCollection": "100180"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 5.819,
+  "Genres": [
+   "Acción",
+   "Aventura",
+   "Ciencia ficción"
+  ],
+  "RunTimeTicks": 61308800000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2024,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000b5",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0ba"
+  ],
+  "ImageTags": {
+   "Logo": "0000000000000000000000000000a0bb",
+   "Thumb": "0000000000000000000000000000a0bc",
+   "Primary": "0000000000000000000000000000a0bd"
+  },
+  "Name": "Title 30",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100182",
+   "Tmdb": "100183",
+   "TmdbCollection": "100183"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 1080,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 5.844,
+  "Genres": [
+   "Acción",
+   "Aventura",
+   "Comedia",
+   "Crimen",
+   "Suspense"
+  ],
+  "RunTimeTicks": 56621920000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2000,
+  "OfficialRating": "PG-13",
+  "Id": "000000000000000000000000000000b8",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0be"
+  ],
+  "ImageTags": {
+   "Thumb": "0000000000000000000000000000a0bf",
+   "Primary": "0000000000000000000000000000a0c0",
+   "Logo": "0000000000000000000000000000a0c1"
+  },
+  "Name": "Title 31",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100185",
+   "Tmdb": "100186",
+   "TmdbCollection": "100186"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 800,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6.9,
+  "Genres": [
+   "Drama",
+   "Historia",
+   "Misterio",
+   "Suspense"
+  ],
+  "RunTimeTicks": 77855280000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000bb",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0c2"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0c3",
+   "Logo": "0000000000000000000000000000a0c4",
+   "Thumb": "0000000000000000000000000000a0c5"
+  },
+  "Name": "Title 32",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100188",
+   "Tmdb": "100189",
+   "TmdbCollection": "100189"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1920,
+    "Height": 804,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 6.143,
+  "Genres": [
+   "Romance",
+   "Drama"
+  ],
+  "RunTimeTicks": 66117760000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2025,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000be",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0c6"
+  ],
+  "ImageTags": {
+   "Logo": "0000000000000000000000000000a0c7",
+   "Primary": "0000000000000000000000000000a0c8"
+  },
+  "Name": "Title 33",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100191",
+   "Tmdb": "100192"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 3600,
+    "Height": 2160,
+    "VideoRangeType": "HDR10Plus"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 7.278,
+  "Genres": [
+   "Drama"
+  ],
+  "RunTimeTicks": 79950330000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2011,
+  "OfficialRating": "ES-APTA",
+  "Id": "000000000000000000000000000000c1",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0c9"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0ca",
+   "Thumb": "0000000000000000000000000000a0cb",
+   "Logo": "0000000000000000000000000000a0cc"
+  },
+  "Name": "Title 34",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100194",
+   "Tmdb": "100195",
+   "TmdbCollection": "100195"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 720,
+    "Height": 384,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ },
+ {
+  "CommunityRating": 7.22,
+  "Genres": [
+   "Comedia",
+   "Drama"
+  ],
+  "RunTimeTicks": 58138770000,
+  "MediaType": "Video",
+  "IsFolder": false,
+  "Type": "Movie",
+  "ProductionYear": 2004,
+  "OfficialRating": "ES-12",
+  "Id": "000000000000000000000000000000c4",
+  "BackdropImageTags": [
+   "0000000000000000000000000000a0cd"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a0ce",
+   "Logo": "0000000000000000000000000000a0cf",
+   "Thumb": "0000000000000000000000000000a0d0"
+  },
+  "Name": "Title 35",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "Overview": "Overview.",
+  "ProviderIds": {
+   "Imdb": "100197",
+   "Tmdb": "100198",
+   "TmdbCollection": "100198"
+  },
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "Played": false
+  },
+  "MediaStreams": [
+   {
+    "Type": "Video",
+    "Width": 1280,
+    "Height": 720,
+    "VideoRangeType": "SDR"
+   }
+  ]
+ }
+]

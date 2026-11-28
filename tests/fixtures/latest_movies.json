@@ -1,11 +1,17 @@
 [
  {
+  "CommunityRating": 6.6,
+  "Genres": [
+   "Historia",
+   "Drama",
+   "Bélica"
+  ],
+  "RunTimeTicks": 77303040000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 6.6,
-  "IsFolder": false,
-  "RunTimeTicks": 77303040000,
+  "OfficialRating": "R",
   "Id": "00000000000000000000000000000054",
   "BackdropImageTags": [
    "0000000000000000000000000000a053"
@@ -15,6 +21,7 @@
    "Logo": "0000000000000000000000000000a055"
   },
   "Name": "Title 5",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100085",
@@ -34,12 +41,17 @@
   ]
  },
  {
+  "CommunityRating": 7.5,
+  "Genres": [
+   "Drama",
+   "Familia"
+  ],
+  "RunTimeTicks": 64105600000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.5,
-  "IsFolder": false,
-  "RunTimeTicks": 64105600000,
+  "OfficialRating": "ES-12",
   "Id": "00000000000000000000000000000057",
   "BackdropImageTags": [
    "0000000000000000000000000000a056"
@@ -50,6 +62,7 @@
    "Primary": "0000000000000000000000000000a059"
   },
   "Name": "Title 6",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100088",
@@ -69,12 +82,15 @@
   ]
  },
  {
+  "CommunityRating": 7,
+  "Genres": [
+   "Documental"
+  ],
+  "RunTimeTicks": 13381969999,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7,
-  "IsFolder": false,
-  "RunTimeTicks": 13381969999,
   "Id": "0000000000000000000000000000005a",
   "BackdropImageTags": [
    "0000000000000000000000000000a05a"
@@ -84,6 +100,7 @@
    "Logo": "0000000000000000000000000000a05c"
   },
   "Name": "Title 7",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100091",
@@ -103,12 +120,15 @@
   ]
  },
  {
+  "CommunityRating": 5.688,
+  "Genres": [
+   "Documental"
+  ],
+  "RunTimeTicks": 64576640000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 5.688,
-  "IsFolder": false,
-  "RunTimeTicks": 64576640000,
   "Id": "0000000000000000000000000000005d",
   "BackdropImageTags": [
    "0000000000000000000000000000a05d"
@@ -119,6 +139,7 @@
    "Thumb": "0000000000000000000000000000a060"
   },
   "Name": "Title 8",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100094",
@@ -138,12 +159,17 @@
   ]
  },
  {
+  "CommunityRating": 7.1,
+  "Genres": [
+   "Drama",
+   "Suspense"
+  ],
+  "RunTimeTicks": 67563200000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.1,
-  "IsFolder": false,
-  "RunTimeTicks": 67563200000,
+  "OfficialRating": "R",
   "Id": "00000000000000000000000000000060",
   "BackdropImageTags": [
    "0000000000000000000000000000a061"
@@ -154,6 +180,7 @@
    "Logo": "0000000000000000000000000000a064"
   },
   "Name": "Title 9",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100097",
@@ -174,12 +201,17 @@
   ]
  },
  {
+  "CommunityRating": 6.847,
+  "Genres": [
+   "Romance",
+   "Comedia"
+  ],
+  "RunTimeTicks": 65503360000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 6.847,
-  "IsFolder": false,
-  "RunTimeTicks": 65503360000,
+  "OfficialRating": "PG-13",
   "Id": "00000000000000000000000000000064",
   "BackdropImageTags": [
    "0000000000000000000000000000a065"
@@ -190,6 +222,7 @@
    "Logo": "0000000000000000000000000000a068"
   },
   "Name": "Title 10",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100101",
@@ -209,12 +242,15 @@
   ]
  },
  {
+  "CommunityRating": 9,
+  "Genres": [
+   "Drama"
+  ],
+  "RunTimeTicks": 48517550000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 9,
-  "IsFolder": false,
-  "RunTimeTicks": 48517550000,
   "Id": "00000000000000000000000000000067",
   "BackdropImageTags": [
    "0000000000000000000000000000a069"
@@ -224,6 +260,7 @@
    "Logo": "0000000000000000000000000000a06b"
   },
   "Name": "Title 11",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100104",
@@ -243,12 +280,17 @@
   ]
  },
  {
+  "CommunityRating": 7.496,
+  "Genres": [
+   "Acción",
+   "Crimen"
+  ],
+  "RunTimeTicks": 58374399999,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.496,
-  "IsFolder": false,
-  "RunTimeTicks": 58374399999,
+  "OfficialRating": "R",
   "Id": "0000000000000000000000000000006a",
   "BackdropImageTags": [
    "0000000000000000000000000000a06c"
@@ -259,6 +301,7 @@
    "Thumb": "0000000000000000000000000000a06f"
   },
   "Name": "Title 12",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100107",
@@ -278,12 +321,16 @@
   ]
  },
  {
+  "CommunityRating": 6.5,
+  "Genres": [
+   "Aventura",
+   "Drama"
+  ],
+  "RunTimeTicks": 57461120000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 6.5,
-  "IsFolder": false,
-  "RunTimeTicks": 57461120000,
   "Id": "0000000000000000000000000000006d",
   "BackdropImageTags": [],
   "ImageTags": {
@@ -292,6 +339,7 @@
    "Logo": "0000000000000000000000000000a072"
   },
   "Name": "Title 13",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100110",
@@ -311,15 +359,17 @@
   ]
  },
  {
-  "Type": "Movie",
-  "ProductionYear": 2026,
+  "Genres": [],
+  "RunTimeTicks": 87632000000,
   "MediaType": "Video",
   "IsFolder": false,
-  "RunTimeTicks": 87632000000,
+  "Type": "Movie",
+  "ProductionYear": 2026,
   "Id": "00000000000000000000000000000070",
   "BackdropImageTags": [],
   "ImageTags": {},
   "Name": "Title 14",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "ProviderIds": {},
   "UserData": {
    "PlaybackPositionTicks": 0,
@@ -335,12 +385,15 @@
   ]
  },
  {
+  "CommunityRating": 5.5,
+  "Genres": [
+   "Drama"
+  ],
+  "RunTimeTicks": 56243600000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 5.5,
-  "IsFolder": false,
-  "RunTimeTicks": 56243600000,
   "Id": "00000000000000000000000000000071",
   "BackdropImageTags": [
    "0000000000000000000000000000a073"
@@ -350,6 +403,7 @@
    "Thumb": "0000000000000000000000000000a075"
   },
   "Name": "Title 15",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100114",
@@ -369,12 +423,16 @@
   ]
  },
  {
+  "CommunityRating": 5.2,
+  "Genres": [
+   "Comedia",
+   "Crimen"
+  ],
+  "RunTimeTicks": 52121280000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 5.2,
-  "IsFolder": false,
-  "RunTimeTicks": 52121280000,
   "Id": "00000000000000000000000000000074",
   "BackdropImageTags": [
    "0000000000000000000000000000a076"
@@ -385,6 +443,7 @@
    "Logo": "0000000000000000000000000000a079"
   },
   "Name": "Title 16",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100117",
@@ -404,12 +463,17 @@
   ]
  },
  {
+  "CommunityRating": 7.6,
+  "Genres": [
+   "Acción",
+   "Suspense"
+  ],
+  "RunTimeTicks": 57038400000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.6,
-  "IsFolder": false,
-  "RunTimeTicks": 57038400000,
+  "OfficialRating": "ES-18",
   "Id": "00000000000000000000000000000077",
   "BackdropImageTags": [
    "0000000000000000000000000000a07a"
@@ -420,6 +484,7 @@
    "Thumb": "0000000000000000000000000000a07d"
   },
   "Name": "Title 17",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100120",
@@ -439,17 +504,24 @@
   ]
  },
  {
-  "Type": "Movie",
-  "ProductionYear": 2025,
+  "Genres": [
+   "Acción",
+   "Crimen",
+   "Drama",
+   "Misterio"
+  ],
+  "RunTimeTicks": 52436160000,
   "MediaType": "Video",
   "IsFolder": false,
-  "RunTimeTicks": 52436160000,
+  "Type": "Movie",
+  "ProductionYear": 2025,
   "Id": "0000000000000000000000000000007a",
   "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a07e"
   },
   "Name": "Title 18",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100123",
@@ -469,12 +541,15 @@
   ]
  },
  {
+  "CommunityRating": 10,
+  "Genres": [
+   "Drama"
+  ],
+  "RunTimeTicks": 48719360000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 10,
-  "IsFolder": false,
-  "RunTimeTicks": 48719360000,
   "Id": "0000000000000000000000000000007d",
   "BackdropImageTags": [
    "0000000000000000000000000000a07f"
@@ -483,6 +558,7 @@
    "Primary": "0000000000000000000000000000a080"
   },
   "Name": "Title 19",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100126",
@@ -502,12 +578,17 @@
   ]
  },
  {
+  "CommunityRating": 7.25,
+  "Genres": [
+   "Drama",
+   "Romance",
+   "Suspense"
+  ],
+  "RunTimeTicks": 65065280000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.25,
-  "IsFolder": false,
-  "RunTimeTicks": 65065280000,
   "Id": "00000000000000000000000000000080",
   "BackdropImageTags": [
    "0000000000000000000000000000a081"
@@ -518,6 +599,7 @@
    "Primary": "0000000000000000000000000000a084"
   },
   "Name": "Title 20",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100129",
@@ -537,12 +619,16 @@
   ]
  },
  {
+  "CommunityRating": 6.5,
+  "Genres": [
+   "Drama",
+   "Acción"
+  ],
+  "RunTimeTicks": 72786560000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 6.5,
-  "IsFolder": false,
-  "RunTimeTicks": 72786560000,
   "Id": "00000000000000000000000000000083",
   "BackdropImageTags": [
    "0000000000000000000000000000a085"
@@ -552,6 +638,7 @@
    "Logo": "0000000000000000000000000000a087"
   },
   "Name": "Title 21",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100132",
@@ -571,18 +658,22 @@
   ]
  },
  {
+  "CommunityRating": 6,
+  "Genres": [
+   "Fantasía"
+  ],
+  "RunTimeTicks": 100672000000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 6,
-  "IsFolder": false,
-  "RunTimeTicks": 100672000000,
   "Id": "00000000000000000000000000000086",
   "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a088"
   },
   "Name": "Title 22",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100135",
@@ -602,17 +693,19 @@
   ]
  },
  {
-  "Type": "Movie",
-  "ProductionYear": 2025,
+  "Genres": [],
+  "RunTimeTicks": 47270080000,
   "MediaType": "Video",
   "IsFolder": false,
-  "RunTimeTicks": 47270080000,
+  "Type": "Movie",
+  "ProductionYear": 2025,
   "Id": "00000000000000000000000000000089",
   "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a089"
   },
   "Name": "Title 23",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "ProviderIds": {
    "Imdb": "100138"
   },
@@ -630,12 +723,17 @@
   ]
  },
  {
+  "CommunityRating": 7.5,
+  "Genres": [
+   "Romance",
+   "Drama"
+  ],
+  "RunTimeTicks": 74108160000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7.5,
-  "IsFolder": false,
-  "RunTimeTicks": 74108160000,
+  "OfficialRating": "R",
   "Id": "0000000000000000000000000000008b",
   "BackdropImageTags": [
    "0000000000000000000000000000a08a"
@@ -646,6 +744,7 @@
    "Logo": "0000000000000000000000000000a08d"
   },
   "Name": "Title 24",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100140",

@@ -30,15 +30,19 @@ class Client:
                 .format(self.client, self.device, self.device_id, self.version, self.token))
 
     def get(self, path, **params):
+        return self.send("GET", path, **params)
+
+    def send(self, method, path, **params):
         params = {key: value for key, value in params.items() if value is not None}
         url = self.base + path + ("?" + urllib.parse.urlencode(params) if params else "")
-        request = urllib.request.Request(url, headers={"Authorization": self._authorization(),
-                                                       "Accept": "application/json"})
+        request = urllib.request.Request(url, method=method, headers={"Authorization": self._authorization(),
+                                                                      "Accept": "application/json"})
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                return json.loads(response.read().decode("utf-8"))
+                body = response.read().decode("utf-8")
+                return json.loads(body) if body.strip() else None
         except (urllib.error.URLError, OSError, ValueError) as error:
-            raise JellyfinError("GET {}: {}".format(path, error)) from error
+            raise JellyfinError("{} {}: {}".format(method, path, error)) from error
 
     # ----- rows ------------------------------------------------------------------
 
@@ -61,6 +65,34 @@ class Client:
         """The items most recently added to a library."""
         return self.get("/Items/Latest", userId=self.user_id, parentId=parent_id, limit=limit,
                         includeItemTypes=item_type, fields=FIELDS, enableUserData="true", imageTypeLimit=1)
+
+    # ----- item pages -----------------------------------------------------------------
+
+    def item(self, item_id):
+        """Everything about one item: people, trailers, versions (MediaSources), user data."""
+        return self.get("/Items/{}".format(item_id), userId=self.user_id)
+
+    def similar(self, item_id, limit=12):
+        return self.get("/Items/{}/Similar".format(item_id), userId=self.user_id, limit=limit,
+                        fields=FIELDS).get("Items", [])
+
+    def seasons(self, series_id):
+        return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",
+                        fields="ChildCount,DateLastMediaAdded").get("Items", [])
+
+    def episodes(self, series_id, season_id):
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, seasonId=season_id,
+                        fields="Overview,MediaStreams", enableUserData="true").get("Items", [])
+
+    def next_episode(self, series_id):
+        """The episode in progress, else the next one to watch, else None."""
+        items = self.get("/Shows/NextUp", userId=self.user_id, seriesId=series_id, limit=1, fields=FIELDS,
+                         enableResumable="true", enableUserData="true").get("Items", [])
+        return items[0] if items else None
+
+    def set_played(self, item_id, played=True):
+        """Marcar como vista / no vista: the user's own data, as any client does."""
+        self.send("POST" if played else "DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)
 
     # ----- images ------------------------------------------------------------------
 

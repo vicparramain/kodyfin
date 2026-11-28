@@ -1,0 +1,35 @@
+[
+ {
+  "IndexNumber": 1,
+  "ChildCount": 8,
+  "MediaType": "Unknown",
+  "IsFolder": true,
+  "Type": "Season",
+  "ProductionYear": 2022,
+  "ParentThumbItemId": "00000000000000000000000000000037",
+  "ParentLogoItemId": "00000000000000000000000000000037",
+  "Id": "00000000000000000000000000000038",
+  "ParentBackdropItemId": "00000000000000000000000000000037",
+  "SeriesId": "00000000000000000000000000000037",
+  "ParentThumbImageTag": "0000000000000000000000000000a035",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a036",
+  "ParentLogoImageTag": "0000000000000000000000000000a038",
+  "BackdropImageTags": [],
+  "ParentBackdropImageTags": [
+   "0000000000000000000000000000a039"
+  ],
+  "ImageTags": {
+   "Primary": "0000000000000000000000000000a037"
+  },
+  "Name": "Season 1",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
+  "DateLastMediaAdded": "2025-03-12T00:00:00.0000000Z",
+  "SeriesName": "Series 6",
+  "UserData": {
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 50,
+   "Played": false,
+   "UnplayedItemCount": 4
+  }
+ }
+]

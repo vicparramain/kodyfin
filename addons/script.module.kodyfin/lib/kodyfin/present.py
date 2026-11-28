@@ -20,6 +20,26 @@ class Texts(object):
     remaining = "{time} left"
     decimal = "."
     separator = " · "
+    # Item pages
+    play = "Play"
+    resume_from = "Resume from {time}"
+    from_start = "From the start"
+    trailer = "Trailer"
+    version = "Version"
+    continue_with = "Continue with {ref}"
+    watch_episode = "Watch {ref}"
+    season = "Season {number}"
+    specials = "Specials"
+    seasons = "{count} seasons"
+    one_season = "1 season"
+    episode_label = "E{episode} · {title}"
+    seen = "watched"
+    aired = "Aired {date}"
+    date = "{month} {day}, {year}"
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
+    directed = "Directed by {names}"
+    written = "Written by {names}"
+    role = "as {role}"
 
 
 class Card(object):

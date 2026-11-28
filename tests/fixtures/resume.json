@@ -1,11 +1,17 @@
 [
  {
+  "CommunityRating": 6.356,
+  "Genres": [
+   "Acción",
+   "Ciencia ficción",
+   "Terror"
+  ],
+  "RunTimeTicks": 56287879999,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2004,
-  "MediaType": "Video",
-  "CommunityRating": 6.356,
-  "IsFolder": false,
-  "RunTimeTicks": 56287879999,
+  "OfficialRating": "ES-18",
   "Id": "0000000000000000000000000000000e",
   "BackdropImageTags": [
    "0000000000000000000000000000a00e"
@@ -16,6 +22,7 @@
    "Logo": "0000000000000000000000000000a011"
   },
   "Name": "Title 1",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100015",
@@ -23,8 +30,8 @@
    "TmdbCollection": "100016"
   },
   "UserData": {
-   "PlaybackPositionTicks": 27043990000,
-   "PlayedPercentage": 48.045849302692616,
+   "PlaybackPositionTicks": 28565960000,
+   "PlayedPercentage": 50.749752878430485,
    "Played": false
   },
   "MediaStreams": [
@@ -37,12 +44,16 @@
   ]
  },
  {
+  "CommunityRating": 7.8,
+  "Genres": [
+   "Drama"
+  ],
+  "RunTimeTicks": 62243520000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 7.8,
-  "IsFolder": false,
-  "RunTimeTicks": 62243520000,
+  "OfficialRating": "ES-16",
   "Id": "00000000000000000000000000000011",
   "BackdropImageTags": [
    "0000000000000000000000000000a012"
@@ -53,6 +64,7 @@
    "Thumb": "0000000000000000000000000000a015"
   },
   "Name": "Title 2",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100018",
@@ -73,33 +85,35 @@
   ]
  },
  {
+  "CommunityRating": 6.3,
+  "Genres": [],
+  "IndexNumber": 9,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 24991040000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Episode",
   "ProductionYear": 2019,
-  "MediaType": "Video",
-  "CommunityRating": 6.3,
-  "IsFolder": false,
-  "RunTimeTicks": 24991040000,
-  "ParentIndexNumber": 1,
-  "IndexNumber": 9,
-  "ParentLogoItemId": "00000000000000000000000000000014",
-  "ParentPrimaryImageItemId": "00000000000000000000000000000015",
-  "SeriesId": "00000000000000000000000000000014",
   "ParentThumbItemId": "00000000000000000000000000000014",
-  "Id": "00000000000000000000000000000016",
+  "ParentLogoItemId": "00000000000000000000000000000014",
   "SeasonId": "00000000000000000000000000000015",
+  "Id": "00000000000000000000000000000016",
   "ParentBackdropItemId": "00000000000000000000000000000014",
-  "SeriesPrimaryImageTag": "0000000000000000000000000000a016",
-  "ParentThumbImageTag": "0000000000000000000000000000a017",
+  "SeriesId": "00000000000000000000000000000014",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000015",
+  "ParentThumbImageTag": "0000000000000000000000000000a016",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a017",
   "ParentPrimaryImageTag": "0000000000000000000000000000a018",
   "ParentLogoImageTag": "0000000000000000000000000000a019",
+  "BackdropImageTags": [],
   "ParentBackdropImageTags": [
    "0000000000000000000000000000a01a"
   ],
-  "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a01b"
   },
   "Name": "Episode 1",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "SeriesName": "Series 1",
   "Overview": "Overview.",
   "ProviderIds": {
@@ -122,33 +136,35 @@
   ]
  },
  {
+  "CommunityRating": 7.9,
+  "Genres": [],
+  "IndexNumber": 4,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 33777600000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Episode",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 7.9,
-  "IsFolder": false,
-  "RunTimeTicks": 33777600000,
-  "ParentIndexNumber": 1,
-  "IndexNumber": 4,
-  "ParentLogoItemId": "0000000000000000000000000000001a",
-  "ParentPrimaryImageItemId": "0000000000000000000000000000001b",
-  "SeriesId": "0000000000000000000000000000001a",
   "ParentThumbItemId": "0000000000000000000000000000001a",
-  "Id": "0000000000000000000000000000001c",
+  "ParentLogoItemId": "0000000000000000000000000000001a",
   "SeasonId": "0000000000000000000000000000001b",
+  "Id": "0000000000000000000000000000001c",
   "ParentBackdropItemId": "0000000000000000000000000000001a",
-  "SeriesPrimaryImageTag": "0000000000000000000000000000a01c",
-  "ParentThumbImageTag": "0000000000000000000000000000a01d",
+  "SeriesId": "0000000000000000000000000000001a",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000001b",
+  "ParentThumbImageTag": "0000000000000000000000000000a01c",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a01d",
   "ParentPrimaryImageTag": "0000000000000000000000000000a01e",
   "ParentLogoImageTag": "0000000000000000000000000000a01f",
+  "BackdropImageTags": [],
   "ParentBackdropImageTags": [
    "0000000000000000000000000000a020"
   ],
-  "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a021"
   },
   "Name": "Episode 2",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "SeriesName": "Series 2",
   "Overview": "Overview.",
   "ProviderIds": {
@@ -171,12 +187,18 @@
   ]
  },
  {
+  "CommunityRating": 5.8,
+  "Genres": [
+   "Drama",
+   "Suspense",
+   "Terror"
+  ],
+  "RunTimeTicks": 59091840000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2025,
-  "MediaType": "Video",
-  "CommunityRating": 5.8,
-  "IsFolder": false,
-  "RunTimeTicks": 59091840000,
+  "OfficialRating": "NR",
   "Id": "00000000000000000000000000000020",
   "BackdropImageTags": [
    "0000000000000000000000000000a022"
@@ -187,6 +209,7 @@
    "Logo": "0000000000000000000000000000a025"
   },
   "Name": "Title 3",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100033",
@@ -208,33 +231,35 @@
   ]
  },
  {
+  "CommunityRating": 6.8,
+  "Genres": [],
+  "IndexNumber": 2,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 26418000000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Episode",
   "ProductionYear": 1983,
-  "MediaType": "Video",
-  "CommunityRating": 6.8,
-  "IsFolder": false,
-  "RunTimeTicks": 26418000000,
-  "ParentIndexNumber": 1,
-  "IndexNumber": 2,
-  "ParentLogoItemId": "00000000000000000000000000000023",
-  "ParentPrimaryImageItemId": "00000000000000000000000000000024",
-  "SeriesId": "00000000000000000000000000000023",
   "ParentThumbItemId": "00000000000000000000000000000023",
-  "Id": "00000000000000000000000000000025",
+  "ParentLogoItemId": "00000000000000000000000000000023",
   "SeasonId": "00000000000000000000000000000024",
+  "Id": "00000000000000000000000000000025",
   "ParentBackdropItemId": "00000000000000000000000000000023",
-  "SeriesPrimaryImageTag": "0000000000000000000000000000a026",
-  "ParentThumbImageTag": "0000000000000000000000000000a027",
+  "SeriesId": "00000000000000000000000000000023",
+  "ParentPrimaryImageItemId": "00000000000000000000000000000024",
+  "ParentThumbImageTag": "0000000000000000000000000000a026",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a027",
   "ParentPrimaryImageTag": "0000000000000000000000000000a028",
   "ParentLogoImageTag": "0000000000000000000000000000a029",
+  "BackdropImageTags": [],
   "ParentBackdropImageTags": [
    "0000000000000000000000000000a02a"
   ],
-  "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a02b"
   },
   "Name": "Episode 3",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "SeriesName": "Series 3",
   "Overview": "Overview.",
   "ProviderIds": {
@@ -257,33 +282,35 @@
   ]
  },
  {
+  "CommunityRating": 7.3,
+  "Genres": [],
+  "IndexNumber": 3,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 25436160000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Episode",
   "ProductionYear": 2014,
-  "MediaType": "Video",
-  "CommunityRating": 7.3,
-  "IsFolder": false,
-  "RunTimeTicks": 25436160000,
-  "ParentIndexNumber": 1,
-  "IndexNumber": 3,
-  "ParentLogoItemId": "00000000000000000000000000000029",
-  "ParentPrimaryImageItemId": "0000000000000000000000000000002a",
-  "SeriesId": "00000000000000000000000000000029",
   "ParentThumbItemId": "00000000000000000000000000000029",
-  "Id": "0000000000000000000000000000002b",
+  "ParentLogoItemId": "00000000000000000000000000000029",
   "SeasonId": "0000000000000000000000000000002a",
+  "Id": "0000000000000000000000000000002b",
   "ParentBackdropItemId": "00000000000000000000000000000029",
-  "SeriesPrimaryImageTag": "0000000000000000000000000000a02c",
-  "ParentThumbImageTag": "0000000000000000000000000000a02d",
+  "SeriesId": "00000000000000000000000000000029",
+  "ParentPrimaryImageItemId": "0000000000000000000000000000002a",
+  "ParentThumbImageTag": "0000000000000000000000000000a02c",
+  "SeriesPrimaryImageTag": "0000000000000000000000000000a02d",
   "ParentPrimaryImageTag": "0000000000000000000000000000a02e",
   "ParentLogoImageTag": "0000000000000000000000000000a02f",
+  "BackdropImageTags": [],
   "ParentBackdropImageTags": [
    "0000000000000000000000000000a030"
   ],
-  "BackdropImageTags": [],
   "ImageTags": {
    "Primary": "0000000000000000000000000000a031"
   },
   "Name": "Episode 4",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "SeriesName": "Series 4",
   "Overview": "Overview.",
   "ProviderIds": {
@@ -307,12 +334,15 @@
   ]
  },
  {
+  "CommunityRating": 7,
+  "Genres": [
+   "Comedia"
+  ],
+  "RunTimeTicks": 58516400000,
+  "MediaType": "Video",
+  "IsFolder": false,
   "Type": "Movie",
   "ProductionYear": 2026,
-  "MediaType": "Video",
-  "CommunityRating": 7,
-  "IsFolder": false,
-  "RunTimeTicks": 58516400000,
   "Id": "00000000000000000000000000000030",
   "BackdropImageTags": [
    "0000000000000000000000000000a032"
@@ -321,6 +351,7 @@
    "Primary": "0000000000000000000000000000a033"
   },
   "Name": "Title 4",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "Overview": "Overview.",
   "ProviderIds": {
    "Imdb": "100049",
@@ -341,22 +372,24 @@
   ]
  },
  {
-  "Type": "Episode",
-  "ProductionYear": 2026,
+  "Genres": [],
+  "IndexNumber": 1,
+  "ParentIndexNumber": 1,
+  "RunTimeTicks": 28719200000,
   "MediaType": "Video",
   "IsFolder": false,
-  "RunTimeTicks": 28719200000,
-  "ParentIndexNumber": 1,
-  "IndexNumber": 1,
-  "Id": "00000000000000000000000000000033",
+  "Type": "Episode",
+  "ProductionYear": 2026,
+  "SeasonId": "00000000000000000000000000000033",
   "ParentPrimaryImageItemId": "00000000000000000000000000000034",
   "SeriesId": "00000000000000000000000000000034",
-  "SeasonId": "00000000000000000000000000000035",
+  "Id": "00000000000000000000000000000035",
   "SeriesPrimaryImageTag": "0000000000000000000000000000a034",
   "ParentPrimaryImageTag": "0000000000000000000000000000a034",
   "BackdropImageTags": [],
   "ImageTags": {},
   "Name": "Episode 5",
+  "PremiereDate": "2025-03-12T00:00:00.0000000Z",
   "SeriesName": "Series 5",
   "Overview": "Overview.",
   "ProviderIds": {
