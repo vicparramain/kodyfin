@@ -6,7 +6,7 @@ We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It sho
 
 - **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
 - **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
-- **Kodi 21 Omega** is the target. Kodi 22 Piers is still a release candidate (RC2 since 10 November 2026), so we port when it ships. Once it reaches Google Play the TV may update by itself, and a skin built for 21 needs its version bump before Kodi 22 loads it, so automatic updates for Kodi stay off on the TV until we port.
+- **Kodi 21 Omega and 22 Piers** at once. Kodi 22 is a release candidate (RC2 since 10 November 2026) and still accepts add-ons built for 21: its xbmc.gui 5.18.0 keeps abi 5.17.0 and its xbmc.python 3.1.1 keeps abi 3.0.0. So our add-ons require xbmc.gui 5.17.0 and xbmc.python 3.0.0, and the TV can move to 22 whenever we want. The Microsoft Store ships Kodi 22, which is the desktop Kodi we test on.
 - **Light.** Few rows per screen, cached data, images sized by the server, no live blur.
 - **English in code.** Code, comments, identifiers and source UI strings are in English. Spanish comes from `resource.language.es_es`.
 - **No secrets in the repo.** The server URL, tokens and API keys are entered on the device. On the dev computer they live in a git-ignored `.env`.
@@ -179,7 +179,9 @@ One dark look, with color used only where it means something, applied to every w
 - **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
 - **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
 - **Fonts:** all three are under the SIL Open Font License, so the skin bundles them. Archivo goes in as its static Expanded ExtraBold file, so we do not depend on how Kodi handles variable fonts.
-- **Kodi draws no SVG or CSS.** Icons are PNG rendered from the mockups' SVG paths, rounded corners come from mask textures, and the focus ring, shadows and scrims are PNG textures that stretch (9-slice).
+- **Kodi draws no SVG or CSS.** Icons are PNG rendered from the mockups' SVG paths, rounded corners come from mask textures, and the focus ring and scrims are PNG textures that stretch (9-slice). `tools/skin_assets.py` builds them, and the fonts, from the values in this section.
+- **No card shadows.** Kodi clips each list item to its layout box, so a soft shadow would be cut; on the dark ground it barely shows anyway.
+- **Real artwork, not text, on cards.** The mockups print titles on cards because their artwork is placeholder gradients. With the server's artwork, posters show the poster alone (the title is part of it) and landscape cards use thumbs that carry the logo, or the backdrop with the clear logo on top; the title in the display font is only the fallback.
 - **No live blur.** Gradients only as scrims over artwork.
 
 ### Motion
@@ -249,11 +251,11 @@ Setting up a new device:
 2. Add the GitHub Pages URL as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
 4. The wizard installs JellyCon and its dependencies from the official Jellyfin Kodi repository, then our add-ons and the skin.
-5. It applies Kodi settings: Spanish language, subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
+5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
 - **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.
-- **Dev loop:** Claude Code runs on the computer, not in the cloud, so it can reach the server, the APIs and the TV. That computer runs Windows without admin rights and has no desktop Kodi, so every test runs on the TV. For each change, push the add-on over adb, reload the skin, compare an `adb exec-out screencap -p` capture with the matching mockup and read `kodi.log` over adb. The published repository on GitHub Pages is for real installs and updates.
+- **Dev loop:** Claude Code runs on the computer, not in the cloud, so it can reach the server, the APIs and the TV. That computer runs Windows without admin rights; Kodi 22 from the Microsoft Store installs without them and serves for quick checks (`tools/dev.py --pc`), while the TV gives the final check. The TV is also the household's, so ask before taking it over. For each change, push the add-on over adb, reload the skin, compare an `adb exec-out screencap -p` capture with the matching mockup and read `kodi.log` over adb. The published repository on GitHub Pages is for real installs and updates.
 - **Dev token:** `tools/jellyfin_login.py` logs in with Quick Connect and saves the token in `.env`, so no password is typed anywhere.
 - **Installing over adb:** on Android 14 adb can read Kodi's folder and rewrite files in it, but cannot create new ones. `tools/dev.py push` stages an add-on in `/sdcard/kodyfin-dev`, which Kodi can read, and a dev-only add-on, the dev bridge, copies it into place and reloads the skin. The bridge is called through Kodi's JSON-RPC, so "Allow remote control via HTTP" is on with a password, and Kodi has to be the app in front: Android freezes it in the background.
 - **Way back:** before a skin under development becomes active on the TV, `tools/dev.py` must be able to switch Kodi back to Estuary, because a half-built skin can leave no menu to get out of it.
@@ -264,7 +266,7 @@ Setting up a new device:
 
 Each milestone ends with something running on the TV, compared with its mockup where there is one.
 
-0. **Dev loop.** Dev token with Quick Connect, server check, adb over the network, the dev bridge that installs add-ons in Kodi's folder, Kodi's automatic update off, JellyCon logged in, and `tools/dev.py` with its way back to Estuary.
+0. **Dev loop.** Dev token with Quick Connect, server check, adb over the network, the dev bridge that installs add-ons in Kodi's folder, JellyCon logged in, `tools/dev.py` with its way back to Estuary, and desktop Kodi 22 for quick checks.
 1. **Static Inicio on the TV.** Fonts, colors, rail, clock and placeholder rows, with focus and motion. Compared with mockups 01 and 02.
 2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
 3. **Play.** Our resume dialog, JellyCon with `auto_resume`, and Seguir viendo refreshed on stop.
