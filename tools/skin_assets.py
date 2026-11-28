@@ -204,7 +204,8 @@ def build_textures():
     save(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), "white.png")
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
-    for name, (w, h, r) in {"poster": (150, 225, 12), "card": (352, 198, 14), "tile": (300, 225, 12),
+    # TV scale: cards 400x225 and posters 160x240 (spec, Visual system)
+    for name, (w, h, r) in {"poster": (160, 240, 12), "card": (400, 225, 14), "tile": (300, 225, 12),
                             "genre": (240, 120, 14)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 
@@ -212,7 +213,7 @@ def build_textures():
     # the corners as CSS overflow does. Kodi's progress control takes no mask, so the
     # track gets the whole strip and the fill its rounded left end.
     # 1 px inside the card's curve, so its anti-aliased edge never lightens the card's own.
-    strip = rounded_mask(352, 198, 14, inset=1).crop((0, 192, 352, 198))
+    strip = rounded_mask(400, 225, 14, inset=1).crop((0, 219, 400, 225))
     save(white(strip), "shapes/card-bar-track.png")
     save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
     # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.
@@ -249,6 +250,13 @@ def build_textures():
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     save(gradient_strip([(0, 0.55), (1, 0)], 64, vertical=False, color=(0, 0, 0)), "scrims/rail-shadow.png")
+    # Behind the clock: ground colour fading out from the top right corner, so it reads on bright art
+    ys, xs = np.mgrid[0:110, 0:320]
+    distance = np.hypot((320 - xs) / 320.0, ys / 110.0)
+    alpha = (np.clip(1 - distance, 0, 1) ** 1.6 * 0.62 * 255).round().astype(np.uint8)
+    corner = Image.new("RGBA", (320, 110), (10, 11, 14, 0))
+    corner.putalpha(Image.fromarray(alpha, "L"))
+    save(corner, "scrims/corner.png")
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
     save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
          "scrims/player-bottom.png")

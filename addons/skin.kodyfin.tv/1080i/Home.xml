@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Inicio (mockups 01 and 02). Rows come from plugin.video.kodyfin with the server's artwork. -->
+<!-- Inicio (mockups 01 and 02, at the TV scale of the spec). Rows come from plugin.video.kodyfin with the server's artwork. -->
 <window>
   <defaultcontrol always="true">5000</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
@@ -56,9 +56,9 @@
            Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
       <control type="image">
         <left>168</left>
-        <top>60</top>
-        <width>900</width>
-        <height>140</height>
+        <top>56</top>
+        <width>960</width>
+        <height>136</height>
         <texture background="true">$VAR[HeroLogo]</texture>
         <aspectratio align="left" aligny="bottom">keep</aspectratio>
         <fadetime>300</fadetime>
@@ -96,101 +96,101 @@
       </control>
       <control type="grouplist">
         <left>168</left>
-        <top>219</top>
-        <width>1400</width>
-        <height>26</height>
+        <top>210</top>
+        <width>1500</width>
+        <height>32</height>
         <orientation>horizontal</orientation>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <control type="image">
-          <top>2</top>
-          <width>22</width>
-          <height>22</height>
+          <top>3</top>
+          <width>26</width>
+          <height>26</height>
           <texture colordiffuse="text">icons/star.png</texture>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
           <width>8</width>
-          <height>26</height>
+          <height>32</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>32</height>
           <aligny>center</aligny>
-          <font>rating24</font>
+          <font>rating</font>
           <textcolor>text</textcolor>
           <label>$VAR[HeroRating]</label>
         </control>
         <control type="image">
           <width>8</width>
-          <height>26</height>
+          <height>32</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>32</height>
           <aligny>center</aligny>
-          <font>mono15</font>
+          <font>hint</font>
           <textcolor>meta</textcolor>
           <label>TMDb</label>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
           <width>18</width>
-          <height>26</height>
+          <height>32</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
-          <top>2</top>
+          <top>3</top>
           <width>1</width>
-          <height>22</height>
+          <height>26</height>
           <texture colordiffuse="separator">white.png</texture>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="image">
           <width>18</width>
-          <height>26</height>
+          <height>32</height>
           <visible>$EXP[HeroHasRating]</visible>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>32</height>
           <aligny>center</aligny>
-          <font>mono22</font>
+          <font>meta</font>
           <textcolor>body</textcolor>
           <label>$VAR[HeroMeta]</label>
         </control>
       </control>
       <control type="textbox">
         <left>168</left>
-        <top>266</top>
-        <width>820</width>
-        <height>110</height>
-        <font>body24</font>
+        <top>258</top>
+        <width>900</width>
+        <height>90</height>
+        <font>body</font>
         <textcolor>body</textcolor>
         <label>$VAR[HeroPlot]</label>
       </control>
       <control type="group">
         <left>168</left>
-        <top>396</top>
+        <top>354</top>
         <visible>!String.IsEqual(Window.Property(lastrow),5100) + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
         <control type="progress">
           <left>0</left>
-          <top>6</top>
-          <width>280</width>
+          <top>8</top>
+          <width>320</width>
           <height>6</height>
           <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
           <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
           <info>Container(5000).ListItem.PercentPlayed</info>
         </control>
         <control type="label">
-          <left>296</left>
+          <left>340</left>
           <top>0</top>
-          <width>400</width>
-          <height>19</height>
+          <width>600</width>
+          <height>23</height>
           <aligny>center</aligny>
-          <font>mono19</font>
+          <font>metasmall</font>
           <textcolor>meta</textcolor>
           <label>$INFO[Container(5000).ListItem.Property(remaining)]</label>
         </control>
@@ -199,10 +199,10 @@
       <!-- Seguir viendo -->
       <control type="label">
         <left>168</left>
-        <top>452</top>
+        <top>392</top>
         <width>1000</width>
-        <height>34</height>
-        <font>title28</font>
+        <height>44</height>
+        <font>row</font>
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31010]</label>
       </control>
@@ -210,9 +210,9 @@
            4 px margin around the card for the focus ring; the list sits 4 px up and left. -->
       <control type="fixedlist" id="5000">
         <left>164</left>
-        <top>500</top>
+        <top>452</top>
         <width>1756</width>
-        <height>240</height>
+        <height>272</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>4</movement>
@@ -221,16 +221,16 @@
         <ondown>5100</ondown>
         <onleft>9002</onleft>
         <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="376" height="240">
+        <itemlayout width="424" height="272">
           <control type="group">
             <left>4</left>
             <top>4</top>
             <include>CardBody</include>
           </control>
         </itemlayout>
-        <focusedlayout width="376" height="240">
+        <focusedlayout width="424" height="272">
           <control type="group">
-            <include content="FocusZoom"><param name="center" value="180,103"/></include>
+            <include content="FocusZoom"><param name="center" value="204,116"/></include>
             <control type="group">
               <left>4</left>
               <top>4</top>
@@ -239,8 +239,8 @@
             <control type="image">
               <left>0</left>
               <top>0</top>
-              <width>360</width>
-              <height>206</height>
+              <width>408</width>
+              <height>233</height>
               <texture border="20">shapes/ring-r14.png</texture>
               <animation effect="fade" start="0" end="100" time="160">Focus</animation>
               <visible>Control.HasFocus(5000)</visible>
@@ -253,18 +253,18 @@
       <!-- Novedades en pelis -->
       <control type="label">
         <left>168</left>
-        <top>772</top>
+        <top>744</top>
         <width>1000</width>
-        <height>34</height>
-        <font>title28</font>
+        <height>44</height>
+        <font>row</font>
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31011]</label>
       </control>
       <control type="fixedlist" id="5100">
         <left>164</left>
-        <top>820</top>
+        <top>796</top>
         <width>1756</width>
-        <height>233</height>
+        <height>248</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>9</movement>
@@ -275,16 +275,16 @@
         <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
              opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
         <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-        <itemlayout width="174" height="233">
+        <itemlayout width="184" height="248">
           <control type="group">
             <left>4</left>
             <top>4</top>
             <include>PosterBody</include>
           </control>
         </itemlayout>
-        <focusedlayout width="174" height="233">
+        <focusedlayout width="184" height="248">
           <control type="group">
-            <include content="FocusZoom"><param name="center" value="79,116"/></include>
+            <include content="FocusZoom"><param name="center" value="84,124"/></include>
             <control type="group">
               <left>4</left>
               <top>4</top>
@@ -293,8 +293,8 @@
             <control type="image">
               <left>0</left>
               <top>0</top>
-              <width>158</width>
-              <height>233</height>
+              <width>168</width>
+              <height>248</height>
               <texture border="18">shapes/ring-r12.png</texture>
               <animation effect="fade" start="0" end="100" time="160">Focus</animation>
               <visible>Control.HasFocus(5100)</visible>

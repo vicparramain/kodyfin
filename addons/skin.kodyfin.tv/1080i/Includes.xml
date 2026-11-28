@@ -51,13 +51,20 @@
   <!-- ===== Clock, top right ===== -->
 
   <include name="Clock">
+    <control type="image">
+      <right>0</right>
+      <top>0</top>
+      <width>640</width>
+      <height>220</height>
+      <texture>scrims/corner.png</texture>
+    </control>
     <control type="label">
       <right>72</right>
       <top>52</top>
       <width>300</width>
-      <height>30</height>
+      <height>34</height>
       <align>right</align>
-      <font>mono24</font>
+      <font>clock</font>
       <textcolor>clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
     </control>
@@ -316,7 +323,7 @@
     </definition>
   </include>
 
-  <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
+  <!-- ===== Landscape card, 400x225 (Seguir viendo) ===== -->
 
   <include name="CardBody">
     <!-- Fallback tone, only when the server has no art: two masked layers would add up
@@ -324,8 +331,8 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>352</width>
-      <height>198</height>
+      <width>400</width>
+      <height>225</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
@@ -333,42 +340,43 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>352</width>
-      <height>198</height>
+      <width>400</width>
+      <height>225</height>
       <texture diffuse="masks/card.png">$INFO[ListItem.Art(landscape)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>352</width>
-      <height>198</height>
+      <width>400</width>
+      <height>225</height>
       <texture diffuse="masks/card.png">scrims/card.png</texture>
     </control>
     <control type="label">
-      <left>18</left>
-      <top>14</top>
-      <width>316</width>
-      <height>28</height>
-      <font>display22</font>
+      <left>20</left>
+      <top>16</top>
+      <width>360</width>
+      <height>32</height>
+      <scroll>false</scroll>
+      <font>cardtitle</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
       <visible>String.IsEqual(ListItem.Property(titlemode),text)</visible>
     </control>
     <!-- Backdrop art carries no title: put the clear logo on it -->
     <control type="image">
-      <left>18</left>
-      <top>16</top>
-      <width>200</width>
-      <height>56</height>
+      <left>20</left>
+      <top>18</top>
+      <width>228</width>
+      <height>64</height>
       <texture>$INFO[ListItem.Art(clearlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
     <control type="progress">
       <left>0</left>
-      <top>192</top>
-      <width>352</width>
+      <top>219</top>
+      <width>400</width>
       <height>6</height>
       <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
@@ -379,23 +387,24 @@
     <!-- Caption under the card, so the art (often with its own logo) stays clean -->
     <control type="label">
       <left>0</left>
-      <top>210</top>
-      <width>352</width>
-      <height>22</height>
-      <font>mono16</font>
+      <top>239</top>
+      <width>400</width>
+      <height>28</height>
+      <scroll>false</scroll>
+      <font>caption</font>
       <textcolor>body</textcolor>
       <label>$INFO[ListItem.Property(chip)][COLOR meta]$INFO[ListItem.Property(remaining), · ][/COLOR]</label>
     </control>
   </include>
 
-  <!-- ===== Poster, 150x225 ===== -->
+  <!-- ===== Poster, 160x240 ===== -->
 
   <include name="PosterBody">
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>160</width>
+      <height>240</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
@@ -403,27 +412,27 @@
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>160</width>
+      <height>240</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
-      <width>150</width>
-      <height>225</height>
+      <width>160</width>
+      <height>240</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
     <!-- Only when the server has no poster: the title over the fallback tone, centred
          like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
-      <left>12</left>
-      <top>24</top>
-      <width>126</width>
-      <height>177</height>
+      <left>10</left>
+      <top>26</top>
+      <width>140</width>
+      <height>188</height>
       <aligny>center</aligny>
-      <font>display16</font>
+      <font>postertitle</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
       <visible>String.IsEqual(ListItem.Property(postertitle),true)</visible>
@@ -431,27 +440,27 @@
     <control type="group">
       <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
       <control type="image">
-        <left>109</left>
+        <left>114</left>
         <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <width>36</width>
+        <height>27</height>
         <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
       </control>
       <control type="image">
-        <left>109</left>
+        <left>114</left>
         <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <width>36</width>
+        <height>27</height>
         <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
       </control>
       <control type="label">
-        <left>109</left>
+        <left>114</left>
         <top>10</top>
-        <width>31</width>
-        <height>24</height>
+        <width>36</width>
+        <height>27</height>
         <align>center</align>
         <aligny>center</aligny>
-        <font>mono13strong</font>
+        <font>badge</font>
         <textcolor>text</textcolor>
         <label>4K</label>
       </control>
