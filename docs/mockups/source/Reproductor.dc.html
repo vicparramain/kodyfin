@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor con accesos a audio, subtítulos y reparto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; background:radial-gradient(circle at 62% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 10%, rgba(255,170,110,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)">
+<div style="position:absolute; left:1120px; top:610px; width:820px; height:300px; background:#0b1418; clip-path:polygon(0 100%, 7% 58%, 20% 40%, 38% 31%, 58% 27%, 78% 21%, 100% 18%, 100% 100%)"></div>
+<div style="position:absolute; left:1480px; top:360px; width:56px; height:345px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:1493px; top:342px; width:30px; height:24px; border-radius:7px; background:#ffe6b8; box-shadow:0 0 48px 20px rgba(255,214,150,0.55)"></div>
+<div style="position:absolute; left:820px; top:290px; width:690px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 40%, 100% 54%, 0 100%)"></div>
+</div>
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:280px; background:linear-gradient(180deg, rgba(5,6,8,0.78) 0%, rgba(5,6,8,0) 100%)"></div>
+<div aria-hidden="true" style="position:absolute; left:0; top:680px; width:1920px; height:400px; background:linear-gradient(180deg, rgba(5,6,8,0) 0%, rgba(5,6,8,0.82) 55%, rgba(5,6,8,0.92) 100%)"></div>
+
+<section aria-label="Lo que se está viendo" style="position:absolute; left:96px; top:72px; display:flex; flex-direction:column; gap:12px">
+<p style="margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:40px; line-height:1; text-transform:uppercase; color:#F4F5F7">Orilla Norte</p>
+<p style="margin:0; font:500 20px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">T2 · E6 · La niebla</p>
+</section>
+<div style="position:absolute; right:96px; top:72px; display:flex; flex-direction:column; align-items:flex-end; gap:10px">
+<p style="margin:0; font:500 24px/1 'JetBrains Mono', monospace; color:#E6E8EC">17:30</p>
+<p style="margin:0; font:500 16px/1 'JetBrains Mono', monospace; color:#A3A7B0">termina a las 18:21</p>
+</div>
+
+<sc-if value="{{showSkip}}" hint-placeholder-val="{{true}}">
+<div style="position:absolute; right:96px; top:792px; display:flex; align-items:center; gap:20px">
+<span style="font:500 17px/1 'JetBrains Mono', monospace; color:#C9CCD3">Intro · termina en 0:28</span>
+<button type="button" style="display:flex; align-items:center; gap:14px; height:64px; padding:0 28px 0 24px; border:0; border-radius:32px; background:#F4F5F7; color:#0A0B0E; font:600 22px/1 'Inter', sans-serif; cursor:pointer; transform:scale(1.04); box-shadow:0 0 0 4px rgba(244,245,247,0.25), 0 18px 40px rgba(0,0,0,0.5)">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg>
+Saltar intro
+</button>
+</div>
+</sc-if>
+
+<span style="position:absolute; left:119px; top:884px; font:500 13px/1 'JetBrains Mono', monospace; color:#A3A7B0">INTRO</span>
+<span style="position:absolute; right:96px; top:884px; font:500 13px/1 'JetBrains Mono', monospace; color:#A3A7B0">CRÉDITOS</span>
+<div role="progressbar" aria-label="Progreso" aria-valuenow="84" aria-valuemin="0" aria-valuemax="3120" style="position:absolute; left:96px; top:912px; width:1728px; height:6px; border-radius:3px; background:rgba(244,245,247,0.22)">
+<span aria-hidden="true" style="position:absolute; left:23px; top:0; width:39px; height:6px; background:rgba(244,245,247,0.6)"></span>
+<span aria-hidden="true" style="position:absolute; left:1667px; top:0; width:61px; height:6px; border-radius:0 3px 3px 0; background:rgba(244,245,247,0.6)"></span>
+<span aria-hidden="true" style="position:absolute; left:0; top:0; width:46px; height:6px; border-radius:3px 0 0 3px; background:{{accent}}"></span>
+<span aria-hidden="true" style="position:absolute; left:37px; top:-6px; width:18px; height:18px; border-radius:9px; background:#F4F5F7; box-shadow:0 2px 8px rgba(0,0,0,0.5)"></span>
+</div>
+<span style="position:absolute; left:96px; top:936px; font:500 20px/1 'JetBrains Mono', monospace; color:#E6E8EC">1:24</span>
+<span style="position:absolute; right:96px; top:936px; font:500 20px/1 'JetBrains Mono', monospace; color:#A3A7B0">−50:36</span>
+
+<div style="position:absolute; left:96px; top:976px; display:flex; gap:16px">
+<button type="button" aria-label="Retroceder 10 segundos" style="display:flex; align-items:center; justify-content:center; width:64px; height:64px; padding:0; border:0; border-radius:32px; background:rgba(244,245,247,0.10); color:#F4F5F7; cursor:pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></button>
+<button type="button" aria-label="Pausa" style="display:flex; align-items:center; justify-content:center; width:64px; height:64px; padding:0; border:0; border-radius:32px; background:rgba(244,245,247,0.16); color:#F4F5F7; cursor:pointer"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"></rect><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"></rect></svg></button>
+<button type="button" aria-label="Avanzar 10 segundos" style="display:flex; align-items:center; justify-content:center; width:64px; height:64px; padding:0; border:0; border-radius:32px; background:rgba(244,245,247,0.10); color:#F4F5F7; cursor:pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg></button>
+</div>
+
+<div style="position:absolute; right:96px; top:980px; display:flex; gap:16px">
+<button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+<span style="font:500 19px/1 'Inter', sans-serif">Audio</span>
+<span style="font:500 15px/1 'JetBrains Mono', monospace; color:#A3A7B0">Español 5.1</span>
+</button>
+<button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M7 11h4M13 11h4M7 15h6"></path></svg>
+<span style="font:500 19px/1 'Inter', sans-serif">Subtítulos</span>
+<span style="font:500 15px/1 'JetBrains Mono', monospace; color:#A3A7B0">Español</span>
+</button>
+<button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"></circle><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path><circle cx="16.5" cy="8" r="2.6"></circle><path d="M16.5 13c2.2 0 3.8 1.4 4.3 4"></path></svg>
+<span style="font:500 19px/1 'Inter', sans-serif">Reparto</span>
+</button>
+<button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>
+<span style="font:500 19px/1 'Inter', sans-serif">Siguiente episodio</span>
+</button>
+</div>
+
+<sc-if value="{{showPanel}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
+</sc-if>
+
+<sc-if value="{{showCast}}" hint-placeholder-val="{{false}}">
+<aside aria-label="Reparto" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Reparto</h2>
+<div style="display:flex; flex-direction:column; gap:8px; margin-top:28px">
+<sc-for list="{{cast}}" as="p" hint-placeholder-count="6">
+<button type="button" style="display:flex; align-items:center; gap:20px; width:544px; height:88px; padding:0 16px; border:0; border-radius:14px; background:{{p.bg}}; cursor:pointer; text-align:left">
+<span aria-hidden="true" style="display:flex; align-items:center; justify-content:center; flex:0 0 64px; width:64px; height:64px; border-radius:32px; background:{{p.art}}; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:20px; color:rgba(255,255,255,0.85)">{{p.initials}}</span>
+<span style="display:flex; flex-direction:column; gap:6px">
+<span style="font:600 22px/1.1 'Inter', sans-serif; color:{{p.fg}}">{{p.name}}</span>
+<span style="font:500 16px/1.1 'JetBrains Mono', monospace; color:{{p.sub}}">{{p.role}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+<p style="margin:28px 0 0; font:500 15px/1.4 'JetBrains Mono', monospace; color:#8A8F99">OK abre su ficha y su filmografía · Datos de TMDB</p>
+</aside>
+</sc-if>
+
+<sc-if value="{{showAudio}}" hint-placeholder-val="{{false}}">
+<aside aria-label="Audio y subtítulos" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Audio y subtítulos</h2>
+<p style="margin:28px 0 12px; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">AUDIO</p>
+<div style="display:flex; flex-direction:column; gap:6px">
+<sc-for list="{{audio}}" as="t" hint-placeholder-count="3">
+<button type="button" style="display:flex; align-items:center; gap:16px; width:544px; height:64px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 21px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 15px/1 'JetBrains Mono', monospace; color:{{t.sub}}">{{t.detail}}</span></span>
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+<p style="margin:28px 0 12px; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">SUBTÍTULOS</p>
+<div style="display:flex; flex-direction:column; gap:6px">
+<sc-for list="{{subs}}" as="t" hint-placeholder-count="4">
+<button type="button" style="display:flex; align-items:center; gap:16px; width:544px; height:64px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 21px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 15px/1 'JetBrains Mono', monospace; color:{{t.sub}}">{{t.detail}}</span></span>
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+<div style="display:flex; align-items:center; justify-content:space-between; width:544px; height:64px; margin-top:28px; padding:0 20px; box-sizing:border-box; border-radius:12px; border:1.5px solid #2E323B">
+<span style="font:500 20px/1 'Inter', sans-serif; color:#C9CCD3">Recordar para esta serie</span>
+<button type="button" role="switch" aria-checked="true" aria-label="Recordar para esta serie" style="position:relative; width:56px; height:32px; padding:0; border:0; border-radius:16px; background:{{accent}}; cursor:pointer"><span aria-hidden="true" style="position:absolute; left:28px; top:4px; width:24px; height:24px; border-radius:12px; background:#0A0B0E"></span></button>
+</div>
+</aside>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5EE6B8","options":["#5EE6B8","#F2B544","#FF7A59","#7AA2FF"],"section":"Estilo"},"panel":{"editor":"enum","options":["none","cast","audio"],"default":"none","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#5EE6B8';
+    const panel = this.props.panel ?? 'none';
+    const cast = [
+      { name: 'Marta Solís', role: 'como Inés', initials: 'MS', art: 'linear-gradient(160deg, #46506a 0%, #262c3c 100%)' },
+      { name: 'Iker Domínguez', role: 'como Tomás', initials: 'ID', art: 'linear-gradient(160deg, #4a5a4e 0%, #232b25 100%)' },
+      { name: 'Nerea Calvo', role: 'como Lola', initials: 'NC', art: 'linear-gradient(160deg, #6a4a56 0%, #2c1f25 100%)' },
+      { name: 'Rubén Arias', role: 'como el padre de Inés', initials: 'RA', art: 'linear-gradient(160deg, #5a4a3e 0%, #2b231d 100%)' },
+      { name: 'Sofía Llorente', role: 'como Mar', initials: 'SL', art: 'linear-gradient(160deg, #3e566a 0%, #1d2833 100%)' },
+      { name: 'Andrés Vidal', role: 'como el brigada Ortiz', initials: 'AV', art: 'linear-gradient(160deg, #55505f 0%, #26232b 100%)' }
+    ].map((p, i) => Object.assign({}, p, i === 0
+      ? { bg: '#F4F5F7', fg: '#0A0B0E', sub: '#4A4F59' }
+      : { bg: 'rgba(244,245,247,0.04)', fg: '#F4F5F7', sub: '#A3A7B0' }));
+    const row = (label, detail, selected, focused) => ({
+      label: label,
+      detail: detail,
+      selected: selected,
+      bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)',
+      fg: focused ? '#0A0B0E' : '#F4F5F7',
+      sub: focused ? '#4A4F59' : '#A3A7B0',
+      check: accent
+    });
+    const audio = [
+      row('Español', '5.1 · E-AC3', true, false),
+      row('Inglés', '5.1 · E-AC3', false, false),
+      row('Inglés', 'audiodescripción · 2.0', false, false)
+    ];
+    const subs = [
+      row('Desactivados', '', false, false),
+      row('Español', 'completos', true, false),
+      row('Español', 'solo forzados', false, false),
+      row('Inglés', 'completos', false, true)
+    ];
+    return {
+      accent: accent,
+      showSkip: panel === 'none',
+      showPanel: panel !== 'none',
+      showCast: panel === 'cast',
+      showAudio: panel === 'audio',
+      cast: cast,
+      audio: audio,
+      subs: subs
+    };
+  }
+}
+</script>
+</body>
+</html>

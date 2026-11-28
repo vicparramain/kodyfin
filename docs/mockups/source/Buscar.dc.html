@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscador con resultados en directo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:radial-gradient(circle at 78% 30%, rgba(47,154,168,0.14) 0%, rgba(47,154,168,0) 38%)"></div>
+<p style="position:absolute; right:72px; top:52px; margin:0; font:500 24px/1 'JetBrains Mono', monospace; color:#E6E8EC">17:14</p>
+
+<section aria-label="Teclado" style="position:absolute; left:168px; top:120px; width:496px; display:flex; flex-direction:column">
+<label for="q" style="font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">BUSCAR EN EL SERVIDOR</label>
+<div style="display:flex; align-items:center; gap:6px; height:76px; margin-top:12px; border-bottom:2px solid #2E323B">
+<input id="q" value="mar" readonly style="width:124px; margin:0; padding:0; border:0; outline:none; background:none; color:#F4F5F7; font:600 56px/1 'Inter', sans-serif">
+<span aria-hidden="true" style="width:3px; height:52px; background:#F4F5F7"></span>
+</div>
+<div style="display:flex; gap:8px; margin-top:28px">
+<button type="button" aria-label="Dictar con la voz" style="display:flex; align-items:center; justify-content:center; width:64px; height:64px; padding:0; border-radius:12px; border:1px solid #20232A; background:#15171C; color:#C9CCD3; cursor:pointer"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></button>
+<button type="button" style="width:208px; height:64px; padding:0; border-radius:12px; border:1px solid #20232A; background:#15171C; color:#C9CCD3; font:500 20px/1 'Inter', sans-serif; cursor:pointer">Espacio</button>
+<button type="button" style="width:208px; height:64px; padding:0; border-radius:12px; border:1px solid #20232A; background:#15171C; color:#C9CCD3; font:500 20px/1 'Inter', sans-serif; cursor:pointer">Borrar</button>
+</div>
+<div style="display:flex; flex-direction:column; gap:8px; margin-top:8px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display:flex; gap:8px">
+<sc-for list="{{r.keys}}" as="k" hint-placeholder-count="7">
+<button type="button" style="width:64px; height:64px; padding:0; border-radius:12px; border:1px solid {{k.border}}; background:{{k.bg}}; color:{{k.fg}}; font:500 24px/1 'Inter', sans-serif; cursor:pointer; transform:{{k.scale}}; box-shadow:{{k.shadow}}">{{k.label}}</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<p style="margin:28px 0 0; font:500 16px/1.4 'JetBrains Mono', monospace; color:#8A8F99">Busca en títulos, actores y directores</p>
+</section>
+
+<section aria-label="Resultados" style="position:absolute; left:760px; top:120px; width:1160px; display:flex; flex-direction:column">
+<p style="margin:0; font:500 18px/1.2 'JetBrains Mono', monospace; color:#8A8F99">5 películas · 2 series · 2 personas</p>
+
+<h2 style="margin:22px 0 0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Películas</h2>
+<div style="display:flex; gap:24px; margin-top:18px">
+<sc-for list="{{movies}}" as="p" hint-placeholder-count="5">
+<button type="button" aria-label="{{p.title}}" style="position:relative; flex:0 0 150px; width:150px; height:225px; margin:0; padding:0; border:0; border-radius:12px; overflow:hidden; cursor:pointer; background:{{p.art}}; box-shadow:0 10px 24px rgba(0,0,0,0.35)">
+<span aria-hidden="true" style="position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.68) 100%)"></span>
+<span style="position:absolute; left:12px; right:12px; bottom:14px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:16px; line-height:1.05; text-transform:uppercase; color:#FFFFFF; text-align:left">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}">
+<span style="position:absolute; top:10px; right:10px; font:600 13px/1 'JetBrains Mono', monospace; color:#F4F5F7; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; padding:4px 6px; background:rgba(10,11,14,0.45)">4K</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+
+<h2 style="margin:30px 0 0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Series</h2>
+<div style="display:flex; gap:24px; margin-top:18px">
+<sc-for list="{{series}}" as="s" hint-placeholder-count="2">
+<button type="button" aria-label="{{s.title}}" style="position:relative; flex:0 0 150px; width:150px; height:225px; margin:0; padding:0; border:0; border-radius:12px; overflow:hidden; cursor:pointer; background:{{s.art}}; box-shadow:0 10px 24px rgba(0,0,0,0.35)">
+<span aria-hidden="true" style="position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.68) 100%)"></span>
+<span style="position:absolute; left:12px; right:12px; bottom:14px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:16px; line-height:1.05; text-transform:uppercase; color:#FFFFFF; text-align:left">{{s.title}}</span>
+</button>
+</sc-for>
+</div>
+
+<h2 style="margin:30px 0 0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Personas</h2>
+<div style="display:flex; gap:40px; margin-top:18px">
+<sc-for list="{{people}}" as="h" hint-placeholder-count="2">
+<button type="button" aria-label="{{h.name}}" style="display:flex; flex-direction:column; align-items:center; gap:10px; width:150px; margin:0; padding:0; border:0; background:none; color:#F4F5F7; cursor:pointer">
+<span aria-hidden="true" style="display:flex; align-items:center; justify-content:center; width:112px; height:112px; border-radius:56px; background:{{h.art}}; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:30px; color:rgba(255,255,255,0.85)">{{h.initials}}</span>
+<span style="font:600 18px/1.2 'Inter', sans-serif; color:#F4F5F7; text-align:center">{{h.name}}</span>
+<span style="font:500 14px/1 'JetBrains Mono', monospace; color:#8A8F99">{{h.role}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<nav aria-label="Secciones" style="position:absolute; left:0; top:0; height:1080px; width:112px; box-sizing:border-box; padding:52px 0 48px; display:flex; flex-direction:column; gap:14px; z-index:5">
+<div style="display:flex; align-items:center; height:44px; padding:0 34px">
+<span aria-hidden="true" style="flex:0 0 44px; width:44px; height:44px; box-sizing:border-box; border-radius:22px; border:1.5px solid #2E323B; background:#1C1F26; display:flex; align-items:center; justify-content:center; font:600 19px/1 'Inter', sans-serif; color:#F4F5F7">V</span>
+</div>
+<div style="flex:1 1 auto"></div>
+<button type="button" aria-label="Buscar" aria-current="page" style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:rgba(244,245,247,0.10); color:#F4F5F7; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+</button>
+<button type="button" aria-label="Inicio" style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5L12 4l8.5 6.5"></path><path d="M5.5 9.5V20h13V9.5"></path><path d="M10 20v-5.5h4V20"></path></svg>
+</button>
+<button type="button" aria-label="Pelis" style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"></path></svg>
+</button>
+<button type="button" aria-label="Series" style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="13" rx="2.5"></rect><path d="M8 3l4 4 4-4"></path></svg>
+</button>
+<div style="flex:1 1 auto"></div>
+<button type="button" aria-label="Ajustes" style="display:flex; align-items:center; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>
+</button>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = {
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      ivory: 'linear-gradient(170deg, #f3ead8 0%, #cbb592 45%, #4d3f2c 100%)',
+      march: 'linear-gradient(185deg, #c9d6e8 0%, #7f93b8 45%, #26304a 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      tide: 'linear-gradient(180deg, #1b3550 0%, #23627a 45%, #0b1a26 100%)',
+      deep: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      bay: 'radial-gradient(circle at 70% 30%, rgba(255,214,160,0.5) 0%, rgba(255,214,160,0) 30%), linear-gradient(175deg, #e8c39a 0%, #5d7d8c 50%, #1d2b33 100%)',
+      p1: 'linear-gradient(160deg, #46506a 0%, #262c3c 100%)',
+      p2: 'linear-gradient(160deg, #5a4a3e 0%, #2b231d 100%)'
+    };
+    const letters = [
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
+      ['h', 'i', 'j', 'k', 'l', 'm', 'n'],
+      ['ñ', 'o', 'p', 'q', 'r', 's', 't'],
+      ['u', 'v', 'w', 'x', 'y', 'z', '123']
+    ];
+    const rows = letters.map((row) => ({
+      keys: row.map((l) => {
+        const f = l === 'i';
+        return {
+          label: l,
+          bg: f ? '#F4F5F7' : '#15171C',
+          fg: f ? '#0A0B0E' : '#C9CCD3',
+          border: f ? '#F4F5F7' : '#20232A',
+          scale: f ? 'scale(1.08)' : 'none',
+          shadow: f ? '0 12px 28px rgba(0,0,0,0.5)' : 'none'
+        };
+      })
+    }));
+    const movies = [
+      { title: 'Marea Viva', art: A.sea, is4k: true },
+      { title: 'Marfil', art: A.ivory, is4k: false },
+      { title: 'Marzo', art: A.march, is4k: false },
+      { title: 'La Mar Chica', art: A.coral, is4k: false },
+      { title: 'Mareas', art: A.tide, is4k: false }
+    ];
+    const series = [
+      { title: 'Mar de Fondo', art: A.deep },
+      { title: 'Marina Baja', art: A.bay }
+    ];
+    const people = [
+      { name: 'Marta Solís', role: 'Actriz', initials: 'MS', art: A.p1 },
+      { name: 'Mario Ibarra', role: 'Director', initials: 'MI', art: A.p2 }
+    ];
+    return { rows: rows, movies: movies, series: series, people: people };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,262 @@
+# Kodi client for Jellyfin: skin and add-on spec
+
+## Goal and constraints
+
+We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It should feel like one polished app on the TV (Google TV Streamer, remote) now, and on an Android phone (touch) later. Everything runs on the client, because the server belongs to someone else and stays untouched.
+
+- **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
+- **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
+- **Kodi 21 Omega** is the target. Kodi 22 Piers is still a release candidate (RC2 since 10 November 2026), so we port when it ships. Once it reaches Google Play the TV may update by itself, and a skin built for 21 needs its version bump before Kodi 22 loads it.
+- **Light.** Few rows per screen, cached data, images sized by the server, no live blur.
+- **English in code.** Code, comments, identifiers and source UI strings are in English. Spanish comes from `resource.language.es_es`.
+- **No secrets in the repo.** The server URL, tokens and API keys are entered on the device. On the dev computer they live in a git-ignored `.env`.
+
+The server has 13 thematic libraries: 8 of movies and 5 of series, with 333 to 837 items each where the count is known. Mockups live in [docs/mockups](mockups/README.md).
+
+## Architecture
+
+Four pieces run inside Kodi: our skins, our plugin, our service and an unmodified JellyCon. The friend's server and three outside services are only called.
+
+```mermaid
+flowchart TB
+  skins["Our skins: TV now, touch later<br/>every screen and dialog in one visual system"]
+  plugin["Our plugin<br/>rows, grids, search<br/>person pages, dedupe<br/>server index cache"]
+  jellycon["JellyCon<br/>plays and streams, reports progress<br/>kept unmodified"]
+  service["Our service<br/>skips intros, recaps and credits<br/>Trakt scrobble and history catch-up<br/>refreshes rows after playback"]
+  tmdb["TMDb API<br/>cast, filmography, logos"]
+  jellyfin["Friend's Jellyfin server<br/>normal user, read only<br/>no plugins, no admin access"]
+  segdb["Segment DBs<br/>TheIntroDB, AniSkip"]
+  trakt["Trakt<br/>one app connection"]
+  skins -- "rows, search, people" --> plugin
+  service -- "skip button, up next" --> skins
+  plugin -- play --> jellycon
+  jellycon --> service
+  plugin --> tmdb
+  plugin --> jellyfin
+  jellycon --> jellyfin
+  service --> jellyfin
+  service --> segdb
+  service --> trakt
+  classDef outside stroke-dasharray: 5 4
+  class tmdb,jellyfin,segdb,trakt outside
+```
+
+*How the pieces talk: four run on the device, four are outside services we only call (dashed).*
+
+Our plugin fills the rows and hands play URLs to JellyCon. Our service watches what JellyCon plays and talks to the segment databases and Trakt.
+
+## Screens and navigation
+
+A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
+
+| Screen | What it shows | Data |
+|---|---|---|
+| Rail | TV: icons that expand with labels on focus. Touch: fixed, always labelled | Static |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, Novedades en pelis, Novedades en series | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series |
+| Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
+| Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter | Paged items query |
+| Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
+| Item detail | Hero, play or resume, version (HD or 4K), seasons and episodes, Reparto row | Jellyfin item plus TMDb credits |
+| Person | TMDb photo and bio. Filmography in two rows: "En el servidor" and "No está en el servidor" (dimmed), with filters | TMDb person plus the server index |
+| Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos and Reparto buttons that show the current choice and open a side panel | Our service |
+
+- **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
+- Rows load only for the section on screen, hold at most 20 items and are cached.
+- Seguir viendo refreshes as soon as playback stops.
+- The hero follows focus and shows the logo (or the name in the display font), the rating, the meta line and up to three lines of plot. The rating is the server's community rating, with TMDb's vote average as fallback, written with a decimal comma (8,1).
+
+## Discovery: genres and recommendations
+
+Every row here shows only what is on the server and not yet watched, so every card plays. The service computes these rows once a day and caches them, so Inicio stays fast.
+
+**Genres**
+
+- Pelis and Series open with a "Géneros" row of tiles. Inicio has the same row further down as "Explorar por género".
+- A tile opens a grid of that genre across every library of that type, with duplicates merged, sort options and a "Solo sin ver" switch.
+- Genre names come from the server's metadata. A small map merges near-duplicates, such as "Acción" and "Acción y aventura".
+
+**Inicio rows, top to bottom**
+
+| Row | Source | Rule |
+|---|---|---|
+| Seguir viendo | Jellyfin resume and next up | Always first |
+| Top 10 en tu servidor | Trakt trending this week, matched against the server index | Ranked with big numbers, as on Netflix |
+| Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
+| Recomendado para ti | Trakt personal recommendations matched against the server; TMDb recommendations of your best-rated plays as fallback | Personal |
+| Novedades en pelis / series | Server | As described above |
+| Explorar por género | Server genres | Shortcut tiles |
+| De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
+| Termina la saga | Collections you started | The next film in order |
+
+**Scoring**
+
+- **Taste profile:** genre weights from what you finished in the last 12 months. Recent plays count more, and titles dropped before 20 % count against their genres. Trakt ratings add to it when they exist.
+- **Candidate score:** taste match plus rating plus freshness, plus a boost when Trakt or TMDb also recommends it. Watched titles and repeats from the same collection are removed.
+- **Variety:** at most two rows from the same source, and a title appears in one row only.
+- **Daily rotation:** seeded by the date, so Inicio changes every day but not on every visit.
+- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. A setting picks which libraries feed recommendations.
+- **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
+
+## Data layer
+
+All data comes from the Jellyfin API with a normal user token, plus TMDb. A local index of the server makes every cross-check instant.
+
+| Need | Source | Notes |
+|---|---|---|
+| Libraries | Jellyfin user views | Type `movies` goes to Pelis, `tvshows` to Series, others are ignored |
+| Seguir viendo | Resume items + next up | Merge, in-progress first, one card per series |
+| Novedades | Latest items per library | Pelis: the "Novedades Películas" library. Series: latest episodes, grouped by series |
+| Grids and search | Items query | Paged with start index and limit; `ProviderIds` always requested |
+| Segments | Media segments endpoint | Usually empty on this server; see the playback service |
+| Images | Item images, resized by the server | Posters about 300 px wide, backdrops about 1280 px |
+| Cast, people, logos | TMDb API, user's own key | Spanish first, English fallback; cache 7 days |
+
+- **Check every endpoint against the server's own OpenAPI document before using it.** Jellyfin moved several user routes in 10.9, and 12.0 removed the legacy `/emby/` routes.
+- **Library names:** strip the numeric prefix for display ("01.- Novedades Películas" becomes "Novedades Películas"). Keep the server's order and allow hiding a library in settings.
+- **Server index:** a SQLite file in the add-on profile. It holds the Jellyfin id, library, type, title, year, TMDb, IMDb and TVDb ids, date added and a 4K flag. Build it on first run in pages of 500, then update it with items changed since the last sync. Rebuild it fully when it is older than 7 days.
+- **Duplicates:** group items by TMDb id across libraries (fallback IMDb id, then title and year). Show one card with a 4K badge if any version is 2160p, and play the highest resolution by default. "Elegir versión" in the context menu picks another one, and a setting caps resolution or bitrate if the server's upload can't keep up.
+- **Logos:** the server's logo image first, then TMDb logos (Spanish, English, no language), then the title in the display font.
+- **Attribution:** TMDb is free for non-commercial use as long as it is credited, so its required notice (“This product uses the TMDB API but is not endorsed or certified by TMDB”) goes in Ajustes, with a short credit on the person page.
+
+## Playback service
+
+The service runs inside Kodi and does three jobs during playback: skip segments, scrobble to Trakt and refresh rows. It finds the playing item through JellyCon's `currently_playing_id` window property, so JellyCon stays untouched.
+
+Segment sources, tried in this order and cached per item:
+
+| Order | Source | Looked up by | Covers |
+|---|---|---|---|
+| 1 | Jellyfin media segments | Item id | Whatever the server has, likely nothing today |
+| 2 | TheIntroDB API | TMDb id, season and episode, runtime | Intro, recap, credits, preview |
+| 3 | AniSkip API | MyAnimeList id and episode, mapped from TMDb or TVDb | Anime opening and ending |
+| 4 | Chapter names in the file | Chapter titles | Intro, Opening, Recap, Credits |
+
+- **Skip UI:** a skinned dialog with one button ("Saltar intro", "Saltar resumen", "Saltar créditos"). It appears at the segment start and hides after 8 s or at the segment end. Each type has a setting: button, auto-skip or ignore.
+- **Up next:** when the credits start on an episode that has a next one, show a "Siguiente episodio" card with a countdown instead of the credits button.
+- **Trakt scrobble:** our own Trakt API app with device-code login. Start, pause and stop are sent with progress and the ids from `ProviderIds`.
+- **Trakt catch-up:** on Kodi start, send to Trakt history every item that Jellyfin marks as played since the last sync, with its played date. A local ledger stops anything being sent twice. This covers what you watch on the phone too.
+- **One Trakt app only:** free Trakt accounts allow one connected third-party app, so this add-on must be it. Disconnect Nuvio and the rest.
+- **Row refresh:** on stop, bump a Home window property that every row path includes, so Kodi reloads Seguir viendo.
+
+**Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. Audio and subtitle choices are remembered per series and applied when the next episode starts. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
+
+## Visual system
+
+One dark look, with color used only where it means something, applied to every window Kodi can open. The values come from the mockups.
+
+| Token | Value | Use |
+|---|---|---|
+| Ground | `#0A0B0E` | Backgrounds |
+| Surface | `#15171C` | Keys, library tiles, dialogs |
+| Line | `#2E323B` | Borders, field underline |
+| Text | `#F4F5F7` / `#C9CCD3` / `#A3A7B0` / `#8A8F99` | Titles / body / meta / quiet |
+| Accent | `#5EE6B8` | Progress, availability, "new" only |
+| Focus (TV) | 4 px white ring, scale 1.06 | The focused card or key |
+| Display font | Archivo Expanded 800 | Title fallback when there is no logo |
+| UI font | Inter 400 to 700 | Everything else |
+| Mono font | JetBrains Mono 500 | Year, runtime, season and episode, counts |
+| Radius | 12 / 14 / 20 px | Posters / cards and buttons / dialogs |
+| Card sizes (1080p) | 150×225, 352×198, 300×225 | Poster / landscape / library tile |
+
+- **Every window, restyled.** The skin implements every window Kodi can open. Estuary is only a reference for control ids and behaviour; none of its styling is copied.
+- **Add-on windows too.** Kodi looks for an add-on's window file in the active skin first, so the skin ships its own version of any JellyCon dialog with the same file name.
+- **Definition of done:** a checklist of every window (home, video library, item info, OSD, seek bar, keyboard, select, context menu, yes/no, progress, busy, notifications, all settings screens, add-on settings, file browser, add-on browser and info), each restyled and checked on the TV.
+- **Fonts:** all three are under the SIL Open Font License, so the skin bundles them.
+- **No live blur.** Gradients only as scrims over artwork.
+
+### Motion
+
+Light does not mean static. Every move animates only position, scale and opacity, which Kodi does cheaply, and lasts 160 to 300 ms so the app feels quick and smooth.
+
+| Moment | Effect | Timing |
+|---|---|---|
+| Focus on a card or key | Zoom to 1.06 while the white ring fades in | 160 ms, ease out |
+| Moving along a row | Smooth scroll that settles on the card | 240 ms, ease out |
+| Hero change | Backdrop crossfade; logo, meta and plot fade in rising 12 px | 300 ms, after 200 ms of steady focus |
+| Section change | Content fades and slides 24 px | 200 ms |
+| Rail | Widens while the labels fade in | 200 ms |
+| Dialogs | Fade in, scaling from 0.96 | 180 ms |
+| Side panels | Slide in from the right | 260 ms, ease out |
+| Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
+| OSD | Fades in and out | 180 ms |
+
+- The hero waits for steady focus, so fast scrolling does not flash backdrops.
+- An optional slow zoom on the hero backdrop is off by default, because a constant animation keeps the GPU busy.
+- A "Menos animaciones" setting turns every move into a plain fade.
+- Built with Kodi skin animations (`<animation>` with tween and easing) and the containers' `scrolltime`.
+
+## Touch skin (phase 2)
+
+The phone gets its own skin on top of the same plugin and service, and it ships after the TV skin.
+
+- **Landscape only.** Kodi's Android activity is locked to landscape, so the phone layout is landscape too.
+- **Fixed rail with labels** and touch targets of at least 56 px, instead of a rail that expands on focus.
+- **No focus-driven hero.** Tapping a card opens its detail page, and the play button on Seguir viendo cards plays directly.
+- **Rows scroll by swipe.** Back is the Android back gesture.
+- **Wide screens:** declare a resolution close to the phone's 20:9 aspect next to 16:9, so the layout is not stretched. Verify how Kodi picks between them.
+- **Little community help:** Kodi's own touch skin, Estouchy, is no longer maintained.
+
+## Repo, build and setup
+
+One GitHub repo builds a Kodi repository on every push. The TV installs from it once and updates itself after that.
+
+```text
+kodyfin/
+  addons/
+    plugin.video.kodyfin/     rows, grids, search, person pages, server index
+    service.kodyfin/          segments, Trakt, track memory, daily rows, row refresh
+    skin.kodyfin.tv/          TV skin
+    skin.kodyfin.touch/       phone skin (phase 2)
+    script.kodyfin.setup/     setup wizard
+    repository.kodyfin/       points Kodi at the published repository
+  tools/build_repo.py         zips + addons.xml + addons.xml.md5
+  .github/workflows/          build, then publish to GitHub Pages
+  docs/spec.md                this document
+  docs/mockups/               mockup renders (PNG) and their canvas sources
+  .env.example                local dev settings; the real .env is git-ignored
+  CLAUDE.md
+```
+
+Kodi installs from a Kodi repository (zips plus an `addons.xml` index), not from source, and it downloads without logging in. That is why the published repository is public and why nothing personal goes into the repo.
+
+Setting up a new device:
+
+1. Install Kodi from the Play Store and allow unknown sources.
+2. Add the GitHub Pages URL as a file source and install the repository zip.
+3. Install the setup wizard from that repository and run it.
+4. The wizard installs JellyCon and its dependencies from the official Jellyfin Kodi repository, then our add-ons and the skin.
+5. It applies Kodi settings: Spanish language, subtitles, refresh-rate matching and audio passthrough as the TV allows.
+6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
+
+- **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.
+- **Dev loop:** Claude Code runs on the computer, not in the cloud, so it can reach the server, the APIs and the TV. That computer runs Windows without admin rights and has no desktop Kodi, so every test runs on the TV. For each change, push the add-on over adb, reload the skin, compare an `adb exec-out screencap -p` capture with the matching mockup and read `kodi.log` over adb. The published repository on GitHub Pages is for real installs and updates.
+- **adb on the Streamer:** wireless debugging needs the Streamer on Wi-Fi (it can't be turned on over Ethernet) and may need pairing again after a reboot. Android platform-tools runs from a plain folder, so it needs no admin rights.
+- **Tests:** pytest with recorded, sanitised API responses for prefix stripping, duplicate grouping and the Seguir viendo merge.
+
+## Open decisions
+
+- [x] Project name and add-on ids: kodyfin.
+- [x] Default version for duplicates: always the highest resolution.
+- Which series libraries feed Novedades en series: all five, or without Series infantiles and Series Anime.
+- Default behaviour per segment type: button or auto-skip for intro, recap and credits.
+- One login shared with JellyCon, or a separate Quick Connect login for our add-on.
+- Person page default filter: Todo, or only what is on the server.
+
+## CLAUDE.md for the repo root
+
+The rules Claude Code follows live in [CLAUDE.md](../CLAUDE.md) at the repo root. Keep it in step with this spec.
+
+## Sources
+
+- [JellyCon play_utils.py](https://raw.githubusercontent.com/jellyfin/jellycon/master/resources/lib/play_utils.py): the `currently_playing_id` window property and progress reporting to Jellyfin.
+- [Kodi WindowXML.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/interfaces/legacy/WindowXML.cpp): an add-on window is looked up in the active skin first.
+- [Kodi Android manifest](https://raw.githubusercontent.com/xbmc/xbmc/master/tools/android/packaging/xbmc/AndroidManifest.xml.in): the main activity is `sensorLandscape`.
+- [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin): intro, recap, credits and preview by TMDb id; the API key is optional.
+- [TMDB API FAQ](https://developer.themoviedb.org/docs/faq): free for non-commercial use with attribution, and the notice text.
+- [Trakt limits free users to one connected app](https://troypoint.com/trakt-limits-users-to-one-connection/) (TROYPOINT, July 2026).
+- [Jellyfin 12.0 release notes](https://jellyfin.org/posts/jellyfin-release-12.0/): legacy `/emby/` routes removed, plugins rebuilt for 12.0.
+- [Claude Code in the cloud](https://code.claude.com/docs/en/claude-code-on-the-web.md): cloud sessions run off your machine with limited network access; local sessions run on it.
+- [Jellyfin Movies API (10.11 SDK)](https://webysther.github.io/jellyfin-sdk-python.github.io/api_10_11/docs/MoviesApi): `/Movies/Recommendations` with category and item limits.
+- [Jellyfin forum: suggestions mix libraries](https://forum.jellyfin.org/printthread.php?tid=12607): the server has no option to keep a library out of suggestions.
+- [Kodi 22 Piers RC2](https://androidpctv.com/?p=59066): the final release is coming to the repositories and Google Play.
+- [adb on the Google TV Streamer](https://community.home-assistant.io/t/android-debug-bridge-google-tv-streamer-not-working/955714): wireless debugging works only over Wi-Fi and may not survive a reboot.

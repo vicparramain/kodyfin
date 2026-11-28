@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Home del skin de Kodi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<div aria-hidden="true" style="position:absolute; left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:radial-gradient(circle at 74% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 11%, rgba(255,170,110,0) 24%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)">
+<div style="position:absolute; left:860px; top:468px; width:600px; height:220px; background:#0b1418; clip-path:polygon(0 100%, 7% 58%, 20% 40%, 38% 31%, 58% 27%, 78% 21%, 100% 18%, 100% 100%)"></div>
+<div style="position:absolute; left:1150px; top:300px; width:44px; height:240px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:1159px; top:284px; width:26px; height:20px; border-radius:6px; background:#ffe6b8; box-shadow:0 0 40px 16px rgba(255,214,150,0.55)"></div>
+<div style="position:absolute; left:620px; top:236px; width:560px; height:128px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 44%, 100% 58%, 0 100%)"></div>
+</div>
+<div aria-hidden="true" style="position:absolute; left:520px; top:0; width:860px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.8) 28%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" style="position:absolute; left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.85) 55%, #0A0B0E 100%)"></div>
+
+<p style="position:absolute; right:72px; top:52px; margin:0; font:500 24px/1 'JetBrains Mono', monospace; color:#E6E8EC">21:43</p>
+
+<section aria-label="Destacado" style="position:absolute; left:168px; top:120px; width:1000px; display:flex; flex-direction:column; gap:20px">
+<h1 style="margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; letter-spacing:-0.01em; text-transform:uppercase; white-space:nowrap; color:#F4F5F7">Orilla Norte</h1>
+<div style="display:flex; align-items:center; gap:18px">
+<span style="display:flex; align-items:center; gap:8px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg><span style="font:600 24px/1 'Inter', sans-serif; color:#F4F5F7">8,1</span><span style="font:500 15px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span></span>
+<span aria-hidden="true" style="width:1px; height:22px; background:#3A3F49"></span>
+<span style="font:500 22px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">Serie · 2025 · T2 E5 «El faro» · 52 min · 4K HDR</span>
+</div>
+<p style="margin:0; max-width:820px; font:400 24px/1.5 'Inter', sans-serif; color:#C9CCD3">Inés vuelve al pueblo para cerrar la casa de su padre y descubre que el faro lleva meses encendiéndose solo. Nadie en el puerto quiere hablar de la última noche que estuvo abierto.</p>
+<div style="display:flex; align-items:center; gap:16px; margin-top:2px">
+<div style="width:280px; height:6px; border-radius:3px; overflow:hidden; background:rgba(244,245,247,0.2)"><div style="width:68%; height:6px; background:{{accent}}"></div></div>
+<span style="font:500 19px/1 'JetBrains Mono', monospace; color:#A3A7B0">quedan 17 min</span>
+</div>
+</section>
+
+<section style="position:absolute; left:168px; top:452px; width:1752px; display:flex; flex-direction:column; gap:18px; z-index:1">
+<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Seguir viendo</h2>
+<div style="display:flex; gap:24px">
+<sc-for list="{{continueItems}}" as="c" hint-placeholder-count="5">
+<button type="button" aria-label="{{c.label}}" style="position:relative; flex:0 0 352px; width:352px; height:198px; margin:0; padding:0; border:0; border-radius:14px; overflow:hidden; cursor:pointer; background:{{c.art}}; box-shadow:{{c.ring}}; transform:{{c.scale}}; z-index:{{c.z}}">
+<span aria-hidden="true" style="position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.7) 100%)"></span>
+<span style="position:absolute; left:18px; top:16px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1; text-transform:uppercase; color:#FFFFFF; text-align:left">{{c.title}}</span>
+<span style="position:absolute; left:18px; bottom:22px; font:500 16px/1 'JetBrains Mono', monospace; color:#F4F5F7; background:rgba(10,11,14,0.6); padding:6px 8px; border-radius:6px">{{c.chip}}</span>
+<sc-if value="{{c.hasProgress}}" hint-placeholder-val="{{true}}">
+<span style="position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(244,245,247,0.22)"><span style="display:block; height:6px; width:{{c.pct}}%; background:{{c.bar}}"></span></span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+</section>
+
+<section style="position:absolute; left:168px; top:748px; width:1752px; display:flex; flex-direction:column; gap:18px">
+<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Novedades en pelis</h2>
+<div style="display:flex; gap:24px">
+<sc-for list="{{movieItems}}" as="p" hint-placeholder-count="11">
+<button type="button" aria-label="{{p.title}}" style="position:relative; flex:0 0 150px; width:150px; height:225px; margin:0; padding:0; border:0; border-radius:12px; overflow:hidden; cursor:pointer; background:{{p.art}}; box-shadow:0 10px 24px rgba(0,0,0,0.35)">
+<span aria-hidden="true" style="position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.68) 100%)"></span>
+<span style="position:absolute; left:12px; right:12px; bottom:14px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:16px; line-height:1.05; text-transform:uppercase; color:#FFFFFF; text-align:left">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}">
+<span style="position:absolute; top:10px; right:10px; font:600 13px/1 'JetBrains Mono', monospace; color:#F4F5F7; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; padding:4px 6px; background:rgba(10,11,14,0.45)">4K</span>
+</sc-if>
+</button>
+</sc-for>
+</div>
+</section>
+
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.55); z-index:4"></div>
+</sc-if>
+
+<nav aria-label="Secciones" style="position:absolute; left:0; top:0; height:1080px; width:{{railW}}px; box-sizing:border-box; padding:52px 0 48px; display:flex; flex-direction:column; gap:14px; background:{{railBg}}; box-shadow:{{railShadow}}; z-index:5">
+<div style="display:flex; align-items:center; gap:18px; height:44px; padding:0 34px">
+<span aria-hidden="true" style="flex:0 0 44px; width:44px; height:44px; box-sizing:border-box; border-radius:22px; border:1.5px solid #2E323B; background:#1C1F26; display:flex; align-items:center; justify-content:center; font:600 19px/1 'Inter', sans-serif; color:#F4F5F7">V</span>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:500 22px/1 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap">Perfil</span></sc-if>
+</div>
+<div style="flex:1 1 auto"></div>
+<button type="button" aria-label="Buscar" style="display:flex; align-items:center; gap:22px; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; font:inherit; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 32px"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:500 24px/1 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap">Buscar</span></sc-if>
+</button>
+<button type="button" aria-label="Inicio" aria-current="page" style="display:flex; align-items:center; gap:22px; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:{{homeBg}}; color:{{homeFg}}; font:inherit; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 32px"><path d="M3.5 10.5L12 4l8.5 6.5"></path><path d="M5.5 9.5V20h13V9.5"></path><path d="M10 20v-5.5h4V20"></path></svg>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:600 24px/1 'Inter', sans-serif; white-space:nowrap">Inicio</span></sc-if>
+</button>
+<button type="button" aria-label="Pelis" style="display:flex; align-items:center; gap:22px; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; font:inherit; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 32px"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"></path></svg>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:500 24px/1 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap">Pelis</span></sc-if>
+</button>
+<button type="button" aria-label="Series" style="display:flex; align-items:center; gap:22px; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; font:inherit; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 32px"><rect x="2.5" y="7" width="19" height="13" rx="2.5"></rect><path d="M8 3l4 4 4-4"></path></svg>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:500 24px/1 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap">Series</span></sc-if>
+</button>
+<div style="flex:1 1 auto"></div>
+<button type="button" aria-label="Ajustes" style="display:flex; align-items:center; gap:22px; height:64px; margin:0 18px; padding:0 22px; border:0; border-radius:14px; background:none; color:#8A8F99; font:inherit; cursor:pointer">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 32px"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>
+<sc-if value="{{dockOpen}}" hint-placeholder-val="{{false}}"><span style="font:500 24px/1 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap">Ajustes</span></sc-if>
+</button>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5EE6B8","options":["#5EE6B8","#F2B544","#FF7A59","#7AA2FF"],"section":"Estilo"},"dockOpen":{"editor":"boolean","default":false,"section":"Estilo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#5EE6B8';
+    const dockOpen = this.props.dockOpen ?? false;
+    const A = {
+      coast: 'radial-gradient(circle at 72% 56%, rgba(255,196,128,0.6) 0%, rgba(255,196,128,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 28%, #8c5b74 46%, #e59a63 57%, #1f3d47 60%, #0b171b 100%)',
+      desert: 'radial-gradient(circle at 30% 30%, rgba(255,236,190,0.55) 0%, rgba(255,236,190,0) 30%), linear-gradient(170deg, #f4c27a 0%, #d9844f 45%, #6e3b2a 78%, #2a1510 100%)',
+      forest: 'linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      pink: 'radial-gradient(circle at 65% 35%, rgba(255,220,210,0.5) 0%, rgba(255,220,210,0) 28%), linear-gradient(170deg, #ffb6a3 0%, #e86f86 45%, #5a2a5e 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      snow: 'linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      noir: 'radial-gradient(circle at 70% 25%, rgba(255,80,60,0.45) 0%, rgba(255,80,60,0) 35%), linear-gradient(135deg, #0b0b0b 0%, #2a0a0a 50%, #8f1a1a 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      jungle: 'linear-gradient(185deg, #c9e27b 0%, #4f8f3a 45%, #143a22 100%)',
+      concrete: 'linear-gradient(160deg, #b4b9be 0%, #6b7177 50%, #24282c 100%)',
+      mist: 'linear-gradient(180deg, #8fa3a8 0%, #4e6468 45%, #1c2a2d 100%)',
+      space: 'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      dune: 'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)',
+      neon: 'linear-gradient(200deg, #12081f 0%, #3b1260 40%, #d43f8d 72%, #ffb36b 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)'
+    };
+    const ring = '0 0 0 4px #F4F5F7, 0 28px 56px rgba(0,0,0,0.6)';
+    const rest = '0 10px 24px rgba(0,0,0,0.35)';
+    const continueItems = [
+      { title: 'Orilla Norte', chip: 'T2 · E5', pct: 68, art: A.coast, focused: true, label: 'Orilla Norte, temporada 2, episodio 5' },
+      { title: 'Ámbar', chip: 'Película', pct: 35, art: A.desert, label: 'Ámbar, película a medias' },
+      { title: 'Ciervo', chip: 'Siguiente · T1 E3', pct: 0, art: A.forest, label: 'Ciervo, siguiente episodio: temporada 1, episodio 3' },
+      { title: 'Ruido Rosa', chip: 'T3 · E1', pct: 12, art: A.pink, label: 'Ruido Rosa, temporada 3, episodio 1' },
+      { title: 'Cobalto', chip: 'T1 · E7', pct: 50, art: A.teal, label: 'Cobalto, temporada 1, episodio 7' }
+    ].map((c) => {
+      const f = !!c.focused && !dockOpen;
+      return Object.assign({}, c, { hasProgress: c.pct > 0, bar: accent, ring: f ? ring : rest, scale: f ? 'scale(1.06)' : 'none', z: f ? 2 : 1 });
+    });
+    const movieItems = [
+      { title: 'Hielo Fino', art: A.snow, is4k: true },
+      { title: 'Sal y Plomo', art: A.noir, is4k: false },
+      { title: 'Kilómetro 9', art: A.golden, is4k: true },
+      { title: 'Lince', art: A.jungle, is4k: false },
+      { title: 'Vértigo Blanco', art: A.concrete, is4k: false },
+      { title: 'Niebla Baja', art: A.mist, is4k: false },
+      { title: 'Doce Lunas', art: A.space, is4k: true },
+      { title: 'Distancia', art: A.dune, is4k: false },
+      { title: 'El Sexto Piso', art: A.neon, is4k: false },
+      { title: 'Marea Viva', art: A.sea, is4k: true },
+      { title: 'Cometa', art: A.coral, is4k: false }
+    ];
+    return {
+      accent: accent,
+      dockOpen: dockOpen,
+      continueItems: continueItems,
+      movieItems: movieItems,
+      railW: dockOpen ? 340 : 112,
+      railBg: dockOpen ? '#0F1115' : 'rgba(10,11,14,0)',
+      railShadow: dockOpen ? '24px 0 64px rgba(0,0,0,0.55)' : 'none',
+      homeBg: dockOpen ? '#F4F5F7' : 'rgba(244,245,247,0.10)',
+      homeFg: dockOpen ? '#0A0B0E' : '#F4F5F7'
+    };
+  }
+}
+</script>
+</body>
+</html>

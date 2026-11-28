@@ -1,0 +1,21 @@
+# Mockups
+
+Design references for the skins. Each PNG is a render of a board from the design canvas at its real size: 1920×1080 for the TV, and 892×412 rendered at 2x for the phone.
+
+| PNG | Screen | Source |
+|---|---|---|
+| 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
+| 02-home-dock-open.png | Inicio with the rail expanded | source/HomeDock.dc.html |
+| 03-home-scrolled.png | Inicio further down: Top 10, Explorar por género, Porque viste… | source/InicioMas.dc.html |
+| 04-movies.png | Pelis: one row per library, each opening with a library tile | source/Pelis.dc.html |
+| 05-search.png | Buscar: own keyboard, results in Películas, Series and Personas | source/Buscar.dc.html |
+| 06-person.png | Person page from TMDb: on the server and not on the server | source/Persona.dc.html |
+| 07-player-skip-intro.png | Player OSD: Saltar intro, segment marks, Audio, Subtítulos, Reparto | source/Reproductor.dc.html |
+| 08-player-cast.png | Player with the Reparto panel | source/ReproductorReparto.dc.html |
+| 09-player-audio-subtitles.png | Player with the audio and subtitles panel | source/ReproductorAudio.dc.html |
+| 10-resume-dialog.png | Kodi's resume dialog, restyled | source/Reanudar.dc.html |
+| 11-phone-home.png | Phone skin (touch), Inicio in landscape | source/Movil.dc.html |
+
+- Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
+- The UI text is Spanish because that is what the user sees (resource.language.es_es). Source strings in code stay English.
+- Exact sizes, positions and colors are in the sources. To view one live, run `python -m http.server` inside `source/` and open it in a browser. `support.js` is a small stand-in for the design canvas runtime.
