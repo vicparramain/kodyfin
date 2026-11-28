@@ -294,6 +294,9 @@ def cmd_setup():
         # with the mockups after scaling to 1920x1080, the TV gives the exact pixels.
         "window.width": "1600",
         "window.height": "900",
+        # Kodi 22 RC2 leaves the Dim screensaver's 20 % layer on after waking, in
+        # Estuary too, and it spoils captures. `reload` clears a stuck one.
+        "screensaver.mode": "",
     }.items():
         settings = set_setting(settings, key, value)
     TARGET.write_settings(settings)
@@ -370,17 +373,38 @@ def cmd_log(count="40", contains=None):
         print(line)
 
 
+def keep_skin(seconds=15):
+    """Answer Yes to Kodi's "keep this skin?" question, which reverts the skin when
+    nobody answers within 10 s. A click on Yes (control 11 of the yes/no dialog,
+    window 10100) can be lost, so check the question went away and fall back to
+    focusing Yes and pressing Select."""
+    def asking():
+        state = rpc("XBMC.GetInfoBooleans", {"booleans": ["Window.IsVisible(yesnodialog)"]})
+        return state["Window.IsVisible(yesnodialog)"]
+
+    deadline = time.time() + seconds
+    while not asking():
+        if time.time() > deadline:
+            return  # no question: the skin was already active
+        time.sleep(0.3)
+    bridge("builtin", "SendClick(10100,11)")
+    for _ in range(6):
+        time.sleep(0.5)
+        if not asking():
+            return
+    print("the click on Yes was lost; pressing Select on it")
+    bridge("builtin", "SetFocus(11)")
+    rpc("Input.Select")
+
+
 def cmd_skin(addon_id):
     rpc("Settings.SetSettingValue", {"setting": "lookandfeel.skin", "value": addon_id})
-    # Kodi asks whether to keep the new skin and reverts if nobody answers.
-    # Click its Yes button (control 11 of the yes/no dialog, window 10100).
-    for _ in range(20):
-        time.sleep(0.5)
-        visible = rpc("XBMC.GetInfoBooleans", {"booleans": ["Window.IsVisible(yesnodialog)"]})
-        if visible.get("Window.IsVisible(yesnodialog)"):
-            bridge("builtin", "SendClick(10100,11)")
-            break
-    print("skin:", rpc("Settings.GetSettingValue", {"setting": "lookandfeel.skin"})["value"])
+    keep_skin()
+    time.sleep(1)  # a revert takes a moment to reach the setting
+    skin = rpc("Settings.GetSettingValue", {"setting": "lookandfeel.skin"})["value"]
+    print("skin:", skin)
+    if skin != addon_id:
+        sys.exit(f"Kodi went back to {skin}: run this again, or answer Yes on the screen")
 
 
 def cmd_estuary(*flags):
