@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi opens this first; go straight to Inicio. -->
+<window>
+  <onload>ReplaceWindow(Home)</onload>
+  <controls/>
+</window>

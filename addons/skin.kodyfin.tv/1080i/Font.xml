@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fonts by role, sizes from the mockups (px at 1080p). Display: Archivo Expanded
+     ExtraBold, uppercase. UI: Inter. Numbers and meta: JetBrains Mono. -->
+<fonts>
+  <fontset id="Default">
+    <!-- Kodi's fallback for windows that name no font -->
+    <font><name>font13</name><filename>Inter-Regular.ttf</filename><size>24</size></font>
+
+    <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
+    <font><name>display40</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>40</size><style>uppercase</style></font>
+    <font><name>display28</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>28</size><style>uppercase</style></font>
+    <font><name>display22</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>
+    <font><name>display16</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>16</size><style>uppercase</style></font>
+
+    <font><name>title34</name><filename>Inter-SemiBold.ttf</filename><size>34</size></font>
+    <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
+    <font><name>rating24</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
+    <font><name>body24</name><filename>Inter-Regular.ttf</filename><size>24</size><linespacing>1.24</linespacing></font>
+    <font><name>rail24</name><filename>Inter-Medium.ttf</filename><size>24</size></font>
+    <font><name>rail24strong</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
+    <font><name>button22</name><filename>Inter-SemiBold.ttf</filename><size>22</size></font>
+    <font><name>label22</name><filename>Inter-Medium.ttf</filename><size>22</size></font>
+    <font><name>initial19</name><filename>Inter-SemiBold.ttf</filename><size>19</size></font>
+
+    <font><name>mono24</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
+    <font><name>mono22</name><filename>JetBrainsMono-Medium.ttf</filename><size>22</size></font>
+    <font><name>mono19</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
+    <font><name>mono16</name><filename>JetBrainsMono-Medium.ttf</filename><size>16</size></font>
+    <font><name>mono15</name><filename>JetBrainsMono-Medium.ttf</filename><size>15</size></font>
+    <font><name>mono13strong</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>13</size></font>
+  </fontset>
+</fonts>

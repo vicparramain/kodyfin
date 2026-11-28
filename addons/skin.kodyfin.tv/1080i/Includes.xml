@@ -1,0 +1,462 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Shared pieces of the TV skin. Sizes and colours come from docs/mockups. -->
+<includes>
+
+  <!-- ===== Hero: shows the focused item of the row that last had focus ===== -->
+
+  <variable name="HeroArt">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(hero)]</value>
+    <value>$INFO[Container(5000).ListItem.Property(hero)]</value>
+  </variable>
+  <variable name="HeroTitle">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Label]</value>
+    <value>$INFO[Container(5000).ListItem.Label]</value>
+  </variable>
+  <variable name="HeroRating">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(rating)]</value>
+    <value>$INFO[Container(5000).ListItem.Property(rating)]</value>
+  </variable>
+  <variable name="HeroMeta">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(meta)]</value>
+    <value>$INFO[Container(5000).ListItem.Property(meta)]</value>
+  </variable>
+  <variable name="HeroPlot">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(plot)]</value>
+    <value>$INFO[Container(5000).ListItem.Property(plot)]</value>
+  </variable>
+
+  <!-- ===== Clock, top right ===== -->
+
+  <include name="Clock">
+    <control type="label">
+      <right>72</right>
+      <top>52</top>
+      <width>300</width>
+      <height>30</height>
+      <align>right</align>
+      <font>mono24</font>
+      <textcolor>clock</textcolor>
+      <label>$INFO[System.Time(hh:mm)]</label>
+    </control>
+  </include>
+
+  <!-- ===== Rail: icons on the left, widens with labels while it has focus =====
+       Buttons 9001-9005 sit in group 9000, hidden but focusable while the rail is
+       closed. Params mark the current section. -->
+
+  <include name="Rail">
+    <param name="current_id" default="9002"/>
+    <param name="current_top" default="461"/>
+    <param name="search_color" default="quiet"/>
+    <param name="home_color" default="quiet"/>
+    <param name="movies_color" default="quiet"/>
+    <param name="shows_color" default="quiet"/>
+    <param name="settings_color" default="quiet"/>
+    <param name="search_font" default="rail24"/>
+    <param name="home_font" default="rail24"/>
+    <param name="movies_font" default="rail24"/>
+    <param name="shows_font" default="rail24"/>
+    <param name="settings_font" default="rail24"/>
+    <definition>
+      <!-- Dim the screen while the rail is open -->
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture colordiffuse="dim">white.png</texture>
+        <visible>ControlGroup(9000).HasFocus</visible>
+        <animation effect="fade" time="200">VisibleChange</animation>
+      </control>
+      <!-- Open rail: panel and its shadow slide in from the left -->
+      <control type="group">
+        <visible>ControlGroup(9000).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="200" tween="cubic" easing="out">Visible</animation>
+        <animation effect="slide" start="-228,0" end="0,0" time="200" tween="cubic" easing="out">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="200" tween="cubic" easing="in">Hidden</animation>
+        <animation effect="slide" start="0,0" end="-228,0" time="200" tween="cubic" easing="in">Hidden</animation>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>340</width>
+          <height>1080</height>
+          <texture colordiffuse="panel">white.png</texture>
+        </control>
+        <control type="image">
+          <left>340</left>
+          <top>0</top>
+          <width>64</width>
+          <height>1080</height>
+          <texture>scrims/rail-shadow.png</texture>
+        </control>
+      </control>
+      <!-- Current section: short pill while closed, long pill while open and focus is elsewhere -->
+      <control type="image">
+        <left>18</left>
+        <top>$PARAM[current_top]</top>
+        <width>76</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <visible>!ControlGroup(9000).HasFocus</visible>
+      </control>
+      <control type="image">
+        <left>18</left>
+        <top>$PARAM[current_top]</top>
+        <width>304</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <visible>ControlGroup(9000).HasFocus + !Control.HasFocus($PARAM[current_id])</visible>
+      </control>
+      <!-- Buttons: white pill and label, only while the rail is open -->
+      <control type="group" id="9000">
+        <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <include content="RailButton">
+          <param name="id" value="9001"/>
+          <param name="top" value="383"/>
+          <param name="label" value="31001"/>
+          <param name="font" value="$PARAM[search_font]"/>
+          <param name="down" value="9002"/>
+        </include>
+        <include content="RailButton">
+          <param name="id" value="9002"/>
+          <param name="top" value="461"/>
+          <param name="label" value="31002"/>
+          <param name="font" value="$PARAM[home_font]"/>
+          <param name="up" value="9001"/>
+          <param name="down" value="9003"/>
+        </include>
+        <include content="RailButton">
+          <param name="id" value="9003"/>
+          <param name="top" value="539"/>
+          <param name="label" value="31003"/>
+          <param name="font" value="$PARAM[movies_font]"/>
+          <param name="up" value="9002"/>
+          <param name="down" value="9004"/>
+        </include>
+        <include content="RailButton">
+          <param name="id" value="9004"/>
+          <param name="top" value="617"/>
+          <param name="label" value="31004"/>
+          <param name="font" value="$PARAM[shows_font]"/>
+          <param name="up" value="9003"/>
+          <param name="down" value="9005"/>
+        </include>
+        <include content="RailButton">
+          <param name="id" value="9005"/>
+          <param name="top" value="968"/>
+          <param name="label" value="31005"/>
+          <param name="font" value="$PARAM[settings_font]"/>
+          <param name="up" value="9004"/>
+        </include>
+      </control>
+      <!-- Icons, always visible; dark on the focused pill -->
+      <include content="RailIcon">
+        <param name="id" value="9001"/>
+        <param name="top" value="399"/>
+        <param name="icon" value="search"/>
+        <param name="color" value="$PARAM[search_color]"/>
+      </include>
+      <include content="RailIcon">
+        <param name="id" value="9002"/>
+        <param name="top" value="477"/>
+        <param name="icon" value="home"/>
+        <param name="color" value="$PARAM[home_color]"/>
+      </include>
+      <include content="RailIcon">
+        <param name="id" value="9003"/>
+        <param name="top" value="555"/>
+        <param name="icon" value="movies"/>
+        <param name="color" value="$PARAM[movies_color]"/>
+      </include>
+      <include content="RailIcon">
+        <param name="id" value="9004"/>
+        <param name="top" value="633"/>
+        <param name="icon" value="shows"/>
+        <param name="color" value="$PARAM[shows_color]"/>
+      </include>
+      <include content="RailIcon">
+        <param name="id" value="9005"/>
+        <param name="top" value="984"/>
+        <param name="icon" value="settings"/>
+        <param name="color" value="$PARAM[settings_color]"/>
+      </include>
+      <!-- Profile: avatar with the user's initial; its label while open -->
+      <control type="image">
+        <left>34</left>
+        <top>52</top>
+        <width>44</width>
+        <height>44</height>
+        <texture>rail/avatar.png</texture>
+      </control>
+      <control type="label">
+        <left>34</left>
+        <top>52</top>
+        <width>44</width>
+        <height>44</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>initial19</font>
+        <textcolor>text</textcolor>
+        <label>V</label>
+      </control>
+      <control type="label">
+        <left>96</left>
+        <top>52</top>
+        <width>220</width>
+        <height>44</height>
+        <aligny>center</aligny>
+        <font>label22</font>
+        <textcolor>body</textcolor>
+        <label>$LOCALIZE[31006]</label>
+        <visible>ControlGroup(9000).HasFocus</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="RailButton">
+    <param name="id"/>
+    <param name="top"/>
+    <param name="label"/>
+    <param name="font" default="rail24"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <param name="action" default="noop"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>18</left>
+        <top>$PARAM[top]</top>
+        <width>304</width>
+        <height>64</height>
+        <label>$LOCALIZE[$PARAM[label]]</label>
+        <font>$PARAM[font]</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>76</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus/>
+        <onup>$PARAM[up]</onup>
+        <ondown>$PARAM[down]</ondown>
+        <onleft>noop</onleft>
+        <onright condition="String.IsEqual(Window.Property(lastrow),5100)">5100</onright>
+        <onright condition="!String.IsEqual(Window.Property(lastrow),5100)">5000</onright>
+        <onclick>$PARAM[action]</onclick>
+      </control>
+    </definition>
+  </include>
+
+  <include name="RailIcon">
+    <param name="id"/>
+    <param name="top"/>
+    <param name="icon"/>
+    <param name="color" default="quiet"/>
+    <definition>
+      <control type="image">
+        <left>40</left>
+        <top>$PARAM[top]</top>
+        <width>32</width>
+        <height>32</height>
+        <texture colordiffuse="$PARAM[color]">icons/$PARAM[icon].png</texture>
+      </control>
+      <control type="image">
+        <left>40</left>
+        <top>$PARAM[top]</top>
+        <width>32</width>
+        <height>32</height>
+        <texture colordiffuse="ink">icons/$PARAM[icon].png</texture>
+        <visible>Control.HasFocus($PARAM[id])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
+
+  <include name="CardBody">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card.png">$INFO[ListItem.Thumb]</texture>
+      <aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card.png">scrims/card.png</texture>
+    </control>
+    <control type="label">
+      <left>18</left>
+      <top>14</top>
+      <width>316</width>
+      <height>28</height>
+      <font>display22</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+    </control>
+    <include>ChipBuckets</include>
+    <control type="label">
+      <left>26</left>
+      <top>148</top>
+      <width>310</width>
+      <height>28</height>
+      <aligny>center</aligny>
+      <font>mono16</font>
+      <textcolor>text</textcolor>
+      <label>$INFO[ListItem.Property(chip)]</label>
+    </control>
+    <control type="progress">
+      <left>0</left>
+      <top>192</top>
+      <width>352</width>
+      <height>6</height>
+      <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
+      <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
+      <midtexture colordiffuse="accent">white.png</midtexture>
+      <info>ListItem.Property(percent)</info>
+      <visible>Integer.IsGreater(ListItem.Property(percent),0)</visible>
+    </control>
+  </include>
+
+  <!-- Chip background: Kodi cannot size a texture to its label, but the chip font is
+       monospaced, so one width per character count (16 px padding + 9.6 px per char). -->
+  <include name="ChipBucket">
+    <param name="n"/>
+    <param name="w"/>
+    <definition>
+      <control type="image">
+        <left>18</left>
+        <top>148</top>
+        <width>$PARAM[w]</width>
+        <height>28</height>
+        <texture border="8" colordiffuse="chip">shapes/r6.png</texture>
+        <visible>String.IsEqual(ListItem.Property(chipchars),$PARAM[n])</visible>
+      </control>
+    </definition>
+  </include>
+  <include name="ChipBuckets">
+    <include content="ChipBucket"><param name="n" value="3"/><param name="w" value="45"/></include>
+    <include content="ChipBucket"><param name="n" value="4"/><param name="w" value="54"/></include>
+    <include content="ChipBucket"><param name="n" value="5"/><param name="w" value="64"/></include>
+    <include content="ChipBucket"><param name="n" value="6"/><param name="w" value="74"/></include>
+    <include content="ChipBucket"><param name="n" value="7"/><param name="w" value="83"/></include>
+    <include content="ChipBucket"><param name="n" value="8"/><param name="w" value="93"/></include>
+    <include content="ChipBucket"><param name="n" value="9"/><param name="w" value="102"/></include>
+    <include content="ChipBucket"><param name="n" value="10"/><param name="w" value="112"/></include>
+    <include content="ChipBucket"><param name="n" value="11"/><param name="w" value="122"/></include>
+    <include content="ChipBucket"><param name="n" value="12"/><param name="w" value="131"/></include>
+    <include content="ChipBucket"><param name="n" value="13"/><param name="w" value="141"/></include>
+    <include content="ChipBucket"><param name="n" value="14"/><param name="w" value="150"/></include>
+    <include content="ChipBucket"><param name="n" value="15"/><param name="w" value="160"/></include>
+    <include content="ChipBucket"><param name="n" value="16"/><param name="w" value="170"/></include>
+    <include content="ChipBucket"><param name="n" value="17"/><param name="w" value="179"/></include>
+    <include content="ChipBucket"><param name="n" value="18"/><param name="w" value="189"/></include>
+    <include content="ChipBucket"><param name="n" value="19"/><param name="w" value="198"/></include>
+    <include content="ChipBucket"><param name="n" value="20"/><param name="w" value="208"/></include>
+  </include>
+
+  <!-- ===== Poster, 150x225 ===== -->
+
+  <include name="PosterBody">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>150</width>
+      <height>225</height>
+      <texture diffuse="masks/poster.png">$INFO[ListItem.Thumb]</texture>
+      <aspectratio>scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>150</width>
+      <height>225</height>
+      <texture diffuse="masks/poster.png">scrims/poster.png</texture>
+    </control>
+    <!-- Up to two lines. Labels do not wrap inside list layouts, textboxes do; Kodi
+         cannot align text to the bottom, so the two-line box centres it. -->
+    <control type="textbox">
+      <left>10</left>
+      <top>167</top>
+      <width>130</width>
+      <height>44</height>
+      <aligny>center</aligny>
+      <font>display16</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+    </control>
+    <control type="group">
+      <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
+      <control type="image">
+        <left>109</left>
+        <top>10</top>
+        <width>31</width>
+        <height>24</height>
+        <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
+      </control>
+      <control type="image">
+        <left>109</left>
+        <top>10</top>
+        <width>31</width>
+        <height>24</height>
+        <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
+      </control>
+      <control type="label">
+        <left>109</left>
+        <top>10</top>
+        <width>31</width>
+        <height>24</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>mono13strong</font>
+        <textcolor>text</textcolor>
+        <label>4K</label>
+      </control>
+    </control>
+  </include>
+
+  <!-- ===== Focus: zoom to 1.06 with a 4 px white ring, 160 ms ease out ===== -->
+
+  <include name="FocusZoom">
+    <param name="center"/>
+    <definition>
+      <animation effect="zoom" start="100" end="106" center="$PARAM[center]" time="160" tween="cubic" easing="out">Focus</animation>
+    </definition>
+  </include>
+
+  <!-- ===== Dialog button, 680x72: white when focused, outlined otherwise ===== -->
+
+  <include name="DialogButton">
+    <param name="id"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>680</width>
+        <height>72</height>
+        <font>button22</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Dialogs: fade in while scaling from 0.96, 180 ms ===== -->
+
+  <include name="DialogMotion">
+    <animation type="WindowOpen" reversible="false">
+      <effect type="fade" start="0" end="100" time="180"/>
+      <effect type="zoom" start="96" end="100" center="auto" time="180" tween="cubic" easing="out"/>
+    </animation>
+    <animation type="WindowClose" reversible="false">
+      <effect type="fade" start="100" end="0" time="180"/>
+      <effect type="zoom" start="100" end="96" center="auto" time="180" tween="cubic" easing="in"/>
+    </animation>
+  </include>
+
+</includes>
