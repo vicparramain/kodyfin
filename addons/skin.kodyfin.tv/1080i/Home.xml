@@ -18,7 +18,16 @@
         <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
       </animation>
 
-      <!-- Hero artwork with its scrims -->
+      <!-- Hero artwork with its scrims; the fallback tone sits under the art -->
+      <control type="image">
+        <left>520</left>
+        <top>0</top>
+        <width>1400</width>
+        <height>820</height>
+        <texture>$VAR[HeroTone]</texture>
+        <aspectratio>scale</aspectratio>
+        <fadetime>300</fadetime>
+      </control>
       <control type="image">
         <left>520</left>
         <top>0</top>
@@ -63,7 +72,27 @@
         <font>display84</font>
         <textcolor>text</textcolor>
         <label>$VAR[HeroTitle]</label>
-        <visible>!$EXP[HeroHasLogo]</visible>
+        <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleLarge]</visible>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>122</top>
+        <width>1100</width>
+        <height>70</height>
+        <font>display60</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[HeroTitle]</label>
+        <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleMedium]</visible>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>140</top>
+        <width>1100</width>
+        <height>52</height>
+        <font>display44</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[HeroTitle]</label>
+        <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleSmall]</visible>
       </control>
       <control type="grouplist">
         <left>168</left>
@@ -218,7 +247,7 @@
             </control>
           </control>
         </focusedlayout>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=continue</content>
+        <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
       </control>
 
       <!-- Novedades en pelis -->
@@ -243,7 +272,8 @@
         <onfocus>SetProperty(lastrow,5100)</onfocus>
         <onup>5000</onup>
         <onleft>9002</onleft>
-        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+        <!-- Milestone 4: open the item page. Seguir viendo is the only row that plays at once. -->
+        <onclick>noop</onclick>
         <itemlayout width="174" height="233">
           <control type="group">
             <left>4</left>

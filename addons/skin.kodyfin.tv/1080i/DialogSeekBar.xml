@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Placeholder: Kodi loads this window at start. Restyled in its milestone (see Build order). -->
+<!-- Seek bar: shown while seeking, after a seek and while paused. -->
 <window>
-  <controls/>
+  <visible>Player.Seeking | Player.DisplayAfterSeek | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo</visible>
+  <visible>!Window.IsActive(videoosd)</visible>
+  <controls>
+    <control type="group">
+      <animation effect="fade" time="180">VisibleChange</animation>
+      <include>PlayerProgress</include>
+    </control>
+  </controls>
 </window>

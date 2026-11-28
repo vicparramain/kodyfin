@@ -8,6 +8,10 @@
     <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(fanart)]</value>
     <value>$INFO[Container(5000).ListItem.Art(fanart)]</value>
   </variable>
+  <variable name="HeroTone">
+    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(tone),fallback/tone-,.jpg]</value>
+    <value>$INFO[Container(5000).ListItem.Property(tone),fallback/tone-,.jpg]</value>
+  </variable>
   <variable name="HeroLogo">
     <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(clearlogo)]</value>
     <value>$INFO[Container(5000).ListItem.Art(clearlogo)]</value>
@@ -15,6 +19,9 @@
   <!-- Outer brackets, so that negating an expression negates all of it -->
   <expression name="HeroHasLogo">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Art(clearlogo))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Art(clearlogo))]]</expression>
   <expression name="HeroHasRating">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Property(rating))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Property(rating))]]</expression>
+  <expression name="HeroTitleLarge">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),l)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),l)]]</expression>
+  <expression name="HeroTitleMedium">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),m)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),m)]]</expression>
+  <expression name="HeroTitleSmall">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),s)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),s)]]</expression>
   <variable name="HeroTitle">
     <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Label]</value>
     <value>$INFO[Container(5000).ListItem.Label]</value>
@@ -280,6 +287,17 @@
   <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
 
   <include name="CardBody">
+    <!-- Fallback tone, only when the server has no art: two masked layers would add up
+         at the anti-aliased corners and show a light rim -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
+    </control>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -346,6 +364,15 @@
       <top>0</top>
       <width>150</width>
       <height>225</height>
+      <texture diffuse="masks/poster.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+      <aspectratio>scale</aspectratio>
+      <visible>String.IsEmpty(ListItem.Art(poster))</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>150</width>
+      <height>225</height>
       <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio>scale</aspectratio>
     </control>
@@ -356,13 +383,13 @@
       <height>225</height>
       <texture diffuse="masks/poster.png">scrims/poster.png</texture>
     </control>
-    <!-- Up to two lines. Labels do not wrap inside list layouts, textboxes do; Kodi
-         cannot align text to the bottom, so the two-line box centres it. -->
+    <!-- Only when the server has no poster: the title over the fallback tone, centred
+         like a book cover. Labels do not wrap inside list layouts, textboxes do. -->
     <control type="textbox">
-      <left>10</left>
-      <top>167</top>
-      <width>130</width>
-      <height>44</height>
+      <left>12</left>
+      <top>24</top>
+      <width>126</width>
+      <height>177</height>
       <aligny>center</aligny>
       <font>display16</font>
       <textcolor>white</textcolor>
@@ -407,6 +434,103 @@
       <animation effect="zoom" start="100" end="106" center="$PARAM[center]" time="160" tween="cubic" easing="out">Focus</animation>
     </definition>
   </include>
+
+  <!-- ===== Player (mockup 07): top band with what is playing, bottom band with progress ===== -->
+
+  <include name="PlayerTop">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>280</height>
+      <texture flipy="true">scrims/player-bottom.png</texture>
+    </control>
+    <control type="label">
+      <left>96</left>
+      <top>64</top>
+      <width>1200</width>
+      <height>52</height>
+      <font>display40</font>
+      <textcolor>text</textcolor>
+      <label>$VAR[PlayerTitle]</label>
+    </control>
+    <control type="label">
+      <left>96</left>
+      <top>124</top>
+      <width>1200</width>
+      <height>26</height>
+      <font>mono19</font>
+      <textcolor>body</textcolor>
+      <label>$VAR[PlayerSubtitle]</label>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>72</top>
+      <width>400</width>
+      <height>30</height>
+      <align>right</align>
+      <font>mono24</font>
+      <textcolor>clock</textcolor>
+      <label>$INFO[System.Time(hh:mm)]</label>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>108</top>
+      <width>400</width>
+      <height>22</height>
+      <align>right</align>
+      <font>mono15</font>
+      <textcolor>meta</textcolor>
+      <label>$LOCALIZE[31022] $INFO[Player.FinishTime(hh:mm)]</label>
+    </control>
+  </include>
+
+  <include name="PlayerProgress">
+    <control type="image">
+      <left>0</left>
+      <top>680</top>
+      <width>1920</width>
+      <height>400</height>
+      <texture>scrims/player-bottom.png</texture>
+    </control>
+    <control type="progress">
+      <left>96</left>
+      <top>912</top>
+      <width>1728</width>
+      <height>6</height>
+      <texturebg border="3" colordiffuse="cardtrack">shapes/bar.png</texturebg>
+      <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+      <info>Player.Progress</info>
+    </control>
+    <control type="label">
+      <left>96</left>
+      <top>932</top>
+      <width>400</width>
+      <height>26</height>
+      <font>mono19</font>
+      <textcolor>clock</textcolor>
+      <label>$INFO[Player.Time]</label>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>932</top>
+      <width>400</width>
+      <height>26</height>
+      <align>right</align>
+      <font>mono19</font>
+      <textcolor>meta</textcolor>
+      <label>$INFO[Player.TimeRemaining,−]</label>
+    </control>
+  </include>
+
+  <variable name="PlayerTitle">
+    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]</value>
+    <value>$INFO[VideoPlayer.Title]</value>
+  </variable>
+  <variable name="PlayerSubtitle">
+    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$LOCALIZE[31020]$INFO[VideoPlayer.Season] · $LOCALIZE[31021]$INFO[VideoPlayer.Episode] · $INFO[VideoPlayer.Title]</value>
+    <value>$INFO[VideoPlayer.Year]</value>
+  </variable>
 
   <!-- ===== Dialog button, 680x72: white when focused, outlined otherwise ===== -->
 

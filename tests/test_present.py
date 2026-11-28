@@ -73,6 +73,15 @@ def test_no_art_falls_back_to_the_title(spanish):
     assert card.title_mode == "text" and card.poster_title
 
 
+def test_no_backdrop_uses_the_blurred_poster_and_a_stable_tone(spanish):
+    item = series_episode(ParentBackdropItemId=None, ParentBackdropImageTags=None)
+    card = present.card(item, spanish, fake_image_url)
+    assert card.art["fanart"] == "img://series/Primary"
+    other_episode = present.card(series_episode(Id="another"), spanish, fake_image_url)
+    assert card.tone == other_episode.tone, "a series keeps one tone"
+    assert len(card.tone) == 2 and 0 <= int(card.tone) < present.TONES
+
+
 def test_quality_labels():
     assert present.quality({"MediaStreams": video(1920, 1080)}) == "HD"
     assert present.quality({"MediaStreams": video(1920, 800, "HDR10Plus")}) == "HD HDR"
@@ -86,3 +95,14 @@ def test_every_recorded_item_makes_a_card(fixture, spanish):
             card = present.card(item, spanish, fake_image_url, next_up=(name == "next_up"))
             assert card.title and card.chip and card.meta
             assert card.title_mode in ("none", "logo", "text")
+
+
+def test_trailing_year_in_the_name_is_dropped(spanish):
+    item = {"Id": "m", "Type": "Movie", "Name": "Vicentina pide disculpas (2026)", "ProductionYear": 2026,
+            "UserData": {}}
+    card = present.card(item, spanish, fake_image_url)
+    assert card.title == "Vicentina pide disculpas"
+    assert card.meta.startswith("Película · 2026")
+    assert present.clean_title("Sin año (1999)", None) == ("Sin año", 1999)
+    assert present.clean_title("Otra (1999)", 2004) == ("Otra (1999)", 2004)
+    assert present.clean_title("2001 (1968)", 1968) == ("2001", 1968)

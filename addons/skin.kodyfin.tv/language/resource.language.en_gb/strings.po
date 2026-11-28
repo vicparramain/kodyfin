@@ -46,3 +46,16 @@ msgstr ""
 msgctxt "#31012"
 msgid "New shows"
 msgstr ""
+
+# Player: season and episode letters, and the finish time
+msgctxt "#31020"
+msgid "S"
+msgstr ""
+
+msgctxt "#31021"
+msgid "E"
+msgstr ""
+
+msgctxt "#31022"
+msgid "ends at"
+msgstr ""

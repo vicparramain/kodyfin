@@ -7,6 +7,8 @@
     <font><name>font13</name><filename>Inter-Regular.ttf</filename><size>24</size></font>
 
     <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
+    <font><name>display60</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>60</size><style>uppercase</style></font>
+    <font><name>display44</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>44</size><style>uppercase</style></font>
     <font><name>display40</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>40</size><style>uppercase</style></font>
     <font><name>display28</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>28</size><style>uppercase</style></font>
     <font><name>display22</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>

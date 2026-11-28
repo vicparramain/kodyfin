@@ -178,7 +178,8 @@ Segment sources, tried in this order and cached per item:
 - **Trakt scrobble:** our own Trakt API app with device-code login. Start, pause and stop are sent with progress and the ids from `ProviderIds`.
 - **Trakt catch-up:** on Kodi start, send to Trakt history every item that Jellyfin marks as played since the last sync, with its played date. A local ledger stops anything being sent twice. This covers what you watch on the phone too.
 - **One Trakt app only:** free Trakt accounts allow one connected third-party app, so this add-on must be it. Disconnect Nuvio and the rest.
-- **Row refresh:** on stop, bump a Home window property that every row path includes, so Kodi reloads Seguir viendo.
+- **Row refresh:** on stop, bump a Home window property that every row path includes, so Kodi reloads Seguir viendo. The service waits 3 s first, so JellyCon has reported the new position.
+- **Back stops playback:** Back on the full-screen video stops it and returns, instead of Kodi's default of leaving the video playing behind the menus. The service installs a keymap for it (`userdata/keymaps/kodyfin.xml`); Back on the OSD still just closes the OSD.
 
 **Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. Audio and subtitle choices are remembered per series and applied when the next episode starts. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
 
@@ -208,6 +209,7 @@ One dark look, with color used only where it means something, applied to every w
 - **No card shadows.** Kodi clips each list item to its layout box, so a soft shadow would be cut; on the dark ground it barely shows anyway.
 - **Real artwork, not text, on cards.** The mockups print titles on cards because their artwork is placeholder gradients. With the server's artwork, posters show the poster alone (the title is part of it) and landscape cards use thumbs that carry the logo, or the backdrop with the clear logo on top; the title in the display font is only the fallback.
 - **No live blur.** Gradients only as scrims over artwork.
+- **Missing art never shows a hole.** Each title or series gets one of twelve fallback tones from the mockups' palette, always the same; the hero falls back to the poster blurred by the server (Jellyfin's `blur` image parameter), and a card or poster with no art shows its tone with the clear logo, or the name in the display font (centred like a book cover on posters). A year repeated in an item's name ("Título (2026)") is dropped, and long titles step down from 84 to 60 or 44 px so they fit.
 
 ### Motion
 

@@ -1,6 +1,9 @@
 """What a card shows: texts and artwork for the skin. Pure: the caller passes the texts
 (localised by the plugin from its strings.po) and a function that builds image URLs."""
 
+import re
+import zlib
+
 TICKS_PER_SECOND = 10000000
 
 
@@ -91,11 +94,51 @@ def artwork(item, image_url):
         kind = "still"
     if all(backdrop):
         art["fanart"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, fillWidth=1280)
+    else:
+        # No backdrop: the poster blurred by the server (no live blur on the TV), else the still.
+        poster = ((item.get("SeriesId"), item.get("SeriesPrimaryImageTag")) if episode
+                  else (item.get("Id"), tags.get("Primary")))
+        if all(poster):
+            art["fanart"] = image_url(poster[0], "Primary", poster[1], fillWidth=1280, blur=40)
+        elif kind == "still":
+            art["fanart"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=1280)
     if all(logo):
         art["clearlogo"] = image_url(logo[0], "Logo", logo[1], maxWidth=900)
     if "landscape" in art:
         art["thumb"] = art["landscape"]
     return art, kind
+
+
+_TRAILING_YEAR = re.compile(r"\s*\((\d{4})\)\s*$")
+
+
+def clean_title(name, year):
+    """'Vicentina pide disculpas (2026)' -> ('Vicentina pide disculpas', 2026).
+
+    Some items carry their year in the name. Drop it when it matches the item's
+    year, or when the item has no year (then it becomes the year).
+    """
+    name = name or ""
+    match = _TRAILING_YEAR.search(name)
+    if match and (not year or int(match.group(1)) == int(year)):
+        return name[:match.start()].strip() or name, year or int(match.group(1))
+    return name, year
+
+
+# Hero title sizes: Archivo Expanded fills about 67 px per character at 84 px, so the
+# 1100 px title box fits 16 characters at 84, 23 at 60 and about 31 at 44.
+def title_size(title):
+    length = len(title or "")
+    return "l" if length <= 16 else "m" if length <= 23 else "s"
+
+
+TONES = 12
+
+
+def tone(item):
+    """Fallback tone (00-11) shown where the server has no art, stable per series or title."""
+    key = item.get("SeriesId") if item.get("Type") == "Episode" and item.get("SeriesId") else item.get("Id", "")
+    return "{:02d}".format(zlib.crc32(key.encode("utf-8")) % TONES)
 
 
 def card(item, texts, image_url, next_up=False):
@@ -113,9 +156,10 @@ def card(item, texts, image_url, next_up=False):
     else:
         chip = texts.movie
 
+    title, year = clean_title(item.get("SeriesName") if episode else item.get("Name"), item.get("ProductionYear"))
     meta = [texts.show if episode else texts.movie]
-    if item.get("ProductionYear"):
-        meta.append(str(item["ProductionYear"]))
+    if year:
+        meta.append(str(year))
     if episode:
         reference = texts.episode_ref.format(season=season, episode=number)
         if item.get("Name"):
@@ -138,7 +182,7 @@ def card(item, texts, image_url, next_up=False):
     return Card(
         item_id=item["Id"],
         kind="episode" if episode else "movie",
-        title=item.get("SeriesName") if episode else item.get("Name"),
+        title=title,
         chip=chip,
         meta=texts.separator.join(meta),
         rating=rating_text(item.get("CommunityRating"), texts),
@@ -151,6 +195,8 @@ def card(item, texts, image_url, next_up=False):
         resume_ticks=(user.get("PlaybackPositionTicks") or 0) if in_progress else 0,
         is4k=quality(item).startswith("4K"),
         art=art,
+        tone=tone(item),
+        title_size=title_size(title),
         title_mode=title_mode,
         poster_title=not art.get("poster"),
         next_up=next_up,
