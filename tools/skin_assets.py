@@ -204,8 +204,8 @@ def build_textures():
     save(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), "white.png")
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
-    # TV scale: cards 400x225 and posters 160x240 (spec, Visual system)
-    for name, (w, h, r) in {"poster": (160, 240, 12), "card": (400, 225, 14), "tile": (300, 225, 12),
+    # TV scale: cards 368x207 and posters 180x270 (spec, Visual system)
+    for name, (w, h, r) in {"poster": (180, 270, 12), "card": (368, 207, 14), "tile": (300, 225, 12),
                             "genre": (240, 120, 14)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 
@@ -213,7 +213,7 @@ def build_textures():
     # the corners as CSS overflow does. Kodi's progress control takes no mask, so the
     # track gets the whole strip and the fill its rounded left end.
     # 1 px inside the card's curve, so its anti-aliased edge never lightens the card's own.
-    strip = rounded_mask(400, 225, 14, inset=1).crop((0, 219, 400, 225))
+    strip = rounded_mask(368, 207, 14, inset=1).crop((0, 201, 368, 207))
     save(white(strip), "shapes/card-bar-track.png")
     save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
     # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.

@@ -48,7 +48,7 @@
         <height>110</height>
         <font>body24</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
+        <autoscroll delay="6000" time="1200" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
       <control type="label">
@@ -198,7 +198,7 @@
         <left>164</left>
         <top>1000</top>
         <width>1756</width>
-        <height>248</height>
+        <height>278</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>9</movement>
@@ -207,16 +207,16 @@
         <onleft>9003</onleft>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="184" height="248">
+        <itemlayout width="204" height="278">
           <control type="group">
             <left>4</left>
             <top>4</top>
             <include>PosterBody</include>
           </control>
         </itemlayout>
-        <focusedlayout width="184" height="248">
+        <focusedlayout width="204" height="278">
           <control type="group">
-            <include content="FocusZoom"><param name="center" value="84,124"/></include>
+            <include content="FocusZoom"><param name="center" value="94,139"/></include>
             <control type="group">
               <left>4</left>
               <top>4</top>
@@ -225,8 +225,8 @@
             <control type="image">
               <left>0</left>
               <top>0</top>
-              <width>168</width>
-              <height>248</height>
+              <width>188</width>
+              <height>278</height>
               <texture border="18">shapes/ring-r12.png</texture>
               <animation effect="fade" start="0" end="100" time="160">Focus</animation>
               <visible>Control.HasFocus(810)</visible>
@@ -264,7 +264,7 @@
         <height>74</height>
         <font>body24</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
+        <autoscroll delay="6000" time="1200" repeat="6000">true</autoscroll>
         <label>$INFO[Container.Property(kodyfin.plot)]</label>
       </control>
 
@@ -369,7 +369,7 @@
         <height>70</height>
         <font>body22</font>
         <textcolor>body</textcolor>
-        <autoscroll delay="3500" time="300" repeat="5000">true</autoscroll>
+        <autoscroll delay="6000" time="1200" repeat="6000">true</autoscroll>
         <label>$INFO[Container(700).ListItem.Property(plot)]</label>
       </control>
       <control type="label">
