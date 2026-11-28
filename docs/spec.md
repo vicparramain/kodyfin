@@ -65,7 +65,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
 | Item detail | Hero, play or resume, version (HD or 4K), seasons and episodes, Reparto row | Jellyfin item plus TMDb credits |
 | Person | TMDb photo and bio. Filmography in two rows: "En el servidor" and "No está en el servidor" (dimmed), with filters | TMDb person plus the server index |
-| Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos and Reparto buttons that show the current choice and open a side panel | Our service |
+| Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos, Reparto and Info buttons that show the current choice and open a side panel | Our service |
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
 - **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4. A movie in progress offers Reanudar and Desde el principio as buttons; OK on an episode in progress asks where to start (mockup 10).
@@ -183,7 +183,7 @@ Segment sources, tried in this order and cached per item:
 - **Row refresh:** on stop, bump a Home window property that every row path includes, so Kodi reloads Seguir viendo. The service waits 3 s first, so JellyCon has reported the new position.
 - **Back stops playback:** Back on the full-screen video stops it and returns, instead of Kodi's default of leaving the video playing behind the menus. The service installs a keymap for it (`userdata/keymaps/kodyfin.xml`); Back on the OSD still just closes the OSD.
 
-**Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. Audio and subtitle choices are remembered per series and applied when the next episode starts. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
+**Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. An Info button opens the same kind of panel with what the item page says: the plot, rating, year and runtime, and for an episode its title, season and air date, without stopping the video. Audio and subtitle choices are remembered per series and applied when the next episode starts. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
 
 ## Visual system
 
@@ -302,7 +302,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 2. **Inicio with real data.** Seguir viendo, Novedades en pelis and the hero, with server-resized images. First tests, and CI that runs them and builds the zips.
 3. **Play.** JellyCon with `auto_resume`, Back stops playback, and Seguir viendo refreshed on stop.
 4. **Pelis and Series.** Mockups 13 to 16 first (movie page, series page, item menu, loading), then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), the item menu and our resume question (one Kodi window, see Item menu), the busy indicator and loading rows, library rows, library grid, and the server index with duplicates.
-5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, and JellyCon's dialogs restyled.
+5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, info panel, and JellyCon's dialogs restyled.
 6. **Live TV.** Mockups first, then the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons (see Live TV).
 7. **Playback service.** Segment sources, skip button, up next and track memory per series.
 8. **Buscar and TMDb.** Own keyboard, person page, logos and attribution.
