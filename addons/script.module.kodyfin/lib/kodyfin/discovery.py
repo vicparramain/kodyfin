@@ -470,6 +470,12 @@ def picks(catalog, profile, found, day, boosted=(), taken=(), allow=eligible, sk
                    PICK_PER_GENRE, PICKS)
 
 
+def saga_opening(keys, found):
+    """The film a saga is best begun with (keys: its films in release order, None for one the
+    server lacks): the first the user has not begun, or None when every one is."""
+    return next((key for key in keys if key is not None and key not in found.started), None)
+
+
 def _by_taste(catalog, profile, found, day, boosted, taken, allow, skip):
     """[(score, key)], the best first: well-rated titles never begun that match the user's genres,
     by taste match, rating, freshness and TMDb's favour, with the day's own turn."""

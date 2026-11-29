@@ -592,7 +592,6 @@ def saga_row(api, params):
     carries the row's title and count (rowtitle, rowcount). TMDb is asked only for what the plugin
     has not kept (kodyfin.saga), in this row's own call, so the page never waits for it. No row
     without a TMDb key or a whole server index, or when the server has one film of the saga only."""
-    import datetime
     import sqlite3
 
     from kodyfin import discovery, saga, serverindex
