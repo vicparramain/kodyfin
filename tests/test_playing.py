@@ -81,3 +81,16 @@ def test_the_next_episode_crosses_seasons_and_resumes():
     assert playing.next_episode([{"Id": "last"}], "last") == (None, 0)
     assert playing.next_episode([], "x") == (None, 0)
     assert playing.next_episode([{"Id": "y"}, {"Id": "z"}], "x") == (None, 0)
+
+
+def test_cast_rows_as_in_mockup_08(spanish):
+    episode = la_niebla()
+    episode["People"][2].update(Id="p1", Role="Inés", PrimaryImageTag="t1")
+    rows = playing.cast_rows(episode, spanish, lambda item_id, kind, tag, **size: "img://{}".format(item_id))
+    assert rows["pcount"] == "2"
+    assert (rows["p1"], rows["p1.role"], rows["p1.photo"], rows["p1.initials"]) == (
+        "Marta Solís", "como Inés", "img://p1", "MS")
+    assert (rows["p2"], rows["p2.role"], rows["p2.photo"], rows["p2.initials"]) == ("Iker Domínguez", "", "", "ID")
+    assert rows["p2.tone"] and rows["p3"] == "" and rows["p20.photo"] == ""
+    assert len(rows) == 1 + 5 * playing.CAST_ROWS
+    assert playing.cast_rows({"People": []}, spanish, None)["pcount"] == ""

@@ -78,6 +78,25 @@ def describe(item, texts, series=None):
     }
 
 
+CAST_ROWS = 20  # the Reparto panel's places
+
+
+def cast_rows(item, texts, image_url):
+    """{key: text} for the Reparto panel (mockup 08): p1 to p20, each with .role ('como Inés'),
+    .photo (resized by the server), .initials and .tone for one without a photo, and pcount."""
+    people = pages.cast(item, texts, image_url, limit=CAST_ROWS)
+    rows = {"pcount": str(len(people)) if people else ""}
+    for place in range(1, CAST_ROWS + 1):
+        person = people[place - 1] if place <= len(people) else None
+        key = "p{}".format(place)
+        rows[key] = person.name if person else ""
+        rows[key + ".role"] = person.role if person else ""
+        rows[key + ".photo"] = person.photo if person else ""
+        rows[key + ".initials"] = person.initials if person else ""
+        rows[key + ".tone"] = person.tone if person else ""
+    return rows
+
+
 def next_episode(episodes, current_id):
     """(id, ticks) of the episode after current_id in the series' order (seasons included), from
     where it was left if it was started and not finished; (None, 0) at the end of the series.
