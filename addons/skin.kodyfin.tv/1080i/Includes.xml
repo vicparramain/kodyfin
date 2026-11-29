@@ -483,6 +483,165 @@
     </definition>
   </include>
 
+  <!-- Seguir viendo: cards of 352x198 with their caption, in layouts of 376x240 (24 px apart),
+       the card at 4,4 for the focus ring. Four whole cards fit, so the movement is 3. -->
+  <include name="CardLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="376" height="240">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>CardBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="240">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="180,103"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>CardBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>206</height>
+            <texture border="20">shapes/ring-r14.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- Top 10 (mockup 03): the rank in large outlined digits (media/top10, 244x236 with the
+       baseline at 228, drawn by tools/skin_assets.py) behind the left of a 240x360 poster.
+       Layouts of 400x368: the rank from x 4, the poster at 140,4, 24 px to the next rank.
+       Four whole items fit and the fifth's rank shows, so the movement is 3. As in the mockup
+       only the poster zooms; the rank stays. -->
+  <include name="Top10Layouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="400" height="368">
+        <control type="image">
+          <left>4</left>
+          <top>110</top>
+          <width>244</width>
+          <height>236</height>
+          <texture>$INFO[ListItem.Property(rank),top10/,.png]</texture>
+        </control>
+        <control type="group">
+          <left>140</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="400" height="368">
+        <control type="image">
+          <left>4</left>
+          <top>110</top>
+          <width>244</width>
+          <height>236</height>
+          <texture>$INFO[ListItem.Property(rank),top10/,.png]</texture>
+        </control>
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="260,184"/></include>
+          <control type="group">
+            <left>140</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>136</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18">shapes/ring-r12.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- A genre tile, 352x176 (mockup 03, grown like the cards): the backdrop of a well-rated
+       title of the genre, shaded towards the lower left, and the genre's name -->
+  <include name="GenreBody">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>176</height>
+      <texture diffuse="masks/genre.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+      <aspectratio>stretch</aspectratio>
+      <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>176</height>
+      <texture diffuse="masks/genre.png" background="true">$INFO[ListItem.Art(landscape)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>176</height>
+      <texture>scrims/genre.png</texture>
+    </control>
+    <control type="label">
+      <left>24</left>
+      <top>124</top>
+      <width>304</width>
+      <height>34</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>display26</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+    </control>
+  </include>
+
+  <!-- Explorar por género: tiles in layouts of 376x184 (24 px apart), the tile at 4,4 for the
+       focus ring. Four whole tiles fit, so the movement is 3. -->
+  <include name="GenreLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="376" height="184">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>GenreBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="184">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="180,92"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>GenreBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>184</height>
+            <texture border="20">shapes/ring-r14.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
   <!-- ===== Pelis and Series (mockup 04): a row per library. Rows.xml writes the rows out
        with their ids and places; each is a library tile, then its newest items. ===== -->
 
@@ -500,8 +659,10 @@
        and path; the posters load once the row above has had focus (kodyfin.<section>.loaded).
        Params: section (movies, shows), k (row), next (k + 1), early (true for the rows
        shown while the libraries load), libs, tile, posters, up_tile, up_posters,
-       down_tile, down_posters (lists of the rows around), label_top, list_top, card_top,
-       rail (the section's rail button), path (its posters' path, empty until they may load). -->
+       down_tile, down_posters (lists of the rows around), up_reset, down_reset (whether Up or
+       Down lands on a row there), label_top, list_top, card_top, rail (the section's rail
+       button), path (its posters' path, empty until they may load), tile_home (true for the
+       first row), first_tile, first_posters (the first row's lists, where Back goes). -->
   <include name="SectionRow">
     <param name="section"/>
     <param name="k"/>
@@ -569,10 +730,10 @@
           <ondown>$PARAM[down_tile]</ondown>
           <onleft>$PARAM[rail]</onleft>
           <onright>$PARAM[posters]</onright>
-          <!-- Back: from the first row's tile to Inicio; from any other row to that tile, the
-               first row's posters back at their start (when it has any: an empty list takes no focus) -->
-          <onback condition="$PARAM[tile_home]">ClearProperty(kodyfin.section,home)</onback>
-          <onback condition="$PARAM[tile_home]">SetFocus(9900)</onback>
+          <!-- Back: from the first row's tile to Inicio, from its start (Home's 5091); from any
+               other row to that tile, the first row's posters back at their start (when it has
+               any: an empty list takes no focus) -->
+          <onback condition="$PARAM[tile_home]">SetFocus(5091)</onback>
           <onback condition="![$PARAM[tile_home]] + Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>
           <onback condition="![$PARAM[tile_home]]">SetFocus($PARAM[first_tile])</onback>
           <onclick condition="!String.IsEmpty(ListItem.Property(id))">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
@@ -642,7 +803,11 @@
           <onfocus>SetProperty(kodyfin.$PARAM[section].row,$PARAM[k])</onfocus>
           <onfocus>SetProperty(kodyfin.$PARAM[section].focus,$PARAM[posters])</onfocus>
           <onfocus condition="!Integer.IsGreaterOrEqual(Window.Property(kodyfin.$PARAM[section].loaded),$PARAM[next])">SetProperty(kodyfin.$PARAM[section].loaded,$PARAM[next])</onfocus>
+          <!-- A row goes back to its first item as the focus leaves it up or down, so every row
+               is entered at its start (up_reset, down_reset: the row there can take the focus) -->
+          <onup condition="$PARAM[up_reset]">SetFocus($PARAM[posters],0,absolute)</onup>
           <onup>$PARAM[up_posters]</onup>
+          <ondown condition="$PARAM[down_reset]">SetFocus($PARAM[posters],0,absolute)</ondown>
           <ondown>$PARAM[down_posters]</ondown>
           <onleft>$PARAM[tile]</onleft>
           <onback condition="Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>

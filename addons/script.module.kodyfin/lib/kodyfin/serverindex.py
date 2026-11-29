@@ -1,9 +1,10 @@
 """The server index: every film and series of the user's libraries, in a SQLite file.
 
 One row per copy: Jellyfin id, library (view id), type, title, year, TMDb, IMDb and TVDb
-ids, date added, a 4K flag and the copy's duplicate group (duplicates.group_key). The
-plugin reads it to show the copies in several libraries as one card, with a 4K badge when
-any copy is 4K.
+ids, date added, a 4K flag, genres, community rating and the copy's duplicate group
+(duplicates.group_key). The plugin reads it to show the copies in several libraries as one
+card, with a 4K badge when any copy is 4K, and to list a genre across libraries; the
+service reads it whole for the daily rows of Inicio (kodyfin.discovery).
 
 The service keeps it current, never the plugin, and never on Home load:
 - a library seen for the first time is read whole, in pages of 500, oldest first;
@@ -30,12 +31,17 @@ REBUILD_AFTER = datetime.timedelta(days=7)
 # The daily update asks for what the server saved since the last one, a day early, so a
 # clock or time zone that disagrees with the server's loses nothing; repeats are harmless.
 OVERLAP = datetime.timedelta(days=1)
-SCHEMA = 1
+# 2: genres and community rating, for the genre grids and the daily rows
+SCHEMA = 2
 TYPES = {"movies": "Movie", "shows": "Series"}
 
 # built and updated: names of the libraries read whole or updated; items: items received;
 # complete: False when the sync stopped before the end (pause asked it to).
 Summary = namedtuple("Summary", "built updated items requests complete")
+
+# A title of a genre grid (genre_titles): the copy to show, a 4K badge when any copy is 4K, and
+# what the grid sorts by: the newest copy's date added, the title, the year and the rating.
+Title = namedtuple("Title", "id is4k added title year rating")
 
 _TABLES = """
 CREATE TABLE items (
@@ -50,6 +56,8 @@ CREATE TABLE items (
     added TEXT,
     is4k INTEGER NOT NULL DEFAULT 0,
     grp TEXT NOT NULL,
+    genres TEXT NOT NULL DEFAULT '',
+    rating REAL,
     PRIMARY KEY (id, library)
 );
 CREATE INDEX items_grp ON items (grp);
@@ -69,12 +77,16 @@ CREATE TABLE meta (
 
 # A copy seen again keeps its 4K flag: the is4K pages set it once the library is read.
 _UPSERT = """
-INSERT INTO items (id, library, type, title, year, tmdb, imdb, tvdb, added, grp)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO items (id, library, type, title, year, tmdb, imdb, tvdb, added, grp, genres, rating)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (id, library) DO UPDATE SET
     type = excluded.type, title = excluded.title, year = excluded.year, tmdb = excluded.tmdb,
-    imdb = excluded.imdb, tvdb = excluded.tvdb, added = excluded.added, grp = excluded.grp
+    imdb = excluded.imdb, tvdb = excluded.tvdb, added = excluded.added, grp = excluded.grp,
+    genres = excluded.genres, rating = excluded.rating
 """
+
+# Genres as the server names them, kept as "|Drama|Comedia|" so that each is found whole
+GENRE_MARK = "|"
 
 _STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})")
 
@@ -150,10 +162,22 @@ class _Calls(object):
         return self.client.library_count(library_id, kind)
 
 
+def genre_text(genres):
+    """The server's genres as the index keeps them: '|Drama|Comedia|', or '' for none."""
+    names = [name for name in genres or () if name and GENRE_MARK not in name]
+    return GENRE_MARK + GENRE_MARK.join(names) + GENRE_MARK if names else ""
+
+
+def genre_list(text):
+    """genre_text's value back as a list."""
+    return [name for name in (text or "").split(GENRE_MARK) if name]
+
+
 def _row(library_id, item):
     return (item["Id"], library_id, item.get("Type") or "", item.get("Name") or "", item.get("ProductionYear"),
             duplicates.provider_id(item, "Tmdb"), duplicates.provider_id(item, "Imdb"),
-            duplicates.provider_id(item, "Tvdb"), item.get("DateCreated"), duplicates.group_key(item))
+            duplicates.provider_id(item, "Tvdb"), item.get("DateCreated"), duplicates.group_key(item),
+            genre_text(item.get("Genres")), item.get("CommunityRating"))
 
 
 def _chunks(values, size=500):
@@ -219,8 +243,11 @@ class ServerIndex(object):
             return False
 
     def last_sync(self):
-        """When the last complete sync ended (naive UTC), or None."""
+        """When the last complete sync ended (naive UTC), or None. None too for a file of
+        another layout: the next sync starts it again, so that sync is due at once."""
         try:
+            if self.db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA:
+                return None
             return parse(self._meta("synced")) if self._meta("complete") == "1" else None
         except sqlite3.Error:
             return None
@@ -389,3 +416,39 @@ class ServerIndex(object):
     def default_version(self, item_id):
         """The copy to play when the user picks none: the highest resolution, else this one."""
         return duplicates.default_version(self.members(item_id), preferred=item_id)
+
+    def catalog(self):
+        """Every copy, for the daily rows (kodyfin.discovery.Catalog): rows of (id, library,
+        type, title, year, tmdb, added, is4k, group, genres, rating), genres as genre_text."""
+        return self.db.execute("SELECT id, library, type, title, year, tmdb, added, is4k, grp, genres, rating "
+                               "FROM items")
+
+    def genre_titles(self, item_type, genres, hidden_libraries=()):
+        """The films (item_type "Movie") or series of any of these genres, as the server names
+        them: one Title per duplicate group with a copy outside the hidden libraries, in no set
+        order (the grid sorts them). The copy to show is the one to play by default."""
+        marks = [genre_text([name]) for name in genres]
+        marks = [mark for mark in marks if mark]
+        if not marks:
+            return []
+        hidden = set(hidden_libraries)
+        groups = {}
+        query = ("SELECT id, library, is4k, added, title, year, rating, grp FROM items WHERE grp IN "
+                 "(SELECT grp FROM items WHERE type = ? AND ({}))".format(" OR ".join(["instr(genres, ?) > 0"] * len(marks))))
+        for row in self.db.execute(query, [item_type] + marks):
+            if row[1] not in hidden:
+                groups.setdefault(row[7], []).append(row)
+        titles = []
+        for copies in groups.values():
+            members, names = {}, {}
+            for item_id, library, is4k, added, name in (copy[:5] for copy in copies):
+                names[item_id] = name
+                if item_id not in members or (is4k and not members[item_id].is4k):
+                    members[item_id] = duplicates.Member(item_id, library, bool(is4k), added)
+            shown = duplicates.best_first(members.values())[0].id
+            years = [copy[5] for copy in copies if copy[5]]
+            ratings = [copy[6] for copy in copies if copy[6] is not None]
+            titles.append(Title(shown, any(member.is4k for member in members.values()),
+                                max(copy[3] or "" for copy in copies), names[shown],
+                                years[0] if years else None, max(ratings) if ratings else None))
+        return titles

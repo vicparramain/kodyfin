@@ -1,0 +1,460 @@
+[
+ {
+  "Id": "00000000000000000000000000000183",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000184",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000185",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000186",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000187",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000188",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000189",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018a",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018b",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018c",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018d",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018e",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000018f",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000190",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000191",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000192",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000193",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000194",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000195",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000196",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000197",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000198",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000199",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019a",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019b",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019c",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019d",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019e",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000019f",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a0",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a1",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a2",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a3",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a4",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a5",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a6",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a7",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a8",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001a9",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayedPercentage": 100,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ },
+ {
+  "Id": "000000000000000000000000000001aa",
+  "Type": "Series",
+  "UserData": {
+   "Played": true,
+   "PlaybackPositionTicks": 0,
+   "PlayCount": 0,
+   "IsFavorite": false,
+   "UnplayedItemCount": 0
+  }
+ }
+]

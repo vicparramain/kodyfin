@@ -16,6 +16,7 @@
     <font><name>caption</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
     <font><name>hint</name><filename>JetBrainsMono-Medium.ttf</filename><size>17</size></font>
     <font><name>badge</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>15</size></font>
+    <font><name>badgecaps</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>17</size><style>uppercase</style></font>
     <font><name>clock</name><filename>JetBrainsMono-Medium.ttf</filename><size>36</size></font>
     <font><name>cardtitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>
     <font><name>postertitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>24</size><style>uppercase</style></font>

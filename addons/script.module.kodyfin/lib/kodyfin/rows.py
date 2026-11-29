@@ -36,6 +36,17 @@ def hidden_ids(views):
     return {library.id for library in libraries(views) if library.name in HIDDEN_LIBRARIES}
 
 
+# Libraries kept out of Inicio's recommendation rows (Porque viste, Recomendado para ti, De tus
+# géneros, Termina la saga) unless that leaves a row empty: Jellyfin's suggestions mix libraries,
+# so children's and anime titles would turn up among the rest (spec: Library filter).
+DISCOVERY_SKIP = ("Películas Infantil", "Series infantiles", "Películas Anime", "Series Anime")
+
+
+def discovery_skip_ids(views):
+    """The ids of the libraries the recommendation rows leave out."""
+    return {library.id for library in libraries(views) if library.name in DISCOVERY_SKIP}
+
+
 def libraries_of(views, kind):
     """The libraries of one section, Pelis ("movies") or Series ("shows"), in server order,
     without the hidden ones."""
