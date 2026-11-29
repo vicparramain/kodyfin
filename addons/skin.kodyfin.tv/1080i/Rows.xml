@@ -317,7 +317,10 @@
       <pulseonselect>false</pulseonselect>
       <texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>
       <texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>
-      <visible>$EXP[CarouselShown]</visible>
+      <visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>
+      <enable>$EXP[CarouselShown]</enable>
+      <animation effect="fade" start="0" end="100" time="240">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
       <onfocus>SetProperty(lastrow,5050)</onfocus>
       <onfocus>SetProperty(kodyfin.home.row,0)</onfocus>
       <onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>
