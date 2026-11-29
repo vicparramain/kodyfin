@@ -24,6 +24,8 @@ def texts(spanish):
     localised.season_unseen = "Marcar la temporada {number} como no vista"
     localised.specials_seen = "Marcar los especiales como vistos"
     localised.specials_unseen = "Marcar los especiales como no vistos"
+    localised.list_add = "Añadir a Mi lista"
+    localised.list_remove = "Quitar de Mi lista"
     return localised
 
 
@@ -59,6 +61,7 @@ def test_the_mockup_menu_without_the_server(hielo_fino, texts):
         ("restart", "Desde el principio", "restart", ""),
         ("trailer", "Ver tráiler", "trailer", ""),
         ("version", "Elegir versión", "versions", "4K HDR"),
+        ("list", "Añadir a Mi lista", "heart", ""),
         ("seen", "Marcar como vista", "seen", ""),
         ("remove", "Quitar de Seguir viendo", "remove", ""),  # anything in progress
     ]
@@ -79,6 +82,7 @@ def test_every_recorded_row_item_opens_a_menu(fixture, texts):
             options = menu.options(data, texts)
             assert options[0].kind in ("resume", "play")
             assert options[-1].kind in ("seen", "unseen", "remove")
+            assert [o.kind for o in options].count("list") == 1  # every film, series and episode
             assert len(menu.describe(item, texts).encode("utf-8")) < 300
 
 
@@ -88,8 +92,8 @@ def test_a_seguir_viendo_episode(fixture, texts):
     assert data["n"] == "Episode 1"  # the episode's own title (r30): the line above names its series
     assert data["e"] == "SERIES 1 · T1 E9"
     assert data["s"] == episode["SeriesId"] and data["c"] == 1
-    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "series", "seen", "remove"]
-    assert lines(data, texts)[3][1] == "Marcar como visto"  # el capítulo
+    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "series", "list", "seen", "remove"]
+    assert lines(data, texts)[4][1] == "Marcar como visto"  # el capítulo
     # On its own series' page, Ir a la serie would go nowhere
     assert "series" not in [o[0] for o in lines(data, texts, series_on_show=episode["SeriesId"])]
 
@@ -98,6 +102,7 @@ def test_a_next_up_card(fixture, texts):
     data = round_trip(fixture("next_up")[0], texts, in_continue=True)
     assert "p" not in data
     assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("series", "Ir a la serie", "series", ""),
+                                  ("list", "Añadir a Mi lista", "heart", ""),
                                   ("seen", "Marcar como visto", "seen", ""),
                                   ("remove", "Quitar de Seguir viendo", "remove", "")]
 
@@ -106,7 +111,8 @@ def test_a_watched_film_outside_seguir_viendo(fixture, texts):
     film = dict(fixture("similar")[0], UserData={"PlaybackPositionTicks": 0, "Played": True})
     data = round_trip(film, texts)
     assert data["w"] == 1
-    assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("unseen", "Marcar como no vista", "seen", "")]
+    assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("list", "Añadir a Mi lista", "heart", ""),
+                                  ("unseen", "Marcar como no vista", "seen", "")]
 
 
 def test_a_film_watched_again_resumes(fixture, texts):
@@ -114,7 +120,7 @@ def test_a_film_watched_again_resumes(fixture, texts):
     film = dict(fixture("similar")[0], RunTimeTicks=7110 * TICKS,
                 UserData={"PlaybackPositionTicks": 3912 * TICKS, "Played": True})
     data = round_trip(film, texts)
-    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "unseen", "remove"]
+    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "list", "unseen", "remove"]
 
 
 def test_an_episode_without_a_title_is_headed_by_its_series(fixture, texts):
@@ -151,6 +157,7 @@ def test_a_series_page_knows_its_next_episode(fixture, texts):
     assert data["x"] == {"id": fixture("next_episode")["Id"], "l": "Seguir con T1 E5"}
     assert lines(data, texts) == [("next", "Seguir con T1 E5", "play", ""),
                                   ("trailer", "Ver tráiler", "trailer", ""),
+                                  ("list", "Añadir a Mi lista", "heart", ""),
                                   ("seen", "Marcar como vista", "seen", "")]
 
 
@@ -168,7 +175,7 @@ def test_a_series_all_watched_or_unknown(fixture, texts):
     page = pages.series_page(series, fixture("seasons"), None, texts, fake_image_url)
     data = round_trip(series, texts, page=page)
     assert data["x"] is None and menu.complete(data)
-    assert lines(data, texts) == [("unseen", "Marcar como no vista", "seen", "")]
+    assert lines(data, texts) == [("list", "Añadir a Mi lista", "heart", ""), ("unseen", "Marcar como no vista", "seen", "")]
     # Listed without its page, a series does not know its next episode: the menu asks the server
     assert not menu.complete(menu.facts(series, texts))
 

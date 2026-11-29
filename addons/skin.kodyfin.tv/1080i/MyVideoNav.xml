@@ -9,12 +9,13 @@
      The library grid (?page=library, and the genre grids) is the window's own view, 52: Kodi
      keeps its place when Back comes from an item page. Its sort, filters and letters are in
      GridIncludes.xml. The person page (?page=person) lists one item, the person, in view 53,
-     and its rows are lists of their own (PersonIncludes.xml).
+     and its rows are lists of their own (PersonIncludes.xml); Mi lista (?page=mylist) its own item
+     in view 57, with its rows (MyListIncludes.xml).
      Any other path (an add-on browsed from Kodi) gets a plain list, view 500. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <views>50,51,52,53,500</views>
+  <views>50,51,52,53,57,500</views>
   <controls>
     <control type="image">
       <left>0</left>
@@ -124,11 +125,12 @@
         <onleft>9001</onleft>
         <ondown>800</ondown>
         <include content="PageButtonPlace"><param name="id" value="8010"/><param name="n" value="1"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8070"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
       </control>
       <control type="label">
         <left>168</left>
@@ -138,7 +140,9 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
+        <visible>!$EXP[PageRoundFocus]</visible>
       </control>
+      <include content="PageRoundLine"><param name="top" value="599"/></include>
 
       <!-- Reparto -->
       <control type="grouplist">
@@ -179,7 +183,7 @@
         <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>810</ondown>
         <onleft>9001</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
         <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
              view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
              view the focus. -->
@@ -214,7 +218,7 @@
         <onup>SetFocus(810,0,absolute)</onup>
         <onup>800</onup>
         <onleft>9001</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
         <include content="PosterLayouts"><param name="list" value="810"/></include>
@@ -290,12 +294,15 @@
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
             <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8170"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
           </control>
+
+          <include content="PageRoundLine"><param name="top" value="438"/></include>
 
           <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
                keeps the one that had focus, in the window, tagged with its series. -->
@@ -307,7 +314,7 @@
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>9001</onleft>
-            <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+            <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
             <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
             <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
@@ -343,7 +350,7 @@
             <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
             <ondown>801</ondown>
             <onleft>9001</onleft>
-            <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+            <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <itemlayout width="376" height="284">
               <include>EpisodeBody</include>
@@ -425,7 +432,7 @@
           <ondown condition="Integer.IsGreater(Container(811).NumItems,0)">SetFocus(801,0,absolute)</ondown>
           <ondown>811</ondown>
           <onleft>9001</onleft>
-          <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+          <onback condition="$EXP[PageBackRelay]">9902</onback>
           <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
                view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
                view the focus. -->
@@ -460,7 +467,7 @@
           <onup>SetFocus(811,0,absolute)</onup>
           <onup>801</onup>
           <onleft>9001</onleft>
-          <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+          <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8100)</onclick>
           <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>
           <include content="PosterLayouts"><param name="list" value="811"/></include>
@@ -471,6 +478,9 @@
 
     <!-- ===================== Person page (mockup 06) ===================== -->
     <include>PersonPage</include>
+
+    <!-- ===================== Mi lista (mockups 34 and 36) ===================== -->
+    <include>MyListPage</include>
 
     <!-- ===================== Anything else: a plain list ===================== -->
     <!-- Never for our own paths: while one of our pages loads (or if it fails) the window shows
@@ -552,6 +562,7 @@
       <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
     </control>
 
     <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
@@ -681,8 +692,10 @@
 
     <include>Clock</include>
 
-    <!-- Rail: no place of it is on show here -->
-    <include content="Rail"/>
+    <!-- Rail: Mi lista is its place on show while it is the page -->
+    <include content="Rail">
+      <param name="mylist_if" value="String.IsEqual(Container.Property(kodyfin.page),mylist)"/>
+    </include>
     <!-- The grid's panels, over everything else on its page -->
     <include>GridSortPanel</include>
     <include>GridGenrePanel</include>

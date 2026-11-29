@@ -470,3 +470,18 @@ msgstr "Varios personajes"
 msgctxt "#30231"
 msgid "{hours} h"
 msgstr "{hours} h"
+
+# Mi lista: the item pages' heart button, and the page's own name
+msgctxt "#30240"
+msgid "My list"
+msgstr "Mi lista"
+
+# Item menu: save a film or series (an episode's series) in Mi lista
+msgctxt "#30241"
+msgid "Add to My list"
+msgstr "Añadir a Mi lista"
+
+# Item menu: take it out of Mi lista
+msgctxt "#30242"
+msgid "Remove from My list"
+msgstr "Quitar de Mi lista"

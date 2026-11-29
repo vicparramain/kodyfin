@@ -390,3 +390,48 @@ msgstr ""
 msgctxt "#31181"
 msgid "OK to see them all, sorted and filtered"
 msgstr ""
+
+# Mi lista: the line over its hero (in capitals), before the count
+msgctxt "#31240"
+msgid "MY LIST"
+msgstr ""
+
+# Mi lista: the row of films
+msgctxt "#31241"
+msgid "Movies"
+msgstr ""
+
+# Mi lista: the row of series
+msgctxt "#31242"
+msgid "Shows"
+msgstr ""
+
+# Mi lista with nothing saved (mockup 36): its heading
+msgctxt "#31243"
+msgid "Nothing saved yet"
+msgstr ""
+
+# Mi lista with nothing saved: how to save
+msgctxt "#31244"
+msgid "Save films and series to watch whenever you like: press My list on their page, or hold OK on a title."
+msgstr ""
+
+# Mi lista with nothing saved: what the end-of-film rating saves
+msgctxt "#31245"
+msgid "What you mark with Love it when a film ends is saved here too."
+msgstr ""
+
+# Mi lista with nothing saved: the row to start from
+msgctxt "#31246"
+msgid "To start: Top 10 of the week"
+msgstr ""
+
+# A full row of page buttons: under Mi lista's round heart, while the title is in the list
+msgctxt "#31247"
+msgid "in your list · OK removes it"
+msgstr ""
+
+# A full row of page buttons: under Mi lista's round heart, while it is not
+msgctxt "#31248"
+msgid "not in your list · OK adds it"
+msgstr ""
