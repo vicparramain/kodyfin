@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Buscar (mockup 05): a Python window of service.kodyfin (resources/lib/searchwindow.py), which
+     fills the result rows and sets the window's properties kodyfin.search.*: query (as typed, cut
+     to the field), count (the count line), busy (a search under way), none (no results for it)
+     and digits (the 123 page on show).
+     - Our keyboard: a 7x4 panel of static keys (label: letters, label2: the 123 page) in the
+       order of kodyfin.search.LETTERS and DIGITS; Python reads OK on it as an action. Above it
+       the mic (Android only), Espacio and Borrar.
+     - Rows of 240x360 posters, as everywhere else: Películas, Series and Personas, or this week's
+       Top 10 while nothing is typed. They slide under the fixed count line as on Inicio: the row
+       in focus sits at the top, and a row with nothing folds away.
+     - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
+       result reaches Python, which opens its page. Back is Python's too, by where the focus is. -->
+<window>
+  <defaultcontrol>400</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+    </control>
+    <!-- radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%) -->
+    <control type="image">
+      <left>861</left>
+      <top>-313</top>
+      <width>1274</width>
+      <height>1274</height>
+      <texture>scrims/glow.png</texture>
+    </control>
+
+    <control type="group">
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="200"/>
+        <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+      </animation>
+
+      <!-- ===================== Results ===================== -->
+      <!-- The rows rise as the focus goes down: by a row's pitch for each row above the one in
+           focus that holds something. Rows above the one in focus fade as they rise. -->
+      <control type="group">
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="[Control.HasFocus(820) | Control.HasFocus(830)] + Integer.IsGreater(Container(810).NumItems,0)">Conditional</animation>
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Control.HasFocus(830) + Integer.IsGreater(Container(820).NumItems,0)">Conditional</animation>
+
+        <!-- Nothing typed: this week's Top 10, as on Inicio, from the service's daily rows -->
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(840).NumItems,0)">Conditional</animation>
+          <control type="label">
+            <left>760</left>
+            <top>160</top>
+            <width>1100</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[31013]</label>
+          </control>
+          <control type="fixedlist" id="840">
+            <left>756</left>
+            <top>220</top>
+            <width>1164</width>
+            <height>368</height>
+            <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>3</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onleft>400</onleft>
+            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(840).NumItems,0)">Conditional</animation>
+            <include content="PosterLayouts"><param name="list" value="840"/></include>
+          </control>
+        </control>
+
+        <!-- Películas -->
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(810).NumItems,0)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830)">Conditional</animation>
+          <control type="label">
+            <left>760</left>
+            <top>160</top>
+            <width>1100</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[31152]</label>
+          </control>
+          <control type="fixedlist" id="810">
+            <left>756</left>
+            <top>220</top>
+            <width>1164</width>
+            <height>368</height>
+            <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>3</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onleft>400</onleft>
+            <!-- A row goes back to its first title as the focus leaves it, when a row there takes it -->
+            <ondown condition="Integer.IsGreater(Container(820).NumItems,0) | Integer.IsGreater(Container(830).NumItems,0)">SetFocus(810,0,absolute)</ondown>
+            <ondown>820</ondown>
+            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(810).NumItems,0)">Conditional</animation>
+            <include content="PosterLayouts"><param name="list" value="810"/></include>
+          </control>
+        </control>
+
+        <!-- Series and Personas rise by a row while Películas has nothing -->
+        <control type="group">
+          <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsEqual(Container(810).NumItems,0)">Conditional</animation>
+          <control type="group">
+            <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
+            <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830)">Conditional</animation>
+            <control type="label">
+              <left>760</left>
+              <top>620</top>
+              <width>1100</width>
+              <height>40</height>
+              <aligny>center</aligny>
+              <font>row</font>
+              <textcolor>text</textcolor>
+              <label>$LOCALIZE[31153]</label>
+            </control>
+            <control type="fixedlist" id="820">
+              <left>756</left>
+              <top>680</top>
+              <width>1164</width>
+              <height>368</height>
+              <orientation>horizontal</orientation>
+              <focusposition>0</focusposition>
+              <movement>3</movement>
+              <scrolltime tween="cubic" easing="out">240</scrolltime>
+              <onleft>400</onleft>
+              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(820,0,absolute)</onup>
+              <onup>810</onup>
+              <ondown condition="Integer.IsGreater(Container(830).NumItems,0)">SetFocus(820,0,absolute)</ondown>
+              <ondown>830</ondown>
+              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(820).NumItems,0)">Conditional</animation>
+              <include content="PosterLayouts"><param name="list" value="820"/></include>
+            </control>
+          </control>
+
+          <!-- Personas rise by a row while Series has nothing -->
+          <control type="group">
+            <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
+            <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(830).NumItems,0)">Conditional</animation>
+            <control type="label">
+              <left>760</left>
+              <top>1080</top>
+              <width>1100</width>
+              <height>40</height>
+              <aligny>center</aligny>
+              <font>row</font>
+              <textcolor>text</textcolor>
+              <label>$LOCALIZE[31154]</label>
+            </control>
+            <!-- A round photo, the name and the role (CastLayouts: the 168 px circle at 22,12) -->
+            <control type="fixedlist" id="830">
+              <left>738</left>
+              <top>1128</top>
+              <width>1182</width>
+              <height>264</height>
+              <orientation>horizontal</orientation>
+              <focusposition>0</focusposition>
+              <movement>4</movement>
+              <scrolltime tween="cubic" easing="out">240</scrolltime>
+              <onleft>400</onleft>
+              <onup condition="Integer.IsGreater(Container(810).NumItems,0) | Integer.IsGreater(Container(820).NumItems,0)">SetFocus(830,0,absolute)</onup>
+              <onup>820</onup>
+              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(830).NumItems,0)">Conditional</animation>
+              <include content="CastLayouts"><param name="list" value="830"/></include>
+            </control>
+          </control>
+        </control>
+      </control>
+
+      <!-- The count line, a fixed header over the rows: "5 películas · 2 series · 2 personas".
+           While a search runs it gives way to the busy dots, both after 300 ms. -->
+      <control type="label">
+        <left>760</left>
+        <top>118</top>
+        <width>1000</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window.Property(kodyfin.search.count)]</label>
+        <visible>String.IsEmpty(Window.Property(kodyfin.search.busy))</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160" delay="300">Hidden</animation>
+      </control>
+      <control type="group">
+        <left>760</left>
+        <top>123</top>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.busy))</visible>
+        <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        <include>BusyDots</include>
+      </control>
+      <control type="label">
+        <left>760</left>
+        <top>160</top>
+        <width>1100</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>row</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window.Property(kodyfin.search.none)]</label>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.none))</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      </control>
+
+      <!-- ===================== Keyboard ===================== -->
+      <control type="label">
+        <left>168</left>
+        <top>117</top>
+        <width>496</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31150]</label>
+      </control>
+      <!-- The query and its caret; Python cuts a long query at its start to fit the field -->
+      <control type="grouplist">
+        <left>168</left>
+        <top>151</top>
+        <width>496</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>0</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="label">
+          <width>auto</width>
+          <height>76</height>
+          <aligny>center</aligny>
+          <font>query</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window.Property(kodyfin.search.query)]</label>
+        </control>
+        <control type="image">
+          <width>12</width>
+          <height>76</height>
+          <visible>!String.IsEmpty(Window.Property(kodyfin.search.query))</visible>
+        </control>
+        <control type="image">
+          <top>12</top>
+          <width>3</width>
+          <height>52</height>
+          <texture colordiffuse="text">white.png</texture>
+        </control>
+      </control>
+      <control type="image">
+        <left>168</left>
+        <top>225</top>
+        <width>496</width>
+        <height>2</height>
+        <texture colordiffuse="line">white.png</texture>
+      </control>
+
+      <!-- Mic (Android: Kodi offers speech to text there only), Espacio and Borrar. Without the
+           mic, Espacio spans the first four columns. Down returns to the column Up came from. -->
+      <include content="SearchKey">
+        <param name="id" value="401"/>
+        <param name="left" value="168"/>
+        <param name="width" value="64"/>
+        <param name="zoom" value="108"/>
+        <param name="label" value=""/>
+        <param name="visible" value="System.Platform.Android"/>
+        <param name="onleft" value="9001"/>
+        <param name="onright" value="402"/>
+        <param name="first" value="0"/>
+        <param name="last" value="0"/>
+      </include>
+      <control type="group">
+        <left>186</left>
+        <top>274</top>
+        <animation effect="zoom" start="100" end="108" center="200,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(401)">Conditional</animation>
+        <visible>System.Platform.Android</visible>
+        <control type="image">
+          <width>28</width>
+          <height>28</height>
+          <texture colordiffuse="body">icons/mic.png</texture>
+          <visible>!Control.HasFocus(401)</visible>
+        </control>
+        <control type="image">
+          <width>28</width>
+          <height>28</height>
+          <texture colordiffuse="ink">icons/mic.png</texture>
+          <visible>Control.HasFocus(401)</visible>
+        </control>
+      </control>
+      <include content="SearchKey">
+        <param name="id" value="402"/>
+        <param name="left" value="240"/>
+        <param name="width" value="208"/>
+        <param name="label" value="$LOCALIZE[31155]"/>
+        <param name="visible" value="System.Platform.Android"/>
+        <param name="onleft" value="401"/>
+        <param name="onright" value="403"/>
+        <param name="first" value="1"/>
+        <param name="last" value="3"/>
+      </include>
+      <include content="SearchKey">
+        <param name="id" value="403"/>
+        <param name="left" value="456"/>
+        <param name="width" value="208"/>
+        <param name="label" value="$LOCALIZE[31156]"/>
+        <param name="visible" value="System.Platform.Android"/>
+        <param name="onleft" value="402"/>
+        <param name="results" value="true"/>
+        <param name="first" value="4"/>
+        <param name="last" value="6"/>
+      </include>
+      <include content="SearchKey">
+        <param name="id" value="412"/>
+        <param name="left" value="168"/>
+        <param name="width" value="280"/>
+        <param name="label" value="$LOCALIZE[31155]"/>
+        <param name="visible" value="!System.Platform.Android"/>
+        <param name="onleft" value="9001"/>
+        <param name="onright" value="413"/>
+        <param name="first" value="0"/>
+        <param name="last" value="3"/>
+      </include>
+      <include content="SearchKey">
+        <param name="id" value="413"/>
+        <param name="left" value="456"/>
+        <param name="width" value="208"/>
+        <param name="label" value="$LOCALIZE[31156]"/>
+        <param name="visible" value="!System.Platform.Android"/>
+        <param name="onleft" value="412"/>
+        <param name="results" value="true"/>
+        <param name="first" value="4"/>
+        <param name="last" value="6"/>
+      </include>
+
+      <!-- The keys: 64 px, 8 apart, in layouts of 72 with the key at 4,4 so it can zoom to 1.08.
+           Left from the first column reaches the rail, Right from the last the first row with
+           something; Up from the top row the key above, remembering the column. -->
+      <control type="panel" id="400">
+        <left>164</left>
+        <top>324</top>
+        <width>504</width>
+        <height>288</height>
+        <orientation>vertical</orientation>
+        <scrolltime>0</scrolltime>
+        <onleft>9001</onleft>
+        <onright condition="Integer.IsGreater(Container(840).NumItems,0)">840</onright>
+        <onright condition="Integer.IsGreater(Container(810).NumItems,0)">810</onright>
+        <onright condition="Integer.IsGreater(Container(820).NumItems,0)">820</onright>
+        <onright>830</onright>
+        <onup>SetProperty(kodyfin.search.column,$INFO[Container(400).Column])</onup>
+        <onup condition="System.Platform.Android + Integer.IsEqual(Container(400).Column,0)">401</onup>
+        <onup condition="System.Platform.Android + Integer.IsLess(Container(400).Column,4)">402</onup>
+        <onup condition="System.Platform.Android">403</onup>
+        <onup condition="Integer.IsLess(Container(400).Column,4)">412</onup>
+        <onup>413</onup>
+        <itemlayout width="72" height="72">
+          <include content="SearchKeyBody"><param name="focused" value="false"/></include>
+        </itemlayout>
+        <focusedlayout width="72" height="72">
+          <control type="group">
+            <animation effect="zoom" start="100" end="108" center="36,36" time="160" tween="cubic" easing="out">Focus</animation>
+            <include content="SearchKeyBody"><param name="focused" value="Control.HasFocus(400)"/></include>
+          </control>
+        </focusedlayout>
+        <!-- kodyfin.search.LETTERS as labels, DIGITS as label2: digits alone would be string ids -->
+        <content>
+          <item><label>a</label><label2>$NUMBER[1]</label2></item>
+          <item><label>b</label><label2>$NUMBER[2]</label2></item>
+          <item><label>c</label><label2>$NUMBER[3]</label2></item>
+          <item><label>d</label><label2>$NUMBER[4]</label2></item>
+          <item><label>e</label><label2>$NUMBER[5]</label2></item>
+          <item><label>f</label><label2>$NUMBER[6]</label2></item>
+          <item><label>g</label><label2>$NUMBER[7]</label2></item>
+          <item><label>h</label><label2>$NUMBER[8]</label2></item>
+          <item><label>i</label><label2>$NUMBER[9]</label2></item>
+          <item><label>j</label><label2>$NUMBER[0]</label2></item>
+          <item><label>k</label><label2>.</label2></item>
+          <item><label>l</label><label2>,</label2></item>
+          <item><label>m</label><label2>-</label2></item>
+          <item><label>n</label><label2>'</label2></item>
+          <item><label>ñ</label><label2>:</label2></item>
+          <item><label>o</label><label2>&amp;</label2></item>
+          <item><label>p</label><label2>!</label2></item>
+          <item><label>q</label><label2>?</label2></item>
+          <item><label>r</label><label2>¡</label2></item>
+          <item><label>s</label><label2>¿</label2></item>
+          <item><label>t</label><label2>(</label2></item>
+          <item><label>u</label><label2>)</label2></item>
+          <item><label>v</label><label2>/</label2></item>
+          <item><label>w</label><label2>+</label2></item>
+          <item><label>x</label><label2>#</label2></item>
+          <item><label>y</label><label2>%</label2></item>
+          <item><label>z</label><label2>@</label2></item>
+          <item><label>$NUMBER[123]</label><label2>abc</label2></item>
+        </content>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>636</top>
+        <width>600</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31151]</label>
+      </control>
+
+      <include>Clock</include>
+    </control>
+
+    <!-- ===================== Rail: Buscar is the current place ===================== -->
+    <control type="image">
+      <left>18</left>
+      <top>383</top>
+      <width>76</width>
+      <height>64</height>
+      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+    </control>
+    <control type="group" id="9000">
+      <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include content="RailButton">
+        <param name="id" value="9001"/>
+        <param name="top" value="383"/>
+        <param name="label" value="31001"/>
+        <param name="down" value="9005"/>
+        <param name="click" value="SetFocus(9900)"/>
+      </include>
+      <include content="RailButton">
+        <param name="id" value="9005"/>
+        <param name="top" value="968"/>
+        <param name="label" value="31005"/>
+        <param name="up" value="9001"/>
+      </include>
+    </control>
+    <include content="RailIcon">
+      <param name="id" value="9001"/>
+      <param name="top" value="399"/>
+      <param name="icon" value="search"/>
+      <param name="color" value="text"/>
+    </include>
+    <include content="RailIcon">
+      <param name="id" value="9005"/>
+      <param name="top" value="984"/>
+      <param name="icon" value="settings"/>
+    </include>
+
+    <!-- Right from the rail: back to the keyboard, at the key it left -->
+    <control type="button" id="9900">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetFocus(400)</onfocus>
+    </control>
+  </controls>
+</window>
