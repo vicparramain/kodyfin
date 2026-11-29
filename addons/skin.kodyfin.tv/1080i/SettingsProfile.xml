@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's profiles, from the hub (the household shares one; the screen is there should it be
+     reached): the login screen and auto login on the left (4, 5), the profiles on the right (2),
+     each with its picture and its last login; OK edits one (DialogSettings.xml). -->
+<window>
+  <defaultcontrol always="true">2</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <include>SettingsBackground</include>
+    <control type="group">
+      <include>SettingsOpen</include>
+      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/></include>
+      <control type="label">
+        <left>96</left>
+        <top>140</top>
+        <width>1300</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[13200]</label>
+      </control>
+      <control type="grouplist" id="9000">
+        <left>96</left>
+        <top>212</top>
+        <width>440</width>
+        <height>700</height>
+        <itemgap>8</itemgap>
+        <orientation>vertical</orientation>
+        <onright>2</onright>
+        <include content="MenuSwitch"><param name="id" value="4"/><param name="label" value="$LOCALIZE[20096]"/></include>
+        <include content="MenuButton"><param name="id" value="5"/><param name="label" value="$LOCALIZE[33084]"/></include>
+      </control>
+      <control type="image">
+        <left>576</left>
+        <top>212</top>
+        <width>1</width>
+        <height>776</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+      <control type="list" id="2">
+        <left>616</left>
+        <top>212</top>
+        <width>1208</width>
+        <height>784</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onleft>9000</onleft>
+        <itemlayout width="1208" height="80">
+          <include content="AddonRow"><param name="focused" value="false"/><param name="list" value="2"/></include>
+        </itemlayout>
+        <focusedlayout width="1208" height="80">
+          <include content="AddonRow"><param name="focused" value="true"/><param name="list" value="2"/></include>
+        </focusedlayout>
+      </control>
+    </control>
+    <include>Clock</include>
+  </controls>
+</window>

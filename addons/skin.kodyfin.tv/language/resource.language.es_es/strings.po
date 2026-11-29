@@ -679,3 +679,12 @@ msgctxt "#31340"
 msgid "OK to open"
 msgstr "OK para abrir"
 
+# The skin's own settings window (SkinSettings.xml): they are in Ajustes
+msgctxt "#31341"
+msgid "kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
+msgstr "kodyfin guarda sus ajustes en Ajustes: las filas y bibliotecas de Inicio, el color de acento, el reloj y las animaciones."
+
+msgctxt "#31342"
+msgid "Open Settings"
+msgstr "Abrir Ajustes"
+

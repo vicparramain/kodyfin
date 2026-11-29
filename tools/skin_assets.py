@@ -1626,6 +1626,29 @@ def build_settings():
     save(white(rounded_mask(20, 20, 10)), "settings/slider-nib.png")
     # The context menu's panel (Kodi resizes it to its buttons): fill and line baked, as one image
     save(outlined(96, 96, 20, (0x12, 0x14, 0x19, 255), 1.5, (0x23, 0x26, 0x2D)), "settings/dialog.png")
+    # Kodi's screen calibration (SettingsScreenCalibration.xml): the corners to move (128 px, a 4 px
+    # bracket and its arrow), the circle that shows the pixel ratio, the subtitles' line (40 px
+    # of nothing above and below it, as Kodi expects) and the reset mark
+    big = 128 * SS
+    corner = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(corner)
+    line = 4 * SS
+    draw.rectangle([0, 0, 72 * SS, line], fill=255)
+    draw.rectangle([0, 0, line, 72 * SS], fill=255)
+    draw.line([(18 * SS, 18 * SS), (64 * SS, 64 * SS)], fill=255, width=3 * SS)
+    draw.line([(18 * SS, 18 * SS), (40 * SS, 18 * SS)], fill=255, width=3 * SS)
+    draw.line([(18 * SS, 18 * SS), (18 * SS, 40 * SS)], fill=255, width=3 * SS)
+    corner = downsample(corner, (128, 128))
+    save(white(corner), "settings/calibrate-topleft.png")
+    save(white(corner.transpose(Image.ROTATE_180)), "settings/calibrate-bottomright.png")
+    ring = Image.new("L", (500 * 2, 500 * 2), 0)
+    ImageDraw.Draw(ring).ellipse([4, 4, 996, 996], outline=255, width=8)
+    save(white(ring.resize((500, 500), Image.LANCZOS)), "settings/calibrate-ratio.png")
+    bar = Image.new("L", (380, 90), 0)
+    bar.paste(rounded_mask(380, 10, 5), (0, 40))
+    save(white(bar), "settings/calibrate-subtitles.png")
+    strokes, width, fills = ACTION_ICONS["restart"]
+    save(icon(100, strokes, width=width, fills=fills), "settings/calibrate-reset.png")
     # The glow at a quarter of the screen's size, stretched by Kodi, as Mi lista's
     w, h, scale = 480, 270, 4
     ys, xs = np.mgrid[0:h, 0:w].astype(np.float64)
