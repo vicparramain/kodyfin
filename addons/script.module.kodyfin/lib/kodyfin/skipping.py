@@ -54,6 +54,7 @@ JUMP = 1.5  # s of slack between two readings of the position, past what the tim
 MOST_COUNT = 15  # the longest countdown, s: as many thresholds are published
 END_LAST = 60.0  # s: without a sure credits mark the end panel shows for the last minute
 END_SHORTEST = 5.0  # s: a window of the end panel shorter than this (left by a scene) is none
+END_PRELOAD = 90.0  # s: the end panel's pictures load out of sight this long before it opens
 
 # film_end: the end panel shows (Al acabar una película: Mostrar)
 Settings = namedtuple("Settings", "intro recap countdown film_end", defaults=(True,))
@@ -364,7 +365,8 @@ class Session(object):
         while the segment runs) and .from/.until (the button opening itself); skip.undo with its
         .from/.until; next.from/until (the card), next.c0 to c15 (the countdown's seconds) with
         next.n0 to n14 (the seconds left in each), next.count and next.kind (next, season, still);
-        end.from/until and end.from2/until2, the end panel's windows."""
+        end.from/until and end.from2/until2, the end panel's windows, and end.preload, when its
+        pictures start loading out of sight."""
         values = {}
         for kind in segments.KINDS:
             mark = self.plan.marks.get(kind)
@@ -405,6 +407,7 @@ class Session(object):
             window = windows[place] if place < len(windows) else None
             values["end.from" + suffix] = _secs(window[0]) if window else ""
             values["end.until" + suffix] = _secs(window[1]) if window else ""
+        values["end.preload"] = _secs(max(0.0, windows[0][0] - END_PRELOAD)) if windows else ""
         return values
 
     # ----- helpers ---------------------------------------------------------------------------------

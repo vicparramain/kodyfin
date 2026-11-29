@@ -368,6 +368,7 @@ def end(values):
 def test_the_end_panel_opens_at_a_films_credits():
     playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM)
     assert end(playing.properties()) == [("5980", "6301"), ("", "")]
+    assert playing.properties()["end.preload"] == "5890"  # its pictures load a minute and a half ahead
     assert playing.properties()["next.from"] == ""  # a film gets no next-episode card
     # A probable mark, or none: for the last minute
     playing, _ = session(Mark("credits", 5980, 6300, False, "introdb"), episode=False, following=None, length=FILM)
