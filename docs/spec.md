@@ -94,13 +94,15 @@ Apart from En directo, every row here shows only what is on the server and not y
 |---|---|---|
 | Seguir viendo | Jellyfin resume and next up | Always first |
 | En directo | Channels watched lately (Kodi's `pvr://channels/tv/*?view=lastplayed`), filled up with featured channels when there are few | Second. Each card shows what is on now, with the channel, its end time and how much has aired (mockup 12) |
-| Top 10 en tu servidor | Trakt trending this week, matched against the server index | Ranked with big numbers, as on Netflix |
+| Top 10 en tu servidor | TMDb trending this week (films and series), matched against the server index | Ranked with big numbers, as on Netflix |
 | Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
-| Recomendado para ti | Trakt personal recommendations matched against the server; TMDb recommendations of your best-rated plays as fallback | Personal |
+| Recomendado para ti | TMDb recommendations of your best-rated and recently finished plays, matched against the server | Personal |
 | Novedades en pelis / series | Server | As described above |
 | Explorar por género | Server genres | Shortcut tiles |
 | De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
 | Termina la saga | Collections you started | The next film in order |
+
+The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Recomendado para ti; Trakt may come back later as an extra source. A row with nothing folds away, and Up and Down pass over it. Rows load as the focus comes near: the first five at once, then each one four rows ahead of the furthest reached.
 
 **Scoring**
 
