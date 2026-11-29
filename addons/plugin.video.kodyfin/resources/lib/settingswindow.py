@@ -1,7 +1,7 @@
 """Ajustes (mockups 50 and 51): our settings screen, a window of the plugin's script.
 
-RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction]: the rail's Ajustes, later the top
-bar's pill) runs default.py's settings branch. run() shows the window, as Buscar's does, and
+RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction], the top bar's Ajustes) runs default.py's
+settings branch. run() shows the window, as Buscar's does, and
 sleeps TICK ms at a time while Kodi hands it the window's callbacks; searchwindow.py says why not
 doModal, and why a script rather than the service. The window lives until Back leaves it or Home
 is active again. A new accent reloads the skin, controls and all: Ajustes leaves first, then run()
@@ -637,7 +637,7 @@ def wait_for_skin(monitor, theme):
 
 
 def run(section=None):
-    """Ajustes from the rail (or the top bar): the window still open comes back, else a new one
+    """Ajustes from the top bar: the window still open comes back, else a new one
     opens and lives here until it is left."""
     existing = still_open()
     if existing:
