@@ -68,6 +68,11 @@ ENDPOINTS = [
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
     ("Marcar como vista", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
     ("Marcar como no vista", "delete", "/UserPlayedItems/{itemId}", ["userId"]),
+    # Post-play rating, as Netflix's: No me gusta / Me gusta (likes), Me encanta (a favourite too)
+    ("Me gusta / No me gusta", "post", "/UserItems/{itemId}/Rating", ["userId", "likes"]),
+    ("Rating taken back", "delete", "/UserItems/{itemId}/Rating", ["userId"]),
+    ("Me encanta: a favourite", "post", "/UserFavoriteItems/{itemId}", ["userId"]),
+    ("Favourite taken back", "delete", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Movie recommendations", "get", "/Movies/Recommendations",
      ["userId", "parentId", "categoryLimit", "itemLimit", "fields"]),
     ("Quick Connect: enabled?", "get", "/QuickConnect/Enabled", []),
@@ -108,7 +113,7 @@ FIELDS = {
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
     # IsFavorite and Rating: the user's favourites and ratings weigh on Recomendado para ti
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
-                        "UnplayedItemCount", "IsFavorite", "Rating"],
+                        "UnplayedItemCount", "IsFavorite", "Rating", "Likes"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
     "MediaUrl": ["Url", "Name"],
     "MediaSourceInfo": ["Id", "Name", "MediaStreams", "Size", "Bitrate"],

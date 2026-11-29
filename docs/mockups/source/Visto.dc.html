@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Visto: una sola marca en pósters, tarjetas, rejilla, capítulos y temporadas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.eyebrow{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.poster{width:240px; height:360px; border-radius:12px}
+.card{width:352px; height:198px; border-radius:14px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.chip{position:absolute; left:12px; bottom:14px; height:27px; box-sizing:border-box; padding:0 8px; border-radius:5px; font:600 15px/27px 'JetBrains Mono', monospace; color:#F4F5F7; background:rgba(10,11,14,0.65)}
+.seen{position:absolute; left:12px; top:10px}
+.bar{position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(244,245,247,0.22)}
+.note{position:absolute; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#A3A7B0; white-space:nowrap}
+.tab{display:flex; align-items:center; gap:10px; height:44px; box-sizing:border-box; padding:0 20px; border-radius:22px; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 12% 0%, rgba(110,128,170,0.16) 0%, rgba(110,128,170,0) 42%), radial-gradient(circle at 92% 70%, rgba(94,230,184,0.05) 0%, rgba(94,230,184,0) 30%)"></div>
+
+<p class="eyebrow" style="left:96px; top:44px">MARCA DE VISTO</p>
+<h1 style="position:absolute; left:96px; top:66px; margin:0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Una sola marca para lo que el servidor tiene como visto</h1>
+<p style="position:absolute; left:96px; top:120px; width:1700px; margin:0; font:400 22px/1.45 'Inter', sans-serif; color:#C9CCD3">Check blanco en un círculo oscuro, arriba a la izquierda: pósters, tarjetas, celdas, capítulos y pestañas. Una serie, cuando lo están todos sus capítulos.</p>
+
+<!-- Posters and grid cells -->
+<p class="eyebrow" style="left:96px; top:176px">PÓSTERS Y CELDAS DE LA REJILLA</p>
+<sc-for list="{{posters}}" as="p">
+<div class="item poster {{p.focusClass}}" style="left:{{p.x}}px; top:214px; background:{{p.art}}; opacity:{{p.opacity}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 50%, rgba(0,0,0,0.6) 100%)"></div>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.chip}}" hint-placeholder-val="{{false}}"><span class="chip">{{p.chip}}</span></sc-if>
+<sc-if value="{{p.seen}}" hint-placeholder-val="{{false}}"><svg class="seen" aria-label="Vista" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.25" fill="rgba(10,11,14,0.8)" stroke="rgba(244,245,247,0.85)" stroke-width="1.5"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+</div>
+<p class="note" style="left:{{p.x}}px; top:{{p.noteTop}}px">{{p.note}}</p>
+</sc-for>
+
+<!-- Cards and episodes -->
+<p class="eyebrow" style="left:96px; top:636px">TARJETAS Y CAPÍTULOS</p>
+<sc-for list="{{cards}}" as="c">
+<div class="item card {{c.focusClass}}" style="left:{{c.x}}px; top:664px; background:{{c.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,0.45) 100%)"></div>
+<sc-if value="{{c.seen}}" hint-placeholder-val="{{false}}"><svg class="seen" style="top:12px" aria-label="Visto" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.25" fill="rgba(10,11,14,0.8)" stroke="rgba(244,245,247,0.85)" stroke-width="1.5"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{c.pct}}" hint-placeholder-val="{{false}}"><div class="bar"><div style="width:{{c.pct}}%; height:6px; background:#5EE6B8"></div></div></sc-if>
+</div>
+<sc-if value="{{c.title}}" hint-placeholder-val="{{true}}"><p class="abs" style="left:{{c.x}}px; top:876px; margin:0; font:600 21px/28px 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{c.title}}</p></sc-if>
+<p class="abs" style="left:{{c.x}}px; top:{{c.title ? 906 : 878}}px; margin:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#A3A7B0; white-space:nowrap">{{c.meta}}</p>
+<p class="note" style="left:{{c.x}}px; top:{{c.title ? 936 : 908}}px; color:#8A8F99">{{c.note}}</p>
+</sc-for>
+
+<!-- Season tabs -->
+<p class="eyebrow" style="left:96px; top:1006px">PESTAÑAS</p>
+<div class="abs" style="left:236px; top:994px; display:flex; gap:14px">
+<sc-for list="{{tabs}}" as="t">
+<div class="tab" style="border:1.5px solid {{t.selected ? '#F4F5F7' : '#2E323B'}}; background:{{t.selected ? '#F4F5F7' : 'transparent'}}">
+<sc-if value="{{t.seen}}" hint-placeholder-val="{{false}}"><svg aria-label="Vista" width="22" height="22" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="{{t.selected ? '#0A0B0E' : 'rgba(10,11,14,0.8)'}}" stroke="rgba(244,245,247,0.85)" stroke-width="2"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{t.fresh}}" hint-placeholder-val="{{false}}"><span aria-label="con capítulos nuevos" style="width:10px; height:10px; border-radius:5px; background:#5EE6B8"></span></sc-if>
+<span style="font:{{t.selected ? 600 : 500}} 21px/1 'Inter', sans-serif; color:{{t.selected ? '#0A0B0E' : '#C9CCD3'}}">{{t.label}}</span>
+<span style="font:500 19px/1 'JetBrains Mono', monospace; color:{{t.selected ? '#4A4F59' : '#8A8F99'}}">{{t.count}}</span>
+</div>
+</sc-for>
+</div>
+
+<!-- The mark, drawn large, and the rules around it -->
+<div class="abs" style="left:1268px; top:636px; width:556px; height:402px; box-sizing:border-box; padding:28px 32px; border-radius:20px; background:#121419; border:1.5px solid #23262D">
+<div style="display:flex; align-items:center; gap:28px">
+<svg aria-hidden="true" width="96" height="96" viewBox="0 0 32 32" style="flex:0 0 96px"><circle cx="16" cy="16" r="15.25" fill="rgba(10,11,14,0.8)" stroke="rgba(244,245,247,0.85)" stroke-width="0.9"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div style="display:flex; flex-direction:column; gap:8px; font:500 17px/1.3 'JetBrains Mono', monospace; color:#C9CCD3">
+<span>32 px · 22 px en las pestañas</span>
+<span>círculo #0A0B0E al 80 %</span>
+<span>borde 1,5 px #F4F5F7 al 85 %</span>
+<span>check #F4F5F7 de 2,6 px</span>
+</div>
+</div>
+<div style="margin-top:26px; display:flex; flex-direction:column; gap:12px; font:400 19px/1.4 'Inter', sans-serif; color:#C9CCD3">
+<span><b style="font-weight:600; color:#F4F5F7">Cada esquina, una cosa:</b> arriba a la izquierda, visto; arriba a la derecha, 4K; abajo a la izquierda, SERIE y NO ESTÁ; abajo del todo, la barra de progreso.</span>
+<span>Si se vuelve a ver, check y barra a la vez.</span>
+<span>Se van la etiqueta VISTO y el «· visto» bajo los capítulos.</span>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // Placeholder artwork, bright and dark, so the mark is seen on both
+    const A = {
+      snow: 'radial-gradient(circle at 70% 22%, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      noir: 'radial-gradient(circle at 70% 25%, rgba(255,80,60,0.45) 0%, rgba(255,80,60,0) 35%), linear-gradient(135deg, #0b0b0b 0%, #2a0a0a 50%, #8f1a1a 100%)',
+      forest: 'radial-gradient(circle at 30% 30%, rgba(230,240,200,0.5) 0%, rgba(230,240,200,0) 30%), linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      plum: 'radial-gradient(circle at 60% 30%, rgba(255,210,240,0.5) 0%, rgba(255,210,240,0) 30%), linear-gradient(170deg, #c7a3d9 0%, #7a4f9c 45%, #2a1840 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      still1: 'radial-gradient(circle at 30% 35%, rgba(255,214,150,0.45) 0%, rgba(255,214,150,0) 30%), linear-gradient(175deg, #2a3550 0%, #3d4760 45%, #151c28 100%)',
+      still2: 'radial-gradient(circle at 62% 30%, rgba(255,230,184,0.7) 0%, rgba(255,214,150,0.2) 12%, rgba(255,214,150,0) 26%), linear-gradient(180deg, #0f1a33 0%, #1c2b4a 45%, #0b1418 100%)',
+      bright: 'radial-gradient(circle at 25% 30%, rgba(255,250,235,0.85) 0%, rgba(255,250,235,0) 35%), linear-gradient(160deg, #f4e7d0 0%, #d9b58f 45%, #6e4b33 100%)'
+    };
+    const ring = (on) => on ? 'focus' : '';
+    const posters = [
+      { art: A.snow, seen: true, is4k: true, note: 'Vista · 4K' },
+      { art: A.noir, seen: true, focus: true, note: 'Con foco' },
+      { art: A.forest, seen: true, note: 'Serie entera vista' },
+      { art: A.golden, is4k: true, note: 'Sin ver' },
+      { art: A.plum, seen: true, chip: 'SERIE', note: 'Persona: SERIE abajo' },
+      { art: A.sea, chip: 'NO ESTÁ', opacity: 0.45, note: 'NO ESTÁ, atenuada' }
+    ].map((p, i) => Object.assign({ opacity: 1 }, p, {
+      x: 96 + i * 264, focusClass: ring(p.focus), noteTop: p.focus ? 594 : 586
+    }));
+    const cards = [
+      { art: A.still1, seen: true, title: 'E3 · La subasta', meta: '49 min', note: 'capítulo visto' },
+      { art: A.still2, pct: 68, title: 'E5 · El faro', meta: '52 min · quedan 17 min', note: 'a medias: solo la barra' },
+      { art: A.bright, seen: true, pct: 35, title: '', meta: 'Película · quedan 45 min', note: 'se vuelve a ver: las dos' }
+    ].map((c, i) => Object.assign({ seen: false, pct: 0 }, c, { x: 96 + i * 376, focusClass: '' }));
+    const tabs = [
+      { label: 'Temporada 1', count: '8', seen: true },
+      { label: 'Temporada 2', count: '8', seen: true, selected: true },
+      { label: 'Temporada 3', count: '6', fresh: true },
+      { label: 'Especiales', count: '2' }
+    ].map((t) => Object.assign({ seen: false, fresh: false, selected: false }, t));
+    return { posters: posters, cards: cards, tabs: tabs };
+  }
+}
+</script>
+</body>
+</html>
