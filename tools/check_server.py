@@ -1,6 +1,6 @@
-"""Check the Jellyfin server against what kodyfin relies on.
+"""Check the Jellyfin server and TMDb against what kodyfin relies on.
 
-Usage: python tools/check_server.py [--openapi local_copy.json]
+Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi local_copy.json]
 
 1. Every endpoint, query parameter, enum value and response field we use,
    checked against the server's own OpenAPI document. Add an endpoint to
@@ -9,8 +9,11 @@ Usage: python tools/check_server.py [--openapi local_copy.json]
    document, so they are probed: without a token an existing route answers
    401 (or 405 for another method) and a missing one answers 404.
 3. With JELLYFIN_TOKEN set: the user's libraries, with type and item count.
+4. Every TMDb endpoint we use (TMDB_ENDPOINTS), against TMDb's public API
+   document, and with TMDB_API_KEY set one live call: the key, and this week's
+   trending titles (counts only).
 
-Read-only: it only sends GET requests. Secrets are never printed.
+Read-only: it only sends GET requests. Secrets are never printed, nor request URLs.
 """
 
 import argparse
@@ -20,22 +23,29 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from devenv import Jellyfin
+from devenv import REPO, Jellyfin, read_env
+
+sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+from kodyfin import tmdb  # noqa: E402
 
 # (purpose, method, path, query parameters we send)
 ENDPOINTS = [
     ("Server version", "get", "/System/Info/Public", []),
     ("User id from token", "get", "/Users/Me", []),
     ("Libraries (Pelis / Series rows)", "get", "/UserViews", ["userId"]),
+    # The daily rows ask for it too, with ids and user data only (enableImages=false)
     ("Seguir viendo: in progress", "get", "/UserItems/Resume",
-     ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData"]),
+     ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
+      "enableImages", "enableTotalRecordCount"]),
     ("Seguir viendo: next up", "get", "/Shows/NextUp",
      ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff"]),
     ("Novedades: latest per library", "get", "/Items/Latest",
      ["userId", "parentId", "limit", "includeItemTypes", "groupItems", "fields", "enableImageTypes"]),
     # The server index pages each library (DateCreated,SortName ascending), asks again with
     # is4K for the 4K flag, with minDateLastSaved for the daily update, and counts with limit=0.
-    ("Grids, search, index, Trakt catch-up", "get", "/Items",
+    # The daily rows list what the user played (isPlayed, sortBy DatePlayed, the last year's
+    # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the genre grid does.
+    ("Grids, search, index, daily rows", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",
@@ -91,8 +101,9 @@ FIELDS = {
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type",
                     "MediaSourceCount"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
+    # IsFavorite and Rating: the user's favourites and ratings weigh on Recomendado para ti
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
-                        "UnplayedItemCount"],
+                        "UnplayedItemCount", "IsFavorite", "Rating"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
     "MediaUrl": ["Url", "Name"],
     "MediaSourceInfo": ["Id", "Name", "MediaStreams", "Size", "Bitrate"],
@@ -100,6 +111,27 @@ FIELDS = {
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],
     "AuthenticationResult": ["AccessToken", "User"],
+}
+
+# TMDb, with the user's own key: (purpose, path in TMDb's API document, query parameters we send).
+# The key goes as api_key, or a v4 token as a bearer header (the document shows the latter).
+TMDB_OPENAPI = "https://developer.themoviedb.org/openapi/tmdb-api.json"
+TMDB_ENDPOINTS = [
+    ("Key check (this tool only)", "/3/authentication", []),
+    # page is answered, as on TMDb's other lists, though the document leaves it out here
+    ("Top 10: trending this week", "/3/trending/all/{time_window}", ["language", "page"]),
+    ("Termina la saga: a film's collection; Recomendado: with its recommendations appended",
+     "/3/movie/{movie_id}", ["language", "append_to_response"]),
+    ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
+    ("Termina la saga: a collection's films", "/3/collection/{collection_id}", ["language"]),
+]
+TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
+# Response fields we read: path -> properties of the answer (dotted: inside a list or object)
+TMDB_FIELDS = {
+    "/3/trending/all/{time_window}": ["total_pages", "results.id", "results.media_type"],
+    "/3/movie/{movie_id}": ["belongs_to_collection.id"],
+    "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
+    "/3/collection/{collection_id}": ["parts.id", "parts.release_date"],
 }
 
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document
@@ -191,9 +223,65 @@ def show_libraries(server):
         print(f"    {view.get('CollectionType') or '?':9} {str(count):>5}  {view.get('Name')}")
 
 
+def _schema_has(schema, dotted):
+    """Whether a response schema declares a property, 'results.id' meaning id inside results."""
+    for part in dotted.split("."):
+        if schema.get("type") == "array":
+            schema = schema.get("items") or {}
+        schema = (schema.get("properties") or {}).get(part)
+        if schema is None:
+            return False
+    return True
+
+
+def check_tmdb_openapi(spec):
+    problems = 0
+    paths = spec.get("paths", {})
+    print(f"TMDb API document {spec.get('info', {}).get('version')}, {len(paths)} paths")
+    for purpose, path, params in TMDB_ENDPOINTS:
+        operation = paths.get(path, {}).get("get")
+        if not operation:
+            problems += 1
+            print(f"  MISSING GET  {path:40} {purpose}")
+            continue
+        declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+        notes = [f"no {p}" for p in params if p not in declared and (path, p) not in TMDB_UNDOCUMENTED]
+        quiet = [f"{p} answered, not documented" for p in params if (path, p) in TMDB_UNDOCUMENTED]
+        try:
+            schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+        except KeyError:
+            schema = {}
+        notes += [f"no field {f}" for f in TMDB_FIELDS.get(path, []) if not _schema_has(schema, f)]
+        problems += bool(notes)
+        print(f"  {'WARN' if notes else 'ok':7} GET  {path:40} {purpose}" + (f"  ({', '.join(notes + quiet)})"
+                                                                             if notes or quiet else ""))
+    return problems
+
+
+def check_tmdb_live(key):
+    """The key works and this week's trending titles come in pages. Counts only."""
+    client = tmdb.Client(key)
+    try:
+        if not client.get("/authentication").get("success"):
+            print("  WARN    the key was not accepted")
+            return 1
+        first, pages = client.trending()
+        second, _ = client.trending(page=2)
+    except tmdb.TmdbError as error:
+        print(f"  WARN    {error}")
+        return 1
+    finally:
+        client.close()
+    paged = bool(second) and second != first
+    print(f"  ok      key accepted; trending this week: {len(first)} films and series on page 1 of {pages}, "
+          f"page 2 {'differs' if paged else 'is the same'}")
+    return 0 if paged else 1
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
+    parser.add_argument("--tmdb-openapi", help="use a local copy of TMDb's API document instead of downloading it")
     args = parser.parse_args()
 
     server = Jellyfin()
@@ -214,6 +302,20 @@ def main():
         show_libraries(server)
     else:
         print("  Skipped: no JELLYFIN_TOKEN in .env (run tools/jellyfin_login.py).")
+
+    print("\n4. TMDb")
+    if args.tmdb_openapi:
+        tmdb_spec = json.loads(Path(args.tmdb_openapi).read_text(encoding="utf-8"))
+    else:
+        request = urllib.request.Request(TMDB_OPENAPI, headers={"User-Agent": "kodyfin-dev"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            tmdb_spec = json.loads(response.read())
+    problems += check_tmdb_openapi(tmdb_spec)
+    key = read_env().get("TMDB_API_KEY", "")
+    if key:
+        problems += check_tmdb_live(key)
+    else:
+        print("  Live call skipped: no TMDB_API_KEY in .env.")
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)
