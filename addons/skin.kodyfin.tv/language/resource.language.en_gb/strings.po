@@ -147,3 +147,16 @@ msgstr ""
 msgctxt "#31106"
 msgid "CREDITS"
 msgstr ""
+
+# Player: the side panels
+msgctxt "#31110"
+msgid "Audio and subtitles"
+msgstr ""
+
+msgctxt "#31111"
+msgid "AUDIO"
+msgstr ""
+
+msgctxt "#31112"
+msgid "SUBTITLES"
+msgstr ""

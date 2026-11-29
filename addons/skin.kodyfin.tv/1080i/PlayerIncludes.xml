@@ -333,4 +333,254 @@
     <value>&#x2003;&#x2002;$LOCALIZE[31101]$INFO[Window(Home).Property(kodyfin.np.subtitles),&#x2002;[COLOR meta],[/COLOR]]</value>
   </variable>
 
+
+  <!-- ===== Side panels (mockups 08, 09 and 17) =====
+       Each panel is a group that shows while something in it has focus (allowhiddenfocus lets
+       a pill send the focus in); Back or a pick sends the focus back to its pill. Back names the
+       pill's id: a SetFocus there would run and then let the OSD close too. Over the OSD, a dim
+       fades in and the panel slides in from the right, 260 ms. -->
+
+  <include name="OsdPanelDim">
+    <param name="group"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture colordiffuse="paneldim">white.png</texture>
+        <visible>ControlGroup($PARAM[group]).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="260">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdPanelSlide">
+    <animation effect="slide" start="640,0" end="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+    <animation effect="slide" start="0,0" end="640,0" time="200" tween="cubic" easing="in">Hidden</animation>
+  </include>
+
+  <!-- The panel itself: its shadow, the surface with its edge, the eyebrow and the heading -->
+  <include name="OsdPanelFrame">
+    <param name="heading"/>
+    <definition>
+      <control type="image">
+        <left>1150</left>
+        <top>0</top>
+        <width>130</width>
+        <height>1080</height>
+        <texture>osd/panel-shadow.png</texture>
+      </control>
+      <control type="image">
+        <left>1280</left>
+        <top>0</top>
+        <width>640</width>
+        <height>1080</height>
+        <texture colordiffuse="panel">white.png</texture>
+      </control>
+      <control type="image">
+        <left>1280</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1080</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>56</top>
+        <width>544</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.np.eyebrow)]</label>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>86</top>
+        <width>544</width>
+        <height>48</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[heading]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A section's name over its rows: AUDIO, SUBTITULOS -->
+  <include name="OsdPanelSection">
+    <param name="top"/>
+    <param name="label"/>
+    <definition>
+      <control type="label">
+        <left>1328</left>
+        <top>$PARAM[top]</top>
+        <width>544</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Tracks panel (mockup 09). The service publishes the rows (kodyfin.np.a1 to a8, and s0, off,
+       to s15, each with .detail and .on); a pick tells it the row with NotifyAll and the service
+       switches the stream through JSON-RPC. A row: 544x64 with 6 between, the track's name and
+       its detail in a quieter colour, the check of the one in use. The white of the focused row
+       shows only while its list has focus. -->
+  <include name="OsdTrackLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="544" height="70">
+        <include content="OsdTrackRow"><param name="focused" value="false"/></include>
+      </itemlayout>
+      <focusedlayout width="544" height="70">
+        <include content="OsdTrackRow"><param name="focused" value="Control.HasFocus($PARAM[list])"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <include name="OsdTrackRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR meta],[/COLOR]]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR inksub],[/COLOR]]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>500</left>
+        <top>20</top>
+        <width>24</width>
+        <height>24</height>
+        <texture colordiffuse="accent">osd/icons/check.png</texture>
+        <visible>String.IsEqual(ListItem.Property(on),1)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- One row of the tracks panel: place n of kind a (audio) or s (subtitles) -->
+  <include name="OsdTrackItem">
+    <param name="kind"/>
+    <param name="n"/>
+    <param name="pick"/>
+    <param name="back"/>
+    <definition>
+      <item>
+        <label>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])]</label>
+        <label2>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail)]</label2>
+        <property name="on">$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].on)]</property>
+        <onclick>NotifyAll(service.kodyfin,$PARAM[pick])</onclick>
+        <onclick>SetFocus($PARAM[back])</onclick>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n]))</visible>
+      </item>
+    </definition>
+  </include>
+
+  <include name="OsdTracksPanel">
+    <include content="OsdPanelDim"><param name="group" value="9310"/></include>
+    <control type="group" id="9310">
+      <visible allowhiddenfocus="true">ControlGroup(9310).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31110]"/></include>
+      <include content="OsdPanelSection"><param name="top" value="158"/><param name="label" value="$LOCALIZE[31111]"/></include>
+      <control type="list" id="9311">
+        <left>1328</left>
+        <top>188</top>
+        <width>544</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup>noop</onup>
+        <ondown>9312</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>9201</onback>
+        <include content="OsdTrackLayouts"><param name="list" value="9311"/></include>
+        <content>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="1"/><param name="pick" value="audio.1"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="2"/><param name="pick" value="audio.2"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="3"/><param name="pick" value="audio.3"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="4"/><param name="pick" value="audio.4"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="5"/><param name="pick" value="audio.5"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="6"/><param name="pick" value="audio.6"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="7"/><param name="pick" value="audio.7"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="8"/><param name="pick" value="audio.8"/><param name="back" value="9201"/></include>
+        </content>
+      </control>
+      <!-- Subtitles under the audio rows: down a row for each audio row past the first, up to four -->
+      <control type="group">
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1)">Conditional</animation>
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),2)">Conditional</animation>
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),2) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),3)">Conditional</animation>
+        <include content="OsdPanelSection"><param name="top" value="280"/><param name="label" value="$LOCALIZE[31112]"/></include>
+        <control type="list" id="9312">
+          <left>1328</left>
+          <top>310</top>
+          <width>544</width>
+          <height>490</height>
+          <orientation>vertical</orientation>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <onup>9311</onup>
+          <ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onback>9202</onback>
+          <include content="OsdTrackLayouts"><param name="list" value="9312"/></include>
+          <content>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="0"/><param name="pick" value="subtitles.0"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="1"/><param name="pick" value="subtitles.1"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="2"/><param name="pick" value="subtitles.2"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="3"/><param name="pick" value="subtitles.3"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="4"/><param name="pick" value="subtitles.4"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="5"/><param name="pick" value="subtitles.5"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="6"/><param name="pick" value="subtitles.6"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="7"/><param name="pick" value="subtitles.7"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="8"/><param name="pick" value="subtitles.8"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="9"/><param name="pick" value="subtitles.9"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="10"/><param name="pick" value="subtitles.10"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="11"/><param name="pick" value="subtitles.11"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="12"/><param name="pick" value="subtitles.12"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="13"/><param name="pick" value="subtitles.13"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="14"/><param name="pick" value="subtitles.14"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="15"/><param name="pick" value="subtitles.15"/><param name="back" value="9202"/></include>
+          </content>
+        </control>
+      </control>
+    </control>
+  </include>
+
 </includes>

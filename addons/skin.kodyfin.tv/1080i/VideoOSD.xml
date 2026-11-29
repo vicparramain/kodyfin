@@ -86,8 +86,8 @@
         <param name="icon" value="forward"/>
       </include>
 
-      <!-- Pills, right-aligned. Their panels come with the panels' step; Siguiente episodio
-           plays the next episode the service found, from where it was left. -->
+      <!-- Pills, right-aligned. Audio and Subtitulos open the tracks panel on the row in use;
+           Siguiente episodio plays the next episode the service found, from where it was left. -->
       <control type="grouplist" id="9200">
         <left>336</left>
         <top>980</top>
@@ -104,11 +104,13 @@
           <param name="id" value="9201"/>
           <param name="icon" value="audio"/>
           <param name="label" value="$VAR[OsdAudioLabel]"/>
+          <param name="click" value="SetFocus(9311,$INFO[Window(Home).Property(kodyfin.np.aon)],absolute)"/>
         </include>
         <include content="OsdPill">
           <param name="id" value="9202"/>
           <param name="icon" value="subtitles"/>
           <param name="label" value="$VAR[OsdSubtitlesLabel]"/>
+          <param name="click" value="SetFocus(9312,$INFO[Window(Home).Property(kodyfin.np.son)],absolute)"/>
         </include>
         <include content="OsdPill">
           <param name="id" value="9203"/>
@@ -130,6 +132,9 @@
           <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.next))"/>
         </include>
       </control>
+
+      <!-- Side panels, over the rest -->
+      <include>OsdTracksPanel</include>
     </control>
   </controls>
 </window>
