@@ -874,22 +874,42 @@ def card_url(card):
 LIBRARY_NEWEST = 6  # a tile asks for its library's newest few: three to name, one with a backdrop
 
 
+def title_counts(api):
+    """{library id: its titles}, a film or series in two copies counting once, as the library's
+    grid counts them (kodyfin.grid); {} until the service has built the server index."""
+    import sqlite3
+
+    from kodyfin import serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return {}
+    try:
+        return index.title_counts()
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return {}
+    finally:
+        index.close()
+
+
 def libraries_row(api, params):
     """Bibliotecas on Inicio: a tile per library in server order, movies and series together,
-    never Estrenos cine. One request each gives the library's count and its newest titles: the
-    tile shows the newest backdrop, its name (in lines, fit.tile_name) and count; the hero its
-    name, count and "Lo último: …". Property path opens the library's grid; rowpath names the
-    library's row of newest items, which Home.xml shows after Bibliotecas, but for the library
-    Novedades en pelis already shows."""
+    never Estrenos cine. One request each gives the library's newest titles: the tile shows the
+    newest backdrop, its name (in lines, fit.tile_name) and count; the hero its name, count and
+    "Lo último: …". The count is its grid's, one per title, from the server index; until there is
+    one, the server's count of its items. Property path opens the library's grid; rowpath names
+    the library's row of newest items, which Home.xml shows after Bibliotecas, but for the
+    library Novedades en pelis already shows."""
     shown = rows.shown_libraries(cached_views(api))
     with_row = rows.library_rows(shown)
+    counts = title_counts(api)
 
     def newest(library):
         sort_by, sort_order = rows.sort_params("added", library.kind)
         try:
             return api.library_items(library.id, rows.ITEM_TYPES[library.kind], limit=LIBRARY_NEWEST,
                                      sort_by=sort_by, sort_order=sort_order, fields="",
-                                     image_types="Backdrop", total=True)
+                                     image_types="Backdrop", total=library.id not in counts)
         except jellyfin.JellyfinError as error:
             log("{}: {}".format(library.name, error), xbmc.LOGWARNING)
             return [], None
@@ -897,6 +917,7 @@ def libraries_row(api, params):
     localised = texts()
     listed = []
     for library, (items, total) in zip(shown, jobs.each(newest, shown, at_once=6)):
+        total = counts.get(library.id, total)
         name = fit.tile_name(library.name)
         path = url(page="library", id=library.id)
         entry = xbmcgui.ListItem(library.name, offscreen=True)
