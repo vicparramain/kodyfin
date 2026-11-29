@@ -6,7 +6,7 @@ episode has none), and the texts localised from the plugin's strings.po. It publ
 result as Window(Home) properties kodyfin.np.<key> (PlayerIncludes.xml reads them).
 """
 
-from . import fit, pages
+from . import fit, genres, pages
 from .present import clean_title, duration_text, rating_text
 
 TICKS_PER_SECOND = 10000000
@@ -30,7 +30,8 @@ def describe(item, texts, series=None):
     meta = [str(year)] if year else []
     if runtime:
         meta.append(duration_text(runtime, texts))
-    meta.extend((item.get("Genres") or series.get("Genres") or [])[:1 if episode else 2])
+    # Named as the genre tiles and the hero name them: TMDb leaves some series genres in English
+    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1 if episode else 2))
 
     if episode:
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
