@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Valorar en la ficha: No me gusta, Me gusta, Me encanta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.eyebrow{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.note{position:absolute; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#A3A7B0; white-space:nowrap}
+.prose{position:absolute; margin:0; font:400 19px/1.45 'Inter', sans-serif; color:#A3A7B0}
+.btns{position:absolute; left:96px; display:flex; align-items:center; gap:16px}
+.btn{display:flex; align-items:center; gap:14px; height:64px; box-sizing:border-box; padding:0 26px 0 22px; border-radius:14px; white-space:nowrap; font:600 24px/1 'Inter', sans-serif}
+.rest{border:1.5px solid #2E323B; color:#C9CCD3; background:rgba(10,11,14,0.4)}
+.focused{background:#F4F5F7; color:#0A0B0E}
+.round{display:flex; align-items:center; justify-content:center; width:64px; height:64px; box-sizing:border-box; border-radius:32px}
+.picked{border:1.5px solid #F4F5F7; background:rgba(10,11,14,0.4)}
+.line{position:absolute; left:96px; margin:0; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.line b{font:600 21px/24px 'Inter', sans-serif; color:#F4F5F7}
+.line i{font:500 17px/24px 'JetBrains Mono', monospace; font-style:normal; color:#A3A7B0}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 12% 0%, rgba(110,128,170,0.16) 0%, rgba(110,128,170,0) 42%)"></div>
+
+<p class="eyebrow" style="left:96px; top:44px">FICHA</p>
+<h1 style="position:absolute; left:96px; top:66px; margin:0; font:600 36px/1.2 'Inter', sans-serif">Valorar</h1>
+<p style="position:absolute; left:96px; top:120px; margin:0; font:400 22px/1.45 'Inter', sans-serif; color:#C9CCD3">Los tres botones del final de una película, en la fila de la ficha, como el Valorar de Netflix: un botón que los abre en su sitio.</p>
+
+<!-- A. A button like the others, after Mi lista: its icon says the rating -->
+<p class="eyebrow" style="left:96px; top:184px">SIN VALORAR</p>
+<div class="btns" style="top:214px">
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reproducir</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg>Mi lista</div>
+<div class="btn focused"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"></path><path d="{{thumb}}"></path></svg>Valorar</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Marcar como vista</div>
+</div>
+<p class="note" style="left:96px; top:290px">OK abre las tres valoraciones en el sitio de la fila</p>
+
+<p class="eyebrow" style="left:96px; top:348px">VALORADA</p>
+<div class="btns" style="top:378px">
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reproducir</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg>Mi lista</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="#F4F5F7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{thumb}}" fill="#F4F5F7"></path><path d="M7 10v12" stroke="#15171C"></path></svg><span style="color:#F4F5F7">Valorar</span></div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Marcar como vista</div>
+</div>
+<p class="note" style="left:96px; top:454px">El icono, lleno y en blanco, dice la valoración: aquí Me gusta</p>
+
+<!-- B. Open: the three in the row's place, the rating given picked out -->
+<p class="eyebrow" style="left:96px; top:512px">ABIERTO</p>
+<div class="btns" style="top:542px">
+<sc-for list="{{tray}}" as="r">
+<div class="round {{r.cls}}" style="{{r.style}}">
+<sc-if value="{{r.kind === 'down'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{down}}" fill="{{r.fill}}"></path><path d="M17 14V2" stroke="{{r.cut}}"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'up'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{thumb}}" fill="{{r.fill}}"></path><path d="M7 10v12" stroke="{{r.cut}}"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'love'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="30" height="28" viewBox="0 -1 28 26" fill="none" stroke="{{r.fg}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-1,-2)"><path d="M7 10v12"></path><path d="{{thumb}}" fill="{{r.fill}}"></path></g><g transform="translate(5,2)"><path d="{{thumb}}" fill="{{r.back}}"></path><path d="M7 10v12"></path></g></svg></sc-if>
+</div>
+</sc-for>
+<span style="margin-left:8px; font:500 24px/1 'Inter', sans-serif; color:#8A8F99">¿Qué te ha parecido?</span>
+</div>
+<p class="line" style="top:622px"><b>Me encanta</b><i>también la guarda en Mi lista</i></p>
+<p class="prose" style="left:96px; top:672px; width:900px">OK valora y vuelve a Valorar; sobre la valoración que ya tiene, la quita. Izquierda y derecha entre las tres, Atrás vuelve sin cambiar nada. Encima de una que ya es la tuya, la línea dice «es tu valoración · OK la quita».</p>
+
+<!-- C. A full row: Valorar is a round icon like the rest -->
+<p class="eyebrow" style="left:1064px; top:184px">SI LA FILA SE LLENA</p>
+<div class="btns" style="left:1064px; top:214px">
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reanudar desde 32:10</div>
+<div class="round rest"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg></div>
+<div class="round" style="background:#F4F5F7"><svg aria-hidden="true" width="30" height="28" viewBox="0 -1 28 26" fill="none" stroke="#0A0B0E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-1,-2)"><path d="M7 10v12"></path><path d="{{thumb}}" fill="#0A0B0E"></path></g><g transform="translate(5,2)"><path d="{{thumb}}" fill="#0A0B0E"></path><path d="M7 10v12" stroke="#F4F5F7"></path></g></svg></div>
+<div class="round rest"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div>
+</div>
+<p class="line" style="left:1064px; top:294px"><b>Valorar</b><i>te encanta · OK para cambiarlo</i></p>
+
+<p class="eyebrow" style="left:1064px; top:348px">CÓMO SE GUARDA</p>
+<div class="abs" style="left:1064px; top:378px; width:760px; box-sizing:border-box; padding:28px 32px; border-radius:20px; background:#121419; border:1.5px solid #23262D">
+<p style="margin:0 0 14px; font:400 21px/1.5 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7; font-weight:600">No me gusta</b> y <b style="color:#F4F5F7; font-weight:600">Me gusta</b>: el «me gusta» de Jellyfin, sí o no.</p>
+<p style="margin:0 0 14px; font:400 21px/1.5 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7; font-weight:600">Me encanta</b>: me gusta y a Mi lista; quitarla la saca de Mi lista solo si la puso ella.</p>
+<p style="margin:0; font:400 21px/1.5 'Inter', sans-serif; color:#C9CCD3">Las filas de recomendaciones la leen cada día: lo que te gusta pesa a favor y lo que no, en contra, y nunca vuelve a salir.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const thumb = 'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z';
+    const down = 'M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z';
+    const heart = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
+    // Me gusta is the rating given (picked: filled, white line); Me encanta has the focus
+    const tray = [
+      { kind: 'down', cls: 'rest', style: '', fg: '#C9CCD3', fill: 'none', cut: '#C9CCD3', back: '#0A0B0E' },
+      { kind: 'up', cls: 'picked', style: '', fg: '#F4F5F7', fill: '#F4F5F7', cut: '#15171C', back: '#0A0B0E' },
+      { kind: 'love', cls: '', style: 'background:#F4F5F7', fg: '#0A0B0E', fill: 'none', cut: '#0A0B0E', back: '#F4F5F7' }
+    ];
+    return { thumb: thumb, down: down, heart: heart, tray: tray };
+  }
+}
+</script>
+</body>
+</html>
