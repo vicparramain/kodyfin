@@ -250,25 +250,41 @@
               <param name="help" value="$LOCALIZE[31326]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.remember),true)"/>
             </include>
+            <!-- Saltos (mockup 66): Intro, Resumen, Siguiente episodio and Al acabar una película open
+                 our select dialog with their choices (kodyfin.skipping's); ¿Sigues ahí? is a switch -->
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31305]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2305"/>
-              <param name="up" value="2303"/><param name="down" value="2306"/>
+              <param name="up" value="2303"/><param name="down" value="2308"/>
               <param name="label" value="$LOCALIZE[31327]"/>
               <param name="help" value="$LOCALIZE[31328]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.skip)]"/>
             </include>
-            <include content="AjustesSwitchRow">
+            <include content="AjustesValueRow">
+              <param name="id" value="2308"/>
+              <param name="up" value="2305"/><param name="down" value="2306"/>
+              <param name="label" value="$LOCALIZE[31410]"/>
+              <param name="help" value="$LOCALIZE[31411]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.recap)]"/>
+            </include>
+            <include content="AjustesValueRow">
               <param name="id" value="2306"/>
-              <param name="up" value="2305"/><param name="down" value="2307"/>
+              <param name="up" value="2308"/><param name="down" value="2309"/>
               <param name="label" value="$LOCALIZE[31329]"/>
               <param name="help" value="$LOCALIZE[31330]"/>
-              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.nextauto),true)"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.next)]"/>
+            </include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2309"/>
+              <param name="up" value="2306"/><param name="down" value="2307"/>
+              <param name="label" value="$LOCALIZE[31412]"/>
+              <param name="help" value="$LOCALIZE[31413]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.filmend)]"/>
             </include>
             <!-- ¿Sigues ahí?: the service's switch, named by its strings -->
             <include content="AjustesSwitchRow">
               <param name="id" value="2307"/>
-              <param name="up" value="2306"/><param name="down" value="noop"/>
+              <param name="up" value="2309"/><param name="down" value="noop"/>
               <param name="label" value="$ADDON[service.kodyfin 32165]"/>
               <param name="help" value="$ADDON[service.kodyfin 32166]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.stillthere),true)"/>
