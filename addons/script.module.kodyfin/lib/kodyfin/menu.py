@@ -11,13 +11,15 @@ A description is compact JSON, since every card on Inicio carries one. Its keys,
 left out when empty:
   t   Jellyfin's type: Movie, Episode, Series or Season
   id  the item's id
-  n   the menu's title: the item's own, or its series' for an episode or a season
-  e   the line above it: 'PELÍCULA · 2024 · 1 H 58 MIN', 'ORILLA NORTE · T2 E5', 'TEMPORADA 2'
+  n   the menu's title: the item's own (an episode's, whose series the line above names), or
+      its series' for a season
+  e   the line above it, in capitals but for a duration: 'PELÍCULA · 2024 · 1 h 58 min',
+      'ORILLA NORTE · T2 E5', 'TEMPORADA 2'
   p   resume position in ticks, as the server has it
   r   runtime in ticks
   w   1 when watched
   y   YouTube id of the trailer
-  v   how many versions, when more than one; q the label of the one that plays ('4K HDR')
+  v   how many versions, when more than one; q the quality of the one that plays ('4K HDR', 'HD')
   s   an episode's series
   k   a season's number (0 for the specials)
   c   1 on a Seguir viendo card, which offers Quitar de Seguir viendo
@@ -30,7 +32,7 @@ from collections import namedtuple
 
 from . import pages
 from .present import Texts as _CardTexts
-from .present import clean_title, duration_text
+from .present import clean_title, duration_text, quality
 
 Option = namedtuple("Option", "kind label icon value")
 
@@ -54,32 +56,32 @@ class Texts(_CardTexts):
 
 
 def eyebrow(item, texts):
-    """'ORILLA NORTE · T2 E5' or 'PELÍCULA · 2024 · 1 H 58 MIN': the line above a dialog's title."""
+    """'ORILLA NORTE · T2 E5' or 'PELÍCULA · 2024 · 1 h 58 min': the line above a dialog's title,
+    in capitals but for the duration, which reads as everywhere else."""
     if item.get("Type") == "Episode":
-        parts = [item.get("SeriesName") or "",
-                 texts.episode_ref.format(season=item.get("ParentIndexNumber"), episode=item.get("IndexNumber"))]
+        parts = [(item.get("SeriesName") or "").upper(),
+                 texts.episode_ref.format(season=item.get("ParentIndexNumber"),
+                                          episode=item.get("IndexNumber")).upper()]
     else:
         _, year = clean_title(item.get("Name"), item.get("ProductionYear"))
         runtime = pages.seconds(item.get("RunTimeTicks"))
-        parts = [texts.show if item.get("Type") == "Series" else texts.movie]
+        parts = [(texts.show if item.get("Type") == "Series" else texts.movie).upper()]
         if year:
             parts.append(str(year))
         if runtime:
             parts.append(duration_text(runtime, texts))
-    return texts.separator.join(part for part in parts if part).upper()
+    return texts.separator.join(part for part in parts if part)
 
 
 def _versions(item):
-    """(how many versions, label of the one that plays). A page's item has its media sources;
-    a row's has their count (MediaSourceCount, which the server leaves out when it is 1) and
-    the streams of the version that plays, or only its size when the row skips the streams."""
+    """(how many versions, quality of the one that plays, as the page's Versión button says it).
+    A page's item has its media sources; a row's has their count (MediaSourceCount, which the
+    server leaves out when it is 1) and the streams of the version that plays, or only its size
+    when the row skips the streams (present.quality reads either)."""
     if item.get("MediaSources"):
         found = pages.versions(item)
-        return len(found), found[0].label
-    streams = item.get("MediaStreams")
-    if not streams and (item.get("Width") or item.get("Height")):
-        streams = [{"Type": "Video", "Width": item.get("Width"), "Height": item.get("Height")}]  # no HDR known
-    return item.get("MediaSourceCount") or 1, pages.version_label({"MediaStreams": streams})[0]
+        return len(found), found[0].quality
+    return item.get("MediaSourceCount") or 1, quality(item)
 
 
 def _next_episode(page):
@@ -118,7 +120,12 @@ def facts(item, texts, in_continue=False, page=None):
         return data
 
     episode = kind == "Episode"
-    data["n"], _ = clean_title(item.get("SeriesName") if episode else item.get("Name"), item.get("ProductionYear"))
+    # An episode's own title, as it is: the line above already names its series
+    if episode and item.get("Name"):
+        data["n"] = item["Name"]
+    else:
+        data["n"], _ = clean_title(item.get("SeriesName") if episode else item.get("Name"),
+                                   item.get("ProductionYear"))
     data["e"] = eyebrow(item, texts)
     video = pages.trailer(item)
     if video:
@@ -181,7 +188,8 @@ def options(data, texts, series_on_show=""):
 
     out = []
     position, runtime = pages.seconds(data.get("p")), pages.seconds(data.get("r"))
-    in_progress = position > 0 and not played
+    # Watched with a resume point: being watched again, so it resumes (pages.progress)
+    in_progress = position > 0
     if kind == "Series":
         upnext = data.get("x")
         if upnext:

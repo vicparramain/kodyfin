@@ -177,28 +177,41 @@ def icon(size, strokes, width=1.8, fills=()):
     return white(downsample(mask, (size, size)))
 
 
-# The watched mark (posters, cards, grid cells, episodes): a white check in a dark circle with
-# the 4K badge's fill and outline, baked at its size so Kodi never scales it.
-WATCHED_SIZE = 28
+# The watched mark (mockup 29), from its SVG's 32-unit box: a circle of radius 15.25 filled with
+# the ground at 80 % and outlined 1.5 wide in white at 85 %, and a white check 2.6 wide, on
+# posters, cards, grid cells and episodes. Season tabs draw it at 22 px with a circle of 15 and
+# lines of 2 and 3.2, filled solid on the white pill of the season on show. Baked at its size, so
+# Kodi never scales it.
+WATCHED_SIZE, WATCHED_TAB_SIZE = 32, 22
+WATCHED_CHECK = [(10.2, 16.4), (14.1, 20.3), (21.8, 12.0)]
 
 
-def watched_badge(size, line=1.5):
+def watched_badge(size, radius=15.25, line=1.5, check=2.6, fill=0.8):
     big = size * SS
+    scale = big / 32.0
 
-    def disc(inset):
+    def disc(r):
         mask = Image.new("L", (big, big), 0)
-        ImageDraw.Draw(mask).ellipse([inset * SS, inset * SS, big - 1 - inset * SS, big - 1 - inset * SS], fill=255)
+        ImageDraw.Draw(mask).ellipse([(16 - r) * scale, (16 - r) * scale, (16 + r) * scale - 1, (16 + r) * scale - 1],
+                                     fill=255)
         return np.asarray(downsample(mask, (size, size)), np.float32) / 255
 
-    outer, inner = disc(0), disc(line)
-    fill = Image.new("RGBA", (size, size), (10, 11, 14, 0))
-    fill.putalpha(Image.fromarray((outer * 0.45 * 255).round().astype(np.uint8), "L"))
-    ring = Image.new("RGBA", (size, size), (244, 245, 247, 0))
-    ring.putalpha(Image.fromarray((np.clip(outer - inner, 0, 1) * 0.85 * 255).round().astype(np.uint8), "L"))
-    check = icon(size, [("line", [(7.5, 12.5), (10.5, 15.5), (16.5, 9)])], width=2.2)
-    ink = Image.new("RGBA", (size, size), (244, 245, 247, 0))
-    ink.putalpha(check.getchannel("A"))
-    return Image.alpha_composite(Image.alpha_composite(fill, ring), ink)
+    def layer(color, alpha):
+        image = Image.new("RGBA", (size, size), color + (0,))
+        image.putalpha(Image.fromarray((np.clip(alpha, 0, 1) * 255).round().astype(np.uint8), "L"))
+        return image
+
+    body = layer((10, 11, 14), disc(radius) * fill)
+    ring = layer((244, 245, 247), (disc(radius + line / 2) - disc(radius - line / 2)) * 0.85)
+    mark = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(mark)
+    points = [(x * scale, y * scale) for x, y in WATCHED_CHECK]
+    width = check * scale
+    draw.line(points, fill=255, width=round(width), joint="curve")
+    for x, y in points:  # round caps
+        draw.ellipse([x - width / 2, y - width / 2, x + width / 2, y + width / 2], fill=255)
+    ink = layer((244, 245, 247), np.asarray(downsample(mark, (size, size)), np.float32) / 255)
+    return Image.alpha_composite(Image.alpha_composite(body, ring), ink)
 
 
 ICONS = {
@@ -292,6 +305,10 @@ def build_textures():
 
     # Scrims and overlays (stretched strips).
     save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
+    # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
+    # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
+    # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
+    save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False), "scrims/page-left.png")
     save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
@@ -313,6 +330,8 @@ def build_textures():
         save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
     save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
     save(watched_badge(WATCHED_SIZE), "badges/watched.png")
+    save(watched_badge(WATCHED_TAB_SIZE, radius=15, line=2, check=3.2), "badges/watched-tab.png")
+    save(watched_badge(WATCHED_TAB_SIZE, radius=15, line=2, check=3.2, fill=1.0), "badges/watched-tab-on.png")
     save(icon(22, [], fills=[STAR]), "icons/star.png")
 
     # Page buttons (mockup 13): Kodi sizes a button to its label, but a button has no icon, so
@@ -556,10 +575,13 @@ def build_layouts():
     def layouts(include, piece, limits, gap, height, text_offset, default, chooser):
         out = ['  <include name="{}">'.format(include)]
         widths = list(range(limits[0], limits[1] + 1, pages.WIDTH_STEP))
-        for width in widths + [default]:
+        for place, width in enumerate(widths + [default]):
             # Kodi re-picks a list's layout only when the one in use stops matching, so a fallback
             # without a condition, once picked, would stay: it holds only while the property is empty.
-            condition = (' condition="String.IsEmpty({})"'.format(chooser) if width is default
+            # The fallback is the last one by its place: "width is default" also held for the regular
+            # layout of the same width (Python keeps one object for each small int), which so lost
+            # its own condition, and a page asking for it got Kodi's failsafe, the first, narrowest one.
+            condition = (' condition="String.IsEmpty({})"'.format(chooser) if place == len(widths)
                          else ' condition="String.IsEqual({},{})"'.format(chooser, width))
             for tag, focused in (("itemlayout", "false"), ("focusedlayout", "true")):
                 out.append('    <{tag} width="{lw}" height="{h}"{c}><include content="{p}"><param name="w" value="{w}"/>'
