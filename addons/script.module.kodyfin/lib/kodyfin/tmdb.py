@@ -1,7 +1,8 @@
 """TMDb client: the user's own key, Spanish first. Endpoints in tools/check_server.py.
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
-collection a film belongs to and that collection's films. Buscar finds people by name; the
+collection a film belongs to and that collection's films, and the next episode of the series the
+user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name; the
 person page reads a person with their credits (kodyfin.people makes it plain data), and a
 title the server lacks offers its trailer. The key is passed in: a v3 API key (sent as
 api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
@@ -126,10 +127,23 @@ class Client(object):
     def collection(self, collection_id):
         """A collection's films in release order: [(id, release date)], unreleased ones too
         (an empty or future date); the caller leaves those out."""
-        parts = self.get("/collection/{}".format(collection_id)).get("parts") or []
-        found = [(str(part["id"]), part.get("release_date") or "") for part in parts if part.get("id")]
-        return sorted(found, key=lambda part: (not part[1], part[1]))
+        return self.collection_info(collection_id)[1]
 
+    def collection_info(self, collection_id):
+        """(name, films): a collection's name as TMDb gives it in Spanish ("Harry Potter -
+        Colección") and its films as collection() gives them, in one request."""
+        data = self.get("/collection/{}".format(collection_id))
+        parts = data.get("parts") or []
+        found = [(str(part["id"]), part.get("release_date") or "") for part in parts if part.get("id")]
+        return data.get("name") or "", sorted(found, key=lambda part: (not part[1], part[1]))
+
+    def next_episode(self, series_id):
+        """A series' next episode to air (Próximamente): (air date "2026-12-05", season, episode),
+        or None when TMDb knows of none (ended, or nothing announced)."""
+        coming = self.get("/tv/{}".format(series_id)).get("next_episode_to_air") or {}
+        if not coming.get("air_date"):
+            return None
+        return coming["air_date"], coming.get("season_number"), coming.get("episode_number")
 
     def search_people(self, query, page=1):
         """People whose name matches, in TMDb's order (the most popular first):

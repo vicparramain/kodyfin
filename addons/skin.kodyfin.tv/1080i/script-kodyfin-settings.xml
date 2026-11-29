@@ -183,7 +183,7 @@
             </include>
             <!-- Trakt (mockups 80 and 82; resources/lib/traktlogin.py), named in words only: its logo
                  is optional, and our look stays our own. Connected: the account's name (OK connects
-                 again), the catch-up's switch (the service's trakt_history, its strings) and
+                 again), the sync's switch, both ways (the service's trakt_sync, its strings) and
                  Desconectar; before: Conectar Trakt and the app's Client ID. A hidden row passes Up
                  and Down on by its own navigation. -->
             <include content="AjustesGroupTitle"><param name="label" value="Trakt"/></include>
@@ -199,7 +199,7 @@
               <param name="up" value="2115"/><param name="down" value="2117"/>
               <param name="label" value="$ADDON[service.kodyfin 32271]"/>
               <param name="help" value="$ADDON[service.kodyfin 32272]"/>
-              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.trakthistory),true)"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.traktsync),true)"/>
               <param name="visible" value="String.IsEqual(Window.Property(kodyfin.set.traktstate),connected)"/>
             </include>
             <include content="AjustesValueRow">
@@ -212,11 +212,21 @@
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2118"/>
-              <param name="up" value="2117"/><param name="down" value="noop"/>
+              <param name="up" value="2117"/><param name="down" value="2119"/>
               <param name="label" value="$LOCALIZE[31547]"/>
               <param name="help" value="$LOCALIZE[31548]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.traktapp)]"/>
               <param name="visible" value="String.IsEmpty(Window.Property(kodyfin.set.traktstate))"/>
+            </include>
+            <!-- The setup wizard (script.kodyfin.setup): its steps as a menu, any of them again -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31610]"/><param name="visible" value="System.HasAddon(script.kodyfin.setup)"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2119"/>
+              <param name="up" value="2118"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31611]"/>
+              <param name="help" value="$LOCALIZE[31612]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.wizard)]"/>
+              <param name="visible" value="System.HasAddon(script.kodyfin.setup)"/>
             </include>
           </control>
         </control>
@@ -229,7 +239,8 @@
           <control type="grouplist" id="220">
             <include>AjustesRows</include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31306]"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="noop"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2213"/><param name="up" value="noop"/><param name="down" value="2201"/><param name="label" value="$LOCALIZE[31570]"/><param name="row" value="pick"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2213"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="up" value="2201"/><param name="down" value="2203"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2203"/><param name="up" value="2202"/><param name="down" value="2204"/><param name="label" value="$LOCALIZE[31014]"/><param name="row" value="recommended"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2204"/><param name="up" value="2203"/><param name="down" value="2205"/><param name="label" value="$LOCALIZE[31011]"/><param name="row" value="latest_movies"/></include>

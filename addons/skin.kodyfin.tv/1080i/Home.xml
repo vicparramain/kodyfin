@@ -191,6 +191,14 @@
           <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
         </control>
       </control>
+      <!-- Próximamente (mockup 85): when a followed series' next episode comes, in the plot's first
+           line; the plot keeps the other two (the plugin cuts it so) -->
+      <include content="UpcomingLine">
+        <param name="top" value="268"/>
+        <param name="line" value="$VAR[HeroUpcoming]"/>
+        <param name="reference" value="$VAR[HeroUpcomingRef]"/>
+        <param name="visible" value="$EXP[HeroHasUpcoming]"/>
+      </include>
       <control type="textbox">
         <left>96</left>
         <top>268</top>
@@ -199,6 +207,7 @@
         <font>body</font>
         <textcolor>body</textcolor>
         <label>$VAR[HeroPlot]</label>
+        <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming]">Conditional</animation>
       </control>
       <control type="group">
         <left>96</left>
@@ -278,6 +287,38 @@
       </control>
 
       <include>Clock</include>
+
+      <!-- Inicio's notice (mockup 83): one quiet line under the clock naming what arrived in Seguir
+           viendo since its series was watched, each episode once (the plugin sets kodyfin.notice as the
+           row loads). It fades in, stays 8 s (Timers.xml puts it away) and fades out; it never takes
+           the focus, and the row's cards keep their labels. -->
+      <control type="grouplist">
+        <left>600</left>
+        <top>100</top>
+        <width>1248</width>
+        <height>30</height>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <itemgap>12</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.notice)) + String.IsEmpty(Window(Home).Property(kodyfin.noticeoff))</visible>
+        <animation effect="fade" start="0" end="100" time="220">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
+        <control type="image">
+          <top>10</top>
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="accent">shapes/r5.png</texture>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>label22</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.notice)]</label>
+        </control>
+      </control>
 
       <!-- The top bar, Inicio its place on show. It fades out once the focus leaves the first row
            with something and comes back with it (mockup 46); the clock stays. -->
