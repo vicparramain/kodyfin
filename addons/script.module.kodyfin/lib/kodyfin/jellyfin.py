@@ -196,6 +196,24 @@ class Client:
                          enableResumable="true", enableUserData="true").get("Items", [])
         return items[0] if items else None
 
+    # ----- the player ------------------------------------------------------------------
+
+    def segments(self, item_id):
+        """The item's media segments (Type, StartTicks, EndTicks): intro, recap, credits..."""
+        return self.get("/MediaSegments/{}".format(item_id)).get("Items", [])
+
+    def episodes_from(self, series_id, item_id, limit=2):
+        """The series' episodes in its order from item_id on, seasons included: the episode
+        and the ones after it, with the user's data (where each was left)."""
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, startItemId=item_id,
+                        limit=limit, enableUserData="true", enableImageTypes="").get("Items", [])
+
+    def brief(self, item_id):
+        """One item without its heavy parts (people, streams): name, genres, rating and age."""
+        items = self.get("/Items", userId=self.user_id, ids=item_id, fields="Genres", enableImageTypes="",
+                         enableUserData="false").get("Items", [])
+        return items[0] if items else {}
+
     def set_played(self, item_id, played=True):
         """Marcar como vista / no vista: the user's own data, as any client does."""
         self.send("POST" if played else "DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)

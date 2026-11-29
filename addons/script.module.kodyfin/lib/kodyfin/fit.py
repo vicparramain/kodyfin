@@ -2,7 +2,7 @@
 
 Kodi's textbox drops what does not fit without a mark, and its autoscroll moves in steps,
 so the plugin shortens a plot first and ends it with an ellipsis; the item pages then
-offer Leer más. The boxes mirror the skin (Home.xml, MyVideoNav.xml).
+offer Leer más. The boxes mirror the skin (Home.xml, MyVideoNav.xml, the player's panels).
 """
 
 from . import metrics
@@ -15,6 +15,7 @@ HERO = ("inter-regular", 26, 860, 3)      # Inicio's hero
 MOVIE = ("inter-regular", 26, 860, 3)     # the movie page
 SERIES = ("inter-regular", 26, 860, 2)    # the series page
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
+INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)
 
 
 def _width(text, font, size):

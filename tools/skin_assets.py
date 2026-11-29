@@ -11,6 +11,7 @@ metrics       advance widths of the fonts the plugin sizes buttons for, written
               to script.module.kodyfin (Kodi lists cannot size items to their text)
 rows          1080i/Rows.xml: the hero's value for every row and the rows of Inicio,
               Pelis and Series, as Kodi takes no container id from a property
+player        the OSD's textures (media/osd): icons, pills, knob, bands
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -839,11 +840,140 @@ def build_rows():
     print("rows written to", path.relative_to(REPO))
 
 
+# ----- player (mockups 07 to 09 and 17) ----------------------------------------------------
+
+def bezier(p0, p1, p2, p3, steps=16):
+    """Points along a cubic Bézier, for the icons whose SVG paths curve."""
+    points = []
+    for i in range(steps + 1):
+        t = i / steps
+        a, b, c, d = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3
+        points.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
+    return points
+
+
+def svg_arc(x0, y0, x1, y1, r):
+    """("arc", ...) for SVG's "a r r 0 0 1" between two points on a vertical chord, bulging right."""
+    half = abs(y1 - y0) / 2
+    cx, cy = x0 - math.sqrt(r * r - half * half), (y0 + y1) / 2
+    angle = math.degrees(math.atan2(half, x0 - cx))
+    return ("arc", cx, cy, r, -angle, angle)
+
+
+def disc(cx, cy, r, steps=24):
+    return [(cx + r * math.cos(2 * math.pi * k / steps), cy + r * math.sin(2 * math.pi * k / steps))
+            for k in range(steps)]
+
+
+def rounded_box(x, y, w, h, r, steps=6):
+    """Polygon of a filled rectangle with rounded corners."""
+    points = []
+    for cx, cy, start in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
+        for k in range(steps + 1):
+            angle = math.radians(start + 90 * k / steps)
+            points.append((cx + r * math.cos(angle), cy + r * math.sin(angle)))
+    return points
+
+
+# The OSD's icons in the mockups' 24-unit SVG: (strokes, stroke width, fills)
+OSD_ICONS = {
+    # Transport (mockup 07): 28 px chevrons, a 26 px pause; play shows while paused
+    "back": ([("line", [(12, 6), (6, 12), (12, 18)]), ("line", [(19, 6), (13, 12), (19, 18)])], 2, []),
+    "forward": ([("line", [(5, 6), (11, 12), (5, 18)]), ("line", [(12, 6), (18, 12), (12, 18)])], 2, []),
+    "pause": ([], 2, [rounded_box(6, 5, 4, 14, 1.2), rounded_box(14, 5, 4, 14, 1.2)]),
+    "play": ([], 2, [[(8, 5), (8, 19), (19, 12)]]),
+    # Pills
+    "audio": ([svg_arc(15.5, 9, 15.5, 15, 4), svg_arc(18, 6.5, 18, 17.5, 7.5)], 1.8,
+              [[(4, 9.5), (4, 14.5), (7.5, 14.5), (12, 18.5), (12, 5.5), (7.5, 9.5)]]),
+    "subtitles": ([("rect", 3, 5, 18, 14, 2.5), ("line", [(7, 11), (11, 11)]), ("line", [(13, 11), (17, 11)]),
+                   ("line", [(7, 15), (13, 15)])], 1.8, []),
+    "cast": ([("circle", 9, 9, 3.2),
+              ("line", bezier((3.5, 19), (4.1, 15.8), (6.3, 14), (9, 14))
+               + bezier((9, 14), (11.7, 14), (13.9, 15.8), (14.5, 19))[1:]),
+              ("circle", 16.5, 8, 2.6), ("line", bezier((16.5, 13), (18.7, 13), (20.3, 14.4), (20.8, 17)))], 1.8, []),
+    "info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], 1.8, [disc(12, 7.6, 1.1)]),
+    "next": ([], 1.8, [[(6, 5.5), (6, 18.5), (15, 12)], rounded_box(16.5, 5.5, 2.5, 13, 1)]),
+    # Saltar intro (26 px) and the check of the track in use (panels)
+    "skip": ([("line", [(5, 6), (11, 12), (5, 18)]), ("line", [(12, 6), (18, 12), (12, 18)])], 2.2, []),
+    "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, []),
+}
+OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
+PILLS = ("audio", "subtitles", "cast", "info", "next")
+# Pill (mockup 07): 56 tall, round ends, the icon at 20 and the label at 56. 9-slice with
+# border="56,0,28,0": the left border holds the round end and the icon, so Kodi never stretches it.
+PILL_W, PILL_H, PILL_LEFT = 92, 56, 56
+
+
+def build_player():
+    """The OSD's textures in media/osd: icons, pills with their icon, transport circles, the
+    seek bar's knob, the top band and the side panels' shadow."""
+    def osd_icon(name, size=24, color=None):
+        strokes, width, fills = OSD_ICONS[name]
+        glyph = icon(size, strokes, width=width, fills=fills)
+        if color:
+            tinted = Image.new("RGBA", glyph.size, color + (255,))
+            tinted.putalpha(glyph.getchannel("A"))
+            return tinted
+        return glyph
+
+    for name in OSD_ICONS:
+        save(osd_icon(name, OSD_ICON_SIZES.get(name, 24)), "osd/icons/{}.png".format(name))
+
+    # Pills: white with a dark icon when focused, rgba(244,245,247,.10) with a #E6E8EC icon otherwise.
+    # Colours are baked in, since icon and fill differ.
+    for name in PILLS:
+        for state, fill, ink in (("focus", (0xF4, 0xF5, 0xF7, 255), (0x0A, 0x0B, 0x0E)),
+                                 ("nofocus", (0xF4, 0xF5, 0xF7, 26), (0xE6, 0xE8, 0xEC))):
+            pill = Image.new("RGBA", (PILL_W, PILL_H), (0, 0, 0, 0))
+            pill.paste(Image.new("RGBA", (PILL_W, PILL_H), fill), (0, 0), rounded_mask(PILL_W, PILL_H, PILL_H // 2))
+            pill.alpha_composite(osd_icon(name, 24, ink), (20, (PILL_H - 24) // 2))
+            save(pill, "osd/pill-{}-{}.png".format(name, state))
+
+    # Transport buttons: 64 px circles, coloured by the skin (white focused, 10 or 16 % white otherwise)
+    save(white(rounded_mask(64, 64, 32)), "osd/circle64.png")
+
+    # Seek bar knob (mockup 07): 18 px, white, "0 2px 8px rgba(0,0,0,.5)", centred in 40x40. When
+    # the bar has focus (the OSD opens on it) the knob grows to 24 px inside a 4 px ring of
+    # rgba(244,245,247,.25), as the focused white button of mockup 07, centred in 48x48.
+    # Drawn by a slider as its nib; the slider's bar is a clear strip as tall, so Kodi scales neither.
+    def disc_mask(size, diameter, dy=0.0):
+        mask = Image.new("L", (size * SS, size * SS), 0)
+        low, high = (size - diameter) / 2, (size + diameter) / 2
+        ImageDraw.Draw(mask).ellipse([low * SS, (low + dy) * SS, high * SS - 1, (high + dy) * SS - 1], fill=255)
+        return downsample(mask, (size, size))
+
+    for name, size, knob, ring in (("knob", 40, 18, 0), ("knob-focus", 48, 24, 4)):
+        shade = disc_mask(size, knob + 2 * ring, dy=2).point(lambda a: int(a * 0.5))
+        layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        layer.putalpha(shade.filter(ImageFilter.GaussianBlur(4)))
+        if ring:
+            halo = Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 0))
+            halo.putalpha(disc_mask(size, knob + 2 * ring).point(lambda a: int(a * 0.25)))
+            layer.alpha_composite(halo)
+        face = Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 255))
+        face.putalpha(disc_mask(size, knob))
+        layer.alpha_composite(face)
+        save(layer, "osd/{}.png".format(name))
+        save(Image.new("RGBA", (8, size), (0, 0, 0, 0)), "osd/clear{}.png".format(size))
+
+    # Top band (mockup 07): rgba(5,6,8,.78) fading out over 280 px
+    save(gradient_strip([(0, 0.78), (1, 0)], 256, vertical=True, color=(5, 6, 8)), "osd/scrim-top.png")
+    # Side panels (mockups 08, 09 and 17): "-30px 0 80px rgba(0,0,0,.5)" left of the panel,
+    # 130 px wide up to its edge: half the alpha at the shadow box's edge, 30 px inside.
+    width = 130
+    xs = np.arange(width) + 0.5 - (width - 30)
+    alpha = 0.5 * 0.5 * (1 + np.vectorize(math.erf)(xs / (40 * math.sqrt(2))))
+    strip = np.zeros((1, width, 4), np.uint8)
+    strip[0, :, 3] = (alpha * 255).round().astype(np.uint8)
+    save(Image.fromarray(strip, "RGBA"), "osd/panel-shadow.png")
+    print("player textures written to", MEDIA / "osd")
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
-         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows}[step]()
+         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player}[step]()
 
 
 if __name__ == "__main__":

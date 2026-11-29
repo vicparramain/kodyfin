@@ -1,0 +1,83 @@
+from kodyfin import fit, playing
+
+T = playing.TICKS_PER_SECOND
+
+
+def la_niebla():
+    """The episode of mockups 07 and 17 (invented)."""
+    return {"Id": "e6", "Type": "Episode", "Name": "La niebla", "SeriesName": "Orilla Norte", "SeriesId": "s1",
+            "ParentIndexNumber": 2, "IndexNumber": 6, "PremiereDate": "2025-03-14T00:00:00.0000000Z",
+            "ProductionYear": 2025, "RunTimeTicks": 52 * 60 * T, "CommunityRating": 8.1,
+            "Overview": "La niebla deja el pueblo incomunicado durante tres días.",
+            "People": [{"Type": "Director", "Name": "Ana Rubio"}, {"Type": "Writer", "Name": "Leo Sanz"},
+                       {"Type": "Actor", "Name": "Marta Solís"}, {"Type": "GuestStar", "Name": "Iker Domínguez"}]}
+
+
+def test_an_episode_as_in_mockups_07_and_17(spanish):
+    found = playing.describe(la_niebla(), spanish, series={"Genres": ["Drama", "Misterio"], "OfficialRating": "ES-12"})
+    assert found["id"] == "e6" and found["kind"] == "episode" and found["series"] == "s1"
+    assert found["title"] == "Orilla Norte"
+    assert found["line"] == "T2 · E6 · La niebla"
+    assert found["eyebrow"] == "Orilla Norte · T2 E6"
+    assert found["heading"] == "La niebla"
+    assert found["rating"] == "8,1"
+    assert found["meta"] == "2025 · 52 min · Drama"
+    assert found["age"] == "12" and found["agew"] == "40"
+    assert found["facts"] == "Emitido el 14 mar 2025 · Dirección Ana Rubio"
+    assert found["plot"] == "La niebla deja el pueblo incomunicado durante tres días."
+    assert found["cast"] == "2"
+
+
+def test_an_episode_borrows_from_its_series_and_copes_with_gaps(spanish):
+    episode = {"Id": "e1", "Type": "Episode", "Name": "", "SeriesName": "Orilla Norte (2023)", "SeriesId": "s1"}
+    found = playing.describe(episode, spanish, series={"CommunityRating": 7.3, "Genres": ["Drama"]})
+    assert found["title"] == "Orilla Norte"  # a year in the name goes, as on the cards
+    assert found["line"] == ""
+    assert found["eyebrow"] == "Orilla Norte"
+    assert found["heading"] == "Orilla Norte"
+    assert found["rating"] == "7,3"
+    assert found["meta"] == "Drama"
+    assert found["facts"] == "" and found["plot"] == "" and found["cast"] == "" and found["age"] == ""
+
+
+def test_genres_in_spanish_as_on_the_hero(spanish):
+    found = playing.describe(la_niebla(), spanish, series={"Genres": ["Sci-Fi & Fantasy", "Drama"]})
+    assert found["meta"] == "2025 · 52 min · Ciencia ficción"
+
+
+def test_a_film(spanish, fixture):
+    film = fixture("movie")
+    found = playing.describe(film, spanish)
+    assert found["kind"] == "movie" and found["series"] == ""
+    assert found["title"] == film["Name"]
+    assert found["eyebrow"] == "Película"
+    assert found["heading"] == found["title"]
+    assert found["line"] == "2026 · 1 h 47 min"
+    assert found["meta"] == "2026 · 1 h 47 min · Drama"
+    assert found["rating"] == "7,6"
+    assert found["age"] == "12"
+    assert found["cast"] == str(len([p for p in film["People"] if p["Type"] in ("Actor", "GuestStar")]))
+
+
+def test_a_year_in_the_name_goes(spanish):
+    found = playing.describe({"Id": "m", "Type": "Movie", "Name": "Vicentina pide disculpas (2026)",
+                              "ProductionYear": 2026}, spanish)
+    assert found["title"] == "Vicentina pide disculpas"
+
+
+def test_a_long_plot_is_cut_to_the_info_panel(spanish):
+    episode = la_niebla()
+    episode["Overview"] = "Una frase que se repite sin parar. " * 60
+    plot = playing.describe(episode, spanish)["plot"]
+    assert plot.endswith(fit.ELLIPSIS)
+    assert len(fit.wrap(plot, *fit.INFO[:3])) == fit.INFO[3]
+
+
+def test_the_next_episode_crosses_seasons_and_resumes():
+    following = [{"Id": "s1e10"}, {"Id": "s2e1", "UserData": {"PlaybackPositionTicks": 600 * T}}]
+    assert playing.next_episode(following, "s1e10") == ("s2e1", 600 * T)
+    finished = [{"Id": "a"}, {"Id": "b", "UserData": {"PlaybackPositionTicks": 600 * T, "Played": True}}]
+    assert playing.next_episode(finished, "a") == ("b", 0)
+    assert playing.next_episode([{"Id": "last"}], "last") == (None, 0)
+    assert playing.next_episode([], "x") == (None, 0)
+    assert playing.next_episode([{"Id": "y"}, {"Id": "z"}], "x") == (None, 0)

@@ -52,6 +52,10 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Every image from the server or a list item needs background="true": without it Kodi loads it on the drawing thread, downloading it if it is not cached, and the screen freezes up to a quarter of a second when a card comes into view (measured on the Streamer). No fadetime inside list layouts: focus swaps itemlayout and focusedlayout, the image is new each time and would fade in again, a flash.
 - List labels scroll while focused unless <scroll>false</scroll>; buttons pulse while focused unless <pulseonselect>false</pulseonselect>.
 - Never wait for a builtin that runs Python (Container.Refresh, Container.Update, RunPlugin), as the dev bridge's builtin does: Kodi deadlocks. Use its async command.
+- Every control with an orientation is vertical unless told <orientation>horizontal</orientation>, sliders too: a vertical slider scales its nib by the control's width and draws it huge. A slider scales its nib by its bar texture's height, so the bar is a clear strip as tall as the nib.
+- Progress, ranges and slider controls move a texture taller than their background down by half the difference, and a progress fill at 0 % still draws its 9-slice ends: give them a background exactly as tall (clear when it should not show) and hide the fill at 0.
+- A ranges control reads its info as "start,end,..." percentages with std::stof: anything but plain numbers there aborts Kodi.
+- Test keymaps over JSON-RPC with Input.ButtonEvent (button, keymap "KB"): Input.Up and Input.ExecuteAction skip the keymaps. Each of them resets System.IdleTime, as a key does.
 - Kodi 22 RC2 on Windows leaves the Dim screensaver's 20 % layer on after waking, in Estuary too, so a dark capture (max luma 51) is not the skin. dev.py --pc setup turns the PC's screensaver off and dev.py reload clears a stuck one. Check the TV before relying on Dim there.
 
 ## Testing on the TV

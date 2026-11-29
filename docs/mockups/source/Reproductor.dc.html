@@ -75,6 +75,12 @@ Saltar intro
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"></circle><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path><circle cx="16.5" cy="8" r="2.6"></circle><path d="M16.5 13c2.2 0 3.8 1.4 4.3 4"></path></svg>
 <span style="font:500 19px/1 'Inter', sans-serif">Reparto</span>
 </button>
+<sc-if value="{{showInfoPill}}" hint-placeholder-val="{{false}}">
+<button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+<span style="font:500 19px/1 'Inter', sans-serif">Info</span>
+</button>
+</sc-if>
 <button type="button" style="display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; border:0; border-radius:28px; background:rgba(244,245,247,0.10); color:#E6E8EC; cursor:pointer">
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>
 <span style="font:500 19px/1 'Inter', sans-serif">Siguiente episodio</span>
@@ -133,9 +139,25 @@ Saltar intro
 </aside>
 </sc-if>
 
+<sc-if value="{{showInfo}}" hint-placeholder-val="{{false}}">
+<aside aria-label="Info" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">La niebla</h2>
+<div style="display:flex; align-items:center; gap:16px; margin-top:20px">
+<span style="display:flex; align-items:center; gap:8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg><span style="font:600 22px/1 'Inter', sans-serif; color:#F4F5F7">8,1</span><span style="font:500 14px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span></span>
+<span aria-hidden="true" style="width:1px; height:20px; background:#3A3F49"></span>
+<span style="font:500 19px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
+<span aria-label="Para mayores de 12 años" style="font:600 14px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px; padding:4px 7px">12</span>
+</div>
+<p style="margin:14px 0 0; font:500 16px/1.2 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
+<p style="margin:28px 0 0; font:400 22px/1.5 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
+<p style="margin:28px 0 0; font:500 15px/1.4 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</aside>
+</sc-if>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5EE6B8","options":["#5EE6B8","#F2B544","#FF7A59","#7AA2FF"],"section":"Estilo"},"panel":{"editor":"enum","options":["none","cast","audio"],"default":"none","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5EE6B8","options":["#5EE6B8","#F2B544","#FF7A59","#7AA2FF"],"section":"Estilo"},"panel":{"editor":"enum","options":["none","cast","audio","info"],"default":"none","section":"Estado"},"infoPill":{"editor":"boolean","default":false,"section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const accent = this.props.accent ?? '#5EE6B8';
@@ -176,6 +198,8 @@ class Component extends DCLogic {
       showPanel: panel !== 'none',
       showCast: panel === 'cast',
       showAudio: panel === 'audio',
+      showInfo: panel === 'info',
+      showInfoPill: this.props.infoPill === true,
       cast: cast,
       audio: audio,
       subs: subs

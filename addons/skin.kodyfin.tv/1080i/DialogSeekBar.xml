@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Seek bar: shown while seeking, after a seek and while paused. -->
+<!-- Seek bar: the OSD's bottom band without its buttons, while seeking, for 3 s after a seek,
+     while paused and while winding, unless the OSD shows. Kodi moves control 401 to where a
+     seek will land: the knob goes there while the progress stays where playback is, and the
+     time on the left is the seek's. -->
 <window>
-  <visible>Player.Seeking | Player.DisplayAfterSeek | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo</visible>
-  <visible>!Window.IsActive(videoosd)</visible>
+  <visible>Player.HasVideo + [Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo] + !Window.IsActive(videoosd)</visible>
   <controls>
     <control type="group">
-      <animation effect="fade" time="180">VisibleChange</animation>
-      <include>PlayerProgress</include>
+      <animation effect="fade" time="180">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
+      <include content="PlayerBar"><param name="elapsed" value="$VAR[PlayerSeekElapsed]"/></include>
+      <include content="PlayerKnob"><param name="id" value="401"/></include>
     </control>
   </controls>
 </window>

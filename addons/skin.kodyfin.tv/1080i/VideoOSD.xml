@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Player OSD, milestone 3: what is playing, when it ends and the progress (mockup 07).
-     Milestone 5 adds the buttons, segment marks and side panels. -->
+<!-- Player OSD (mockup 07): what is playing and when it ends, the seek bar with its segment
+     marks, the transport on the left and the pills on the right.
+     Focus as on Netflix: the OSD opens (OK, Up or Down in full screen, service.kodyfin's keymap)
+     on the seek bar, 9100. There OK plays or pauses and Left and Right seek 10 s a press, the
+     presses adding up until Kodi's seek delay ends; the knob and the time show where it will
+     land. Down goes to the row (Pausa first), Up comes back to the bar. The OSD closes 5 s after
+     the last key press (Timers.xml) or on Back. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
   <controls>
@@ -8,17 +13,123 @@
       <animation effect="fade" time="180">WindowOpen</animation>
       <animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
       <include>PlayerTop</include>
-      <include>PlayerProgress</include>
-    </control>
-    <!-- Something focusable, so the remote's Back closes the OSD -->
-    <control type="button" id="9100">
-      <left>-100</left>
-      <top>-100</top>
-      <width>1</width>
-      <height>1</height>
-      <texturefocus/>
-      <texturenofocus/>
-      <onclick>PlayerControl(Play)</onclick>
+      <include content="PlayerBar"><param name="elapsed" value="$VAR[PlayerSeekElapsed]"/></include>
+      <include content="PlayerKnob">
+        <param name="info" value="Player.SeekBar"/>
+        <param name="focused" value="Control.HasFocus(9100)"/>
+      </include>
+
+      <!-- The seek bar's focus: a button over it, with no look of its own (the knob shows it).
+           StepBack and StepForward go past the OSD, which does not use them, to Kodi's seek handler. -->
+      <control type="button" id="9100">
+        <left>96</left>
+        <top>888</top>
+        <width>1728</width>
+        <height>54</height>
+        <label/>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus/>
+        <texturenofocus/>
+        <onclick>PlayerControl(Play)</onclick>
+        <onleft>Action(StepBack)</onleft>
+        <onright>Action(StepForward)</onright>
+        <onup>noop</onup>
+        <ondown>9102</ondown>
+      </control>
+
+      <!-- Transport: back 10 s, play or pause, forward 10 s, in the same steps as the bar -->
+      <include content="OsdTransport">
+        <param name="id" value="9101"/>
+        <param name="left" value="96"/>
+        <param name="click" value="Action(StepBack)"/>
+        <param name="onright" value="9102"/>
+      </include>
+      <include content="OsdTransport">
+        <param name="id" value="9102"/>
+        <param name="left" value="176"/>
+        <param name="click" value="PlayerControl(Play)"/>
+        <param name="onleft" value="9101"/>
+        <param name="onright" value="9103"/>
+        <param name="rest" value="osdbuttonstrong"/>
+      </include>
+      <include content="OsdTransport">
+        <param name="id" value="9103"/>
+        <param name="left" value="256"/>
+        <param name="click" value="Action(StepForward)"/>
+        <param name="onleft" value="9102"/>
+        <param name="onright" value="9200"/>
+      </include>
+      <include content="OsdTransportIcon">
+        <param name="id" value="9101"/>
+        <param name="left" value="114"/>
+        <param name="icon" value="back"/>
+      </include>
+      <include content="OsdTransportIcon">
+        <param name="id" value="9102"/>
+        <param name="left" value="195"/>
+        <param name="top" value="995"/>
+        <param name="size" value="26"/>
+        <param name="icon" value="pause"/>
+        <param name="if" value="!Player.Paused"/>
+      </include>
+      <include content="OsdTransportIcon">
+        <param name="id" value="9102"/>
+        <param name="left" value="195"/>
+        <param name="top" value="995"/>
+        <param name="size" value="26"/>
+        <param name="icon" value="play"/>
+        <param name="if" value="Player.Paused"/>
+      </include>
+      <include content="OsdTransportIcon">
+        <param name="id" value="9103"/>
+        <param name="left" value="274"/>
+        <param name="icon" value="forward"/>
+      </include>
+
+      <!-- Pills, right-aligned. Their panels come with the panels' step; Siguiente episodio
+           plays the next episode the service found, from where it was left. -->
+      <control type="grouplist" id="9200">
+        <left>336</left>
+        <top>980</top>
+        <width>1488</width>
+        <height>56</height>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <itemgap>16</itemgap>
+        <onleft>9103</onleft>
+        <onright>noop</onright>
+        <onup>9100</onup>
+        <ondown>noop</ondown>
+        <include content="OsdPill">
+          <param name="id" value="9201"/>
+          <param name="icon" value="audio"/>
+          <param name="label" value="$VAR[OsdAudioLabel]"/>
+        </include>
+        <include content="OsdPill">
+          <param name="id" value="9202"/>
+          <param name="icon" value="subtitles"/>
+          <param name="label" value="$VAR[OsdSubtitlesLabel]"/>
+        </include>
+        <include content="OsdPill">
+          <param name="id" value="9203"/>
+          <param name="icon" value="cast"/>
+          <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31030]"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.cast))"/>
+        </include>
+        <include content="OsdPill">
+          <param name="id" value="9204"/>
+          <param name="icon" value="info"/>
+          <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31102]"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.id))"/>
+        </include>
+        <include content="OsdPill">
+          <param name="id" value="9205"/>
+          <param name="icon" value="next"/>
+          <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31103]"/>
+          <param name="click" value="RunPlugin(plugin://plugin.video.kodyfin/?action=play&amp;id=$INFO[Window(Home).Property(kodyfin.np.next)]&amp;ticks=$INFO[Window(Home).Property(kodyfin.np.nextticks)])"/>
+          <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.next))"/>
+        </include>
+      </control>
     </control>
   </controls>
 </window>
