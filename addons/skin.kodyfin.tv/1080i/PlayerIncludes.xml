@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The player (mockups 07 to 09 and 17): the OSD's bands, the seek bar it shares with
+     DialogSeekBar.xml, and its buttons. Texts by role, larger than the mockup (Font.xml).
+     What is playing comes from service.kodyfin as Window(Home).Property(kodyfin.np.*), with
+     Kodi's own labels until it has answered (or for anything JellyCon did not start). -->
+<includes>
+
+  <!-- ===== Top band: what is playing, the clock and when it ends ===== -->
+
+  <include name="PlayerTop">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>280</height>
+      <texture>osd/scrim-top.png</texture>
+    </control>
+    <control type="label">
+      <left>96</left>
+      <top>66</top>
+      <width>1300</width>
+      <height>52</height>
+      <aligny>center</aligny>
+      <font>display44</font>
+      <textcolor>text</textcolor>
+      <label>$VAR[PlayerTitle]</label>
+    </control>
+    <control type="label">
+      <left>96</left>
+      <top>120</top>
+      <width>1300</width>
+      <height>32</height>
+      <aligny>center</aligny>
+      <font>meta</font>
+      <textcolor>body</textcolor>
+      <label>$VAR[PlayerSubtitle]</label>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>70</top>
+      <width>400</width>
+      <height>40</height>
+      <align>right</align>
+      <aligny>center</aligny>
+      <font>clock</font>
+      <textcolor>clock</textcolor>
+      <label>$INFO[System.Time(hh:mm)]</label>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>114</top>
+      <width>500</width>
+      <height>28</height>
+      <align>right</align>
+      <aligny>center</aligny>
+      <font>metasmall</font>
+      <textcolor>meta</textcolor>
+      <label>$LOCALIZE[31022] $INFO[Player.FinishTime(hh:mm)]</label>
+      <visible>!String.IsEmpty(Player.TimeRemaining)</visible>
+    </control>
+  </include>
+
+  <variable name="PlayerTitle">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.title))">$INFO[Window(Home).Property(kodyfin.np.title)]</value>
+    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.TVShowTitle]</value>
+    <value>$INFO[VideoPlayer.Title]</value>
+  </variable>
+  <variable name="PlayerSubtitle">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.title))">$INFO[Window(Home).Property(kodyfin.np.line)]</value>
+    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$LOCALIZE[31020]$INFO[VideoPlayer.Season] · $LOCALIZE[31021]$INFO[VideoPlayer.Episode] · $INFO[VideoPlayer.Title]</value>
+    <value>$INFO[VideoPlayer.Year]</value>
+  </variable>
+
+  <!-- ===== Bottom band: the seek bar. The track and the segment marks are one ranges control,
+       the progress is drawn over them, then the knob (PlayerKnob, which differs per window).
+       elapsed: the time on the left (the seek bar shows where a seek lands). ===== -->
+
+  <include name="PlayerBar">
+    <param name="elapsed" default="$VAR[PlayerElapsed]"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>680</top>
+        <width>1920</width>
+        <height>400</height>
+        <texture>scrims/player-bottom.png</texture>
+      </control>
+      <!-- Segment labels (kodyfin.segments): INTRO or RESUMEN over the first of them, from its
+           start. Kodi places no control from a property, so eleven conditional slides of 1, 2,
+           4 ... 1024 px move it, one per bit of the offset the service sets in kodyfin.np.markx0
+           to markx10. CRÉDITOS sits at the bar's end. -->
+      <control type="group">
+        <left>96</left>
+        <top>876</top>
+        <animation effect="slide" end="1,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx0))">Conditional</animation>
+        <animation effect="slide" end="2,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx1))">Conditional</animation>
+        <animation effect="slide" end="4,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx2))">Conditional</animation>
+        <animation effect="slide" end="8,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx3))">Conditional</animation>
+        <animation effect="slide" end="16,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx4))">Conditional</animation>
+        <animation effect="slide" end="32,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx5))">Conditional</animation>
+        <animation effect="slide" end="64,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx6))">Conditional</animation>
+        <animation effect="slide" end="128,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx7))">Conditional</animation>
+        <animation effect="slide" end="256,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx8))">Conditional</animation>
+        <animation effect="slide" end="512,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx9))">Conditional</animation>
+        <animation effect="slide" end="1024,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx10))">Conditional</animation>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[31104]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro)</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[31105]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap)</visible>
+        </control>
+      </control>
+      <control type="label">
+        <right>96</right>
+        <top>876</top>
+        <width>300</width>
+        <height>24</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>meta</textcolor>
+        <label>$LOCALIZE[31106]</label>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.credits))</visible>
+      </control>
+      <!-- Track, and the segments as start,end percentages. Kodi parses the property with
+           std::stof, so the service only ever writes numbers there. -->
+      <control type="ranges">
+        <left>96</left>
+        <top>912</top>
+        <width>1728</width>
+        <height>6</height>
+        <texturebg border="3" colordiffuse="cardtrack">shapes/bar.png</texturebg>
+        <midtexture border="3" colordiffuse="segment">shapes/bar.png</midtexture>
+        <info>Window(Home).Property(kodyfin.np.segments)</info>
+      </control>
+      <!-- Its background is as tall as the fill but clear: Kodi shifts a fill that is taller
+           than the background. At 0 % Kodi still draws the fill's rounded ends, a dot: hidden. -->
+      <control type="progress">
+        <left>96</left>
+        <top>912</top>
+        <width>1728</width>
+        <height>6</height>
+        <texturebg border="3" colordiffuse="clear">shapes/bar.png</texturebg>
+        <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+        <info>Player.Progress</info>
+        <visible>Integer.IsGreater(Player.Progress,0)</visible>
+      </control>
+      <control type="label">
+        <left>96</left>
+        <top>932</top>
+        <width>500</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>clock</textcolor>
+        <label>$PARAM[elapsed]</label>
+      </control>
+      <control type="label">
+        <right>96</right>
+        <top>932</top>
+        <width>500</width>
+        <height>32</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>meta</textcolor>
+        <label>$VAR[PlayerRemaining]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The knob: a slider's nib, centred on the bar: 18 px with its shadow in a 40 px texture, or
+       24 px in its ring in a 48 px one while the bar has focus (focused="true"). Kodi scales the
+       nib by the bar texture's height, so that is a clear strip as tall; sliders are vertical
+       unless told otherwise. The slider keeps its nib inside its width, so at 0 % the knob sits
+       20 px in. Disabled, so it never takes focus (disabled textures default to these).
+       info: Player.SeekBar, the progress or, while a seek waits, where it will land. -->
+  <include name="PlayerKnob">
+    <param name="id" default=""/>
+    <param name="info" default=""/>
+    <param name="focused" default="false"/>
+    <definition>
+      <control type="slider" id="$PARAM[id]">
+        <left>96</left>
+        <top>895</top>
+        <width>1728</width>
+        <height>40</height>
+        <orientation>horizontal</orientation>
+        <enable>false</enable>
+        <texturesliderbar>osd/clear40.png</texturesliderbar>
+        <textureslidernib>osd/knob.png</textureslidernib>
+        <textureslidernibfocus>osd/knob.png</textureslidernibfocus>
+        <info>$PARAM[info]</info>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="slider">
+        <left>96</left>
+        <top>891</top>
+        <width>1728</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <enable>false</enable>
+        <texturesliderbar>osd/clear48.png</texturesliderbar>
+        <textureslidernib>osd/knob-focus.png</textureslidernib>
+        <textureslidernibfocus>osd/knob-focus.png</textureslidernibfocus>
+        <info>$PARAM[info]</info>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Times as 1:24 or 1:02:03, not Kodi's 01:24 -->
+  <variable name="PlayerElapsed">
+    <value condition="String.IsEqual(Player.Time(h),0)">$INFO[Player.Time(m)]:$INFO[Player.Time(ss)]</value>
+    <value>$INFO[Player.Time(h:mm:ss)]</value>
+  </variable>
+  <variable name="PlayerSeekElapsed">
+    <value condition="String.IsEqual(Player.SeekTime(h),0)">$INFO[Player.SeekTime(m)]:$INFO[Player.SeekTime(ss)]</value>
+    <value>$INFO[Player.SeekTime(h:mm:ss)]</value>
+  </variable>
+  <variable name="PlayerRemaining">
+    <value condition="String.IsEmpty(Player.TimeRemaining)"></value>
+    <value condition="String.IsEqual(Player.TimeRemaining(h),0)">−$INFO[Player.TimeRemaining(m)]:$INFO[Player.TimeRemaining(ss)]</value>
+    <value>−$INFO[Player.TimeRemaining(h:mm:ss)]</value>
+  </variable>
+
+  <!-- ===== OSD buttons ===== -->
+
+  <!-- Transport: a 64 px circle, white when focused; its icon is drawn over it (OsdTransportIcon).
+       Up goes back to the seek bar, 9100. -->
+  <include name="OsdTransport">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="click"/>
+    <param name="onleft" default="noop"/>
+    <param name="onright" default="noop"/>
+    <param name="rest" default="osdbutton"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>$PARAM[left]</left>
+        <top>976</top>
+        <width>64</width>
+        <height>64</height>
+        <label/>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus colordiffuse="text">osd/circle64.png</texturefocus>
+        <texturenofocus colordiffuse="$PARAM[rest]">osd/circle64.png</texturenofocus>
+        <onclick>$PARAM[click]</onclick>
+        <onleft>$PARAM[onleft]</onleft>
+        <onright>$PARAM[onright]</onright>
+        <onup>9100</onup>
+        <ondown>noop</ondown>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdTransportIcon">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="icon"/>
+    <param name="size" default="28"/>
+    <param name="top" default="994"/>
+    <param name="if" default="true"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[size]</width>
+        <height>$PARAM[size]</height>
+        <texture colordiffuse="text">osd/icons/$PARAM[icon].png</texture>
+        <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[if]]</visible>
+      </control>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[size]</width>
+        <height>$PARAM[size]</height>
+        <texture colordiffuse="ink">osd/icons/$PARAM[icon].png</texture>
+        <visible>Control.HasFocus($PARAM[id]) + [$PARAM[if]]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Pill (mockup 07): a Kodi button sized by Kodi to its label. A button has no icon, so the
+       icon is part of its background (media/osd/pill-*, border 56,0,28,0) and the label starts
+       with an em and an en space (36 px at 24 px) that leave it room: 20 + 36 = 56, where the
+       mockup starts the text. The value follows in a quieter colour (OsdPillLabel). -->
+  <include name="OsdPill">
+    <param name="id"/>
+    <param name="icon"/>
+    <param name="label"/>
+    <param name="click" default="noop"/>
+    <param name="visible" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>auto</width>
+        <height>56</height>
+        <label>$PARAM[label]</label>
+        <font>label</font>
+        <textcolor>clock</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>20</textoffsetx>
+        <aligny>center</aligny>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus border="56,0,28,0">osd/pill-$PARAM[icon]-focus.png</texturefocus>
+        <texturenofocus border="56,0,28,0">osd/pill-$PARAM[icon]-nofocus.png</texturenofocus>
+        <onclick>$PARAM[click]</onclick>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A pill's label: room for the icon, the name, then the value, quieter (darker on the
+       focused white pill) -->
+  <variable name="OsdAudioLabel">
+    <value condition="Control.HasFocus(9201)">&#x2003;&#x2002;$LOCALIZE[31100]$INFO[Window(Home).Property(kodyfin.np.audio),&#x2002;[COLOR inksub],[/COLOR]]</value>
+    <value>&#x2003;&#x2002;$LOCALIZE[31100]$INFO[Window(Home).Property(kodyfin.np.audio),&#x2002;[COLOR meta],[/COLOR]]</value>
+  </variable>
+  <variable name="OsdSubtitlesLabel">
+    <value condition="Control.HasFocus(9202)">&#x2003;&#x2002;$LOCALIZE[31101]$INFO[Window(Home).Property(kodyfin.np.subtitles),&#x2002;[COLOR inksub],[/COLOR]]</value>
+    <value>&#x2003;&#x2002;$LOCALIZE[31101]$INFO[Window(Home).Property(kodyfin.np.subtitles),&#x2002;[COLOR meta],[/COLOR]]</value>
+  </variable>
+
+</includes>

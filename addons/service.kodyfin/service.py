@@ -17,6 +17,10 @@ Milestones 3 and 4:
   same thread after each complete sync, and soon after start when there are none,
   they are a day old or were made with another TMDb key (the plugin's tmdb_key
   setting). They go to the plugin's profile folder, never made on Home load.
+
+Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
+title, the Info panel's texts, the segment marks, the next episode and the tracks
+in use, as Window(Home) properties kodyfin.np.*.
 """
 
 import os
@@ -31,6 +35,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import jellyfin, serverindex
+from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
@@ -61,17 +66,26 @@ ITEM_MENU_KEYS = """    <keyboard>
     <remote>
       <menu>{0}</menu>
     </remote>""".format(MENU)
+# Up and Down during playback open the OSD, as OK does, instead of jumping 10 minutes; their
+# long presses do nothing (Kodi's cycle audio and subtitles), and a noop long press also spares
+# Kodi waiting to tell a long press from a short one.
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
-<!-- Written by service.kodyfin: Back during playback stops it; a long press of OK opens our item menu. -->
+<!-- Written by service.kodyfin: Back during playback stops it, Up and Down open the OSD; a long press of OK opens our item menu. -->
 <keymap>
   <FullscreenVideo>
     <keyboard>
       <backspace>Stop</backspace>
       <escape>Stop</escape>
       <browser_back>Stop</browser_back>
+      <up>OSD</up>
+      <down>OSD</down>
+      <up mod="longpress">noop</up>
+      <down mod="longpress">noop</down>
     </keyboard>
     <remote>
       <back>Stop</back>
+      <up>OSD</up>
+      <down>OSD</down>
     </remote>
   </FullscreenVideo>
   <Home>
@@ -101,7 +115,7 @@ def ensure_keymap():
     with open(path, "w", encoding="utf-8") as keymap:
         keymap.write(KEYMAP)
     xbmc.executebuiltin("Action(reloadkeymaps)")
-    log("keymap installed: Back stops playback, a long press of OK opens the item menu")
+    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item menu")
 
 
 class Player(xbmc.Player):
@@ -252,10 +266,15 @@ def main():
     monitor = xbmc.Monitor()
     ensure_keymap()
     player = Player()
+    now = NowPlaying(plugin_client)
     indexer = threading.Thread(target=index_loop, name="kodyfin-index")
     indexer.start()
     log("started")
     while not monitor.abortRequested():
+        try:
+            now.tick(player)
+        except Exception:  # a bug here must not stop the row refresh or the index
+            log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
         if player.refresh_at and time.monotonic() >= player.refresh_at:
             player.refresh_at = None
             xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))

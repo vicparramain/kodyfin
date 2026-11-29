@@ -1,0 +1,103 @@
+"""What plays, for the player's OSD and its panels (mockups 07 to 09 and 17).
+
+Pure: the service passes the item it fetched from Jellyfin (/Items/{id}: the film or episode,
+with its people), for an episode its series (genres, rating and age come from there when the
+episode has none), and the texts localised from the plugin's strings.po. It publishes the
+result as Window(Home) properties kodyfin.np.<key> (PlayerIncludes.xml reads them).
+"""
+
+from . import fit, genres, pages
+from .present import clean_title, duration_text, rating_text
+
+TICKS_PER_SECOND = 10000000
+
+
+def describe(item, texts, series=None):
+    """{key: text} for the properties kodyfin.np.<key>:
+
+    id, kind (movie or episode), series (the series id of an episode), title and line (the
+    OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels': 'Orilla Norte ·
+    T2 E6' or 'Película'), heading, rating ('8,1'), meta ('2025 · 52 min · Drama'), age and agew
+    (the badge and its width), facts (air date and direction, or a film's credits), plot (cut to
+    the Info panel with an ellipsis) and cast (how many actors, '' for none).
+    """
+    series = series or {}
+    episode = item.get("Type") == "Episode"
+    runtime = (item.get("RunTimeTicks") or 0) / float(TICKS_PER_SECOND)
+    year = item.get("ProductionYear") or _year(item.get("PremiereDate"))
+    name = item.get("Name") or ""
+
+    meta = [str(year)] if year else []
+    if runtime:
+        meta.append(duration_text(runtime, texts))
+    # Named as the genre tiles and the hero name them: TMDb leaves some series genres in English
+    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1 if episode else 2))
+
+    if episode:
+        title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
+        season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
+        numbered = season is not None and number is not None
+        line = texts.separator.join(
+            ([texts.season_episode.format(season=season, episode=number)] if numbered else []) + ([name] if name else []))
+        eyebrow = texts.separator.join(
+            [title] + ([texts.episode_ref.format(season=season, episode=number)] if numbered else []))
+        heading = name or title
+        aired = pages.date_text(item.get("PremiereDate"), texts)
+        directors = _names(item, "Director")
+        facts = texts.separator.join(
+            ([texts.aired.format(date=aired)] if aired else [])
+            + ([texts.directed.format(names=", ".join(directors))] if directors else []))
+        rating = item.get("CommunityRating") or series.get("CommunityRating")
+        age = pages.age_text(item.get("OfficialRating") or series.get("OfficialRating"))
+    else:
+        title = clean_title(name, item.get("ProductionYear"))[0]
+        line = texts.separator.join(meta[:2])
+        eyebrow = texts.movie
+        heading = title
+        facts = pages.credits(item, texts)
+        rating = item.get("CommunityRating")
+        age = pages.age_text(item.get("OfficialRating"))
+
+    actors = [person for person in item.get("People") or [] if person.get("Type") in ("Actor", "GuestStar")]
+    return {
+        "id": item.get("Id") or "",
+        "kind": "episode" if episode else "movie",
+        "series": (item.get("SeriesId") or "") if episode else "",
+        "title": title or name,
+        "line": line,
+        "eyebrow": eyebrow,
+        "heading": heading,
+        "rating": rating_text(rating, texts),
+        "meta": texts.separator.join(meta),
+        "age": age,
+        "agew": str(pages.age_width(age)) if age else "",
+        "facts": facts,
+        "plot": fit.clamp(item.get("Overview") or "", *fit.INFO)[0],
+        "cast": str(len(actors)) if actors else "",
+    }
+
+
+def next_episode(episodes, current_id):
+    """(id, ticks) of the episode after current_id in the series' order (seasons included), from
+    where it was left if it was started and not finished; (None, 0) at the end of the series.
+
+    episodes: /Shows/{series}/Episodes from current_id on (startItemId), at least two."""
+    ids = [episode.get("Id") for episode in episodes or []]
+    if current_id not in ids or ids.index(current_id) + 1 >= len(ids):
+        return None, 0
+    following = episodes[ids.index(current_id) + 1]
+    user = following.get("UserData") or {}
+    ticks = user.get("PlaybackPositionTicks") or 0
+    return following.get("Id"), (ticks if ticks and not user.get("Played") else 0)
+
+
+def _year(stamp):
+    return int(stamp[:4]) if stamp and stamp[:4].isdigit() else None
+
+
+def _names(item, kind, limit=2):
+    found = []
+    for person in item.get("People") or []:
+        if person.get("Type") == kind and person.get("Name") and person["Name"] not in found:
+            found.append(person["Name"])
+    return found[:limit]
