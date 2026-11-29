@@ -657,3 +657,8 @@ msgstr ""
 msgctxt "#30351"
 msgid "Don't show"
 msgstr ""
+
+# The rating (kodyfin.ratings): the item pages' Valorar
+msgctxt "#30400"
+msgid "Rate"
+msgstr ""
