@@ -64,7 +64,9 @@ ENDPOINTS = [
 ENUMS = {
     "ItemSortBy": ["DateCreated", "SortName", "ProductionYear", "CommunityRating", "DatePlayed", "Random"],
     "ItemFields": ["ProviderIds", "Overview", "People", "Genres", "DateCreated", "MediaSources",
-                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded"],
+                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",
+                   # The item menu's facts on every card: trailer and number of versions
+                   "RemoteTrailers", "MediaSourceCount"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
     "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable"],
@@ -80,7 +82,8 @@ FIELDS = {
                     "People", "Genres", "Overview", "DateCreated", "CollectionType", "ChildCount",
                     "RemoteTrailers", "OfficialRating", "PremiereDate", "EndDate", "Status", "SeasonId",
                     "SeasonName", "ParentLogoItemId", "ParentLogoImageTag", "ParentBackdropItemId",
-                    "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type"],
+                    "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type",
+                    "MediaSourceCount"],
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
                         "UnplayedItemCount"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
