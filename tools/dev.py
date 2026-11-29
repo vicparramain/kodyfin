@@ -22,10 +22,14 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           the rest at Kodi's defaults (what --pc setup leaves); now: start it
   subtitles [off]         set Kodi's subtitle settings as the setup wizard will
                           (kodyfin.kodisettings: forced subtitles by Kodi, our font, size and
-                          band), copying the skin's font where Kodi takes it; off: Kodi's
-                          defaults back. Prints what they are after
+                          band; with OpenSubtitles' add-on installed, the subtitle search's
+                          languages and service), copying the skin's font where Kodi takes it;
+                          off: Kodi's defaults back. Prints what they are after
   jellycon                turn JellyCon's own segment skipper and play-next prompt off, as the
                           setup wizard will: kodyfin's skips and next-episode card would fight them
+  opensubtitles           put the OpenSubtitles.com account from .env (OPENSUBTITLES_USERNAME,
+                          its username, not its email, and OPENSUBTITLES_PASSWORD) into the
+                          subtitle add-on's settings, as the setup wizard will ask for it
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -60,6 +64,8 @@ from devenv import Jellyfin, REPO, read_env
 BRIDGE = "script.kodyfin.devbridge"
 PLUGIN = "plugin.video.kodyfin"
 JELLYCON = "plugin.video.jellycon"
+# OpenSubtitles' own Kodi add-on, from Kodi's official repository (the player's Buscar subtítulos)
+OPENSUBTITLES = "service.subtitles.opensubtitles-com"
 # JellyCon's own skipper (its five *_skipper_action settings: 0 Ask, 1 Skip, 2 Do nothing) and
 # its play-next prompt when an episode stops past this percentage (100: never), both off, as the
 # setup wizard will set them (spec: JellyCon integration). kodyfin's skips and card replace them.
@@ -153,6 +159,19 @@ class Tv:
         # Same intent as the launcher icon: brings a running Kodi to the front, or starts it.
         self.shell(f"monkey -p {self.package} -c android.intent.category.LAUNCHER 1")
 
+    def stage_secret(self, text):
+        """Settings for the bridge's secret-settings, in shared storage where Kodi reads them."""
+        local = REPO / "build" / "kodyfin-dev-settings.json"
+        local.parent.mkdir(exist_ok=True)
+        local.write_text(text, encoding="utf-8")
+        try:
+            self.adb("push", str(local), "/sdcard/kodyfin-dev/settings.json")
+        finally:
+            local.unlink()
+
+    def unstage_secret(self):
+        self.shell("rm -f /sdcard/kodyfin-dev/settings.json")
+
 
 class Pc:
     label = "pc"
@@ -227,6 +246,13 @@ class Pc:
 
     def start(self):
         subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{self.package}!Kodi"])
+
+    def stage_secret(self, text):
+        """Settings for the bridge's secret-settings, in Kodi's temp folder (special://temp)."""
+        (self.home / "temp" / "kodyfin-dev-settings.json").write_text(text, encoding="utf-8")
+
+    def unstage_secret(self):
+        (self.home / "temp" / "kodyfin-dev-settings.json").unlink(missing_ok=True)
 
 
 TARGET = None
@@ -501,7 +527,19 @@ def cmd_subtitles(action="set"):
             rpc("Settings.SetSettingValue", {"setting": key, "value": value})
         else:
             rpc("Settings.ResetSettingValue", {"setting": key})
-    for key, _ in kodisettings.SUBTITLES:
+    # The subtitle search (Buscar subtítulos): Kodi takes a default service it has installed only
+    search = ()
+    try:
+        rpc("Addons.GetAddonDetails", {"addonid": kodisettings.SUBTITLE_SERVICE})
+        search = kodisettings.SUBTITLE_SEARCH
+    except RuntimeError:
+        print(f"{kodisettings.SUBTITLE_SERVICE} is not installed: the subtitle search settings stay as they are")
+    for key, value in search:
+        if action == "set":
+            rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+        else:
+            rpc("Settings.ResetSettingValue", {"setting": key})
+    for key, _ in kodisettings.SUBTITLES + search:
         try:
             print(key, json.dumps(rpc("Settings.GetSettingValue", {"setting": key})["value"]))
         except RuntimeError:  # a setting Kodi hides (the box's colour without a box)
@@ -513,6 +551,29 @@ def cmd_jellycon():
     may set these settings of JellyCon's and no others. JellyCon reads them as each playback starts."""
     for key, value in JELLYCON_SKIPS.items():
         print(bridge("setting", JELLYCON, key, value))
+
+
+def cmd_opensubtitles():
+    """The OpenSubtitles.com account from .env into the subtitle add-on's own settings (OSuser,
+    OSpass), as the setup wizard will ask for it. The values go through a one-shot file, never
+    as arguments (Kodi logs a script's arguments at debug level), and are never printed."""
+    env = read_env()
+    user, password = env.get("OPENSUBTITLES_USERNAME", ""), env.get("OPENSUBTITLES_PASSWORD", "")
+    if not (user and password):
+        sys.exit("OPENSUBTITLES_USERNAME or OPENSUBTITLES_PASSWORD is empty in .env")
+    if "@" in user:
+        # The add-on maps the API's 400 to "username, not email" (its BadUsernameError)
+        sys.exit("OPENSUBTITLES_USERNAME holds an email: OpenSubtitles' API logs in with the account's "
+                 "username only (it answers 400 to an email). Put the username in .env.")
+    try:
+        rpc("Addons.GetAddonDetails", {"addonid": OPENSUBTITLES})
+    except RuntimeError:
+        sys.exit(f"{OPENSUBTITLES} is not installed in this Kodi")
+    TARGET.stage_secret(json.dumps({"OSuser": user, "OSpass": password}))
+    try:
+        print(bridge("secret-settings", OPENSUBTITLES))
+    finally:
+        TARGET.unstage_secret()
 
 
 def cmd_rpc(method, params="{}"):
@@ -534,7 +595,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon,
+    "jellycon": cmd_jellycon, "opensubtitles": cmd_opensubtitles,
 }
 
 

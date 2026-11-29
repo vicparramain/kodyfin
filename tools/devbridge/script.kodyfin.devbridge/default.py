@@ -13,6 +13,12 @@ Commands (the params of Addons.ExecuteAddon):
                                       already copied into place (desktop Kodi)
   [id=<request>] setting <addon_id> <key> <value>   set a setting of a
                                       kodyfin add-on (dev login)
+  [id=<request>] secret-settings <addon_id>   set the settings the computer
+                                      staged in a one-shot JSON file (values
+                                      that must not reach the log as arguments)
+  [id=<request>] subtitle-file <special://temp/...>   add a subtitle file to
+                                      what plays, as a finished subtitle
+                                      download does (a test stand-in)
   [id=<request>] font <file>          copy one of the TV skin's fonts to Kodi's fonts
                                       folder (special://home/media/Fonts/), where Kodi
                                       takes subtitle fonts from
@@ -75,8 +81,9 @@ def register(addon_id):
     return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"
 
 
-# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration). Nothing
-# else outside kodyfin may be changed from the computer.
+# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration, and the
+# OpenSubtitles.com account of the subtitle search). Nothing else outside kodyfin may be changed
+# from the computer.
 WIZARD_SETTINGS = {
     "plugin.video.jellycon": {
         "background_interval", "random_movie_refresh_interval", "new_content_check_interval",
@@ -84,6 +91,7 @@ WIZARD_SETTINGS = {
         "intro_skipper_action", "credit_skipper_action", "recap_skipper_action",
         "commercial_skipper_action", "preview_skipper_action",
     },
+    "service.subtitles.opensubtitles-com": {"OSuser", "OSpass"},
 }
 
 
@@ -92,6 +100,37 @@ def setting(addon_id, key, value):
         check_id(addon_id)
     xbmcaddon.Addon(addon_id).setSetting(key, value)
     return f"set {addon_id} {key}"
+
+
+# Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
+# level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
+# ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage.
+SECRET_FILES = ("special://temp/kodyfin-dev-settings.json", "/sdcard/kodyfin-dev/settings.json")
+
+
+def secret_settings(addon_id):
+    """The staged file's settings for addon_id, then the file goes. Only keys the wizard manages
+    (WIZARD_SETTINGS) or a kodyfin add-on's."""
+    path = next((p for p in (xbmcvfs.translatePath(f) for f in SECRET_FILES) if os.path.isfile(p)), None)
+    if path is None:
+        raise ValueError("no staged settings file")
+    try:
+        with open(path, encoding="utf-8") as staged:
+            values = json.load(staged)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:  # the TV's shared storage: the computer removes it over adb
+            pass
+    if not isinstance(values, dict) or not values:
+        raise ValueError("the staged settings file holds no settings")
+    for key in values:
+        if key not in WIZARD_SETTINGS.get(addon_id, ()):
+            check_id(addon_id)
+    addon = xbmcaddon.Addon(addon_id)
+    for key, value in values.items():
+        addon.setSetting(key, str(value))
+    return f"set {addon_id} {', '.join(sorted(values))}"
 
 
 FONTS = "special://home/media/Fonts/"
@@ -110,6 +149,18 @@ def font(name):
     os.makedirs(folder, exist_ok=True)
     shutil.copyfile(source, os.path.join(folder, name))
     return f"copied {name} to {FONTS}"
+
+
+def subtitle_file(path):
+    """Add a subtitle file to what plays, as Kodi's subtitle search does once a download is in
+    (CGUIDialogSubtitles::SetSubtitles: the player adds it and picks it). Test files only, from
+    Kodi's temp or profile folder."""
+    if not path.startswith(("special://temp/", "special://profile/")) or ".." in path:
+        raise ValueError(f"refusing {path!r}: special://temp/ or special://profile/ only")
+    if not xbmc.Player().isPlayingVideo():
+        raise ValueError("no video plays")
+    xbmc.Player().setSubtitles(xbmcvfs.translatePath(path))
+    return f"added the subtitle {path}"
 
 
 PROPERTY_PREFIXES = ("kodyfin.", "plugin.video.jellycon-")
@@ -133,6 +184,10 @@ def run(command, rest):
         return register(rest[0])
     if command == "setting" and len(rest) == 3:
         return setting(*rest)
+    if command == "secret-settings" and len(rest) == 1:
+        return secret_settings(rest[0])
+    if command == "subtitle-file" and len(rest) == 1:
+        return subtitle_file(rest[0])
     if command == "font" and len(rest) == 1:
         return font(rest[0])
     if command == "property" and len(rest) in (1, 2):
