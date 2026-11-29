@@ -4,7 +4,7 @@
      92); this keeps its ids and properties with Kodi's default font and plain textures, so every
      step still works. Colours are the mockups'. -->
 <window>
-  <defaultcontrol always="false">9001</defaultcontrol>
+  <defaultcontrol always="false">100</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <control type="image">
