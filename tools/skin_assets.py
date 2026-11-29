@@ -12,6 +12,7 @@ metrics       advance widths of the fonts the plugin sizes buttons for, written
 rows          1080i/Rows.xml: the hero's value for every row and the rows of Inicio,
               Pelis and Series, as Kodi takes no container id from a property
 player        the OSD's textures (media/osd): icons, pills, knob, bands
+search        Buscar's mic icons and glow (also part of textures)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -187,6 +188,11 @@ ICONS = {
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
+# Buscar's mic key (mockup 05, 28 px in a 64 px key): "rect 9,3 6x11 rx 3; M5.5 11a6.5 6.5 0 0 0 13 0;
+# M12 17.5V21", the arc below its centre from three o'clock to nine. The keyboard dialog's
+# voice mode draws it larger (MIC_LARGE).
+MIC = [("rect", 9, 3, 6, 11, 3), ("arc", 12, 11, 6.5, 0, 180), ("line", [(12, 17.5), (12, 21)])]
+MIC_LARGE = 72
 # Buttons and menus (mockups 10, 13 to 15), 24 px: (strokes, stroke width, filled polygons)
 ACTION_ICONS = {
     "play": ([], 2, [[(7, 5), (7, 19), (18, 12)]]),
@@ -338,7 +344,28 @@ def build_textures():
     save(scrim, "scrims/genre.png")
     build_top10()
     skin_icon()
+    build_search()
     print("textures written to", MEDIA)
+
+
+# Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)
+# over the ground. The circle reaches 38 % of the distance to the farthest corner: 637 px around
+# (1498, 324). Drawn small with its alpha dithered, so Kodi's stretching shows no bands.
+SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "alpha": 0.14, "size": 256}
+
+
+def build_search():
+    """Buscar's mic icon, the keyboard dialog's large one and the glow behind the results."""
+    save(icon(28, MIC), "icons/mic.png")
+    save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
+    size = SEARCH_GLOW["size"]
+    ys, xs = np.mgrid[0:size, 0:size] + 0.5
+    distance = np.hypot(xs - size / 2, ys - size / 2) / (size / 2)
+    alpha = np.clip(1 - distance, 0, 1) * SEARCH_GLOW["alpha"] * 255
+    noise = np.random.default_rng(5).random((size, size)) - 0.5  # fixed seed: the same file every run
+    image = Image.new("RGBA", (size, size), SEARCH_GLOW["color"] + (0,))
+    image.putalpha(Image.fromarray(np.clip(np.round(alpha + noise), 0, 255).astype(np.uint8), "L"))
+    save(image, "scrims/glow.png")
 
 
 def alpha_gradient(w, h, angle, stops):
@@ -996,7 +1023,8 @@ def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
-         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player}[step]()
+         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
+         "search": build_search}[step]()
 
 
 if __name__ == "__main__":
