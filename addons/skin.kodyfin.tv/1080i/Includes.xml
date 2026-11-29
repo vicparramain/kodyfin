@@ -470,7 +470,9 @@
     </definition>
   </include>
 
-  <!-- The library grid (MyVideoNav.xml): posters of 264x392, 24 px apart both ways -->
+  <!-- The library grid (MyVideoNav.xml): posters of 264x392, 24 px apart both ways. Kodi lists
+       ".." in a folder with nothing in it, as when the filters leave nothing: it draws nothing.
+       The view itself stays: hidden, it could not take the focus as the window opens. -->
   <include name="GridPosterLayouts">
     <param name="list"/>
     <definition>
@@ -478,11 +480,13 @@
         <control type="group">
           <left>4</left>
           <top>4</top>
+          <visible>!ListItem.IsParentFolder</visible>
           <include>PosterBody</include>
         </control>
       </itemlayout>
       <focusedlayout width="264" height="392">
         <control type="group">
+          <visible>!ListItem.IsParentFolder</visible>
           <include content="FocusZoom"><param name="center" value="124,184"/></include>
           <control type="group">
             <left>4</left>
