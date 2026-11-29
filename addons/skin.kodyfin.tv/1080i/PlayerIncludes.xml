@@ -503,8 +503,8 @@
        tells it what was picked with NotifyAll and the service acts through JSON-RPC. A row:
        544x64 with 6 between. Each row's button has no look of its own (the group draws it) and
        hides with its group, so the rows' Up and Down pass over what is hidden. Ids: audio rows
-       9350 + their place (1 to 8), subtitle rows 9360 + theirs (0, off, to 23), the delays 9390
-       and 9391, the switches 9392 and 9393. Back from any of them returns to the button, 9201. -->
+       9350 + their place (1 to 8), subtitle rows 9360 + theirs (0, off, to 23), Buscar subtítulos
+       9385, the delays 9390 and 9391, the switches 9392 and 9393. Back from any of them returns to the button, 9201. -->
 
   <!-- A section's name in the panel's list, with room above it but for the first -->
   <include name="OsdListSection">
@@ -900,7 +900,73 @@
         <include content="OsdTrackButton"><param name="id" value="9380"/><param name="kind" value="s"/><param name="n" value="20"/><param name="place" value="20"/><param name="pick" value="subtitles.20"/><param name="up" value="9379"/><param name="down" value="9381"/></include>
         <include content="OsdTrackButton"><param name="id" value="9381"/><param name="kind" value="s"/><param name="n" value="21"/><param name="place" value="21"/><param name="pick" value="subtitles.21"/><param name="up" value="9380"/><param name="down" value="9382"/></include>
         <include content="OsdTrackButton"><param name="id" value="9382"/><param name="kind" value="s"/><param name="n" value="22"/><param name="place" value="22"/><param name="pick" value="subtitles.22"/><param name="up" value="9381"/><param name="down" value="9383"/></include>
-        <include content="OsdTrackButton"><param name="id" value="9383"/><param name="kind" value="s"/><param name="n" value="23"/><param name="place" value="23"/><param name="pick" value="subtitles.23"/><param name="up" value="9382"/><param name="down" value="9390"/></include>
+        <include content="OsdTrackButton"><param name="id" value="9383"/><param name="kind" value="s"/><param name="n" value="23"/><param name="place" value="23"/><param name="pick" value="subtitles.23"/><param name="up" value="9382"/><param name="down" value="9385"/></include>
+        <!-- Buscar subtítulos (mockup 95): Kodi's subtitle search (DialogSubtitles.xml, mockups 93
+             and 94) with OpenSubtitles.com's own add-on, after the tracks while it is installed -->
+        <control type="group">
+          <width>544</width>
+          <height>64</height>
+          <visible>System.AddonIsEnabled(service.subtitles.opensubtitles-com)</visible>
+          <include content="OsdListGround"><param name="id" value="9385"/></include>
+          <control type="image">
+            <left>20</left>
+            <top>20</top>
+            <width>24</width>
+            <height>24</height>
+            <texture colordiffuse="text">osd/icons/search.png</texture>
+            <visible>!Control.HasFocus(9385)</visible>
+          </control>
+          <control type="image">
+            <left>20</left>
+            <top>20</top>
+            <width>24</width>
+            <height>24</height>
+            <texture colordiffuse="ink">osd/icons/search.png</texture>
+            <visible>Control.HasFocus(9385)</visible>
+          </control>
+          <include content="OsdListText">
+            <param name="id" value="9385"/>
+            <param name="label" value="$LOCALIZE[31631]"/>
+            <param name="left" value="60"/>
+            <param name="top" value="8"/>
+            <param name="width" value="420"/>
+            <param name="height" value="28"/>
+          </include>
+          <include content="OsdListText">
+            <param name="id" value="9385"/>
+            <param name="label" value="$LOCALIZE[31638]"/>
+            <param name="left" value="60"/>
+            <param name="top" value="38"/>
+            <param name="width" value="420"/>
+            <param name="height" value="20"/>
+            <param name="font" value="hint"/>
+            <param name="rest" value="meta"/>
+            <param name="focused" value="inksub"/>
+          </include>
+          <control type="image">
+            <left>504</left>
+            <top>22</top>
+            <width>20</width>
+            <height>20</height>
+            <texture colordiffuse="quiet">icons/arrow-right.png</texture>
+            <visible>!Control.HasFocus(9385)</visible>
+          </control>
+          <control type="image">
+            <left>504</left>
+            <top>22</top>
+            <width>20</width>
+            <height>20</height>
+            <texture colordiffuse="ink">icons/arrow-right.png</texture>
+            <visible>Control.HasFocus(9385)</visible>
+          </control>
+          <include content="OsdListButton">
+            <param name="id" value="9385"/>
+            <param name="click" value="ActivateWindow(SubtitleSearch)"/>
+            <param name="up" value="9383"/>
+            <param name="down" value="9390"/>
+            <param name="visible" value="System.AddonIsEnabled(service.subtitles.opensubtitles-com)"/>
+          </include>
+        </control>
         <include content="OsdListSection"><param name="label" value="$LOCALIZE[31371]"/></include>
         <include content="OsdDelayButton">
           <param name="id" value="9390"/>
@@ -908,7 +974,7 @@
           <param name="key" value="adelay"/>
           <param name="help" value="$VAR[OsdDelayHelp_adelay]"/>
           <param name="label" value="$LOCALIZE[31373]"/>
-          <param name="up" value="9383"/>
+          <param name="up" value="9385"/>
           <param name="down" value="9391"/>
         </include>
         <include content="OsdDelayButton">
@@ -1472,6 +1538,9 @@
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.versions))">$LOCALIZE[31386]</value>
     <value>$LOCALIZE[31387]</value>
   </variable>
+  <!-- The OSD opens on its Info panel: Info in full screen (DialogFullScreenInfo.xml), for an item
+       the service described -->
+  <expression name="OsdOpensOnInfo">String.IsEqual(Window(Home).Property(kodyfin.osd.open),info) + !String.IsEmpty(Window(Home).Property(kodyfin.np.id))</expression>
   <expression name="OsdOffersVersion">String.IsEqual(Window(Home).Property(kodyfin.np.method),convert) + !String.IsEmpty(Window(Home).Property(kodyfin.np.versions))</expression>
 
 
@@ -1734,5 +1803,354 @@
       <include content="NextStep"><param name="count" value="15"/><param name="before" value="13"/><param name="width" value="747"/><param name="from" value="93"/></include>
       <include content="NextStep"><param name="count" value="15"/><param name="before" value="14"/><param name="width" value="800"/><param name="from" value="93"/><param name="texture" value="osd/countdown-full.png"/><param name="border" value="24,0,24,0"/></include>
   </include>
+
+  <!-- ===== Buscar subtítulos (DialogSubtitles.xml, mockups 93 to 95) ===== -->
+
+  <!-- A result's language, in Spanish: the add-on gives its ISO 639-1 code as the thumb (and the
+       English name as the label, which Kodi uses for the file it saves). The names are the
+       service's own (tracks.LANGUAGES, service.kodyfin's 32100 on), so one translation serves both. -->
+  <variable name="SubtitleSearchLanguage">
+    <value condition="String.IsEqual(ListItem.Thumb,es)">$ADDON[service.kodyfin 32100]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,en)">$ADDON[service.kodyfin 32101]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ca)">$ADDON[service.kodyfin 32102]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,eu)">$ADDON[service.kodyfin 32103]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,gl)">$ADDON[service.kodyfin 32104]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,pt) | String.IsEqual(ListItem.Thumb,pb)">$ADDON[service.kodyfin 32105]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,fr)">$ADDON[service.kodyfin 32106]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,de)">$ADDON[service.kodyfin 32107]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,it)">$ADDON[service.kodyfin 32108]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,nl)">$ADDON[service.kodyfin 32109]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ja)">$ADDON[service.kodyfin 32110]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ko)">$ADDON[service.kodyfin 32111]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,zh)">$ADDON[service.kodyfin 32112]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ru)">$ADDON[service.kodyfin 32113]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,pl)">$ADDON[service.kodyfin 32114]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,sv)">$ADDON[service.kodyfin 32115]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,da)">$ADDON[service.kodyfin 32116]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,no)">$ADDON[service.kodyfin 32117]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,fi)">$ADDON[service.kodyfin 32118]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,el)">$ADDON[service.kodyfin 32119]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,tr)">$ADDON[service.kodyfin 32120]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ar)">$ADDON[service.kodyfin 32121]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,he)">$ADDON[service.kodyfin 32122]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,cs)">$ADDON[service.kodyfin 32124]</value>
+    <value condition="String.IsEqual(ListItem.Thumb,ro)">$ADDON[service.kodyfin 32126]</value>
+    <value>$INFO[ListItem.Label]</value>
+  </variable>
+
+  <!-- How a result fits this file: Sincronizados when OpenSubtitles knows this very file (its hash:
+       the add-on hashes local files only, so JellyCon's streams never get it); PARA SORDOS when it
+       is for the deaf. The add-on's match score comes in the release's label. -->
+  <expression name="SubtitleSync">String.IsEqual(ListItem.Property(sync),true)</expression>
+  <expression name="SubtitleDeaf">String.IsEqual(ListItem.Property(hearing_imp),true)</expression>
+  <variable name="SubtitleSearchFit">
+    <value condition="$EXP[SubtitleSync]">$LOCALIZE[31635]</value>
+  </variable>
+  <variable name="SubtitleSearchHints">
+    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR quiet]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
+    <value condition="$EXP[SubtitleDeaf]">[COLOR quiet]$LOCALIZE[31636][/COLOR]</value>
+    <value>$VAR[SubtitleSearchFit]</value>
+  </variable>
+  <variable name="SubtitleSearchHintsFocused">
+    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR inksub]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
+    <value condition="$EXP[SubtitleDeaf]">[COLOR inksub]$LOCALIZE[31636][/COLOR]</value>
+    <value>$VAR[SubtitleSearchFit]</value>
+  </variable>
+
+  <!-- A result row; focused: the condition for the white row -->
+  <include name="SubtitleSearchRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>88</height>
+        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>88</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <top>14</top>
+        <width>240</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[SubtitleSearchLanguage]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <top>14</top>
+        <width>240</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <label>$VAR[SubtitleSearchLanguage]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <!-- On the right: PARA SORDOS, then the fit, or the busy dots of a download -->
+      <control type="label">
+        <left>264</left>
+        <top>14</top>
+        <width>260</width>
+        <height>30</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>accent</textcolor>
+        <label>$VAR[SubtitleSearchHints]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>264</left>
+        <top>14</top>
+        <width>260</width>
+        <height>30</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>ink</textcolor>
+        <label>$VAR[SubtitleSearchHintsFocused]</label>
+        <visible>$PARAM[focused] + !$EXP[SubtitleSearchDownloading]</visible>
+      </control>
+      <control type="label">
+        <left>264</left>
+        <top>14</top>
+        <width>214</width>
+        <height>30</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>inksub</textcolor>
+        <label>$LOCALIZE[31637]</label>
+        <visible>$PARAM[focused] + $EXP[SubtitleSearchDownloading]</visible>
+      </control>
+      <control type="group">
+        <left>488</left>
+        <top>25</top>
+        <visible>$PARAM[focused] + $EXP[SubtitleSearchDownloading]</visible>
+        <include content="SubtitleSearchDots"><param name="colour" value="ink"/></include>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <top>50</top>
+        <width>504</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <top>50</top>
+        <width>504</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>inksub</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Kodi says it downloads (its status, in Spanish or English) -->
+  <expression name="SubtitleSearchDownloading">String.Contains(Control.GetLabel(140),descarg) | String.Contains(Control.GetLabel(140),download)</expression>
+
+  <!-- The service's row: its icon, its name, and what OK does -->
+  <include name="SubtitleServiceRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>20</left>
+        <top>16</top>
+        <width>32</width>
+        <height>32</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true">$INFO[ListItem.Icon]</texture>
+      </control>
+      <control type="label">
+        <left>66</left>
+        <width>280</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>66</left>
+        <width>280</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>324</left>
+        <width>200</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31633]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>324</left>
+        <width>200</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>inksub</textcolor>
+        <label>$LOCALIZE[31633]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Small busy dots for the status line (8 px, the busy indicator's rhythm) -->
+  <include name="SubtitleSearchDots">
+    <param name="colour" default="text"/>
+    <definition>
+    <control type="image">
+      <left>0</left>
+      <width>8</width>
+      <height>8</height>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="0"/>
+        <effect type="fade" start="100" end="25" time="240" delay="240"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
+    <control type="image">
+      <left>14</left>
+      <width>8</width>
+      <height>8</height>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="240"/>
+        <effect type="fade" start="100" end="25" time="240" delay="480"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
+    <control type="image">
+      <left>28</left>
+      <width>8</width>
+      <height>8</height>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="480"/>
+        <effect type="fade" start="100" end="25" time="240" delay="720"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
+  </definition>
+  </include>
+
+  <!-- ===== Detalles técnicos (DialogPlayerProcessInfo.xml, mockup 96) ===== -->
+
+  <!-- One fact: its name on the left, Kodi's value (and in grey what follows) on the right -->
+  <include name="ProcessFact">
+    <param name="top"/>
+    <param name="label"/>
+    <param name="value"/>
+    <definition>
+      <control type="label">
+        <left>1328</left>
+        <top>$PARAM[top]</top>
+        <width>186</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>tab</font>
+        <textcolor>meta</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+      <control type="label">
+        <left>1524</left>
+        <top>$PARAM[top]</top>
+        <width>348</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[value]</label>
+      </control>
+    </definition>
+  </include>
+
+  <variable name="ProcessDecoding">
+    <value condition="Player.Process(videohwdecoder)">$LOCALIZE[31649]</value>
+    <value>$LOCALIZE[31650]</value>
+  </variable>
+  <!-- Kodi's HDR types (CStreamDetails::HdrTypeToString), SDR when it names none -->
+  <variable name="ProcessHdr">
+    <value condition="String.IsEqual(VideoPlayer.HdrType,dolbyvision)">Dolby Vision</value>
+    <value condition="String.IsEqual(VideoPlayer.HdrType,hdr10)">HDR10</value>
+    <value condition="String.IsEqual(VideoPlayer.HdrType,hdr10plus) | String.IsEqual(VideoPlayer.HdrType,hdr10+)">HDR10+</value>
+    <value condition="String.IsEqual(VideoPlayer.HdrType,hlg)">HLG</value>
+    <value condition="!String.IsEmpty(VideoPlayer.HdrType)">$INFO[VideoPlayer.HdrType]</value>
+    <value>$LOCALIZE[31656]</value>
+  </variable>
+  <variable name="ProcessScan">
+    <value condition="String.Contains(Player.Process(videoscantype),interlace)">$LOCALIZE[31652]$INFO[Player.Process(deintmethod), (,)]</value>
+    <value condition="String.Contains(Player.Process(videoscantype),progressive)">$LOCALIZE[31651]</value>
+  </variable>
+  <variable name="ProcessChannels">
+    <value condition="String.IsEqual(VideoPlayer.AudioChannels,1)">$ADDON[service.kodyfin 32008]</value>
+    <value condition="String.IsEqual(VideoPlayer.AudioChannels,2)">2.0</value>
+    <value condition="String.IsEqual(VideoPlayer.AudioChannels,6)">5.1</value>
+    <value condition="String.IsEqual(VideoPlayer.AudioChannels,8)">7.1</value>
+    <value condition="!String.IsEmpty(VideoPlayer.AudioChannels)">$INFO[VideoPlayer.AudioChannels] $LOCALIZE[31655]</value>
+  </variable>
+  <!-- Passthrough: Kodi names its decoder pt-ac3, pt-eac3, pt-dts, pt-dtshd or pt-truehd -->
+  <variable name="ProcessOutput">
+    <value condition="String.StartsWith(Player.Process(audiodecoder),pt-)">$LOCALIZE[31653]</value>
+    <value condition="!String.IsEmpty(Player.Process(audiodecoder))">$LOCALIZE[31654][COLOR meta] · $INFO[Player.Process(audiodecoder)][/COLOR]</value>
+  </variable>
+  <!-- How JellyCon plays it (the service's kodyfin.np.method), as the Info panel says it -->
+  <variable name="ProcessMethod">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.method),convert)">$LOCALIZE[31385]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.method),direct)">$LOCALIZE[31384]</value>
+    <value condition="!String.StartsWith(Player.Filenameandpath,http)">$LOCALIZE[31384]</value>
+  </variable>
 
 </includes>
