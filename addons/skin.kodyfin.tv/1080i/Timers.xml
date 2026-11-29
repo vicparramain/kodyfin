@@ -22,4 +22,14 @@
     <onstart>ClearProperty(kodyfin.personfocus,videos)</onstart>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.personfocus))</stop>
   </timer>
+  <!-- Mi lista's row (MyListIncludes.xml), as the person page's: view 57 names it in
+       kodyfin.listfocus, and this focuses it once it holds titles or is loading them -->
+  <timer>
+    <name>listfocus</name>
+    <description>Focus Mi lista's row once it can take it</description>
+    <start>Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel) + [[String.IsEqual(Window(videos).Property(kodyfin.listfocus),7100) + [Container(7100).IsUpdating | Integer.IsGreater(Container(7100).NumItems,0)]] | [String.IsEqual(Window(videos).Property(kodyfin.listfocus),7200) + [Container(7200).IsUpdating | Integer.IsGreater(Container(7200).NumItems,0)]] | [String.IsEqual(Window(videos).Property(kodyfin.listfocus),7300) + [Container(7300).IsUpdating | Integer.IsGreater(Container(7300).NumItems,0)]]]</start>
+    <onstart>SetFocus($INFO[Window(videos).Property(kodyfin.listfocus)])</onstart>
+    <onstart>ClearProperty(kodyfin.listfocus,videos)</onstart>
+    <stop>String.IsEmpty(Window(videos).Property(kodyfin.listfocus))</stop>
+  </timer>
 </timers>
