@@ -147,10 +147,29 @@ def sync_index(monitor):
     return summary.complete
 
 
+def first_wait():
+    """Seconds until the first sync: a day after the last complete one, and never sooner than
+    INDEX_START. Android restarts Kodi often (after a while in the background, after updates),
+    and a sync on every start would weigh on the box when it is just waking up."""
+    path = xbmcvfs.translatePath(INDEX_PATH)
+    if not os.path.exists(path):
+        return INDEX_START
+    try:
+        with serverindex.ServerIndex(path, create=False) as index:
+            last = index.last_sync()
+    except (sqlite3.Error, OSError):
+        return INDEX_START
+    if not last:
+        return INDEX_START
+    age = (serverindex.utcnow() - last).total_seconds()
+    return max(INDEX_START, INDEX_EVERY - age)
+
+
 def index_loop():
-    """Shortly after start, then once a day; within the hour again when a sync could not finish."""
+    """A day after the last complete sync (soon after start the first time), then once a day;
+    within the hour again when a sync could not finish."""
     monitor = xbmc.Monitor()  # one per thread
-    wait = INDEX_START
+    wait = first_wait()
     while not monitor.waitForAbort(wait):
         wait = INDEX_EVERY if sync_index(monitor) else INDEX_RETRY
 

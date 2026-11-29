@@ -291,3 +291,12 @@ def test_recorded_rows_after_a_sync(fixture, path):
         assert [item["Id"] for item, _ in kept] == [item["Id"] for item in latest]
         assert [position for position, (_, flag) in enumerate(kept) if flag] == [1]
         assert index.default_version(latest[1]["Id"]) == film["Id"]
+
+
+def test_last_sync_is_when_the_last_complete_sync_ended(server, path):
+    with ServerIndex(path) as index:
+        assert index.last_sync() is None  # never synced
+    server.add("pelis", "m1")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        assert index.last_sync() == START
