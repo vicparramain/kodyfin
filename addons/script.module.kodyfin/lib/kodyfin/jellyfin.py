@@ -34,6 +34,8 @@ def _take(key, timeout):
 def _give_back(key, connection):
     with _LOCK:
         _IDLE.setdefault(key, []).append(connection)
+# The server index needs little: Id, Name, Type and ProductionYear come anyway.
+INDEX_FIELDS = "ProviderIds,DateCreated"
 
 
 class JellyfinError(Exception):
@@ -151,6 +153,29 @@ class Client:
     def set_played(self, item_id, played=True):
         """Marcar como vista / no vista: the user's own data, as any client does."""
         self.send("POST" if played else "DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)
+
+    # ----- server index ---------------------------------------------------------------
+
+    def library_page(self, parent_id, item_type, start=0, limit=500, since=None, only_4k=False):
+        """One page of a library's films or series for the server index: few fields, no
+        images, no user data. Oldest first, so what the server adds meanwhile goes to the end
+        and does not shift the pages still to come.
+
+        since: only items saved on the server after it (ISO date, UTC).
+        only_4k: only the 4K ones, which the index needs by id alone.
+        """
+        return self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
+                        includeItemTypes=item_type, startIndex=start, limit=limit,
+                        sortBy="DateCreated,SortName", sortOrder="Ascending",
+                        fields=None if only_4k else INDEX_FIELDS, minDateLastSaved=since,
+                        is4K="true" if only_4k else None, enableImages="false", enableUserData="false",
+                        enableTotalRecordCount="false").get("Items", [])
+
+    def library_count(self, parent_id, item_type):
+        """How many films or series a library holds, without listing them."""
+        return self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
+                        includeItemTypes=item_type, limit=0, enableImages="false", enableUserData="false",
+                        enableTotalRecordCount="true").get("TotalRecordCount", 0)
 
     # ----- images ------------------------------------------------------------------
 
