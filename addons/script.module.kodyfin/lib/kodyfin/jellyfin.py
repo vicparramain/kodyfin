@@ -167,9 +167,19 @@ class Client:
         return self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="MediaSources",
                         enableUserData="true", enableImageTypes="").get("Items", [])
 
-    def similar(self, item_id, limit=12):
+    def similar(self, item_id, limit=12, fields=LIGHT_FIELDS):
+        """Jellyfin's suggestions for an item, from every library, with the user's data."""
         return self.get("/Items/{}/Similar".format(item_id), userId=self.user_id, limit=limit,
-                        fields=LIGHT_FIELDS).get("Items", [])
+                        fields=fields).get("Items", [])
+
+    def items(self, item_ids, fields=FIELDS, image_types=None):
+        """Several items by id in one request, with the user's data, in no set order. Items
+        the server no longer has are left out. image_types: only these images ("" for none)."""
+        if not item_ids:
+            return []
+        return self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields=fields,
+                        enableUserData="true", imageTypeLimit=1, enableImageTypes=image_types,
+                        enableTotalRecordCount="false").get("Items", [])
 
     def seasons(self, series_id):
         return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",
@@ -212,6 +222,23 @@ class Client:
         return self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
                         includeItemTypes=item_type, limit=0, enableImages="false", enableUserData="false",
                         enableTotalRecordCount="true").get("TotalRecordCount", 0)
+
+    # ----- the daily rows (kodyfin.dailyrows, in the service) ---------------------------
+
+    def played(self, item_type, start=0, limit=500, since=None):
+        """One page of what the user has watched, the last played first: ids and user data
+        only, from every library. since: only items whose user data changed after it (ISO
+        date, UTC), such as the last year's episodes."""
+        return self.get("/Items", userId=self.user_id, recursive="true", includeItemTypes=item_type,
+                        isPlayed="true", sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending",
+                        startIndex=start, limit=limit, minDateLastSavedForUser=since, fields="",
+                        enableImages="false", enableUserData="true", enableTotalRecordCount="false").get("Items", [])
+
+    def in_progress(self, limit=100):
+        """Films and episodes started and not finished, the last played first: ids and user data."""
+        return self.get("/UserItems/Resume", userId=self.user_id, limit=limit, mediaTypes="Video", fields="",
+                        enableImages="false", enableUserData="true",
+                        enableTotalRecordCount="false").get("Items", [])
 
     # ----- images ------------------------------------------------------------------
 
