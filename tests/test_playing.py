@@ -40,6 +40,11 @@ def test_an_episode_borrows_from_its_series_and_copes_with_gaps(spanish):
     assert found["facts"] == "" and found["plot"] == "" and found["cast"] == "" and found["age"] == ""
 
 
+def test_genres_in_spanish_as_on_the_hero(spanish):
+    found = playing.describe(la_niebla(), spanish, series={"Genres": ["Sci-Fi & Fantasy", "Drama"]})
+    assert found["meta"] == "2025 · 52 min · Ciencia ficción"
+
+
 def test_a_film(spanish, fixture):
     film = fixture("movie")
     found = playing.describe(film, spanish)
