@@ -70,3 +70,16 @@ msgstr ""
 msgctxt "#33015"
 msgid "{weekday} {day} {month}"
 msgstr ""
+
+# Its settings (resources/settings.xml)
+msgctxt "#33020"
+msgid "Screensaver"
+msgstr ""
+
+msgctxt "#33021"
+msgid "Let the TV sleep after (minutes)"
+msgstr ""
+
+msgctxt "#33022"
+msgid "After this long the screensaver stops keeping the screen on, so the TV's own sleep takes over. 0 keeps it on until a key."
+msgstr ""
