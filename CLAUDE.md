@@ -91,6 +91,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Kodi 22's image control keeps showing its old texture until the new one is ready, so both sit in memory meanwhile: set the path empty first to let the old one go.
 - A label without <aligny> puts its baseline at its top plus the font's ascent, which Kodi takes from the font's bounding box (Archivo Expanded 1.104 em, Inter 1.108, JetBrains Mono 1.02); aligny center centres that whole box (Archivo's is 1.52 em), lower than CSS sets the text.
 - A Python dialog's close() runs its WindowClose animation; Kodi removes it once the animation ends, even after the script dropped the object.
+- Kodi caches a picture under the address it was asked for: list items' art as image://<url, CURL::Encode'd: lowercase hex, letters, digits and -._!() kept>/. The same picture asked for as a plain URL is downloaded and cached again, so the screensaver asks as list art does (kodyfin.screensaver.kodi_image); Textures.GetTextures (filter url is) tells a cached picture's size, with no request.
 - Kodi runs a Python screensaver (xbmc.ui.screensaver) as a script when the screensaver starts and only tells it the end (xbmc.Monitor.onScreensaverDeactivated); it kills one still running 15 s after the key. Any input over JSON-RPC (Input.*, ExecuteAction too) ends a screensaver first and Kodi drops it, so dev.py --pc shot takes the screenshot with the TakeScreenshot built-in while one runs.
 
 ## Testing on the TV
