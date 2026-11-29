@@ -104,3 +104,37 @@ def test_the_following_episode_names_itself(spanish):
     assert playing.episode_line(playing.following(episodes, "s1e10"), spanish) == "T2 · E1 · El regreso"
     assert playing.episode_line({"Name": "Especial"}, spanish) == "Especial"
     assert playing.episode_line(None, spanish) == ""
+
+
+def test_the_pause_screen_has_its_own_cut(spanish):
+    episode = la_niebla()
+    episode["Overview"] = "Una frase que se repite sin parar. " * 60
+    found = playing.describe(episode, spanish)
+    assert found["pauseplot"].endswith(fit.ELLIPSIS)
+    assert len(fit.wrap(found["pauseplot"], *fit.PAUSE[:3])) == fit.PAUSE[3]
+    # An episode without a plot of its own borrows its series'
+    episode["Overview"] = ""
+    assert playing.describe(episode, spanish, series={"Overview": "La serie."})["pauseplot"] == "La serie."
+
+
+def test_the_pause_screens_logo():
+    def image_url(owner, kind, tag, **size):
+        return "{}/{}/{}?{}".format(owner, kind, tag, size["maxWidth"])
+    episode = dict(la_niebla(), ParentLogoItemId="s1", ParentLogoImageTag="t1")
+    assert playing.logo_url(episode, image_url) == "s1/Logo/t1?640"
+    assert playing.logo_url(episode, image_url, dark={"t1"}) == ""
+    assert playing.logo_url({"Id": "m", "Type": "Movie"}, image_url) == ""
+
+
+def test_how_it_plays():
+    assert playing.method("DirectPlay") == playing.method("DirectStream") == "direct"
+    assert playing.method("Transcode") == "convert"
+    assert playing.method(None) == ""
+    assert playing.quality_text("4K", "dolbyvision") == "4K HDR"
+    assert playing.quality_text("1080") == "1080p"
+    assert playing.quality_text("480") == "SD"
+    assert playing.quality_text("") == ""
+    film = {"MediaSources": [{"Id": "a"}, {"Id": "b"}]}
+    assert playing.other_versions(film) == 1
+    assert playing.other_versions(film, copies=2) == 3
+    assert playing.other_versions({}) == 0
