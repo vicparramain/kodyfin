@@ -41,6 +41,9 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           restarts): the server is a friend's. Without an argument, says which
   trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
                           in .env), never printed; the account itself is connected in Ajustes
+  gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
+                          printed, as Ajustes' Clave de Gemini would keep it, and the model when
+                          named ("default" empties it); the service asks Gemini within a minute
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -692,6 +695,18 @@ def cmd_trakt():
     print(bridge("setting", PLUGIN, "trakt_client_id", client_id))
 
 
+def cmd_gemini(model=""):
+    """Gemini's key from .env into the plugin's setting (the bridge logs the setting's name, never its
+    value), and the model when one is named; the service's daily pass notices the new key within a
+    minute (kodyfin.ai, service.kodyfin's aipass)."""
+    key = read_env().get("GEMINI_API_KEY", "").strip()
+    if not key:
+        sys.exit("GEMINI_API_KEY is empty in .env (aistudio.google.com gives one)")
+    print(bridge("setting", PLUGIN, "gemini_key", key))
+    if model:
+        print(bridge("setting", PLUGIN, "gemini_model", "" if model == "default" else model))
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -712,7 +727,7 @@ COMMANDS = {
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
     "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
-    "trakt": cmd_trakt,
+    "trakt": cmd_trakt, "gemini": cmd_gemini,
 }
 
 
