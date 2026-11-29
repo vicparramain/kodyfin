@@ -167,10 +167,13 @@ class Pc:
         return bridge("register", addon_id)
 
     def capture(self, path):
-        before = set(CAPTURES.glob("screenshot*.png"))
+        # Kodi saves where debug.screenshotpath says, which setup pointed at one checkout's
+        # captures/; a worktree takes its shots from there into its own.
+        folder = Path(rpc("Settings.GetSettingValue", {"setting": "debug.screenshotpath"})["value"] or CAPTURES)
+        before = set(folder.glob("screenshot*.png"))
         rpc("Input.ExecuteAction", {"action": "screenshot"})
         for _ in range(40):
-            new = set(CAPTURES.glob("screenshot*.png")) - before
+            new = set(folder.glob("screenshot*.png")) - before
             if new:
                 time.sleep(0.5)  # let Kodi finish writing
                 new.pop().replace(path)
