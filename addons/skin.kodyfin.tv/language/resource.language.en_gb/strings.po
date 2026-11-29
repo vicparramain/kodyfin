@@ -1076,3 +1076,8 @@ msgstr ""
 msgctxt "#31656"
 msgid "SDR"
 msgstr ""
+
+# The volume bar while muted (mockup 97)
+msgctxt "#31657"
+msgid "Muted"
+msgstr ""
