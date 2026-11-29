@@ -363,6 +363,24 @@ Setting up a new device:
 - **adb on the Streamer:** wireless debugging needs the Streamer on Wi-Fi (it can't be turned on over Ethernet) and may need pairing again after a reboot. With USB debugging on, the Streamer also takes adb on port 5555, which needs no pairing code. Android platform-tools runs from a plain folder, so it needs no admin rights.
 - **Tests:** pytest with recorded, sanitised API responses for prefix stripping, duplicate grouping and the Seguir viendo merge.
 
+## Experience additions (approved 29 November 2026)
+
+The user approved these, each with a mockup first where it shows something new:
+
+- **Pause screen, as Netflix's:** a few seconds into a pause, "Estás viendo…" with the title, episode, plot and the time it would end.
+- **¿Sigues ahí?** after three episodes in a row without a key, and **Apagar al terminar este episodio** in the player's panel: playback stops at the end and the TV sleeps by itself.
+- **Real surround sound:** the user has a soundbar. The wizard turns Kodi's passthrough on for the formats the soundbar decodes (Dolby Digital, Dolby Digital Plus with Atmos, DTS, TrueHD); today the Streamer decodes 5.1 itself.
+- **Subtitles that set themselves:** Spanish when the audio is not Spanish, forced ones always, in a legible style of ours (our font, a good size, a soft dark band); remembered per series with the audio track and the delays.
+- **Nuevo episodio and Nueva temporada labels** on series in Seguir viendo, Mi lista and the rows.
+- **Próximamente** for followed series: the next air date from TMDb on Mi lista and the series page, and a quiet notice on Inicio when it arrives.
+- **Inicio fresh after hours asleep:** back to the top with Seguir viendo reloaded and the focus set, as Netflix does.
+- **¿No sabes qué ver?** on Inicio: a title we have, not watched, that fits the taste profile, with another on demand.
+- **The saga's page:** a film of a collection gets a row with the whole saga in order, watched marks on.
+- **Direct play or converting** shown in the player's Info panel, offering another version when the server has to convert.
+- **A remote button for Kodi:** documented for the user (Button Mapper), no code.
+
+Profiles were declined: the household shares one Jellyfin user, so there is no per-person Seguir viendo or Mi lista to keep apart.
+
 ## Build order
 
 Each milestone ends with something running on the TV, compared with its mockup where there is one.
