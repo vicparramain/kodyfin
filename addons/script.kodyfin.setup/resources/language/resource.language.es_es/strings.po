@@ -322,6 +322,18 @@ msgctxt "#32100"
 msgid "Connect Trakt"
 msgstr "Conecta Trakt"
 
+msgctxt "#32103"
+msgid "Your Trakt app"
+msgstr "Tu app de Trakt"
+
+msgctxt "#32104"
+msgid "kodyfin connects as an app of yours on Trakt: its Client ID, once. It is at developer.trakt.tv, in your app, under Credentials."
+msgstr "kodyfin se conecta como una app tuya de Trakt: su Client ID, una sola vez. Está en developer.trakt.tv, en tu app, pestaña Credentials."
+
+msgctxt "#32105"
+msgid "Client ID"
+msgstr "Client ID"
+
 msgctxt "#32106"
 msgid "Connected as {name}"
 msgstr "Conectado como {name}"
