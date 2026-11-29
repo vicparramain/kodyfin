@@ -40,6 +40,9 @@
     <font><name>display22</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>
     <font><name>display16</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>16</size><style>uppercase</style></font>
 
+    <!-- The person page's name (mockup 06): Inter Bold, not the display font of titles -->
+    <font><name>person64</name><filename>Inter-Bold.ttf</filename><size>64</size></font>
+
     <font><name>title34</name><filename>Inter-SemiBold.ttf</filename><size>34</size></font>
     <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
     <font><name>rating24</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>

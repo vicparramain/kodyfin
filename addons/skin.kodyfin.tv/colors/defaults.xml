@@ -47,4 +47,8 @@
   <color name="paneldim">80050608</color>
   <color name="panelline">FF1F2228</color>
   <color name="panelrow">0AF4F5F7</color>
+  <!-- The person page (mockup 06): a title not on the server, dimmed and cooled (Kodi draws
+       no greyscale), and its title when it has no poster -->
+  <color name="missingart">5CC4C9D4</color>
+  <color name="missingtitle">FFB7BBC3</color>
 </colors>

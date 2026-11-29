@@ -346,4 +346,38 @@ msgstr ""
 
 msgctxt "#30152"
 msgid "No results for “{term}”"
+
+# Person page: the filter pill for every title, with how many
+msgctxt "#30120"
+msgid "All · {count}"
+msgstr ""
+
+# Person page: the filter pill for the titles on the server (the UI says available), with how many
+msgctxt "#30121"
+msgid "Available · {count}"
+msgstr ""
+
+# Person page: the filter pill for films
+msgctxt "#30122"
+msgid "Movies"
+msgstr ""
+
+# Person page: the filter pill for series
+msgctxt "#30123"
+msgid "Series"
+msgstr ""
+
+# Person page: the line above the name when it was opened from a cast row
+msgctxt "#30124"
+msgid "Cast"
+msgstr ""
+
+# Person page: the chip on a title not on the server (shown in capitals)
+msgctxt "#30125"
+msgid "Not available"
+msgstr ""
+
+# Dialog of a title not on the server, when it has no trailer
+msgctxt "#30126"
+msgid "Not available"
 msgstr ""
