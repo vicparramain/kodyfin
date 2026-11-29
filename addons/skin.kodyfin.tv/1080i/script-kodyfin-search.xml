@@ -280,7 +280,7 @@
       <control type="group">
         <left>114</left>
         <top>274</top>
-        <animation effect="zoom" start="100" end="108" center="128,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(401)">Conditional</animation>
+        <animation effect="zoom" start="100" end="108" center="128,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(401) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <visible>System.Platform.Android</visible>
         <control type="image">
           <width>28</width>
@@ -366,7 +366,7 @@
         </itemlayout>
         <focusedlayout width="72" height="72">
           <control type="group">
-            <animation effect="zoom" start="100" end="108" center="36,36" time="160" tween="cubic" easing="out">Focus</animation>
+            <animation effect="zoom" start="100" end="108" center="36,36" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
             <include content="SearchKeyBody"><param name="focused" value="Control.HasFocus(400)"/></include>
           </control>
         </focusedlayout>
