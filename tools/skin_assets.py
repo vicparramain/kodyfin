@@ -570,6 +570,9 @@ def build_rows():
                 "card_top": ROW_LIST_TOP + k * ROW_PITCH + 4, "rail": rail,
                 "path": "$VAR[SectionRow{}]".format(base + POSTERS + k),
             }
+            # Back: first to the first row's tile (its posters back at their start), then from
+            # that tile to Inicio, as Google TV does
+            params.update(tile_home="true" if k == 0 else "false", first_tile=base + TILES, first_posters=base + POSTERS)
             lines.append('    <include content="SectionRow">' + "".join(
                 '<param name="{}" value="{}"/>'.format(key, value) for key, value in params.items()) + "</include>")
         lines.append("  </include>")
