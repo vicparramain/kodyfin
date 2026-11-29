@@ -781,3 +781,73 @@ msgstr ""
 msgctxt "#31413"
 msgid "More like this and your rating, over the credits"
 msgstr ""
+
+# The player: a skip made by itself, and its way back (mockup 62)
+msgctxt "#31414"
+msgid "Intro skipped"
+msgstr ""
+
+msgctxt "#31415"
+msgid "Recap skipped"
+msgstr ""
+
+msgctxt "#31416"
+msgid "Preview skipped"
+msgstr ""
+
+msgctxt "#31417"
+msgid "Watch the intro"
+msgstr ""
+
+msgctxt "#31418"
+msgid "Watch the recap"
+msgstr ""
+
+msgctxt "#31419"
+msgid "Watch the preview"
+msgstr ""
+
+# The seek bar's label over a preview mid-file (mockup 65)
+msgctxt "#31420"
+msgid "PREVIEW"
+msgstr ""
+
+# The player: the next-episode card (mockups 63 and 64). Its eyebrow, in capitals: SIGUIENTE EPISODIO EN 7 S, EMPIEZA LA TEMPORADA 3 EN 7 S, SIGUIENTE EPISODIO · EN PAUSA
+# Followed by the season's number
+msgctxt "#31421"
+msgid "Starting season"
+msgstr ""
+
+# The countdown: "in 7 s"
+msgctxt "#31422"
+msgid "in"
+msgstr ""
+
+msgctxt "#31423"
+msgid "paused"
+msgstr ""
+
+# ¿Sigues ahí? (kodyfin.watching: three in a row)
+msgctxt "#31424"
+msgid "3 episodes in a row"
+msgstr ""
+
+msgctxt "#31425"
+msgid "Are you still watching?"
+msgstr ""
+
+msgctxt "#31426"
+msgid "The next one won't start by itself"
+msgstr ""
+
+msgctxt "#31427"
+msgid "Watch credits"
+msgstr ""
+
+msgctxt "#31428"
+msgid "Keep watching"
+msgstr ""
+
+msgctxt "#31429"
+msgid "Exit"
+msgstr ""

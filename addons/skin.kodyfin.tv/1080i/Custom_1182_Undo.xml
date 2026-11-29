@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- After a skip made by itself (mockup 62): "Intro saltada" with Ver la intro, in focus, for 5 s
+     of playback (kodyfin.skip.undo, from and until). OK goes back to the segment's start and ends
+     the series' binge (the service); Back lets it go; Left and Right seek, Up and Down open the
+     controls. Bottom right as the button, rising over the seek bar with it. -->
+<window type="dialog" id="1182" modality="modal">
+  <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + !Window.IsVisible(1180) + [!System.HasActiveModalDialog | Window.IsVisible(1182)] + $EXP[UndoOpens]</visible>
+  <defaultcontrol always="true">11</defaultcontrol>
+  <include>SkipsMotion</include>
+  <controls>
+    <control type="group">
+      <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar)">Conditional</animation>
+      <!-- The check, 12 px, what happened, 24 px, the button (its ring 4 px round it) -->
+      <control type="grouplist" id="10">
+        <left>0</left>
+        <top>908</top>
+        <width>1828</width>
+        <height>72</height>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <itemgap>0</itemgap>
+        <onleft>Action(StepBack)</onleft>
+        <onright>Action(StepForward)</onright>
+        <control type="image">
+          <width>26</width>
+          <height>72</height>
+          <aspectratio aligny="center">keep</aspectratio>
+          <texture>osd/icons/done.png</texture>
+        </control>
+        <control type="image">
+          <width>12</width>
+          <height>72</height>
+          <texture/>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>72</height>
+          <aligny>center</aligny>
+          <font>label</font>
+          <textcolor>text</textcolor>
+          <shadowcolor>chip</shadowcolor>
+          <label>$VAR[UndoNote]</label>
+        </control>
+        <control type="image">
+          <width>20</width>
+          <height>72</height>
+          <texture/>
+        </control>
+        <control type="button" id="11">
+          <width>auto</width>
+          <height>72</height>
+          <label>$VAR[UndoLabel]</label>
+          <font>button</font>
+          <textcolor>ink</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <textoffsetx>32</textoffsetx>
+          <aligny>center</aligny>
+          <pulseonselect>false</pulseonselect>
+          <texturefocus border="62,0,36,0">osd/undo-focus.png</texturefocus>
+          <texturenofocus border="62,0,36,0">osd/undo-focus.png</texturenofocus>
+          <onclick>ClearProperty(kodyfin.skip.undo.from,home)</onclick>
+          <onclick>NotifyAll(service.kodyfin,skip.undo)</onclick>
+          <onback>ClearProperty(kodyfin.skip.undo.from,home)</onback>
+          <onback>NotifyAll(service.kodyfin,skip.dismiss)</onback>
+          <onup>ActivateWindow(videoosd)</onup>
+          <ondown>ActivateWindow(videoosd)</ondown>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

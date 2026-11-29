@@ -96,10 +96,11 @@
         <height>400</height>
         <texture>scrims/player-bottom.png</texture>
       </control>
-      <!-- Segment labels (kodyfin.segments): INTRO or RESUMEN over the first of them, from its
-           start. Kodi places no control from a property, so eleven conditional slides of 1, 2,
-           4 ... 1024 px move it, one per bit of the offset the service sets in kodyfin.np.markx0
-           to markx10. CRÉDITOS sits at the bar's end. -->
+      <!-- The one label at the bar's start (mockup 65, kodyfin.segments.label): RESUMEN, INTRO or
+           AVANCE, the segment playing (brighter, as where the knob is falls in it) or the next one
+           ahead, from its start. Kodi places no control from a property, so eleven conditional
+           slides of 1, 2, 4 ... 1024 px move it, one per bit of the offset the service sets in
+           kodyfin.np.markx0 to markx10. CRÉDITOS sits at the bar's end. -->
       <control type="group">
         <left>96</left>
         <top>876</top>
@@ -121,7 +122,16 @@
           <font>hint</font>
           <textcolor>meta</textcolor>
           <label>$LOCALIZE[31104]</label>
-          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro)</visible>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro) + !$EXP[SeekInLabel]</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>badgecaps</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31104]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro) + $EXP[SeekInLabel]</visible>
         </control>
         <control type="label">
           <width>200</width>
@@ -130,7 +140,34 @@
           <font>hint</font>
           <textcolor>meta</textcolor>
           <label>$LOCALIZE[31105]</label>
-          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap)</visible>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap) + !$EXP[SeekInLabel]</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>badgecaps</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31105]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap) + $EXP[SeekInLabel]</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[31420]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),preview) + !$EXP[SeekInLabel]</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>badgecaps</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31420]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),preview) + $EXP[SeekInLabel]</visible>
         </control>
       </control>
       <control type="label">
@@ -189,7 +226,7 @@
         <aligny>center</aligny>
         <font>meta</font>
         <textcolor>clock</textcolor>
-        <label>$PARAM[elapsed]</label>
+        <label>$PARAM[elapsed]$VAR[PlayerSeekSegment]</label>
       </control>
       <control type="label">
         <right>96</right>
@@ -244,6 +281,18 @@
       </control>
     </definition>
   </include>
+
+  <!-- Where the knob is (the seek's target while seeking, else playback) falls in a segment: the
+       time on the left names it, "2:41 · Intro" (mockups 61 and 65), and the label at the bar's
+       start is brighter. Times are whole seconds (kodyfin.seg.<kind>.start and end, the service's
+       plan); an empty property reads as 0, so an empty end never holds anything. -->
+  <expression name="SeekInLabel">Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.np.markstart)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.np.markend))</expression>
+  <variable name="PlayerSeekSegment">
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.end))">[COLOR meta] · $LOCALIZE[31119][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.end))">[COLOR meta] · $LOCALIZE[31118][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.end))">[COLOR meta] · $LOCALIZE[31121][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.end))">[COLOR meta] · $LOCALIZE[31120][/COLOR]</value>
+  </variable>
 
   <!-- Times as 1:24 or 1:02:03, not Kodi's 01:24 -->
   <variable name="PlayerElapsed">
@@ -1464,6 +1513,215 @@
     <aligny>center</aligny>
     <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
     <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+  </include>
+
+  <!-- ===== Saltar intro, its undo and the next-episode card (mockups 60 to 64) =====
+       Three custom dialogs that open and close themselves (Custom_1180_Skip.xml, Custom_1181_Next.xml,
+       Custom_1182_Undo.xml), modal so the remote's keys are theirs: Kodi gives keys only to modal
+       dialogs, and a custom dialog with a <visible> condition is modeless unless its root says
+       modality="modal". Each frame Kodi compares Player.Time(secs) with the whole seconds the
+       service published once per plan (kodyfin.skipping, resources/lib/skips.py), so nothing on
+       screen waits for the service's tick, and a pause holds every window. An empty property
+       reads as 0 there: every window ends in an Integer.IsLess against its end, so an empty one
+       never holds anything. Not under the pause screen (1170), JellyCon's resume, or the cover
+       while the next episode starts. -->
+  <expression name="SkipsMayShow">Player.HasVideo + Window.IsActive(fullscreenvideo) + !Window.IsVisible(1170) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching))</expression>
+  <!-- A segment the button offers, while it runs (the OSD's own button) -->
+  <expression name="SkipRecapRuns">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.start)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.end))</expression>
+  <expression name="SkipIntroRuns">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.start)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.end))</expression>
+  <expression name="SkipPreviewRuns">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.start)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.end))</expression>
+  <expression name="SkipRuns">$EXP[SkipRecapRuns] | $EXP[SkipIntroRuns] | $EXP[SkipPreviewRuns]</expression>
+  <!-- When the button opens itself: 10 s of playback from the segment's start, or from where a
+       seek landed in it; and through a seek it made itself (Left, Right: kodyfin.skip.hold) -->
+  <expression name="SkipOpens">[Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.until))] | [Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.until))] | [Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.until))] | [!String.IsEmpty(Window(Home).Property(kodyfin.skip.hold)) + $EXP[SkipRuns]]</expression>
+  <expression name="UndoOpens">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.undo.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.undo.until))</expression>
+  <expression name="NextOpens">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.until))</expression>
+
+  <variable name="SkipButtonLabel">
+    <value condition="$EXP[SkipRecapRuns]">&#x2003;&#x2002;$LOCALIZE[31115]</value>
+    <value condition="$EXP[SkipPreviewRuns]">&#x2003;&#x2002;$LOCALIZE[31117]</value>
+    <value>&#x2003;&#x2002;$LOCALIZE[31114]</value>
+  </variable>
+  <!-- After a skip made by itself (mockup 62): "Intro saltada" and Ver la intro -->
+  <variable name="UndoNote">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.skip.undo),recap)">$LOCALIZE[31415]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.skip.undo),preview)">$LOCALIZE[31416]</value>
+    <value>$LOCALIZE[31414]</value>
+  </variable>
+  <variable name="UndoLabel">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.skip.undo),recap)">&#x2003;&#x2005;$LOCALIZE[31418]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.skip.undo),preview)">&#x2003;&#x2005;$LOCALIZE[31419]</value>
+    <value>&#x2003;&#x2005;$LOCALIZE[31417]</value>
+  </variable>
+
+  <!-- The card's eyebrow (mockup 64): SIGUIENTE EPISODIO EN 7 S while it counts (the seconds left
+       in each second of the countdown, kodyfin.next.c0 to c15 with n0 to n14), · EN PAUSA while
+       paused, EMPIEZA LA TEMPORADA 3 for a new season, LLEVAS 3 CAPÍTULOS SEGUIDOS for ¿Sigues ahí? -->
+  <expression name="NextStill">String.IsEqual(Window(Home).Property(kodyfin.next.kind),still)</expression>
+  <expression name="NextCounts">!String.IsEmpty(Window(Home).Property(kodyfin.next.count)) + !$EXP[NextStill]</expression>
+  <variable name="NextHead">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.next.kind),season)">$LOCALIZE[31421] $INFO[Window(Home).Property(kodyfin.next.season)]</value>
+    <value>$LOCALIZE[31103]</value>
+  </variable>
+  <variable name="NextEyebrow">
+    <value condition="$EXP[NextStill]">[UPPERCASE]$LOCALIZE[31424][/UPPERCASE]</value>
+    <value condition="$EXP[NextCounts] + Player.Paused">[UPPERCASE]$VAR[NextHead] · $LOCALIZE[31423][/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c0)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c1))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n0)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c1)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c2))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n1)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c2)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c3))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n2)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c3)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c4))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n3)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c4)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c5))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n4)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c5)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c6))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n5)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c6)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c7))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n6)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c7)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c8))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n7)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c8)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c9))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n8)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c9)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c10))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n9)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c10)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c11))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n10)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c11)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c12))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n11)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c12)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c13))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n12)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c13)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c14))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n13)] s[/UPPERCASE]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c14)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.next.c15))">[UPPERCASE]$VAR[NextHead] $LOCALIZE[31422] $INFO[Window(Home).Property(kodyfin.next.n14)] s[/UPPERCASE]</value>
+    <value>[UPPERCASE]$VAR[NextHead][/UPPERCASE]</value>
+  </variable>
+  <variable name="NextTitle">
+    <value condition="$EXP[NextStill]">$LOCALIZE[31425]</value>
+    <value>$INFO[Window(Home).Property(kodyfin.next.title)]</value>
+  </variable>
+  <variable name="NextLine">
+    <value condition="$EXP[NextStill]">$LOCALIZE[31426]</value>
+    <value>$INFO[Window(Home).Property(kodyfin.next.line)]</value>
+  </variable>
+  <variable name="NextNowLabel">
+    <value condition="$EXP[NextStill]">&#x2003;&#x2006;$LOCALIZE[31428]</value>
+    <value>&#x2003;&#x2006;$LOCALIZE[31123]</value>
+  </variable>
+  <variable name="NextOtherLabel">
+    <value condition="$EXP[NextStill]">$LOCALIZE[31429]</value>
+    <value>$LOCALIZE[31427]</value>
+  </variable>
+
+  <!-- How the three dialogs come and go: a fade and a 16 px rise, 220 ms (the rise only without
+       Menos animaciones); out, a fade of 180 ms -->
+  <include name="SkipsMotion">
+    <animation type="WindowOpen" reversible="false">
+      <effect type="fade" start="0" end="100" time="220"/>
+    </animation>
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
+    </animation>
+    <animation type="WindowClose" reversible="false">
+      <effect type="fade" start="100" end="0" time="180"/>
+    </animation>
+  </include>
+
+  <!-- Saltar intro (mockup 60): 72 px tall in a 4 px ring, so 80, the icon in the texture's left
+       border and the label after an em and an en space (36 px), Kodi sizing it to the label.
+       Its note ("Intro · termina en 1:08") 24 px before the pill. In focus it grows to 1.04. -->
+  <include name="SkipButton">
+    <param name="id"/>
+    <param name="up" default="ActivateWindow(videoosd)"/>
+    <param name="down" default="ActivateWindow(videoosd)"/>
+    <param name="after" default="noop"/>
+    <definition>
+      <control type="label">
+        <width>auto</width>
+        <height>80</height>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>body</textcolor>
+        <shadowcolor>chip</shadowcolor>
+        <label>$VAR[SkipNote]</label>
+      </control>
+      <control type="image">
+        <width>20</width>
+        <height>80</height>
+        <texture/>
+      </control>
+      <control type="button" id="$PARAM[id]">
+        <width>auto</width>
+        <height>80</height>
+        <label>$VAR[SkipButtonLabel]</label>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>36</textoffsetx>
+        <aligny>center</aligny>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus border="72,0,40,0">osd/skip72-focus.png</texturefocus>
+        <texturenofocus border="72,0,40,0">osd/skip72-nofocus.png</texturenofocus>
+        <onclick condition="$EXP[SkipRecapRuns]">NotifyAll(service.kodyfin,skip.recap)</onclick>
+        <onclick condition="$EXP[SkipIntroRuns]">NotifyAll(service.kodyfin,skip.intro)</onclick>
+        <onclick condition="$EXP[SkipPreviewRuns]">NotifyAll(service.kodyfin,skip.preview)</onclick>
+        <onclick>$PARAM[after]</onclick>
+        <!-- Back hides it for this segment: its window's property goes at once, and the service
+             hears so it stays gone (in the OSD, the OSD closes too) -->
+        <onback condition="$EXP[SkipRecapRuns]">ClearProperty(kodyfin.skip.recap.from,home)</onback>
+        <onback condition="$EXP[SkipRecapRuns]">NotifyAll(service.kodyfin,skip.back.recap)</onback>
+        <onback condition="$EXP[SkipIntroRuns]">ClearProperty(kodyfin.skip.intro.from,home)</onback>
+        <onback condition="$EXP[SkipIntroRuns]">NotifyAll(service.kodyfin,skip.back.intro)</onback>
+        <onback condition="$EXP[SkipPreviewRuns]">ClearProperty(kodyfin.skip.preview.from,home)</onback>
+        <onback condition="$EXP[SkipPreviewRuns]">NotifyAll(service.kodyfin,skip.back.preview)</onback>
+        <onup>$PARAM[up]</onup>
+        <ondown>$PARAM[down]</ondown>
+        <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+      </control>
+    </definition>
+  </include>
+
+  <!-- One second of the card's countdown (mockup 63): the accent line along its foot grows to
+       `width` over the second that starts at kodyfin.next.c<before>, in one linear step of 1 s;
+       written out for each length, as Kodi takes no width from a property. The last step has both
+       of the card's rounded ends. -->
+  <include name="NextStep">
+    <param name="count"/>
+    <param name="before"/>
+    <param name="width"/>
+    <param name="from"/>
+    <param name="texture" default="osd/countdown-left.png"/>
+    <param name="border" default="24,0,0,0"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>202</top>
+        <width>$PARAM[width]</width>
+        <height>4</height>
+        <texture border="$PARAM[border]" colordiffuse="accent">$PARAM[texture]</texture>
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.next.count),$PARAM[count]) + Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c$PARAM[before]))</visible>
+        <animation effect="zoom" start="$PARAM[from],100" end="100,100" center="0,204" time="1000" tween="linear">Visible</animation>
+      </control>
+    </definition>
+  </include>
+  <include name="NextSteps">
+      <include content="NextStep"><param name="count" value="5"/><param name="before" value="0"/><param name="width" value="160"/><param name="from" value="1"/></include>
+      <include content="NextStep"><param name="count" value="5"/><param name="before" value="1"/><param name="width" value="320"/><param name="from" value="50"/></include>
+      <include content="NextStep"><param name="count" value="5"/><param name="before" value="2"/><param name="width" value="480"/><param name="from" value="67"/></include>
+      <include content="NextStep"><param name="count" value="5"/><param name="before" value="3"/><param name="width" value="640"/><param name="from" value="75"/></include>
+      <include content="NextStep"><param name="count" value="5"/><param name="before" value="4"/><param name="width" value="800"/><param name="from" value="80"/><param name="texture" value="osd/countdown-full.png"/><param name="border" value="24,0,24,0"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="0"/><param name="width" value="80"/><param name="from" value="1"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="1"/><param name="width" value="160"/><param name="from" value="50"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="2"/><param name="width" value="240"/><param name="from" value="67"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="3"/><param name="width" value="320"/><param name="from" value="75"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="4"/><param name="width" value="400"/><param name="from" value="80"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="5"/><param name="width" value="480"/><param name="from" value="83"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="6"/><param name="width" value="560"/><param name="from" value="86"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="7"/><param name="width" value="640"/><param name="from" value="88"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="8"/><param name="width" value="720"/><param name="from" value="89"/></include>
+      <include content="NextStep"><param name="count" value="10"/><param name="before" value="9"/><param name="width" value="800"/><param name="from" value="90"/><param name="texture" value="osd/countdown-full.png"/><param name="border" value="24,0,24,0"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="0"/><param name="width" value="53"/><param name="from" value="1"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="1"/><param name="width" value="107"/><param name="from" value="50"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="2"/><param name="width" value="160"/><param name="from" value="67"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="3"/><param name="width" value="213"/><param name="from" value="75"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="4"/><param name="width" value="267"/><param name="from" value="80"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="5"/><param name="width" value="320"/><param name="from" value="83"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="6"/><param name="width" value="373"/><param name="from" value="86"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="7"/><param name="width" value="427"/><param name="from" value="88"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="8"/><param name="width" value="480"/><param name="from" value="89"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="9"/><param name="width" value="533"/><param name="from" value="90"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="10"/><param name="width" value="587"/><param name="from" value="91"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="11"/><param name="width" value="640"/><param name="from" value="92"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="12"/><param name="width" value="693"/><param name="from" value="92"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="13"/><param name="width" value="747"/><param name="from" value="93"/></include>
+      <include content="NextStep"><param name="count" value="15"/><param name="before" value="14"/><param name="width" value="800"/><param name="from" value="93"/><param name="texture" value="osd/countdown-full.png"/><param name="border" value="24,0,24,0"/></include>
   </include>
 
 </includes>
