@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from kodyfin import dailyrows, discovery, rows, serverindex, tmdb
+from kodyfin import dailyrows, discovery, following, rows, serverindex, tmdb
 
 NOW = datetime.datetime(2026, 11, 29, 10, 0, 0)
 TODAY = datetime.date(2026, 11, 29)
@@ -38,7 +38,17 @@ class FakeApi(object):
         self.progress = []
         self.by_id = {}
         self.suggestions = {}
+        self.favourites = []
+        self.newest = {}  # series id -> its newest episode
         self.calls = []
+
+    def favourite_ids(self, item_type="Series"):
+        self.calls.append("favourites")
+        return list(self.favourites)
+
+    def newest_episode(self, series_id):
+        self.calls.append("newest " + series_id)
+        return self.newest.get(series_id)
 
     def views(self):
         self.calls.append("views")
@@ -82,6 +92,7 @@ class FakeTmdb(object):
         self.collections = {}  # film -> collection
         self.parts = {}
         self.recs = {}  # (kind, id) -> [(kind, id)]
+        self.next = {}  # series -> (air date, season, episode)
         self.requests = 0
         self.calls = []
 
@@ -106,6 +117,10 @@ class FakeTmdb(object):
     def collection(self, collection_id):
         self._call("collection " + collection_id)
         return self.parts.get(collection_id, [])
+
+    def next_episode(self, series_id):
+        self._call("next " + series_id)
+        return self.next.get(series_id)
 
     def close(self):
         pass
@@ -266,3 +281,28 @@ def test_the_filter_gives_way_when_it_would_leave_a_row_empty(world, tmp_path):
     api.suggestions["f01"] = [{"Id": "k1"}, {"Id": "k4"}]  # only children's films are like it
     _, cache, _ = make(world, tmp_path)
     assert cache["rows"]["because"] == ["k1", "k4"]
+
+
+def test_the_ledger_of_the_series_the_user_watches(world, tmp_path):
+    index, api, trend, _ = world
+    # sh0: watched a day ago, up to its season 2, and its season 3 came since; sh2: in Mi lista, never played
+    for item in api.played_items["Episode"]:
+        item["ParentIndexNumber"] = 2
+    arrived = serverindex.stamp(NOW - DAY / 2)
+    index.rows = [row[:6] + (arrived,) + row[7:] if row[0] == "sh0" else row for row in index.rows]
+    api.favourites = ["sh2"]
+    api.newest = {"sh0": {"Id": "e9", "DateCreated": arrived, "ParentIndexNumber": 3}}
+    trend.next = {"sh0": ("2026-12-04", 3, 2), "sh2": ("2026-12-10", 1, 5)}
+    path = str(tmp_path / following.FILENAME)
+    summary, _, _ = make(world, tmp_path, following_path=path)
+    assert summary.complete
+    ledger = following.load(path, serverindex.fingerprint(api))
+    assert ledger["sh0"]["season"] == 2 and ledger["sh0"]["newest"] == [arrived, 3]
+    assert ledger["sh0"]["next"] == ["2026-12-04", 3, 2] and ledger["sh0"]["follow"]
+    assert following.label(ledger["sh0"], arrived, NOW) == "season"  # what the card will say
+    assert ledger["sh2"] == {"follow": True, "next": ["2026-12-10", 1, 5]}
+    assert api.calls.count("newest sh0") == 1 and not [call for call in api.calls if call == "newest sh2"]
+    # A day later TMDb is not asked again for the next episodes
+    asked = len(trend.calls)
+    make(world, tmp_path, following_path=path)
+    assert not [call for call in trend.calls[asked:] if call.startswith("next")]
