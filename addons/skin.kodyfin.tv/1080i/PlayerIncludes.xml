@@ -146,7 +146,7 @@
         <info>Window(Home).Property(kodyfin.np.segments)</info>
       </control>
       <!-- Its background is as tall as the fill but clear: Kodi shifts a fill that is taller
-           than the background -->
+           than the background. At 0 % Kodi still draws the fill's rounded ends, a dot: hidden. -->
       <control type="progress">
         <left>96</left>
         <top>912</top>
@@ -155,6 +155,7 @@
         <texturebg border="3" colordiffuse="clear">shapes/bar.png</texturebg>
         <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
         <info>Player.Progress</info>
+        <visible>Integer.IsGreater(Player.Progress,0)</visible>
       </control>
       <control type="label">
         <left>96</left>
