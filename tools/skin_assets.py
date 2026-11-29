@@ -1095,6 +1095,7 @@ def build_rows():
         return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
+                "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
@@ -1129,7 +1130,12 @@ def build_rows():
     variable("HeroRating", "rating")
     variable("HeroMeta", "meta")
     variable("HeroPlot", "plot")
+    # Próximamente (mockup 85): a series the user follows says when its next episode comes, in the
+    # plot's first line
+    variable("HeroUpcoming", "upcoming")
+    variable("HeroUpcomingRef", "upcomingref")
     expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
+    expression("HeroHasUpcoming", lambda f: "!String.IsEmpty({})".format(f["upcoming"]))
     expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
