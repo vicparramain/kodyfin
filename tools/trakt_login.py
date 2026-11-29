@@ -137,7 +137,7 @@ def plan(env, names):
         if not index:
             sys.exit("No server index could be read or built")
         try:
-            marks, _, tally = traktimport.plan(lists, None, jf, index,
+            marks, snapshot, tally = traktimport.plan(lists, None, jf, index,
                                                lambda item_id: paced(api.history, "episodes", item_id), None, paced)
         finally:
             index.close()
@@ -152,6 +152,9 @@ def plan(env, names):
     episode_marks = [mark for mark in marks if any(key.startswith("episode:") for key in mark.keys)]
     print("  episode marks by their own ids: {}, by season and number: {}".format(
         sum(1 for mark in episode_marks if mark.how == "ids"), sum(1 for mark in episode_marks if mark.how == "numbers")))
+    waiting = snapshot["waiting"]
+    print("  waiting for the server, marked once it has them: {} films, {} episodes".format(
+        len(waiting["films"]), sum(len(show["episodes"]) for show in waiting["shows"].values())))
 
     # Jellyfin to Trakt, as the catch-up after the import would see it
     items = []

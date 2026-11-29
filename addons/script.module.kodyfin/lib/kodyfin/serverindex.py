@@ -469,6 +469,18 @@ class ServerIndex(object):
                                values)
         return [row[0] for row in rows]
 
+    def newest(self, item_ids):
+        """The latest arrival among these items as the server dates it (a film's DateCreated, a
+        series' newest episode's), "" without one: Trakt to Jellyfin looks again at a series that
+        lacked an episode once this moves."""
+        found = ""
+        for chunk in _chunks(item_ids):
+            row = self.db.execute("SELECT MAX(added) FROM items WHERE id IN ({})".format(",".join("?" * len(chunk))),
+                                  chunk).fetchone()
+            if row and row[0] and row[0] > found:
+                found = row[0]
+        return found
+
     def group_ids(self, item_id):
         """The ids of every copy of the item, itself included, the default one first."""
         return [member.id for member in self.members(item_id)] or [item_id]

@@ -150,6 +150,11 @@ def test_a_double_episode_needs_both_halves_watched_on_trakt():
     assert traktimport.EpisodeMap(halves, jellyfin, SERIES).find(1, 2) == (None, "ambiguous")
     both = watched_of(play(1, 1, 5001, T0), play(1, 2, 5002, T0), play(1, 3, 5003, T0))
     assert traktimport.EpisodeMap(both, jellyfin, SERIES).find(1, 2) == (jellyfin[1], "numbers")
+    # By its ids too: Jellyfin gives a double its first half's
+    double = [episode("e12", 1, 1, 5001, end=2)]
+    assert traktimport.EpisodeMap(watched_of(play(1, 1, 5001, T0)), double, SERIES).find(1, 1) == (None, "ambiguous")
+    assert traktimport.EpisodeMap(watched_of(play(1, 1, 5001, T0), play(1, 2, 5002, T0)), double,
+                                  SERIES).find(1, 1) == (double[0], "ids")
 
 
 def test_each_series_copy_gets_its_marks_and_what_jellyfin_has_played_is_left():
@@ -158,18 +163,23 @@ def test_each_series_copy_gets_its_marks_and_what_jellyfin_has_played_is_left():
     watched = watched_of(play(1, 1, 5001, T0), play(1, 2, 5002, T0 + 60), play(1, 3, 5003, T0 + 120),
                          play(2, 2, 5102, T0 + 180))
     maps = [traktimport.EpisodeMap(watched, one, SERIES), traktimport.EpisodeMap(watched, two, SERIES)]
-    marks, counts = traktimport.episode_marks(watched, maps)
+    marks, counts, unmatched = traktimport.episode_marks(watched, maps)
     assert [(mark.item_id, mark.when, mark.how) for mark in marks] == [
         ("a11", T0, "ids"), ("b11", T0, "ids"), ("b12", T0 + 60, "ids"), ("a13", T0 + 120, "numbers")]
     assert counts == {"marked": 3, "played": 0, "ambiguous": 0, "missing": 1}  # 1x02 still had a copy to mark
+    assert unmatched == [(2, 2)]  # it waits for the server
     assert marks[0].keys == ["episode:tmdb:700001:1:1", "episode:tvdb:800001:1:1", "ep:tvdb:5001"]
 
 
 # ----- one import, and no play coming back -------------------------------------------------------------
 
 class Index(object):
-    def __init__(self, rows):
+    def __init__(self, rows, arrivals=None):
         self.rows = rows
+        self.arrivals = arrivals or {}  # {item id: when it last got something, as the index dates it}
+
+    def newest(self, item_ids):
+        return max([self.arrivals.get(item_id, "") for item_id in item_ids] + [""])
 
     def by_ids(self, item_type, ids):
         found = []
@@ -183,11 +193,14 @@ class Index(object):
 class Jellyfin(object):
     def __init__(self, items):
         self.store = {item["Id"]: item for item in items}
+        self.asked = []
 
     def items(self, ids, fields, image_types):
+        self.asked.append(("items", tuple(ids)))
         return [self.store[item_id] for item_id in ids if item_id in self.store]
 
     def series_episodes(self, series_id):
+        self.asked.append(("episodes", series_id))
         return [item for item in self.store.values() if item.get("SeriesId") == series_id]
 
 
@@ -222,11 +235,52 @@ def test_the_first_import_reads_the_whole_history_and_the_next_only_whats_new():
     assert asked[-1] == "45101" and [(mark.item_id, mark.when) for mark in marks] == [("e21", T0 + DAY)]
 
 
+def test_what_the_server_lacked_waits_and_is_marked_once_it_comes():
+    jellyfin = Jellyfin([SERIES, episode("e11", 1, 1, 5001, played=True), episode("e12", 1, 2, 5002, played=True)])
+    index = Index(dict(ROWS), {"s1": "2026-11-17T00:00:00.0000000Z"})
+    # A film the server lacks, and 1x03 watched elsewhere the day it aired, before the server had it
+    history = [play(1, 1, 5001, T0), play(1, 2, 5002, T0 + 60), play(1, 3, 5003, T0 + 120)]
+    lists = (MOVIES[1:], [], [watched_episode(1, 1, 5001, T0), watched_episode(1, 2, 5002, T0 + 60),
+                              watched_episode(1, 3, 5003, T0 + 120)])
+    marks, seen, tally = traktimport.plan(lists, None, jellyfin, index, lambda item_id: history)
+    assert marks == [] and tally.films["absent"] == 1 and tally.episodes["missing"] == 1
+    assert traktimport.waits(seen)
+    assert seen["waiting"]["films"] == [{"movie": {"ids": {"trakt": 102, "imdb": "tt9000002"}}, "when": T0 + DAY}]
+    assert seen["waiting"]["shows"]["202"]["arrival"] == "2026-11-17T00:00:00.0000000Z"
+    assert [one["episode"]["number"] for one in seen["waiting"]["shows"]["202"]["episodes"]] == [3]
+    # A look while nothing came: no request, to Trakt (no history asked) or to Jellyfin
+    jellyfin.asked = []
+    marks, again, _ = traktimport.plan(None, seen, jellyfin, index, None)
+    assert marks == [] and jellyfin.asked == [] and again == seen
+    # The server gets the film and 1x03: the next look marks them at Trakt's dates, and nothing waits
+    jellyfin.store["m2"] = dict(FILM, Id="m2", Type="Movie", ProviderIds={"Imdb": "tt9000002"},
+                                UserData={"Played": False})
+    jellyfin.store["e13"] = episode("e13", 1, 3, 5003)
+    index.rows[("Movie", "imdb", "tt9000002")] = ["m2"]
+    index.arrivals["s1"] = "2026-11-20T00:00:00.0000000Z"
+    marks, last, _ = traktimport.plan(None, again, jellyfin, index, None)
+    assert [(mark.item_id, mark.when) for mark in marks] == [("m2", T0 + DAY), ("e13", T0 + 120)]
+    assert not traktimport.waits(last)
+    assert last["films"] == seen["films"] and last["episodes"] == seen["episodes"]
+
+
+def test_what_waits_keeps_the_latest_plays(monkeypatch):
+    monkeypatch.setattr(traktimport, "WAITING_MOST", 2)
+    films = [{"movie": {"ids": {"trakt": n}}, "when": T0 + n} for n in range(3)]
+    shows = {"1": {"show": {"ids": {"trakt": 1}}, "arrival": "",
+                   "episodes": [{"episode": {"season": 1, "number": n, "ids": {}}, "when": T0 + n} for n in (1, 2, 3)]},
+             "2": {"show": {"ids": {"trakt": 2}}, "arrival": "",
+                   "episodes": [{"episode": {"season": 1, "number": 1, "ids": {}}, "when": T0}]}}
+    kept = traktimport._latest(films, shows)
+    assert [entry["when"] for entry in kept["films"]] == [T0 + 2, T0 + 1]
+    assert list(kept["shows"]) == ["1"] and [one["when"] for one in kept["shows"]["1"]["episodes"]] == [T0 + 3, T0 + 2]
+
+
 def test_a_play_brought_from_trakt_never_goes_back_whatever_the_numbering():
     jellyfin = [episode("e1", 1, 1, 5001), episode("e2", 1, 2, 5002), episode("e3", 1, 3, 5003),
                 episode("e4", 1, 4, 5101, played=True)]
     watched = watched_of(play(1, 1, 5001, T0), play(2, 1, 5101, T0 + DAY))
-    marks, _ = traktimport.episode_marks(watched, [traktimport.EpisodeMap(watched, jellyfin, ANIME)])
+    marks, _, _ = traktimport.episode_marks(watched, [traktimport.EpisodeMap(watched, jellyfin, ANIME)])
     assert [mark.item_id for mark in marks] == ["e1"]
     # The service marks e1 and keeps it in the ledger under every key, at Trakt's date
     ledger = traktsync.Ledger()

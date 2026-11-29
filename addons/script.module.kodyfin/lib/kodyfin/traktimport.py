@@ -17,6 +17,10 @@ carries out the marks.
   skipped: a wrong mark is worse than a missing one.
 - Only what Jellyfin does not have as played: nothing is ever unmarked, and nothing removed from
   Trakt. Finished plays only (Trakt's history and watched lists), never a resume point.
+- What the server lacks waits for it: a film no copy has, an episode no copy of its series has (an
+  anime episode watched the day it aired, before the server got it). Each look finds the films in
+  the index, with no request; a show's episodes are looked at again once its series' newest
+  arrival moved, or when the show has a new play.
 """
 
 from collections import namedtuple
@@ -30,6 +34,7 @@ Mark = namedtuple("Mark", "item_id when keys how")
 
 IDS = ("tvdb", "tmdb", "imdb")
 LOOKUPS = 100  # episodes whose show one import asks Trakt's history for; the rest at the next
+WAITING_MOST = 1000  # plays of films, and of episodes, that wait for the server: the latest kept
 
 
 def _id(name, value):
@@ -64,6 +69,16 @@ def jellyfin_ids(item):
 def contradicts(one, other):
     """Two id sets that name different things: an id of the same provider with another value."""
     return any(one[name] != other[name] for name in IDS if name in one and name in other)
+
+
+def _trakt_id(thing):
+    """Trakt's own id of a film, show or episode, as text ("" without one)."""
+    return str(((thing or {}).get("ids") or {}).get("trakt") or "")
+
+
+def _kept_ids(ids):
+    """The ids a play that waits keeps: Trakt's own and those the matching reads (no slug)."""
+    return {name: value for name, value in (ids or {}).items() if name in ("trakt",) + IDS and value}
 
 
 # ----- what is new on Trakt ---------------------------------------------------------------------
@@ -126,11 +141,11 @@ def films_snapshot(movies):
 
 def by_show(plays):
     """Trakt's plays of episodes (its history: {"watched_at", "episode", "show"}) by show: {show's
-    Trakt id: (show, {(season, number): (episode, when)})}, each episode at its latest play."""
+    Trakt id, as text: (show, {(season, number): (episode, when)})}, each episode at its latest play."""
     shows = {}
     for entry in plays or ():
         show, episode = entry.get("show") or {}, entry.get("episode") or {}
-        show_id = (show.get("ids") or {}).get("trakt")
+        show_id = _trakt_id(show)
         place = (episode.get("season"), episode.get("number"))
         when = epoch(entry.get("watched_at"))
         if not show_id or None in place or not when:
@@ -205,7 +220,7 @@ class EpisodeMap(object):
         wanted = self.trakt.get((season, number), {})
         found = self.by_ids(wanted)
         if len(found) == 1:
-            return found[0], "ids"
+            return (None, "ambiguous") if self.halves_missing(found[0], season, number) else (found[0], "ids")
         if len(found) > 1:
             return None, "ambiguous"
         candidates = self.places.get((season, number), [])
@@ -216,12 +231,17 @@ class EpisodeMap(object):
         if len(candidates) > 1:
             return None, "ambiguous"
         episode = candidates[0]
-        if contradicts(wanted, jellyfin_ids(episode)):
-            return None, "ambiguous"
-        end = episode.get("IndexNumberEnd")
-        if end and end > number and any((season, other) not in self.trakt for other in range(number + 1, end + 1)):
+        if contradicts(wanted, jellyfin_ids(episode)) or self.halves_missing(episode, season, number):
             return None, "ambiguous"
         return episode, "numbers"
+
+    def halves_missing(self, episode, season, number):
+        """A double episode (IndexNumberEnd) whose other halves Trakt does not have watched, from
+        Trakt's season and number on: by ids too, as Jellyfin gives a double its first half's."""
+        start, end = episode.get("IndexNumber"), episode.get("IndexNumberEnd")
+        if not isinstance(start, int) or not isinstance(end, int) or end <= start:
+            return False
+        return any((season, number + step) not in self.trakt for step in range(1, end - start + 1))
 
     def mark(self, episode, when, how):
         ref = trakt.media(episode, self.series)
@@ -231,9 +251,10 @@ class EpisodeMap(object):
 def episode_marks(watched, maps):
     """The marks for one show's episodes (watched: {(season, number): (episode, when)}) in every
     series copy of the server (maps: an EpisodeMap each). Returns (marks, counts {"marked": episodes
-    with a mark, "played": already played in every copy that has them, "ambiguous", "missing"}). An
-    episode is missing only when no copy has it, and ambiguous when a copy may have it, not surely."""
-    marks = []
+    with a mark, "played": already played in every copy that has them, "ambiguous", "missing"}, the
+    places no copy matched, which wait for the server). An episode is missing only when no copy has
+    it, and ambiguous when a copy may have it, not surely."""
+    marks, unmatched = [], []
     counts = {"marked": 0, "played": 0, "ambiguous": 0, "missing": 0}
     for (season, number), (_, when) in sorted(watched.items()):
         reasons, matched, added = set(), False, False
@@ -252,7 +273,35 @@ def episode_marks(watched, maps):
             counts["played"] += 1
         else:
             counts["ambiguous" if "ambiguous" in reasons else "missing"] += 1
-    return marks, counts
+            unmatched.append((season, number))
+    return marks, counts, unmatched
+
+
+# ----- what waits for the server --------------------------------------------------------------------
+
+def waits(snapshot):
+    """Whether the last import left plays for the server to get: each look then looks again."""
+    waiting = (snapshot or {}).get("waiting") or {}
+    return bool(waiting.get("films") or waiting.get("shows"))
+
+
+def _waiting_show(show, arrival, watched):
+    """A show's plays that wait, as the snapshot keeps them (ids, numbers and dates, no titles), with
+    the server's newest arrival of its series then ("" without a series)."""
+    return {"show": {"ids": _kept_ids(show.get("ids"))}, "arrival": arrival or "",
+            "episodes": [{"episode": {"season": season, "number": number, "ids": _kept_ids((episode or {}).get("ids"))},
+                          "when": when} for (season, number), (episode, when) in sorted(watched.items())]}
+
+
+def _latest(films, shows):
+    """What waits, the latest WAITING_MOST plays of films and of episodes."""
+    films = sorted(films, key=lambda one: -one["when"])[:WAITING_MOST]
+    plays = sorted(((one, show_id) for show_id, entry in shows.items() for one in entry["episodes"]),
+                   key=lambda pair: -pair[0]["when"])[:WAITING_MOST]
+    kept = {}
+    for one, show_id in plays:
+        kept.setdefault(show_id, dict(shows[show_id], episodes=[]))["episodes"].append(one)
+    return {"films": films, "shows": kept}
 
 
 # ----- one import ---------------------------------------------------------------------------------------
@@ -268,7 +317,7 @@ class Tally(object):
     def __init__(self):
         self.films = dict.fromkeys(self.REASONS, 0)
         self.episodes = dict.fromkeys(self.REASONS, 0)
-        self.waiting = 0  # new episodes left for the next import (LOOKUPS)
+        self.later = 0  # new episodes left for the next import (LOOKUPS)
 
     def line(self):
         def part(name, counts):
@@ -276,65 +325,96 @@ class Tally(object):
                 counts["marked"], name, counts["marks"], counts["played"], counts["ambiguous"],
                 counts["missing"] + counts["absent"])
         return "{}; {}{}".format(part("films", self.films), part("episodes", self.episodes),
-                                 "; {} episodes for the next import".format(self.waiting) if self.waiting else "")
+                                 "; {} episodes for the next import".format(self.later) if self.later else "")
 
 
 def plan(lists, seen, api, index, history, ledger=None, jellyfin_ask=None):
     """One import, read only: (marks, the snapshot for the next one, a Tally).
 
-    lists: Trakt's watched (movies, shows, episodes); seen: the last import's snapshot ({"films":
-    {key: epoch}, "episodes": {Trakt id: epoch}}), None the first time; api: a Jellyfin client;
-    index: the server index (by_ids); history(item_id): Trakt's history of episodes, all of it with
-    None, else that episode's latest play; ledger: what kodyfin sent or brought; jellyfin_ask(call,
-    *args): how each Jellyfin request is made (the service's pause before it)."""
+    lists: Trakt's watched (movies, shows, episodes), None when Trakt did not move since the last
+    import: then only what waits for the server is looked at again; seen: the last import's snapshot
+    ({"films": {key: epoch}, "episodes": {Trakt id: epoch}, "waiting": Trakt's plays the server
+    lacked}), None the first time; api: a Jellyfin client; index: the server index (by_ids,
+    newest); history(item_id): Trakt's history of episodes, all of it with None, else that episode's
+    latest play; ledger: what kodyfin sent or brought; jellyfin_ask(call, *args): how each Jellyfin
+    request is made (the service's pause before it)."""
     ask = jellyfin_ask or (lambda call, *args: call(*args))
     ledger = ledger or Ledger()
     tally = Tally()
-    movies, _, episodes = lists
     first = seen is None
-    seen = seen or {"films": {}, "episodes": {}}
+    seen = seen or {}
+    waiting = seen.get("waiting") or {}
+    movies, _, episodes = lists or (None, None, None)
     marks = []
-    for movie, when in fresh_films(movies, seen.get("films") or {}, ledger):
-        copies = index.by_ids("Movie", trakt_ids(movie.get("ids")))
-        if not copies:
-            tally.films["absent"] += 1
-            continue
-        items = ask(api.items, copies, "ProviderIds", "")
-        found = film_marks(movie, when, items)
+    # Films: watched on Trakt since the last import, and those that waited for the server
+    films = fresh_films(movies, seen.get("films") or {}, ledger) if lists else []
+    taken = {_trakt_id(movie) for movie, _ in films}
+    films += [(entry["movie"], entry["when"]) for entry in waiting.get("films") or ()
+              if entry.get("when") and _trakt_id(entry.get("movie")) not in taken]
+    left_films = []
+    for movie, when in films:
         wanted = trakt_ids(movie.get("ids"))
+        copies = index.by_ids("Movie", wanted)
+        items = ask(api.items, copies, "ProviderIds", "") if copies else []
+        if not items:  # not on the server (yet): it waits
+            tally.films["absent"] += 1
+            left_films.append({"movie": {"ids": _kept_ids(movie.get("ids"))}, "when": when})
+            continue
+        found = film_marks(movie, when, items)
         if found:
             tally.films["marked"] += 1
             tally.films["marks"] += len(found)
             marks += found
-        elif items and all(contradicts(wanted, jellyfin_ids(item)) for item in items):
+        elif all(contradicts(wanted, jellyfin_ids(item)) for item in items):
             tally.films["ambiguous"] += 1
         else:
             tally.films["played"] += 1
+    # Episodes: by their shows, from Trakt's history
     before = dict(seen.get("episodes") or {})
-    next_episodes = episodes_snapshot(episodes)
-    if first:
+    next_episodes = episodes_snapshot(episodes) if lists else before
+    plays = []
+    if lists and first:
         plays = history(None)
-    else:
+    elif lists:
         new = fresh_episodes(episodes, before, ledger)
-        tally.waiting = max(0, len(new) - LOOKUPS)
+        tally.later = max(0, len(new) - LOOKUPS)
         for trakt_id, _, _ in new[LOOKUPS:]:  # left for the next import: their snapshot stays as it was
             next_episodes[trakt_id] = before.get(trakt_id, 0)
-        plays = []
         for trakt_id, _, _ in new[:LOOKUPS]:
             plays += history(trakt_id)[:1]
-    for show, watched in by_show(plays).values():
+    shows = by_show(plays)
+    left_shows = {}
+    for show_id, entry in (waiting.get("shows") or {}).items():
+        show = entry.get("show") or {}
+        copies = index.by_ids("Series", trakt_ids(show.get("ids")))
+        if show_id not in shows and (not copies or index.newest(copies) == entry.get("arrival", "")):
+            left_shows[show_id] = entry  # nothing new of it on the server: it waits as it was
+            continue
+        _, watched = shows.setdefault(show_id, (show, {}))
+        for one in entry.get("episodes") or ():
+            episode, when = one.get("episode") or {}, one.get("when")
+            place = (episode.get("season"), episode.get("number"))
+            if None not in place and when and (place not in watched or when > watched[place][1]):
+                watched[place] = (episode, when)
+    for show_id, (show, watched) in shows.items():
         ids = trakt_ids(show.get("ids"))
         copies = index.by_ids("Series", ids)
-        series = [item for item in (ask(api.items, copies, "ProviderIds", "") if copies else [])
-                  if not contradicts(ids, jellyfin_ids(item))]
+        items = ask(api.items, copies, "ProviderIds", "") if copies else []
+        series = [item for item in items if not contradicts(ids, jellyfin_ids(item))]
         if not series:
-            tally.episodes["absent" if not copies else "ambiguous"] += len(watched)
+            tally.episodes["ambiguous" if items else "absent"] += len(watched)
+            if not items:  # not on the server (yet): its plays wait
+                left_shows[show_id] = _waiting_show(show, index.newest(copies) if copies else "", watched)
             continue
         maps = [EpisodeMap(watched, ask(api.series_episodes, item["Id"]), item) for item in series]
-        found, counts = episode_marks(watched, maps)
+        found, counts, unmatched = episode_marks(watched, maps)
         for reason, count in counts.items():
             tally.episodes[reason] += count
         tally.episodes["marks"] += len(found)
         marks += found
-    snapshot = {"films": films_snapshot(movies), "episodes": next_episodes}
+        if unmatched:
+            left_shows[show_id] = _waiting_show(show, index.newest(copies),
+                                                {place: watched[place] for place in unmatched})
+    snapshot = {"films": films_snapshot(movies) if lists else dict(seen.get("films") or {}),
+                "episodes": next_episodes, "waiting": _latest(left_films, left_shows)}
     return marks, snapshot, tally
