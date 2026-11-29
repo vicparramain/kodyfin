@@ -5,6 +5,12 @@ if sys.argv[1:2] == ["search"]:
     from resources.lib import searchwindow
 
     searchwindow.run()
+elif sys.argv[1:2] == ["settings"]:
+    # Ajustes: RunScript(plugin.video.kodyfin,settings[,section]), the skin's $VAR[AjustesAction]
+    # (resources/lib/settingswindow.py)
+    from resources.lib import settingswindow
+
+    settingswindow.run(sys.argv[2] if len(sys.argv) > 2 else None)
 else:
     from resources.lib import router
 

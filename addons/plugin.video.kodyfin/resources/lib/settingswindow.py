@@ -1,0 +1,654 @@
+"""Ajustes (mockups 50 and 51): our settings screen, a window of the plugin's script.
+
+RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction]: the rail's Ajustes, later the top
+bar's pill) runs default.py's settings branch. run() shows the window, as Buscar's does, and
+sleeps TICK ms at a time while Kodi hands it the window's callbacks; searchwindow.py says why not
+doModal, and why a script rather than the service. The window lives until Back leaves it or Home
+is active again. A new accent reloads the skin, which takes the window away: run() then opens a
+new one on the same row.
+
+What each row offers and how a value reads is kodyfin.preferences. This module reads and writes
+the values: the plugin's settings, Kodi's (Settings.GetSettingValue and SetSettingValue over
+JSON-RPC) and the skin's (Skin.SetBool), and opens Kodi's dialogs in our look: select, multiple
+select, keyboard, progress (Quick Connect) and yes/no.
+"""
+
+import json
+import os
+import threading
+import time
+import traceback
+import uuid
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+from kodyfin import jellyfin, preferences, rows, tmdb, tracks
+
+PLUGIN = "plugin.video.kodyfin"
+SERVICE = "service.kodyfin"  # its strings name the languages (tracks.LANGUAGES, from 32100)
+XML = "script-kodyfin-settings.xml"
+HOME_ID = 10000
+HOME = xbmcgui.Window(HOME_ID)
+TICK = 30  # ms between two looks at the window's place
+NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
+SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes opens again
+
+# script-kodyfin-settings.xml
+SECTIONS = 100
+PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
+USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
+ROW_SWITCHES = dict(zip(range(2201, 2209), preferences.ROWS))
+LIBRARIES, LESS_MOTION = 2210, 2212
+AUDIO, SUBTITLES, REMEMBER, SKIP, NEXT_AUTO = 2301, 2302, 2303, 2305, 2306
+SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
+SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
+
+# The sections: (id, label string, icon in media/settings/section-*.png)
+SECTION_ROWS = (("accounts", 31294, "account"), ("home", 10000, "home"), ("playback", 31295, "play"),
+                ("display", 31296, "screen"), ("kodi", 31281, "kodi"), ("about", 31297, "about"))
+
+# Kodi's action ids
+PREVIOUS_MENU, NAV_BACK = 10, 92
+
+# The plugin's strings (resources/language)
+(SETTINGS, KEY_SET, NO_KEY, ALL_LIBRARIES, SOME_LIBRARIES, SUBTITLES_FOREIGN, SUBTITLES_ALWAYS, SKIP_ASK,
+ SKIP_AUTO, SKIP_NEVER, CLOCK_24, CLOCK_12, CLOCK_HIDDEN, MINT, BLUE, LAVENDER, AMBER, DIM, BLACK, COVERS,
+ QC_HEADING, QC_TEXT, QC_OFF, QC_UNREACHABLE, QC_EXPIRED, HELLO, SIGN_OUT_QUESTION, SIGNED_OUT, KEY_SAVED,
+ KEY_REFUSED, KEY_UNCHECKED, NOT_SIGNED_IN) = range(30260, 30292)
+ADDRESS = 30101  # Dirección de Jellyfin
+TMDB_HEADING = 30111
+# The skin's strings
+USER_LABEL, SIGN_IN_LABEL, USER_HELP, SIGN_IN_HELP = 31311, 31312, 31313, 31323
+LIBRARIES_HEADING, AUDIO_LABEL, SKIP_LABEL, STARTS_AFTER, FORMAT_LABEL, ACCENT_LABEL = (31317, 31321, 31327, 31333,
+                                                                                       31335, 31337)
+# Kodi's strings
+FORCED_ONLY, MEDIA_DEFAULT, ORIGINAL, NONE, INTERFACE, SIGN_OUT_LABEL, CANCEL, MINUTES = (13207, 307, 308, 231,
+                                                                                         309, 20126, 222, 14044)
+SUBTITLES_LABEL, SCREENSAVER_LABEL = 287, 360
+ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER}
+SCREENSAVER_NAMES = {"screensaver.kodyfin": COVERS, "screensaver.xbmc.builtin.dim": DIM,
+                     "screensaver.xbmc.builtin.black": BLACK}
+# What a new user or a sign-out leaves behind in the plugin's profile: what was listed for the
+# old user (the server index is the server's, and stays)
+USER_FILES = ("discovery.json", "mylist.json", "hidden.json")
+QUICK_CONNECT_POLL = 2  # s
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-settings: " + message, level)
+
+
+def rpc(method, **params):
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    reply = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+    if "error" in reply:
+        raise RuntimeError("{}: {}".format(method, reply["error"]))
+    return reply.get("result")
+
+
+def kodi_setting(name, default=None):
+    try:
+        return rpc("Settings.GetSettingValue", setting=name)["value"]
+    except Exception as error:  # a setting this Kodi lacks
+        log("{}: {}".format(name, error), xbmc.LOGWARNING)
+        return default
+
+
+def set_kodi_setting(name, value):
+    try:
+        rpc("Settings.SetSettingValue", setting=name, value=value)
+        return True
+    except Exception as error:
+        log("{}: {}".format(name, error), xbmc.LOGWARNING)
+        return False
+
+
+def skin_bool(name, on):
+    xbmc.executebuiltin("Skin.SetBool({})".format(name) if on else "Skin.Reset({})".format(name))
+
+
+def kodi_string(string_id):
+    return xbmc.getLocalizedString(string_id)
+
+
+def language_names():
+    """Our names of tracks.LANGUAGES, from the service's strings (Kodi 21 has none of its own)."""
+    try:
+        service = xbmcaddon.Addon(SERVICE)
+    except Exception:  # the service is not installed: Kodi's English names show
+        return {}
+    names = {key: service.getLocalizedString(32100 + offset) for offset, key in enumerate(tracks.LANGUAGES)}
+    return {key: name for key, name in names.items() if name}
+
+
+def texts(addon):
+    string = addon.getLocalizedString
+    return preferences.Texts(
+        languages=language_names(), original=kodi_string(ORIGINAL), media_default=kodi_string(MEDIA_DEFAULT),
+        interface=kodi_string(INTERFACE), forced=kodi_string(FORCED_ONLY), none=kodi_string(NONE),
+        foreign=string(SUBTITLES_FOREIGN), always=string(SUBTITLES_ALWAYS), ask=string(SKIP_ASK),
+        auto=string(SKIP_AUTO), never=string(SKIP_NEVER), all_libraries=string(ALL_LIBRARIES),
+        some_libraries=string(SOME_LIBRARIES), minutes=kodi_string(MINUTES))
+
+
+def profile_path(addon, *parts):
+    return os.path.join(xbmcvfs.translatePath(addon.getAddonInfo("profile")), *parts)
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as stored:
+            return json.load(stored)
+    except (OSError, ValueError):
+        return None
+
+
+def forget_user(addon):
+    """What the plugin kept for the user who leaves: the rows' caches and the daily rows. Inicio
+    then loads everything again for the new one (kodyfin.refresh, kodyfin.watched)."""
+    pages = profile_path(addon, "pages")
+    try:
+        names = os.listdir(pages)
+    except OSError:
+        names = []
+    for name in names:
+        if name.endswith(".json"):
+            try:
+                os.remove(os.path.join(pages, name))
+            except OSError:
+                pass
+    for name in USER_FILES:
+        try:
+            os.remove(profile_path(addon, name))
+        except OSError:
+            pass
+    stamp = str(int(time.time()))
+    for key in ("kodyfin.refresh", "kodyfin.watched", "kodyfin.libraries"):
+        HOME.setProperty(key, stamp)
+
+
+def client(addon, token=None):
+    """A Jellyfin client with the plugin's login; token="" for one that signs in."""
+    return jellyfin.Client(addon.getSetting("server_url"), addon.getSetting("token") if token is None else token,
+                           addon.getSetting("user_id"), addon.getSetting("device_id") or "kodyfin", device="Kodi",
+                           version=addon.getAddonInfo("version"), timeout=10)
+
+
+class SettingsWindow(xbmcgui.WindowXML):
+
+    def start(self, section=None, row=None):
+        self.addon = xbmcaddon.Addon(PLUGIN)
+        self.words = texts(self.addon)
+        self.section, self.row = section, row
+        self.filled = False
+        self.window_id = None
+        self.seen = False
+        self.created = time.monotonic()
+        self.leaving = False
+        self.reload_at = None  # (section, row) once a new accent reloads the skin
+        self.focus_at = None  # (row, time): focus a row once its section shows
+        self.views = None
+        self.done = []  # results of threads, applied by tick in the window's thread
+        self.lock = threading.Lock()
+
+    # ----- Kodi's callbacks -----------------------------------------------------------------
+
+    def onInit(self):
+        self.window_id = xbmcgui.getCurrentWindowId()
+        HOME.setProperty("kodyfin.settings.window", str(self.window_id))
+        if not self.filled:
+            self.filled = True
+            items = []
+            for section, label, icon in SECTION_ROWS:
+                item = xbmcgui.ListItem(kodi_string(label), offscreen=True)
+                item.setProperties({"id": section, "icon": icon, "external": "true" if section == "kodi" else ""})
+                items.append(item)
+            self.getControl(SECTIONS).addItems(items)
+        wanted = HOME.getProperty("kodyfin.settings.section") or self.section
+        HOME.clearProperty("kodyfin.settings.section")
+        if wanted:
+            self.show_section(wanted, self.row)
+            self.section = self.row = None
+        self.refresh()
+
+    def focus(self):
+        try:
+            return self.getFocusId()
+        except RuntimeError:
+            return 0
+
+    def onAction(self, action):
+        if action.getId() in (PREVIOUS_MENU, NAV_BACK):
+            if self.focus() in (SECTIONS, 0):
+                self.leave()
+            else:
+                self.setFocusId(SECTIONS)
+
+    def onClick(self, control_id):
+        try:
+            self.click(control_id)
+        except Exception:
+            log(traceback.format_exc(), xbmc.LOGERROR)
+
+    def click(self, control_id):
+        if control_id == SECTIONS:
+            self.enter()
+        elif control_id == USER:
+            self.sign_in()
+        elif control_id == SIGN_OUT:
+            self.sign_out()
+        elif control_id == TMDB_KEY:
+            self.tmdb_key()
+        elif control_id in ROW_SWITCHES:
+            self.flip("row_" + ROW_SWITCHES[control_id])
+        elif control_id == LIBRARIES:
+            self.pick_libraries()
+        elif control_id == LESS_MOTION:
+            skin_bool("kodyfin.lessmotion", self.flip("less_motion"))
+        elif control_id == AUDIO:
+            self.pick_audio()
+        elif control_id == SUBTITLES:
+            self.pick_subtitles()
+        elif control_id == REMEMBER:
+            self.flip("remember_tracks")
+        elif control_id == SKIP:
+            self.pick_skip()
+        elif control_id == NEXT_AUTO:
+            self.flip("next_episode_auto")
+        elif control_id == SCREENSAVER:
+            self.pick_screensaver()
+        elif control_id == DELAY:
+            self.pick_delay()
+        elif control_id == CLOCK:
+            self.pick_clock()
+        elif control_id == ACCENT:
+            self.pick_accent()
+        if not self.reload_at:  # a new accent: the skin reloads, and the window with it
+            self.refresh()
+
+    # ----- the window's place -------------------------------------------------------------
+
+    def current_section(self):
+        return xbmc.getInfoLabel("Container({}).ListItem.Property(id)".format(SECTIONS))
+
+    def enter(self):
+        """OK on a section: into its settings; Ajustes de Kodi opens Kodi's hub, Acerca de its dialog."""
+        section = self.current_section()
+        if section in PANES:
+            self.setFocusId(PANES[section])
+        elif section == "kodi":
+            xbmc.executebuiltin("ActivateWindow(settings)")
+        elif section == "about":
+            xbmc.executebuiltin("ActivateWindow(1130)")
+
+    def show_section(self, section, row=None):
+        ids = [entry[0] for entry in SECTION_ROWS]
+        if section in ids:
+            self.getControl(SECTIONS).selectItem(ids.index(section))
+            if row:
+                # The section's rows show a frame later: Kodi focuses no hidden control
+                self.focus_at = (row, time.monotonic() + 0.15)
+
+    def leave(self):
+        """Back on the sections: the window before Ajustes, as Back does anywhere."""
+        self.leaving = True
+        self.close()
+
+    def tick(self):
+        """Between callbacks: apply what threads brought, focus a row due. False once the window
+        should go: it left, Home is active again, or the skin was reloaded under it."""
+        with self.lock:
+            done, self.done = self.done, []
+        for apply in done:
+            apply()
+        if self.focus_at and time.monotonic() >= self.focus_at[1]:
+            self.setFocusId(self.focus_at[0])
+            self.focus_at = None
+        current = xbmcgui.getCurrentWindowId()
+        if current == self.window_id:
+            self.seen = True
+            return True
+        if self.leaving:
+            return False
+        if self.reload_at:
+            return False
+        if not self.seen:
+            return time.monotonic() - self.created < NEVER_SHOWN
+        return current != HOME_ID
+
+    def later(self, apply):
+        with self.lock:
+            self.done.append(apply)
+
+    # ----- what the rows show -------------------------------------------------------------
+
+    def set(self, key, value):
+        self.setProperty("kodyfin.set." + key, value or "")
+
+    def refresh(self):
+        addon = self.addon = xbmcaddon.Addon(PLUGIN)  # a fresh copy: settings change elsewhere too
+        string = addon.getLocalizedString
+        words = self.words
+        signed_in = bool(addon.getSetting("token") and addon.getSetting("user_id"))
+        self.set("signedin", "true" if signed_in else "")
+        self.set("userlabel", kodi_string(USER_LABEL if signed_in else SIGN_IN_LABEL))
+        self.set("userhelp", kodi_string(USER_HELP if signed_in else SIGN_IN_HELP))
+        name = addon.getSetting("user_name")
+        self.set("user", name if signed_in else string(NOT_SIGNED_IN))
+        if signed_in and not name:
+            self.fetch_name()
+        self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
+        # Inicio
+        for row in preferences.ROWS:
+            self.set("row." + row, "true" if addon.getSettingBool("row_" + row) else "")
+        self.set("libraries", self.libraries_value())
+        self.set("lessmotion", "true" if addon.getSettingBool("less_motion") else "")
+        # Reproducción
+        audio = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))
+        self.set("audio", preferences.language_name(audio, words))
+        language = kodi_setting("locale.subtitlelanguage", "forced_only")
+        choice = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False))
+        shown_in = preferences.subtitle_language(language, xbmc.getLanguage(xbmc.ENGLISH_NAME))
+        self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
+        self.set("remember", "true" if addon.getSettingBool("remember_tracks") else "")
+        self.set("skip", preferences.skip_label(addon.getSetting("skip_intro"), words))
+        self.set("nextauto", "true" if addon.getSettingBool("next_episode_auto") else "")
+        # Pantalla
+        mode = kodi_setting("screensaver.mode", "") or ""
+        self.set("screensaverid", mode)
+        self.set("screensaver", self.screensaver_name(mode))
+        minutes = kodi_setting("screensaver.time", 5)
+        self.set("delay", words.minutes.format(int(minutes or 0)))
+        clock = self.clock_choice()
+        self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
+        accent = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+        self.set("accent", string(ACCENT_NAMES[accent.key]))
+        self.set("accentcolor", accent.color)
+
+    def fetch_name(self):
+        """The user's name, once, from the server (Quick Connect stores it; a dev login does not)."""
+        if getattr(self, "fetching", False):
+            return
+        self.fetching = True
+
+        def fetch():
+            try:
+                name = client(self.addon).me().get("Name") or ""
+            except jellyfin.JellyfinError as error:
+                log("user: {}".format(error), xbmc.LOGWARNING)
+                return
+            if name:
+                self.addon.setSetting("user_name", name)
+                self.later(lambda: self.set("user", name))
+
+        threading.Thread(target=fetch, name="kodyfin-settings-user").start()
+
+    def screensaver_name(self, mode):
+        if not mode:
+            return kodi_string(NONE)
+        if mode in SCREENSAVER_NAMES:
+            return self.addon.getLocalizedString(SCREENSAVER_NAMES[mode])
+        return xbmc.getInfoLabel("System.AddonTitle({})".format(mode)) or mode
+
+    def clock_choice(self):
+        regional_24 = "%H" in xbmc.getRegion("time")
+        return preferences.clock_choice(kodi_setting("locale.use24hourclock", "regional"),
+                                        xbmc.getCondVisibility("Skin.HasSetting(kodyfin.noclock)"), regional_24)
+
+    def libraries(self):
+        """Inicio's libraries in server order: from the plugin's copy of the user's libraries, else
+        the server."""
+        if self.views is None:
+            views = read_json(profile_path(self.addon, "pages", "views.json"))
+            if views is None and self.addon.getSetting("token"):
+                try:
+                    views = client(self.addon).views()
+                except jellyfin.JellyfinError as error:
+                    log("libraries: {}".format(error), xbmc.LOGWARNING)
+            self.views = views or []
+        return rows.shown_libraries(self.views)
+
+    def libraries_value(self):
+        shown = self.libraries()
+        hidden = set(preferences.hidden_ids(self.addon.getSetting("hidden_libraries")))
+        visible = [library for library in shown if library.id not in hidden]
+        return preferences.libraries_label(len(visible), len(shown), self.words) if shown else ""
+
+    # ----- the rows' actions --------------------------------------------------------------
+
+    def flip(self, setting):
+        on = not self.addon.getSettingBool(setting)
+        self.addon.setSettingBool(setting, on)
+        return on
+
+    def choose(self, heading, labels, current):
+        """Our select dialog (mockup 55), the value in use checked. The index chosen, or None."""
+        chosen = xbmcgui.Dialog().select(heading, labels, preselect=current if current is not None else -1)
+        return None if chosen < 0 else chosen
+
+    def pick_libraries(self):
+        shown = self.libraries()
+        if not shown:
+            return
+        hidden = set(preferences.hidden_ids(self.addon.getSetting("hidden_libraries")))
+        chosen = xbmcgui.Dialog().multiselect(kodi_string(LIBRARIES_HEADING), [library.name for library in shown],
+                                              preselect=[i for i, library in enumerate(shown) if library.id not in hidden])
+        if chosen is None:
+            return
+        left_out = [library.id for i, library in enumerate(shown) if i not in chosen]
+        self.addon.setSetting("hidden_libraries", preferences.stored_ids(left_out))
+        HOME.setProperty("kodyfin.libraries", str(int(time.time())))  # Inicio's Bibliotecas loads again
+
+    def pick_audio(self):
+        current = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))
+        choices = list(preferences.AUDIO)
+        labels = [preferences.language_name(choice, self.words) for choice in choices]
+        chosen = self.choose(kodi_string(AUDIO_LABEL), labels, choices.index(current) if current in choices else None)
+        if chosen is not None:
+            set_kodi_setting("locale.audiolanguage", preferences.audio_value(choices[chosen]))
+
+    def pick_subtitles(self):
+        language = kodi_setting("locale.subtitlelanguage", "forced_only")
+        current = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False))
+        interface = preferences.subtitle_language("default", xbmc.getLanguage(xbmc.ENGLISH_NAME))
+        labels = [preferences.subtitle_label(choice, interface, self.words) for choice in preferences.SUBTITLES]
+        chosen = self.choose(kodi_string(SUBTITLES_LABEL), labels, preferences.SUBTITLES.index(current))
+        if chosen is None:
+            return
+        language, hide_same = preferences.subtitle_settings(preferences.SUBTITLES[chosen])
+        set_kodi_setting("locale.subtitlelanguage", language)
+        set_kodi_setting("subtitles.hidesameaudiolanguage", hide_same)
+
+    def pick_skip(self):
+        current = self.addon.getSetting("skip_intro") or "ask"
+        labels = [preferences.skip_label(choice, self.words) for choice in preferences.SKIPS]
+        chosen = self.choose(kodi_string(SKIP_LABEL), labels,
+                             preferences.SKIPS.index(current) if current in preferences.SKIPS else 0)
+        if chosen is not None:
+            self.addon.setSetting("skip_intro", preferences.SKIPS[chosen])
+
+    def pick_screensaver(self):
+        installed = [mode for mode in preferences.SCREENSAVERS
+                     if not mode or xbmc.getCondVisibility("System.HasAddon({})".format(mode))]
+        current = kodi_setting("screensaver.mode", "") or ""
+        if current not in installed:
+            installed.append(current)
+        labels = [self.screensaver_name(mode) for mode in installed]
+        chosen = self.choose(kodi_string(SCREENSAVER_LABEL), labels, installed.index(current))
+        if chosen is not None:
+            set_kodi_setting("screensaver.mode", installed[chosen])
+
+    def pick_delay(self):
+        minutes = kodi_setting("screensaver.time", 5)
+        labels = [self.words.minutes.format(delay) for delay in preferences.DELAYS]
+        chosen = self.choose(kodi_string(STARTS_AFTER), labels,
+                             preferences.DELAYS.index(preferences.delay_choice(minutes)))
+        if chosen is not None:
+            set_kodi_setting("screensaver.time", preferences.DELAYS[chosen])
+
+    def pick_clock(self):
+        string = self.addon.getLocalizedString
+        labels = [string(CLOCK_24), string(CLOCK_12), string(CLOCK_HIDDEN)]
+        chosen = self.choose(kodi_string(FORMAT_LABEL), labels, preferences.CLOCKS.index(self.clock_choice()))
+        if chosen is None:
+            return
+        choice = preferences.CLOCKS[chosen]
+        skin_bool("kodyfin.noclock", choice == "hidden")
+        if choice != "hidden":
+            set_kodi_setting("locale.use24hourclock", preferences.CLOCK_VALUES[choice])
+
+    def pick_accent(self):
+        current = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+        labels = [self.addon.getLocalizedString(ACCENT_NAMES[accent.key]) for accent in preferences.ACCENTS]
+        chosen = self.choose(kodi_string(ACCENT_LABEL), labels, preferences.ACCENTS.index(current))
+        if chosen is None or preferences.ACCENTS[chosen] == current:
+            return
+        # Kodi reloads the skin for a new colour theme, which takes this window away: run()
+        # opens a new one on this row once the skin is back
+        self.reload_at = ("display", ACCENT)
+        set_kodi_setting("lookandfeel.skincolors", preferences.ACCENTS[chosen].theme)
+
+    def tmdb_key(self):
+        string = self.addon.getLocalizedString
+        typed = xbmcgui.Dialog().input(string(TMDB_HEADING), type=xbmcgui.INPUT_ALPHANUM,
+                                       option=xbmcgui.ALPHANUM_HIDE_INPUT)
+        key = (typed or "").strip()
+        if not key:
+            return
+        self.addon.setSetting("tmdb_key", key)
+        try:
+            accepted = tmdb.Client(key, timeout=10).check_key()
+            message = KEY_SAVED if accepted else KEY_REFUSED
+        except tmdb.TmdbError as error:
+            log("TMDb: {}".format(error), xbmc.LOGWARNING)
+            message = KEY_UNCHECKED
+        xbmcgui.Dialog().notification("TMDb", string(message), xbmcgui.NOTIFICATION_INFO, 4000, False)
+
+    def sign_out(self):
+        string = self.addon.getLocalizedString
+        if not xbmcgui.Dialog().yesno(kodi_string(SIGN_OUT_LABEL), string(SIGN_OUT_QUESTION),
+                                      nolabel=kodi_string(CANCEL), yeslabel=kodi_string(SIGN_OUT_LABEL)):
+            return
+        try:
+            client(self.addon).logout()
+        except jellyfin.JellyfinError as error:  # the session ends here anyway
+            log("sign out: {}".format(error), xbmc.LOGWARNING)
+        for key in ("token", "user_id", "user_name"):
+            self.addon.setSetting(key, "")
+        forget_user(self.addon)
+        self.views = None
+        xbmcgui.Dialog().notification("Jellyfin", string(SIGNED_OUT), xbmcgui.NOTIFICATION_INFO, 3000, False)
+        log("signed out")
+
+    def sign_in(self):
+        """Quick Connect: the code in our progress dialog until a Jellyfin app approves it."""
+        string = self.addon.getLocalizedString
+        address = self.addon.getSetting("server_url")
+        if not address:
+            address = preferences.normal_address(xbmcgui.Dialog().input(string(ADDRESS)))
+            if not address:
+                return
+        device = self.addon.getSetting("device_id") or uuid.uuid4().hex
+        api = jellyfin.Client(address, "", "", device, device="Kodi", version=self.addon.getAddonInfo("version"),
+                              timeout=10)
+        progress = xbmcgui.DialogProgress()
+        progress.create(string(QC_HEADING), string(QC_TEXT))
+        monitor = xbmc.Monitor()
+        started = time.monotonic()
+        give_up = 600.0
+
+        def show_code(code):
+            HOME.setProperty("kodyfin.dialog.code", code if len(code) != 6 else code[:3] + " " + code[3:])
+
+        def wait(seconds):
+            progress.update(min(100, int((time.monotonic() - started) * 100 / give_up)))
+            return monitor.waitForAbort(seconds)
+
+        failure = None
+        try:
+            answer = preferences.sign_in(api, show_code, wait, progress.iscanceled, every=QUICK_CONNECT_POLL,
+                                         give_up=give_up)
+        except preferences.SignInError as error:
+            answer, failure = None, {"off": QC_OFF, "expired": QC_EXPIRED}.get(error.reason, QC_UNREACHABLE)
+            log("Quick Connect: {}".format(error.reason), xbmc.LOGWARNING)
+        finally:
+            progress.close()
+            HOME.clearProperty("kodyfin.dialog.code")
+        if failure:
+            xbmcgui.Dialog().ok(string(QC_HEADING), string(failure))
+            return
+        if not answer:
+            return
+        user = answer.get("User") or {}
+        changed = user.get("Id") != self.addon.getSetting("user_id")
+        for key, value in (("server_url", address), ("device_id", device), ("token", answer.get("AccessToken") or ""),
+                           ("user_id", user.get("Id") or ""), ("user_name", user.get("Name") or "")):
+            self.addon.setSetting(key, value)
+        if changed:
+            forget_user(self.addon)
+        self.views = None
+        xbmcgui.Dialog().notification("Jellyfin", string(HELLO).format(name=user.get("Name") or ""),
+                                      xbmcgui.NOTIFICATION_INFO, 3000, False)
+        log("signed in")
+
+
+def still_open():
+    """The id of an Ajustes window still open (under Kodi's settings opened from it), or None."""
+    window_id = HOME.getProperty("kodyfin.settings.window")
+    if not window_id.isdigit():
+        return None
+    try:
+        xbmcgui.Window(int(window_id))  # raises when Kodi has no window of that id
+    except Exception:
+        HOME.clearProperty("kodyfin.settings.window")
+        return None
+    return int(window_id)
+
+
+def wait_for_skin(monitor):
+    """After a skin reload: until Kodi shows a window of the new skin, at most SKIN_BACK s."""
+    deadline = time.monotonic() + SKIN_BACK
+    while time.monotonic() < deadline and not monitor.abortRequested():
+        if xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog"):
+            monitor.waitForAbort(0.3)
+            return
+        monitor.waitForAbort(0.1)
+
+
+def run(section=None):
+    """Ajustes from the rail (or the top bar): the window still open comes back, else a new one
+    opens and lives here until it is left."""
+    existing = still_open()
+    if existing:
+        if section:
+            HOME.setProperty("kodyfin.settings.section", section)
+        xbmc.executebuiltin("ActivateWindow({})".format(existing))
+        return
+    addon = xbmcaddon.Addon(PLUGIN)
+    monitor = xbmc.Monitor()
+    row = None
+    while not monitor.abortRequested():
+        window = None
+        reload_at = None
+        try:
+            window = SettingsWindow(XML, addon.getAddonInfo("path"), "default", "1080i")
+            window.start(section, row)
+            window.show()
+            while not monitor.abortRequested():
+                xbmc.sleep(TICK)  # the window's callbacks run in here
+                if not window.tick():
+                    break
+            reload_at = window.reload_at
+        except Exception:
+            log(traceback.format_exc(), xbmc.LOGERROR)
+        finally:
+            del window  # Kodi deletes a window that is not on show without touching the screen
+            HOME.clearProperty("kodyfin.settings.window")
+        if not reload_at:
+            break
+        section, row = reload_at
+        wait_for_skin(monitor)
+    log("closed")

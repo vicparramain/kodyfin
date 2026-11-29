@@ -485,3 +485,133 @@ msgstr "Añadir a Mi lista"
 msgctxt "#30242"
 msgid "Remove from My list"
 msgstr "Quitar de Mi lista"
+
+# Ajustes (resources/lib/settingswindow.py): values, Quick Connect, Cerrar sesión, the TMDb key
+msgctxt "#30260"
+msgid "Settings"
+msgstr "Ajustes"
+
+msgctxt "#30261"
+msgid "Set"
+msgstr "Puesta"
+
+msgctxt "#30262"
+msgid "No key"
+msgstr "Sin clave"
+
+msgctxt "#30263"
+msgid "All"
+msgstr "Todas"
+
+msgctxt "#30264"
+msgid "{shown} of {total}"
+msgstr "{shown} de {total}"
+
+msgctxt "#30265"
+msgid "{language} when the audio is another"
+msgstr "{language} si el audio es otro"
+
+msgctxt "#30266"
+msgid "{language} always"
+msgstr "{language} siempre"
+
+msgctxt "#30267"
+msgid "Ask"
+msgstr "Preguntar"
+
+msgctxt "#30268"
+msgid "Automatically"
+msgstr "Automático"
+
+msgctxt "#30269"
+msgid "Don't skip"
+msgstr "No saltar"
+
+msgctxt "#30270"
+msgid "24 hours"
+msgstr "24 horas"
+
+msgctxt "#30271"
+msgid "12 hours"
+msgstr "12 horas"
+
+msgctxt "#30272"
+msgid "Hidden"
+msgstr "Oculto"
+
+msgctxt "#30273"
+msgid "Mint"
+msgstr "Menta"
+
+msgctxt "#30274"
+msgid "Blue"
+msgstr "Azul"
+
+msgctxt "#30275"
+msgid "Lavender"
+msgstr "Lavanda"
+
+msgctxt "#30276"
+msgid "Amber"
+msgstr "Ámbar"
+
+msgctxt "#30277"
+msgid "Dim"
+msgstr "Atenuar"
+
+msgctxt "#30278"
+msgid "Black"
+msgstr "Negro"
+
+msgctxt "#30279"
+msgid "kodyfin's covers"
+msgstr "Portadas de kodyfin"
+
+msgctxt "#30280"
+msgid "Sign in with Quick Connect"
+msgstr "Entrar con Quick Connect"
+
+msgctxt "#30281"
+msgid "In the Jellyfin app, open Quick Connect and type this code:"
+msgstr "En la app de Jellyfin, abre Quick Connect y escribe este código:"
+
+msgctxt "#30282"
+msgid "Quick Connect is off in this Jellyfin."
+msgstr "Quick Connect está desactivado en este Jellyfin."
+
+msgctxt "#30283"
+msgid "Jellyfin could not be reached."
+msgstr "No se pudo conectar con Jellyfin."
+
+msgctxt "#30284"
+msgid "The code expired. Try again."
+msgstr "El código caducó. Vuelve a intentarlo."
+
+msgctxt "#30285"
+msgid "Hello, {name}"
+msgstr "Hola, {name}"
+
+msgctxt "#30286"
+msgid "To come back you will need a new Quick Connect code. Sign out?"
+msgstr "Para volver hará falta un nuevo código de Quick Connect. ¿Cerrar la sesión?"
+
+msgctxt "#30287"
+msgid "Signed out"
+msgstr "Sesión cerrada"
+
+msgctxt "#30288"
+msgid "TMDb key saved"
+msgstr "Clave de TMDb guardada"
+
+msgctxt "#30289"
+msgid "TMDb does not accept this key"
+msgstr "TMDb no acepta esta clave"
+
+msgctxt "#30290"
+msgid "TMDb did not answer; the key is saved"
+msgstr "TMDb no responde; la clave queda guardada"
+
+msgctxt "#30291"
+msgid "Not signed in"
+msgstr "Sin sesión"
+
