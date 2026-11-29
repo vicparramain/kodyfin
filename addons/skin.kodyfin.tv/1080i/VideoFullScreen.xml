@@ -36,7 +36,12 @@
       <control type="group">
         <left>904</left>
         <top>512</top>
-        <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
+        <!-- The dots come only after 300 ms, so a quick load never flashes them. A Visible animation
+             here never ran (this group has no <visible> of its own): the cover's condition drives a
+             Conditional fade instead, which turns back to nothing if the cover goes first, and the
+             window's opening delays them too, as the cover is often up before the window opens -->
+        <animation effect="fade" start="0" end="100" time="200" delay="300" condition="!String.IsEmpty(Window(Home).Property(kodyfin.resuming)) | !String.IsEmpty(Window(Home).Property(kodyfin.switching))">Conditional</animation>
+        <animation effect="fade" start="0" end="100" time="200" delay="300">WindowOpen</animation>
         <control type="image">
           <width>112</width>
           <height>56</height>
