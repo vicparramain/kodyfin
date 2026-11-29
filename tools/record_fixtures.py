@@ -9,7 +9,9 @@ they are already in docs/spec.md and the prefix tests need them.
 
 The play history the daily rows read (played_*, in_progress) keeps less still:
 ids, type, the series an episode belongs to and the user data, its play dates
-made up so that only their order is real. Every response is sanitised in the
+made up so that only their order is real; Seguir viendo's three lists
+(seguir_viendo) the same, with episode numbers and lengths, their dates made up
+across the three. Every response is sanitised in the
 same order whichever are written, so fake ids never clash across fixtures.
 """
 
@@ -125,6 +127,33 @@ def sanitise_play(item, fakes, position):
     return out
 
 
+MERGE_KEYS = ("Type", "ParentIndexNumber", "IndexNumber", "RunTimeTicks")
+MERGE_PLAY_KEYS = ("Played", "PlaybackPositionTicks", "PlayedPercentage")
+
+
+def sanitise_merge(lists, fakes):
+    """Seguir viendo's three lists ({name: items}): ids, type, series, numbers, length and the user
+    data, each play date made up across the three lists, so that only their order (ties too) is real."""
+    real = sorted({(item.get("UserData") or {}).get("LastPlayedDate") for items in lists.values() for item in items}
+                  - {None, ""}, reverse=True)
+    fake = {when: (FAKE_PLAYED - datetime.timedelta(hours=12 * rank)).strftime("%Y-%m-%dT%H:%M:%S.0000000Z")
+            for rank, when in enumerate(real)}
+    out = {}
+    for name, items in lists.items():
+        out[name] = []
+        for item in items:
+            kept = {key: item[key] for key in MERGE_KEYS if key in item}
+            kept["Id"] = fakes.id(item["Id"])
+            if item.get("SeriesId"):
+                kept["SeriesId"] = fakes.id(item["SeriesId"])
+            user = item.get("UserData") or {}
+            kept["UserData"] = {key: user[key] for key in MERGE_PLAY_KEYS if key in user}
+            if user.get("LastPlayedDate"):
+                kept["UserData"]["LastPlayedDate"] = fake[user["LastPlayedDate"]]
+            out[name].append(kept)
+    return out
+
+
 def main():
     wanted = set(sys.argv[1:])
     server = Jellyfin()
@@ -179,10 +208,24 @@ def main():
                                      enableTotalRecordCount="false", **params)["Items"]
     responses["in_progress"] = server.get("/UserItems/Resume", userId=user, limit=100, mediaTypes="Video", fields="",
                                           enableImages="false", enableUserData="true")["Items"]
+    # Seguir viendo's merge (kodyfin.rows.continue_watching), as the plugin asks: what is in progress,
+    # the next episodes and the episodes watched last
+    responses["seguir_viendo"] = {
+        "resume": server.get("/UserItems/Resume", userId=user, limit=20, mediaTypes="Video", fields="",
+                             enableUserData="true", imageTypeLimit=1)["Items"],
+        "next_up": server.get("/Shows/NextUp", userId=user, limit=20, fields="", enableResumable="false",
+                              enableRewatching="false", enableUserData="true", imageTypeLimit=1,
+                              nextUpDateCutoff=year_ago)["Items"],
+        "played": server.get("/Items", userId=user, recursive="true", includeItemTypes="Episode", isPlayed="true",
+                             sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending", limit=100, fields="",
+                             enableImages="false", enableUserData="true", enableTotalRecordCount="false")["Items"],
+    }
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, items in responses.items():
-        if isinstance(items, dict):
+        if name == "seguir_viendo":
+            items = sanitise_merge(items, fakes)
+        elif isinstance(items, dict):
             items = sanitise(items, fakes)
         elif name in ("played_movies", "played_series", "played_episodes", "in_progress"):
             items = [sanitise_play(item, fakes, position) for position, item in enumerate(items)]
@@ -192,7 +235,7 @@ def main():
             continue
         (OUT / f"{name}.json").write_text(json.dumps(items, indent=1, ensure_ascii=False) + "\n",
                                           encoding="utf-8", newline="\n")
-        print(f"{name}: {len(items) if isinstance(items, list) else 'one item'}")
+        print(f"{name}: {len(items) if isinstance(items, list) else 'one item' if 'Id' in items else 'several lists'}")
 
 
 if __name__ == "__main__":
