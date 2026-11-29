@@ -436,7 +436,8 @@ class Stopped(Exception):
 
 
 def daily(session, state, plugin_client, pause, index_path=None):
-    """Trakt's lists when they moved, then with the user's OK both ways, Trakt to Jellyfin first.
+    """Trakt's lists when they moved, then with the user's OK both ways, Trakt to Jellyfin first
+    (what is new on Trakt when it moved; what waits for the server on every look).
     pause() before each request: True stops the work (Kodi closes, or someone uses it). Returns
     (got to the end, how many items were marked played in Jellyfin)."""
     if not session.connected() or not state.bind(session.account()):
@@ -479,13 +480,15 @@ def daily(session, state, plugin_client, pause, index_path=None):
             state.activities = activities
             state.save()
         if sync_on():
-            if pulling:
-                done = pull(state, lists, plugin_client, ask, ask_jellyfin, index_path)
+            # Trakt moved: what is new on it; else what waits for the server, if anything does
+            if pulling or traktimport.waits(state.pulled):
+                done = pull(state, lists if pulling else None, plugin_client, ask, ask_jellyfin, index_path)
                 if done is not None:  # without a server index yet, the import waits for the next look
                     marked = done
-                    with state.lock:
-                        state.pulled_at = activities
-                        state.save()
+                    if pulling:
+                        with state.lock:
+                            state.pulled_at = activities
+                            state.save()
             catch_up(state, watched, plugin_client, ask, ask_jellyfin)
     except Stopped:
         return False, marked
@@ -501,8 +504,9 @@ def daily(session, state, plugin_client, pause, index_path=None):
 def pull(state, lists, plugin_client, ask, ask_jellyfin, index_path=None):
     """Trakt to Jellyfin: what Trakt has watched since the last import marked played in Jellyfin,
     at Trakt's date, each mark in the ledger at once under every key of its title (it never goes
-    back to Trakt). Returns how many items were marked, None without a Jellyfin login or a whole
-    server index (it waits for the next look)."""
+    back to Trakt). lists None: Trakt did not move, and only what waits for the server is looked at
+    again. Returns how many items were marked, None without a Jellyfin login or a whole server
+    index (it waits for the next look)."""
     api = plugin_client()
     index = serverindex.open_ready(index_path or xbmcvfs.translatePath(INDEX), api) if api else None
     if not index:
@@ -515,18 +519,25 @@ def pull(state, lists, plugin_client, ask, ask_jellyfin, index_path=None):
     finally:
         index.close()
     marked = 0
-    for mark in marks:
-        ask_jellyfin(api.set_played, mark.item_id, True, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(mark.when)))
-        with state.lock:
-            if mark.keys:
-                state.ledger.add(mark.keys, mark.when)
-            marked += 1
-            if marked % 20 == 0:
+    try:
+        for mark in marks:
+            ask_jellyfin(api.set_played, mark.item_id, True,
+                         time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(mark.when)))
+            with state.lock:
+                if mark.keys:
+                    state.ledger.add(mark.keys, mark.when)
+                marked += 1
+                if marked % 20 == 0:
+                    state.save()
+    finally:
+        if marked % 20:  # stopped halfway (Kodi closes, the service updates): the marks made stay known
+            with state.lock:
                 state.save()
     with state.lock:
         state.pulled = snapshot
         state.save()
-    log("import: " + tally.line() + ("; {} items marked".format(marked) if marked else ""))
+    if lists is not None or marked:
+        log("import: " + tally.line() + ("; {} items marked".format(marked) if marked else ""))
     return marked
 
 

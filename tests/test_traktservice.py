@@ -148,6 +148,10 @@ class FakeIndex(object):
 
     def __init__(self, rows=None):
         self.rows = rows or {}
+        self.arrivals = {}  # {item id: when it last got something}
+
+    def newest(self, item_ids):
+        return max([self.arrivals.get(item_id, "") for item_id in item_ids] + [""])
 
     def by_ids(self, item_type, ids):
         found = []
@@ -443,3 +447,29 @@ def test_what_trakt_watched_since_comes_with_its_show_from_one_episodes_history(
     assert jellyfin.marked == [("e13", jellyfin_date(T0 + 86400))]
     assert [call for call in fake.calls if call[0] == "history"] == [("history", "45003")]
     assert [call for call in fake.calls if call[0] == "add_history"] == []
+
+
+def test_what_the_server_lacked_is_marked_once_it_comes_though_trakt_did_not_move(elsewhere, monkeypatch):
+    service, session, state, fake, jellyfin = elsewhere
+    # 1x03 watched elsewhere the day it aired, before the server had it
+    episode = {"season": 1, "number": 3, "ids": {"trakt": 45003, "tvdb": 5003}}
+    fake.episodes.append({"plays": 1, "last_watched_at": trakt_date(T0 + 120), "episode": episode})
+    fake.plays.append({"watched_at": trakt_date(T0 + 120), "action": "watch", "type": "episode",
+                       "episode": episode, "show": fake.plays[0]["show"]})
+    service.index.arrivals = {"s1": "2026-11-18T00:00:00.0000000Z"}
+    assert service.daily(session, state, lambda: jellyfin, lambda: False) == (True, 2)
+    assert service.traktimport.waits(state.pulled)
+    # The server gets it; Trakt's activities stay as they were
+    jellyfin.store["e13"] = unplayed("e13", "Episode", SeriesId="s1", ParentIndexNumber=1, IndexNumber=3,
+                                     ProviderIds={"Tvdb": "5003"})
+    service.index.arrivals["s1"] = "2026-11-20T00:00:00.0000000Z"
+    fake.calls, jellyfin.marked = [], []
+    assert service.daily(session, state, lambda: jellyfin, lambda: False) == (True, 1)
+    assert jellyfin.marked == [("e13", jellyfin_date(T0 + 120))]
+    assert [call[0] for call in fake.calls] == ["last_activities"]  # nothing more asked of Trakt, nothing sent
+    assert not service.traktimport.waits(state.pulled) and state.ledger.covers(["ep:tvdb:5003"], T0 + 120)
+    # Nothing waits any more: a look opens no index
+    opened = []
+    monkeypatch.setattr(service.serverindex, "open_ready", lambda path, client=None: opened.append(path) or service.index)
+    assert service.daily(session, state, lambda: jellyfin, lambda: False) == (True, 0)
+    assert opened == []
