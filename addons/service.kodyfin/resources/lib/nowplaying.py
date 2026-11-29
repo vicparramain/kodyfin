@@ -3,9 +3,11 @@
 - What JellyCon plays: it sets Window(Home).Property(plugin.video.jellycon-currently_playing_id)
   once it has told the server that playback started, and clears it on stop. For each new id,
   one look-up in a thread of its own: the item with its people; for an episode its series and
-  the episodes from it on (Siguiente episodio, seasons included); and the item's media
-  segments. The loop then publishes the result (kodyfin.playing, kodyfin.segments), with the
-  pause screen's plot and logo and how many other versions there are.
+  the episodes from it on (Siguiente episodio, seasons included). The loop then publishes the
+  result (kodyfin.playing), with the pause screen's plot and logo and how many other versions
+  there are.
+- The skips and the next episode (skips.py): the segment sources are looked up for the item as
+  soon as it is known; the skip button, its undo and the next-episode card follow from them.
 - The audio and subtitle tracks in use, for any video: Kodi's labels are read on each tick,
   which is cheap, and when they change JSON-RPC gives the streams with their flags (Python's
   player API only has their names). As each file starts, what its series was watched with comes
@@ -29,9 +31,10 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (chapters, jellyfin, jobs, logo, pages, playing, present, rows, segments, serverindex,
-                     trackmemory, tracks, watching)
-from resources.lib.choices import MEMORY, Choices, setting
+from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
+                     watching)
+from resources.lib.choices import MEMORY, Choices
+from resources.lib.skips import Skips
 
 HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
@@ -47,9 +50,8 @@ DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "ra
               "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline", "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
                      for part in ("", ".role", ".photo", ".initials", ".tone")))
-# The seek bar's marks and chapter ticks, and the segment playing for JellyCon's skip button
-MARKS = (("segments", "mark", "credits", "skip", "skipleft", "chapters")
-         + tuple("markx{}".format(k) for k in range(segments.BITS)))
+# The seek bar's chapter ticks (its segment marks are skips.py's)
+MARKS = ("chapters",)
 # The tracks' values, then the panel's rows (mockup 71): a1 to a8 and s0 (off) to s23, each with
 # .detail and .on; acount and aon, scount and son: how many rows and which plays; afocus and
 # sfocus: the id of the row in use, which the Audio y subtítulos button focuses
@@ -88,6 +90,14 @@ LANGUAGES_FROM = 32100
 
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin-service: " + message, level)
+
+
+def plugin_switch(key):
+    """One of the plugin's switches (Ajustes › Reproducción › Saltos), on unless turned off."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSettingBool(key)
+    except (RuntimeError, TypeError):
+        return True
 
 
 def plugin_texts():
@@ -151,18 +161,19 @@ def read_json(path):
 
 
 class NowPlaying(object):
-    """Call tick() from the service's loop; client() gives a Jellyfin client or None, and
-    keymap(chapters) writes the keymap with or without the chapter keys."""
+    """Call tick() from the service's loop; client() gives a Jellyfin client or None,
+    keymap(chapters) writes the keymap with or without the chapter keys, and watched(item_id,
+    credits) marks an item watched once it is over (service.py's after_playback)."""
 
-    def __init__(self, client, keymap):
+    def __init__(self, client, keymap, watched):
         self.client = client
         self.keymap = keymap
         self.item_id = None  # JellyCon's id we describe, or look up
         self.last_item_id = None  # what played last, for the service once playback stops
-        self.found = None  # (item id, properties, segments) from the look-up thread
+        self.found = None  # (item id, properties) from the look-up thread
         self.lock = threading.Lock()
-        self.segments = []
-        self.marked_for = 0  # the length the marks were worked out for
+        self.skips = Skips(client, watched)
+        self.player = None
         self.tracks_seen = None
         self.tracks_checked = 0
         self.recheck_at = 0  # a second read after a pick
@@ -187,33 +198,39 @@ class NowPlaying(object):
         self.chapter_keys = False
 
     def tick(self, player):
+        """The loop's look. Returns the seconds until the skips have something to do (the loop
+        then looks sooner than its half second), or None."""
+        self.player = player
         self.watch_resume(player)
         if not player.isPlayingVideo():
             if self.file or self.item_id or self.tracks_seen:
                 self.clear()
-            return
+            return None
         try:
             playing_file = player.getPlayingFile()
         except RuntimeError:
-            return
+            return None
         if playing_file != self.file:
-            self.begin(playing_file)
+            self.begin(playing_file, player)
         playing_id = HOME.getProperty(JELLYCON_ID)
         if playing_id and playing_id != self.item_id:
-            self.start(playing_id)
+            self.start(playing_id, player)
         with self.lock:
             found, self.found = self.found, None
         if found and found[0] == self.item_id:
             self.publish(found[1])
-            self.segments = found[2]
-            self.marked_for = 0
-        self.mark(player)
-        self.show_segment(player)
+        hint = None
+        try:
+            hint = self.skips.tick(player, self.item_id, self.asking(), self.sleep)
+            self.skips.publish(player.getTime())
+        except RuntimeError:  # playback ended meanwhile
+            pass
         self.show_tracks()
         self.show_chapters()
         self.show_quality()
         self.watch_end(player)
         self.show_session()
+        return hint
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -236,13 +253,14 @@ class NowPlaying(object):
 
     # ----- a file ----------------------------------------------------------------------
 
-    def begin(self, playing_file):
+    def begin(self, playing_file, player):
         """A new file plays (JellyCon's item, the next episode, or any other video)."""
         self.file = playing_file
         if self.texts is None:
             self.texts = plugin_texts()
         self.choices.decimal = self.texts.decimal
         now = jellycon_now(playing_file)
+        self.skips.begin(now.get("item_id") if now else None, player)
         self.choices.reset(jellycon=bool(now))
         # The episode the last one said came next: its series is known before any look-up
         if now and self.next_id and now.get("item_id") == self.next_id and self.series:
@@ -251,21 +269,27 @@ class NowPlaying(object):
         self.quality = ""
         self.sleep = False
         self.stopping = False
-        self.still_there_on = setting("still_there")
+        self.still_there_on = plugin_switch("still_there")
         self.state = {}
         self.tracks_seen = None
         self.chapter_label = None
 
     # ----- the item --------------------------------------------------------------------
 
-    def start(self, item_id):
+    def start(self, item_id, player):
         self.forget_item()
         self.item_id = item_id
         self.last_item_id = item_id
         self.streak.started(item_id, time.monotonic(), xbmc.getGlobalIdleTime())
-        threading.Thread(target=self.look_up, args=(item_id,), name="kodyfin-nowplaying", daemon=True).start()
+        try:
+            total = player.getTotalTime()
+        except RuntimeError:
+            total = 0
+        threading.Thread(target=self.look_up, args=(item_id, total), name="kodyfin-nowplaying", daemon=True).start()
 
-    def look_up(self, item_id):
+    def look_up(self, item_id, total=0):
+        """The item's description, and its skips in a thread of their own once the item, its series
+        and its next episode are known (total: the file's length as Kodi plays it)."""
         started = time.monotonic()
         api = self.client()
         if not api:
@@ -274,22 +298,25 @@ class NowPlaying(object):
             if self.texts is None:
                 self.texts = plugin_texts()
             item = api.item(item_id)
-            found_segments = jobs.Job(api.segments, item_id)
             series_id = item.get("SeriesId") if item.get("Type") == "Episode" else None
             if series_id:
                 series = jobs.Job(api.brief, series_id)
                 following = jobs.Job(api.episodes_from, series_id, item_id)
+                next_episode = playing.following(following.result(), item_id)
+                threading.Thread(target=self.skips.look_up, args=(api, item, series.result(), next_episode, self.texts,
+                                                                  total), name="kodyfin-skips", daemon=True).start()
                 values = playing.describe(item, self.texts, series.result())
                 next_id, ticks = playing.next_episode(following.result(), item_id)
-                next_line = playing.episode_line(playing.following(following.result(), item_id), self.texts)
+                next_line = playing.episode_line(next_episode, self.texts)
             else:
+                threading.Thread(target=self.skips.look_up, args=(api, item, None, None, self.texts, total),
+                                 name="kodyfin-skips", daemon=True).start()
                 values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
-            marks = found_segments.result()
         except jellyfin.JellyfinError as error:
             log("now playing: " + str(error), xbmc.LOGWARNING)
             return
@@ -297,8 +324,8 @@ class NowPlaying(object):
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
             return
         with self.lock:
-            self.found = (item_id, values, marks)
-        log("now playing: described in {:.2f} s, {} segments".format(time.monotonic() - started, len(marks)))
+            self.found = (item_id, values)
+        log("now playing: described in {:.2f} s".format(time.monotonic() - started))
 
     def pause_logo(self, api, item):
         """The pause screen's clear logo, unless it is too dark for our ground: measured once from a
@@ -349,35 +376,6 @@ class NowPlaying(object):
         self.series = values.get("series") or None
         self.choices.item(self.kind, self.series)
         self.streak.next_known(self.next_id)
-
-    def mark(self, player):
-        """The segment marks for the length Kodi plays, worked out again if that changes."""
-        if not self.segments:
-            return
-        try:
-            total = player.getTotalTime()
-        except RuntimeError:
-            return
-        if not total or abs(total - self.marked_for) < 1:
-            return
-        self.marked_for = total
-        found = segments.marks(self.segments, total)
-        self.set("segments", found.ranges if segments.is_ranges(found.ranges) else "")
-        self.set("mark", found.label)
-        for k, on in enumerate(segments.bits(found.offset)):
-            self.set("markx{}".format(k), "1" if on and found.label else "")
-        self.set("credits", "1" if found.credits else "")
-
-    def show_segment(self, player):
-        """The segment playing and how long it has left, for JellyCon's skip button."""
-        kind, left = None, 0
-        if self.segments:
-            try:
-                kind, left = segments.current(self.segments, player.getTime())
-            except RuntimeError:
-                pass
-        self.set("skip", kind or "")
-        self.set("skipleft", pages.clock(left) if kind else "")
 
     # ----- chapters ----------------------------------------------------------------------
 
@@ -532,14 +530,32 @@ class NowPlaying(object):
         self.tracks_seen = None
         self.recheck_at = time.monotonic() + 1.0
 
+    def on_seek(self, position):
+        """Kodi's OnPlayBackSeek, in seconds."""
+        if self.player:
+            self.skips.seeked(position, self.player)
+            try:
+                self.skips.publish(self.player.getTime())
+            except RuntimeError:
+                pass
+
     def on_notification(self, sender, method, data):
         """The skin's NotifyAll(service.kodyfin,...): audio.N and subtitles.N (a row picked),
         delay.audio.up/down/zero and delay.subtitles.up/down/zero, remember and sleep (the
-        switches); the keymap's chapter.next and chapter.previous."""
+        switches); the keymap's chapter.next and chapter.previous; the skips' skip.<kind>,
+        skip.back.<kind>, skip.undo, next.now and next.hide."""
         if sender != "service.kodyfin":
             return
         name = method.replace("Other.", "", 1)
         kind, _, rest = name.partition(".")
+        if kind in ("skip", "next"):
+            player = self.player or xbmc.Player()
+            if self.skips.pressed(name, player):
+                try:
+                    self.skips.publish(player.getTime())
+                except RuntimeError:
+                    pass
+            return
         if kind in ("audio", "subtitles") and rest.isdigit():
             self.pick(kind, int(rest))
         elif kind == "delay":
@@ -570,18 +586,18 @@ class NowPlaying(object):
             HOME.clearProperty(PREFIX + key)
 
     def forget_item(self):
-        """What was said of the last item (its description and marks), as another one starts."""
+        """What was said of the last item (its description and chapters), as another one starts."""
         for key in DESCRIBED + MARKS:
             HOME.clearProperty(PREFIX + key)
         self.item_id = None
-        self.segments = []
-        self.marked_for = 0
         self.chapter_label = None
         with self.lock:
             self.found = None
 
     def clear(self):
         """Playback stopped: everything goes, but the episodes in a row and the last item's next."""
+        self.skips.stop()
+        Skips.clear_properties()
         self.forget_item()
         for key in TRACKS + SESSION:
             HOME.clearProperty(PREFIX + key)

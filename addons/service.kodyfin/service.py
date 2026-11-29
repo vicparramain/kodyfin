@@ -39,6 +39,12 @@ este episodio, chapter ticks and jumps (the keymap holds the long presses only
 while a file with chapters plays), how JellyCon plays it, and the pause screen's
 plot and logo. Its switches are the add-on's settings (resources/settings.xml).
 
+Milestone 8, the skips and the next episode (resources/lib/skips.py, kodyfin.skipping): Saltar
+intro and Saltar resumen, the next-episode card with its countdown, the seek bar's marks, the
+switch to the next episode, the watched mark at the credits. The loop looks sooner than its half
+second when a skip or the next episode is due, and Kodi's seeks reach the skips at once. Fribb's
+anime map, which AniSkip needs, is fetched weekly with the daily work (fetch_anime).
+
 screensaver.kodyfin sets Kodi's screensaver.mode aside after an hour, so the TV's own sleep takes
 over, and puts it back with the next key. Should Kodi end meanwhile, the service puts it back at
 its start (restore_screensaver).
@@ -60,7 +66,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, serverindex
+from kodyfin import jellyfin, segmentsources, serverindex
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -72,6 +78,8 @@ INDEX_PATH = PROFILE + serverindex.FILENAME
 ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
+ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
+ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
 # (kodyfin.screensaver.AWAY)
 SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
@@ -233,6 +241,7 @@ class Player(xbmc.Player):
     def __init__(self):
         super().__init__()
         self.refresh_at = None
+        self.now = None  # NowPlaying, which hears about seeks at once
 
     def schedule_refresh(self):
         self.refresh_at = time.monotonic() + REFRESH_DELAY
@@ -242,6 +251,13 @@ class Player(xbmc.Player):
 
     def onPlayBackEnded(self):
         self.schedule_refresh()
+
+    def onPlayBackSeek(self, target, offset):
+        if self.now:
+            try:
+                self.now.on_seek(target / 1000.0)
+            except Exception:  # a bug here must not end the service
+                log("seek: " + traceback.format_exc(), xbmc.LOGERROR)
 
 
 def plugin_client():
@@ -386,17 +402,56 @@ def index_loop():
             next_rows = time.monotonic() + ROWS_CHECK
         if synced and not monitor.abortRequested():
             mark_copies(monitor)
+        if not monitor.abortRequested() and anime_wanted():
+            fetch_anime(monitor)
 
 
-def after_playback(item_id):
+def anime_wanted():
+    """Fribb's anime map is missing or a week old."""
+    try:
+        return time.time() - os.path.getmtime(xbmcvfs.translatePath(ANIME_PATH)) > ANIME_EVERY
+    except OSError:
+        return True
+
+
+def fetch_anime(monitor):
+    """Fribb's anime-lists, the TVDb and TMDb seasons of each MyAnimeList id, which AniSkip is asked
+    by: about 1.2 MB once a week, while Kodi is quiet, kept as its 7,400 rows for look-ups only."""
+    if os.path.exists(xbmcvfs.translatePath(ANIME_PATH)) and not quiet(monitor):
+        return
+    started = time.monotonic()
+    try:
+        rows = segmentsources.fetch_anime_rows()
+    except (OSError, ValueError) as error:
+        log("anime map: " + str(error), xbmc.LOGWARNING)
+        return
+    path = xbmcvfs.translatePath(ANIME_PATH)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as stored:
+            json.dump({"made": int(time.time()), "rows": rows}, stored, separators=(",", ":"))
+        os.replace(path + ".tmp", path)
+    except OSError as error:
+        log("anime map: " + str(error), xbmc.LOGWARNING)
+        return
+    log("anime map: {} rows in {:.1f} s".format(len(rows), time.monotonic() - started))
+
+
+def after_playback(item_id, credits=False):
     """What just played, once the server has it as watched: its other copies are marked too, as
-    one film is one card with one state, and the rows that show watched marks reload."""
+    one film is one card with one state, and the rows that show watched marks reload. credits:
+    it stopped past a sure credits mark, so it is watched even short of the server's 90 % (a long
+    ending), marked as Marcar como visto does."""
     api = plugin_client()
     if not api:
         return
     try:
         played = api.items([item_id], fields="ProviderIds", image_types="")
         user = (played[0].get("UserData") or {}) if played else {}
+        if not user.get("Played") and credits and played:
+            api.set_played(item_id, True)
+            user = dict(user, Played=True)
+            log("watched: marked at its credits")
         if not user.get("Played"):
             return
         others = []
@@ -502,15 +557,21 @@ def main():
     except Exception:  # Kodi's settings must not stop the service
         log("settings: " + traceback.format_exc(), xbmc.LOGERROR)
     player = Player()
-    now = NowPlaying(plugin_client, ensure_keymap)
+
+    def watched(item_id, credits):
+        after_playback(item_id, credits)
+
+    now = NowPlaying(plugin_client, ensure_keymap, watched)
+    player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     monitor = Monitor(now)
     indexer = threading.Thread(target=index_loop, name="kodyfin-index")
     indexer.start()
     log("started")
     while not monitor.abortRequested():
+        hint = None
         try:
-            now.tick(player)
+            hint = now.tick(player)
         except Exception:  # a bug here must not stop the row refresh or the index
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
         if player.refresh_at and time.monotonic() >= player.refresh_at:
@@ -518,16 +579,19 @@ def main():
             xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
             log("rows refreshed after playback")
             if now.last_item_id:
-                threading.Thread(target=after_playback, args=(now.last_item_id,), name="kodyfin-watched",
+                credits = now.skips.credits_item == now.last_item_id
+                threading.Thread(target=after_playback, args=(now.last_item_id, credits), name="kodyfin-watched",
                                  daemon=True).start()
                 now.last_item_id = None
+                now.skips.credits_item = None
         if monitor.woke_at:
             try:
                 focus_after_wake(monitor)
             except Exception:  # a bug here must not stop the rest
                 monitor.woke_at = None
                 log("wake: " + traceback.format_exc(), xbmc.LOGERROR)
-        if monitor.waitForAbort(0.5):
+        # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
+        if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
 
