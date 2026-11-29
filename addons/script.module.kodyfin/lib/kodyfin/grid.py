@@ -38,16 +38,28 @@ Title = namedtuple("Title", "key id is4k added name year rating genres order let
 
 # ----- titles ------------------------------------------------------------------------------
 
-def order_key(name):
-    """'¡Vámonos, Peña!' -> 'vamonos, pena!': how the title sort compares names. No case or
-    accents, and what comes before the first letter or digit is left out; the rest stays as
-    written, articles included, so a title is where its poster says ("El Padrino" under E)."""
-    decomposed = unicodedata.normalize("NFKD", name or "")
-    plain = "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold()
-    for start, ch in enumerate(plain):
+# Leading articles the title sort passes over (the user's choice): "El Padrino" goes under P and
+# "The Batman" under B. The title itself still shows whole.
+ARTICLES = frozenset(("el", "la", "los", "las", "lo", "un", "una", "unos", "unas", "the", "a", "an"))
+
+
+def _from_first_alnum(text):
+    for start, ch in enumerate(text):
         if ch.isalnum():
-            return plain[start:]
+            return text[start:]
     return ""
+
+
+def order_key(name):
+    """'¡Vámonos, Peña!' -> 'vamonos, pena!': how the title sort compares names, and where the
+    jump by letter files them. No case or accents, nothing before the first letter or digit, and
+    no leading article (ARTICLES) when something follows it: 'El Padrino' -> 'padrino'."""
+    decomposed = unicodedata.normalize("NFKD", name or "")
+    key = _from_first_alnum("".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold())
+    word, space, rest = key.partition(" ")
+    if space and word in ARTICLES:
+        return _from_first_alnum(rest) or key
+    return key
 
 
 def letter_of(key):
