@@ -105,7 +105,7 @@ Apart from En directo, every row here shows only what is on the server and not y
 | Novedades en pelis / series | Server | As described above |
 | Explorar por género | Server genres | Shortcut tiles |
 | De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
-| Termina la saga | Collections you started | The next film in order |
+| Termina la saga | Collections you started (TMDb collections: the server has none visible to the user) | The next film in order |
 
 The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Recomendado para ti; Trakt may come back later as an extra source. A row with nothing folds away, and Up and Down pass over it. Rows load as the focus comes near: the first five at once, then each one four rows ahead of the furthest reached.
 
@@ -115,7 +115,8 @@ The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Rec
 - **Candidate score:** taste match plus rating plus freshness, plus a boost when Trakt or TMDb also recommends it. Watched titles and repeats from the same collection are removed.
 - **Variety:** at most two rows from the same source, and a title appears in one row only.
 - **Daily rotation:** seeded by the date, so Inicio changes every day but not on every visit.
-- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. A setting picks which libraries feed recommendations.
+- **Computed once a day** by the service after its index sync and written to `discovery.json` next to the index (TMDb answers cached in `tmdb.json`); the plugin only reads it and drops cards watched since. First day about 75 s of light requests on the PC, then about 12 s a day.
+- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's and anime libraries (`rows.DISCOVERY_SKIP`) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
 - **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
 
 ## Data layer
