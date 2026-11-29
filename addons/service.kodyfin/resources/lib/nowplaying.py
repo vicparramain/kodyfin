@@ -17,6 +17,8 @@
 - Chapters: the seek bar's ticks, and while a file with chapters plays the keymap holds a long
   press of Left or Right for a jump to the previous or next one.
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
+- The end of a film and of a series' last episode (endpanel.py): the rating and Más como esta,
+  worked out half way through, for the end panel over the credits.
 - Everything clears when playback stops.
 """
 
@@ -34,6 +36,7 @@ import xbmcvfs
 from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
                      watching)
 from resources.lib.choices import MEMORY, Choices, setting
+from resources.lib.endpanel import EndPanel
 from resources.lib.skips import Skips
 
 HOME = xbmcgui.Window(10000)
@@ -165,6 +168,7 @@ class NowPlaying(object):
         self.found = None  # (item id, properties) from the look-up thread
         self.lock = threading.Lock()
         self.skips = Skips(client, watched)
+        self.end = EndPanel(client, self.plugin_texts)
         self.player = None
         self.tracks_seen = None
         self.tracks_checked = 0
@@ -215,7 +219,9 @@ class NowPlaying(object):
         hint = None
         try:
             hint = self.skips.tick(player, self.item_id, self.asking(), self.sleep)
-            self.skips.publish(player.getTime())
+            position = player.getTime()
+            self.skips.publish(position)
+            self.end.tick(self.item_id, position, player.getTotalTime())
         except RuntimeError:  # playback ended meanwhile
             pass
         self.show_tracks()
@@ -269,6 +275,11 @@ class NowPlaying(object):
 
     # ----- the item --------------------------------------------------------------------
 
+    def plugin_texts(self):
+        if self.texts is None:
+            self.texts = plugin_texts()
+        return self.texts
+
     def start(self, item_id, player):
         self.forget_item()
         self.item_id = item_id
@@ -301,10 +312,12 @@ class NowPlaying(object):
                 values = playing.describe(item, self.texts, series.result())
                 next_id, ticks = playing.next_episode(following.result(), item_id)
                 next_line = playing.episode_line(next_episode, self.texts)
+                self.end.prepare(item, series.result(), last=next_episode is None)
             else:
                 threading.Thread(target=self.skips.look_up, args=(api, item, None, None, self.texts, total),
                                  name="kodyfin-skips", daemon=True).start()
                 values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
+                self.end.prepare(item)
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
@@ -537,12 +550,12 @@ class NowPlaying(object):
         """The skin's NotifyAll(service.kodyfin,...): audio.N and subtitles.N (a row picked),
         delay.audio.up/down/zero and delay.subtitles.up/down/zero, remember and sleep (the
         switches); the keymap's chapter.next and chapter.previous; the skips' skip.<kind>,
-        skip.back.<kind>, skip.undo, next.now and next.hide."""
+        skip.back.<kind>, skip.undo, next.now and next.hide; end.hide (Back on the end panel)."""
         if sender != "service.kodyfin":
             return
         name = method.replace("Other.", "", 1)
         kind, _, rest = name.partition(".")
-        if kind in ("skip", "next"):
+        if kind in ("skip", "next", "end"):
             player = self.player or xbmc.Player()
             if self.skips.pressed(name, player):
                 try:
@@ -580,9 +593,11 @@ class NowPlaying(object):
             HOME.clearProperty(PREFIX + key)
 
     def forget_item(self):
-        """What was said of the last item (its description and chapters), as another one starts."""
+        """What was said of the last item (its description, chapters and end panel), as another one
+        starts."""
         for key in DESCRIBED + MARKS:
             HOME.clearProperty(PREFIX + key)
+        self.end.clear()
         self.item_id = None
         self.chapter_label = None
         with self.lock:
