@@ -212,6 +212,14 @@ def recall(name):
         return None
 
 
+def keep_for_screensaver(row, items):
+    """screensaver.kodyfin shows the titles of Seguir viendo, Mi lista and Novedades from here,
+    as the rows last listed them, so it asks the server for nothing but images (Top 10 it reads
+    from top10.json). Only what a slide needs: a few hundred bytes a title."""
+    from kodyfin import screensaver
+    remember(row, {"items": [screensaver.trim(item) for item in items]})
+
+
 # ----- rows -----------------------------------------------------------------------
 
 def card_item(card, menu_text=""):
@@ -258,6 +266,7 @@ def card_rows(api, row, params):
         for entry in entries:
             if entry.item.get("Type") == "Episode" and not entry.item.get("Genres"):
                 entry.item["Genres"] = genres.get(entry.item.get("SeriesId"), [])
+        keep_for_screensaver(row, [entry.item for entry in entries])
         dark = dark_logos(api, [entry.item for entry in entries])
         listed = []
         for entry in entries:
@@ -288,7 +297,10 @@ def card_rows(api, row, params):
             index.close()
     # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
-    dark = dark_logos(api, items) if row in ("latest_movies", "latest_shows") else ()
+    dark = ()
+    if row in ("latest_movies", "latest_shows"):
+        keep_for_screensaver(row, items)
+        dark = dark_logos(api, items)
     # A card 4K through another copy says so, badge and meta line alike
     cards = [present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
              for item in items]
