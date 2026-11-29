@@ -135,13 +135,16 @@
     </definition>
   </include>
 
-  <!-- A row (mockup 51): 1120x72, the label and a line of help on the left. The grouplist moves
-       between the rows' groups (1 and the button's id), and the group gives the focus to its
-       button; what the row shows follows that button's focus. -->
+  <!-- A row (mockup 51): 1120x72, the label and a line of help on the left; what it shows
+       follows its button's focus. Up and Down are the buttons' own: a grouplist moves between its
+       children, here the rows' groups (1 and the button's id), and a group takes no keys, so it
+       only scrolls to the focused row. A hidden row passes them on. -->
   <include name="AjustesRowBase">
     <param name="id"/>
     <param name="label"/>
     <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <width>1120</width>
@@ -151,6 +154,8 @@
         <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
         <onleft>100</onleft>
+        <onup>$PARAM[up]</onup>
+        <ondown>$PARAM[down]</ondown>
       </control>
       <control type="label">
         <left>24</left>
@@ -205,6 +210,8 @@
     <param name="id"/>
     <param name="label"/>
     <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
     <param name="value"/>
     <param name="visible" default="true"/>
     <param name="swatch" default="00FFFFFF"/>
@@ -218,6 +225,8 @@
           <param name="id" value="$PARAM[id]"/>
           <param name="label" value="$PARAM[label]"/>
           <param name="help" value="$PARAM[help]"/>
+          <param name="up" value="$PARAM[up]"/>
+          <param name="down" value="$PARAM[down]"/>
         </include>
         <control type="label">
           <left>500</left>
@@ -275,6 +284,8 @@
     <param name="id"/>
     <param name="label"/>
     <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
     <param name="on"/>
     <definition>
       <control type="group" id="1$PARAM[id]">
@@ -284,6 +295,8 @@
           <param name="id" value="$PARAM[id]"/>
           <param name="label" value="$PARAM[label]"/>
           <param name="help" value="$PARAM[help]"/>
+          <param name="up" value="$PARAM[up]"/>
+          <param name="down" value="$PARAM[down]"/>
         </include>
         <include content="AjustesSwitch"><param name="id" value="$PARAM[id]"/><param name="on" value="$PARAM[on]"/><param name="top" value="20"/></include>
       </control>
@@ -295,6 +308,8 @@
     <param name="id"/>
     <param name="label"/>
     <param name="row"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
@@ -312,6 +327,8 @@
           <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
           <pulseonselect>false</pulseonselect>
           <onleft>100</onleft>
+          <onup>$PARAM[up]</onup>
+          <ondown>$PARAM[down]</ondown>
         </control>
         <include content="AjustesSwitch">
           <param name="id" value="$PARAM[id]"/>
