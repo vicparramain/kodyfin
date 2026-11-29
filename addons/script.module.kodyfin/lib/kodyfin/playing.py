@@ -19,8 +19,8 @@ def describe(item, texts, series=None):
     OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels', in capitals as
     the menus' eyebrows: 'ORILLA NORTE · T2 E6' or 'PELÍCULA'), heading, rating ('8,1'), meta
     ('2025 · 52 min · Drama'), age and agew (the badge and its width), facts (air date and
-    direction, or a film's credits), plot (cut to the Info panel with an ellipsis) and cast (how
-    many actors, '' for none).
+    direction, or a film's credits), plot (cut to the Info panel with an ellipsis) and plotlines
+    (the lines it takes there), and cast (how many actors, '' for none).
     """
     series = series or {}
     episode = item.get("Type") == "Episode"
@@ -32,7 +32,8 @@ def describe(item, texts, series=None):
     if runtime:
         meta.append(duration_text(runtime, texts))
     # Named as the genre tiles and the hero name them: TMDb leaves some series genres in English
-    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1 if episode else 2))
+    # One genre: the Info panel's row also holds the rating and the age within its 544 px
+    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1))
 
     if episode:
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
@@ -60,6 +61,7 @@ def describe(item, texts, series=None):
         age = pages.age_text(item.get("OfficialRating"))
 
     actors = [person for person in item.get("People") or [] if person.get("Type") in ("Actor", "GuestStar")]
+    plot = fit.clamp(item.get("Overview") or "", *fit.INFO)[0]
     return {
         "id": item.get("Id") or "",
         "kind": "episode" if episode else "movie",
@@ -73,7 +75,8 @@ def describe(item, texts, series=None):
         "age": age,
         "agew": str(pages.age_width(age)) if age else "",
         "facts": facts,
-        "plot": fit.clamp(item.get("Overview") or "", *fit.INFO)[0],
+        "plot": plot,
+        "plotlines": str(len(fit.wrap(plot, *fit.INFO[:3]))) if plot else "",
         "cast": str(len(actors)) if actors else "",
     }
 

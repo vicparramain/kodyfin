@@ -25,6 +25,7 @@ def test_an_episode_as_in_mockups_07_and_17(spanish):
     assert found["age"] == "12" and found["agew"] == "40"
     assert found["facts"] == "Emitido el 14 mar 2025 · Dirección Ana Rubio"
     assert found["plot"] == "La niebla deja el pueblo incomunicado durante tres días."
+    assert found["plotlines"] == "2"
     assert found["cast"] == "2"
 
 
