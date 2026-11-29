@@ -155,6 +155,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - ActivateWindow(systemsettings,<setting id>) opens Kodi's settings with that setting focused (input.peripherals): a safe way to reach a settings dialog in a test before pressing OK.
 
 - A textcolor takes a $VAR, but an include's $PARAM cannot reach inside one: colour a layout's text by its list's focus (Control.HasFocus($PARAM[list])) with two controls shown by turns (Elegidas para ti's reasons).
+- An include's images inside another include's definition (the sparkle in a key built from SearchKey) were not drawn on the PC, with no warning: place such a key's icon from the window itself, as the mic's is.
+- dev.py push of the skin while Buscar's Python window was open made the desktop Kodi 22 exit (its log ends at "skin loaded"): leave Buscar first.
 - Addons.ExecuteAddon on plugin.video.kodyfin opens its listing in the video window, not its script branches: run RunScript(plugin.video.kodyfin,settings,<section>) through the dev bridge's async command.
 
 ## Testing on the TV
