@@ -677,23 +677,29 @@ def build_player():
     # Transport buttons: 64 px circles, coloured by the skin (white focused, 10 or 16 % white otherwise)
     save(white(rounded_mask(64, 64, 32)), "osd/circle64.png")
 
-    # Seek bar knob (mockup 07): 18 px, white, "0 2px 8px rgba(0,0,0,.5)", centred in 40x40.
-    # Drawn by a slider as its nib; the slider's bar is the clear strip, as tall, so Kodi scales neither.
-    size, knob = 40, 18
-    shade = Image.new("L", (size * SS, size * SS), 0)
-    ImageDraw.Draw(shade).ellipse([(size - knob) / 2 * SS, ((size - knob) / 2 + 2) * SS, (size + knob) / 2 * SS,
-                                   ((size + knob) / 2 + 2) * SS], fill=int(255 * 0.5))
-    shade = downsample(shade, (size, size)).filter(ImageFilter.GaussianBlur(4))
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    layer.putalpha(shade)
-    ball = Image.new("L", (size * SS, size * SS), 0)
-    ImageDraw.Draw(ball).ellipse([(size - knob) / 2 * SS, (size - knob) / 2 * SS, (size + knob) / 2 * SS - 1,
-                                  (size + knob) / 2 * SS - 1], fill=255)
-    face = Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 255))
-    face.putalpha(downsample(ball, (size, size)))
-    layer.alpha_composite(face)
-    save(layer, "osd/knob.png")
-    save(Image.new("RGBA", (8, size), (0, 0, 0, 0)), "osd/clear40.png")
+    # Seek bar knob (mockup 07): 18 px, white, "0 2px 8px rgba(0,0,0,.5)", centred in 40x40. When
+    # the bar has focus (the OSD opens on it) the knob grows to 24 px inside a 4 px ring of
+    # rgba(244,245,247,.25), as the focused white button of mockup 07, centred in 48x48.
+    # Drawn by a slider as its nib; the slider's bar is a clear strip as tall, so Kodi scales neither.
+    def disc_mask(size, diameter, dy=0.0):
+        mask = Image.new("L", (size * SS, size * SS), 0)
+        low, high = (size - diameter) / 2, (size + diameter) / 2
+        ImageDraw.Draw(mask).ellipse([low * SS, (low + dy) * SS, high * SS - 1, (high + dy) * SS - 1], fill=255)
+        return downsample(mask, (size, size))
+
+    for name, size, knob, ring in (("knob", 40, 18, 0), ("knob-focus", 48, 24, 4)):
+        shade = disc_mask(size, knob + 2 * ring, dy=2).point(lambda a: int(a * 0.5))
+        layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        layer.putalpha(shade.filter(ImageFilter.GaussianBlur(4)))
+        if ring:
+            halo = Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 0))
+            halo.putalpha(disc_mask(size, knob + 2 * ring).point(lambda a: int(a * 0.25)))
+            layer.alpha_composite(halo)
+        face = Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 255))
+        face.putalpha(disc_mask(size, knob))
+        layer.alpha_composite(face)
+        save(layer, "osd/{}.png".format(name))
+        save(Image.new("RGBA", (8, size), (0, 0, 0, 0)), "osd/clear{}.png".format(size))
 
     # Top band (mockup 07): rgba(5,6,8,.78) fading out over 280 px
     save(gradient_strip([(0, 0.78), (1, 0)], 256, vertical=True, color=(5, 6, 8)), "osd/scrim-top.png")
