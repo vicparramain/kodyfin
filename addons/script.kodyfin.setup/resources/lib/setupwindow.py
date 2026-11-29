@@ -375,7 +375,9 @@ def look_step(monitor):
     user's Yes (in our look) keeps it, and if nobody answers in 10 s or the skin fails to load
     Kodi goes back to Estuary by itself. (language set, skin kept)."""
     language = kodi.setting("locale.language") == LANGUAGE
+    changed = False
     if not language:
+        changed = True
         xbmcgui.Dialog().notification("kodyfin", string(32049), ADDON.getAddonInfo("icon"), 4000, False)
         if not kodi.installed(LANGUAGE):
             kodi.install(LANGUAGE, monitor)
@@ -387,6 +389,7 @@ def look_step(monitor):
         kodi.set_setting("locale.use24hourclock", "24hours")
     skin = kodi.setting("lookandfeel.skin") == SKIN
     if not skin and kodi.installed(SKIN):
+        changed = True
         xbmcgui.Dialog().notification("kodyfin", string(32048), ADDON.getAddonInfo("icon"), 6000, False)
         monitor.waitForAbort(1.5)
         kodi.set_setting("lookandfeel.skin", SKIN)
@@ -396,8 +399,9 @@ def look_step(monitor):
             wait_until(lambda: not xbmc.getCondVisibility("Window.IsVisible(yesnodialog)"), 30, monitor)
         monitor.waitForAbort(1.5)
         skin = kodi.setting("lookandfeel.skin") == SKIN
-    wait_until(settled, 20, monitor)
-    monitor.waitForAbort(0.5)
+    if changed:
+        wait_until(settled, 20, monitor)
+        monitor.waitForAbort(0.5)
     return language, skin
 
 
