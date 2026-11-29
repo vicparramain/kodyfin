@@ -424,10 +424,14 @@ def daily_row(api, row):
 
 
 def latest_text(titles, localised):
-    """The hero's "Lo último: …" for a library or genre tile: as many of its newest three as
-    fit on the plot's first line (fit.LATEST); one too long for it ends in an ellipsis."""
-    text = present.latest_text(titles, localised, lambda candidate: fit.fits(candidate, *fit.LATEST))
-    return fit.clamp(text, *fit.LATEST)[0]
+    """(text, lines) for the hero's "Lo último: …" of a library or genre tile: its newest three,
+    as many as fit in two lines of the plot's box (fit.LATEST), the last one cut with an ellipsis
+    should it still go on. lines is "2" when the text takes the second line: the hint then goes
+    one line lower (Home.xml)."""
+    font, size, width = fit.LATEST
+    text = present.latest_text(titles, localised, lambda candidate: fit.fits(candidate, font, size, width, 2))
+    text = fit.clamp(text, font, size, width, 2)[0]
+    return text, "" if fit.fits(text, font, size, width, 1) else "2"
 
 
 def genre_row(api):
@@ -439,6 +443,7 @@ def genre_row(api):
     for tile in (daily_rows(api) or {}).get("genres") or []:
         name, count = tile["name"], tile.get("count") or 0
         path = url(page="genre", name=name, kind="movies")
+        plot, lines = latest_text(tile.get("latest") or [], localised)
         entry = xbmcgui.ListItem(name, offscreen=True)
         if tile.get("id") and tile.get("backdrop"):
             landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=480)
@@ -448,7 +453,7 @@ def genre_row(api):
                              "tone": tile.get("tone") or present.tone({"Id": "genre:" + name}),
                              "titlesize": present.title_size(name), "count": present.count_text(count, localised),
                              "meta": present.library_meta("movies", count, localised),
-                             "plot": latest_text(tile.get("latest") or [], localised)})
+                             "plot": plot, "plotlines": lines})
         listed.append((path, entry, True))
     return listed
 
@@ -936,7 +941,7 @@ def libraries_row(api, params):
     localised = texts()
     listed = []
     for library, (items, total) in zip(shown, jobs.each(newest, shown, at_once=6)):
-        lines = fit.tile_name(library.name)
+        name = fit.tile_name(library.name)
         path = url(page="library", id=library.id)
         entry = xbmcgui.ListItem(library.name, offscreen=True)
         backdrop = next((item for item in items if item.get("BackdropImageTags")), None)
@@ -946,13 +951,14 @@ def libraries_row(api, params):
             entry.setArt({"landscape": landscape, "thumb": landscape,
                           "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=1280)})
         titles = [present.clean_title(item.get("Name"), item.get("ProductionYear"))[0] for item in items]
+        plot, lines = latest_text(titles, localised)
         entry.setProperties({
             "id": library.id, "kind": "library", "path": path,
             "rowpath": url(row="library", id=library.id, kind=library.kind) if library in with_row else "",
-            "name1": lines[0] if lines else "", "name2": lines[1] if len(lines) > 1 else "",
+            "name1": name[0] if name else "", "name2": name[1] if len(name) > 1 else "",
             "count": present.count_text(total, localised) if total is not None else "",
             "meta": present.library_meta(library.kind, total, localised) if total is not None else "",
-            "plot": latest_text(titles, localised),
+            "plot": plot, "plotlines": lines,
             "tone": present.tone({"Id": library.id}),
             "titlesize": present.title_size(library.name),
         })
