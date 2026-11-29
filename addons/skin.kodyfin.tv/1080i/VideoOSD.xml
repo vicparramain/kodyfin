@@ -12,7 +12,7 @@
      the last key press (Timers.xml), not while a side panel is open, or on Back. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
-  <onload condition="Control.IsVisible(9110)">SetFocus(9110)</onload>
+  <onload condition="$EXP[OsdSkipShows]">SetFocus(9110)</onload>
   <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
   <controls>
     <control type="group">
@@ -43,15 +43,15 @@
           <onclick>PlayerControl(Play)</onclick>
           <onleft>Action(StepBack)</onleft>
           <onright>Action(StepForward)</onright>
-          <onup condition="Control.IsVisible(9110)">9110</onup>
-          <onup condition="!Control.IsVisible(9110) + [Window.IsVisible(1181) | Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)]">Dialog.Close(videoosd)</onup>
+          <onup condition="$EXP[OsdSkipShows]">9110</onup>
+          <onup condition="![$EXP[OsdSkipShows]] + [Window.IsVisible(1181) | Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)]">Dialog.Close(videoosd)</onup>
           <ondown>9102</ondown>
         </control>
 
         <!-- Saltar intro over the bar (mockup 61), for as long as the segment runs; not under a
              side panel. It rises 124 px from the button's own place as it shows. -->
         <control type="group">
-          <visible>$EXP[SkipRuns] + String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
+          <visible>$EXP[OsdSkipShows]</visible>
           <animation effect="fade" start="0" end="100" time="200">Visible</animation>
           <animation effect="slide" start="0,124" end="0,0" time="200" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Visible</animation>
           <animation effect="slide" start="0,124" end="0,0" time="200" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">WindowOpen</animation>
@@ -68,9 +68,12 @@
             <onright>Action(StepForward)</onright>
             <include content="SkipButton">
               <param name="id" value="9110"/>
+              <param name="noteid" value="9112"/>
+              <param name="gapid" value="9113"/>
               <param name="up" value="noop"/>
               <param name="down" value="9100"/>
               <param name="after" value="SetFocus(9100)"/>
+              <param name="visible" value="$EXP[OsdSkipShows]"/>
             </include>
           </control>
         </control>

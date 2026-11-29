@@ -6,11 +6,15 @@
 <window type="dialog" id="1182" modality="modal">
   <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + !Window.IsVisible(1180) + [!System.HasActiveModalDialog | Window.IsVisible(1182)] + $EXP[UndoOpens]</visible>
   <defaultcontrol always="true">11</defaultcontrol>
+  <!-- Drawn over the OSD and the seek bar, whose bands would dim it (drawing goes by zorder; the
+       keys go to the dialog opened last) -->
+  <zorder>2</zorder>
   <include>SkipsMotion</include>
   <controls>
     <control type="group">
       <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar)">Conditional</animation>
-      <!-- The check, 12 px, what happened, 24 px, the button (its ring 4 px round it) -->
+      <!-- The check, 12 px, what happened, 24 px, the button (its ring 4 px round it). The items
+           before the button have ids, so Left from it follows them to the grouplist's onleft. -->
       <control type="grouplist" id="10">
         <left>0</left>
         <top>908</top>
@@ -21,18 +25,18 @@
         <itemgap>0</itemgap>
         <onleft>Action(StepBack)</onleft>
         <onright>Action(StepForward)</onright>
-        <control type="image">
+        <control type="image" id="12">
           <width>26</width>
           <height>72</height>
           <aspectratio aligny="center">keep</aspectratio>
           <texture>osd/icons/done.png</texture>
         </control>
-        <control type="image">
+        <control type="image" id="13">
           <width>12</width>
           <height>72</height>
           <texture/>
         </control>
-        <control type="label">
+        <control type="label" id="14">
           <width>auto</width>
           <height>72</height>
           <aligny>center</aligny>
@@ -41,7 +45,7 @@
           <shadowcolor>chip</shadowcolor>
           <label>$VAR[UndoNote]</label>
         </control>
-        <control type="image">
+        <control type="image" id="15">
           <width>20</width>
           <height>72</height>
           <texture/>
