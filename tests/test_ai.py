@@ -423,3 +423,25 @@ def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_chang
 def test_a_reason_claims_no_more_than_the_ratings_say(reason, honest):
     history_ = LIVE_INPUT["history"] + [{"title": "Hereditario", "year": 2018, "kind": "Movie", "genres": ["Terror"]}]
     assert ai.honest(reason, history_) == honest
+
+
+def test_a_long_request_keeps_its_end_in_two_lines():
+    from kodyfin import fit
+    short = ai.request_shown("algo de miedo cortito")
+    assert short == "algo de miedo cortito|"
+    long = ai.request_shown("una peli para ver con mi madre que no dure mucho y que sea de risa, de las de antes")
+    assert long.startswith(fit.ELLIPSIS) and long.endswith("de las de antes|")
+    assert fit.fits(long, "inter-semibold", 34, 496, 2)
+
+
+def test_a_requests_own_words_find_titles_by_name():
+    rows = [copy("x{}".format(n), genres=("Drama",), rating=8.5, name="Gran drama {}".format(n)) for n in range(200)]
+    rows += [copy("xmas", genres=("Comedia",), rating=6.2, name="Una Navidad en casa"),
+             copy("noel", kind="Series", genres=("Familia",), rating=6.0, name="Navidades con Noel")]
+    pool = ai.Pool(Catalog(rows))
+    wish = pool.wish("algo navideño para ver juntos", TODAY)
+    assert wish.words == ("navid",)
+    found = pool.candidates(wish)
+    assert found[:2] == ["Movie:tmdb:xmas", "Series:tmdb:noel"]
+    assert ai.read_wish("una serie como Arcane", {"arcane": "k"}, TODAY).words == ()
+    assert ai.read_wish("algo de miedo para esta noche", today=TODAY).words == ()
