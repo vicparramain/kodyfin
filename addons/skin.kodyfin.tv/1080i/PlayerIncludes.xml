@@ -1531,6 +1531,8 @@
   <expression name="SkipIntroRuns">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.start)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.end))</expression>
   <expression name="SkipPreviewRuns">Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.start)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.end))</expression>
   <expression name="SkipRuns">$EXP[SkipRecapRuns] | $EXP[SkipIntroRuns] | $EXP[SkipPreviewRuns]</expression>
+  <!-- The OSD's own button: while such a segment runs, not under a side panel -->
+  <expression name="OsdSkipShows">[$EXP[SkipRuns]] + String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</expression>
   <!-- When the button opens itself: 10 s of playback from the segment's start, or from where a
        seek landed in it; and through a seek it made itself (Left, Right: kodyfin.skip.hold) -->
   <expression name="SkipOpens">[Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.recap.until))] | [Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.intro.until))] | [Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.skip.preview.until))] | [!String.IsEmpty(Window(Home).Property(kodyfin.skip.hold)) + $EXP[SkipRuns]]</expression>
@@ -1616,14 +1618,20 @@
 
   <!-- Saltar intro (mockup 60): 72 px tall in a 4 px ring, so 80, the icon in the texture's left
        border and the label after an em and an en space (36 px), Kodi sizing it to the label.
-       Its note ("Intro · termina en 1:08") 24 px before the pill. In focus it grows to 1.04. -->
+       Its note ("Intro · termina en 1:08") 24 px before the pill. In focus it grows to 1.04.
+       In a horizontal grouplist (align right), whose Left from the button goes to the item before
+       it: the note and the gap get ids (noteid, gapid), so Kodi follows them, not focusable, to the
+       first item's Left, the grouplist's own onleft. -->
   <include name="SkipButton">
     <param name="id"/>
+    <param name="noteid"/>
+    <param name="gapid"/>
     <param name="up" default="ActivateWindow(videoosd)"/>
     <param name="down" default="ActivateWindow(videoosd)"/>
     <param name="after" default="noop"/>
+    <param name="visible" default="true"/>
     <definition>
-      <control type="label">
+      <control type="label" id="$PARAM[noteid]">
         <width>auto</width>
         <height>80</height>
         <aligny>center</aligny>
@@ -1632,7 +1640,7 @@
         <shadowcolor>chip</shadowcolor>
         <label>$VAR[SkipNote]</label>
       </control>
-      <control type="image">
+      <control type="image" id="$PARAM[gapid]">
         <width>20</width>
         <height>80</height>
         <texture/>
@@ -1664,6 +1672,9 @@
         <onup>$PARAM[up]</onup>
         <ondown>$PARAM[down]</ondown>
         <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+        <!-- Its own condition too: a button in a hidden group still takes the focus in Kodi, and
+             Control.IsVisible reads only the control's own -->
+        <visible>$PARAM[visible]</visible>
       </control>
     </definition>
   </include>

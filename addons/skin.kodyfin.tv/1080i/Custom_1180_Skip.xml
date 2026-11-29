@@ -13,6 +13,9 @@
 <window type="dialog" id="1180" modality="modal">
   <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + [!System.HasActiveModalDialog | Window.IsVisible(1180)] + $EXP[SkipOpens]</visible>
   <defaultcontrol always="true">11</defaultcontrol>
+  <!-- Drawn over the OSD and the seek bar, whose bands would dim it (drawing goes by zorder; the
+       keys go to the dialog opened last) -->
+  <zorder>2</zorder>
   <include>SkipsMotion</include>
   <controls>
     <control type="group">
@@ -33,6 +36,8 @@
         <onright>Action(StepForward)</onright>
         <include content="SkipButton">
           <param name="id" value="11"/>
+          <param name="noteid" value="12"/>
+          <param name="gapid" value="13"/>
         </include>
       </control>
     </control>

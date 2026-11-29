@@ -17,6 +17,9 @@
   <visible>$EXP[SkipsMayShow] + String.IsEmpty(Window(Home).Property(kodyfin.np.sleep)) + [!System.HasActiveModalDialog | Window.IsVisible(1181) | Window.IsActive(videoosd)] + $EXP[NextOpens]</visible>
   <defaultcontrol always="true">21</defaultcontrol>
   <include>OsdOnTop</include>
+  <!-- Drawn over the OSD and the seek bar, whose bands would dim it (drawing goes by zorder; the
+       keys go to the dialog opened last) -->
+  <zorder>2</zorder>
   <include>SkipsMotion</include>
   <controls>
     <control type="group">
