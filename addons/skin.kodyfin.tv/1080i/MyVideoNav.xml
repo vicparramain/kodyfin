@@ -120,7 +120,7 @@
         <height>64</height>
         <orientation>horizontal</orientation>
         <itemgap>16</itemgap>
-        <onleft>9003</onleft>
+        <onleft>9001</onleft>
         <ondown>800</ondown>
         <include content="PageButtonPlace"><param name="id" value="8010"/><param name="n" value="1"/></include>
         <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/></include>
@@ -177,7 +177,7 @@
         <onup>8000</onup>
         <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>810</ondown>
-        <onleft>9003</onleft>
+        <onleft>9001</onleft>
         <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
              view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
@@ -212,7 +212,7 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>SetFocus(810,0,absolute)</onup>
         <onup>800</onup>
-        <onleft>9003</onleft>
+        <onleft>9001</onleft>
         <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
@@ -285,7 +285,7 @@
             <height>64</height>
             <orientation>horizontal</orientation>
             <itemgap>16</itemgap>
-            <onleft>9004</onleft>
+            <onleft>9001</onleft>
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
             <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
@@ -305,7 +305,7 @@
             <height>52</height>
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft>9004</onleft>
+            <onleft>9001</onleft>
             <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
             <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
             <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
@@ -341,7 +341,7 @@
             <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
             <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
             <ondown>801</ondown>
-            <onleft>9004</onleft>
+            <onleft>9001</onleft>
             <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <itemlayout width="376" height="284">
@@ -423,7 +423,7 @@
           <onup>700</onup>
           <ondown condition="Integer.IsGreater(Container(811).NumItems,0)">SetFocus(801,0,absolute)</ondown>
           <ondown>811</ondown>
-          <onleft>9004</onleft>
+          <onleft>9001</onleft>
           <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
           <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
                view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
@@ -458,7 +458,7 @@
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <onup>SetFocus(811,0,absolute)</onup>
           <onup>801</onup>
-          <onleft>9004</onleft>
+          <onleft>9001</onleft>
           <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
           <onclick>SetFocus(8100)</onclick>
           <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>
@@ -494,7 +494,7 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEmpty(Container.Property(kodyfin.page))</visible>
-        <onleft>9002</onleft>
+        <onleft>9001</onleft>
         <itemlayout height="72" width="1100">
           <control type="label">
             <left>24</left>
@@ -646,8 +646,7 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
-        <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
-        <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
+        <onleft>9001</onleft>
         <ondown condition="!String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.total))">RunPlugin(plugin://plugin.video.kodyfin/?action=more&amp;id=$INFO[Container.Property(kodyfin.libraryid)])</ondown>
         <include content="GridPosterLayouts"><param name="list" value="52"/></include>
       </control>
@@ -655,79 +654,8 @@
 
     <include>Clock</include>
 
-    <!-- The library grid: its section is the current place -->
-    <control type="image">
-      <left>18</left>
-      <top>539</top>
-      <width>76</width>
-      <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
-    </control>
-    <control type="image">
-      <left>18</left>
-      <top>617</top>
-      <width>76</width>
-      <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
-    </control>
-
-    <!-- Rail: Pelis or Series is the current place. The include's own pill is moved off
-         screen and drawn here instead, since the place depends on the page. -->
-    <control type="image">
-      <left>18</left>
-      <top>539</top>
-      <width>76</width>
-      <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
-    </control>
-    <control type="image">
-      <left>18</left>
-      <top>617</top>
-      <width>76</width>
-      <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),series)</visible>
-    </control>
-    <include content="Rail">
-      <param name="current_top" value="-200"/>
-      <param name="movies_here" value="[String.IsEqual(Container.Property(kodyfin.page),movie) | [String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)]]"/>
-      <param name="shows_here" value="[String.IsEqual(Container.Property(kodyfin.page),series) | [String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)]]"/>
-    </include>
-    <control type="image">
-      <left>40</left>
-      <top>555</top>
-      <width>32</width>
-      <height>32</height>
-      <texture colordiffuse="text">icons/movies.png</texture>
-      <visible>!Control.HasFocus(9003) + String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
-    </control>
-    <control type="image">
-      <left>40</left>
-      <top>633</top>
-      <width>32</width>
-      <height>32</height>
-      <texture colordiffuse="text">icons/shows.png</texture>
-      <visible>!Control.HasFocus(9004) + String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
-    </control>
-    <control type="image">
-      <left>40</left>
-      <top>555</top>
-      <width>32</width>
-      <height>32</height>
-      <texture colordiffuse="text">icons/movies.png</texture>
-      <visible>!Control.HasFocus(9003) + String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
-    </control>
-    <control type="image">
-      <left>40</left>
-      <top>633</top>
-      <width>32</width>
-      <height>32</height>
-      <texture colordiffuse="text">icons/shows.png</texture>
-      <visible>!Control.HasFocus(9004) + String.IsEqual(Container.Property(kodyfin.page),series)</visible>
-    </control>
+    <!-- Rail: no place of it is on show here -->
+    <include content="Rail"/>
     <!-- Leer más: the page's whole plot, over everything else -->
     <include content="PlotPanel">
       <param name="id" value="9700"/>

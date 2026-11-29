@@ -66,6 +66,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - A ranges control reads its info as "start,end,..." percentages with std::stof: anything but plain numbers there aborts Kodi.
 - Test keymaps over JSON-RPC with Input.ButtonEvent (button, keymap "KB"): Input.Up and Input.ExecuteAction skip the keymaps. Each of them resets System.IdleTime, as a key does.
 - An <onback> that runs a builtin (SetFocus(...)) lets the window handle Back afterwards too, so a dialog closes: name the control to go to instead (<onback>9201</onback>).
+- An <onback> whose conditions all fail is as good as absent: the window handles Back, and a Python window's onAction gets it. The Rail include turns the rail's own Back off that way (back_if) in Buscar's window, whose Python takes it.
+- After the Streamer wakes from sleep, Kodi leaves no control in focus (System.CurrentControlId empty) and the first key only brings it back. service.kodyfin sends SetFocus(9900) a second after System.OnWake (xbmc.Monitor.onNotification, sender "xbmc") while Home has nothing in focus. JSON-RPC answered 3.7 s after the wake key: act on the notification, not on a timer.
 - A grouplist keeps Left and Right (or Up and Down) for its own items; its own onleft and onright run at its ends, and only when the grouplist has an id.
 - Kodi gives the keys to the dialog opened last, whatever <zorder> says (it only orders drawing): to take the keys back, close a dialog and open it again.
 - Window.IsVisible(SkipDialog.xml) names an add-on's window by its file, as JellyCon's dialogs have no fixed id.

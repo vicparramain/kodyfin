@@ -32,7 +32,7 @@ from kodyfin import tmdb  # noqa: E402
 ENDPOINTS = [
     ("Server version", "get", "/System/Info/Public", []),
     ("User id from token", "get", "/Users/Me", []),
-    ("Libraries (Pelis / Series rows)", "get", "/UserViews", ["userId"]),
+    ("Libraries (Bibliotecas and the library rows)", "get", "/UserViews", ["userId"]),
     # The daily rows ask for it too, with ids and user data only (enableImages=false)
     ("Seguir viendo: in progress", "get", "/UserItems/Resume",
      ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
@@ -45,9 +45,10 @@ ENDPOINTS = [
     # is4K for the 4K flag, with minDateLastSaved for the daily update, and counts with limit=0.
     # The daily rows list what the user played (isPlayed, sortBy DatePlayed, the last year's
     # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the genre grid does.
+    # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
-    ("Grids, search, index, daily rows", "get", "/Items",
+    ("Grids, search, index, daily rows, library rows", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",

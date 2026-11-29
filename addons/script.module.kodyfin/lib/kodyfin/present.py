@@ -45,13 +45,14 @@ class Texts(roles.Texts):
     # (role, "as {role}", and the other words for cast roles come from roles.Texts)
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
-    # Pelis and Series: a library's tile and row
+    # Library and genre tiles: what they hold, and the newest of it
     thousands = ","
-    view_all = "View all {count}"
     movies_count = "{count} movies"
     one_movie = "1 movie"
     shows_count = "{count} shows"
     one_show = "1 show"
+    latest = "Latest: {titles}."
+    list_and = "and"
 
 
 class Card(object):
@@ -89,6 +90,24 @@ def library_meta(kind, count, texts):
     if kind == "shows":
         return texts.one_show if count == 1 else texts.shows_count.format(count=count_text(count, texts))
     return texts.one_movie if count == 1 else texts.movies_count.format(count=count_text(count, texts))
+
+
+LATEST_TITLES = 3
+
+
+def latest_text(titles, texts, fits=lambda text: True):
+    """'Lo último: Hielo Fino, Doce Lunas y Kilómetro 9.' for a library or genre tile's hero: its
+    newest titles, newest first, as many of the first three as fits(text) allows on its line
+    (the last one tried alone). '' without titles."""
+    titles = [title for title in titles if title][:LATEST_TITLES]
+    while titles:
+        names = titles[0] if len(titles) == 1 else "{} {} {}".format(", ".join(titles[:-1]), texts.list_and,
+                                                                     titles[-1])
+        text = texts.latest.format(titles=names)
+        if len(titles) == 1 or fits(text):
+            return text
+        titles = titles[:-1]
+    return ""
 
 
 def quality(item):

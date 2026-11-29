@@ -1,15 +1,16 @@
 """plugin.video.kodyfin: rows for the skin's lists, the item pages, and the hand-off of playback to JellyCon.
 
-Rows, for lists on Inicio, Pelis, Series and the item pages:
+Rows, for lists on Inicio and the item pages:
   ?row=continue                    Seguir viendo
   ?row=latest_movies               Novedades en pelis (first movie library)
-  ?row=libraries&kind=movies|shows the libraries of Pelis or Series, one row each (Home.xml)
-  ?row=library&id=..&kind=..       a library's newest 20, after its tile
+  ?row=libraries                   Bibliotecas: a tile per library (property path opens its grid,
+                                   rowpath names its row of newest items), Home.xml
+  ?row=library&id=..&kind=..       a library's row on Inicio: its newest 20
   ?row=cast&id=..                  the cast of an item page; each person opens their page
   ?row=similar&id=..               Más como esta
   ?row=seasons&id=..               season tabs of a series page
   ?row=episodes&series=..&season=..
-Novedades and Más como esta show one card per film, 4K when any copy is, once the
+Novedades, the library rows and Más como esta show one card per film, 4K when any copy is, once the
 service has built the server index; until then they show what the server sends.
 The daily rows of Inicio, made by the service once a day (kodyfin.dailyrows), each with
 its cards in one request and without those watched since; empty until the service made them:
@@ -75,8 +76,9 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "continue_with": 30017, "watch_episode": 30018, "season": 30019, "specials": 30020, "seasons": 30021,
             "one_season": 30022, "episode_label": 30023, "seen": 30024, "aired": 30025, "date": 30026,
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
-            "mark_seen": 30044, "mark_unseen": 30046, "view_all": 30060, "movies_count": 30061,
-            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065}
+            "mark_seen": 30044, "mark_unseen": 30046, "movies_count": 30061,
+            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
+            "latest": 30180, "list_and": 30181}
 # kodyfin.roles.Texts: cast roles, on the item pages and the person page
 ROLE_TEXT_IDS = {"role": 30030, "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223,
                  "narrator": 30224, "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
@@ -272,8 +274,8 @@ def card_rows(api, row, params):
         spare = SPARE if index else 0
         hidden = rows.hidden_ids(cached_views(api)) if index else set()
         if row == "latest_movies":
-            movies = [library for library in rows.libraries(cached_views(api)) if library.kind == "movies"]
-            items = api.latest(movies[0].id, LIMIT + spare) if movies else []
+            novedades = rows.novedades_library(rows.libraries(cached_views(api)))
+            items = api.latest(novedades.id, LIMIT + spare) if novedades else []
             items, badged = merge_copies(index, items, LIMIT, hidden=hidden)
         elif row == "latest_shows":
             items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT, hidden=hidden)
@@ -428,14 +430,27 @@ def daily_row(api, row):
     return listed
 
 
+def latest_text(titles, localised):
+    """(text, lines) for the hero's "Lo último: …" of a library or genre tile: its newest three,
+    as many as fit in two lines of the plot's box (fit.LATEST), the last one cut with an ellipsis
+    should it still go on. lines is "2" when the text takes the second line: the hint then goes
+    one line lower (Home.xml)."""
+    font, size, width = fit.LATEST
+    text = present.latest_text(titles, localised, lambda candidate: fit.fits(candidate, font, size, width, 2))
+    text = fit.clamp(text, font, size, width, 2)[0]
+    return text, "" if fit.fits(text, font, size, width, 1) else "2"
+
+
 def genre_row(api):
     """Explorar por género: a tile per genre, its backdrop from a well-rated film of it. Its
-    property path opens the genre's grid; no request goes to the server."""
+    property path opens the genre's grid; the hero names its newest films (plot). No request
+    goes to the server."""
     localised = texts()
     listed = []
     for tile in (daily_rows(api) or {}).get("genres") or []:
         name, count = tile["name"], tile.get("count") or 0
         path = url(page="genre", name=name, kind="movies")
+        plot, lines = latest_text(tile.get("latest") or [], localised)
         entry = xbmcgui.ListItem(name, offscreen=True)
         if tile.get("id") and tile.get("backdrop"):
             landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=480)
@@ -444,7 +459,8 @@ def genre_row(api):
         entry.setProperties({"kind": "genre", "name": name, "path": path,
                              "tone": tile.get("tone") or present.tone({"Id": "genre:" + name}),
                              "titlesize": present.title_size(name), "count": present.count_text(count, localised),
-                             "meta": present.library_meta("movies", count, localised)})
+                             "meta": present.library_meta("movies", count, localised),
+                             "plot": plot, "plotlines": lines})
         listed.append((path, entry, True))
     return listed
 
@@ -893,7 +909,7 @@ def episode_row(api, params):
     return listed
 
 
-# ----- Pelis and Series: one row per library, and the library grid -----------------------
+# ----- Inicio's Bibliotecas and library rows, and the library grid ------------------------
 
 GRID_PAGE = 120  # 20 rows of six posters; Down on the last row asks for the next page
 GRID_TTL = 6 * 3600
@@ -902,62 +918,87 @@ GRID_TTL = 6 * 3600
 GRID_FIELDS = "Genres,ProviderIds,Width,Height"
 
 
-def deduplicated(items):
-    """One entry per title in a library row: the place for the server index (kodyfin.serverindex
-    with kodyfin.duplicates, as merge_copies does for Novedades). Until it is plugged in here,
-    a row keeps the server's items as they are."""
-    return items
-
-
 def card_url(card):
     """The page a card opens; a series page starts its requests early (page_url)."""
     return page_url(card.item_id, "series" if card.kind == "series" else "")
 
 
+LIBRARY_NEWEST = 6  # a tile asks for its library's newest few: three to name, one with a backdrop
+
+
 def libraries_row(api, params):
-    """Pelis or Series: one item per library, in server order. Home.xml builds a row from each:
-    its title and count, its tile, and the path of its newest items."""
-    kind = params["kind"]
-    found = rows.libraries_of(cached_views(api), kind)
+    """Bibliotecas on Inicio: a tile per library in server order, movies and series together,
+    never Estrenos cine. One request each gives the library's count and its newest titles: the
+    tile shows the newest backdrop, its name (in lines, fit.tile_name) and count; the hero its
+    name, count and "Lo último: …". Property path opens the library's grid; rowpath names the
+    library's row of newest items, which Home.xml shows after Bibliotecas, but for the library
+    Novedades en pelis already shows."""
+    shown = rows.shown_libraries(cached_views(api))
+    with_row = rows.library_rows(shown)
 
-    def count(library):
-        try:  # limit 0: the total alone
-            return api.library_items(library.id, rows.ITEM_TYPES[kind], limit=0, fields="", image_types="",
-                                     total=True)[1]
-        except jellyfin.JellyfinError:
-            return None
+    def newest(library):
+        sort_by, sort_order = rows.sort_params("added", library.kind)
+        try:
+            return api.library_items(library.id, rows.ITEM_TYPES[library.kind], limit=LIBRARY_NEWEST,
+                                     sort_by=sort_by, sort_order=sort_order, fields="",
+                                     image_types="Backdrop", total=True)
+        except jellyfin.JellyfinError as error:
+            log("{}: {}".format(library.name, error), xbmc.LOGWARNING)
+            return [], None
 
-    counts = jobs.each(count, found, at_once=4)
     localised = texts()
     listed = []
-    for library, total in zip(found, counts):
+    for library, (items, total) in zip(shown, jobs.each(newest, shown, at_once=6)):
+        name = fit.tile_name(library.name)
+        path = url(page="library", id=library.id)
         entry = xbmcgui.ListItem(library.name, offscreen=True)
+        backdrop = next((item for item in items if item.get("BackdropImageTags")), None)
+        if backdrop:
+            tag = backdrop["BackdropImageTags"][0]
+            landscape = api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=480)
+            entry.setArt({"landscape": landscape, "thumb": landscape,
+                          "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=1280)})
+        titles = [present.clean_title(item.get("Name"), item.get("ProductionYear"))[0] for item in items]
+        plot, lines = latest_text(titles, localised)
         entry.setProperties({
-            "id": library.id, "kind": "library",
+            "id": library.id, "kind": "library", "path": path,
+            "rowpath": url(row="library", id=library.id, kind=library.kind) if library in with_row else "",
+            "name1": name[0] if name else "", "name2": name[1] if len(name) > 1 else "",
             "count": present.count_text(total, localised) if total is not None else "",
-            "meta": present.library_meta(kind, total, localised) if total is not None else "",
-            "cta": localised.view_all.format(count=present.count_text(total, localised)) if total else "",
+            "meta": present.library_meta(library.kind, total, localised) if total is not None else "",
+            "plot": plot, "plotlines": lines,
             "tone": present.tone({"Id": library.id}),
             "titlesize": present.title_size(library.name),
-            "path": url(row="library", id=library.id, kind=kind),
         })
-        listed.append((url(page="library", id=library.id), entry, True))
+        listed.append((path, entry, True))
     return listed
 
 
 def library_row(api, params):
-    """A library's newest items as posters, like Novedades: OK opens their page."""
+    """A library's row on Inicio: its newest items as posters, like Novedades, one card per
+    film or series (4K when any copy is) once the service has built the server index. OK opens
+    their page."""
     kind = params.get("kind")
     if kind not in rows.ITEM_TYPES:
         return []
-    sort_by, sort_order = rows.sort_params("added", kind)
-    items, _ = api.library_items(params["id"], rows.ITEM_TYPES[kind], limit=LIMIT, sort_by=sort_by,
-                                 sort_order=sort_order)
-    items = deduplicated(items)[:LIMIT]
+    from kodyfin import serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
+    try:
+        sort_by, sort_order = rows.sort_params("added", kind)
+        items, _ = api.library_items(params["id"], rows.ITEM_TYPES[kind], limit=LIMIT + (SPARE if index else 0),
+                                     sort_by=sort_by, sort_order=sort_order)
+        items, badged = merge_copies(index, items, LIMIT)
+    finally:
+        if index:
+            index.close()
     dark = dark_logos(api, items)  # the hero shows their clear logos
     localised = texts()
-    cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
-    return [(card_url(c), card_item(c), True) for c in cards]
+    listed = []
+    for item in items:
+        card = present.card(item, localised, api.image_url, dark_logos=dark)
+        card.is4k = card.is4k or card.item_id in badged
+        listed.append((card_url(card), card_item(card, menu.describe(item, localised)), True))
+    return listed
 
 
 def grid_item(card):
@@ -1442,8 +1483,8 @@ def run(argv):
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "libraries": "kind",
-             "library": "id", "person": "key"}
+    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
+             "person": "key"}
     page_needs = {"genre": "name", "person": ""}  # a person page checks its own (tmdb or name)
     missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):

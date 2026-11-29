@@ -4,8 +4,9 @@ make() reads the server index, asks Jellyfin what the user watched and TMDb what
 and what goes with it, then writes the rows where the plugin reads them. Every request waits
 for pause() first: the service's gap between requests, and where a closing Kodi stops the
 work (no rows are written then). Without a TMDb key, or when TMDb fails, the rows that need it
-stay empty and the others are made all the same. Last, the clear logos of the new cards are
-measured into the plugin's logo cache, so Inicio never measures them on the TV.
+stay empty and the others are made all the same. Last, the clear logos of the new cards, and
+of the newest in each library row, are measured into the plugin's logo cache, so Inicio never
+measures them on the TV.
 
 TMDb's answers are kept in a small file: the collection of a film for 90 days, recommendations
 and a collection's films for 7 (the spec's cache of TMDb data).
@@ -216,9 +217,8 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         # What Novedades en pelis and en series show stays out of the recommendation rows
         libraries = rows.libraries(views)
         novedades = set()
-        movie_libraries = [library for library in libraries if library.kind == "movies"]
-        if movie_libraries:
-            novedades.update(discovery.newest_in(catalog, movie_libraries[0].id))
+        if rows.novedades_library(libraries):
+            novedades.update(discovery.newest_in(catalog, rows.novedades_library(libraries).id))
         sort_by, sort_order = rows.sort_params("added", "shows")
         for library in rows.latest_shows_libraries(libraries):
             shows, _ = ask(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0,
@@ -306,8 +306,11 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             "rows": {name: picker.ids(name) for name in POSTER_ROWS},
             "4k": picker.ids_4k(),
             "because": {},
+            # latest: the tile's newest titles, which the hero names ("Lo último: …")
             "genres": [dict({"name": tile.name, "genres": tile.genres, "count": tile.count,
-                             "tone": present.tone({"Id": "genre:" + tile.name})},
+                             "tone": present.tone({"Id": "genre:" + tile.name}),
+                             "latest": [present.clean_title(catalog.titles[key].name, catalog.titles[key].year)[0]
+                                        for key in tile.latest]},
                             **({"id": art[tile.name][0], "backdrop": art[tile.name][1]} if tile.name in art else {}))
                        for tile in tiles],
         }
@@ -324,10 +327,27 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         cache.save()  # what TMDb answered stays, even when Kodi closed before the end
     if logos:
         try:
-            warm_logos(ask, api, [item_id for name in POSTER_ROWS for item_id in data["rows"][name]], logos)
+            ids = [item_id for name in POSTER_ROWS for item_id in data["rows"][name]]
+            warm_logos(ask, api, ids + library_newest(ask, api, views, log), logos)
         except Stopped:
             pass  # the plugin measures what is left
     return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]))
+
+
+def library_newest(ask, api, views, log):
+    """The newest titles of Inicio's library rows (rows.library_rows), whose clear logos the
+    hero shows: measured here too, so a library row never measures twenty at once on the TV."""
+    ids = []
+    for library in rows.library_rows(rows.shown_libraries(views)):
+        sort_by, sort_order = rows.sort_params("added", library.kind)
+        try:
+            items, _ = ask(api.library_items, library.id, rows.ITEM_TYPES[library.kind], 0, discovery.LIMIT,
+                           sort_by, sort_order, "", "")
+        except jellyfin.JellyfinError as error:
+            log("{}: {}".format(library.name, error))
+            continue
+        ids += [item["Id"] for item in items if item.get("Id")]
+    return ids
 
 
 def warm_logos(ask, api, ids, path):

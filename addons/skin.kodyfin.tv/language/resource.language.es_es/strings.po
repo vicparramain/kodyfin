@@ -14,18 +14,6 @@ msgctxt "#31001"
 msgid "Search"
 msgstr "Buscar"
 
-msgctxt "#31002"
-msgid "Home"
-msgstr "Inicio"
-
-msgctxt "#31003"
-msgid "Movies"
-msgstr "Pelis"
-
-msgctxt "#31004"
-msgid "Shows"
-msgstr "Series"
-
 msgctxt "#31005"
 msgid "Settings"
 msgstr "Ajustes"
@@ -112,11 +100,6 @@ msgstr "Atrás para cerrar"
 msgctxt "#31034"
 msgid "WATCHED"
 msgstr "VISTO"
-
-# Pelis and Series: the library tile
-msgctxt "#31040"
-msgid "LIBRARY"
-msgstr "BIBLIOTECA"
 
 # Player: the OSD's pills and the seek bar's segment labels
 msgctxt "#31100"
@@ -322,3 +305,13 @@ msgstr "Acerca de kodyfin"
 msgctxt "#31135"
 msgid "This product uses the TMDB API but is not endorsed or certified by TMDB."
 msgstr "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica."
+
+# Inicio: the row of library tiles (mockup 27)
+msgctxt "#31180"
+msgid "Libraries"
+msgstr "Bibliotecas"
+
+# Inicio's hero for a library or genre tile: what OK opens (mockup 27)
+msgctxt "#31181"
+msgid "OK to see them all, sorted and filtered"
+msgstr "OK para verlas todas, con orden y filtros"
