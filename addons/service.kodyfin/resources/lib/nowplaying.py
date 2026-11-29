@@ -47,8 +47,8 @@ RESUME_WAIT = 45.0
 
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
 PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode_ref": 30005, "minutes": 30007,
-                "hours_minutes": 30008, "hours": 30231, "decimal": 30010, "aired": 30025, "date": 30026, "months": 30027,
-                "directed": 30028, "written": 30029, "role": 30030,
+                "hours_minutes": 30008, "hours": 30231, "decimal": 30010, "aired": 30025, "date": 30026,
+                "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
                 # The Reparto panel's roles (kodyfin.roles), as the item pages say them
                 "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223, "narrator": 30224,
                 "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
