@@ -804,3 +804,35 @@ msgstr "Terminado"
 msgctxt "#30521"
 msgid "Not finished"
 msgstr "Sin terminar"
+
+msgctxt "#30570"
+msgid "Gemini"
+msgstr "Gemini"
+
+msgctxt "#30571"
+msgid "Gemini API key"
+msgstr "Clave de la API de Gemini"
+
+msgctxt "#30572"
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers Tell me what you feel like in Search."
+msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en ¿No sabes qué ver? y responde a Dime qué te apetece en Buscar."
+
+msgctxt "#30573"
+msgid "Gemini model"
+msgstr "Modelo de Gemini"
+
+msgctxt "#30574"
+msgid "Empty: Gemini 3.5 Flash-Lite, the fastest of the free tier."
+msgstr "Vacío: Gemini 3.5 Flash-Lite, el más rápido del nivel gratuito."
+
+msgctxt "#30575"
+msgid "Gemini key saved"
+msgstr "Clave de Gemini guardada"
+
+msgctxt "#30576"
+msgid "Google does not accept this key"
+msgstr "Google no acepta esta clave"
+
+msgctxt "#30577"
+msgid "Google did not answer; the key is saved"
+msgstr "Google no responde; la clave queda guardada"
