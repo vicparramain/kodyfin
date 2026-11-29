@@ -101,6 +101,9 @@ ENDPOINTS = [
     ("Quick Connect: start", "post", "/QuickConnect/Initiate", []),
     ("Quick Connect: poll", "get", "/QuickConnect/Connect", ["secret"]),
     ("Quick Connect: log in", "post", "/Users/AuthenticateWithQuickConnect", []),
+    # The setup wizard signs JellyCon in with the user's one approval: JellyCon's own request,
+    # approved with kodyfin's token as a Jellyfin app approves a code
+    ("Quick Connect: approve JellyCon's request (setup wizard)", "post", "/QuickConnect/Authorize", ["code"]),
     ("Password log in (fallback)", "post", "/Users/AuthenticateByName", []),
     # Ajustes, Cuentas: Cerrar sesión ends kodyfin's session on the server
     ("Cerrar sesion", "post", "/Sessions/Logout", []),
@@ -155,6 +158,8 @@ FIELDS = {
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
     "MediaSegmentDtoQueryResult": ["Items"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],
+    # The setup wizard checks a typed address and names the Jellyfin it found
+    "PublicSystemInfo": ["ServerName", "Version", "Id"],
     "AuthenticationResult": ["AccessToken", "User"],
 }
 
