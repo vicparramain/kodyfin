@@ -130,14 +130,17 @@ body{margin:0}
 </sc-for>
 </sc-for>
 
-<!-- Rail: Buscar at the top, level with the clock, and Ajustes at the bottom. Icons only. -->
+<!-- Rail: Buscar at the top, level with the clock, Mi lista under it (one rail step, 78 px), and
+     Ajustes at the bottom. Icons only. -->
 <sc-if value="{{railFocus === 'search'}}" hint-placeholder-val="{{false}}"><div class="railpill" style="top:36px; background:#F4F5F7"></div></sc-if>
 <svg role="img" aria-label="Buscar" class="railicon" style="top:52px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{railFocus === 'search' ? '#0A0B0E' : '#8A8F99'}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+<sc-if value="{{railFocus === 'mylist'}}" hint-placeholder-val="{{false}}"><div class="railpill" style="top:114px; background:#F4F5F7"></div></sc-if>
+<svg role="img" aria-label="Mi lista" class="railicon" style="top:130px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{railFocus === 'mylist' ? '#0A0B0E' : '#8A8F99'}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
 <svg role="img" aria-label="Ajustes" class="railicon" style="top:996px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8A8F99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["top","libraries","tiles","endcard"],"default":"top","section":"Estado"},"railFocus":{"editor":"enum","options":["none","search"],"default":"none","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["top","libraries","tiles","endcard"],"default":"top","section":"Estado"},"railFocus":{"editor":"enum","options":["none","search","mylist"],"default":"none","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'top';

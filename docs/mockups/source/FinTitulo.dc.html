@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Al terminar una película: títulos parecidos y valoración sobre los créditos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#000000; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.eyebrow{position:absolute; margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.card{width:352px; height:198px; border-radius:14px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.ctitle{position:absolute; left:18px; right:18px; bottom:20px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1; text-transform:uppercase; color:#FFFFFF}
+.rate{position:absolute; display:flex; align-items:center; justify-content:center; width:80px; height:80px; box-sizing:border-box; border-radius:40px}
+.ratelabel{position:absolute; width:140px; margin:0; text-align:center; font:500 19px/24px 'Inter', sans-serif}
+.credit{margin:0; text-align:center}
+.credit span{display:block; font:500 17px/1.4 'Inter', sans-serif; letter-spacing:0.18em; color:#9A9A9A}
+.credit b{display:block; margin-top:6px; font:400 30px/1.2 'Inter', sans-serif; letter-spacing:0.02em; color:#E8E8E8}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- The film's own credits, rolling on in full screen -->
+<div class="abs" style="left:560px; top:{{creditsTop}}px; width:800px; display:flex; flex-direction:column; gap:52px">
+<sc-for list="{{credits}}" as="c"><p class="credit"><span>{{c[0]}}</span><b>{{c[1]}}</b></p></sc-for>
+</div>
+
+<!-- The panel rises over them: a scrim, then our content -->
+<div aria-hidden="true" class="abs" style="left:0; top:{{scrim.top}}px; width:1920px; height:{{1080 - scrim.top}}px; background:{{scrim.bg}}"></div>
+
+<p class="eyebrow" style="left:168px; top:{{block.top}}px">{{eyebrow}}</p>
+<p class="abs" style="left:168px; top:{{block.top + 26}}px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{heading}}</p>
+<sc-if value="{{question}}" hint-placeholder-val="{{false}}"><p class="abs" style="left:168px; top:{{block.top + 80}}px; margin:0; font:400 26px/36px 'Inter', sans-serif; color:#C9CCD3">{{question}}</p></sc-if>
+
+<!-- No me gusta, Me gusta, Me encanta: Jellyfin's likes, and a favourite (Mi lista) for Me encanta -->
+<sc-for list="{{rates}}" as="r">
+<div class="rate" style="left:{{r.x}}px; top:{{block.rateTop}}px; background:{{r.bg}}; border:1.5px solid {{r.line}}">
+<sc-if value="{{r.kind === 'down'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'up'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"></path><path d="{{thumb}}"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'love'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="40" height="37" viewBox="0 -1 28 26" fill="none" stroke="{{r.fg}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-1,-2)"><path d="M7 10v12"></path><path d="{{thumb}}"></path></g><g transform="translate(5,2)"><path d="{{thumb}}" fill="{{r.bg === 'transparent' ? '#0A0B0E' : r.bg}}"></path><path d="M7 10v12"></path></g></svg></sc-if>
+</div>
+<p class="ratelabel" style="left:{{r.x - 30}}px; top:{{block.rateTop + 94}}px; color:{{r.label}}">{{r.text}}</p>
+</sc-for>
+<p class="abs" style="left:168px; top:{{block.rateTop + 140}}px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99; white-space:nowrap">{{note}}</p>
+
+<!-- Related titles on the server, watched ones left out: OK opens one's page -->
+<sc-if value="{{variant === 'film'}}" hint-placeholder-val="{{true}}">
+<div class="abs" style="left:700px; top:{{block.top - 10}}px; height:40px; display:flex; align-items:baseline; gap:14px"><b style="font:600 32px/40px 'Inter', sans-serif">Más como esta</b></div>
+<sc-for list="{{related}}" as="c">
+<div class="item card {{c.focusClass}}" style="left:{{c.x}}px; top:{{block.top + 48}}px; background:{{c.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 42%, rgba(0,0,0,0.6) 100%)"></div>
+<span class="ctitle">{{c.title}}</span>
+<sc-if value="{{c.is4k}}" hint-placeholder-val="{{false}}"><span style="position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center">4K</span></sc-if>
+</div>
+<p class="abs" style="left:{{c.x}}px; top:{{block.top + 48 + 214 + c.shift}}px; margin:0; font:500 19px/26px 'JetBrains Mono', monospace; color:#C9CCD3; white-space:nowrap">{{c.meta}}</p>
+</sc-for>
+</sc-if>
+
+<p class="abs" style="left:168px; top:1012px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para seguir con los créditos</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["film","series"],"default":"film","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const variant = this.props.variant ?? 'film';
+    const thumb = 'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z';
+    const film = variant === 'film';
+    const focusRate = film ? -1 : 2;
+    const block = film ? { top: 620, rateTop: 724 } : { top: 690, rateTop: 816 };
+    const rates = [
+      { kind: 'down', text: 'No me gusta' },
+      { kind: 'up', text: 'Me gusta' },
+      { kind: 'love', text: 'Me encanta' }
+    ].map((r, i) => {
+      const f = i === focusRate;
+      return Object.assign({}, r, {
+        x: 168 + i * 128,
+        bg: f ? '#F4F5F7' : 'transparent', fg: f ? '#0A0B0E' : '#C9CCD3',
+        line: f ? '#F4F5F7' : '#2E323B', label: f ? '#F4F5F7' : '#A3A7B0'
+      });
+    });
+    const art = {
+      dune: 'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)',
+      mist: 'linear-gradient(180deg, #8fa3a8 0%, #4e6468 45%, #1c2a2d 100%)',
+      golden: 'radial-gradient(circle at 70% 30%, rgba(255,236,190,0.6) 0%, rgba(255,236,190,0) 30%), linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)'
+    };
+    const related = [
+      { title: 'Distancia', meta: 'Película · 2022 · 1 h 41 min', art: art.dune },
+      { title: 'Niebla Baja', meta: 'Película · 2019 · 1 h 52 min', art: art.mist, is4k: true },
+      { title: 'Kilómetro 9', meta: 'Película · 2025 · 1 h 46 min', art: art.golden, is4k: true },
+      { title: 'Cometa', meta: 'Película · 2021 · 1 h 38 min', art: art.coral }
+    ].map((c, i) => Object.assign({ is4k: false }, c, {
+      x: 700 + i * 376, focusClass: i === 0 ? 'focus' : '', shift: i === 0 ? 7 : 0
+    }));
+    const filmCredits = [
+      ['DIRECCIÓN DE FOTOGRAFÍA', 'Lucía Ferrer'], ['MONTAJE', 'Iván Calvo Prieto'], ['MÚSICA ORIGINAL', 'Clara Montes'],
+      ['DIRECCIÓN DE ARTE', 'Pablo Sáiz'], ['VESTUARIO', 'Elena Robles'], ['SONIDO DIRECTO', 'Marcos Gil'],
+      ['MAQUILLAJE Y PELUQUERÍA', 'Noa Esteban'], ['JEFA DE PRODUCCIÓN', 'Ruth Lanza']
+    ];
+    const seriesCredits = [
+      ['CREADA POR', 'Ana Rubio'], ['GUION', 'Ana Rubio · Teo Marín'], ['DIRECCIÓN', 'Julia Benet'],
+      ['MÚSICA', 'Óscar Vidal'], ['MONTAJE', 'Sara Llorente'], ['DIRECCIÓN DE FOTOGRAFÍA', 'Hugo Arce'],
+      ['PRODUCCIÓN EJECUTIVA', 'Marta Pons'], ['CASTING', 'Irene Sala']
+    ];
+    return {
+      variant: variant, thumb: thumb, rates: rates, related: related, block: block,
+      credits: film ? filmCredits : seriesCredits,
+      creditsTop: film ? 36 : 64,
+      scrim: film
+        ? { top: 380, bg: 'linear-gradient(180deg, rgba(10,11,14,0) 0px, rgba(10,11,14,0.9) 150px, #0A0B0E 210px)' }
+        : { top: 470, bg: 'linear-gradient(180deg, rgba(10,11,14,0) 0px, rgba(10,11,14,0.9) 170px, #0A0B0E 230px)' },
+      eyebrow: film ? 'HAS TERMINADO · ÁMBAR' : 'ORILLA NORTE · T3 E6 · ÚLTIMO CAPÍTULO',
+      heading: film ? '¿Qué te ha parecido?' : 'Has terminado Orilla Norte',
+      question: film ? '' : '¿Qué te ha parecido?',
+      note: 'Me encanta también la guarda en Mi lista'
+    };
+  }
+}
+</script>
+</body>
+</html>
