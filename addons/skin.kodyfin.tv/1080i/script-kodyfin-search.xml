@@ -70,6 +70,7 @@
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>400</onleft>
+            <onright>noop</onright>
             <!-- Up from the first row with titles reaches the top bar, naming the row for the way back -->
             <onup>SetProperty(kodyfin.search.barfrom,840)</onup>
             <onup>9001</onup>
@@ -102,6 +103,7 @@
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>400</onleft>
+            <onright>noop</onright>
             <onup>SetProperty(kodyfin.search.barfrom,810)</onup>
             <onup>9001</onup>
             <!-- A row goes back to its first title as the focus leaves it, when a row there takes it -->
@@ -138,6 +140,7 @@
               <movement>3</movement>
               <scrolltime tween="cubic" easing="out">240</scrolltime>
               <onleft>400</onleft>
+              <onright>noop</onright>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(820,0,absolute)</onup>
               <onup condition="Integer.IsEqual(Container(810).NumItems,0)">SetProperty(kodyfin.search.barfrom,820)</onup>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0)">810</onup>
@@ -174,6 +177,7 @@
               <movement>4</movement>
               <scrolltime tween="cubic" easing="out">240</scrolltime>
               <onleft>400</onleft>
+              <onright>noop</onright>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0) | Integer.IsGreater(Container(820).NumItems,0)">SetFocus(830,0,absolute)</onup>
               <onup condition="Integer.IsEqual(Container(810).NumItems,0) + Integer.IsEqual(Container(820).NumItems,0)">SetProperty(kodyfin.search.barfrom,830)</onup>
               <onup condition="Integer.IsGreater(Container(820).NumItems,0)">820</onup>
