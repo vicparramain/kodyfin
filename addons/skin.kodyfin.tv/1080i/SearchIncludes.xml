@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Buscar's keyboard (mockup 05, script-kodyfin-search.xml): keys of the surface colour with a
+     1 px edge, white with dark text and zoomed to 1.08 while focused. -->
+<includes>
+  <!-- A key of the panel, in a 72x72 layout with the key at 4,4 (room for the zoom). Its label
+       is the letter, or label2 on the 123 page. focused: the condition for the white key. -->
+  <include name="SearchKeyBody">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="surface">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="keyline">shapes/outline-r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>![$PARAM[focused]] + String.IsEmpty(Window.Property(kodyfin.search.digits))</visible>
+      </control>
+      <control type="label">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>![$PARAM[focused]] + !String.IsEmpty(Window.Property(kodyfin.search.digits))</visible>
+      </control>
+      <control type="label">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused] + String.IsEmpty(Window.Property(kodyfin.search.digits))</visible>
+      </control>
+      <control type="label">
+        <left>4</left>
+        <top>4</top>
+        <width>64</width>
+        <height>64</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused] + !String.IsEmpty(Window.Property(kodyfin.search.digits))</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A key above the panel (mic, Espacio, Borrar): a Kodi button with the key's look, its edge
+       drawn over it while it is not focused. onleft, onright: the keys beside it; results: Right
+       reaches the first row with something instead. Down goes back to the column Up came from
+       (kodyfin.search.column) when it lies under the key, from first to last, else to first. -->
+  <include name="SearchKey">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="width"/>
+    <param name="label"/>
+    <param name="visible"/>
+    <param name="onleft"/>
+    <param name="onright" default="noop"/>
+    <param name="results" default="false"/>
+    <param name="first"/>
+    <param name="last"/>
+    <param name="zoom" default="104"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>$PARAM[left]</left>
+        <top>256</top>
+        <width>$PARAM[width]</width>
+        <height>64</height>
+        <label>$PARAM[label]</label>
+        <font>label</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <align>center</align>
+        <aligny>center</aligny>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
+        <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
+        <animation effect="zoom" start="100" end="$PARAM[zoom]" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+        <onleft>$PARAM[onleft]</onleft>
+        <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
+        <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
+        <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
+        <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
+        <onright condition="$PARAM[results]">830</onright>
+        <onup>noop</onup>
+        <ondown condition="Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])">SetFocus(400,$INFO[Window.Property(kodyfin.search.column)],absolute)</ondown>
+        <ondown condition="![Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])]">SetFocus(400,$PARAM[first],absolute)</ondown>
+        <visible>$PARAM[visible]</visible>
+      </control>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>256</top>
+        <width>$PARAM[width]</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="keyline">shapes/outline-r12.png</texture>
+        <visible>$PARAM[visible] + !Control.HasFocus($PARAM[id])</visible>
+      </control>
+    </definition>
+  </include>
+</includes>

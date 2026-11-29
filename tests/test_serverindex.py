@@ -385,3 +385,43 @@ def test_an_index_from_before_series_dates_reads_series_whole_once(server, path)
     summary = sync(path, server, START + DAY)
     assert summary.built == ["Series"] and summary.updated == ["Películas"]
     assert sync(path, server, START + 2 * DAY).built == []
+
+
+def test_a_persons_titles_are_found_by_type_and_tmdb_id(server, path):
+    server.library("k4", "08.- Películas 4K")
+    server.library("estrenos", "03.- Estrenos cine")
+    # One film in two libraries (the 4K copy newer), one only in a hidden library, one series
+    # whose TMDb number is also a film's: TMDb numbers films and series apart
+    server.add("pelis", "hd", ProviderIds={"Tmdb": "603"}, DateCreated="2025-01-01T00:00:00.0000000Z")
+    server.add("k4", "uhd", is4k=True, ProviderIds={"Tmdb": "603"}, DateCreated="2025-06-01T00:00:00.0000000Z")
+    server.add("estrenos", "cam", ProviderIds={"Tmdb": "604"})
+    server.add("series", "show", ProviderIds={"Tmdb": "603"})
+    server.add("pelis", "other", ProviderIds={"Tmdb": "1"})
+    sync(path, server, START)
+    pairs = [("Movie", "603"), ("Movie", "604"), ("Series", "603"), ("Series", "999"), ("Movie", None)]
+    with ServerIndex(path) as index:
+        assert index.tmdb_titles(pairs, hidden_libraries={"estrenos"}) == {
+            ("Movie", "603"): serverindex.Found("uhd", True),
+            ("Series", "603"): serverindex.Found("show", False),
+        }
+        # Without hidden libraries the cinema copy counts
+        assert index.tmdb_titles(pairs)[("Movie", "604")] == serverindex.Found("cam", False)
+        assert index.tmdb_titles([]) == {}
+        # The lookup goes through the index on (type, tmdb), which the service creates
+        plan = " ".join(row[-1] for row in index.db.execute(
+            "EXPLAIN QUERY PLAN SELECT id FROM items WHERE type = 'Movie' AND tmdb IN ('603', '604')"))
+        assert "items_tmdb" in plan
+
+
+def test_an_index_of_the_previous_release_gets_the_tmdb_index_and_keeps_its_rows(server, path):
+    server.add("pelis", "m1", ProviderIds={"Tmdb": "7"})
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        index.db.execute("DROP INDEX items_tmdb")
+    assert open_ready(path, server) is not None  # readers find the titles without it, only slower
+    reader = open_ready(path, server)
+    assert reader.tmdb_titles([("Movie", "7")]) == {("Movie", "7"): serverindex.Found("m1", False)}
+    reader.close()
+    with ServerIndex(path) as index:  # the service opens it to write
+        names = {row[1] for row in index.db.execute("PRAGMA index_list(items)")}
+        assert "items_tmdb" in names and index.ready(server)

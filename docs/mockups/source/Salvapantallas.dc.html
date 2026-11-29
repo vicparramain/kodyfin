@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Salvapantallas: fondos de lo que hay para ver, su logo, una línea y la hora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.display{font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; text-transform:uppercase; letter-spacing:-0.01em; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- The backdrop, full screen, drifting slowly (scale 1 to 1.08 and a 40 px pan over 20 s), a little dimmed -->
+<div aria-hidden="true" class="fill" style="background:{{scene.art}}; transform:scale(1.04); transform-origin:{{scene.origin}}">
+<sc-for list="{{scene.shapes}}" as="s"><div style="{{s}}"></div></sc-for>
+</div>
+<div aria-hidden="true" class="fill" style="background:rgba(5,6,8,0.16)"></div>
+<div aria-hidden="true" class="fill" style="background:{{scene.vignette}}"></div>
+
+<!-- What it is and why it shows: its line, its logo (here the name in the display font), one line of plot -->
+<div class="abs" style="left:120px; top:{{text.top}}px; width:1100px; display:flex; flex-direction:column; gap:16px">
+<p style="margin:0; font:500 17px/1.2 'JetBrains Mono', monospace; letter-spacing:0.16em; color:#DADDE3">{{text.line}}</p>
+<p class="display" style="margin:0; font-size:76px; line-height:0.95; color:#F4F5F7">{{text.title}}</p>
+<p style="margin:4px 0 0; font:400 26px/1.4 'Inter', sans-serif; color:#DADDE3">{{text.plot}}</p>
+</div>
+
+<!-- The time, large, and the date: they move with the text, so nothing stays in one place -->
+<div class="abs" style="right:120px; top:{{clock.top}}px; display:flex; flex-direction:column; align-items:flex-end; gap:6px">
+<p style="margin:0; font:500 112px/1 'JetBrains Mono', monospace; letter-spacing:-0.02em; color:rgba(244,245,247,0.94)">{{clock.time}}</p>
+<p style="margin:0; font:400 26px/1.3 'Inter', sans-serif; color:#DADDE3">{{clock.date}}</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"frame":{"editor":"enum","options":["1","2"],"default":"1","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const frame = String(this.props.frame ?? '1');
+    if (frame === '2') {
+      // A series from Seguir viendo; text and clock at the top this time
+      return {
+        scene: {
+          art: 'radial-gradient(circle at 70% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 11%, rgba(255,170,110,0) 24%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)',
+          shapes: [
+            'position:absolute; left:1140px; top:620px; width:780px; height:460px; background:#0b1418; clip-path:polygon(0 100%, 7% 48%, 20% 30%, 38% 22%, 58% 18%, 78% 12%, 100% 10%, 100% 100%)',
+            'position:absolute; left:1330px; top:330px; width:58px; height:330px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)',
+            'position:absolute; left:1342px; top:308px; width:34px; height:26px; border-radius:8px; background:#ffe6b8; box-shadow:0 0 56px 22px rgba(255,214,150,0.55)',
+            'position:absolute; left:700px; top:520px; width:700px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.3) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 44%, 100% 58%, 0 100%)'
+          ],
+          origin: '70% 40%',
+          vignette: 'linear-gradient(180deg, rgba(10,11,14,0.78) 0%, rgba(10,11,14,0.35) 26%, rgba(10,11,14,0) 48%)'
+        },
+        text: { top: 112, line: 'SEGUIR VIENDO · T2 E5 · QUEDAN 17 MIN', title: 'Orilla Norte',
+                plot: 'Inés descubre que el faro lleva meses encendiéndose solo.' },
+        clock: { top: 96, time: '21:44', date: 'domingo, 29 de noviembre' }
+      };
+    }
+    // A film from Mi lista; text bottom left and the clock bottom right
+    return {
+      scene: {
+        art: 'linear-gradient(180deg, #b4c8dc 0%, #7d98b8 32%, #48627f 58%, #1c2a3c 100%)',
+        shapes: [
+          'position:absolute; left:0; top:400px; width:1920px; height:560px; background:linear-gradient(180deg, #eef3f8 0%, #a9bed3 30%, #5f7893 100%); clip-path:polygon(0 70%, 12% 45%, 22% 58%, 35% 24%, 47% 50%, 60% 16%, 72% 46%, 84% 30%, 100% 54%, 100% 100%, 0 100%)',
+          'position:absolute; left:0; top:620px; width:1920px; height:460px; background:linear-gradient(180deg, #3b5268 0%, #1a2635 100%); clip-path:polygon(0 62%, 14% 32%, 27% 56%, 43% 22%, 57% 52%, 73% 28%, 87% 54%, 100% 38%, 100% 100%, 0 100%)',
+          'position:absolute; left:1330px; top:806px; width:16px; height:12px; border-radius:3px; background:#ffd9a0; box-shadow:0 0 30px 11px rgba(255,200,130,0.5)'
+        ],
+        origin: '30% 60%',
+        vignette: 'linear-gradient(0deg, rgba(10,11,14,0.82) 0%, rgba(10,11,14,0.38) 26%, rgba(10,11,14,0) 50%)'
+      },
+      text: { top: 790, line: 'EN TU LISTA', title: 'Hielo Fino',
+              plot: 'Una guía de montaña y un periodista, atrapados por la peor nevada en cuarenta años.' },
+      clock: { top: 852, time: '21:43', date: 'domingo, 29 de noviembre' }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -3,8 +3,9 @@
 One row per copy: Jellyfin id, library (view id), type, title, year, TMDb, IMDb and TVDb
 ids, date added, a 4K flag, genres, community rating and the copy's duplicate group
 (duplicates.group_key). The plugin reads it to show the copies in several libraries as one
-card, with a 4K badge when any copy is 4K, and to make the library and genre grids
-(kodyfin.grid); the service reads it whole for the daily rows of Inicio (kodyfin.discovery).
+card, with a 4K badge when any copy is 4K, to make the library and genre grids (kodyfin.grid),
+and to tell which of a person's titles the server has (by type and TMDb id, with an index on
+both); the service reads it whole for the daily rows of Inicio (kodyfin.discovery).
 A series' date added is its newest episode's (the server's DateLastMediaAdded), as the grids
 and the server's own sort by date added take it: a series with a new season comes first.
 
@@ -45,6 +46,8 @@ TYPES = {"movies": "Movie", "shows": "Series"}
 # complete: False when the sync stopped before the end (pause asked it to).
 Summary = namedtuple("Summary", "built updated items requests complete")
 
+# A title the server has, found by TMDb id (tmdb_titles): the copy to show and the 4K badge
+Found = namedtuple("Found", "id is4k")
 
 _TABLES = """
 CREATE TABLE items (
@@ -65,6 +68,7 @@ CREATE TABLE items (
 );
 CREATE INDEX items_grp ON items (grp);
 CREATE INDEX items_library ON items (library);
+CREATE INDEX items_tmdb ON items (type, tmdb);
 CREATE TABLE libraries (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -233,6 +237,10 @@ class ServerIndex(object):
             self.db.executescript("BEGIN; DROP TABLE IF EXISTS items; DROP TABLE IF EXISTS libraries; "
                                   "DROP TABLE IF EXISTS meta; {} PRAGMA user_version = {}; COMMIT;"
                                   .format(_TABLES, SCHEMA))
+        # Added to the layout without a new SCHEMA, so a file built before it is kept: an index
+        # changes no row, and readers find the same answers without it, only slower.
+        with self.db:
+            self.db.execute("CREATE INDEX IF NOT EXISTS items_tmdb ON items (type, tmdb)")
 
     def _meta(self, key):
         row = self.db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
@@ -420,6 +428,31 @@ class ServerIndex(object):
                     ",".join("?" * len(chunk)), " AND library NOT IN ({})".format(",".join("?" * len(hidden))) if hidden else ""),
                 list(chunk) + hidden))
         return found
+
+    def tmdb_titles(self, pairs, hidden_libraries=()):
+        """The titles the server has among (type, TMDb id) pairs, such as a person's films and
+        series: {(type, TMDb id): Found} for those with a copy outside the hidden libraries.
+        Found names the copy to show (the one to play by default) and whether any shown copy
+        is 4K. One query per 500 ids of a type, through the index on (type, tmdb)."""
+        wanted = {}
+        for kind, tmdb_id in pairs:
+            if kind and tmdb_id:
+                wanted.setdefault(kind, set()).add(str(tmdb_id).strip().lower())
+        hidden = set(hidden_libraries)
+        copies = {}
+        for kind, ids in wanted.items():
+            for chunk in _chunks(ids):
+                for item_id, library, is4k, added, tmdb_id in self.db.execute(
+                        "SELECT id, library, is4k, added, tmdb FROM items WHERE type = ? AND tmdb IN ({})"
+                        .format(",".join("?" * len(chunk))), [kind] + chunk):
+                    if library in hidden:
+                        continue
+                    members = copies.setdefault((kind, tmdb_id), {})
+                    if item_id not in members or (is4k and not members[item_id].is4k):
+                        members[item_id] = duplicates.Member(item_id, library, bool(is4k), added)
+        return {key: Found(duplicates.best_first(members.values())[0].id,
+                           any(member.is4k for member in members.values()))
+                for key, members in copies.items()}
 
     def group_ids(self, item_id):
         """The ids of every copy of the item, itself included, the default one first."""

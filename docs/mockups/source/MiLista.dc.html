@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi lista: los favoritos en Películas y Series</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.display{font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; text-transform:uppercase; letter-spacing:-0.01em; white-space:nowrap}
+.eyebrow{position:absolute; margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.rowtitle{position:absolute; left:168px; height:40px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/40px 'Inter', sans-serif; color:#F4F5F7}
+.rowtitle i{font:500 21px/40px 'JetBrains Mono', monospace; font-style:normal; color:#8A8F99}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.poster{width:240px; height:360px; border-radius:12px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.seen{position:absolute; left:12px; top:10px}
+.pill{display:flex; align-items:center; gap:10px; height:44px; box-sizing:border-box; padding:0 20px; border-radius:22px; white-space:nowrap; font:500 21px/1 'Inter', sans-serif}
+.off{border:1.5px solid #2E323B; color:#C9CCD3}
+.on{border:1.5px solid #F4F5F7; background:#F4F5F7; color:#0A0B0E; font-weight:600}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- Hero art of the focused title (rows), or a quiet glow (grid, empty) -->
+<sc-if value="{{view === 'rows'}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:linear-gradient(180deg, #b4c8dc 0%, #7d98b8 32%, #48627f 58%, #1c2a3c 100%)">
+<div style="position:absolute; left:0; top:300px; width:1400px; height:420px; background:linear-gradient(180deg, #eef3f8 0%, #a9bed3 30%, #5f7893 100%); clip-path:polygon(0 70%, 12% 45%, 22% 58%, 35% 24%, 47% 50%, 60% 16%, 72% 46%, 84% 30%, 100% 54%, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:0; top:470px; width:1400px; height:350px; background:linear-gradient(180deg, #3b5268 0%, #1a2635 100%); clip-path:polygon(0 62%, 14% 32%, 27% 56%, 43% 22%, 57% 52%, 73% 28%, 87% 54%, 100% 38%, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:968px; top:612px; width:12px; height:9px; border-radius:2px; background:#ffd9a0; box-shadow:0 0 22px 8px rgba(255,200,130,0.5)"></div>
+</div>
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:860px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.82) 30%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.86) 55%, #0A0B0E 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:#0A0B0E"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, rgba(10,11,14,0.7) 0%, rgba(10,11,14,0) 70%)"></div>
+</sc-if>
+<sc-if value="{{view !== 'rows'}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 18% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 38%)"></div>
+</sc-if>
+
+<p class="abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">21:20</p>
+
+<!-- Rows (recommended): Inicio's layout, the hero following the focused title -->
+<sc-if value="{{view === 'rows'}}" hint-placeholder-val="{{true}}">
+<p class="eyebrow" style="left:168px; top:70px">MI LISTA · 19</p>
+<p class="abs display" style="left:168px; top:120px; margin:0; font-size:84px; line-height:0.95; color:#F4F5F7">Hielo Fino</p>
+<div class="abs" style="left:168px; top:217px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">7,4</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:#3A3F49"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">Película · 2024 · 1 h 58 min · Aventura · Drama · 4K HDR</span>
+</div>
+<p class="abs" style="left:168px; top:268px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Una guía de montaña y un periodista quedan atrapados en un refugio durante la peor nevada en cuarenta años. Para bajar con vida tendrán que contarse lo que llevan años callando.</p>
+<div class="rowtitle" style="top:458px"><b>Películas</b><i>12</i></div>
+<div class="rowtitle" style="top:918px"><b>Series</b><i>7</i></div>
+</sc-if>
+
+<!-- Grid (the alternative): the library grid's look, Películas and Series as pills -->
+<sc-if value="{{view === 'grid'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:168px; top:52px; height:48px; display:flex; align-items:baseline; gap:16px">
+<span style="font:600 36px/48px 'Inter', sans-serif; color:#F4F5F7">Mi lista</span>
+<span style="font:500 21px/48px 'JetBrains Mono', monospace; color:#8A8F99">19</span>
+</div>
+<div class="abs" style="left:168px; top:116px; display:flex; gap:14px">
+<div class="pill on">Películas<span style="font:500 19px/1 'JetBrains Mono', monospace; color:#4A4F59">12</span></div>
+<div class="pill off">Series<span style="font:500 19px/1 'JetBrains Mono', monospace; color:#8A8F99">7</span></div>
+</div>
+<div class="abs" style="left:168px; top:180px; height:30px; display:flex; align-items:center; gap:18px; white-space:nowrap">
+<span style="font:600 26px/30px 'Inter', sans-serif; color:#F4F5F7">Hielo Fino</span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:#A3A7B0">Película · 2024 · 1 h 58 min · Aventura · Drama · 4K HDR</span>
+</div>
+</sc-if>
+
+<!-- Empty: what Mi lista is and how to fill it, then this week's Top 10 to start with -->
+<sc-if value="{{view === 'empty'}}" hint-placeholder-val="{{false}}">
+<p class="eyebrow" style="left:168px; top:70px">MI LISTA</p>
+<svg aria-hidden="true" class="abs" style="left:166px; top:112px" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#5A606B" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+<p class="abs" style="left:168px; top:206px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:#F4F5F7">Aún no has guardado nada</p>
+<p class="abs" style="left:168px; top:264px; width:900px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Guarda películas y series para verlas cuando quieras: pulsa Mi lista en su ficha, o mantén OK sobre un título. Lo que marques con Me encanta al terminar una película también se guarda aquí.</p>
+<div class="rowtitle" style="top:458px"><b>Para empezar: Top 10 de la semana</b></div>
+</sc-if>
+
+<sc-for list="{{posters}}" as="p">
+<div class="item poster {{p.focusClass}}" style="left:{{p.x}}px; top:{{p.y}}px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.seen}}" hint-placeholder-val="{{false}}"><svg class="seen" aria-label="Vista" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.25" fill="rgba(10,11,14,0.8)" stroke="rgba(244,245,247,0.85)" stroke-width="1.5"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+</div>
+</sc-for>
+
+<!-- Rail: Mi lista is the place on show (a soft pill, a light heart) -->
+<div class="abs" style="left:18px; top:114px; width:76px; height:64px; border-radius:14px; background:rgba(244,245,247,0.10)"></div>
+<svg role="img" aria-label="Buscar" class="abs" style="left:40px; top:52px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8A8F99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+<svg role="img" aria-label="Mi lista" class="abs" style="left:40px; top:130px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+<svg role="img" aria-label="Ajustes" class="abs" style="left:40px; top:996px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8A8F99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["rows","grid","empty"],"default":"rows","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = this.props.view ?? 'rows';
+    const A = {
+      snow: 'linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      space: 'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      noir: 'radial-gradient(circle at 70% 25%, rgba(255,80,60,0.45) 0%, rgba(255,80,60,0) 35%), linear-gradient(135deg, #0b0b0b 0%, #2a0a0a 50%, #8f1a1a 100%)',
+      neon: 'linear-gradient(200deg, #12081f 0%, #3b1260 40%, #d43f8d 72%, #ffb36b 100%)',
+      jungle: 'linear-gradient(185deg, #c9e27b 0%, #4f8f3a 45%, #143a22 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      dune: 'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)',
+      mist: 'linear-gradient(180deg, #8fa3a8 0%, #4e6468 45%, #1c2a2d 100%)',
+      plum: 'linear-gradient(170deg, #c7a3d9 0%, #7a4f9c 45%, #2a1840 100%)',
+      coast: 'radial-gradient(circle at 72% 56%, rgba(255,196,128,0.6) 0%, rgba(255,196,128,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 28%, #8c5b74 46%, #e59a63 57%, #1f3d47 60%, #0b171b 100%)',
+      forest: 'linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      pink: 'radial-gradient(circle at 65% 35%, rgba(255,220,210,0.5) 0%, rgba(255,220,210,0) 28%), linear-gradient(170deg, #ffb6a3 0%, #e86f86 45%, #5a2a5e 100%)',
+      steel: 'linear-gradient(180deg, #6d7c91 0%, #3b4657 50%, #161b24 100%)'
+    };
+    const films = [
+      ['Hielo Fino', A.snow, true], ['Doce Lunas', A.space, true], ['Kilómetro 9', A.golden],
+      ['Marea Viva', A.sea], ['Sal y Plomo', A.noir, false, true], ['El Sexto Piso', A.neon],
+      ['Lince', A.jungle], ['Cometa', A.coral, true], ['Mar de Fondo', A.teal], ['Distancia', A.dune],
+      ['Niebla Baja', A.mist], ['Madrugada', A.plum]
+    ];
+    const shows = [
+      ['Orilla Norte', A.coast], ['Ciervo', A.forest, true], ['Ruido Rosa', A.pink], ['Cobalto', A.teal, false, true],
+      ['Frontera Sur', A.steel], ['Las Tres Hermanas', A.plum], ['Bajamar', A.mist]
+    ];
+    const top = [
+      ['Kilómetro 9', A.golden, true], ['Hielo Fino', A.snow, true], ['Marea Viva', A.sea], ['Doce Lunas', A.space, true],
+      ['Sal y Plomo', A.noir], ['Lince', A.jungle], ['Cometa', A.coral]
+    ];
+    const poster = (t, x, y, focus) => ({ title: t[0], art: t[1], is4k: !!t[2], seen: !!t[3], x: x, y: y,
+      focusClass: focus ? 'focus' : '' });
+    let posters = [];
+    if (view === 'rows') {
+      posters = films.slice(0, 7).map((t, i) => poster(t, 168 + i * 264, 518, i === 0))
+        .concat(shows.slice(0, 7).map((t, i) => poster(t, 168 + i * 264, 978, false)));
+    } else if (view === 'grid') {
+      posters = films.map((t, i) => poster(t, 168 + (i % 6) * 264, 226 + Math.floor(i / 6) * 392, i === 0));
+    } else {
+      posters = top.map((t, i) => poster(t, 168 + i * 264, 518, i === 0));
+    }
+    return { view: view, posters: posters };
+  }
+}
+</script>
+</body>
+</html>
