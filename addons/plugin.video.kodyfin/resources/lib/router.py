@@ -377,7 +377,8 @@ def library_page(handle, api, params):
         xbmcplugin.setProperty(handle, "kodyfin." + name, value)
     xbmcplugin.setPluginCategory(handle, library.name)
     cards = [present.card(item, localised, api.image_url) for item in state["items"][:state["shown"]]]
-    return [(card_url(c), grid_item(c), True) for c in cards]
+    # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
+    return [(card_url(c) + "&from=grid", grid_item(c), True) for c in cards]
 
 
 def more(params):
