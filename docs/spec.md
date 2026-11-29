@@ -6,6 +6,7 @@ We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It sho
 
 - **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
 - **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
+- **Never "servidor" on screen.** It feels odd to the user: what we have is "Disponible", what we don't is "No disponible", everywhere (person pages, Buscar, dialogs, settings). Code and English comments may still say server.
 - **Familiar to use, ours to look at.** The look is our own, and it must be beautiful enough to make the household want to turn the TV on. How things work follows the streaming apps they already use (Netflix first, then Prime Video, Disney+ and Max), so nothing has to be learnt and it feels premium. Where we behave differently from them, it is a decision, written down here (the user's principle, 29 November 2026).
 - **Kodi 21 Omega and 22 Piers** at once. Kodi 22 is a release candidate (RC2 since 10 November 2026) and still accepts add-ons built for 21: its xbmc.gui 5.18.0 keeps abi 5.17.0 and its xbmc.python 3.1.1 keeps abi 3.0.0. So our add-ons require xbmc.gui 5.17.0 and xbmc.python 3.0.0, and the TV can move to 22 whenever we want. The Microsoft Store ships Kodi 22, which is the desktop Kodi we test on.
 - **Light.** Few rows per screen, cached data, images sized by the server, no live blur.
@@ -60,7 +61,7 @@ One screen, Inicio, holds everything, as Netflix's Home does: the user dropped P
 | Mi lista | The user's favourites (Jellyfin's IsFavorite, so every Jellyfin app shows the same list), split into Películas and Series. Opened with OK on the heart under Buscar. Added and removed with a heart button on the item pages, the same line in the item menu, and Me encanta after a film | Favourite films and series |
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
 | Item detail | Hero, play or resume, version (HD or 4K), seasons and episodes, Reparto row | Jellyfin item plus TMDb credits |
-| Person | TMDb photo and bio. Filmography in two rows: "En el servidor" and "No está en el servidor" (dimmed), with filters | TMDb person plus the server index |
+| Person | TMDb photo and bio. Filmography in two rows: "Disponible" and "No disponible" (dimmed), with filters | TMDb person plus the server index |
 | Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos, Reparto and Info buttons that show the current choice and open a side panel | Our service |
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
@@ -140,10 +141,10 @@ Agreed with the user on 29 November 2026, after a feasibility study of Kodi 21 a
   - The mic key is hidden off Android. It needs Kodi's microphone permission and a recognition service on the device: check them over adb when the TV is free.
 - **Person page:** a `?page=person` plugin page in the video window, opened from the Reparto rows and from Personas. The player's Reparto panel gets no link for now.
   - Data: one TMDb request, `/person/{id}` with its film and series credits and its translations appended. Photo and bio come from TMDb: the bio in Spanish, else in English, with Leer más when it is cut, plus the birth year and place. Credit: "Filmografía y foto: TMDB".
-  - Filters: Todo (the default), En el servidor, Películas and Series, one at a time, with counts on the pills.
+  - Filters: Todo (the default), Disponible, Películas and Series, one at a time, with counts on the pills.
   - Two rows of 20, ordered by popularity:
-    - "En el servidor": server posters, 4K badge, SERIE chip, duplicates merged.
-    - "No está en el servidor": TMDb posters, dimmed, with a NO ESTÁ chip.
+    - "Disponible": server posters, 4K badge, SERIE chip, duplicates merged.
+    - "No disponible": TMDb posters, dimmed, with a NO DISPONIBLE chip.
   - Left out: talk, news and reality shows, appearances as themselves, and unreleased titles.
   - Matching: credits are matched to the server index by TMDb id and type, through an index on those two columns. A Reparto row gets its people's TMDb ids from the server in one `/Items?ids=` request.
   - OK on a title not on the server opens a small dialog in the item-menu style with Ver tráiler, when TMDb has a trailer (Spanish first, then English).

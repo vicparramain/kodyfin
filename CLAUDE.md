@@ -14,6 +14,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
 - Light but never abrupt: animate only position, scale and opacity, 160 to 300 ms (Motion in the spec). Nothing scrolls by itself: a plot that does not fit ends in an ellipsis and the item pages offer Leer más (Kodi's autoscroll moves in steps; the user turned it down).
 - Duplicates are one entry; play the highest resolution unless the user picks another version.
+- The UI never says "servidor" (nor "en tu servidor"): say "Disponible" / "No disponible". Code and comments may say server.
 - Only show what is on the server. Recommendation rows are computed once a day by the service and cached, never on Home load.
 - English for code, comments, identifiers and source strings (resource.language.en_gb). Spanish lives in resource.language.es_es.
 - No secrets or personal data in the repo: server URL, users, tokens, API keys, Trakt credentials. Local dev values go in .env, which git ignores (see .env.example).
