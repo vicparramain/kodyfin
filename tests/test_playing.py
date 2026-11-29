@@ -138,3 +138,41 @@ def test_how_it_plays():
     assert playing.other_versions(film) == 1
     assert playing.other_versions(film, copies=2) == 3
     assert playing.other_versions({}) == 0
+
+
+# ----- Buscar subtítulos ---------------------------------------------------------------------
+
+def test_the_file_playing_is_named_by_the_version_jellycon_plays():
+    item = {"MediaSources": [{"Id": "a", "Path": "/media/series/Orilla Norte/Orilla.Norte.S02E06.1080p.WEB.h264-NTb.mkv"},
+                             {"Id": "b", "Path": "D:\\Series\\Orilla.Norte.S02E06.2160p.WEB.h265-FLUX.mkv"}]}
+    assert playing.source_name(item) == "Orilla.Norte.S02E06.1080p.WEB.h264-NTb"
+    assert playing.source_name(item, "b") == "Orilla.Norte.S02E06.2160p.WEB.h265-FLUX"
+    assert playing.source_name({"MediaSources": [{"Name": "Ámbar.2023.1080p.WEB-DL.DDP5.1"}]}) == "Ámbar.2023.1080p.WEB-DL.DDP5.1"
+    assert playing.source_name({}) == ""
+
+
+def test_the_release_marker_is_the_group_as_names_write_it():
+    marker = playing.release_marker
+    assert marker("Orilla.Norte.S02E06.1080p.WEB.h264-NTb") == "-NTb"
+    assert marker("Show.S01E01.720p.HDTV.x264-KILLERS[ettv]") == "-KILLERS"  # an indexer's tag goes
+    assert marker("[SubsPlease] Frieren - 12 (1080p) [A1B2C3D4]") == "[SubsPlease]"
+    # No group: a source, a codec or a number after the last hyphen, or a plain name
+    assert marker("Ámbar.2023.1080p.WEB-DL") == ""
+    assert marker("Ámbar.2023.1080p.BluRay.x264-SPA") == ""
+    assert marker("Orilla Norte - 2x06") == ""
+    assert marker("Orilla Norte - S02E06 - La niebla") == ""
+    assert marker("Film-2023") == ""
+    assert marker("") == ""
+
+
+def test_what_kodis_subtitle_search_is_told():
+    film = {"Type": "Movie", "OriginalTitle": "Amber", "ProductionYear": 2023,
+            "ProviderIds": {"Imdb": "tt1234567", "Tmdb": "98765"}}
+    assert playing.search_ids(film) == {"original": "Amber", "year": 2023,
+                                        "ids": {"imdb": "tt1234567", "tmdb": "98765"}}
+    episode = {"Type": "Episode", "ProviderIds": {"Imdb": "tt7654321"}, "ProductionYear": 2025}
+    series = {"ProviderIds": {"Imdb": "tt1111111", "Tvdb": "424242", "Tmdb": "5555"}, "ProductionYear": 2024}
+    # An episode is found by its series' ids, with the season and number Kodi already has
+    assert playing.search_ids(episode, series) == {"original": "", "year": 2024,
+                                                   "ids": {"imdb": "tt1111111", "tmdb": "5555", "tvdb": "424242"}}
+    assert playing.search_ids({"Type": "Movie"}) == {"original": "", "year": 0, "ids": {}}

@@ -29,3 +29,17 @@ SUBTITLES = (
     ("subtitles.bgcolorpick", "FF0A0B0E"),
     ("subtitles.bgopacity", 60),
 )
+
+# Buscar subtítulos (the player's Audio y subtítulos panel): Kodi's subtitle search with
+# OpenSubtitles.com's own Kodi add-on, from Kodi's official repository (Omega and Piers). The setup
+# wizard installs it, asks for the account (its username, not its email: OpenSubtitles' API
+# refuses an email) for the add-on's settings (OSuser, OSpass), and applies these. Searching needs
+# no account; downloading does.
+SUBTITLE_SERVICE = "service.subtitles.opensubtitles-com"
+SUBTITLE_SEARCH = (
+    ("subtitles.languages", ["Spanish", "English"]),  # what it asks for, the household's language first
+    ("subtitles.movie", SUBTITLE_SERVICE),  # the service it starts with, for films
+    ("subtitles.tv", SUBTITLE_SERVICE),  # and for episodes
+    ("subtitles.pauseonsearch", True),  # the picture waits while the list shows (Kodi's default)
+    ("subtitles.downloadfirst", False),  # the user picks (Kodi's default)
+)
