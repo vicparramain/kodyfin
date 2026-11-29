@@ -13,7 +13,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midtexture", "lefttexture",
-                "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus"}
+                "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
+                "alttexturefocus", "alttexturenofocus"}
 COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "selectedcolor", "invalidcolor"}
 KODI_STRINGS = range(0, 31000)  # Kodi's own strings; skin strings are 31000-31999
 

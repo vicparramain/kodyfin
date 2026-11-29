@@ -7,12 +7,13 @@
      - Its rows (cast, similar, seasons, episodes) are lists the plugin fills. Kodi loads hidden
        lists too, so movie rows read kodyfin.movieid and series rows kodyfin.seriesid.
      The library grid (?page=library) is the window's own view, 52: Kodi keeps its place
-     when Back comes from an item page.
+     when Back comes from an item page. The person page (?page=person) lists one item, the
+     person, in view 53, and its rows are lists of their own (PersonIncludes.xml).
      Any other path (an add-on browsed from Kodi) gets a plain list, view 500. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <views>50,51,52,500</views>
+  <views>50,51,52,53,500</views>
   <controls>
     <control type="image">
       <left>0</left>
@@ -97,7 +98,13 @@
         <height>10</height>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
-        <onfocus condition="String.IsEmpty(Window.Property(kodyfin.back))">SetFocus(8000)</onfocus>
+        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.back)) + String.IsEmpty(Window(videos).Property(kodyfin.tocast))">SetFocus(8000)</onfocus>
+        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + !String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(800,$INFO[Window(videos).Property(kodyfin.castat)],absolute)</onfocus>
+        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(800)</onfocus>
+        <!-- Back from the person page is over: its relay (9903) leaves these for this view to read -->
+        <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
       </control>
@@ -167,7 +174,14 @@
         <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>810</ondown>
         <onleft>9003</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+        <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
+             view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
+             view the focus. -->
+        <onclick>SetProperty(kodyfin.back,1,videos)</onclick>
+        <onclick>SetFocus(50)</onclick>
+        <onclick>Container.Update($INFO[Container(800).ListItem.FileNameAndPath]&amp;ci=$INFO[Container(800).ListItem.Property(index)]&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick>ClearProperty(kodyfin.back,videos)</onclick>
         <include content="CastLayouts"><param name="list" value="800"/></include>
         <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
@@ -195,7 +209,7 @@
         <onup>SetFocus(810,0,absolute)</onup>
         <onup>800</onup>
         <onleft>9003</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
         <include content="PosterLayouts"><param name="list" value="810"/></include>
@@ -242,7 +256,13 @@
         <height>10</height>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
-        <onfocus condition="String.IsEmpty(Window.Property(kodyfin.back))">SetFocus(8100)</onfocus>
+        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.back)) + String.IsEmpty(Window(videos).Property(kodyfin.tocast))">SetFocus(8100)</onfocus>
+        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + !String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801,$INFO[Window(videos).Property(kodyfin.castat)],absolute)</onfocus>
+        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801)</onfocus>
+        <!-- Back from the person page is over: its relay (9903) leaves these for this view to read -->
+        <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
+        <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
       </control>
@@ -274,7 +294,7 @@
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onleft>9004</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
         <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
         <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
@@ -310,7 +330,7 @@
         <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
         <ondown>801</ondown>
         <onleft>9004</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
         <itemlayout width="376" height="284">
           <include>EpisodeBody</include>
@@ -389,11 +409,21 @@
         <onup>SetFocus(801,0,absolute)</onup>
         <onup>700</onup>
         <onleft>9004</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+        <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
+             view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
+             view the focus. -->
+        <onclick>SetProperty(kodyfin.back,1,videos)</onclick>
+        <onclick>SetFocus(50)</onclick>
+        <onclick>Container.Update($INFO[Container(801).ListItem.FileNameAndPath]&amp;ci=$INFO[Container(801).ListItem.Property(index)]&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick>ClearProperty(kodyfin.back,videos)</onclick>
         <include content="CastLayouts"><param name="list" value="801"/></include>
         <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
     </control>
+
+    <!-- ===================== Person page (mockup 06) ===================== -->
+    <include>PersonPage</include>
 
     <!-- ===================== Anything else: a plain list ===================== -->
     <!-- Never for our own paths: while one of our pages loads (or if it fails) the window shows
@@ -464,10 +494,15 @@
     <!-- First focus: the buttons of the page on show, or the plain list -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
+      <!-- What a Back from a person page left behind when it went back to another window -->
+      <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
+      <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
+      <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
     </control>
 
     <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
@@ -476,10 +511,25 @@
          focus on to the buttons), then Back goes up a level, and the grid's poster has focus. -->
     <control type="button" id="9902">
       <visible allowhiddenfocus="true">false</visible>
-      <onfocus>SetProperty(kodyfin.back,1)</onfocus>
+      <onfocus>SetProperty(kodyfin.back,1,videos)</onfocus>
       <onfocus>SetFocus(50)</onfocus>
       <onfocus>Action(parentdir)</onfocus>
-      <onfocus>ClearProperty(kodyfin.back)</onfocus>
+      <onfocus>ClearProperty(kodyfin.back,videos)</onfocus>
+    </control>
+
+    <!-- Back from the person page: like 9902, through its view (kodyfin.leaving keeps view 53 from
+         sending the focus back to a row). An item page then gives the focus to its Reparto row, at
+         the person's place in it (kodyfin.tocast and castat, views 50 and 51: the page's URL says
+         it, ci, as the row may have reloaded meanwhile); opened from Buscar, Back goes back there. -->
+    <control type="button" id="9903">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetProperty(kodyfin.leaving,1,videos)</onfocus>
+      <onfocus>SetProperty(kodyfin.tocast,1,videos)</onfocus>
+      <onfocus>SetProperty(kodyfin.castat,$INFO[Container.Property(kodyfin.castindex)],videos)</onfocus>
+      <onfocus>SetFocus(53)</onfocus>
+      <!-- Kodi handles this Back after the rest of this list, so nothing may follow it: views 50
+           and 51 clear these once they have used them, and 9900 when the window opens again -->
+      <onfocus>Action(back)</onfocus>
     </control>
 
     <!-- ===================== Library grid ===================== -->
@@ -638,6 +688,15 @@
       <param name="box" value="9701"/>
       <param name="title" value="$INFO[Container.Property(kodyfin.title)]"/>
       <param name="text" value="$INFO[Container.Property(kodyfin.plotfull)]"/>
+    </include>
+    <!-- Leer más of a person's bio -->
+    <include content="PlotPanel">
+      <param name="id" value="9720"/>
+      <param name="box" value="9721"/>
+      <param name="title" value="$INFO[Container.Property(kodyfin.name)]"/>
+      <param name="text" value="$INFO[Container.Property(kodyfin.biofull)]"/>
+      <param name="back_series" value="8209"/>
+      <param name="back_movie" value="8209"/>
     </include>
     <!-- Leer más for the episode on show, opened from the item menu -->
     <include content="PlotPanel">
