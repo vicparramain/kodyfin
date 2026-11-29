@@ -547,6 +547,8 @@
           <ondown>$PARAM[down_tile]</ondown>
           <onleft>$PARAM[rail]</onleft>
           <onright>$PARAM[posters]</onright>
+          <onback>ClearProperty(kodyfin.section,home)</onback>
+          <onback>SetFocus(9900)</onback>
           <onclick condition="!String.IsEmpty(ListItem.Property(id))">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
           <itemlayout width="308" height="368">
             <control type="group">
@@ -617,6 +619,8 @@
           <onup>$PARAM[up_posters]</onup>
           <ondown>$PARAM[down_posters]</ondown>
           <onleft>$PARAM[tile]</onleft>
+          <onback>ClearProperty(kodyfin.section,home)</onback>
+          <onback>SetFocus(9900)</onback>
           <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
           <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container($PARAM[posters]).NumItems,0)">Conditional</animation>
           <include content="PosterLayouts"><param name="list" value="$PARAM[posters]"/></include>
@@ -1173,6 +1177,8 @@
     <param name="box"/>
     <param name="title"/>
     <param name="text"/>
+    <param name="back_series" default="8100"/>
+    <param name="back_movie" default="8000"/>
     <definition>
       <control type="group">
         <visible allowhiddenfocus="true">Control.HasFocus($PARAM[id])</visible>
@@ -1234,8 +1240,8 @@
             <ondown>$PARAM[id]</ondown>
             <onleft>$PARAM[id]</onleft>
             <onright>$PARAM[id]</onright>
-            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onback>
-            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8000)</onback>
+            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_series])</onback>
+            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_movie])</onback>
           </control>
           <control type="label">
             <left>56</left>

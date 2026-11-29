@@ -632,5 +632,14 @@
       <param name="title" value="$INFO[Container.Property(kodyfin.title)]"/>
       <param name="text" value="$INFO[Container.Property(kodyfin.plotfull)]"/>
     </include>
+    <!-- Leer más for the episode on show, opened from the item menu -->
+    <include content="PlotPanel">
+      <param name="id" value="9710"/>
+      <param name="box" value="9711"/>
+      <param name="title" value="$INFO[Container(700).ListItem.Label]"/>
+      <param name="text" value="$INFO[Container(700).ListItem.Property(plotfull)]"/>
+      <param name="back_series" value="700"/>
+      <param name="back_movie" value="700"/>
+    </include>
   </controls>
 </window>

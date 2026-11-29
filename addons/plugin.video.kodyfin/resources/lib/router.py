@@ -135,7 +135,8 @@ def dark_logos(api, items):
     todo = {ref[1]: ref for ref in map(present.logo_ref, items) if all(ref) and ref[1] not in measured}
     if todo:
         def measure(ref):
-            address = api.image_url(ref[0], "Logo", ref[1], maxWidth=160, format="Png")
+            # 80 px tells dark from light as well as 160, with a quarter of the decoding on the TV
+            address = api.image_url(ref[0], "Logo", ref[1], maxWidth=80, format="Png")
             try:
                 return ref[1], logo.luminance(api.fetch(address)), True
             except jellyfin.JellyfinError:
@@ -794,6 +795,7 @@ MENU_ACTIONS = {
     "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1"}),
     "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0"}),
     "remove": lambda api, data: hide_from_continue(menu.as_item(data)),
+    "more": lambda api, data: show_plot(),
 }
 
 
@@ -837,6 +839,13 @@ def facts_from_server(api, item_id, localised, in_continue=False):
     return menu.facts(item, localised, in_continue=in_continue, page=page)
 
 
+def show_plot():
+    """The episode's PlotPanel (MyVideoNav.xml). The menu's dialog is still closing when this
+    runs, and a focus asked for meanwhile would go to it and be lost."""
+    xbmc.sleep(300)
+    xbmc.executebuiltin("SetFocus(9710)")
+
+
 def item_menu(api, params):
     """The item menu (mockup 15) for whatever card, episode, season tab or page has focus.
 
@@ -857,6 +866,10 @@ def item_menu(api, params):
         data = facts_from_server(api, item_id, localised, in_continue)
     # On a series' own page, Ir a la serie would go nowhere
     options = menu.options(data, localised, series_on_show=xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)"))
+    # An episode whose plot the series page cut: Leer más opens the whole of it
+    full = xbmc.getInfoLabel(source + ".Property(plotfull)")
+    if source == "Container(700).ListItem" and full and full != xbmc.getInfoLabel(source + ".Property(plot)"):
+        options.append(menu.Option("more", string(READ_MORE), "more", ""))
     choice = ask(data.get("n") or "", [(o.label, o.icon, o.value) for o in options], eyebrow=data.get("e") or "")
     if choice is not None:
         MENU_ACTIONS[options[choice].kind](api, data)
