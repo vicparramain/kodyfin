@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The pause screen (mockup 70), as Netflix's: 5 s into a pause with no key, over the paused
+     frame, what plays: ESTÁS VIENDO, the clear logo or the name, the episode line, four lines of
+     plot and when it would end. A dialog that opens itself (its <visible>) and is modal, so the
+     first key is its own: the key ends the idle time it waits for, so it closes, and does nothing
+     else; the player is back as it was, paused with its seek bar (DialogSeekBar.xml steps aside
+     meanwhile). Not over the OSD, another dialog, or JellyCon's resume (the busy dots). Kodi's dim
+     still comes over it after the screensaver's time. -->
+<window type="dialog" id="1170" modality="modal">
+  <visible>Player.HasVideo + Player.Paused + Window.IsActive(fullscreenvideo) + System.IdleTime(5) + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + [!System.HasActiveModalDialog | Window.IsVisible(1170)]</visible>
+  <defaultcontrol always="true">10</defaultcontrol>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="300"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="200"/>
+  </animation>
+  <controls>
+    <!-- The key's: every key lands here and does nothing -->
+    <control type="button" id="10">
+      <left>0</left>
+      <top>0</top>
+      <width>1</width>
+      <height>1</height>
+      <label/>
+      <texturefocus/>
+      <texturenofocus/>
+      <pulseonselect>false</pulseonselect>
+      <onclick>noop</onclick>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+      <onleft>noop</onleft>
+      <onright>noop</onright>
+    </control>
+    <!-- The frame dimmed by half, and more on the left where the text sits -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="paneldim">white.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1300</width>
+      <height>1080</height>
+      <texture>scrims/pause-left.png</texture>
+    </control>
+    <control type="label">
+      <right>96</right>
+      <top>70</top>
+      <width>400</width>
+      <height>40</height>
+      <align>right</align>
+      <aligny>center</aligny>
+      <font>clock</font>
+      <textcolor>clock</textcolor>
+      <label>$INFO[System.Time(hh:mm)]</label>
+    </control>
+    <!-- Inicio's hero, left and centred: 376 px tall (Kodi sets the plot's 26 px Inter 39 px
+         apart, its font's height times the font's line spacing) -->
+    <control type="group">
+      <left>96</left>
+      <top>352</top>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="300"/>
+        <effect type="slide" start="0,12" end="0,0" time="300" tween="cubic" easing="out"/>
+      </animation>
+      <control type="label">
+        <width>900</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31381]</label>
+      </control>
+      <!-- The clear logo sits on the episode line; without one, the name in the display font -->
+      <control type="image">
+        <top>34</top>
+        <width>600</width>
+        <height>84</height>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <texture background="true">$INFO[Window(Home).Property(kodyfin.np.logo)]</texture>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.logo))</visible>
+      </control>
+      <control type="label">
+        <top>40</top>
+        <width>1300</width>
+        <height>72</height>
+        <aligny>center</aligny>
+        <font>display60</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[PlayerTitle]</label>
+        <visible>String.IsEmpty(Window(Home).Property(kodyfin.np.logo))</visible>
+      </control>
+      <control type="label">
+        <top>128</top>
+        <width>900</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>body</textcolor>
+        <label>$VAR[PlayerSubtitle]</label>
+      </control>
+      <control type="textbox">
+        <top>182</top>
+        <width>860</width>
+        <height>160</height>
+        <font>body</font>
+        <textcolor>body</textcolor>
+        <label>$VAR[PausePlot]</label>
+      </control>
+      <control type="label">
+        <top>350</top>
+        <width>900</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>meta</textcolor>
+        <label>$LOCALIZE[31382] $INFO[Player.FinishTime(hh:mm)]$VAR[PlayerSleeps]</label>
+      </control>
+    </control>
+  </controls>
+</window>

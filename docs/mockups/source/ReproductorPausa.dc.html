@@ -37,8 +37,8 @@ body{margin:0}
 <p class="abs" style="left:0; top:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#8A8F99">ESTÁS VIENDO</p>
 <p class="abs" style="left:0; top:40px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:60px; line-height:72px; text-transform:uppercase; color:#F4F5F7; white-space:nowrap">Orilla Norte</p>
 <p class="abs" style="left:0; top:128px; font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">T2 · E6 · La niebla</p>
-<p class="abs" style="left:0; top:182px; width:860px; font:400 26px/32px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del…</p>
-<p class="abs" style="left:0; top:330px; font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
+<p class="abs" style="left:0; top:182px; width:860px; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del…</p>
+<p class="abs" style="left:0; top:350px; font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
 </section>
 
 </div>
@@ -46,10 +46,10 @@ body{margin:0}
 <script type="text/x-dc" data-dc-script data-props='{"sleep":{"editor":"boolean","default":false,"section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
-    // The block is 356 px tall: eyebrow, title, episode line, four lines of plot, the end time.
-    // Centred on the screen, as Netflix's pause screen sits.
+    // The block is 376 px tall: eyebrow, title, episode line, four lines of plot (Kodi sets 26 px
+    // Inter 39 px apart), the end time. Centred on the screen, as Netflix's pause screen sits.
     return {
-      top: Math.round((1080 - 356) / 2),
+      top: Math.round((1080 - 376) / 2),
       ends: this.props.sleep === true ? 'Termina a las 18:21 y se apaga' : 'Termina a las 18:21'
     };
   }

@@ -432,3 +432,84 @@ msgstr ""
 msgctxt "#31350"
 msgid "Home"
 msgstr ""
+
+# The player: the Audio y subtítulos panel's sync and switches (mockups 56 and 71)
+msgctxt "#31371"
+msgid "SYNC"
+msgstr ""
+
+msgctxt "#31372"
+msgid "and turns off"
+msgstr ""
+
+msgctxt "#31373"
+msgid "Audio delay"
+msgstr ""
+
+msgctxt "#31374"
+msgid "Subtitle delay"
+msgstr ""
+
+msgctxt "#31375"
+msgid "OK goes back to 0"
+msgstr ""
+
+msgctxt "#31376"
+msgid "no delay"
+msgstr ""
+
+msgctxt "#31377"
+msgid "Remember for this series"
+msgstr ""
+
+msgctxt "#31378"
+msgid "Tracks and delays, in the next ones"
+msgstr ""
+
+msgctxt "#31379"
+msgid "Turn off after this episode"
+msgstr ""
+
+msgctxt "#31380"
+msgid "Stops here and the TV turns itself off"
+msgstr ""
+
+
+# The player: the pause screen (mockup 70)
+msgctxt "#31381"
+msgid "YOU'RE WATCHING"
+msgstr ""
+
+msgctxt "#31382"
+msgid "Ends at"
+msgstr ""
+
+
+# The player: how it plays, in the Info panel (mockup 74)
+msgctxt "#31383"
+msgid "PLAYBACK"
+msgstr ""
+
+msgctxt "#31384"
+msgid "Direct play"
+msgstr ""
+
+msgctxt "#31385"
+msgid "Converting"
+msgstr ""
+
+msgctxt "#31386"
+msgid "Adapted on the fly, with some quality lost. Another version might play as it is."
+msgstr ""
+
+msgctxt "#31387"
+msgid "Adapted on the fly, with some quality lost."
+msgstr ""
+
+msgctxt "#31388"
+msgid "Choose another version"
+msgstr ""
+
+msgctxt "#31389"
+msgid "more"
+msgstr ""

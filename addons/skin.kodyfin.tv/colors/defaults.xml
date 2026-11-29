@@ -47,6 +47,11 @@
   <color name="paneldim">80050608</color>
   <color name="panelline">FF1F2228</color>
   <color name="panelrow">0AF4F5F7</color>
+  <!-- The seek bar's chapter ticks (mockup 65); a switch's track when off, at rest and focused
+       (mockup 71) -->
+  <color name="tick">8CF4F5F7</color>
+  <color name="switchoff">2EF4F5F7</color>
+  <color name="switchoffink">2E0A0B0E</color>
   <!-- The person page (mockup 06): a title not on the server, dimmed and cooled (Kodi draws
        no greyscale), and its title when it has no poster -->
   <color name="missingart">5CC4C9D4</color>
