@@ -32,7 +32,7 @@ BECAUSE_TRIES = 3  # ...this many times
 FILMS_A_DAY = 100  # films looked up at TMDb for their collection per day, the newest plays first
 KEEP_COLLECTION = datetime.timedelta(days=90)
 KEEP = datetime.timedelta(days=7)
-POSTER_ROWS = ("top10", "because", "recommended", "unwatched", "saga")
+POSTER_ROWS = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
 # complete: False when Kodi closed first or the index was not ready (nothing written).
@@ -283,6 +283,9 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             return keys
         picker.take("recommended", find_recommended)
 
+        # ¿No sabes qué ver? takes the best fits first, De tus géneros the next ones
+        picker.take("pick", lambda allow: discovery.picks(catalog, profile, found, day, boosted,
+                                                          picker.taken, allow, rest | novedades))
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
 
