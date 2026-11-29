@@ -49,14 +49,13 @@ Plugin and service share the code that does not need Kodi (Jellyfin and TMDb cli
 
 ## Screens and navigation
 
-A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
+One screen, Inicio, holds everything, as Netflix's Home does: the user dropped Pelis and Series as places on 29 November 2026, because switching between them added friction. The side rail keeps only Buscar (top) and Ajustes (bottom). The item, person and player screens open from Inicio and Buscar. Labels below are the Spanish UI strings.
 
 | Screen | What it shows | Data |
 |---|---|---|
 | Rail | TV: icons only; it never expands. Touch: fixed, always labelled | Static |
-| Inicio | Hero of the focused item. Rows: Seguir viendo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery) | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series |
-| Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
-| Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter | Paged items query |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery), then one row per library in server order (Películas, Series, Miniseries, 4K, Cine clásico, Infantil, Anime, Documentales…), its 20 latest items without the numeric prefix | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series; per-library latest |
+| Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter. Opened from Inicio: the big library tile that opened each row was rejected as ugly, and the new way in comes with the mockups of the one Inicio | Paged items query |
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
 | Item detail | Hero, play or resume, version (HD or 4K), seasons and episodes, Reparto row | Jellyfin item plus TMDb credits |
 | Person | TMDb photo and bio. Filmography in two rows: "En el servidor" and "No está en el servidor" (dimmed), with filters | TMDb person plus the server index |
@@ -67,12 +66,13 @@ A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The it
 - **Navigation, after Netflix's TV app** (the user's choice, November 2026):
   - *Rows.* Left and Right move along a row: the focused title stays at the left edge and the row slides under it, and at the end the focus walks to the last title, which always ends whole on screen. Up and Down move between rows: the row in focus sits right under the hero and the next one peeks in. Empty rows fold away and are passed over.
   - *Every row starts at its first title.* A row goes back to its first title when the focus leaves it (Up, Down or Back), so no row ever shows up scrolled. The one position kept is the way back from a page: Back on an item page returns to the same title of the same row.
-  - *Back.* On a row, Back goes to the first title of the first row. From there, on Inicio, it goes to the rail, the menu, as Netflix's Back does. On Pelis and Series it goes to Inicio, from its start.
-  - *Rail.* Left from a row's first title (or a library tile) reaches it. Moving along it opens Inicio, Pelis or Series at once, as on Google TV, each from its start; Right enters the place at its first row. The place on show opens nothing, so reaching the rail from a page never leaves it.
+  - *Back.* On a row, Back goes to the first title of the first row. From there it goes to the rail, the menu, as Netflix's Back does.
+  - *Rail.* Left from a row's first title reaches it. It holds Buscar, which opens with OK (as Google TV's search icon), and Ajustes; Right or Back returns to Inicio.
   - *Player.* Every Left or Right press moves 10 s and presses add up (Kodi's seek steps cut to −10 and +10 s; by default Kodi grows them, 10 s, 30 s, 1 min…); the jump comes 0.75 s after the last press, the bar showing the target meanwhile. Up, Down and OK show the controls, which open on the progress bar: OK plays or pauses, Left and Right move 10 s, Down reaches the buttons. The controls hide 5 s after the last key; Back hides them, and Back in full screen stops.
 - **Plots** never scroll by themselves (Kodi's autoscroll moves in steps, and the user turned it down). The plugin cuts each one to the lines of its box with an ellipsis, measured with the font's metrics (kodyfin.fit). When the movie or series plot is cut, its page adds a Leer más button: the whole text in a panel over the page, Up and Down to move it, Back to close it, with no Python in between.
 - **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
 - **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
+- **Watched:** whatever the server has as watched (UserData.Played; a series once all its episodes are) shows a white check in a dark circle at the top left of its poster, card, grid cell, episode and season tab: one mark everywhere, replacing the marks used so far. It is the server's own state, so it matches every Jellyfin client; playback and Marcar como visto write it there.
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
@@ -84,7 +84,7 @@ Every row here shows only what is on the server and not yet watched, so every ca
 
 **Genres**
 
-- Pelis and Series open with a "Géneros" row of tiles. Inicio has the same row further down as "Explorar por género".
+- Inicio has a row of genre tiles, "Explorar por género".
 - A tile opens a grid of that genre across every library of that type, with duplicates merged, sort options and a "Solo sin ver" switch.
 - Genre names come from the server's metadata. A small map merges near-duplicates, such as "Acción" and "Acción y aventura".
 
@@ -339,11 +339,12 @@ Each milestone ends with something running on the TV, compared with its mockup w
 4. **Pelis and Series.** Mockups 13 to 16 first (movie page, series page, item menu, loading), then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), the item menu and our resume question (one Kodi window, see Item menu), the busy indicator and loading rows, library rows, library grid, and the server index with duplicates.
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, info panel, and JellyCon's dialogs restyled.
 6. **Buscar and TMDb.** Person page, then the Buscar window with its own keyboard, live rows and mic, and TMDb's attribution (see Buscar and the person page).
-7. **Playback service.** Segment sources, skip button, up next and track memory per series.
-8. **Every other window.** The definition-of-done checklist in Visual system.
-9. **Discovery.** Genres, the daily rows and Trakt.
-10. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
-11. **Touch skin.**
+7. **One Inicio and a design pass.** Mockups first: Inicio with every library, the way into each library's grid, the watched mark everywhere, and what the design review of every screen finds. Then Pelis and Series fold into Inicio, the rail keeps Buscar and Ajustes, and the marks and fixes go in.
+8. **Playback service.** Segment sources, skip button, up next and track memory per series.
+9. **Every other window.** The definition-of-done checklist in Visual system.
+10. **Discovery.** Genres, the daily rows and Trakt.
+11. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
+12. **Touch skin.**
 
 Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
 
