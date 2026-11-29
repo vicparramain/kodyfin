@@ -1,18 +1,22 @@
 """Buscar (mockup 05): our keyboard, live rows of films, series and people, and the window's end.
 
 The window is an xbmcgui.WindowXML whose XML is the skin's script-kodyfin-search.xml, so our
-includes, fonts and colours apply, and Python fills its lists. The rail's Buscar sends
-NotifyAll(service.kodyfin,search); this service, always running, opens the window in a thread of
-its own (Session), so no Python starts on the TV. The thread shows the window and then sleeps
-TICK ms at a time: Kodi hands a window's callbacks (keys, clicks) to the thread that made it,
-in those sleeps, and between them the thread sends the searches that are due and shows the rows
-that came in. Every change to the window happens in that thread.
+includes, fonts and colours apply, and Python fills its lists. The rail's Buscar runs
+RunScript(plugin.video.kodyfin,search) (default.py), and run() keeps the window for as long as
+it lives: it shows it and then sleeps TICK ms at a time. Kodi hands a window's callbacks (keys,
+clicks) to the thread that made it, in those sleeps, and between them run() sends the searches
+that are due and shows the rows that came in. Every change to the window happens in that thread.
+
+Why a script and not service.kodyfin, which would open it some 240 ms sooner (measured on the
+PC): while Kodi stops a script it blocks its GUI thread, and a window on show can only be closed
+by that thread. A service stops when it updates; with Buscar on screen Kodi froze (5 s to
+minutes in two tries). A script stops only when Kodi quits.
 
 Not doModal: its close() always makes Kodi go back a window, whichever is on show, so a window
 left behind could not be closed safely. Once Home is active (the history then holds Home alone)
-the thread stops and drops the window, which Kodi deletes without touching what is on screen.
-The rail's Buscar brings back a window still open (under an item page opened from it) instead
-of making a second one, and it starts empty as any new one.
+run() ends and drops the window, which Kodi deletes without touching what is on screen. A window
+still open (under an item page opened from it) is brought back by the rail instead of a second
+one (kodyfin.search.window), and it starts empty as any new one.
 
 What the keys and rows do is kodyfin.search's; this module is the window around it.
 """
@@ -29,14 +33,14 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import menu, pages, people, present, rows, search, serverindex, tmdb
+from kodyfin import jellyfin, menu, pages, people, present, rows, search, serverindex, tmdb
 
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-search.xml"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
 PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
-TICK = 20  # ms the window's thread sleeps between two looks at its keys, searches and place
+TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
 
@@ -62,10 +66,10 @@ CARD_TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episod
 PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "director_female": 30083,
                    "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
                    "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091}
-# The count line: the plugin's words for films and series, the service's for people
-COUNT_TEXT_IDS = {"movies_count": 30061, "one_movie": 30062, "shows_count": 30063, "one_show": 30064}
-SERVICE_TEXT_IDS = {"people_count": 32140, "one_person": 32141}
-NO_RESULTS = 32142
+# The count line, and what an empty search says
+COUNT_TEXT_IDS = {"movies_count": 30061, "one_movie": 30062, "shows_count": 30063, "one_show": 30064,
+                  "people_count": 30150, "one_person": 30151}
+NO_RESULTS = 30152
 
 HOME = xbmcgui.Window(HOME_ID)
 
@@ -186,6 +190,9 @@ class SearchWindow(xbmcgui.WindowXML):
     def onInit(self):
         self.window_id = xbmcgui.getCurrentWindowId()
         HOME.setProperty("kodyfin.search.window", str(self.window_id))
+        if HOME.getProperty("kodyfin.search.again"):  # brought back by the rail: empty again
+            HOME.clearProperty("kodyfin.search.again")
+            self.fresh = True
         if self.fresh:
             first = self.opened is not None
             self.fresh = False
@@ -391,8 +398,8 @@ class SearchWindow(xbmcgui.WindowXML):
             "id": card.item_id, "kind": card.kind, "tone": card.tone,
             "postertitle": "true" if card.poster_title else "",
             "is4k": "true" if card.is4k or is4k else "",
-            # A white check on the poster (the shared layouts draw it); a series once all is watched
-            "watched": "true" if (item.get("UserData") or {}).get("Played") else "",
+            # A white check on the poster (PosterBody's WatchedMark); a series once all is watched
+            "watched": "true" if card.watched else "",
             # The item menu opens on this without the server (menu.describe)
             "menu": menu.describe(item, self.texts),
         })
@@ -442,95 +449,62 @@ class SearchWindow(xbmcgui.WindowXML):
             xbmc.executebuiltin("ActivateWindow(home)")
 
 
-def off_screen(window):
-    """Before the window goes: deleting a window on show runs its close(), which waits for Kodi's
-    GUI thread, and when the service is stopping (an update, Kodi closing) that thread can be
-    waiting for this very service: Kodi froze until it killed the script. Home first, then."""
-    if not window.window_id or xbmcgui.getCurrentWindowId() != window.window_id:
+def client(addon):
+    """A Jellyfin client with the plugin's login (as router.client builds it), or None."""
+    settings = {key: addon.getSetting(key) for key in ("server_url", "token", "user_id", "device_id")}
+    if not (settings["server_url"] and settings["token"] and settings["user_id"]):
+        return None
+    return jellyfin.Client(settings["server_url"], settings["token"], settings["user_id"],
+                           settings["device_id"] or "kodyfin", device="Kodi", version=addon.getAddonInfo("version"))
+
+
+def still_open():
+    """The id of a Buscar window still open (under a page opened from it), or None."""
+    window_id = HOME.getProperty("kodyfin.search.window")
+    if not window_id.isdigit():
+        return None
+    try:
+        xbmcgui.Window(int(window_id))  # raises when Kodi has no window of that id
+    except Exception:  # Kodi's "Window id does not exist"
+        HOME.clearProperty("kodyfin.search.window")  # left by a script that ended abruptly
+        return None
+    return int(window_id)
+
+
+def run():
+    """Buscar from the rail: the window still open comes back empty, else a new one opens and
+    lives here until Home is active."""
+    started = time.monotonic()
+    existing = still_open()
+    if existing:
+        HOME.setProperty("kodyfin.search.again", "true")  # its onInit starts it empty
+        xbmc.executebuiltin("ActivateWindow({})".format(existing))
         return
-    xbmc.executebuiltin("ActivateWindow(home)")  # posted: nothing waits for it
-    for _ in range(150):
-        time.sleep(0.02)  # not xbmc.sleep: no callbacks of the window now
-        if xbmcgui.getCurrentWindowId() != window.window_id:
-            return
-    log("still on show as it goes", xbmc.LOGWARNING)
-
-
-class Session(object):
-    """One Buscar window and the thread that runs it.
-
-    client: makes the jellyfin.Client of the plugin's login (service.plugin_client), or None.
-    """
-
-    def __init__(self, client):
-        self._client = client
-        self._lock = threading.Lock()
-        self._again = False  # the rail asked for Buscar while this window is still open
-        self._ending = False
-        self.started = time.monotonic()
-        self.thread = threading.Thread(target=self._run, name="kodyfin-search")
-        self.thread.daemon = True
-        self.thread.start()
-
-    def bring_back(self):
-        """The rail's Buscar while this window is still open: True when it will show again
-        (empty), False when the window is closing and a new one is needed."""
-        with self._lock:
-            if self._ending:
-                return False
-            self._again = True
-            return True
-
-    def _take_again(self):
-        with self._lock:
-            again, self._again = self._again, False
-            return again
-
-    def _end(self):
-        """The window goes, unless the rail has just asked for it again."""
-        with self._lock:
-            if self._again:
-                return False
-            self._ending = True
-            return True
-
-    def _run(self):
-        window = finder = None
-        try:
-            api = self._client()
-            if api is None:
-                log("no server login yet", xbmc.LOGWARNING)
-                return
-            plugin, service = xbmcaddon.Addon(PLUGIN), xbmcaddon.Addon()
-            finder = Finder(api, plugin.getSetting("tmdb_key").strip())
-            window = SearchWindow(XML, service.getAddonInfo("path"), "default", "1080i")
-            window.start(finder, localised(present.Texts(), CARD_TEXT_IDS, plugin),
-                         localised(people.Texts(), PEOPLE_TEXT_IDS, plugin),
-                         localised(localised(search.Texts(), COUNT_TEXT_IDS, plugin), SERVICE_TEXT_IDS, service),
-                         service.getLocalizedString(NO_RESULTS) or "No results for “{term}”")
-            window.opened = self.started
-            window.show()
-            monitor = xbmc.Monitor()
-            while not monitor.abortRequested():
-                xbmc.sleep(TICK)  # the window's callbacks run in here
-                if self._take_again():
-                    window.fresh = True
-                    window.show()
-                    continue
-                if not window.tick() and self._end():
-                    break
-        except Exception:  # a bug here must not stop the service
-            log(traceback.format_exc(), xbmc.LOGERROR)
-        finally:
-            with self._lock:
-                self._ending = True
-            if finder is not None:
-                finder.close()
-            if window is not None:
-                off_screen(window)
-            del window  # Kodi deletes a window that is not on show without touching the screen
-            HOME.clearProperty("kodyfin.search.window")
-            log("closed")
-
-    def alive(self):
-        return self.thread.is_alive()
+    addon = xbmcaddon.Addon(PLUGIN)
+    api = client(addon)
+    if api is None:
+        log("no server login yet", xbmc.LOGWARNING)
+        return
+    finder = Finder(api, addon.getSetting("tmdb_key").strip())
+    window = None
+    try:
+        window = SearchWindow(XML, addon.getAddonInfo("path"), "default", "1080i")
+        window.start(finder, localised(present.Texts(), CARD_TEXT_IDS, addon),
+                     localised(people.Texts(), PEOPLE_TEXT_IDS, addon),
+                     localised(search.Texts(), COUNT_TEXT_IDS, addon),
+                     addon.getLocalizedString(NO_RESULTS) or "No results for “{term}”")
+        window.opened = started
+        window.show()
+        monitor = xbmc.Monitor()
+        while not monitor.abortRequested():
+            xbmc.sleep(TICK)  # the window's callbacks run in here
+            if not window.tick():
+                break
+    except Exception:
+        log(traceback.format_exc(), xbmc.LOGERROR)
+    finally:
+        finder.close()
+        del window  # Kodi deletes a window that is not on show without touching the screen
+        HOME.clearProperty("kodyfin.search.window")
+        HOME.clearProperty("kodyfin.search.again")
+        log("closed")
