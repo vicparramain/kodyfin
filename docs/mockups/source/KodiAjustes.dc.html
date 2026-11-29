@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Los ajustes de Kodi con nuestro aspecto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.eyebrow{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.tile{position:absolute; width:326px; height:200px; box-sizing:border-box; padding:24px; border-radius:14px; background:#15171C; border:1.5px solid #20232A}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.sec{position:absolute; height:64px; box-sizing:border-box; padding:0 22px; display:flex; align-items:center; gap:18px; border-radius:14px; white-space:nowrap; font-size:24px; line-height:1}
+.set{position:absolute; height:64px; box-sizing:border-box; padding:0 24px; display:flex; align-items:center; gap:20px; border-radius:14px; white-space:nowrap}
+.switch{position:relative; width:56px; height:32px; border-radius:16px}
+.knob{position:absolute; top:4px; width:24px; height:24px; border-radius:12px; background:#0A0B0E}
+.pill{display:flex; align-items:center; height:56px; box-sizing:border-box; padding:0 26px; border-radius:14px; font:600 22px/1 'Inter', sans-serif; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 10% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 40%)"></div>
+
+<!-- ===== Settings.xml: the hub of Kodi's settings, a static grid of its sections ===== -->
+<sc-if value="{{view === 'hub' || view === 'addon'}}" hint-placeholder-val="{{true}}">
+<p class="eyebrow" style="left:96px; top:122px">AJUSTES · KODI</p>
+<p class="abs" style="left:96px; top:144px; margin:0; font:600 36px/46px 'Inter', sans-serif">Ajustes de Kodi</p>
+<p class="abs" style="left:96px; top:196px; margin:0; font:400 22px/30px 'Inter', sans-serif; color:#A3A7B0">Todo lo de Kodi, con nuestro aspecto. Lo nuestro (cuentas, reproducción, Inicio) está en Ajustes.</p>
+<sc-for list="{{tiles}}" as="t">
+<div class="tile {{t.focusClass}}" style="left:{{t.x}}px; top:{{t.y}}px">
+<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.icon}}"></path></svg>
+<p style="margin:26px 0 0; font:600 24px/32px 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{t.name}}</p>
+<p style="margin:8px 0 0; font:400 19px/1.35 'Inter', sans-serif; color:#A3A7B0">{{t.help}}</p>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- ===== SettingsCategory.xml: a section (2), its categories (3, from button 10), its settings
+     (5, from controls 7 to 15), the help of the focused one (6) and the level (20) ===== -->
+<sc-if value="{{view === 'category'}}" hint-placeholder-val="{{false}}">
+<p class="eyebrow" style="left:96px; top:122px">AJUSTES DE KODI</p>
+<p class="abs" style="left:96px; top:144px; margin:0; font:600 36px/46px 'Inter', sans-serif">Reproductor</p>
+<sc-for list="{{cats}}" as="c">
+<div class="sec" style="left:96px; top:{{c.y}}px; width:440px; background:{{c.bg}}; color:{{c.fg}}; font-weight:{{c.weight}}">{{c.label}}</div>
+</sc-for>
+<div class="sec" style="left:96px; top:924px; width:440px; border:1.5px solid #2E323B; color:#C9CCD3; font-weight:500"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 18h4M4 12h10M4 6h16"></path></svg>Nivel: Estándar</div>
+<div class="abs" style="left:576px; top:212px; width:1px; height:776px; background:#1F2228"></div>
+<sc-for list="{{settings}}" as="s">
+<sc-if value="{{s.kind === 'group'}}" hint-placeholder-val="{{false}}"><p class="eyebrow" style="left:640px; top:{{s.y + 22}}px">{{s.label}}</p></sc-if>
+<sc-if value="{{s.kind !== 'group'}}" hint-placeholder-val="{{true}}">
+<div class="set" style="left:616px; top:{{s.y}}px; width:1208px; background:{{s.bg}}">
+<span style="flex:1 1 auto; font:{{s.focused ? 600 : 500}} 24px/1 'Inter', sans-serif; color:{{s.fg}}">{{s.label}}</span>
+<sc-if value="{{s.kind === 'list'}}" hint-placeholder-val="{{false}}"><span style="font:500 21px/1 'JetBrains Mono', monospace; color:{{s.val}}">{{s.value}}</span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{s.val}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></sc-if>
+<sc-if value="{{s.kind === 'toggle'}}" hint-placeholder-val="{{false}}"><div class="switch" style="background:{{s.on ? '#5EE6B8' : (s.focused ? 'rgba(10,11,14,0.18)' : 'rgba(244,245,247,0.18)')}}"><span class="knob" style="left:{{s.on ? 28 : 4}}px; background:{{s.on || !s.focused ? '#0A0B0E' : '#F4F5F7'}}"></span></div></sc-if>
+<sc-if value="{{s.kind === 'slider'}}" hint-placeholder-val="{{false}}"><div style="position:relative; width:280px; height:6px; border-radius:3px; background:{{s.focused ? 'rgba(10,11,14,0.18)' : 'rgba(244,245,247,0.2)'}}"><div style="width:{{s.pct}}%; height:6px; border-radius:3px; background:{{s.focused ? '#0A0B0E' : '#5EE6B8'}}"></div><span style="position:absolute; left:calc({{s.pct}}% - 10px); top:-7px; width:20px; height:20px; border-radius:10px; background:{{s.focused ? '#0A0B0E' : '#F4F5F7'}}"></span></div><span style="width:84px; text-align:right; font:500 21px/1 'JetBrains Mono', monospace; color:{{s.val}}">{{s.value}}</span></sc-if>
+<sc-if value="{{s.kind === 'spin'}}" hint-placeholder-val="{{false}}"><span style="font:500 21px/1 'JetBrains Mono', monospace; color:{{s.val}}">‹&#x2002;{{s.value}}&#x2002;›</span></sc-if>
+</div>
+</sc-if>
+</sc-for>
+<div class="abs" style="left:616px; top:900px; width:1208px; height:1px; background:#1F2228"></div>
+<p class="abs" style="left:640px; top:920px; width:1160px; margin:0; font:400 21px/1.45 'Inter', sans-serif; color:#A3A7B0">{{help}}</p>
+</sc-if>
+
+<!-- ===== DialogAddonSettings.xml over the hub: heading (2), categories (3), settings (5), help (6),
+     Aceptar, Cancelar and Predeterminados (28, 29, 30), level (20) ===== -->
+<sc-if value="{{view === 'addon'}}" hint-placeholder-val="{{false}}">
+<div class="fill" style="background:rgba(5,6,8,0.66); z-index:20"></div>
+<div class="abs" style="left:260px; top:140px; width:1400px; height:800px; box-sizing:border-box; border-radius:20px; background:#121419; border:1.5px solid #23262D; z-index:21">
+<p class="eyebrow" style="left:48px; top:44px">ADD-ON</p>
+<p class="abs" style="left:48px; top:66px; margin:0; font:600 36px/46px 'Inter', sans-serif">Ajustes - kodyfin</p>
+<div class="sec" style="left:48px; top:150px; width:340px; background:rgba(244,245,247,0.10); color:#F4F5F7; font-weight:600">TMDb</div>
+<div class="sec" style="left:48px; top:222px; width:340px; color:#A3A7B0; font-weight:500">Jellyfin</div>
+<div class="sec" style="left:48px; top:568px; width:340px; border:1.5px solid #2E323B; color:#C9CCD3; font-weight:500; font-size:22px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 18h4M4 12h10M4 6h16"></path></svg>Nivel: Estándar</div>
+<div class="abs" style="left:420px; top:150px; width:1px; height:482px; background:#1F2228"></div>
+<div class="set" style="left:452px; top:150px; width:900px; background:#F4F5F7">
+<span style="flex:1 1 auto; font:600 24px/1 'Inter', sans-serif; color:#0A0B0E">Clave de la API de TMDb</span>
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:#0A0B0E">****************</span>
+</div>
+<div class="abs" style="left:48px; top:660px; width:1304px; height:1px; background:#23262D"></div>
+<p class="abs" style="left:48px; top:680px; width:720px; margin:0; font:400 21px/1.45 'Inter', sans-serif; color:#A3A7B0">Tu propia clave de themoviedb.org (clave de la API o token de lectura). Con ella se llenan las filas que vienen de TMDb: el Top 10, las recomendaciones y las sagas.</p>
+<div class="abs" style="left:804px; top:690px; display:flex; gap:12px">
+<div class="pill" style="border:1.5px solid #2E323B; color:#C9CCD3">Aceptar</div>
+<div class="pill" style="border:1.5px solid #2E323B; color:#C9CCD3">Cancelar</div>
+<div class="pill" style="border:1.5px solid #2E323B; color:#C9CCD3">Predeterminados</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ===== DialogSelect.xml with a long list: our select dialog (mockups 10 and 15), at 8 rows,
+     with a scrollbar; the value in use checked ===== -->
+<sc-if value="{{view === 'select'}}" hint-placeholder-val="{{false}}">
+<p class="eyebrow" style="left:96px; top:122px; opacity:0.35">AJUSTES DE KODI</p>
+<p class="abs" style="left:96px; top:144px; margin:0; font:600 36px/46px 'Inter', sans-serif; opacity:0.35">Reproductor</p>
+<div class="fill" style="background:rgba(5,6,8,0.66); z-index:20"></div>
+<div class="abs" style="left:580px; top:141px; width:760px; height:798px; box-sizing:border-box; border-radius:20px; background:#121419; border:1.5px solid #23262D; z-index:21">
+<p class="abs" style="left:40px; top:40px; margin:0; font:600 36px/46px 'Inter', sans-serif">Idioma de audio preferido</p>
+<sc-for list="{{langs}}" as="l">
+<div class="set" style="left:40px; top:{{l.y}}px; width:654px; background:{{l.bg}}; border:1.5px solid {{l.line}}">
+<span style="flex:1 1 auto; font:{{l.focused ? 600 : 500}} 24px/1 'Inter', sans-serif; color:{{l.fg}}">{{l.label}}</span>
+<sc-if value="{{l.current}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{l.focused ? '#0A0B0E' : '#5EE6B8'}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</div>
+</sc-for>
+<div class="abs" style="left:712px; top:108px; width:6px; height:568px; border-radius:3px; background:#2E323B"><div style="position:absolute; left:0; top:150px; width:6px; height:170px; border-radius:3px; background:#8A8F99"></div></div>
+<p class="abs" style="left:40px; top:722px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</div>
+</sc-if>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="a" current="settings" clock="22:21" hint-size="1920px,1080px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["hub","category","addon","select"],"default":"hub","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = this.props.view ?? 'hub';
+    const icon = {
+      player: 'M6 4l14 8-14 8z', media: 'M3 5h18v14H3zM3 10h18M8 5v5M16 5v5',
+      ui: 'M3 4h18v12H3zM8 20h8M12 16v4', system: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z',
+      services: 'M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v8',
+      addons: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7',
+      profiles: 'M16 19a4 4 0 0 0-8 0M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 19a3 3 0 0 0-3-3M17 10a2.5 2.5 0 1 0 0-5',
+      files: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01',
+      log: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'
+    };
+    const tiles = [
+      ['Reproductor', 'Vídeo, música, idioma y subtítulos', icon.player],
+      ['Medios', 'Bibliotecas, vídeos, música e imágenes', icon.media],
+      ['Interfaz', 'Skin, región e idioma, salvapantallas', icon.ui],
+      ['Sistema', 'Pantalla, audio, entrada y energía', icon.system],
+      ['Servicios', 'Control remoto, UPnP, AirPlay', icon.services],
+      ['Add-ons', 'Instalados, actualizaciones, repositorios', icon.addons],
+      ['Perfiles', 'Perfiles de usuario y bloqueos', icon.profiles],
+      ['Gestor de archivos', 'Fuentes y carpetas', icon.files],
+      ['Información del sistema', 'Versión, red y almacenamiento', icon.info],
+      ['Registro de eventos', 'Avisos y errores recientes', icon.log]
+    ].map((t, i) => ({ name: t[0], help: t[1], icon: t[2],
+      x: 96 + (i % 5) * 350, y: 266 + Math.floor(i / 5) * 224,
+      focusClass: view === 'hub' && i === 0 ? 'focus' : '' }));
+    const cats = ['Vídeos', 'Música', 'Discos', 'Imágenes', 'Idioma', 'Accesibilidad'].map((c, i) => ({
+      label: c, y: 212 + i * 72,
+      bg: i === 0 ? 'rgba(244,245,247,0.10)' : 'transparent',
+      fg: i === 0 ? '#F4F5F7' : '#A3A7B0', weight: i === 0 ? 600 : 500 }));
+    // Reproductor > Vídeos, as Kodi lists it: a group title (14), lists (7), toggles (8), a slider (13), a spin (9)
+    const plan = [
+      ['group', 'REPRODUCCIÓN'],
+      ['list', 'Ajustar la frecuencia de la pantalla', 'Al iniciar y al parar'],
+      ['slider', 'Espera tras cambiar la frecuencia', '1,5 s', 15, true],
+      ['toggle', 'Sincronizar la reproducción con la pantalla', false],
+      ['list', 'Saltos al avanzar o retroceder', '−10 s, +10 s'],
+      ['group', 'PROCESADO'],
+      ['toggle', 'Aceleración por hardware (MediaCodec)', true],
+      ['spin', 'Escalado de vídeo', 'Bilineal']
+    ];
+    let y = 212;
+    const settings = plan.map((p) => {
+      const row = { kind: p[0], label: p[1], y: y };
+      if (p[0] === 'group') { y += 56; return row; }
+      const focused = p[0] === 'slider';
+      Object.assign(row, { focused: focused, value: p[0] === 'toggle' ? '' : p[2], on: p[0] === 'toggle' && p[2] === true,
+        pct: p[0] === 'slider' ? p[3] : 0,
+        bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)', fg: focused ? '#0A0B0E' : '#F4F5F7',
+        val: focused ? '#0A0B0E' : '#C9CCD3' });
+      y += 72;
+      return row;
+    });
+    const help = 'Cuánto espera Kodi después de cambiar la frecuencia de la pantalla, para que la tele se adapte antes de que empiece la imagen. Izquierda y derecha lo cambian.';
+    const langs = ['Predeterminado del medio', 'Idioma de la interfaz', 'Original', 'Alemán', 'Catalán', 'Español', 'Euskera', 'Francés']
+      .map((l, i) => {
+        const focused = l === 'Euskera';
+        return { label: l, y: 108 + i * 72, focused: focused, current: l === 'Español',
+          bg: focused ? '#F4F5F7' : 'transparent', line: focused ? '#F4F5F7' : '#2E323B',
+          fg: focused ? '#0A0B0E' : '#C9CCD3' };
+      });
+    return { view: view, tiles: tiles, cats: cats, settings: settings, help: help, langs: langs };
+  }
+}
+</script>
+</body>
+</html>
