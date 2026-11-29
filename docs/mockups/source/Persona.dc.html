@@ -30,7 +30,7 @@ body{margin:0}
 <p style="margin:4px 0 0; max-width:900px; font:400 22px/1.5 'Inter', sans-serif; color:#C9CCD3">Empezó en el teatro independiente y saltó al cine con secundarios que acababan robando cada escena. Hoy alterna cine de autor y series.</p>
 <div style="display:flex; align-items:center; gap:14px; margin-top:10px">
 <button type="button" aria-pressed="true" style="height:44px; padding:0 20px; border-radius:22px; border:1.5px solid #F4F5F7; background:#F4F5F7; color:#0A0B0E; font:600 19px/1 'Inter', sans-serif; cursor:pointer">Todo · 34</button>
-<button type="button" aria-pressed="false" style="display:flex; align-items:center; gap:10px; height:44px; padding:0 20px; border-radius:22px; border:1.5px solid #2E323B; background:none; color:#C9CCD3; font:500 19px/1 'Inter', sans-serif; cursor:pointer"><span aria-hidden="true" style="width:10px; height:10px; border-radius:5px; background:{{accent}}"></span>En el servidor · 12</button>
+<button type="button" aria-pressed="false" style="display:flex; align-items:center; gap:10px; height:44px; padding:0 20px; border-radius:22px; border:1.5px solid #2E323B; background:none; color:#C9CCD3; font:500 19px/1 'Inter', sans-serif; cursor:pointer"><span aria-hidden="true" style="width:10px; height:10px; border-radius:5px; background:{{accent}}"></span>Disponible · 12</button>
 <button type="button" aria-pressed="false" style="height:44px; padding:0 20px; border-radius:22px; border:1.5px solid #2E323B; background:none; color:#C9CCD3; font:500 19px/1 'Inter', sans-serif; cursor:pointer">Películas</button>
 <button type="button" aria-pressed="false" style="height:44px; padding:0 20px; border-radius:22px; border:1.5px solid #2E323B; background:none; color:#C9CCD3; font:500 19px/1 'Inter', sans-serif; cursor:pointer">Series</button>
 </div>
@@ -39,7 +39,7 @@ body{margin:0}
 
 <section style="position:absolute; left:168px; top:444px; width:1680px; display:flex; flex-direction:column; gap:18px; z-index:1">
 <div style="display:flex; align-items:baseline; gap:14px">
-<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">En el servidor</h2>
+<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">Disponible</h2>
 <span style="font:500 19px/1 'JetBrains Mono', monospace; color:#8A8F99">12</span>
 <span style="flex:1 1 auto"></span>
 <span style="font:500 19px/1 'JetBrains Mono', monospace; color:#C9CCD3">Ámbar · 2023 · como Lucía</span>
@@ -62,7 +62,7 @@ body{margin:0}
 
 <section style="position:absolute; left:168px; top:764px; width:1752px; display:flex; flex-direction:column; gap:18px">
 <div style="display:flex; align-items:baseline; gap:14px">
-<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">No está en el servidor</h2>
+<h2 style="margin:0; font:600 28px/1.2 'Inter', sans-serif; color:#F4F5F7">No disponible</h2>
 <span style="font:500 19px/1 'JetBrains Mono', monospace; color:#8A8F99">22</span>
 </div>
 <div style="display:flex; gap:24px">
@@ -154,7 +154,7 @@ class Component extends DCLogic {
       { title: 'Puerto Viejo', art: A.coast },
       { title: 'Raíces', art: A.forest },
       { title: 'Ceniza', art: A.dune }
-    ].map((m) => Object.assign({}, m, { label: m.title + ', no está en el servidor' }));
+    ].map((m) => Object.assign({}, m, { label: m.title + ', no disponible' }));
     return { accent: accent, avail: avail, missing: missing };
   }
 }

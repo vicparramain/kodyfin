@@ -13,7 +13,7 @@ The same day Pelis and Series stopped being places: there is one Inicio, and the
 | 03-home-scrolled.png | Inicio further down: Top 10, Explorar por género, Porque viste… | source/InicioMas.dc.html |
 | 04-movies.png | Pelis: one row per library, each opening with a library tile | source/Pelis.dc.html |
 | 05-search.png | Buscar: own keyboard, results in Películas, Series and Personas | source/Buscar.dc.html |
-| 06-person.png | Person page from TMDb: on the server and not on the server | source/Persona.dc.html |
+| 06-person.png | Person page from TMDb: its titles in two rows, Disponible and No disponible (chip places: board 29) | source/Persona.dc.html |
 | 07-player-skip-intro.png | Player OSD: Saltar intro, segment marks, Audio, Subtítulos, Reparto | source/Reproductor.dc.html |
 | 08-player-cast.png | Player with the Reparto panel | source/ReproductorReparto.dc.html |
 | 09-player-audio-subtitles.png | Player with the audio and subtitles panel | source/ReproductorAudio.dc.html |
@@ -47,5 +47,6 @@ Boards from 12 on extend the original set with the same visual system. They are 
 - The skin draws text, posters and cast photos larger than these boards (spec, Visual system); layout, the other cards, colours and motion follow them.
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
 - The UI text is Spanish because that is what the user sees (resource.language.es_es). Source strings in code stay English.
+- UI text never says "servidor" (the user's rule, 29 November 2026): what the server has is "Disponible", what it lacks "No disponible".
 - Exact sizes, positions and colors are in the sources. To view one live, run `python -m http.server` inside `source/` and open it in a browser. `support.js` is a small stand-in for the design canvas runtime.
 - Boards 18 on use the skin's real text sizes (Font.xml roles) rather than the older boards' smaller ones.
