@@ -815,6 +815,12 @@ def play(params):
     address = "plugin://{}/?mode=PLAY&item_id={}&auto_resume={}".format(JELLYCON, params["id"], ticks)
     if params.get("source"):
         address += "&media_source_id=" + params["source"]
+    # JellyCon resumes by starting at 0, pausing and seeking: the skin covers that with our busy
+    # dots while this says where it goes (seconds); service.kodyfin clears it once playback is there.
+    if ticks:
+        HOME.setProperty("kodyfin.resuming", str(int(pages.seconds(ticks))))
+    else:
+        HOME.clearProperty("kodyfin.resuming")
     xbmc.executebuiltin("RunPlugin({})".format(address))
 
 
