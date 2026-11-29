@@ -16,10 +16,11 @@ def describe(item, texts, series=None):
     """{key: text} for the properties kodyfin.np.<key>:
 
     id, kind (movie or episode), series (the series id of an episode), title and line (the
-    OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels': 'Orilla Norte ·
-    T2 E6' or 'Película'), heading, rating ('8,1'), meta ('2025 · 52 min · Drama'), age and agew
-    (the badge and its width), facts (air date and direction, or a film's credits), plot (cut to
-    the Info panel with an ellipsis) and cast (how many actors, '' for none).
+    OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels', in capitals as
+    the menus' eyebrows: 'ORILLA NORTE · T2 E6' or 'PELÍCULA'), heading, rating ('8,1'), meta
+    ('2025 · 52 min · Drama'), age and agew (the badge and its width), facts (air date and
+    direction, or a film's credits), plot (cut to the Info panel with an ellipsis) and cast (how
+    many actors, '' for none).
     """
     series = series or {}
     episode = item.get("Type") == "Episode"
@@ -65,7 +66,7 @@ def describe(item, texts, series=None):
         "series": (item.get("SeriesId") or "") if episode else "",
         "title": title or name,
         "line": line,
-        "eyebrow": eyebrow,
+        "eyebrow": eyebrow.upper(),
         "heading": heading,
         "rating": rating_text(rating, texts),
         "meta": texts.separator.join(meta),
