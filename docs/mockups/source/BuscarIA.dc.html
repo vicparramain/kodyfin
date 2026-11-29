@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar: Dime qué te apetece, la IA elige entre lo disponible</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.key{position:absolute; display:flex; align-items:center; justify-content:center; gap:12px; height:64px; box-sizing:border-box; border-radius:12px; font:500 24px/1 'Inter', sans-serif}
+.krest{background:#15171C; border:1.5px solid #20232A; color:#C9CCD3}
+.kon{background:#15171C; border:2px solid #5EE6B8; color:#C9CCD3}
+.kfocus{background:#F4F5F7; color:#0A0B0E; font-weight:600; transform:scale(1.08); z-index:3}
+.kwide{transform:scale(1.03)}
+.poster{position:absolute; width:240px; height:360px; overflow:hidden; border-radius:12px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.chip{position:absolute; left:12px; bottom:12px; height:27px; padding:0 9px; box-sizing:border-box; border-radius:5px; background:rgba(10,11,14,0.72); font:600 15px/27px 'JetBrains Mono', monospace; color:#F4F5F7}
+.reason{position:absolute; width:240px; margin:0; font:400 19px/24px 'Inter', sans-serif; color:#A3A7B0}
+.reason.on{color:#F4F5F7}
+.eyebrow{display:flex; align-items:center; gap:8px; font:500 17px/22px 'JetBrains Mono', monospace; letter-spacing:0.04em; text-transform:uppercase; color:#A3A7B0}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 78% 30%, rgba(47,154,168,0.14) 0%, rgba(47,154,168,0) 38%)"></div>
+
+<!-- ===== The keyboard side ===== -->
+<!-- AI mode: the eyebrow says so, the request is written smaller, in two lines at most, so its start stays -->
+<sc-if value="{{ai}}" hint-placeholder-val="{{true}}">
+<div class="abs eyebrow" style="left:96px; top:116px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="{{spark}}" fill="#5EE6B8"></path></svg>Dime qué te apetece</div>
+<p class="abs" style="left:96px; top:151px; width:496px; height:76px; margin:0; font:600 34px/38px 'Inter', sans-serif; color:#F4F5F7">{{request}}<span style="display:inline-block; margin-left:6px; width:3px; height:32px; background:#F4F5F7; vertical-align:-5px"></span></p>
+</sc-if>
+<sc-if value="{{!ai}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:96px; top:151px; height:76px; display:flex; align-items:center"><span style="font:600 56px/76px 'Inter', sans-serif">{{query}}</span><span style="margin-left:10px; width:3px; height:52px; background:#F4F5F7"></span></div>
+</sc-if>
+<div class="abs" style="left:96px; top:225px; width:496px; height:2px; background:#2E323B"></div>
+
+<!-- Mic, the AI's key (on in its mode: an accent ring), Espacio and Borrar. Up from the second
+     column reaches it; OK switches the mode, on and off. -->
+<div class="key krest" style="left:96px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></div>
+<div class="key {{ai ? 'kon' : 'krest'}}" style="left:168px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d="{{spark}}" fill="{{ai ? '#5EE6B8' : '#C9CCD3'}}"></path></svg></div>
+<div class="key krest" style="left:240px; top:256px; width:136px">Espacio</div>
+<div class="key krest" style="left:384px; top:256px; width:208px">Borrar</div>
+<sc-for list="{{keys}}" as="k">
+<div class="key krest" style="left:{{k.x}}px; top:{{k.y}}px; width:64px">{{k.c}}</div>
+</sc-for>
+
+<sc-if value="{{ai}}" hint-placeholder-val="{{true}}">
+<!-- Preguntar sends the request: one call, nothing live. The voice keyboard's Hecho sends it too. -->
+<div class="key {{view === 'ask' ? 'kfocus kwide' : 'krest'}}" style="left:96px; top:628px; width:496px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="{{spark}}" fill="{{view === 'ask' ? '#0A0B0E' : '#C9CCD3'}}"></path></svg>Preguntar</div>
+<p class="abs" style="left:96px; top:716px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás vuelve a buscar por título</p>
+</sc-if>
+<sc-if value="{{!ai}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:96px; top:636px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Busca en títulos, actores y directores</p>
+</sc-if>
+
+<!-- ===== The results side, from 688 ===== -->
+<sc-if value="{{view === 'ask'}}" hint-placeholder-val="{{true}}">
+<p class="abs" style="left:688px; top:160px; margin:0; font:600 32px/40px 'Inter', sans-serif">Dime qué te apetece</p>
+<p class="abs" style="left:688px; top:220px; width:1000px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Escríbelo con tus palabras, o dilo con el micro. La IA elegirá entre lo disponible y os dirá por qué.</p>
+<p class="abs" style="left:688px; top:340px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; letter-spacing:0.04em; text-transform:uppercase; color:#8A8F99">Por ejemplo</p>
+<sc-for list="{{examples}}" as="e">
+<p class="abs" style="left:688px; top:{{e.y}}px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#A3A7B0">«{{e.text}}»</p>
+</sc-for>
+<p class="abs" style="left:688px; top:948px; width:1000px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Gemini, la IA de Google, recibe lo que pides y el título, el año y los géneros de lo que habéis visto y de lo disponible. Puede equivocarse.</p>
+</sc-if>
+
+<sc-if value="{{view === 'answer'}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:688px; top:118px; margin:0; font:500 21px/26px 'JetBrains Mono', monospace; color:#8A8F99">12 títulos · elegidos por Gemini</p>
+<p class="abs" style="left:688px; top:160px; width:1180px; margin:0; font:600 32px/40px 'Inter', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Para «{{request}}»</p>
+<sc-for list="{{found}}" as="p">
+<div class="poster {{p.focus ? 'focus' : ''}}" style="left:{{p.x}}px; top:224px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle" style="bottom:{{p.series ? 52 : 22}}px">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.series}}" hint-placeholder-val="{{false}}"><span class="chip">SERIE</span></sc-if>
+</div>
+<p class="reason {{p.focus ? 'on' : ''}}" style="left:{{p.x}}px; top:{{p.focus ? 610 : 598}}px">{{p.reason}}</p>
+</sc-for>
+</sc-if>
+
+<sc-if value="{{view === 'bridge'}}" hint-placeholder-val="{{false}}">
+<!-- Plain search found nothing for a phrase: one way into the AI, and nothing is sent until it is chosen -->
+<p class="abs" style="left:688px; top:160px; margin:0; font:600 32px/40px 'Inter', sans-serif; color:#C9CCD3">Sin resultados para «{{query}}»</p>
+<div class="key kfocus" style="left:688px; top:236px; height:72px; padding:0 30px 0 24px; border-radius:36px; transform:scale(1.04); transform-origin:left center; font:600 24px/1 'Inter', sans-serif; white-space:nowrap"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="{{spark}}" fill="#0A0B0E"></path></svg>Pregúntale a la IA: «{{query}}»</div>
+<p class="abs" style="left:688px; top:336px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Elegirá entre lo disponible y os dirá por qué</p>
+</sc-if>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="a" current="search" clock="21:52" hint-size="1920px,1080px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["ask","answer","bridge"],"default":"ask","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = this.props.view ?? 'ask';
+    const ai = view !== 'bridge';
+    const rows = ['abcdefg', 'hijklmn', 'ñopqrst', 'uvwxyz'];
+    const keys = [];
+    rows.forEach((row, r) => {
+      const chars = row.split('');
+      if (r === 3) chars.push('123');
+      chars.forEach((c, i) => keys.push({ c: c, x: 96 + i * 72, y: 328 + r * 72 }));
+    });
+    const A = [
+      'linear-gradient(185deg, #0c1a2a 0%, #1d3a52 40%, #3d6b78 60%, #c9a27a 75%, #0e0c0b 100%)',
+      'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      'linear-gradient(180deg, #6d7c91 0%, #3b4657 50%, #161b24 100%)',
+      'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      'linear-gradient(170deg, #ddd0b4 0%, #8f7d5e 50%, #2b241a 100%)'
+    ];
+    const found = [
+      ['Noche de lobos', 'Para pasar miedo sin trasnochar', false, true],
+      ['El faro negro', 'Si os gustó El faro de las ánimas', false, false],
+      ['Casa Vela', 'Terror en serie, para ir poco a poco', true, false],
+      ['La última vigilia', 'Sustos de los buenos, como pedías', false, false],
+      ['Hielo y ceniza', 'Suspense frío para apagar la luz', false, true]
+    ].map((t, i) => ({ title: t[0], reason: t[1], series: t[2], is4k: t[3], art: A[i], x: 688 + i * 264, focus: i === 0 }));
+    const examples = ['algo de miedo cortito', 'una serie como Orilla Norte', 'una peli para ver con mi madre']
+      .map((text, i) => ({ text: text, y: 380 + i * 52 }));
+    return {
+      view: view, ai: ai, keys: keys, found: found, examples: examples,
+      request: 'una peli de miedo cortita para esta noche', query: 'algo navideño',
+      spark: 'M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z'
+    };
+  }
+}
+</script>
+</body>
+</html>
