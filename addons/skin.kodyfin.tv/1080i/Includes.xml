@@ -890,6 +890,10 @@
     </definition>
   </include>
 
+  <!-- DialogConfirm.xml with one button and no bar (Kodi's OK dialog: 11 alone). A progress
+       dialog never shows 11, so it keeps the full box whatever buttons it has -->
+  <expression name="DialogOneButton">Control.IsVisible(11) + !Control.IsVisible(10) + !Control.IsVisible(12) + !Control.IsVisible(20)</expression>
+
   <!-- ===== Dialog button, 680x72: white when focused, outlined otherwise ===== -->
 
   <include name="DialogButton">
