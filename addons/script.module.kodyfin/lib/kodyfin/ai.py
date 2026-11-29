@@ -709,12 +709,21 @@ OLD_WORDS = ("clasic*", "antigu*", "de siempre")
 NEW_WORDS = ("reciente*", "nueva*", "nuevo*", "actual*", "estreno*", "de este ano", "ultim*")
 
 KIDS_WORDS = ("ninos", "ninas", "nino", "nina", "crios", "infantil*", "peques", "pequenos", "chavales")
+# A request's other words may name what titles are called ("navideño" finds "Navidad"): their first
+# STEM letters, for words of STEM letters or more that say nothing of the sort
+STEM = 5
+COMMON_WORDS = {"pelicula", "peliculas", "serie", "series", "quiero", "tenga", "tengan", "sobre", "donde", "parecida",
+                "parecido", "parecidas", "parecidos", "estilo", "juntos", "juntas", "tarde", "noche", "esta", "ahora",
+                "bueno", "buena", "buenas", "buenos", "mucho", "mucha", "poder", "verla", "verlo", "algun", "alguna",
+                "alguno", "madre", "padre", "familia", "pareja", "amigos", "cortito", "cortita", "largo", "larga",
+                "despues", "antes", "nueva", "nuevo", "antigua", "antiguo", "clasica", "clasico", "reciente",
+                "temporada", "capitulo", "capitulos", "episodio", "episodios"}
 
 # A request's wish: kinds ("Movie", "Series" or both), genres wanted, like: the key of a title
 # named after "como" (its genres count as wanted), years: (from, to) or None, short: a short one
 # wanted (Gemini is told; the index has no runtimes), kids: for children, so the children's
 # libraries come in (rows.DISCOVERY_SKIP), which otherwise stay out, as in the recommendation rows
-Wish = namedtuple("Wish", "kinds genres like years short kids")
+Wish = namedtuple("Wish", "kinds genres like years short kids words", defaults=((),))
 
 
 def _has(text, words):
@@ -762,7 +771,14 @@ def read_wish(request, titles=None, today=None):
         years = (1900, year - 30)
     elif _has(text, NEW_WORDS):
         years = (year - 3, year + 1)
-    return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS))
+    named = set()
+    for words, _ in GENRE_WORDS:
+        named.update(word.rstrip("*") for word in words)
+    stems = tuple(sorted({word[:STEM] for word in text.split() if len(word) >= STEM and word not in COMMON_WORDS
+                          and not any(word.startswith(known) for known in named if len(known) >= 4)}))
+    if like:  # the words that named the liked title say nothing more
+        stems = tuple(stem for stem in stems if stem not in plain(match.group(1)))
+    return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS), stems)
 
 
 class Pool(object):
@@ -775,9 +791,10 @@ class Pool(object):
         self.hidden, self.skipped = set(hidden), set(skipped)
         left_out = set(started) | set(disliked)
         self.keys = [key for key, title in catalog.titles.items() if title.visible and key not in left_out]
-        self.names = {}
+        self.names, self.words = {}, {}
         for key, title in catalog.titles.items():
             name = plain(present.clean_title(title.name, title.year)[0])
+            self.words[key] = name.split()
             if name and (name not in self.names or title.visible):
                 self.names[name] = key
 
@@ -822,11 +839,12 @@ class Pool(object):
                 continue
             if wish.genres and not set(wish.genres) & set(title.genres):
                 continue
+            named = wish.words and any(word.startswith(stem) for stem in wish.words for word in self.words.get(key, ()))
             rating = discovery.credible(title.rating) or 0.0
             quality = max(0.0, min(1.0, (rating - 5.0) / 3.5))
             fresh = max(0.0, min(1.0, 1.0 - (this_year - (title.year or this_year - 30)) / 40.0))
             taste = discovery.match(self.profile, title.genres) if self.profile else 0.0
-            score = 1.5 * overlap + 1.2 * quality + 0.6 * taste + 0.3 * fresh
+            score = 1.5 * overlap + 1.2 * quality + 0.6 * taste + 0.3 * fresh + (2.5 if named else 0.0)
             scored.append((score, key))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
@@ -869,6 +887,23 @@ class Pool(object):
             first = set(first) | set(self.catalog.titles[wish.like].genres)
         return [title_entry(self.catalog.titles[key], self.catalog.shown_copy(key, False, self.hidden, self.skipped),
                             first) for key in keys]
+
+
+# Buscar's request field in the AI mode (mockup 102): two lines of Inter SemiBold 34 in 496 px
+REQUEST_FIELD = ("inter-semibold", 34, 496, 2)
+CARET = "|"
+
+
+def request_shown(text, field=REQUEST_FIELD):
+    """The request as its field shows it, with the caret: a long one loses its start to an ellipsis, so
+    the words being typed stay in sight, as plain search's query does."""
+    from . import fit
+    font, size, width, lines = field
+    if fit.fits(text + CARET, font, size, width, lines):
+        return text + CARET
+    while text and not fit.fits(fit.ELLIPSIS + text + CARET, font, size, width, lines):
+        text = text[1:]
+    return fit.ELLIPSIS + text.lstrip() + CARET
 
 
 def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
