@@ -30,6 +30,8 @@ rating        No me gusta, Me gusta and Me encanta: the end panel's buttons (med
               scrim, Valorar's page and round buttons and the three it opens (media/buttons)
 ai            the AI's sparkle (mockups 100 to 104): Elegidas para ti's note, the pick's reason,
               Buscar's key, Preguntar and Pregúntale a la IA
+notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
+              the mask that rounds an add-on's icon (DialogNotification.xml)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -1662,6 +1664,45 @@ def build_ai():
     print("AI icons written to", MEDIA)
 
 
+# ----- notifications (DialogNotification.xml) -------------------------------------------------
+
+# Kodi's toast names an icon for each kind it has: DefaultIconInfo.png, DefaultIconWarning.png and
+# DefaultIconError.png from the skin's media (Python's NOTIFICATION_INFO, WARNING and ERROR, the
+# JSON-RPC's info, warning and error, and a toast with no icon, as info), or an add-on's own icon
+# path. Ours are tiles of the toast's 48 px place, rounded as the mask an add-on's icon is cut
+# with, so every toast leads with a tile: the kind's line icon (the mockups' 24 units, a 1.8 line,
+# 28 px) on its tint. Info is white on white at 10 %, as Ajustes' rows at rest; warning and error
+# have their own amber and red, outside the accent (progress, availability and "new" only) and
+# the same in every colour theme.
+NOTIFY_SIZE, NOTIFY_RADIUS, NOTIFY_GLYPH = 48, 12, 28
+WARNING_INK, ERROR_INK = (0xF7, 0xBE, 0x5A), (0xFF, 0x7A, 0x70)
+TRIANGLE = "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+
+
+def notify_kinds():
+    """{kind: (strokes, fills, ink, the tint's alpha 0..255)}"""
+    return {
+        "Info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], [disc(12, 7.6, 1.1)], TEXT_INK, 26),
+        "Warning": ([("line", points) for points in svg_polylines(TRIANGLE)] + [("line", [(12, 9.5), (12, 13.5)])],
+                    [disc(12, 17, 1.1)], WARNING_INK, 41),
+        "Error": ([("circle", 12, 12, 9), ("line", [(15, 9), (9, 15)]), ("line", [(9, 9), (15, 15)])], [], ERROR_INK, 41),
+    }
+
+
+def build_notifications():
+    """The toast's icons for Kodi's kinds (media/DefaultIcon*.png) and the mask that cuts an
+    add-on's icon to the same rounded tile (masks/notification.png)."""
+    size, offset = NOTIFY_SIZE, (NOTIFY_SIZE - NOTIFY_GLYPH) // 2
+    for kind, (strokes, fills, ink, tint) in notify_kinds().items():
+        tile = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        tile.paste(Image.new("RGBA", (size, size), ink + (tint,)), (0, 0), rounded_mask(size, size, NOTIFY_RADIUS))
+        glyph = tinted(icon(NOTIFY_GLYPH, strokes, width=1.8, fills=fills), ink)
+        tile.alpha_composite(glyph, (offset, offset))
+        save(tile, "DefaultIcon{}.png".format(kind))
+    save(white(rounded_mask(size, size, NOTIFY_RADIUS)), "masks/notification.png")
+    print("notification icons written to", MEDIA)
+
+
 def build_discovery():
     save(path_icon(34, SHUFFLE, 1.8), "icons/shuffle.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
@@ -2309,14 +2350,14 @@ def build_rating():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai"]
+                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "notifications"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
-         "discovery": build_discovery, "ai": build_ai}[step]()
+         "discovery": build_discovery, "ai": build_ai, "notifications": build_notifications}[step]()
 
 
 if __name__ == "__main__":
