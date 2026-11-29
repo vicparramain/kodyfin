@@ -3,7 +3,8 @@
 Usage: python tools/lint_skin.py [skin_id]   (default skin.kodyfin.tv)
 
 Checks that every XML file parses, and that every include, font, colour,
-texture and $LOCALIZE string a window uses is defined. Exits 1 on problems.
+texture and $LOCALIZE string a window uses is defined, and that no grouplist cuts the
+descenders of a label it holds. Exits 1 on problems.
 """
 
 import re
@@ -19,6 +20,29 @@ COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "sele
 # Kodi's own strings: below 30000 and from 33000 (36000s for settings help, 39000s and so on);
 # 30000-30999 and 32000-32999 are add-ons', 31000-31999 the skin's
 KODI_STRINGS = set(range(0, 30000)) | set(range(33000, 40000))
+# Per font file (by its family's prefix), in em: Kodi's ascent (the bounding box's top), the
+# bounding box's depth, and the deepest common glyph under the baseline (g, p, q, y, ¿, the comma)
+FONT_DEPTHS = {"Inter": (1.111, 0.331, 0.216), "Archivo": (1.104, 0.414, 0.205), "JetBrainsMono": (1.02, 0.3, 0.18)}
+
+
+def descender_bottom(label, fonts):
+    """How far under a label's top its deepest descender reaches, or None when unknown. Without
+    aligny Kodi sets the baseline at the top plus the ascent; aligny center centres the bounding box."""
+    font = fonts.get((label.findtext("font") or "font13").strip())
+    try:
+        height = float(label.findtext("height") or 0)
+    except ValueError:
+        return None
+    if not font:
+        return None
+    filename, size = font
+    family = next((name for name in FONT_DEPTHS if filename.startswith(name)), None)
+    if not family:
+        return None
+    ascent, depth, deepest = FONT_DEPTHS[family]
+    if (label.findtext("aligny") or "").strip() == "center":
+        return (height - (ascent + depth) * size) / 2 + (ascent + deepest) * size
+    return (ascent + deepest) * size
 
 
 def main():
@@ -44,6 +68,8 @@ def main():
             print(line)
         sys.exit(f"cannot check further: {', '.join(p.name for p in unreadable) or 'colors/defaults.xml'} unreadable")
     fonts = {f.findtext("name") for f in trees[res_dir / "Font.xml"].iter("font")}
+    font_files = {f.findtext("name"): (f.findtext("filename"), float(f.findtext("size")))
+                  for f in trees[res_dir / "Font.xml"].iter("font")}
     for font in trees[res_dir / "Font.xml"].iter("font"):
         if not (skin / "fonts" / font.findtext("filename")).exists():
             problem(res_dir / "Font.xml", f"missing font file {font.findtext('filename')}")
@@ -114,6 +140,25 @@ def main():
         for media in re.findall(r"special://skin/media/([^<\"]+)", text):
             if not (skin / "media" / media).exists():
                 problem(path, f"missing file media/{media}")
+        # A grouplist cuts what it holds at its edges: a row title's ¿, g or p under its height
+        for grouplist in tree.iter("control"):
+            if grouplist.get("type") != "grouplist" or (grouplist.findtext("orientation") or "").strip() != "horizontal":
+                continue
+            try:
+                room = float(grouplist.findtext("height"))
+            except (TypeError, ValueError):
+                continue
+            for label in grouplist.findall("control"):
+                if label.get("type") != "label":
+                    continue
+                bottom = descender_bottom(label, font_files)
+                try:
+                    top = float(label.findtext("top") or 0)
+                except ValueError:
+                    continue
+                if bottom is not None and top + bottom > room + 0.5:
+                    problem(path, f"grouplist {room:.0f} px tall cuts the descenders of "
+                                  f"{(label.findtext('label') or '').strip()[:40]} (they reach {top + bottom:.1f})")
 
     for line in problems:
         print(line)

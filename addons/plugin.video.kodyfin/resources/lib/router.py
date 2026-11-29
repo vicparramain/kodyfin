@@ -1353,7 +1353,8 @@ def episode_row(api, params):
 
 # ----- Inicio's Bibliotecas and library rows, and the library grid ------------------------
 
-GRID_PAGE = 120  # 20 rows of six posters; Down on the last row asks for the next page
+GRID_PAGE = 126  # 18 rows of seven posters (21 of six beside the letters): whole rows either way;
+                 # Down on the last row asks for the next page
 GRID_TTL = 6 * 3600
 # A grid shows posters and a line about the focused title: no plot and no streams (the item
 # page has them), so its pages stay small. Width and Height give the 4K badge.

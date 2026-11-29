@@ -490,40 +490,60 @@
     </definition>
   </include>
 
-  <!-- The library grid (MyVideoNav.xml): posters of 264x392, 24 px apart both ways. Kodi lists
-       ".." in a folder with nothing in it, as when the filters leave nothing: it draws nothing.
-       The view itself stays: hidden, it could not take the focus as the window opens. -->
+  <!-- The library grid (MyVideoNav.xml): posters of 240x360 in rows 24 px apart. Seven columns 8 px
+       apart, from 96 to 1824 as a row's margins (layouts of 248, the ring's box: zoomed, the ring
+       covers 3 px of each neighbour, as the focused item is drawn last); sorted by title, six
+       columns 24 px apart (layouts of 264) leave the letters the seventh's place (mockup 30).
+       Kodi picks one layout for the whole grid and again only when its condition stops holding:
+       both pairs have one. Kodi lists ".." in a folder with nothing in it, as when the filters
+       leave nothing: it draws nothing. The view itself stays: hidden, it could not take the
+       focus as the window opens. -->
   <include name="GridPosterLayouts">
     <param name="list"/>
     <definition>
-      <itemlayout width="264" height="392">
+      <itemlayout width="248" height="392" condition="!$EXP[GridHasLetters]">
+        <include>GridPosterItem</include>
+      </itemlayout>
+      <focusedlayout width="248" height="392" condition="!$EXP[GridHasLetters]">
+        <include content="GridPosterFocused"><param name="list" value="$PARAM[list]"/></include>
+      </focusedlayout>
+      <itemlayout width="264" height="392" condition="$EXP[GridHasLetters]">
+        <include>GridPosterItem</include>
+      </itemlayout>
+      <focusedlayout width="264" height="392" condition="$EXP[GridHasLetters]">
+        <include content="GridPosterFocused"><param name="list" value="$PARAM[list]"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+  <include name="GridPosterItem">
+    <control type="group">
+      <left>4</left>
+      <top>4</top>
+      <visible>!ListItem.IsParentFolder</visible>
+      <include>PosterBody</include>
+    </control>
+  </include>
+  <include name="GridPosterFocused">
+    <param name="list"/>
+    <definition>
+      <control type="group">
+        <visible>!ListItem.IsParentFolder</visible>
+        <include content="FocusZoom"><param name="center" value="124,184"/></include>
         <control type="group">
           <left>4</left>
           <top>4</top>
-          <visible>!ListItem.IsParentFolder</visible>
           <include>PosterBody</include>
         </control>
-      </itemlayout>
-      <focusedlayout width="264" height="392">
-        <control type="group">
-          <visible>!ListItem.IsParentFolder</visible>
-          <include content="FocusZoom"><param name="center" value="124,184"/></include>
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>PosterBody</include>
-          </control>
-          <control type="image">
-            <left>0</left>
-            <top>0</top>
-            <width>248</width>
-            <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-            <visible>Control.HasFocus($PARAM[list])</visible>
-          </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>248</width>
+          <height>368</height>
+          <texture border="18">shapes/ring-r12.png</texture>
+          <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+          <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
-      </focusedlayout>
+      </control>
     </definition>
   </include>
 
@@ -1084,7 +1104,7 @@
         <left>96</left>
         <top>$PARAM[top]</top>
         <width>1600</width>
-        <height>30</height>
+        <height>34</height>
         <orientation>horizontal</orientation>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
@@ -1407,7 +1427,7 @@
         <left>96</left>
         <top>$PARAM[top]</top>
         <width>1700</width>
-        <height>24</height>
+        <height>28</height>
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <usecontrolcoords>true</usecontrolcoords>

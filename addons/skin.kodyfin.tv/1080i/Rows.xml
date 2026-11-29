@@ -510,7 +510,7 @@
             <left>96</left>
             <top>774</top>
             <width>1600</width>
-            <height>40</height>
+            <height>48</height>
             <orientation>horizontal</orientation>
             <itemgap>14</itemgap>
             <usecontrolcoords>true</usecontrolcoords>
@@ -669,7 +669,7 @@
               <left>96</left>
               <top>1094</top>
               <width>1600</width>
-              <height>40</height>
+              <height>48</height>
               <orientation>horizontal</orientation>
               <itemgap>14</itemgap>
               <usecontrolcoords>true</usecontrolcoords>
@@ -727,7 +727,7 @@
                 <left>96</left>
                 <top>1554</top>
                 <width>1600</width>
-                <height>40</height>
+                <height>48</height>
                 <orientation>horizontal</orientation>
                 <itemgap>14</itemgap>
                 <usecontrolcoords>true</usecontrolcoords>
