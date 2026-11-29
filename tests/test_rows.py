@@ -148,6 +148,43 @@ def test_after_a_seasons_last_episode_its_next_season_and_after_the_last_none():
     assert rows.continue_watching([], [], played=played) == []
 
 
+def arrived(item, when):
+    return dict(item, DateCreated=when)
+
+
+def test_a_new_episode_of_a_series_caught_up_on_comes_back_at_the_front():
+    # All of it watched on the 20th; S1E9 came today at 18:00, after the evening's films had begun
+    played = [show("e8", "s", 8, at(22, day=20), played=True)]
+    resume = [film("new", at(20)), film("old", at(15))]
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=played)
+    assert ids(entries) == [("new", False), ("e9", True), ("old", False)]
+    # A next episode that was there before the last play is no news: the series keeps its last play
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(10, day=1))], played=played)
+    assert ids(entries) == [("new", False), ("old", False), ("e9", True)]
+
+
+def test_an_arrival_for_a_series_the_window_misses():
+    # A full window reaching back to the 25th: the series' last play was before it, the episode after
+    window = [show("w{}".format(n), "other", n, at(12, day=25 + n % 3), played=True) for n in range(3)]
+    resume = [film("new", at(20)), film("old", at(15))]
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=window, window=3)
+    assert ids(entries) == [("new", False), ("e9", True), ("old", False)]
+    # The window not full: every play is in it, and the series had none
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=window, window=4)
+    assert ids(entries) == [("new", False), ("old", False), ("e9", True)]
+    # A first episode never begun is not a series caught up on, however new
+    entries = rows.continue_watching(resume, [arrived(show("e1", "s", 1), at(18))], played=window, window=3)
+    assert ids(entries) == [("new", False), ("old", False), ("e1", True)]
+
+
+def test_an_arrival_brings_back_no_series_abandoned_past_the_cutoff():
+    since = rows.moment("2025-11-29T00:00:00Z")
+    played = [show("e8", "s", 8, "2025-01-10T21:00:00.0000000Z", played=True)]
+    entries = rows.continue_watching([film("m", at(20))], [arrived(show("e9", "s", 9), at(18))], played=played,
+                                     since=since)
+    assert ids(entries) == [("m", False)]
+
+
 def test_an_episode_left_behind_gives_way_to_its_series_next_one():
     # S1E3 left on the 20th; S1E4 watched whole on the 25th: the series goes on from S1E5
     left = show("e3", "s", 3, at(21, day=20), minutes=12)

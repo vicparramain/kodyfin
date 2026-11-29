@@ -165,7 +165,8 @@ def hide_key(item):
     return item.get("Id"), "{}:{}".format(item.get("Id"), position)
 
 
-def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits=None, since=""):
+def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits=None, since="",
+                      window=PLAYED_WINDOW):
     """Seguir viendo, as Netflix's Continue Watching: one card per title, the most recent activity
     first, in progress or next alike.
 
@@ -181,8 +182,14 @@ def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits
       a later episode was played or begun since it was left. Finished (Played with a position in its
       credits): a film leaves the row, an episode's series moves on. credits: {item id: second its
       credits start}, from the segment marks.
-    - since: a moment() before which a title is let go ("" keeps them all). A series that has no next
-      episode is not in next_up: it comes back when one arrives.
+    - A new arrival counts as activity: a series caught up on (its next episode came after its last
+      play: DateCreated, when the server first listed it) is back at the front, at that episode's
+      arrival, as Netflix brings back a show with new episodes. A series the window does not reach
+      was last played before the window's oldest play, when the window is full (window: how many
+      were asked for), unless its next episode is its first: it was never caught up on.
+    - since: a moment() before which a title is let go ("" keeps them all), by its last activity, so
+      a series abandoned that long stays out whatever arrives. A series that has no next episode is
+      not in next_up.
     hidden: {key: marker} from hide_key for cards the user took out of the row.
     """
     hidden = hidden or {}
@@ -200,10 +207,21 @@ def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits
     upcoming = {}
     for item in next_up:
         upcoming.setdefault(item.get("SeriesId"), item)
-    # The next episodes' dates; one without, the nearest after it in the server's order
-    dates, carry = [latest(item.get("SeriesId")) for item in next_up], ""
-    for n in range(len(dates) - 1, -1, -1):
-        dates[n] = carry = dates[n] or carry
+    # The next episodes' last activity; one without, the nearest after it in the server's order
+    active, carry = [latest(item.get("SeriesId")) for item in next_up], ""
+    for n in range(len(active) - 1, -1, -1):
+        active[n] = carry = active[n] or carry
+    # How far back the window reaches: every play before its oldest is missing from it
+    reach = min((last_played(item) for item in played), default="") if len(played) >= window else ""
+
+    def arrival(item):
+        """The next episode's arrival when it came after its series' last play, else ""."""
+        arrived = moment(item.get("DateCreated"))
+        known = latest(item.get("SeriesId"))
+        # Without a known play: before the window, if it is full, unless the series has none at all
+        # (Next Up may offer a first episode never begun)
+        caught_up = arrived > known if known else bool(reach) and arrived >= reach and _place(item) > (1, 1)
+        return arrived if arrived and caught_up else ""
 
     cards, claimed = [], set()
     for item in resume:
@@ -218,19 +236,20 @@ def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits
             claimed.add(series)  # hidden or not: its next episode must not stand in for it
         key, marker = hide_key(item)
         if hidden.get(key) != marker:
-            cards.append((latest(series) if series else last_played(item), Entry(item, False)))
-    for item, when in zip(next_up, dates):
+            when = latest(series) if series else last_played(item)
+            cards.append((when, when, Entry(item, False)))
+    for item, when in zip(next_up, active):
         series = item.get("SeriesId")
         if series in claimed:
             continue
         claimed.add(series)
         key, marker = hide_key(item)
         if hidden.get(key) != marker:
-            cards.append((when, Entry(item, True)))
-    if since:
-        cards = [card for card in cards if not card[0] or card[0] >= since]
+            cards.append((arrival(item) or when, when, Entry(item, True)))
+    if since:  # by the last activity: an arrival brings back no series abandoned that long
+        cards = [card for card in cards if not card[1] or card[1] >= since]
     cards.sort(key=lambda card: card[0], reverse=True)  # stable: ties keep the order above
-    return [entry for _, entry in cards][:limit]
+    return [entry for _, _, entry in cards][:limit]
 
 
 # Novedades en series takes every series library but this one (the user's choice, spec: Open
