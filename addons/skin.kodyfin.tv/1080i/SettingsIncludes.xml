@@ -27,11 +27,12 @@
 
   <!-- A screen's way in: content fades in rising 24 px, 200 ms (Motion: section change) -->
   <include name="SettingsOpen">
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="fade" start="0" end="100" time="200"/>
+      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+    </animation>
     <animation type="WindowOpen" reversible="false">
       <effect type="fade" start="0" end="100" time="200"/>
-    </animation>
-    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
-      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
     </animation>
   </include>
 
@@ -85,11 +86,12 @@
 
   <!-- A section's settings come in as its name changes: fade and rise 24 px, 200 ms -->
   <include name="AjustesPaneMotion">
+    <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="fade" start="0" end="100" time="200"/>
+      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+    </animation>
     <animation type="Visible" reversible="false">
       <effect type="fade" start="0" end="100" time="200"/>
-    </animation>
-    <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
-      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
     </animation>
   </include>
 
