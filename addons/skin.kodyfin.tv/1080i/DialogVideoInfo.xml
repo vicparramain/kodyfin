@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Info on a title (a phone remote's Info, I on a keyboard, or Información in Kodi's own menu)
+     opens Kodi's video info dialog. Ours has no look of its own: it closes as it opens and opens our
+     item menu (mockup 15) instead, the same as a long press of OK: what the title is and what can
+     be done with it. Buscar's window takes Info itself (searchwindow.py). -->
+<window>
+  <onload>Dialog.Close(movieinformation,true)</onload>
+  <onload>RunPlugin(plugin://plugin.video.kodyfin/?action=menu)</onload>
+  <controls/>
+</window>

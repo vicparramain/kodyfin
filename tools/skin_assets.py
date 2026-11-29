@@ -1255,6 +1255,11 @@ OSD_ICONS = {
     # Saltar intro (26 px) and the check of the track in use (panels)
     "skip": ([("line", [(5, 6), (11, 12), (5, 18)]), ("line", [(12, 6), (18, 12), (12, 18)])], 2.2, []),
     "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, []),
+    # Buscar subtítulos (mockups 93 to 95): the panel's row and Buscar por nombre
+    "search": ([("circle", 10.5, 10.5, 6.5), ("line", [(15.5, 15.5), (20, 20)])], 2, []),
+    # The volume (mockup 97): the speaker with its waves is "audio"; muted, the speaker and a cross
+    "mute": ([("line", [(15.5, 9.5), (20.5, 14.5)]), ("line", [(20.5, 9.5), (15.5, 14.5)])], 1.8,
+             [[(4, 9.5), (4, 14.5), (7.5, 14.5), (12, 18.5), (12, 5.5), (7.5, 9.5)]]),
 }
 OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
 PILLS = ("subtitles", "cast", "info", "next")  # Audio y subtítulos wears the subtitles icon

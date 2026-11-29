@@ -69,4 +69,7 @@
   <!-- The next-episode card (mockup 63): the dialogs' surface at 96 %; the countdown's line while
        paused is the accent at 45 % (a fade of the line) -->
   <color name="card">F5121419</color>
+  <!-- Kodi's named colours (system/colors.xml) give way to the skin's: an add-on's "[COLOR yellow]"
+       (OpenSubtitles' match score in Buscar subtítulos, mockup 93) is our quiet grey -->
+  <color name="yellow">FF8A8F99</color>
 </colors>

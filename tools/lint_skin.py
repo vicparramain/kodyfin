@@ -63,9 +63,18 @@ def main():
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
     for po in skin.glob("language/*/strings.po"):
-        found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+        text = po.read_text(encoding="utf-8").replace("\r\n", "\n")
+        found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', text)}
         if found != strings:
             problem(po, f"string ids differ from en_gb: {sorted(found ^ strings)}")
+        # Kodi reads an entry up to the next blank line: one run into the next loses the second,
+        # and an entry without its msgstr is not gettext (a merge dropped three so)
+        for block in re.split(r"\n[ \t]*\n", text):
+            ids = re.findall(r'^msgctxt "#(\d+)"', block, re.M)
+            if len(ids) > 1:
+                problem(po, f"string {ids[1]} runs into the entry before it (no blank line between)")
+            elif ids and not (re.search(r'^msgid "', block, re.M) and re.search(r'^msgstr "', block, re.M)):
+                problem(po, f"string {ids[0]} lacks its msgid or msgstr")
 
     def color_ok(value):
         return not value or value in colors or re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", value) or "$" in value
@@ -92,7 +101,8 @@ def main():
                     if value and "$" not in value and not value.startswith("special://"):
                         if not (skin / "media" / value).exists():
                             problem(path, f"missing texture media/{value}")
-        for name in re.findall(r"\$VAR\[([^\]]+)\]", text):
+        # $VAR[name] or, as $INFO, $VAR[name,prefix,postfix]
+        for name in re.findall(r"\$VAR\[([^\],]+)", text):
             if name not in variables:
                 problem(path, f"unknown variable {name}")
         for name in re.findall(r"\$EXP\[([^\]]+)\]", text):

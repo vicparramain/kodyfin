@@ -15,6 +15,14 @@ Commands (the params of Addons.ExecuteAddon):
                                       kodyfin add-on (dev login), or one the setup
                                       wizard sets of JellyCon's or YouTube's
   [id=<request>] getsetting <addon_id> <key>   read one of the latter
+  [id=<request>] secret-settings <addon_id>   set the settings the computer
+                                      staged in a one-shot JSON file (values
+                                      that must not reach the log as arguments)
+  [id=<request>] subtitle-file <special://temp/...>   add a subtitle file to
+                                      what plays, as a finished subtitle
+                                      download does (a test stand-in)
+  [id=<request>] progress-bg <seconds>   show a background task's card (Kodi's extended
+                                      progress bar) for that long, as an add-on download does
   [id=<request>] font <file>          copy one of the TV skin's fonts to Kodi's fonts
                                       folder (special://home/media/Fonts/), where Kodi
                                       takes subtitle fonts from
@@ -105,6 +113,40 @@ def get_setting(addon_id, key):
     return f"value {json.dumps(xbmcaddon.Addon(addon_id).getSetting(key))}"
 
 
+# Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
+# level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
+# ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage. The OpenSubtitles.com
+# account (kodyfin.kodisettings.OPENSUBTITLES), which the setup wizard asks for, is written only so,
+# and never read back (getsetting refuses it).
+SECRET_SETTINGS = {"service.subtitles.opensubtitles-com": {"OSuser", "OSpass"}}
+SECRET_FILES = ("special://temp/kodyfin-dev-settings.json", "/sdcard/kodyfin-dev/settings.json")
+
+
+def secret_settings(addon_id):
+    """The staged file's settings for addon_id, then the file goes. Only the account above, keys
+    the wizard manages (WIZARD_SETTINGS) or a kodyfin add-on's."""
+    path = next((p for p in (xbmcvfs.translatePath(f) for f in SECRET_FILES) if os.path.isfile(p)), None)
+    if path is None:
+        raise ValueError("no staged settings file")
+    try:
+        with open(path, encoding="utf-8") as staged:
+            values = json.load(staged)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:  # the TV's shared storage: the computer removes it over adb
+            pass
+    if not isinstance(values, dict) or not values:
+        raise ValueError("the staged settings file holds no settings")
+    for key in values:
+        if key not in SECRET_SETTINGS.get(addon_id, ()) and key not in WIZARD_SETTINGS.get(addon_id, ()):
+            check_id(addon_id)
+    addon = xbmcaddon.Addon(addon_id)
+    for key, value in values.items():
+        addon.setSetting(key, str(value))
+    return f"set {addon_id} {', '.join(sorted(values))}"
+
+
 FONTS = "special://home/media/Fonts/"
 SKIN_FONTS = "special://home/addons/skin.kodyfin.tv/fonts/"
 
@@ -121,6 +163,18 @@ def font(name):
     os.makedirs(folder, exist_ok=True)
     shutil.copyfile(source, os.path.join(folder, name))
     return f"copied {name} to {FONTS}"
+
+
+def subtitle_file(path):
+    """Add a subtitle file to what plays, as Kodi's subtitle search does once a download is in
+    (CGUIDialogSubtitles::SetSubtitles: the player adds it and picks it). Test files only, from
+    Kodi's temp or profile folder."""
+    if not path.startswith(("special://temp/", "special://profile/")) or ".." in path:
+        raise ValueError(f"refusing {path!r}: special://temp/ or special://profile/ only")
+    if not xbmc.Player().isPlayingVideo():
+        raise ValueError("no video plays")
+    xbmc.Player().setSubtitles(xbmcvfs.translatePath(path))
+    return f"added the subtitle {path}"
 
 
 PROPERTY_PREFIXES = ("kodyfin.", "plugin.video.jellycon-")
@@ -146,6 +200,21 @@ def run(command, rest):
         return setting(*rest)
     if command == "getsetting" and len(rest) == 2:
         return get_setting(*rest)
+    if command == "secret-settings" and len(rest) == 1:
+        return secret_settings(rest[0])
+    if command == "subtitle-file" and len(rest) == 1:
+        return subtitle_file(rest[0])
+    if command == "progress-bg" and len(rest) == 1 and rest[0].isdigit():
+        # A background task's card (Kodi's extended progress bar, DialogExtendedProgressBar.xml)
+        # for a few seconds, as an add-on download shows it: a test stand-in
+        progress = xbmcgui.DialogProgressBG()
+        progress.create("Instalando OpenSubtitles.com", "Descargando el add-on")
+        steps = int(rest[0]) * 4
+        for step in range(steps):
+            progress.update(int(100 * step / steps))
+            xbmc.sleep(250)
+        progress.close()
+        return "showed a background task"
     if command == "font" and len(rest) == 1:
         return font(rest[0])
     if command == "property" and len(rest) in (1, 2):
