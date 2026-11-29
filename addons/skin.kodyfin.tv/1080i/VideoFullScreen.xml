@@ -8,6 +8,21 @@
      after a jump reads as a fault. -->
 <window>
   <controls>
+    <!-- The end panel's pictures (Custom_1183_End.xml) load out of sight in the minute and a half
+         before it opens (kodyfin.end.preload), so its cards show at once: Kodi loads no hidden
+         image, so they are drawn transparent instead -->
+    <control type="group">
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.end.cards)) + Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.end.preload))</visible>
+      <animation effect="fade" start="0" end="0" time="0" condition="true">Conditional</animation>
+      <include content="EndPreload"><param name="n" value="1"/></include>
+      <include content="EndPreload"><param name="n" value="2"/></include>
+      <include content="EndPreload"><param name="n" value="3"/></include>
+      <include content="EndPreload"><param name="n" value="4"/></include>
+      <include content="EndPreload"><param name="n" value="5"/></include>
+      <include content="EndPreload"><param name="n" value="6"/></include>
+      <include content="EndPreload"><param name="n" value="7"/></include>
+      <include content="EndPreload"><param name="n" value="8"/></include>
+    </control>
     <control type="group">
       <visible>!String.IsEmpty(Window(Home).Property(kodyfin.resuming)) | !String.IsEmpty(Window(Home).Property(kodyfin.switching))</visible>
       <animation effect="fade" start="100" end="0" time="300">Hidden</animation>

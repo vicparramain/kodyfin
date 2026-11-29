@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from kodyfin import dailyrows, discovery, rows, serverindex, tmdb
+from kodyfin import dailyrows, discovery, following, rows, serverindex, tmdb
 
 NOW = datetime.datetime(2026, 11, 29, 10, 0, 0)
 TODAY = datetime.date(2026, 11, 29)
@@ -38,11 +38,26 @@ class FakeApi(object):
         self.progress = []
         self.by_id = {}
         self.suggestions = {}
+        self.newest = {}  # series id -> its newest episode
+        self.liked_items = []
+        self.favourite_items = []
         self.calls = []
+
+    def newest_episode(self, series_id):
+        self.calls.append("newest " + series_id)
+        return self.newest.get(series_id)
 
     def views(self):
         self.calls.append("views")
         return self._views
+
+    def liked(self, limit=1000):
+        self.calls.append("liked")
+        return self.liked_items
+
+    def favourites(self, limit=400, fields=None):
+        self.calls.append("favourites")
+        return self.favourite_items
 
     def played(self, item_type, start=0, limit=500, since=None):
         self.calls.append("played " + item_type)
@@ -82,6 +97,7 @@ class FakeTmdb(object):
         self.collections = {}  # film -> collection
         self.parts = {}
         self.recs = {}  # (kind, id) -> [(kind, id)]
+        self.next = {}  # series -> (air date, season, episode)
         self.requests = 0
         self.calls = []
 
@@ -106,6 +122,10 @@ class FakeTmdb(object):
     def collection(self, collection_id):
         self._call("collection " + collection_id)
         return self.parts.get(collection_id, [])
+
+    def next_episode(self, series_id):
+        self._call("next " + series_id)
+        return self.next.get(series_id)
 
     def close(self):
         pass
@@ -183,12 +203,14 @@ def test_the_rows_of_the_day(world, tmp_path):
     assert "503" not in found["recommended"] and "saga3" not in found["recommended"]
     every = [item_id for row in found.values() for item_id in row]
     assert len(every) == len(set(every))  # each title in one row
-    for row in ("because", "recommended", "unwatched", "saga"):
+    for row in ("pick", "because", "recommended", "unwatched", "saga"):
         assert not {item_id for item_id in found[row] if item_id.startswith("k")}  # the library filter
     assert not {"cam", "f01", "f03", "saga1", "sh0"} & set(every)  # hidden, watched, begun
     assert all(len(row) <= discovery.LIMIT + discovery.SPARE for row in found.values())
-    # De tus géneros: the user's genres; the 4K copy shows for the title it has
-    assert found["unwatched"] and "f00k4" in found["unwatched"] and "f00k4" in cache["4k"]
+    # ¿No sabes qué ver? takes the best fits, De tus géneros the next ones: the user's genres; the 4K
+    # copy shows for the title it has
+    assert found["pick"] and found["unwatched"] and len(found["pick"]) <= discovery.PICKS
+    assert "f00k4" in found["pick"] + found["unwatched"] and "f00k4" in cache["4k"]
     tiles = {tile["name"]: tile for tile in cache["genres"]}
     # The user's favourites first: three films of Terror, part of a series of science fiction
     assert list(tiles)[:2] == ["Terror", "Ciencia ficción"]
@@ -264,3 +286,75 @@ def test_the_filter_gives_way_when_it_would_leave_a_row_empty(world, tmp_path):
     api.suggestions["f01"] = [{"Id": "k1"}, {"Id": "k4"}]  # only children's films are like it
     _, cache, _ = make(world, tmp_path)
     assert cache["rows"]["because"] == ["k1", "k4"]
+
+
+def test_the_ratings_weigh_on_the_rows(world, tmp_path):
+    from kodyfin import ratings
+    index, api, trend, _ = world
+    # No me gusta on two Terror films seen, Me encanta and Me gusta on films of science fiction:
+    # the record says what kodyfin rated, and the server, asked again, has it so
+    record = str(tmp_path / ratings.FILENAME)
+    ratings.save(record, {"f01": {"r": "down", "t": 1, "f": 0}, "f23": {"r": "down", "t": 1, "f": 0},
+                          "f20": {"r": "down", "t": 1, "f": 0}})
+    for item_id in ("f01", "f23", "f20"):
+        api.by_id[item_id] = dict(api.by_id.get(item_id) or {"Id": item_id}, UserData={"Likes": False})
+    api.played_items["Movie"][0]["UserData"]["Likes"] = False  # f01, as the server lists it played
+    api.liked_items = [{"Id": "f02", "UserData": {"Likes": True}},
+                       {"Id": "f00", "UserData": {"Likes": True, "IsFavorite": True}}]
+    api.favourite_items = [{"Id": "f00", "UserData": {"Likes": True, "IsFavorite": True}}]
+    _, cache, _ = make(world, tmp_path, ratings_path=record)
+    found = cache["rows"]
+    every = [item_id for name, row in found.items() if name != "top10" for item_id in row]
+    assert "f23" not in every  # recommended by two seeds, but disliked
+    assert "f20" in found["top10"]  # a ranking: it still shows there
+    assert cache["because"].get("title") != "Title f01"  # a film disliked leads no row
+    assert [tile["name"] for tile in cache["genres"]][:2] == ["Ciencia ficción", "Terror"]
+    assert {"liked", "favourites"} <= set(world[1].calls)
+
+
+def test_a_rating_changed_elsewhere_is_followed(world, tmp_path):
+    from kodyfin import ratings
+    index, api, trend, _ = world
+    record = str(tmp_path / ratings.FILENAME)
+    ratings.save(record, {"f23": {"r": "down", "t": 1, "f": 0}})
+    api.by_id["f23"] = {"Id": "f23", "UserData": {}}  # taken back in another app
+    _, cache, _ = make(world, tmp_path, ratings_path=record)
+    assert "f23" in cache["rows"]["recommended"]
+
+
+def test_the_ledger_of_the_series_the_user_watches(world, tmp_path):
+    index, api, trend, _ = world
+    # sh0: watched a day ago, up to its season 2, and its season 3 came since; sh2: in Mi lista, never played
+    for item in api.played_items["Episode"]:
+        item["ParentIndexNumber"] = 2
+    arrived = serverindex.stamp(NOW - DAY / 2)
+    index.rows = [row[:6] + (arrived,) + row[7:] if row[0] == "sh0" else row for row in index.rows]
+    api.favourite_items = [{"Id": "sh2", "UserData": {"IsFavorite": True}}]
+    api.newest = {"sh0": {"Id": "e9", "DateCreated": arrived, "ParentIndexNumber": 3}}
+    trend.next = {"sh0": ("2026-12-04", 3, 2), "sh2": ("2026-12-10", 1, 5)}
+    path = str(tmp_path / following.FILENAME)
+    summary, _, _ = make(world, tmp_path, following_path=path)
+    assert summary.complete
+    ledger = following.load(path, serverindex.fingerprint(api))
+    assert ledger["sh0"]["season"] == 2 and ledger["sh0"]["newest"] == [arrived, 3]
+    assert ledger["sh0"]["next"] == ["2026-12-04", 3, 2] and ledger["sh0"]["follow"]
+    assert following.label(ledger["sh0"], arrived, NOW) == "season"  # what the card will say
+    assert ledger["sh2"] == {"follow": True, "next": ["2026-12-10", 1, 5]}
+    assert api.calls.count("newest sh0") == 1 and not [call for call in api.calls if call == "newest sh2"]
+    # A day later TMDb is not asked again for the next episodes
+    asked = len(trend.calls)
+    make(world, tmp_path, following_path=path)
+    assert not [call for call in trend.calls[asked:] if call.startswith("next")]
+
+
+def test_a_pick_from_a_saga_not_begun_is_its_first_film(world, tmp_path):
+    index, api, trend, lib = world
+    pelis = lib["Películas"]
+    # A saga the user never began: its second film fits best, its first is rated lower
+    index.add("u1", pelis, tmdb_id="601", rating=7.0, year=2024)
+    index.add("u2", pelis, tmdb_id="602", rating=8.9, year=2026)
+    trend.collections.update({"601": "C2", "602": "C2"})
+    trend.parts["C2"] = [("601", "2024-01-01"), ("602", "2026-01-01")]
+    _, cache, _ = make(world, tmp_path)
+    picks = cache["rows"]["pick"]
+    assert "u1" in picks and "u2" not in picks  # the saga is offered from its start

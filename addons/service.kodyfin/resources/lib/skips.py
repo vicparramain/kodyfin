@@ -83,7 +83,8 @@ def plugin_settings():
         plugin = xbmcaddon.Addon(PLUGIN)
     except RuntimeError:
         return skipping.settings({})
-    return skipping.settings({key: plugin.getSetting(key) for key in ("intro_skip", "recap_skip", "next_countdown")})
+    return skipping.settings({key: plugin.getSetting(key)
+                              for key in ("intro_skip", "recap_skip", "next_countdown", "film_end")})
 
 
 def length_of(item):
@@ -92,11 +93,14 @@ def length_of(item):
 
 class Found(object):
     """A look-up's result, handed from its thread to the loop: the item (Jellyfin's), its plan, the
-    card's next episode (skipping.Next) and that episode and the series as Jellyfin gave them."""
+    card's next episode (skipping.Next) and that episode and the series as Jellyfin gave them.
+    known: the look-up asked for the next episode (an episode prepared ahead has not yet), so none
+    means the series' last."""
 
-    def __init__(self, item, plan, upcoming, following, series):
+    def __init__(self, item, plan, upcoming, following, series, known=True):
         self.item, self.plan, self.upcoming, self.following, self.series = item, plan, upcoming, following, series
         self.item_id = item["Id"]
+        self.known = known
 
 
 class Skips(object):
@@ -244,14 +248,16 @@ class Skips(object):
         series_id = prepared["item"].get("SeriesId")
         distances = self.cache.series_distances(series_id, exclude=item_id) if series_id else None
         plan = segmentcache.plan_from(answers, length, distances)
-        self.apply(Found(prepared["item"], plan, None, None, prepared["series"]), player)
+        self.apply(Found(prepared["item"], plan, None, None, prepared["series"], known=False), player)
 
     def apply(self, found, player):
         """Start the Session for a plan (from the look-up, or prepared ahead)."""
         upcoming, item = found.upcoming, found.item
+        # The series' last episode on the server: the end panel instead of the card
+        last = item.get("Type") == "Episode" and found.known and found.following is None
         if self.session and self.item_id == found.item_id and self.session.plan == found.plan:
             # The look-up after a prepared start: the same plan, now with the card's episode
-            self.session.facts = self.session.facts._replace(next=upcoming)
+            self.session.facts = self.session.facts._replace(next=upcoming, last=last)
             self.following, self.series_item = found.following, found.series
             return
         self.item_id = found.item_id
@@ -264,7 +270,7 @@ class Skips(object):
         facts = skipping.Facts(self.kind == "episode", upcoming,
                                self.memory.binge(self.series, now) if self.series else None,
                                self.memory.recent(self.series, found.item_id, now) if self.series else False,
-                               self.resumed)
+                               self.resumed, last)
         self.session = skipping.Session(found.plan, plugin_settings(), facts)
         try:
             position = player.getTime()
@@ -352,7 +358,7 @@ class Skips(object):
 
     def pressed(self, name, player):
         """The skin's NotifyAll(service.kodyfin,...): skip.<kind>, skip.back.<kind>, skip.undo,
-        skip.dismiss, next.now, next.hide."""
+        skip.dismiss, next.now, next.hide, end.hide (Back on the end panel)."""
         if not self.session:
             return False
         parts = name.split(".")
@@ -369,6 +375,8 @@ class Skips(object):
             actions = self.session.pressed("now", now=now)
         elif name == "next.hide":
             actions = self.session.pressed("hide", now=now)
+        elif name == "end.hide":
+            actions = self.session.pressed("endhide", now=now)
         else:
             return False
         self.carry_out(actions, player)

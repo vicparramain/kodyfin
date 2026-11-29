@@ -24,6 +24,10 @@ tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG b
 grid          the library grid's pills, letters and scrollbar (media/grid)
 skips         Saltar intro, Ver la intro and the next-episode card: their buttons, the card's
               picture mask and its countdown line (media/osd)
+setup         the setup wizard (mockups 88 to 92, media/setup): its steps' circles and check, the
+              icons of its buttons and of what to have at hand, and script.kodyfin.setup's icon
+rating        No me gusta, Me gusta and Me encanta: the end panel's buttons (media/osd) and its
+              scrim, Valorar's page and round buttons and the three it opens (media/buttons)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -695,6 +699,11 @@ WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
 # with its newest items, LIBRARY_ROWS at most: row j is named by tile j (its label, and its
 # rowpath, empty for the library Novedades en pelis already shows, whose row then folds away).
 LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
+# ¿No sabes qué ver? (mockup 86): its list holds today's picks and shows one, the one on show; it
+# never takes the focus, as a list would move along its picks with Left and Right. Two buttons over
+# the row take it: the pick's card, whose OK opens its page, and Otra beside it, whose OK moves the
+# list on to the next pick (Control.Move wraps around), so no request and no plugin call.
+PICK_LIST, PICK_CARD, PICK_OTHER = 5050, 5052, 5051
 
 
 def library_tile(j, field):
@@ -713,6 +722,8 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # that hides it, as if it had nothing.
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
+    # ¿No sabes qué ver? (mockup 86): one of today's picks at a time, and Otra (PICK_CARD, PICK_OTHER)
+    Row(PICK_LIST, "pick", "$LOCALIZE[31570]", PLUGIN_ROW + "pick" + WATCHED, None, HIDE_ROW("pick")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
         HIDE_ROW("because")),
@@ -738,6 +749,7 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     "cards": (50, 240, 320, 3, "CardLayouts"),
+    "pick": (50, 240, 320, 0, "PickLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
@@ -770,6 +782,12 @@ def inicio(lines):
     from xml.sax.saxutils import escape
     ids = [spec.id for spec in INICIO]
     hide = {spec.id: spec.hide for spec in INICIO}
+    # What takes the focus for a row: its list, or for ¿No sabes qué ver? its pick's card
+    focus = {spec.id: PICK_CARD if spec.kind == "pick" else spec.id for spec in INICIO}
+
+    def enter(i):
+        """SetFocus's parameters to enter row i at its first title (the pick: as it is)."""
+        return str(focus[i]) if focus[i] != i else "{},0,absolute".format(i)
     pitch = [INICIO_KINDS[spec.kind][2] for spec in INICIO]
     row, reach = "Window.Property(kodyfin.home.row)", "Window(Home).Property(kodyfin.home.reach)"
     # A list's own items (the placeholder fade, the reset to its first item), and what the rest
@@ -851,9 +869,9 @@ def inicio(lines):
                # list, so a path given while it is hidden would never load
                '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
                '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
-        if kind == "top10":
-            # Where the ranking comes from, quiet, beside the title: at the row's right end it sat
-            # on the hero's art (design review)
+        if kind in ROW_HINTS:
+            # Where the ranking comes from (Top 10), or how the pick is chosen, quiet, beside the
+            # title: at the row's right end it sat on the hero's art (design review)
             out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
                     '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
@@ -862,7 +880,7 @@ def inicio(lines):
                     '      <label>{}</label>'.format(escape(spec.title)), '    </control>',
                     '    <control type="label">', '      <top>14</top>', '      <width>auto</width>',
                     '      <height>26</height>', '      <font>hint</font>', '      <textcolor>quiet</textcolor>',
-                    '      <label>$LOCALIZE[31018]</label>', '    </control>', '  </control>']
+                    '      <label>{}</label>'.format(ROW_HINTS[kind]), '    </control>', '  </control>']
         else:
             out += ['  <control type="label">',
                     '    <left>{}</left>'.format(CONTENT_LEFT),
@@ -873,6 +891,11 @@ def inicio(lines):
                     '    <textcolor>text</textcolor>',
                     '    <label>{}</label>'.format(escape(spec.title)),
                     '  </control>']
+        if kind == "pick":
+            out += pick_row(spec, k, top + offset, path, shown(list_id), reach, ids, focus, escape)
+            lines += [indent + line for line in out + ['</control>']]
+            top += pitch[k]
+            continue
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
                 '    <left>{}</left>'.format(ROW_LIST_LEFT),
                 '    <top>{}</top>'.format(top + offset),
@@ -894,7 +917,7 @@ def inicio(lines):
         # reaches the bar: Kodi passes over the empty rows above, following their own Up.
         if k:
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
-            out.append('    <onup>{}</onup>'.format(ids[k - 1]))
+            out.append('    <onup>{}</onup>'.format(focus[ids[k - 1]]))
         else:
             out.append('    <onup>{}</onup>'.format(INICIO_BAR))
         if k < len(INICIO) - 1:
@@ -902,7 +925,7 @@ def inicio(lines):
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
-            out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
+            out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
         # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
         # (a fixedlist runs onleft and onright only there, and wraps when nothing else is named)
         out.append('    <onleft>noop</onleft>')
@@ -933,7 +956,7 @@ def inicio(lines):
     # Home's 5092 (Back on a row): the first item of the first row with something
     lines.append('  <include name="InicioToFirst">')
     for list_id in ids:
-        lines.append('    <onfocus condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onfocus>'.format(list_id))
+        lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(list_id, enter(list_id)))
     lines.append("  </include>")
 
     # Home's 9900: back to the row last in focus if it still has something, else to the first
@@ -942,11 +965,11 @@ def inicio(lines):
     lines.append('  <include name="InicioFocus">')
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
-            guard, list_id, shown(list_id), list_id))
+            guard, list_id, shown(list_id), focus[list_id]))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + !$EXP[InicioBack] + $EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(
-            guard, list_id, list_id))
-    lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, ids[0]))
+            guard, list_id, focus[list_id]))
+    lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, focus[ids[0]]))
     lines.append("  </include>")
 
     # Home's 5091 (the bar's Inicio, and Back on Buscar's bar): Inicio from its start, every row at
@@ -964,6 +987,103 @@ def inicio(lines):
     lines.append("  </include>")
 
 
+# A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen)
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "pick": "$LOCALIZE[31571]"}
+PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
+
+
+def pick_row(spec, k, list_top, path, shown, reach, ids, focus, escape):
+    """¿No sabes qué ver? (mockup 86): the list of today's picks, one card wide and never focused,
+    with Otra beside it, and the two buttons that take the focus over them. Both buttons belong to
+    the row (lastrow names the list, so the hero follows the pick), and show only while it does."""
+    card_left, card_top = CONTENT_LEFT, list_top + 4
+    other_left = card_left + 376  # the next layout's card, 24 px on
+    # Bare ids, as the other rows name theirs: Kodi passes over a row that cannot take the focus by
+    # its own Up or Down. Up and Down leave the pick as it is.
+    up = focus[ids[k - 1]] if k else INICIO_BAR
+
+    def keys():
+        out = ['    <pulseonselect>false</pulseonselect>',
+               '    <visible>{}</visible>'.format(shown),
+               '    <onfocus>SetProperty(lastrow,{})</onfocus>'.format(spec.id),
+               '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
+               '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k),
+               '    <onup>{}</onup>'.format(up)]
+        if k < len(ids) - 1:
+            out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
+            out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
+        else:
+            out.append('    <ondown>noop</ondown>')
+        return out
+
+    out = ['  <control type="fixedlist" id="{}">'.format(spec.id),
+           '    <left>{}</left>'.format(ROW_LIST_LEFT),
+           '    <top>{}</top>'.format(list_top),
+           '    <width>376</width>',
+           '    <height>240</height>',
+           '    <orientation>horizontal</orientation>',
+           '    <focusposition>0</focusposition>',
+           '    <movement>0</movement>',
+           '    <scrolltime tween="cubic" easing="out">240</scrolltime>',
+           '    <!-- Never focused: should anything focus it, the pick\'s card takes it -->',
+           '    <onfocus>SetFocus({})</onfocus>'.format(PICK_CARD),
+           '    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container({0}).NumItems,0)">Conditional</animation>'.format(spec.id),
+           '    <include content="PickLayouts"><param name="button" value="{}"/></include>'.format(PICK_CARD),
+           '    <content target="videos">{}</content>'.format(escape(path)),
+           '  </control>',
+           '  <!-- Otra: the surface, the shuffle and its name, zooming with the focus as a card does -->',
+           '  <control type="group">',
+           '    <visible>{}</visible>'.format(shown),
+           '    <animation effect="zoom" start="100" end="106" center="{},{}" time="160" tween="cubic" easing="out" condition="Control.HasFocus({}) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>'.format(
+               other_left + 176, card_top + 99, PICK_OTHER),
+           '    <control type="image">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>',
+           '      <texture border="16" colordiffuse="surface">shapes/r14.png</texture>', '    </control>',
+           '    <control type="image">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>',
+           '      <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>', '    </control>',
+           '    <control type="grouplist">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>', '      <orientation>horizontal</orientation>',
+           '      <align>center</align>', '      <itemgap>16</itemgap>', '      <usecontrolcoords>true</usecontrolcoords>',
+           '      <control type="image">', '        <top>82</top>', '        <width>34</width>', '        <height>34</height>',
+           '        <texture colordiffuse="text">icons/shuffle.png</texture>', '      </control>',
+           '      <control type="label">', '        <width>auto</width>', '        <height>198</height>',
+           '        <aligny>center</aligny>', '        <font>title28</font>', '        <textcolor>text</textcolor>',
+           '        <label>$LOCALIZE[31572]</label>', '      </control>',
+           '    </control>',
+           '    <control type="image">', '      <left>{}</left>'.format(other_left - 4), '      <top>{}</top>'.format(list_top),
+           '      <width>360</width>', '      <height>206</height>',
+           '      <texture border="20">shapes/ring-r14.png</texture>',
+           '      <animation effect="fade" start="0" end="100" time="160">Visible</animation>',
+           '      <visible>Control.HasFocus({})</visible>'.format(PICK_OTHER), '    </control>',
+           '  </control>',
+           '  <!-- The pick\'s card: OK opens its page. Left at it does nothing, Right goes to Otra. Up and Down',
+           '       leave the pick as it is. Back: the first row, or the top bar from there. -->',
+           '  <control type="button" id="{}">'.format(PICK_CARD),
+           '    <left>{}</left>'.format(card_left), '    <top>{}</top>'.format(card_top),
+           '    <width>352</width>', '    <height>198</height>',
+           '    <texturefocus></texturefocus>', '    <texturenofocus></texturenofocus>']
+    out += keys()
+    out += ['    <onleft>noop</onleft>',
+            '    <onright>{}</onright>'.format(PICK_OTHER),
+            '    <onback condition="$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_BAR),
+            '    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_TO_FIRST),
+            '    <onclick>{}</onclick>'.format(escape(PICK_PAGE)),
+            '  </control>',
+            '  <!-- Otra: OK shows the next pick (the list moves on, and wraps around after the last) -->',
+            '  <control type="button" id="{}">'.format(PICK_OTHER),
+            '    <left>{}</left>'.format(other_left), '    <top>{}</top>'.format(card_top),
+            '    <width>352</width>', '    <height>198</height>',
+            '    <texturefocus></texturefocus>', '    <texturenofocus></texturenofocus>']
+    out += keys()
+    out += ['    <onleft>{}</onleft>'.format(PICK_CARD),
+            '    <onright>noop</onright>',
+            '    <onback>{}</onback>'.format(PICK_CARD),
+            '    <onclick>Control.Move({},1)</onclick>'.format(spec.id),
+            '  </control>']
+    return out
+
+
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -979,6 +1099,7 @@ def build_rows():
         return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
+                "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
@@ -1013,7 +1134,12 @@ def build_rows():
     variable("HeroRating", "rating")
     variable("HeroMeta", "meta")
     variable("HeroPlot", "plot")
+    # Próximamente (mockup 85): a series the user follows says when its next episode comes, in the
+    # plot's first line
+    variable("HeroUpcoming", "upcoming")
+    variable("HeroUpcomingRef", "upcomingref")
     expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
+    expression("HeroHasUpcoming", lambda f: "!String.IsEmpty({})".format(f["upcoming"]))
     expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
@@ -1470,6 +1596,21 @@ def build_mylist():
     print("Mi lista textures written to", MEDIA)
 
 
+# ----- discovery (mockups 83 to 87) ---------------------------------------------------------
+
+# Otra (mockup 86): the shuffle, 34 px on its card; Próximamente (mockups 84 and 85): the calendar,
+# 24 px before the line that says when the next episode comes
+SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"
+CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), ("line", [(8, 3), (8, 7)]),
+            ("line", [(16, 3), (16, 7)])]
+
+
+def build_discovery():
+    save(path_icon(34, SHUFFLE, 1.8), "icons/shuffle.png")
+    save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
+    print("discovery icons written to", MEDIA)
+
+
 # ----- Ajustes and Kodi's settings windows (mockups 50 to 55) ------------------------------
 
 _SVG_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -1892,14 +2033,233 @@ def build_skips():
     print("skip and next-episode textures written to", MEDIA / "osd")
 
 
+# ----- the setup wizard (mockups 88 to 92) -----------------------------------------------------
+
+# Its buttons' icons (24 px, a 2 line) and the welcome's "ten a mano" (26 px, 1.8), from the boards
+SETUP_BUTTON_ICONS = {
+    "play": "M7 5v14l11-7z",
+    "keyboard": "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+    "next": "M5 12h14M13 6l6 6-6 6",
+    "edit": "M4 7h16M4 12h10M4 17h7",
+    "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
+    "retry": "M4 4v6h6M5.5 15a7 7 0 1 0 1.6-7.4L4 10",
+    "phone": "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18h2",
+    "user": "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
+}
+SETUP_NEED_ICONS = {
+    "phone": SETUP_BUTTON_ICONS["phone"],
+    "key": "M7.5 16.5a4 4 0 1 1 3.6-5.7L20.5 10.8v3.4h-2.4v2.2h-2.6v-2.2h-4.4a4 4 0 0 1-3.6 2.3zM7.2 12.5v.01",
+    "user": SETUP_BUTTON_ICONS["user"],
+}
+
+
+def setup_icon():
+    """script.kodyfin.setup's icon: the skin's K, its dot a check in the accent."""
+    from PIL import ImageFont
+    size = 256
+    image = Image.new("RGB", (size, size), (0x0A, 0x0B, 0x0E))
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), 150)
+    box = draw.textbbox((0, 0), "K", font=font)
+    x = (size - (box[2] - box[0])) / 2 - box[0] - 22
+    y = (size - (box[3] - box[1])) / 2 - box[1]
+    draw.text((x, y), "K", font=font, fill=(0xF4, 0xF5, 0xF7))
+    disc = Image.new("L", (64 * SS, 64 * SS), 0)
+    ImageDraw.Draw(disc).ellipse([0, 0, 64 * SS - 1, 64 * SS - 1], fill=255)
+    image.paste((0x5E, 0xE6, 0xB8), (170, 150), downsample(disc, (64, 64)))
+    check = icon(40, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3.2)
+    image.paste((0x0A, 0x0B, 0x0E), (182, 162), check.getchannel("A"))
+    path = REPO / "addons" / "script.kodyfin.setup" / "resources" / "icon.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, optimize=True)
+
+
+def build_setup():
+    """The wizard's steps: a 32 px disc (done in the accent, the one on show in white) and ring (to
+    do, skipped) with an 18 px check, the checklist's 28 px ones with a 16 px check, the buttons'
+    and the welcome's icons (media/setup), and the add-on's icon."""
+    for size, name in ((32, "step"), (28, "row")):
+        big = size * SS
+        disc = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(disc).ellipse([0, 0, big - 1, big - 1], fill=255)
+        save(white(downsample(disc, (size, size))), "setup/{}-dot.png".format(name))
+        ring = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(ring).ellipse([SS, SS, big - 1 - SS, big - 1 - SS], outline=255, width=2 * SS)
+        save(white(downsample(ring, (size, size))), "setup/{}-ring.png".format(name))
+    save(icon(18, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "setup/step-check.png")
+    save(icon(16, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "setup/row-check.png")
+    for name, d in SETUP_BUTTON_ICONS.items():
+        save(path_icon(24, d, 2), "setup/button-{}.png".format(name))
+    for name, d in SETUP_NEED_ICONS.items():
+        save(path_icon(26, d, 1.8), "setup/need-{}.png".format(name))
+    # The QR code's white card (radius 20; the wizard's PNG goes inside it)
+    save(white(rounded_mask(64, 64, 20)), "setup/card.png")
+    setup_icon()
+    print("setup textures written to", MEDIA / "setup")
+# ----- the rating (mockups 38, 39 and 75 to 77) ------------------------------------------------------
+
+# Lucide's thumbs, as the boards draw them (FinTitulo.dc.html), in 24 units: the hand and the cuff's
+# line. Me encanta is two thumbs in a 28 by 26 box ("0 -1 28 26"): one at (-1, -2), the other at (5, 2)
+# in front of it.
+THUMB_UP = ("M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 "
+            "2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z")
+THUMB_UP_CUFF = "M7 10v12"
+THUMB_DOWN = ("M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76"
+              "a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z")
+THUMB_DOWN_CUFF = "M17 14V2"
+RATINGS = ("down", "up", "love")
+RATE_LINE = 1.8  # the thumbs' stroke, in their units (Me encanta's 1.7)
+LOVE_GAP = 1.4  # units cleared round the front thumb of Me encanta when filled, so the two read apart
+
+
+def _thumb_masks(kind, scale, offset, width):
+    """(fill, outline, cuff) masks of one thumb at `scale` px a unit, moved by `offset` units, on a
+    canvas the caller sizes through the draw functions it returns."""
+    hand, cuff = (THUMB_DOWN, THUMB_DOWN_CUFF) if kind == "down" else (THUMB_UP, THUMB_UP_CUFF)
+    ox, oy = offset
+
+    def points(d):
+        return [[((x + ox) * scale, (y + oy) * scale) for x, y in line] for line in svg_polylines(d)]
+    return points(hand), points(cuff), width * scale
+
+
+def rating_glyph(kind, filled, width_px):
+    """A rating's icon as an L mask `width_px` wide: an empty or filled thumb down or up, or the two
+    thumbs of Me encanta. Filled, the cuff's line is cut out of the hand, and the front thumb of Me
+    encanta keeps a gap round it."""
+    love = kind == "love"
+    units_w, units_h = (28.0, 26.0) if love else (24.0, 24.0)
+    scale = width_px * SS / units_w
+    size = (int(round(units_w * scale)), int(round(units_h * scale)))
+    shift = (0.0, 1.0) if love else (0.0, 0.0)  # the 28x26 box starts at y -1
+    line = 1.7 if love else RATE_LINE
+
+    def draw_mask(polylines, stroke, fill=False):
+        mask = Image.new("L", size, 0)
+        draw = ImageDraw.Draw(mask)
+        for points in polylines:
+            if fill and len(points) > 2:
+                draw.polygon(points, fill=255)
+            if stroke:
+                draw.line(points, fill=255, width=max(1, round(stroke)), joint="curve")
+                for x, y in (points[0], points[-1]):
+                    draw.ellipse([x - stroke / 2, y - stroke / 2, x + stroke / 2, y + stroke / 2], fill=255)
+        return np.asarray(mask, np.int16)
+
+    def thumb(thumb_kind, offset):
+        hand, cuff, stroke = _thumb_masks(thumb_kind, scale, (offset[0] + shift[0], offset[1] + shift[1]), line)
+        return hand, cuff, stroke
+
+    if not love:
+        hand, cuff, stroke = thumb(kind, (0, 0))
+        if filled:
+            mask = np.maximum(draw_mask(hand, stroke, fill=True), 0) - draw_mask(cuff, stroke * 1.1)
+        else:
+            mask = np.maximum(draw_mask(hand, stroke), draw_mask(cuff, stroke))
+    else:
+        back_hand, back_cuff, stroke = thumb("up", (-1, -2))
+        front_hand, front_cuff, _ = thumb("up", (5, 2))
+        front_area = draw_mask(front_hand, stroke, fill=True)
+        if filled:
+            back = draw_mask(back_hand, stroke, fill=True) - draw_mask(back_cuff, stroke * 1.1)
+            back = back - draw_mask(front_hand, stroke + 2 * LOVE_GAP * scale, fill=True)
+            front = front_area - draw_mask(front_cuff, stroke * 1.1)
+            mask = np.maximum(back, front)
+        else:
+            back = np.maximum(draw_mask(back_hand, stroke), draw_mask(back_cuff, stroke)) - front_area
+            mask = np.maximum(back, np.maximum(draw_mask(front_hand, stroke), draw_mask(front_cuff, stroke)))
+    mask = Image.fromarray(np.clip(mask, 0, 255).astype(np.uint8), "L")
+    return downsample(mask, (int(round(size[0] / SS)), int(round(size[1] / SS))))
+
+
+def _place_glyph(base, glyph, colour, centre):
+    tinted = Image.new("RGBA", glyph.size, colour + (255,))
+    tinted.putalpha(glyph)
+    base.alpha_composite(tinted, (int(round(centre[0] - glyph.size[0] / 2)), int(round(centre[1] - glyph.size[1] / 2))))
+
+
+def rate_circle(size, kind, focused, filled, picked, icon_width, rest_fill=None):
+    """A round rating button `size` px across: focused, white with a dark icon; at rest an outline
+    round the icon in the body colour. filled: the icon filled, and white at rest (a rating given);
+    picked: at rest the outline white too (the rating given among the three). rest_fill: the inside
+    at rest (the page's ground at 40 %), else clear."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    disc = rounded_mask(size, size, size / 2)
+    if focused:
+        image.paste(Image.new("RGBA", (size, size), TEXT_INK + (255,)), (0, 0), disc)
+    else:
+        if rest_fill:
+            image.paste(Image.new("RGBA", (size, size), rest_fill), (0, 0), disc)
+        inner = rounded_mask(size, size, size / 2 - 1.5, inset=1.5)
+        ring = Image.fromarray(np.clip(np.asarray(disc, np.int16) - np.asarray(inner, np.int16), 0, 255)
+                               .astype(np.uint8), "L")
+        line = (TEXT_INK if picked else SKIP_LINE) + (255,)
+        image.alpha_composite(Image.composite(Image.new("RGBA", (size, size), line),
+                                              Image.new("RGBA", (size, size), (0, 0, 0, 0)), ring))
+    colour = INK if focused else TEXT_INK if filled else BODY_INK
+    _place_glyph(image, rating_glyph(kind, filled, icon_width), colour, (size / 2, size / 2))
+    return image
+
+
+def rate_page_button(kind, focused, filled):
+    """Valorar's page button (94x64, border 60,16,26,16, as page_button): its icon at 22,20, an
+    empty thumb up before a rating, the rating's own icon filled and white after one."""
+    w, h = 94, 64
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    body = Image.new("RGBA", (w, h), TEXT_INK + (255,) if focused else (10, 11, 14, 102))
+    base.paste(body, (0, 0), rounded_mask(w, h, 14))
+    if not focused:
+        outer = np.asarray(rounded_mask(w, h, 14), np.int16)
+        inner = np.asarray(rounded_mask(w, h, 12.5, inset=1.5), np.int16)
+        ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+        base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), SKIP_LINE + (255,)),
+                                             Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
+    colour = INK if focused else TEXT_INK if filled else BODY_INK
+    _place_glyph(base, rating_glyph(kind, filled, 24), colour, (22 + 12, 20 + 12))
+    return base
+
+
+def build_rating():
+    """The rating's buttons: Valorar on the item pages (mockup 75: its page button and its round one,
+    empty or with the rating given), the three it opens (round, 64 px: empty, or the rating given
+    picked out), and the end panel's three (mockups 38, 39 and 77: 80 px over the video, the icon 34
+    px, Me encanta's 40), and the end panel's scrim."""
+    veil = (10, 11, 14, 102)  # a page button's inside at rest: the ground at 40 %
+    for focused in (True, False):
+        state = PAGE_BUTTON_STATES[focused]
+        save(rate_page_button("up", focused, False), "buttons/rate-{}.png".format(state))
+        save(rate_circle(ROUND_BUTTON, "up", focused, False, False, ROUND_ICON, veil),
+             "buttons/round-rate-{}.png".format(state))
+        for kind in RATINGS:
+            round_icon = 30 if kind == "love" else ROUND_ICON
+            # Valorar with the rating given: the row's line, the rating's icon filled
+            save(rate_page_button(kind, focused, True), "buttons/rate{}-{}.png".format(kind, state))
+            save(rate_circle(ROUND_BUTTON, kind, focused, True, False, round_icon, veil),
+                 "buttons/round-rate{}-{}.png".format(kind, state))
+            for picked in (False, True):
+                suffix = "picked" if picked else ""
+                # The three Valorar opens: empty, or the rating given, filled in a white line
+                save(rate_circle(ROUND_BUTTON, kind, focused, picked, picked, round_icon, veil),
+                     "buttons/round-{}{}-{}.png".format(kind, suffix, state))
+                # The end panel's, over the video: clear inside
+                save(rate_circle(80, kind, focused, picked, picked, 40 if kind == "love" else 34),
+                     "osd/rate-{}{}-{}.png".format(kind, suffix, state))
+    # The end panel's scrim (mockup 38): clear to the ground at 90 % over 150 px, whole by 210, then
+    # the ground (white.png) below it
+    save(gradient_strip([(0, 0), (150 / 210.0, 0.9), (1, 1.0)], 210, vertical=True), "scrims/end.png")
+    print("rating textures written to", MEDIA)
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips"]
+                             "mylist", "settings", "skips", "setup", "rating", "discovery"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
+         "setup": build_setup, "rating": build_rating,
+         "discovery": build_discovery}[step]()
 
 
 if __name__ == "__main__":

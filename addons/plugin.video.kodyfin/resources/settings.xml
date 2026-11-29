@@ -170,6 +170,12 @@
             <heading>30260</heading>
           </control>
         </setting>
+        <setting id="row_pick" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <setting id="row_top10" type="boolean" label="30260" help="">
           <level>0</level>
           <default>true</default>
