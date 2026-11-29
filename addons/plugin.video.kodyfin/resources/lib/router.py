@@ -42,6 +42,11 @@ Actions:
   ?action=watched&id=..&played=1|0
   ?action=mylist&id=..&on=1|0       Añadir a Mi lista or Quitar de Mi lista (every copy), as the
                                    item pages' heart and the item menu do; Me encanta can too
+  ?action=rate&id=..&rating=down|up|love|none   No me gusta, Me gusta, Me encanta, or the rating
+                                   taken back: the end panel and the item pages' Valorar
+                                   (kodyfin.ratings, the one way kodyfin rates)
+  ?action=endopen&id=..[&kind=series]  OK on a card of the end panel: playback has stopped, and
+                                   the title's page opens
   ?action=more&key=..              the grid on show shows one page more
 """
 
@@ -84,7 +89,7 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
             "mark_seen": 30044, "mark_unseen": 30046, "movies_count": 30061,
             "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
-            "latest": 30180, "list_and": 30181, "my_list": 30240}
+            "latest": 30180, "list_and": 30181, "my_list": 30240, "rate": 30400}
 # kodyfin.roles.Texts: cast roles, on the item pages and the person page
 ROLE_TEXT_IDS = {"role": 30030, "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223,
                  "narrator": 30224, "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
@@ -98,6 +103,10 @@ READ_MORE = 30058
 BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
 MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
+RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: what kodyfin rated
+# Set on the dev computer only (tools/dev.py dryrun): ratings and Me encanta's favourite are logged,
+# not sent, as the server is a friend's
+DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
@@ -936,6 +945,63 @@ def set_in_list(api, params):
         xbmc.executebuiltin("Container.Refresh")
 
 
+def rated_now(item_id, server):
+    """The rating a page or the end panel shows: the server's, Me gusta where kodyfin recorded Me
+    gusta for a title that is a favourite anyway (kodyfin.ratings.reconcile)."""
+    from kodyfin import ratings
+    return ratings.reconcile(server or "", ratings.recorded(ratings.load(RATINGS), item_id))
+
+
+def rate_title(api, params):
+    """No me gusta, Me gusta or Me encanta (rating=down, up or love), or none: the rating taken
+    back, from the end panel (Custom_1183_End.xml) and the item pages' Valorar. The skin works out
+    which from what it shows, and shows it at once: kodyfin.ratefor names the title and kodyfin.rate
+    says the rating (Home properties, as the heart's kodyfin.favfor and kodyfin.fav); should the
+    server say no, the skin goes back to what it showed before. kodyfin.ratings.rate does the rest,
+    for every copy of a film; Me encanta's favourite changes Mi lista as its heart does."""
+    from kodyfin import ratings
+    item_id, after = params.get("id", ""), params.get("rating", "")
+    after = ratings.NONE if after == "none" else after
+    if not item_id or after not in ratings.CHOICES + (ratings.NONE,):
+        return
+    group, _ = copy_group(api, item_id)
+    dry_run = HOME.getProperty(DRY_RUN) == "1"
+    try:
+        change = ratings.rate(api, item_id, after, RATINGS, MYLIST, copies=group, dry_run=dry_run,
+                              log=lambda message: log("rating: " + message),
+                              listeners=ratings.others(ADDON.getSetting))
+    except jellyfin.JellyfinError:
+        if HOME.getProperty("kodyfin.ratefor") == item_id:  # the skin showed it at once: back
+            HOME.clearProperty("kodyfin.ratefor")
+            HOME.clearProperty("kodyfin.rate")
+        raise
+    HOME.setProperty("kodyfin.ratefor", item_id)
+    HOME.setProperty("kodyfin.rate", after or "none")
+    if change.favourite is not None:  # Me encanta's favourite: Mi lista and the hearts follow
+        on = "1" if change.favourite else "0"
+        HOME.setProperty("kodyfin.mylist." + item_id, on)
+        HOME.setProperty("kodyfin.favfor", item_id)
+        HOME.setProperty("kodyfin.fav", on)
+        if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+            xbmc.executebuiltin("Container.Refresh")
+
+
+END_STOP_WAIT = 4.0  # s the end panel's card waits at most for playback to stop
+
+
+def end_open(params):
+    """OK on a card of the end panel (Custom_1183_End.xml): the skin has stopped playback, and once
+    Kodi has left the player the title's page opens over where the film was started from (a page of
+    the video window, or Inicio), so Back returns there."""
+    waited = 0.0
+    while waited < END_STOP_WAIT and xbmc.getCondVisibility("Player.HasMedia | Window.IsActive(fullscreenvideo)"):
+        xbmc.sleep(100)
+        waited += 0.1
+    xbmc.sleep(300)  # the window under the player is back: a page opened sooner goes under it
+    if params.get("id"):
+        open_page(params["id"], "series" if params.get("kind") == "series" else "")
+
+
 def season_row(api, params):
     """Season tabs. Each knows its series, and the page's current season is marked, so the
     skin shows the right one before anyone moves through the tabs (MyVideoNav.xml)."""
@@ -1355,10 +1421,13 @@ def more(params):
 
 # ----- pages ----------------------------------------------------------------------
 
-BUTTON_PLACES = 7  # MyVideoNav.xml's places in a page's row of buttons
+BUTTON_PLACES = 8  # MyVideoNav.xml's places in a page's row of buttons
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
-                "mylist": "heart"}
+                "mylist": "heart", "rate": "rate"}
+# The rows of buttons (MyVideoNav.xml): a place's id is its row's and its number (8040 the fourth of
+# the movie page's); Valorar takes the place's id and 0, or 90 when the row goes round
+BUTTON_ROWS = {"movie": 8000, "series": 8100}
 
 def play_url(page, ticks):
     """Play the page's film: its best version, which may be another library's copy."""
@@ -1380,6 +1449,8 @@ BUTTON_ACTIONS = {
     "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
     # Mi lista: the skin adds on=1 or on=0, as its heart is empty or full (MyVideoNav.xml, PageInList)
     "mylist": lambda page: url(action="mylist", id=page.item_id),
+    # Valorar opens its three in the row's place; each adds its rating (EndIncludes.xml, RateTray)
+    "rate": lambda page: url(action="rate", id=page.item_id),
     "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
 }
 
@@ -1442,6 +1513,9 @@ def list_page(handle, api, page, item, episode_index):
         "castcount": str(len(page.cast)),
         # Mi lista's heart, full while the title is in it (any copy of a film)
         "inlist": "true" if page.in_list else "",
+        # Valorar: the rating given, Me gusta told from Me encanta by kodyfin's record (a favourite
+        # saved in Mi lista apart from it)
+        "rated": rated_now(page.item_id, page.rated),
     }
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
@@ -1456,6 +1530,10 @@ def list_page(handle, api, page, item, episode_index):
     # its value (name, note)
     buttons = buttons[:BUTTON_PLACES]
     properties["round"] = "true" if pages.round_buttons(buttons) else ""
+    # Where Valorar is, so its three give it the focus back: its place's control, labelled or round
+    place = next((index for index, button in enumerate(buttons, 1) if button.kind == "rate"), None)
+    if place:
+        properties["rateid"] = "{}{}".format(BUTTON_ROWS[page.kind] + 10 * place, "90" if properties["round"] else "0")
     for index, button in enumerate(buttons, 1):
         properties["b{}".format(index)] = pages.button_text(button.label, button.value)
         properties["b{}name".format(index)] = button.label
@@ -1791,9 +1869,11 @@ def run(argv):
             missing_title(params)
         elif action == "more":
             more(params)
+        elif action == "endopen":
+            end_open(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
-                       "mylist": set_in_list}.get(action)
+                       "mylist": set_in_list, "rate": rate_title}.get(action)
             api = client()
             if not handler:
                 log("unknown action " + action, xbmc.LOGWARNING)
