@@ -30,7 +30,8 @@ body{margin:0}
 <div style="position:absolute; left:820px; top:290px; width:690px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 40%, 100% 54%, 0 100%)"></div>
 </div>
 
-<!-- The OSD at the skin's sizes (PlayerIncludes.xml) -->
+<!-- The OSD at the skin's sizes (PlayerIncludes.xml), not over the bare video -->
+<sc-if value="{{view !== 'corners'}}" hint-placeholder-val="{{true}}">
 <div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:280px; background:linear-gradient(180deg, rgba(5,6,8,0.78) 0%, rgba(5,6,8,0) 100%)"></div>
 <div aria-hidden="true" class="abs" style="left:0; top:680px; width:1920px; height:400px; background:linear-gradient(180deg, rgba(5,6,8,0) 0%, rgba(5,6,8,0.82) 55%, rgba(5,6,8,0.92) 100%)"></div>
 <p class="abs" style="left:96px; top:66px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:52px; text-transform:uppercase">{{title}}</p>
@@ -62,7 +63,9 @@ body{margin:0}
 <sc-if value="{{episode}}" hint-placeholder-val="{{true}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>Siguiente episodio</span></sc-if>
 </div>
 
-<sc-if value="{{view !== 'chapters'}}" hint-placeholder-val="{{false}}">
+</sc-if>
+
+<sc-if value="{{view !== 'chapters' &amp;&amp; view !== 'corners'}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
 <aside class="abs" style="left:1280px; top:0; width:640px; height:1080px; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
 <p class="abs" style="left:1328px; top:56px; font:500 19px/26px 'JetBrains Mono', monospace; color:#8A8F99">{{eyebrow}}</p>
@@ -120,9 +123,114 @@ body{margin:0}
 <p class="abs" style="left:1328px; top:{{hintTop}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </sc-if>
 
+<!-- ===== Buscar subtítulos (Kodi's subtitle search, DialogSubtitles.xml, with OpenSubtitles.com's
+     own add-on): the same frame as the panel it opens from, so the panel turns its page. The
+     status line is Kodi's, then the service; each result its language (in Spanish), what the add-on
+     calls its release with its match score (in Kodi's "yellow", our quiet grey), and Sincronizados
+     when OpenSubtitles knows this very file (its hash: the add-on hashes local files only), Para
+     sordos when it is for the deaf. Kodi pauses while it searches and closes the dialog once the
+     download is in, with the new track picked. ===== -->
+<sc-if value="{{view === 'subsearch' || view === 'subdownload'}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:1328px; top:150px; height:30px; display:flex; align-items:center; gap:12px; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">
+<sc-if value="{{view === 'subdownload'}}" hint-placeholder-val="{{false}}"><span style="display:flex; gap:6px"><span style="width:8px; height:8px; border-radius:4px; background:#F4F5F7"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span></span></sc-if>
+<span>{{status}}</span><span style="color:#5A5F69">·</span><span>OpenSubtitles.com</span>
+</p>
+<sc-for list="{{results}}" as="r">
+<div class="abs" style="left:1328px; top:{{r.y}}px; width:544px; height:88px; box-sizing:border-box; padding:14px 20px 0; border-radius:12px; background:{{r.bg}}">
+<div style="display:flex; align-items:center; gap:12px; height:30px">
+<span style="font:600 24px/1 'Inter', sans-serif; color:{{r.fg}}">{{r.language}}</span>
+<span style="margin-left:auto; display:flex; align-items:center; gap:18px; font:500 17px/1 'JetBrains Mono', monospace">
+<sc-if value="{{r.deaf}}" hint-placeholder-val="{{false}}"><span style="color:{{r.sub}}">PARA SORDOS</span></sc-if>
+<sc-if value="{{r.fits}}" hint-placeholder-val="{{false}}"><span style="color:{{r.accent}}">{{r.fits}}</span></sc-if>
+</span>
+<sc-if value="{{r.loading}}" hint-placeholder-val="{{false}}"><span style="margin-left:auto; display:flex; align-items:center; gap:10px; font:500 17px/1 'JetBrains Mono', monospace; color:{{r.sub}}">Descargando<span style="display:flex; gap:5px"><span style="width:7px; height:7px; border-radius:4px; background:#0A0B0E"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span></span></span></sc-if>
+</div>
+<p style="margin:6px 0 0; font:500 17px/24px 'JetBrains Mono', monospace; color:{{r.sub}}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{r.release}}<span style="color:{{r.score}}">{{r.match}}</span></p>
+</div>
+</sc-for>
+<div class="row" style="top:872px; border:1.5px solid #2E323B; gap:14px">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
+<span style="font:600 24px/1 'Inter', sans-serif">Buscar por nombre</span>
+</div>
+<div class="row" style="top:946px; background:rgba(244,245,247,0.04); gap:14px">
+<span style="width:32px; height:32px; border-radius:8px; background:#1d7fd3; display:flex; align-items:center; justify-content:center; font:700 13px/1 'Inter', sans-serif; color:#fff">OS</span>
+<span style="flex:1 1 auto; font:600 24px/1 'Inter', sans-serif">OpenSubtitles.com</span>
+<span style="font:500 17px/1 'JetBrains Mono', monospace; color:#8A8F99">OK busca otra vez</span>
+</div>
+</sc-if>
+
+<!-- ===== Back in Audio y subtítulos after the download: the new track in the list, picked, and
+     the Buscar subtítulos row after the tracks (OpenSubtitles' add-on installed), which opened the
+     search: a row of the panel with its icon and a line of help ===== -->
+<sc-if value="{{view === 'subpicked'}}" hint-placeholder-val="{{false}}">
+<p class="sect" style="top:158px">AUDIO</p>
+<p class="sect" style="top:348px">SUBTÍTULOS</p>
+<sc-for list="{{tracks}}" as="t">
+<div class="row" style="top:{{t.y}}px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 24px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 24px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
+<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</div>
+</sc-for>
+<div class="row" style="top:728px; background:#F4F5F7; color:#0A0B0E">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Buscar subtítulos</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#4A4F59">Los que falten, en OpenSubtitles.com</span></span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+</div>
+<p class="sect" style="top:818px">SINCRONIZACIÓN</p>
+<div class="row" style="top:848px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Retraso del audio</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">sin retraso</span></span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">0 s</span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+</div>
+<div class="row" style="top:918px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Retraso de los subtítulos</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">sin retraso</span></span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">0 s</span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+</div>
+</sc-if>
+
+<!-- ===== Detalles técnicos (Kodi's player process info, DialogPlayerProcessInfo.xml: a phone
+     remote's codec info, or O on a keyboard): what the device is doing with this file, in the
+     panel's frame. Kodi's own values (Player.Process, VideoPlayer.HdrType), named in Spanish, and
+     how the server serves it, from the service. Back or the same key closes it. ===== -->
+<sc-if value="{{view === 'process'}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{facts}}" as="f">
+<sc-if value="{{f.section}}" hint-placeholder-val="{{false}}"><p class="sect" style="top:{{f.y}}px">{{f.section}}</p></sc-if>
+<sc-if value="{{!f.section}}" hint-placeholder-val="{{true}}">
+<div class="abs" style="left:1328px; top:{{f.y}}px; width:544px; height:40px; display:flex; align-items:center">
+<span style="flex:0 0 196px; font:500 21px/1 'Inter', sans-serif; color:#A3A7B0">{{f.label}}</span>
+<span style="flex:1 1 auto; font:500 24px/1 'Inter', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{f.value}}<span style="color:#A3A7B0">{{f.more}}</span></span>
+</div>
+</sc-if>
+</sc-for>
+<p class="abs" style="left:1328px; top:{{processHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</sc-if>
+
+<!-- ===== Two small windows of Kodi's over full-screen video (and any screen): the volume
+     (DialogVolumeBar.xml: a phone remote's volume, which is Kodi's own; the TV's volume is the
+     TV's) as a pill at the top centre, for a second; and a task Kodi runs in the background
+     (DialogExtendedProgressBar.xml: an add-on downloading or updating, a repository refreshing) as
+     a card at the top right, its name, what it is doing, how far, and a line along its foot ===== -->
+<sc-if value="{{view === 'corners'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:760px; top:48px; width:400px; height:56px; border-radius:28px; background:rgba(18,20,25,0.96); display:flex; align-items:center; gap:16px; padding:0 22px; box-sizing:border-box">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z" fill="#F4F5F7"></path><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg>
+<span style="position:relative; flex:1 1 auto; height:4px; border-radius:2px; background:rgba(244,245,247,0.22)"><span style="position:absolute; left:0; top:0; width:72%; height:4px; border-radius:2px; background:#5EE6B8"></span></span>
+<span style="width:62px; text-align:right; font:500 21px/1 'JetBrains Mono', monospace">72 %</span>
+</div>
+<div class="abs" style="right:96px; top:48px; width:520px; height:76px; border-radius:16px; background:rgba(18,20,25,0.96); overflow:hidden">
+<span style="position:absolute; left:22px; top:22px; display:flex; gap:6px"><span style="width:8px; height:8px; border-radius:4px; background:#F4F5F7"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span></span>
+<p style="position:absolute; left:64px; top:12px; margin:0; font:600 21px/28px 'Inter', sans-serif">Instalando OpenSubtitles.com</p>
+<p style="position:absolute; left:64px; top:42px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">Descargando el add-on</p>
+<p style="position:absolute; right:22px; top:12px; margin:0; font:500 21px/28px 'JetBrains Mono', monospace; color:#C9CCD3">45 %</p>
+<span style="position:absolute; left:0; bottom:0; width:520px; height:3px; background:rgba(244,245,247,0.12)"><span style="position:absolute; left:0; top:0; width:45%; height:3px; background:#5EE6B8"></span></span>
+</div>
+</sc-if>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'sleep';
@@ -148,10 +256,62 @@ class Component extends DCLogic {
     const total = 112 * 60;
     const chapters = [0, 9.5, 21, 38, 57, 71, 86, 104];
     const marks = chapters.slice(1).map((minute) => Math.round(minute * 60 / total * 1728));
+    // Buscar subtítulos: what OpenSubtitles.com's add-on lists for this episode, the best first
+    // (its smart ranking, whose score Kodi draws in the skin's "yellow", our quiet grey)
+    const loading = view === 'subdownload';
+    const results = [
+      ['Español', 'Orilla.Norte.S02E06.1080p.WEB.h264-NTb', ' (Hash)', 'Sincronizados', false],
+      ['Español', 'Orilla.Norte.S02E06.720p.HDTV.x264-SYNCOPY', ' (+14)', '', false],
+      ['Español', 'Orilla.Norte.S02E06.1080p.WEB-DL.DDP5.1.H.264-FLUX', ' (+12)', '', true],
+      ['Inglés', 'Orilla.Norte.S02E06.1080p.WEB.h264-NTb', ' (+14)', '', false],
+      ['Inglés', 'Orilla.Norte.S02E06.1080p.WEB.h264-NTb.HI', ' (+9)', '', true],
+      ['Inglés', 'Orilla.Norte.S02E06.REPACK.1080p.WEB.h264-GGEZ', '', '', false],
+      ['Francés', 'Orilla.Norte.S02E06.1080p.WEB.h264-NTb', ' (+5)', '', false]
+    ].map((r, i) => {
+      const focused = i === 0;
+      return {
+        language: r[0], release: r[1], match: r[2], fits: loading && focused ? '' : r[3],
+        deaf: loading && focused ? false : r[4], loading: loading && focused, y: 188 + i * 96,
+        bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)', fg: focused ? '#0A0B0E' : '#F4F5F7',
+        sub: focused ? '#4A4F59' : '#A3A7B0', score: focused ? '#4A4F59' : '#8A8F99',
+        accent: focused ? '#0A0B0E' : '#5EE6B8', line: focused ? '#4A4F59' : '#5A5F69'
+      };
+    });
+    // Back in the panel: the downloaded track, picked
+    const picked = [
+      ['Español', '5.1 · E-AC3', true, 188], ['Inglés', '5.1 · E-AC3', false, 258],
+      ['Desactivados', '', false, 378], ['Español', 'completos', false, 448],
+      ['Español', 'Externo · completos', true, 518], ['Español', 'solo forzados', false, 588],
+      ['Inglés', 'completos', false, 658]
+    ].map((r) => ({ label: r[0], detail: r[1], on: r[2], y: r[3] }));
+    // Detalles técnicos: Kodi's process info for a 4K Dolby Vision episode played directly
+    const facts = [
+      { section: 'VÍDEO' },
+      { label: 'Imagen', value: '3840 × 2160', more: ' · 23,976 fps' },
+      { label: 'Códec', value: 'HEVC', more: ' · por hardware' },
+      { label: 'HDR', value: 'Dolby Vision' },
+      { label: 'Píxeles', value: 'yuv420p10', more: ' · progresivo' },
+      { label: 'Pantalla', value: '3840 × 2160', more: ' · 23,98 Hz' },
+      { section: 'AUDIO' },
+      { label: 'Códec', value: 'E-AC3', more: ' · 5.1 · 48 kHz' },
+      { label: 'Salida', value: 'Sin decodificar', more: ' · passthrough' },
+      { section: 'REPRODUCCIÓN' },
+      { label: 'Modo', value: 'Reproducción directa' },
+      { label: 'Búfer', value: '64 %', more: ' · 48 MB/s' }
+    ];
+    let top = 158;
+    facts.forEach((f) => {
+      if (f.section && top > 158) { top += 22; }
+      f.y = top;
+      top += f.section ? 34 : 48;
+    });
     return {
+      status: loading ? 'Descargando subtítulos...' : '7 subtítulos encontrados', results: results, facts: facts,
+      processHint: top + 20,
       view: view, converting: converting, episode: view !== 'chapters',
       title: view === 'chapters' ? 'Ámbar' : 'Orilla Norte',
-      line: view === 'chapters' ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla', tracks: tracks, delays: delays, switches: switches,
+      line: view === 'chapters' ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla',
+      tracks: view === 'subpicked' ? picked : tracks, delays: delays, switches: switches,
       marks: view === 'chapters' ? marks : [],
       progress: Math.round(24 * 60 / total * 1728 + 10 / total * 1728),
       barFocus: view === 'chapters',
@@ -159,7 +319,8 @@ class Component extends DCLogic {
       ends: view === 'sleep' ? 'termina a las 18:21 y se apaga' : 'termina a las 19:10',
       pillBg: 'rgba(244,245,247,0.10)', pillFg: '#E6E8EC',
       eyebrow: 'ORILLA NORTE · T2 E6',
-      heading: view === 'info' ? 'La niebla' : 'Audio y subtítulos',
+      heading: view === 'info' ? 'La niebla' : view === 'process' ? 'Detalles técnicos'
+        : view === 'subsearch' || view === 'subdownload' ? 'Buscar subtítulos' : 'Audio y subtítulos',
       method: converting ? 'Convirtiendo' : 'Reproducción directa',
       quality: converting ? ' · 1080p' : ' · 4K HDR',
       hintTop: converting ? 712 : 560

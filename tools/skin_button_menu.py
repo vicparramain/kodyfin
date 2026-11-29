@@ -4,6 +4,8 @@ Usage: python tools/skin_button_menu.py
 
 Kodi lists the choices this device offers (on the Streamer, Salir alone) as static items with
 their conditions, and does not size the dialog to them, so there is a panel for each count.
+Kodi's Cerrar sesión (log off) is left out: it ends on Kodi's login screen, which the skin does not
+draw (profiles were declined), so it stays out of reach.
 """
 from pathlib import Path
 
@@ -19,8 +21,6 @@ ITEMS = [
     ("$LOCALIZE[13011]", ["Dialog.Close(shutdownmenu)", "Suspend()"], ["System.CanSuspend"]),
     ("$LOCALIZE[13010]", ["Dialog.Close(shutdownmenu)", "Hibernate()"], ["System.CanHibernate"]),
     ("$LOCALIZE[13013]", ["Reset()"], ["System.CanReboot"]),
-    ("$LOCALIZE[20126] $INFO[System.ProfileName]", ["Dialog.Close(all,true)", "System.LogOff"],
-     ["System.HasLoginScreen | Integer.IsGreater(System.ProfileCount,1)", "System.Loggedon"]),
     ("$LOCALIZE[13017]", ["InhibitIdleShutdown(true)"], ["System.HasShutdown + !System.IdleShutdownInhibited"]),
     ("$LOCALIZE[13018]", ["InhibitIdleShutdown(false)"], ["System.HasShutdown + System.IdleShutdownInhibited"]),
 ]

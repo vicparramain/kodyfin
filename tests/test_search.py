@@ -19,23 +19,23 @@ def test_the_letters_fill_a_7_by_4_grid_with_n_tilde_and_the_page_key_last():
 
 
 def test_the_skins_keys_are_the_modules():
-    """The window's panel holds static keys (script-kodyfin-search.xml): labels are the letters,
-    label2 the 123 page, in kodyfin.search's order, digits wrapped in $NUMBER[] (Kodi would
-    read them as string ids)."""
+    """The window's keys (script-kodyfin-search.xml) are 28 readonly edits, 4100 on in
+    kodyfin.search's order: letter the letters, digit the 123 page, digits wrapped in $NUMBER[]
+    (Kodi would read them as string ids). The window reads a key's position from its id."""
     import re
     import xml.etree.ElementTree as ET
     from pathlib import Path
 
     window = Path(__file__).resolve().parent.parent / "addons/skin.kodyfin.tv/1080i/script-kodyfin-search.xml"
-    panel = next(control for control in ET.parse(window).iter("control") if control.get("id") == "400")
+    keys = [include for include in ET.parse(window).iter("include") if include.get("content") == "SearchKeyEdit"]
 
-    def text(item, tag):
-        value = item.findtext(tag)
+    def param(include, name):
+        value = next(p.get("value") for p in include.iter("param") if p.get("name") == name)
         return re.sub(r"^\$NUMBER\[(\d+)\]$", r"\1", value)
 
-    items = panel.find("content").findall("item")
-    assert tuple(text(item, "label") for item in items) == search.LETTERS
-    assert tuple(text(item, "label2") for item in items) == search.DIGITS
+    assert [int(param(key, "id")) for key in keys] == list(range(4100, 4128))
+    assert tuple(param(key, "letter") for key in keys) == search.LETTERS
+    assert tuple(param(key, "digit") for key in keys) == search.DIGITS
 
 
 def test_keys_type_by_their_position():

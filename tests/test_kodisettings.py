@@ -117,3 +117,13 @@ def test_passwords():
     # A choice that only gives one letter cannot make a strong password: it tries again
     letters = iter("a" * 16 + "abcdefghjkmnpqrs")
     assert kodisettings.new_password(lambda _: next(letters)) == "abcd-efgh-jkmn-pqrs"
+
+
+def test_the_subtitle_search_starts_with_opensubtitles_and_spanish():
+    search = dict(kodisettings.SUBTITLE_SEARCH)
+    assert search["subtitles.movie"] == search["subtitles.tv"] == kodisettings.SUBTITLE_SERVICE
+    assert kodisettings.SUBTITLE_SERVICE == "service.subtitles.opensubtitles-com"
+    assert search["subtitles.languages"][0] == "Spanish"
+    # applied with the subtitles group, the account's add-on the same
+    assert all(setting in kodisettings.FIXED["subtitles"] for setting in kodisettings.SUBTITLE_SEARCH)
+    assert kodisettings.OPENSUBTITLES == kodisettings.SUBTITLE_SERVICE
