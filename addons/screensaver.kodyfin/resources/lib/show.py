@@ -79,11 +79,7 @@ def titles(texts):
     if not server:
         return []
     client = jellyfin.Client(server, "", user, "kodyfin")  # only builds image addresses
-    rows = {}
-    for source in screensaver.SOURCES:
-        cached = read_json(PAGES + source + ".json")
-        items = cached.get("items") if isinstance(cached, dict) else None
-        rows[source] = items if isinstance(items, list) else []
+    rows = {source: screensaver.cached_items(read_json(PAGES + source + ".json")) for source in screensaver.SOURCES}
     # Top 10 as the service ranks it today, for this server and user
     made = discovery.read(xbmcvfs.translatePath(PROFILE + discovery.FILENAME), serverindex.fingerprint(client))
     from kodyfin import logo
@@ -142,9 +138,10 @@ def run():
         return
     try:
         today = screensaver.date_text(datetime.datetime.now(), texts)
-        dialog.set({"date": today})
-        dialog.set(screensaver.load(0, shown[0] if shown else None))
+        first = dict(screensaver.load(0, shown[0] if shown else None), date=today)
+        dialog.set(first)  # the first backdrop starts loading with the window...
         dialog.show()
+        dialog.set(first)  # ...and nothing the window does as it opens can lose it
         steps = timeline(time.monotonic() + screensaver.OPEN, shown)
         when, props = next(steps)
         while not monitor.woken and not monitor.abortRequested() and xbmc.getCondVisibility(ACTIVE):
