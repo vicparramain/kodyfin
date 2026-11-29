@@ -805,3 +805,35 @@ msgstr ""
 msgctxt "#30521"
 msgid "Not finished"
 msgstr ""
+
+msgctxt "#30570"
+msgid "Gemini"
+msgstr ""
+
+msgctxt "#30571"
+msgid "Gemini API key"
+msgstr ""
+
+msgctxt "#30572"
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers Tell me what you feel like in Search."
+msgstr ""
+
+msgctxt "#30573"
+msgid "Gemini model"
+msgstr ""
+
+msgctxt "#30574"
+msgid "Empty: Gemini 3.5 Flash-Lite, the fastest of the free tier."
+msgstr ""
+
+msgctxt "#30575"
+msgid "Gemini key saved"
+msgstr ""
+
+msgctxt "#30576"
+msgid "Google does not accept this key"
+msgstr ""
+
+msgctxt "#30577"
+msgid "Google did not answer; the key is saved"
+msgstr ""

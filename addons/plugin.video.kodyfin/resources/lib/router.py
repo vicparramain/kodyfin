@@ -21,7 +21,10 @@ its cards in one request and without those watched since; empty until the servic
   ?row=recommended                 Recomendado para ti
   ?row=unwatched                   De tus géneros, sin ver
   ?row=saga                        Termina la saga
-  ?row=pick                        ¿No sabes qué ver?: today's picks as cards, one on show at a time
+  ?row=pick                        ¿No sabes qué ver?: today's picks as cards, one on show at a time,
+                                   each with Gemini's reason (property reason) when the AI has one
+  ?row=chosen                      Elegidas para ti: the titles Gemini chose today, each with its reason
+                                   (property reason), from the service's ai.json (kodyfin.ai)
                                    (Rows.xml); a card's caption names its kind and first genre
   ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
@@ -76,6 +79,11 @@ PAGE_CACHE = os.path.join(PROFILE, "pages")
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
 DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
+AI_PICKS = os.path.join(PROFILE, "ai.json")  # kodyfin.ai.FILENAME, made by service.kodyfin
+# A reason under a poster: two lines of Inter 19 in 240 px (AiIncludes.xml); beside ¿No sabes qué
+# ver?'s title, one line of Inter 21 in what is left of the row's width (Rows.xml)
+REASON_BOX = ("inter-regular", 19, 240, 2)
+PICK_REASON_BOX = ("inter-regular", 21, 1150, 1)
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -571,6 +579,7 @@ def daily_row(api, row):
     badged = set(made.get("4k") or ())
     title = (made.get("because") or {}).get("title")
     marks = Marks(api)
+    picked = ai_picks(api) if row == "pick" else None
     listed = []
     for position, item in enumerate(items):
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
@@ -579,8 +588,51 @@ def daily_row(api, row):
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
-        if row == "pick":  # the caption under the card: "Película · Acción"
+        if row == "pick":  # the caption under the card: "Película · Acción"; Gemini's reason beside the title
             entry.setProperty("chip", localised.separator.join([card.chip] + genres.distinct(item.get("Genres"), 1)))
+            entry.setProperty("reason", reason_text(ai_reason(picked, item.get("Id")), PICK_REASON_BOX))
+        listed.append((card_url(card), entry, True))
+    return listed
+
+
+def ai_picks(api):
+    """What the AI's daily pass made today for this server and user (kodyfin.ai), or None."""
+    from kodyfin import ai, serverindex
+    return ai.read(AI_PICKS, serverindex.fingerprint(api))
+
+
+def ai_reason(picked, item_id):
+    from kodyfin import ai
+    return ai.reason_for(picked, item_id)
+
+
+def reason_text(reason, box):
+    """A reason cut to its box's lines with an ellipsis, where Kodi would cut it mid-word."""
+    font, size, width, lines = box
+    return fit.clamp(reason, font, size, width, lines)[0] if reason else ""
+
+
+def chosen_row(api):
+    """Elegidas para ti (mockup 100): the titles Gemini chose today, in its order, in one request, less
+    those watched or begun since; each carries its reason under its poster. Empty without an answer
+    (no key, the switch off, no quota): the row folds away."""
+    from kodyfin import ai, discovery
+    picked = ai_picks(api)
+    picks = ai.chosen(picked)
+    if not picks:
+        return []
+    ids = [item_id for item_id, _ in picks]
+    reasons = dict(picks)
+    items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids))[:LIMIT]
+    localised = texts()
+    dark = dark_logos(api, items)
+    badged = set((picked.get("input") or {}).get("4k") or ())
+    marks = Marks(api)
+    listed = []
+    for item in items:
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
+        entry = card_item(card, menu.describe(item, localised), marks.of(item))
+        entry.setProperty("reason", reason_text(reasons.get(item.get("Id")), REASON_BOX))
         listed.append((card_url(card), entry, True))
     return listed
 
@@ -1185,10 +1237,16 @@ def drop_from_daily_rows(copies):
     """No me gusta: the title leaves today's recommendation rows now (Top 10, a ranking, keeps it),
     and they load again (kodyfin.watched is in their paths); the daily work leaves it out from then
     on (kodyfin.discovery)."""
-    from kodyfin import discovery
+    from kodyfin import ai, discovery
     data = discovery.read(DAILY_ROWS)
-    if data and discovery.without_disliked(data, copies):
+    changed = bool(data and discovery.without_disliked(data, copies))
+    if changed:
         discovery.write(DAILY_ROWS, data)
+    picked = ai.read(AI_PICKS)  # Elegidas para ti and the picks' reasons
+    if picked and ai.without_disliked(picked, copies):
+        ai.write(AI_PICKS, picked)
+        changed = True
+    if changed:
         HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
 
 
@@ -2148,6 +2206,8 @@ def run(argv):
                 listed = library_row(api, params)
             elif row in DAILY_ROW_NAMES:
                 listed = daily_row(api, row)
+            elif row == "chosen":
+                listed = chosen_row(api)
             elif row == "genres":
                 listed = genre_row(api)
             else:
