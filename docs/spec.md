@@ -124,7 +124,7 @@ Every row here shows only what is on the server and not yet watched, so every ca
 | De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
 | Termina la saga | Collections you started (TMDb collections: the server has none visible to the user) | The next film in order |
 
-The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Recomendado para ti; Trakt may come back later as an extra source. A row with nothing folds away, and Up and Down pass over it. Rows load as the focus comes near: the first five at once, then each one four rows ahead of the furthest reached.
+The user does have a Trakt account and likes it for keeping things in sync (said on 29 November 2026, correcting an earlier note). TMDb (the user's own key) still feeds Top 10 and Recomendado para ti; Trakt comes back for scrobbling, watched history and the ratings, alongside Jellyfin. A free Trakt account allows one connected app, and Nuvio holds it today, so kodyfin takes it over when the user stops using Nuvio, or with Trakt VIP.
 
 **Scoring**
 
