@@ -6,8 +6,14 @@ Real responses show someone's viewing history, so nothing identifying survives:
 ids, names, overviews, provider ids and image tags become stable fakes, dates
 are dropped, and only the fields the code reads are kept. Library names stay;
 they are already in docs/spec.md and the prefix tests need them.
+
+The play history the daily rows read (played_*, in_progress) keeps less still:
+ids, type, the series an episode belongs to and the user data, its play dates
+made up so that only their order is real. Every response is sanitised in the
+same order whichever are written, so fake ids never clash across fixtures.
 """
 
+import datetime
 import json
 import sys
 
@@ -101,6 +107,24 @@ def sanitise(item, fakes, keep_name=False):
     return out
 
 
+# Play dates of the history fixtures: the most recent play gets this, each one before it 12 hours less.
+FAKE_PLAYED = datetime.datetime(2025, 3, 12)
+PLAY_KEYS = ("Played", "PlaybackPositionTicks", "PlayedPercentage", "PlayCount", "IsFavorite", "UnplayedItemCount")
+
+
+def sanitise_play(item, fakes, position):
+    """A played or started item: its ids, type and user data, with a made-up play date."""
+    out = {"Id": fakes.id(item["Id"]), "Type": item.get("Type")}
+    if item.get("SeriesId"):
+        out["SeriesId"] = fakes.id(item["SeriesId"])
+    user = item.get("UserData") or {}
+    out["UserData"] = {key: user[key] for key in PLAY_KEYS if key in user}
+    if user.get("LastPlayedDate"):
+        played = FAKE_PLAYED - datetime.timedelta(hours=12 * position)
+        out["UserData"]["LastPlayedDate"] = played.strftime("%Y-%m-%dT%H:%M:%S.0000000Z")
+    return out
+
+
 def main():
     wanted = set(sys.argv[1:])
     server = Jellyfin()
@@ -143,15 +167,29 @@ def main():
         responses[name] = server.get("/Items", userId=user, parentId=library["Id"], recursive="true",
                                      includeItemTypes=kind, sortBy=sort, sortOrder="Descending,Ascending", limit=20,
                                      fields=FIELDS, enableUserData="true", imageTypeLimit=1)["Items"]
+    # The daily rows' history, as kodyfin.jellyfin.Client.played and in_progress ask (a sample of it)
+    year_ago = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=365)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+    for name, kind, limit, since in (("played_movies", "Movie", 40, None), ("played_series", "Series", 40, None),
+                                     ("played_episodes", "Episode", 200, year_ago)):
+        params = {"minDateLastSavedForUser": since} if since else {}
+        responses[name] = server.get("/Items", userId=user, recursive="true", includeItemTypes=kind, isPlayed="true",
+                                     sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending", limit=limit,
+                                     fields="", enableImages="false", enableUserData="true",
+                                     enableTotalRecordCount="false", **params)["Items"]
+    responses["in_progress"] = server.get("/UserItems/Resume", userId=user, limit=100, mediaTypes="Video", fields="",
+                                          enableImages="false", enableUserData="true")["Items"]
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, items in responses.items():
-        if wanted and name not in wanted:
-            continue
         if isinstance(items, dict):
             items = sanitise(items, fakes)
+        elif name in ("played_movies", "played_series", "played_episodes", "in_progress"):
+            items = [sanitise_play(item, fakes, position) for position, item in enumerate(items)]
         elif name != "views":
             items = [sanitise(item, fakes) for item in items]
+        if wanted and name not in wanted:
+            continue
         (OUT / f"{name}.json").write_text(json.dumps(items, indent=1, ensure_ascii=False) + "\n",
                                           encoding="utf-8", newline="\n")
         print(f"{name}: {len(items) if isinstance(items, list) else 'one item'}")

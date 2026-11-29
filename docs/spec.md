@@ -58,7 +58,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 | Screen | What it shows | Data |
 |---|---|---|
 | Rail | TV: icons only; it never expands. Touch: fixed, always labelled | Static |
-| Inicio | Hero of the focused item. Rows: Seguir viendo, En directo, Novedades en pelis, Novedades en series | Resume and next up merged; channels watched lately with what is on now; the server's "Novedades Películas" library; latest episodes grouped by series |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, En directo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery) | Resume and next up merged; channels watched lately with what is on now; the server's "Novedades Películas" library; latest episodes grouped by series |
 | Directo | Live channels: the guide by hour and the channel list | Kodi's PVR, fed by IPTV Simple (see Live TV) |
 | Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
 | Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter | Paged items query |
@@ -69,7 +69,12 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
 - **OK on a card:** Seguir viendo plays at once, from where it was left. Any other card opens the item page: a movie with its info, cast, versions and trailer; a series with its seasons and episodes. The item pages get their mockups (13 and 14) before milestone 4. A movie in progress offers Reanudar and Desde el principio as buttons; OK on an episode in progress asks where to start (mockup 10).
-- **Rail and Back, as on Google TV:** moving along the rail opens Inicio, Pelis or Series at once, with no OK; the place on show opens nothing, so reaching the rail from a page never leaves it. Back on any row goes to the first item of the first row (Inicio: the first Seguir viendo card; Pelis and Series: the first row's library tile), and from there to Inicio.
+- **Navigation, after Netflix's TV app** (the user's choice, November 2026):
+  - *Rows.* Left and Right move along a row: the focused title stays at the left edge and the row slides under it, and at the end the focus walks to the last title, which always ends whole on screen. Up and Down move between rows: the row in focus sits right under the hero and the next one peeks in. Empty rows fold away and are passed over.
+  - *Every row starts at its first title.* A row goes back to its first title when the focus leaves it (Up, Down or Back), so no row ever shows up scrolled. The one position kept is the way back from a page: Back on an item page returns to the same title of the same row.
+  - *Back.* On a row, Back goes to the first title of the first row. From there, on Inicio, it goes to the rail, the menu, as Netflix's Back does. On Pelis and Series it goes to Inicio, from its start.
+  - *Rail.* Left from a row's first title (or a library tile) reaches it. Moving along it opens Inicio, Pelis or Series at once, as on Google TV, each from its start; Right enters the place at its first row. The place on show opens nothing, so reaching the rail from a page never leaves it.
+  - *Player.* Every Left or Right press moves 10 s and presses add up (Kodi's seek steps cut to −10 and +10 s; by default Kodi grows them, 10 s, 30 s, 1 min…); the jump comes 0.75 s after the last press, the bar showing the target meanwhile. Up, Down and OK show the controls, which open on the progress bar: OK plays or pauses, Left and Right move 10 s, Down reaches the buttons. The controls hide 5 s after the last key; Back hides them, and Back in full screen stops.
 - **Plots** never scroll by themselves (Kodi's autoscroll moves in steps, and the user turned it down). The plugin cuts each one to the lines of its box with an ellipsis, measured with the font's metrics (kodyfin.fit). When the movie or series plot is cut, its page adds a Leer más button: the whole text in a panel over the page, Up and Down to move it, Back to close it, with no Python in between.
 - **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
 - **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
@@ -94,13 +99,15 @@ Apart from En directo, every row here shows only what is on the server and not y
 |---|---|---|
 | Seguir viendo | Jellyfin resume and next up | Always first |
 | En directo | Channels watched lately (Kodi's `pvr://channels/tv/*?view=lastplayed`), filled up with featured channels when there are few | Second. Each card shows what is on now, with the channel, its end time and how much has aired (mockup 12) |
-| Top 10 en tu servidor | Trakt trending this week, matched against the server index | Ranked with big numbers, as on Netflix |
+| Top 10 de la semana | TMDb trending this week (films and series), matched against the server index | Ranked with big numbers, as on Netflix |
 | Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
-| Recomendado para ti | Trakt personal recommendations matched against the server; TMDb recommendations of your best-rated plays as fallback | Personal |
+| Recomendado para ti | TMDb recommendations of your best-rated and recently finished plays, matched against the server | Personal |
 | Novedades en pelis / series | Server | As described above |
 | Explorar por género | Server genres | Shortcut tiles |
 | De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
-| Termina la saga | Collections you started | The next film in order |
+| Termina la saga | Collections you started (TMDb collections: the server has none visible to the user) | The next film in order |
+
+The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Recomendado para ti; Trakt may come back later as an extra source. A row with nothing folds away, and Up and Down pass over it. Rows load as the focus comes near: the first five at once, then each one four rows ahead of the furthest reached.
 
 **Scoring**
 
@@ -108,7 +115,8 @@ Apart from En directo, every row here shows only what is on the server and not y
 - **Candidate score:** taste match plus rating plus freshness, plus a boost when Trakt or TMDb also recommends it. Watched titles and repeats from the same collection are removed.
 - **Variety:** at most two rows from the same source, and a title appears in one row only.
 - **Daily rotation:** seeded by the date, so Inicio changes every day but not on every visit.
-- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. A setting picks which libraries feed recommendations.
+- **Computed once a day** by the service after its index sync and written to `discovery.json` next to the index (TMDb answers cached in `tmdb.json`); the plugin only reads it and drops cards watched since. First day about 75 s of light requests on the PC, then about 12 s a day.
+- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's and anime libraries (`rows.DISCOVERY_SKIP`) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
 - **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
 
 ## Data layer
@@ -286,7 +294,7 @@ Setting up a new device:
 2. Add the GitHub Pages URL (https://vicparramain.github.io/kodyfin/) as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
 4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple and YouTube (Kodi's official repository).
-5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows, and no ".." parent folder items (`filelists.showparentdiritems` off), which would otherwise sit before an item page's buttons. For a light interface on Android TV boxes it turns off navigation sounds (`audiooutput.guisoundmode` 0) and the low-volume noise (`audiooutput.streamnoise` off): with them, every key press kept the audio output busy for a minute (Android's audio service at 20 % of a core on the Streamer) and the first press after it closed had to open it again. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
+5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows, and no ".." parent folder items (`filelists.showparentdiritems` off), which would otherwise sit before an item page's buttons. For Netflix-style seeking it keeps only the 10 s seek steps (`videoplayer.seeksteps` −10 and 10), so each press adds 10 s. For a light interface on Android TV boxes it turns off navigation sounds (`audiooutput.guisoundmode` 0) and the low-volume noise (`audiooutput.streamnoise` off): with them, every key press kept the audio output busy for a minute (Android's audio service at 20 % of a core on the Streamer) and the first press after it closed had to open it again. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
 - **Secrets policy:** server URL, user names, tokens, the TMDb key and the Trakt client secret are entered on the device and stored in add-on settings, never committed.

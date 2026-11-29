@@ -31,6 +31,7 @@
   <color name="ageline">FF5A5F69</color>
   <color name="badge">730A0B0E</color>
   <color name="badgeline">D9F4F5F7</color>
+  <color name="rankline">B3F4F5F7</color>
   <color name="dim">8C050608</color>
   <color name="dialogdim">A8050608</color>
   <!-- Player: segment marks on the seek bar, transport buttons at rest (Pausa a little
