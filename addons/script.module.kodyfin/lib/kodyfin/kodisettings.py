@@ -42,6 +42,21 @@ SUBTITLES = (
     ("subtitles.bgopacity", 60),
 )
 
+# Buscar subtítulos (the player's Audio y subtítulos panel): Kodi's subtitle search with
+# OpenSubtitles.com's own Kodi add-on (OPENSUBTITLES below, from Kodi's official repository for
+# Omega and Piers), which the setup wizard installs (an import of script.kodyfin.setup) and whose
+# account it asks for: the username, not the email, which OpenSubtitles' API refuses. Searching
+# needs no account; downloading does. Applied with the subtitles group; a Kodi without the add-on
+# refuses the two services and takes the rest.
+SUBTITLE_SERVICE = "service.subtitles.opensubtitles-com"
+SUBTITLE_SEARCH = (
+    ("subtitles.languages", ["Spanish", "English"]),  # what it asks for, the household's language first
+    ("subtitles.movie", SUBTITLE_SERVICE),  # the service it starts with, for films
+    ("subtitles.tv", SUBTITLE_SERVICE),  # and for episodes
+    ("subtitles.pauseonsearch", True),  # the picture waits while the list shows (Kodi's default)
+    ("subtitles.downloadfirst", False),  # the user picks (Kodi's default)
+)
+
 # Netflix-style seeking: each Left or Right adds 10 s (Kodi's steps grow by default: 10 s, 30 s,
 # 1 min...). Kodi lists the steps of its advanced settings, 10 s among them.
 SEEK = (("videoplayer.seeksteps", [-10, 10]),)
@@ -134,7 +149,7 @@ SCREENSAVER = (("screensaver.mode", "screensaver.kodyfin"), ("screensaver.time",
 # wizard works them out on the device: the cache by its memory, the passthrough by its devices)
 GROUPS = ("subtitles", "seek", "sounds", "lists", "cache", "display", "passthrough", "screensaver",
           "addons")
-FIXED = {"subtitles": SUBTITLES, "seek": SEEK, "sounds": SOUNDS, "lists": LISTS, "display": DISPLAY,
+FIXED = {"subtitles": SUBTITLES + SUBTITLE_SEARCH, "seek": SEEK, "sounds": SOUNDS, "lists": LISTS, "display": DISPLAY,
          "screensaver": SCREENSAVER}
 ANDROID_ONLY = ("passthrough",)
 
@@ -164,7 +179,7 @@ YOUTUBE = "plugin.video.youtube"
 YOUTUBE_SETTINGS = (("kodion.setup_wizard", "false"), ("kodion.setup_wizard.forced_runs", "2147483647"))
 
 # OpenSubtitles.com's official add-on: the account, which only its own settings keep
-OPENSUBTITLES = "service.subtitles.opensubtitles-com"
+OPENSUBTITLES = SUBTITLE_SERVICE
 OPENSUBTITLES_USER = "OSuser"
 OPENSUBTITLES_PASSWORD = "OSpass"
 OPENSUBTITLES_TEST = "special://home/addons/service.subtitles.opensubtitles-com/test_connection.py"

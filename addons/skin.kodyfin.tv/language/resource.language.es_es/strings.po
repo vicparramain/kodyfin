@@ -994,6 +994,122 @@ msgctxt "#31612"
 msgid "Go through any step of the first setup again"
 msgstr "Vuelve a dar cualquier paso de la puesta en marcha"
 
+# Buscar: the phone as keyboard (Kore, Yatse send their text to the key with the focus)
+msgctxt "#31630"
+msgid "Or type on your phone, with Kore or Yatse"
+msgstr "O escribe desde el móvil, con Kore o Yatse"
+
+# Buscar subtítulos: Kodi's subtitle search with OpenSubtitles.com (mockups 93 to 95)
+msgctxt "#31631"
+msgid "Search subtitles"
+msgstr "Buscar subtítulos"
+
+msgctxt "#31632"
+msgid "Search by name"
+msgstr "Buscar por nombre"
+
+msgctxt "#31633"
+msgid "OK searches again"
+msgstr "OK busca otra vez"
+
+# A result OpenSubtitles knows was made for this very file (its hash)
+msgctxt "#31635"
+msgid "In sync"
+msgstr "Sincronizados"
+
+msgctxt "#31636"
+msgid "FOR THE DEAF"
+msgstr "PARA SORDOS"
+
+msgctxt "#31637"
+msgid "Downloading"
+msgstr "Descargando"
+
+# The panel's Buscar subtítulos row: its line of help
+msgctxt "#31638"
+msgid "The missing ones, on OpenSubtitles.com"
+msgstr "Los que falten, en OpenSubtitles.com"
+
+# Detalles técnicos: Kodi's player process info (mockup 96)
+msgctxt "#31639"
+msgid "Technical details"
+msgstr "Detalles técnicos"
+
+msgctxt "#31640"
+msgid "VIDEO"
+msgstr "VÍDEO"
+
+msgctxt "#31641"
+msgid "Picture"
+msgstr "Imagen"
+
+msgctxt "#31642"
+msgid "Codec"
+msgstr "Códec"
+
+msgctxt "#31643"
+msgid "HDR"
+msgstr "HDR"
+
+msgctxt "#31644"
+msgid "Pixels"
+msgstr "Píxeles"
+
+msgctxt "#31645"
+msgid "Screen"
+msgstr "Pantalla"
+
+msgctxt "#31646"
+msgid "Output"
+msgstr "Salida"
+
+msgctxt "#31647"
+msgid "Mode"
+msgstr "Modo"
+
+msgctxt "#31648"
+msgid "Buffer"
+msgstr "Búfer"
+
+msgctxt "#31649"
+msgid "by hardware"
+msgstr "por hardware"
+
+msgctxt "#31650"
+msgid "by software"
+msgstr "por software"
+
+msgctxt "#31651"
+msgid "progressive"
+msgstr "progresivo"
+
+msgctxt "#31652"
+msgid "interlaced"
+msgstr "entrelazado"
+
+# The sound goes on undecoded, to the soundbar or the TV
+msgctxt "#31653"
+msgid "Not decoded · passthrough"
+msgstr "Sin decodificar · passthrough"
+
+msgctxt "#31654"
+msgid "Decoded"
+msgstr "Decodificado"
+
+msgctxt "#31655"
+msgid "channels"
+msgstr "canales"
+
+# No HDR
+msgctxt "#31656"
+msgid "SDR"
+msgstr "SDR"
+
+# The volume bar while muted (mockup 97)
+msgctxt "#31657"
+msgid "Muted"
+msgstr "Silencio"
+
 msgctxt "#31670"
 msgid "Chosen for you"
 msgstr "Elegidas para ti"

@@ -176,6 +176,41 @@ def episode_line(episode, texts):
     return texts.separator.join(parts + ([episode["Name"]] if episode.get("Name") else []))
 
 
+# ----- Buscar subtítulos (Kodi's subtitle search with OpenSubtitles.com's add-on) -----------
+
+def _provider_ids(providers, suffix=""):
+    ids = {}
+    for key, name in (("imdb", "Imdb"), ("tmdb", "Tmdb"), ("tvdb", "Tvdb")):
+        value = (providers or {}).get(name) or (providers or {}).get(name.lower())
+        if value:
+            ids[key + suffix] = str(value)
+    return ids
+
+
+def search_ids(item, series=None):
+    """What Kodi's subtitle search needs beyond JellyCon's tag, for the playing item's video tag:
+    {"original": a film's original title, "year", "ids", and "title", "show", "season" and
+    "episode" for a tag Kodi has bare (a file JellyCon did not describe)}.
+
+    OpenSubtitles' add-on finds a film by its imdb or tmdb uniqueid (with its original title), and
+    an episode by the episode's own: Kodi's uniqueids imdbepisode and tmdbepisode, as it reads no
+    show id from the player. An episode's ids are its series' (imdb, tmdb, tvdb) and its own (the
+    same with "episode" after them)."""
+    episode = item.get("Type") == "Episode"
+    series = series or {}
+    if episode:
+        ids = dict(_provider_ids(series.get("ProviderIds")), **_provider_ids(item.get("ProviderIds"), "episode"))
+        year = series.get("ProductionYear")
+    else:
+        ids = _provider_ids(item.get("ProviderIds"))
+        year = item.get("ProductionYear")
+    return {"original": "" if episode else (item.get("OriginalTitle") or ""), "year": int(year) if year else 0,
+            "ids": ids, "title": item.get("Name") or "",
+            "show": (item.get("SeriesName") or series.get("Name") or "") if episode else "",
+            "season": item.get("ParentIndexNumber") if episode else None,
+            "episode": item.get("IndexNumber") if episode else None}
+
+
 def _year(stamp):
     return int(stamp[:4]) if stamp and stamp[:4].isdigit() else None
 

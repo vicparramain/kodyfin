@@ -21,6 +21,9 @@
   worked out half way through, for the end panel over the credits.
 - Trakt (traktservice.Scrobbler): each tick tells it what plays, only when the file streams from
   the plugin's server and JellyCon names the item; the look-up gives what Trakt knows it by.
+- For Kodi's subtitle search (Buscar subtítulos, OpenSubtitles.com's add-on): the item's ids,
+  year and original title in the playing item's video tag (Player.updateInfoTag, Kodi 20 on), as
+  JellyCon gives Kodi the title and episode only and the add-on finds by them.
 - Everything clears when playback stops.
 """
 
@@ -223,6 +226,7 @@ class NowPlaying(object):
             found, self.found = self.found, None
         if found and found[0] == self.item_id:
             self.publish(found[1])
+            self.tell_kodi(found[2], player)
         hint = None
         try:
             hint = self.skips.tick(player, self.item_id, self.asking(), self.sleep)
@@ -341,6 +345,7 @@ class NowPlaying(object):
                 values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
                 self.end.prepare(item)
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
+            search = playing.search_ids(item, series.result() if series_id else None)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
             values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
@@ -353,8 +358,51 @@ class NowPlaying(object):
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
             return
         with self.lock:
-            self.found = (item_id, values)
+            self.found = (item_id, values, search)
         log("now playing: described in {:.2f} s".format(time.monotonic() - started))
+
+    def tell_kodi(self, search, player):
+        """The item's ids, year and original title in the video tag of what plays, for Kodi's
+        subtitle search (kodyfin.playing.search_ids): OpenSubtitles' add-on finds a film by its IMDb
+        or TMDb id and an episode by its own (Kodi's uniqueids imdbepisode and tmdbepisode), else by
+        title, and JellyCon gives Kodi the title, the series' name and the episode only. Kodi's
+        updateInfoTag (Kodi 20 on) replaces the whole tag of the item playing, when the path
+        matches, so the new one starts from what Kodi has; a tag Kodi has bare (a file JellyCon did
+        not describe) takes the server's title, series and episode too."""
+        if not search or not (search["ids"] or search["year"] or search["original"]):
+            return
+        if not hasattr(player, "updateInfoTag"):
+            return
+        try:
+            playing_file = player.getPlayingFile()
+            current = player.getVideoInfoTag()
+            entry = xbmcgui.ListItem(path=playing_file, offscreen=True)
+            tag = entry.getVideoInfoTag()
+            bare = not current.getTVShowTitle() and search["show"]
+            tag.setTitle(search["title"] if bare else current.getTitle())
+            tag.setMediaType("episode" if bare else current.getMediaType())
+            tag.setPlot(current.getPlot())
+            tag.setPlotOutline(current.getPlotOutline())  # JellyCon's "jellyfin_id:..."
+            tag.setTvShowTitle(search["show"] if bare else current.getTVShowTitle())
+            tag.setFilenameAndPath(current.getFilenameAndPath())
+            season = search["season"] if bare else current.getSeason()
+            number = search["episode"] if bare else current.getEpisode()
+            if season is not None and season > -1:
+                tag.setSeason(season)
+            if number is not None and number > -1:
+                tag.setEpisode(number)
+            if search["original"]:
+                tag.setOriginalTitle(search["original"])
+            if search["year"]:
+                tag.setYear(search["year"])
+            ids = search["ids"]
+            if ids:
+                tag.setUniqueIDs(ids, "imdb" if "imdb" in ids else next(iter(ids)))
+                if "imdb" in ids:
+                    tag.setIMDBNumber(ids["imdb"])
+            player.updateInfoTag(entry)
+        except (RuntimeError, TypeError, AttributeError) as error:
+            log("subtitle search ids: " + str(error), xbmc.LOGWARNING)
 
     def pause_logo(self, api, item):
         """The pause screen's clear logo, unless it is too dark for our ground: measured once from a

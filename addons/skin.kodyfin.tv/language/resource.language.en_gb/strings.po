@@ -272,6 +272,7 @@ msgstr ""
 # A grid the filters leave empty
 msgctxt "#31216"
 msgid "Nothing left with these filters."
+msgstr ""
 
 # Buscar (mockup 05)
 msgctxt "#31151"
@@ -925,6 +926,7 @@ msgstr ""
 
 msgctxt "#31516"
 msgid "you love it · OK to change it"
+msgstr ""
 
 # Trakt in Ajustes' Cuentas (mockups 80 to 82), and the notice Trakt's API Use Policy asks for in Acerca de
 
@@ -966,6 +968,7 @@ msgstr ""
 
 msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
+msgstr ""
 
 msgctxt "#31570"
 msgid "Don't know what to watch?"
@@ -977,6 +980,8 @@ msgstr ""
 
 msgctxt "#31572"
 msgid "Another"
+msgstr ""
+
 # Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
 msgctxt "#31610"
 msgid "Setup"
@@ -988,6 +993,122 @@ msgstr ""
 
 msgctxt "#31612"
 msgid "Go through any step of the first setup again"
+msgstr ""
+
+# Buscar: the phone as keyboard (Kore, Yatse send their text to the key with the focus)
+msgctxt "#31630"
+msgid "Or type on your phone, with Kore or Yatse"
+msgstr ""
+
+# Buscar subtítulos: Kodi's subtitle search with OpenSubtitles.com (mockups 93 to 95)
+msgctxt "#31631"
+msgid "Search subtitles"
+msgstr ""
+
+msgctxt "#31632"
+msgid "Search by name"
+msgstr ""
+
+msgctxt "#31633"
+msgid "OK searches again"
+msgstr ""
+
+# A result OpenSubtitles knows was made for this very file (its hash)
+msgctxt "#31635"
+msgid "In sync"
+msgstr ""
+
+msgctxt "#31636"
+msgid "FOR THE DEAF"
+msgstr ""
+
+msgctxt "#31637"
+msgid "Downloading"
+msgstr ""
+
+# The panel's Buscar subtítulos row: its line of help
+msgctxt "#31638"
+msgid "The missing ones, on OpenSubtitles.com"
+msgstr ""
+
+# Detalles técnicos: Kodi's player process info (mockup 96)
+msgctxt "#31639"
+msgid "Technical details"
+msgstr ""
+
+msgctxt "#31640"
+msgid "VIDEO"
+msgstr ""
+
+msgctxt "#31641"
+msgid "Picture"
+msgstr ""
+
+msgctxt "#31642"
+msgid "Codec"
+msgstr ""
+
+msgctxt "#31643"
+msgid "HDR"
+msgstr ""
+
+msgctxt "#31644"
+msgid "Pixels"
+msgstr ""
+
+msgctxt "#31645"
+msgid "Screen"
+msgstr ""
+
+msgctxt "#31646"
+msgid "Output"
+msgstr ""
+
+msgctxt "#31647"
+msgid "Mode"
+msgstr ""
+
+msgctxt "#31648"
+msgid "Buffer"
+msgstr ""
+
+msgctxt "#31649"
+msgid "by hardware"
+msgstr ""
+
+msgctxt "#31650"
+msgid "by software"
+msgstr ""
+
+msgctxt "#31651"
+msgid "progressive"
+msgstr ""
+
+msgctxt "#31652"
+msgid "interlaced"
+msgstr ""
+
+# The sound goes on undecoded, to the soundbar or the TV
+msgctxt "#31653"
+msgid "Not decoded · passthrough"
+msgstr ""
+
+msgctxt "#31654"
+msgid "Decoded"
+msgstr ""
+
+msgctxt "#31655"
+msgid "channels"
+msgstr ""
+
+# No HDR
+msgctxt "#31656"
+msgid "SDR"
+msgstr ""
+
+# The volume bar while muted (mockup 97)
+msgctxt "#31657"
+msgid "Muted"
 msgstr ""
 
 msgctxt "#31670"

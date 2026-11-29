@@ -359,6 +359,7 @@ msgstr ""
 # Two filters named in that line
 msgctxt "#30205"
 msgid "{first} and {second}"
+msgstr ""
 
 # Buscar: the count line and an empty search
 msgctxt "#30150"
@@ -371,6 +372,7 @@ msgstr ""
 
 msgctxt "#30152"
 msgid "No results for “{term}”"
+msgstr ""
 
 # Person page: the filter pill for every title, with how many
 msgctxt "#30120"
@@ -415,6 +417,7 @@ msgstr ""
 # The last joint of that list of titles
 msgctxt "#30181"
 msgid "and"
+msgstr ""
 
 # Cast role: appearing as himself
 msgctxt "#30220"
@@ -661,6 +664,7 @@ msgstr ""
 # The rating (kodyfin.ratings): the item pages' Valorar
 msgctxt "#30400"
 msgid "Rate"
+msgstr ""
 
 # Trakt (resources/lib/traktlogin.py, Ajustes' Cuentas): the connection's dialog and the rows' values
 
@@ -726,6 +730,7 @@ msgstr ""
 
 msgctxt "#30455"
 msgid "Trakt"
+msgstr ""
 
 msgctxt "#30480"
 msgid "The «{name}» saga"
@@ -797,6 +802,8 @@ msgstr ""
 
 msgctxt "#30497"
 msgid "New episodes of {first} and {count} more shows"
+msgstr ""
+
 # Ajustes, Cuentas: the setup wizard's row (script.kodyfin.setup) says whether it went through every step
 msgctxt "#30520"
 msgid "Finished"

@@ -4,9 +4,13 @@
      rows and sets the window's properties kodyfin.search.*: query (as typed, cut
      to the field), count (the count line), busy (a search under way), none (no results for it)
      and digits (the 123 page on show).
-     - Our keyboard: a 7x4 panel of static keys (label: letters, label2: the 123 page) in the
-       order of kodyfin.search.LETTERS and DIGITS; Python reads OK on it as an action. Above it
-       the mic (Android only), Espacio and Borrar.
+     - Our keyboard: 28 keys in a 7x4 grid (4100 to 4127, their letters and the 123 page in the
+       order of kodyfin.search.LETTERS and DIGITS) and above them the mic (Android only), Espacio
+       and Borrar. Each key is a readonly edit control (SearchIncludes.xml): Python reads OK on
+       a key as an action, and text typed on a phone (Kore, Yatse: JSON-RPC Input.SendText) lands
+       in the key with the focus, which tells Python with a click. While a result row has the
+       focus, a hidden edit with its id catches the phone's text and sends the focus back to the
+       keyboard (SearchRowCatcher).
      - Rows of 240x360 posters, as everywhere else: Películas, Series and Personas, or this week's
        Top 10 while nothing is typed. They slide under the fixed count line as on Inicio: the row
        in focus sits at the top, and a row with nothing folds away.
@@ -15,9 +19,13 @@
      - The top bar marks Buscar as the place on show, so the window's own BUSCAR over the query went
        (mockup 49). Everything starts at 96: the keyboard, and the results at 688. -->
 <window>
-  <defaultcontrol>400</defaultcontrol>
+  <defaultcontrol>4100</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
+    <include content="SearchRowCatcher"><param name="id" value="840"/></include>
+    <include content="SearchRowCatcher"><param name="id" value="810"/></include>
+    <include content="SearchRowCatcher"><param name="id" value="820"/></include>
+    <include content="SearchRowCatcher"><param name="id" value="830"/></include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -71,7 +79,8 @@
             <focusposition>0</focusposition>
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft>400</onleft>
+            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
             <onright>noop</onright>
             <!-- Up from the first row with titles reaches the top bar, naming the row for the way back -->
             <onup>SetProperty(kodyfin.search.barfrom,840)</onup>
@@ -104,7 +113,8 @@
             <focusposition>0</focusposition>
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft>400</onleft>
+            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
             <onright>noop</onright>
             <onup>SetProperty(kodyfin.search.barfrom,810)</onup>
             <onup>9001</onup>
@@ -141,7 +151,8 @@
               <focusposition>0</focusposition>
               <movement>3</movement>
               <scrolltime tween="cubic" easing="out">240</scrolltime>
-              <onleft>400</onleft>
+              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
               <onright>noop</onright>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(820,0,absolute)</onup>
               <onup condition="Integer.IsEqual(Container(810).NumItems,0)">SetProperty(kodyfin.search.barfrom,820)</onup>
@@ -178,7 +189,8 @@
               <focusposition>0</focusposition>
               <movement>4</movement>
               <scrolltime tween="cubic" easing="out">240</scrolltime>
-              <onleft>400</onleft>
+              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
               <onright>noop</onright>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0) | Integer.IsGreater(Container(820).NumItems,0)">SetFocus(830,0,absolute)</onup>
               <onup condition="Integer.IsEqual(Container(810).NumItems,0) + Integer.IsEqual(Container(820).NumItems,0)">SetProperty(kodyfin.search.barfrom,830)</onup>
@@ -278,8 +290,8 @@
         <param name="visible" value="System.Platform.Android"/>
         <param name="onleft" value="noop"/>
         <param name="onright" value="402"/>
-        <param name="first" value="0"/>
-        <param name="last" value="0"/>
+        <param name="first" value="4100"/>
+        <param name="last" value="4100"/>
       </include>
       <control type="group">
         <left>114</left>
@@ -307,8 +319,8 @@
         <param name="visible" value="System.Platform.Android"/>
         <param name="onleft" value="401"/>
         <param name="onright" value="403"/>
-        <param name="first" value="1"/>
-        <param name="last" value="3"/>
+        <param name="first" value="4101"/>
+        <param name="last" value="4103"/>
       </include>
       <include content="SearchKey">
         <param name="id" value="403"/>
@@ -318,8 +330,8 @@
         <param name="visible" value="System.Platform.Android"/>
         <param name="onleft" value="402"/>
         <param name="results" value="true"/>
-        <param name="first" value="4"/>
-        <param name="last" value="6"/>
+        <param name="first" value="4104"/>
+        <param name="last" value="4106"/>
       </include>
       <include content="SearchKey">
         <param name="id" value="412"/>
@@ -329,8 +341,8 @@
         <param name="visible" value="!System.Platform.Android"/>
         <param name="onleft" value="noop"/>
         <param name="onright" value="413"/>
-        <param name="first" value="0"/>
-        <param name="last" value="3"/>
+        <param name="first" value="4100"/>
+        <param name="last" value="4103"/>
       </include>
       <include content="SearchKey">
         <param name="id" value="413"/>
@@ -340,72 +352,41 @@
         <param name="visible" value="!System.Platform.Android"/>
         <param name="onleft" value="412"/>
         <param name="results" value="true"/>
-        <param name="first" value="4"/>
-        <param name="last" value="6"/>
+        <param name="first" value="4104"/>
+        <param name="last" value="4106"/>
       </include>
 
-      <!-- The keys: 64 px, 8 apart, in layouts of 72 with the key at 4,4 so it can zoom to 1.08.
-           Left from the first column does nothing, Right from the last reaches the first row with
-           something; Up from the top row the key above, remembering the column. -->
-      <control type="panel" id="400">
-        <left>92</left>
-        <top>324</top>
-        <width>504</width>
-        <height>288</height>
-        <orientation>vertical</orientation>
-        <scrolltime>0</scrolltime>
-        <onleft>noop</onleft>
-        <onright condition="Integer.IsGreater(Container(840).NumItems,0)">840</onright>
-        <onright condition="Integer.IsGreater(Container(810).NumItems,0)">810</onright>
-        <onright condition="Integer.IsGreater(Container(820).NumItems,0)">820</onright>
-        <onright>830</onright>
-        <onup>SetProperty(kodyfin.search.column,$INFO[Container(400).Column])</onup>
-        <onup condition="System.Platform.Android + Integer.IsEqual(Container(400).Column,0)">401</onup>
-        <onup condition="System.Platform.Android + Integer.IsLess(Container(400).Column,4)">402</onup>
-        <onup condition="System.Platform.Android">403</onup>
-        <onup condition="Integer.IsLess(Container(400).Column,4)">412</onup>
-        <onup>413</onup>
-        <itemlayout width="72" height="72">
-          <include content="SearchKeyBody"><param name="focused" value="false"/></include>
-        </itemlayout>
-        <focusedlayout width="72" height="72">
-          <control type="group">
-            <animation effect="zoom" start="100" end="108" center="36,36" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
-            <include content="SearchKeyBody"><param name="focused" value="Control.HasFocus(400)"/></include>
-          </control>
-        </focusedlayout>
-        <!-- kodyfin.search.LETTERS as labels, DIGITS as label2: digits alone would be string ids -->
-        <content>
-          <item><label>a</label><label2>$NUMBER[1]</label2></item>
-          <item><label>b</label><label2>$NUMBER[2]</label2></item>
-          <item><label>c</label><label2>$NUMBER[3]</label2></item>
-          <item><label>d</label><label2>$NUMBER[4]</label2></item>
-          <item><label>e</label><label2>$NUMBER[5]</label2></item>
-          <item><label>f</label><label2>$NUMBER[6]</label2></item>
-          <item><label>g</label><label2>$NUMBER[7]</label2></item>
-          <item><label>h</label><label2>$NUMBER[8]</label2></item>
-          <item><label>i</label><label2>$NUMBER[9]</label2></item>
-          <item><label>j</label><label2>$NUMBER[0]</label2></item>
-          <item><label>k</label><label2>.</label2></item>
-          <item><label>l</label><label2>,</label2></item>
-          <item><label>m</label><label2>-</label2></item>
-          <item><label>n</label><label2>'</label2></item>
-          <item><label>ñ</label><label2>:</label2></item>
-          <item><label>o</label><label2>&amp;</label2></item>
-          <item><label>p</label><label2>!</label2></item>
-          <item><label>q</label><label2>?</label2></item>
-          <item><label>r</label><label2>¡</label2></item>
-          <item><label>s</label><label2>¿</label2></item>
-          <item><label>t</label><label2>(</label2></item>
-          <item><label>u</label><label2>)</label2></item>
-          <item><label>v</label><label2>/</label2></item>
-          <item><label>w</label><label2>+</label2></item>
-          <item><label>x</label><label2>#</label2></item>
-          <item><label>y</label><label2>%</label2></item>
-          <item><label>z</label><label2>@</label2></item>
-          <item><label>$NUMBER[123]</label><label2>abc</label2></item>
-        </content>
-      </control>
+      <!-- The keys: 64 px, 8 apart, zooming to 1.08. Left from the first column does nothing, Right
+           from the last reaches the first row with something; Up from the top row the key above,
+           remembering the key (kodyfin.search.column); Down from the last row does nothing. -->
+      <include content="SearchKeyEdit"><param name="id" value="4100"/><param name="left" value="96"/><param name="top" value="328"/><param name="letter" value="a"/><param name="digit" value="$NUMBER[1]"/><param name="onleft" value="noop"/><param name="onright" value="4101"/><param name="column" value="SetProperty(kodyfin.search.column,4100)"/><param name="up_android" value="401"/><param name="up" value="412"/><param name="ondown" value="4107"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4101"/><param name="left" value="168"/><param name="top" value="328"/><param name="letter" value="b"/><param name="digit" value="$NUMBER[2]"/><param name="onleft" value="4100"/><param name="onright" value="4102"/><param name="column" value="SetProperty(kodyfin.search.column,4101)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4108"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4102"/><param name="left" value="240"/><param name="top" value="328"/><param name="letter" value="c"/><param name="digit" value="$NUMBER[3]"/><param name="onleft" value="4101"/><param name="onright" value="4103"/><param name="column" value="SetProperty(kodyfin.search.column,4102)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4109"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4103"/><param name="left" value="312"/><param name="top" value="328"/><param name="letter" value="d"/><param name="digit" value="$NUMBER[4]"/><param name="onleft" value="4102"/><param name="onright" value="4104"/><param name="column" value="SetProperty(kodyfin.search.column,4103)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4110"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4104"/><param name="left" value="384"/><param name="top" value="328"/><param name="letter" value="e"/><param name="digit" value="$NUMBER[5]"/><param name="onleft" value="4103"/><param name="onright" value="4105"/><param name="column" value="SetProperty(kodyfin.search.column,4104)"/><param name="up_android" value="403"/><param name="up" value="413"/><param name="ondown" value="4111"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4105"/><param name="left" value="456"/><param name="top" value="328"/><param name="letter" value="f"/><param name="digit" value="$NUMBER[6]"/><param name="onleft" value="4104"/><param name="onright" value="4106"/><param name="column" value="SetProperty(kodyfin.search.column,4105)"/><param name="up_android" value="403"/><param name="up" value="413"/><param name="ondown" value="4112"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4106"/><param name="left" value="528"/><param name="top" value="328"/><param name="letter" value="g"/><param name="digit" value="$NUMBER[7]"/><param name="onleft" value="4105"/><param name="results" value="true"/><param name="column" value="SetProperty(kodyfin.search.column,4106)"/><param name="up_android" value="403"/><param name="up" value="413"/><param name="ondown" value="4113"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4107"/><param name="left" value="96"/><param name="top" value="400"/><param name="letter" value="h"/><param name="digit" value="$NUMBER[8]"/><param name="onleft" value="noop"/><param name="onright" value="4108"/><param name="up_android" value="4100"/><param name="up" value="4100"/><param name="ondown" value="4114"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4108"/><param name="left" value="168"/><param name="top" value="400"/><param name="letter" value="i"/><param name="digit" value="$NUMBER[9]"/><param name="onleft" value="4107"/><param name="onright" value="4109"/><param name="up_android" value="4101"/><param name="up" value="4101"/><param name="ondown" value="4115"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4109"/><param name="left" value="240"/><param name="top" value="400"/><param name="letter" value="j"/><param name="digit" value="$NUMBER[0]"/><param name="onleft" value="4108"/><param name="onright" value="4110"/><param name="up_android" value="4102"/><param name="up" value="4102"/><param name="ondown" value="4116"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4110"/><param name="left" value="312"/><param name="top" value="400"/><param name="letter" value="k"/><param name="digit" value="."/><param name="onleft" value="4109"/><param name="onright" value="4111"/><param name="up_android" value="4103"/><param name="up" value="4103"/><param name="ondown" value="4117"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4111"/><param name="left" value="384"/><param name="top" value="400"/><param name="letter" value="l"/><param name="digit" value=","/><param name="onleft" value="4110"/><param name="onright" value="4112"/><param name="up_android" value="4104"/><param name="up" value="4104"/><param name="ondown" value="4118"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4112"/><param name="left" value="456"/><param name="top" value="400"/><param name="letter" value="m"/><param name="digit" value="-"/><param name="onleft" value="4111"/><param name="onright" value="4113"/><param name="up_android" value="4105"/><param name="up" value="4105"/><param name="ondown" value="4119"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4113"/><param name="left" value="528"/><param name="top" value="400"/><param name="letter" value="n"/><param name="digit" value="'"/><param name="onleft" value="4112"/><param name="results" value="true"/><param name="up_android" value="4106"/><param name="up" value="4106"/><param name="ondown" value="4120"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4114"/><param name="left" value="96"/><param name="top" value="472"/><param name="letter" value="ñ"/><param name="digit" value=":"/><param name="onleft" value="noop"/><param name="onright" value="4115"/><param name="up_android" value="4107"/><param name="up" value="4107"/><param name="ondown" value="4121"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4115"/><param name="left" value="168"/><param name="top" value="472"/><param name="letter" value="o"/><param name="digit" value="&amp;"/><param name="onleft" value="4114"/><param name="onright" value="4116"/><param name="up_android" value="4108"/><param name="up" value="4108"/><param name="ondown" value="4122"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4116"/><param name="left" value="240"/><param name="top" value="472"/><param name="letter" value="p"/><param name="digit" value="!"/><param name="onleft" value="4115"/><param name="onright" value="4117"/><param name="up_android" value="4109"/><param name="up" value="4109"/><param name="ondown" value="4123"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4117"/><param name="left" value="312"/><param name="top" value="472"/><param name="letter" value="q"/><param name="digit" value="?"/><param name="onleft" value="4116"/><param name="onright" value="4118"/><param name="up_android" value="4110"/><param name="up" value="4110"/><param name="ondown" value="4124"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4118"/><param name="left" value="384"/><param name="top" value="472"/><param name="letter" value="r"/><param name="digit" value="¡"/><param name="onleft" value="4117"/><param name="onright" value="4119"/><param name="up_android" value="4111"/><param name="up" value="4111"/><param name="ondown" value="4125"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4119"/><param name="left" value="456"/><param name="top" value="472"/><param name="letter" value="s"/><param name="digit" value="¿"/><param name="onleft" value="4118"/><param name="onright" value="4120"/><param name="up_android" value="4112"/><param name="up" value="4112"/><param name="ondown" value="4126"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4120"/><param name="left" value="528"/><param name="top" value="472"/><param name="letter" value="t"/><param name="digit" value="("/><param name="onleft" value="4119"/><param name="results" value="true"/><param name="up_android" value="4113"/><param name="up" value="4113"/><param name="ondown" value="4127"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4121"/><param name="left" value="96"/><param name="top" value="544"/><param name="letter" value="u"/><param name="digit" value=")"/><param name="onleft" value="noop"/><param name="onright" value="4122"/><param name="up_android" value="4114"/><param name="up" value="4114"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4122"/><param name="left" value="168"/><param name="top" value="544"/><param name="letter" value="v"/><param name="digit" value="/"/><param name="onleft" value="4121"/><param name="onright" value="4123"/><param name="up_android" value="4115"/><param name="up" value="4115"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4123"/><param name="left" value="240"/><param name="top" value="544"/><param name="letter" value="w"/><param name="digit" value="+"/><param name="onleft" value="4122"/><param name="onright" value="4124"/><param name="up_android" value="4116"/><param name="up" value="4116"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4124"/><param name="left" value="312"/><param name="top" value="544"/><param name="letter" value="x"/><param name="digit" value="#"/><param name="onleft" value="4123"/><param name="onright" value="4125"/><param name="up_android" value="4117"/><param name="up" value="4117"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4125"/><param name="left" value="384"/><param name="top" value="544"/><param name="letter" value="y"/><param name="digit" value="%"/><param name="onleft" value="4124"/><param name="onright" value="4126"/><param name="up_android" value="4118"/><param name="up" value="4118"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4126"/><param name="left" value="456"/><param name="top" value="544"/><param name="letter" value="z"/><param name="digit" value="@"/><param name="onleft" value="4125"/><param name="onright" value="4127"/><param name="up_android" value="4119"/><param name="up" value="4119"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4127"/><param name="left" value="528"/><param name="top" value="544"/><param name="letter" value="$NUMBER[123]"/><param name="digit" value="abc"/><param name="onleft" value="4126"/><param name="results" value="true"/><param name="up_android" value="4120"/><param name="up" value="4120"/><param name="ondown" value="noop"/></include>
       <control type="label">
         <left>96</left>
         <top>636</top>
@@ -415,6 +396,17 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31151]</label>
+      </control>
+      <!-- The phone as keyboard: what Kore or Yatse send lands in the query (the keys are edits) -->
+      <control type="label">
+        <left>96</left>
+        <top>664</top>
+        <width>600</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31630]</label>
       </control>
 
       <include>Clock</include>
@@ -431,16 +423,18 @@
     </control>
 
     <!-- Down from the top bar: back to the key or row it was reached from (kodyfin.search.barfrom: Up
-         from the keys over the panel or from the first row with titles, Back from the keyboard), at
-         the key or title it left; to the keyboard when that row has lost its titles meanwhile -->
+         from the keys over the grid or from the first row with titles, Back from the keyboard), at
+         the key or title it left; to the key the keyboard left when that row has lost its titles
+         meanwhile -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
       <onup>9001</onup>
-      <ondown>400</ondown>
-      <onleft>400</onleft>
-      <onright>400</onright>
+      <ondown>4100</ondown>
+      <onleft>4100</onleft>
+      <onright>4100</onright>
       <onfocus condition="!$EXP[SearchBarFromGone]">SetFocus($INFO[Window.Property(kodyfin.search.barfrom)])</onfocus>
-      <onfocus condition="$EXP[SearchBarFromGone]">SetFocus(400)</onfocus>
+      <onfocus condition="$EXP[SearchBarFromGone] + $EXP[SearchKeyGone]">SetFocus(4100)</onfocus>
+      <onfocus condition="$EXP[SearchBarFromGone] + ![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onfocus>
     </control>
   </controls>
 </window>
