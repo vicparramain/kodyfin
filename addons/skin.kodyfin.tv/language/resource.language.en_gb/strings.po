@@ -425,3 +425,13 @@ msgstr ""
 msgctxt "#31246"
 msgid "To start: Top 10 of the week"
 msgstr ""
+
+# A full row of page buttons: under Mi lista's round heart, while the title is in the list
+msgctxt "#31247"
+msgid "in your list · OK removes it"
+msgstr ""
+
+# A full row of page buttons: under Mi lista's round heart, while it is not
+msgctxt "#31248"
+msgid "not in your list · OK adds it"
+msgstr ""

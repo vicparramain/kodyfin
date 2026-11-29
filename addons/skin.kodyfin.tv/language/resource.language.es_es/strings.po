@@ -426,3 +426,13 @@ msgstr "Lo que marques con Me encanta al terminar una película también se guar
 msgctxt "#31246"
 msgid "To start: Top 10 of the week"
 msgstr "Para empezar: Top 10 de la semana"
+
+# A full row of page buttons: under Mi lista's round heart, while the title is in the list
+msgctxt "#31247"
+msgid "in your list · OK removes it"
+msgstr "está en tu lista · OK la quita"
+
+# A full row of page buttons: under Mi lista's round heart, while it is not
+msgctxt "#31248"
+msgid "not in your list · OK adds it"
+msgstr "no está en tu lista · OK la añade"
