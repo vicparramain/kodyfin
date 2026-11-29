@@ -129,6 +129,19 @@ class Cache(object):
                 pass
 
 
+def credits_start(cache, item):
+    """Where a Jellyfin item's credits start (seconds) by the marks kept here, a series' other
+    episodes included, or None: Seguir viendo tells a title stopped in its credits from a rewatch so.
+    Its file is taken as long as the server says (RunTimeTicks)."""
+    length = (item.get("RunTimeTicks") or 0) / float(segments.TICKS_PER_SECOND)
+    if not length or not item.get("Id"):
+        return None
+    series = item.get("SeriesId") if item.get("Type") == "Episode" else None
+    distances = cache.series_distances(series, exclude=item["Id"]) if series else None
+    credits = plan_from(cache.answers(item["Id"], length), length, distances).marks.get("credits")
+    return credits.start if credits else None
+
+
 def plan_from(answers, length, series_distances=None):
     """The plan from the answers kept for a file ({source: (state, data)}), with the series'
     credits as a last source when given."""
