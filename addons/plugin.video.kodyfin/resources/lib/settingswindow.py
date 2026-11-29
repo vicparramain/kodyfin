@@ -27,7 +27,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, preferences, rows, tmdb, tracks
+from kodyfin import jellyfin, preferences, rows, tmdb, tracks, wizard
 
 PLUGIN = "plugin.video.kodyfin"
 SERVICE = "service.kodyfin"  # its switches, and its strings name the languages (tracks.LANGUAGES)
@@ -43,6 +43,10 @@ SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes
 SECTIONS = 100
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
+# The setup wizard's row: its steps as a menu (script.kodyfin.setup, RunScript(...,menu))
+WIZARD = 2119
+SETUP = "script.kodyfin.setup"
+WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
@@ -88,9 +92,6 @@ SUBTITLES_LABEL, SCREENSAVER_LABEL = 287, 360
 ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER}
 SCREENSAVER_NAMES = {"screensaver.kodyfin": COVERS, "screensaver.xbmc.builtin.dim": DIM,
                      "screensaver.xbmc.builtin.black": BLACK}
-# What a new user or a sign-out leaves behind in the plugin's profile: what was listed for the
-# old user (the server index is the server's, and stays)
-USER_FILES = ("discovery.json", "mylist.json", "hidden.json")
 QUICK_CONNECT_POLL = 2  # s
 
 
@@ -195,22 +196,7 @@ def read_json(path):
 def forget_user(addon):
     """What the plugin kept for the user who leaves: the rows' caches and the daily rows. Inicio
     then loads everything again for the new one (kodyfin.refresh, kodyfin.watched)."""
-    pages = profile_path(addon, "pages")
-    try:
-        names = os.listdir(pages)
-    except OSError:
-        names = []
-    for name in names:
-        if name.endswith(".json"):
-            try:
-                os.remove(os.path.join(pages, name))
-            except OSError:
-                pass
-    for name in USER_FILES:
-        try:
-            os.remove(profile_path(addon, name))
-        except OSError:
-            pass
+    preferences.forget_user_files(profile_path(addon))
     stamp = str(int(time.time()))
     for key in ("kodyfin.refresh", "kodyfin.watched", "kodyfin.libraries"):
         HOME.setProperty(key, stamp)
@@ -231,6 +217,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.section, self.row = section, row
         self.window_id = None
         self.seen = False
+        self.covered = False  # another window is over it: its values may change meanwhile
         self.next_check = 0.0  # when to look again for a skin reloaded under the window
         self.shown_section = section
         self.created = time.monotonic()
@@ -294,6 +281,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.sign_out()
         elif control_id == TMDB_KEY:
             self.tmdb_key()
+        elif control_id == WIZARD:
+            # Its window opens over Ajustes, which comes back as it closes
+            xbmc.executebuiltin("RunScript({},menu)".format(SETUP))
         elif control_id in ROW_SWITCHES:
             self.flip("row_" + ROW_SWITCHES[control_id])  # the skin follows in refresh()
         elif control_id == LIBRARIES:
@@ -365,8 +355,14 @@ class SettingsWindow(xbmcgui.WindowXML):
                 # The preview's dim (Control.HasFocus(100)) starts only on a change Kodi sees
                 # after the window opened: this property makes that change
                 self.set("ready", "true")
+            elif self.covered:
+                # Back from a window opened over it (the setup wizard, Kodi's settings): what they
+                # changed shows
+                self.covered = False
+                self.refresh()
             self.seen = True
             return self.still_whole()
+        self.covered = self.seen
         if self.leaving:
             return False
         if not self.seen:
@@ -412,6 +408,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         if signed_in and not name:
             self.fetch_name()
         self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
+        self.set("wizard", self.wizard_value())
         # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
         # kodyfin.hiderow.<row> while a row is off, kodyfin.lessmotion
         for row in preferences.ROWS:
@@ -445,6 +442,13 @@ class SettingsWindow(xbmcgui.WindowXML):
         accent = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
         self.set("accent", string(ACCENT_NAMES[accent.key]))
         self.set("accentcolor", accent.color)
+
+    def wizard_value(self):
+        """"Terminado" once the setup wizard went through every step, else "Sin terminar"."""
+        if not xbmc.getCondVisibility("System.HasAddon({})".format(SETUP)):
+            return ""
+        state = wizard.read_state(xbmcvfs.translatePath("special://profile/addon_data/{}/".format(SETUP)))
+        return self.addon.getLocalizedString(WIZARD_DONE if wizard.finished(state) else WIZARD_UNFINISHED)
 
     def fetch_name(self):
         """The user's name, once, from the server (Quick Connect stores it; a dev login does not)."""
@@ -675,8 +679,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             return
         user = answer.get("User") or {}
         changed = user.get("Id") != self.addon.getSetting("user_id")
-        for key, value in (("server_url", address), ("device_id", device), ("token", answer.get("AccessToken") or ""),
-                           ("user_id", user.get("Id") or ""), ("user_name", user.get("Name") or "")):
+        for key, value in preferences.login_values(address, device, answer):
             self.addon.setSetting(key, value)
         if changed:
             forget_user(self.addon)

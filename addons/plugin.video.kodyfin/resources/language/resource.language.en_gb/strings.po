@@ -657,3 +657,12 @@ msgstr ""
 msgctxt "#30351"
 msgid "Don't show"
 msgstr ""
+
+# Ajustes, Cuentas: the setup wizard's row (script.kodyfin.setup) says whether it went through every step
+msgctxt "#30520"
+msgid "Finished"
+msgstr ""
+
+msgctxt "#30521"
+msgid "Not finished"
+msgstr ""
