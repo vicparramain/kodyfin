@@ -80,10 +80,11 @@ SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, ke
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
 DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 AI_PICKS = os.path.join(PROFILE, "ai.json")  # kodyfin.ai.FILENAME, made by service.kodyfin
-# A reason under a poster: two lines of Inter 19 in 240 px (AiIncludes.xml); beside ¿No sabes qué
-# ver?'s title, one line of Inter 21 in what is left of the row's width (Rows.xml)
+# A reason under a poster: two lines of Inter 19 in 240 px (AiIncludes.xml); on ¿No sabes qué ver?'s
+# card, one line of Inter Medium 22 in 994 px (Includes.xml's PickCard), measured as SemiBold, a little
+# wider, as the metrics have no Medium
 REASON_BOX = ("inter-regular", 19, 240, 2)
-PICK_REASON_BOX = ("inter-regular", 21, 1150, 1)
+PICK_REASON_BOX = ("inter-semibold", 22, 994, 1)
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -563,8 +564,8 @@ def daily_row(api, row):
     """A poster row of the daily rows: its cards in one request, in the service's order, less
     those watched since it made them. Top 10 ranks its cards; the first card of Porque viste
     carries the row's title, which names the film it follows. ¿No sabes qué ver? (pick) shows its
-    cards one at a time, landscape (Rows.xml)."""
-    from kodyfin import discovery, genres
+    cards one at a time, a wide card each (Rows.xml)."""
+    from kodyfin import discovery
     made = daily_rows(api) or {}
     ids = (made.get("rows") or {}).get(row) or []
     if not ids:
@@ -588,8 +589,7 @@ def daily_row(api, row):
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
-        if row == "pick":  # the caption under the card: "Película · Acción"; Gemini's reason beside the title
-            entry.setProperty("chip", localised.separator.join([card.chip] + genres.distinct(item.get("Genres"), 1)))
+        if row == "pick":  # Gemini's reason, on the card (its line is the hero's, meta)
             entry.setProperty("reason", reason_text(ai_reason(picked, item.get("Id")), PICK_REASON_BOX))
         listed.append((card_url(card), entry, True))
     return listed
