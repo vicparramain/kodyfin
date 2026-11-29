@@ -20,17 +20,18 @@ import xbmc
 import xbmcaddon
 import xbmcgui
 
-from kodyfin import jellyfin, jobs, playing, present, segments, tracks
+from kodyfin import jellyfin, jobs, pages, playing, present, segments, tracks
 
 HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
 PLUGIN = "plugin.video.kodyfin"
 PREFIX = "kodyfin.np."
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
-              "plot", "plotlines", "cast", "next", "nextticks", "pcount")
+              "plot", "plotlines", "cast", "next", "nextticks", "nextline", "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
                      for part in ("", ".role", ".photo", ".initials", ".tone")))
-MARKS = ("segments", "mark", "credits") + tuple("markx{}".format(k) for k in range(segments.BITS))
+# The seek bar's marks, and the segment playing for JellyCon's skip button (SkipDialog.xml)
+MARKS = ("segments", "mark", "credits", "skip", "skipleft") + tuple("markx{}".format(k) for k in range(segments.BITS))
 # The pills' values, then the tracks panel's rows (mockup 09): a1 to a8 and s0 (off) to s15, each
 # with .detail and .on; acount and aon, scount and son: how many rows and which plays
 TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son")
@@ -103,6 +104,7 @@ class NowPlaying(object):
         self.subtitle_indexes = []  # of each subtitle row, s0 (off, None) first
         self.texts = None
         self.words = None
+        self.published = {}  # what the properties hold, so unchanged ones are not written again
 
     def tick(self, player):
         if not player.isPlayingVideo():
@@ -119,6 +121,7 @@ class NowPlaying(object):
             self.segments = found[2]
             self.marked_for = 0
         self.mark(player)
+        self.show_segment(player)
         self.show_tracks()
 
     # ----- the item --------------------------------------------------------------------
@@ -144,9 +147,10 @@ class NowPlaying(object):
                 following = jobs.Job(api.episodes_from, series_id, item_id)
                 values = playing.describe(item, self.texts, series.result())
                 next_id, ticks = playing.next_episode(following.result(), item_id)
+                next_line = playing.episode_line(playing.following(following.result(), item_id), self.texts)
             else:
-                values, next_id, ticks = playing.describe(item, self.texts), None, 0
-            values.update(next=next_id or "", nextticks=str(ticks) if next_id else "")
+                values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
+            values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             marks = found_segments.result()
         except jellyfin.JellyfinError as error:
@@ -180,6 +184,17 @@ class NowPlaying(object):
         for k, on in enumerate(segments.bits(found.offset)):
             self.set("markx{}".format(k), "1" if on and found.label else "")
         self.set("credits", "1" if found.credits else "")
+
+    def show_segment(self, player):
+        """The segment playing and how long it has left, for JellyCon's skip button."""
+        kind, left = None, 0
+        if self.segments:
+            try:
+                kind, left = segments.current(self.segments, player.getTime())
+            except RuntimeError:
+                pass
+        self.set("skip", kind or "")
+        self.set("skipleft", pages.clock(left) if kind else "")
 
     # ----- tracks ----------------------------------------------------------------------
 
@@ -259,6 +274,10 @@ class NowPlaying(object):
     # ----- properties ------------------------------------------------------------------
 
     def set(self, key, value):
+        """A property, written only when it changes: the loop sets some of them twice a second."""
+        if self.published.get(key, "") == value:
+            return
+        self.published[key] = value
         if value:
             HOME.setProperty(PREFIX + key, value)
         else:
@@ -267,6 +286,7 @@ class NowPlaying(object):
     def clear(self):
         for key in DESCRIBED + MARKS + TRACKS:
             HOME.clearProperty(PREFIX + key)
+        self.published = {}
         self.item_id = None
         self.segments = []
         self.marked_for = 0
