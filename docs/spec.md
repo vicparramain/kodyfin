@@ -149,14 +149,23 @@ Agreed with the user on 29 November 2026, after a feasibility study of Kodi 21 a
 - **Person page:** a `?page=person` plugin page in the video window, opened from the Reparto rows and from Personas. The player's Reparto panel gets no link for now.
   - Data: one TMDb request, `/person/{id}` with its film and series credits and its translations appended. Photo and bio come from TMDb: the bio in Spanish, else in English, with Leer más when it is cut, plus the birth year and place. Credit: "Filmografía y foto: TMDB".
   - Filters: Todo (the default), Disponible, Películas and Series, one at a time, with counts on the pills.
+  - So the mic key, and a long press of OK on a key, open our restyled keyboard dialog in a voice mode and send `Action(voicerecognizer)` to it. The recognised text is searched at once.
+  - The mic key is hidden off Android. It needs Kodi's microphone permission and a recognition service on the device: check them over adb when the TV is free.
+- **Person page:** a `?page=person&tmdb=<id>[&name=..][&from=<eyebrow>]&t=<unique>` plugin page in the video window, opened from the Reparto rows and from Personas. The player's Reparto panel gets no link for now.
+  - Data: one TMDb request, `/person/{id}` with its film and series credits and its translations appended, trimmed and kept a week in the add-on profile. Photo and bio come from TMDb: the bio in Spanish (Spain's first), else in English, cut to two lines with Leer más when it goes on, and the meta line "Actriz · 1984 · Sevilla" (role, birth year, town). Credit: "Filmografía y foto: TMDB". The name is in Inter Bold, as mockup 06 draws it.
+  - The eyebrow says where the page was opened from, "REPARTO · ÁMBAR (2023)", only from a Reparto row.
+  - The UI never says "servidor" (the user's rule, 29 November 2026): what the server has is "Disponible", the rest "No disponible". This supersedes mockup 06's wording.
+  - Filters: Todo (the default), Disponible, Películas and Series, one at a time, applied with OK. Todo and Disponible carry their counts ("Todo · 34", "Disponible · 12"); a pill whose filter finds nothing hides. The filter on show is a white pill, focus is the 4 px ring. Each row's heading counts all its titles under the filter, though a row shows 20.
   - Two rows of 20, ordered by popularity:
-    - "Disponible": server posters, 4K badge, SERIE chip, duplicates merged.
-    - "No disponible": TMDb posters, dimmed, with a NO DISPONIBLE chip.
-  - Left out: talk, news and reality shows, appearances as themselves, and unreleased titles.
-  - Matching: credits are matched to the server index by TMDb id and type, through an index on those two columns. A Reparto row gets its people's TMDb ids from the server in one `/Items?ids=` request.
-  - OK on a title not on the server opens a small dialog in the item-menu style with Ver tráiler, when TMDb has a trailer (Spanish first, then English).
+    - "Disponible": server posters, 4K badge, SERIE chip, watched mark, duplicates merged.
+    - "No disponible": TMDb posters, dimmed with transparency and a cool tint (Kodi draws no greyscale), with a NO DISPONIBLE chip.
+    - On the right of the row in focus, a line about the focused title: "Ámbar · 2023 · como Lucía" (a role, else the work: "Dirección, Guion"; "Serie" after a series' name).
+  - One entry per title, cast and crew merged. Left out: talk, news and reality shows, appearances as themselves (Self, Himself, Herself, Él mismo…), adult titles, thanks, and titles not out yet (no date, or a later one).
+  - Matching: credits are matched to the server index by TMDb id and type, through an index on those two columns that the service creates. While there is no whole index, the server's own list of the person's titles (`/Items?personIds=`, 1.4 s) stands in. A Reparto row gets its people's TMDb ids from the server in one `/Items?ids=` request; a person the server has no TMDb id for is looked for on TMDb by name when the page opens, keeping the one credited with the title. Without TMDb (no key, no answer, no match) the page shows the server's titles alone.
+  - OK on a title not on the server opens a small dialog in the item-menu style (the title, its kind and year) with Ver tráiler when TMDb has a trailer (Spanish first, then English, kept a week), and otherwise the line "No disponible". A long press does the same.
+  - Navigation: the page opens on the first poster of "Disponible", or of the other row when that one is empty. Up from the first row reaches the pills; Left from a row's first title or the first pill reaches the rail's Buscar. The page rises while the second row has focus, the header fading. Rows start at their first title and go back to it when left; Back on a row goes to the first title of the first row, and Back there to the page before, on the same person of its Reparto row (or to Buscar). Back from an item page opened here returns to the same poster.
 - **Logos:** TMDb logos are dropped: TMDb had one for only 2 % of the titles the server has none for.
-- **Attribution:** TMDb's notice and logo go in an Acerca de dialog in the style of mockup 10, plus the credit on the person page.
+- **Attribution:** TMDb's notice and logo go in an Acerca de dialog in the style of mockup 10 (with kodyfin's version), plus the credit on the person page. Until Ajustes exists, OK on the rail's Ajustes opens it. The logo is TMDb's short blue one, rendered once from its SVG (`tools/skin_assets.py tmdb`).
 
 ## Data layer
 

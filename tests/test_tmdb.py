@@ -108,3 +108,55 @@ def test_people_search_keeps_named_people_with_what_they_are_known_for():
     assert found[1]["photo"] == ""
     assert tmdb.image_url(found[0]["photo"]) == "https://image.tmdb.org/t/p/w185/marta.jpg"
     assert tmdb.image_url(found[1]["photo"]) == ""
+
+
+def test_a_person_comes_with_credits_and_translations_in_one_request():
+    answer = {"id": 11, "name": "Marta Solís", "movie_credits": {"cast": [], "crew": []},
+              "tv_credits": {"cast": [], "crew": []}, "translations": {"translations": []}}
+    api, transport = client({"/3/person/11": answer})
+    assert api.person("11") == answer
+    path, query, _ = transport.calls[0]
+    assert path == "/3/person/11" and api.requests == 1
+    assert query["append_to_response"] == "movie_credits,tv_credits,translations"
+    assert query["language"] == "es-ES"
+
+
+class VideosByLanguage(FakeTransport):
+    """TMDb's videos answer only in the language asked for."""
+
+    def __call__(self, target, headers):
+        path, _, query = target.partition("?")
+        params = dict(urllib.parse.parse_qsl(query))
+        self.calls.append((path, params, headers))
+        results = self.answers.get((path, params.get("language")), [])
+        return 200, json.dumps({"id": 1, "results": results}).encode("utf-8")
+
+
+def video(key, kind="Trailer", site="YouTube", official=True, language="es"):
+    return {"key": key, "type": kind, "site": site, "official": official, "iso_639_1": language}
+
+
+def test_a_spanish_trailer_needs_one_request():
+    transport = VideosByLanguage({("/3/movie/603/videos", "es-ES"): [video("teaser-es", "Teaser"),
+                                                                     video("trailer-es")]})
+    api = tmdb.Client(KEY, transport=transport)
+    assert api.trailer("Movie", "603") == "trailer-es"
+    assert [call[0] for call in transport.calls] == ["/3/movie/603/videos"]
+
+
+def test_without_a_spanish_trailer_the_english_one_comes_from_a_second_request():
+    transport = VideosByLanguage({("/3/tv/1399/videos", "es-ES"): [video("clip", "Clip")],
+                                  ("/3/tv/1399/videos", "en-US"): [video("teaser-en", "Teaser", language="en")]})
+    api = tmdb.Client(KEY, transport=transport)
+    assert api.trailer("Series", "1399") == "teaser-en"
+    assert [(call[0], call[1]["language"]) for call in transport.calls] == [
+        ("/3/tv/1399/videos", "es-ES"), ("/3/tv/1399/videos", "en-US")]
+    assert tmdb.Client(KEY, transport=VideosByLanguage({})).trailer("Movie", "1") is None
+
+
+def test_the_trailer_picked_is_on_youtube_a_trailer_before_a_teaser_and_official_first():
+    assert tmdb.pick_trailer([video("vimeo", site="Vimeo"), video("unofficial", official=False),
+                              video("teaser", "Teaser"), video("official")]) == "official"
+    assert tmdb.pick_trailer([video("teaser", "Teaser"), video("featurette", "Featurette")]) == "teaser"
+    assert tmdb.pick_trailer([video("", "Trailer"), video("clip", "Clip")]) is None
+    assert tmdb.pick_trailer(None) is None

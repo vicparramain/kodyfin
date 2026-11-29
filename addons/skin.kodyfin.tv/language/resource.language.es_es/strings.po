@@ -292,3 +292,33 @@ msgstr "Volver a escuchar"
 msgctxt "#31168"
 msgid "My list"
 msgstr "Mi lista"
+
+# Person page: the row of the titles on the server (the UI never says server)
+msgctxt "#31130"
+msgid "Available"
+msgstr "Disponible"
+
+# Person page: the row of the titles the server lacks
+msgctxt "#31131"
+msgid "Not available"
+msgstr "No disponible"
+
+# Person page: TMDb's credit for the filmography and the photo
+msgctxt "#31132"
+msgid "Filmography and photo: TMDB"
+msgstr "Filmografía y foto: TMDB"
+
+# Acerca de: the line above the title, before the version number
+msgctxt "#31133"
+msgid "KODYFIN · VERSION"
+msgstr "KODYFIN · VERSIÓN"
+
+# Acerca de: the dialog's title
+msgctxt "#31134"
+msgid "About kodyfin"
+msgstr "Acerca de kodyfin"
+
+# Acerca de: TMDb's notice, which its terms of use require
+msgctxt "#31135"
+msgid "This product uses the TMDB API but is not endorsed or certified by TMDB."
+msgstr "Este producto usa la API de TMDB, pero TMDB no lo respalda ni lo certifica."
