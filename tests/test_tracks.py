@@ -119,3 +119,27 @@ def test_titles_that_repeat_the_row_add_nothing():
     assert tracks.subtitle_row(subtitle(4, "en", forced=True, name="English [Forced]"), words) == ("Inglés", "solo forzados")
     assert tracks.audio_row(audio(2, "en", 2, "aac", name="Director's Commentary (2.0)"), words) == (
         "Inglés", "Director's Commentary · 2.0 · AAC")
+
+
+def test_one_row_in_use_even_between_writes():
+    """Subtitles off, then Español picked: the old 'on' empties before the new one is set."""
+    words = spanish_words()
+    subs = [subtitle(0, "es", forced=True), subtitle(1, "es")]
+    before = tracks.panel_properties("s", tracks.subtitle_rows(subs, None, False, words), 0, tracks.SUBTITLE_ROWS)
+    after = tracks.panel_properties("s", tracks.subtitle_rows(subs, subs[1], True, words), 0, tracks.SUBTITLE_ROWS)
+    state = dict(before)
+    assert [key for key, value in state.items() if key.endswith(".on") and value] == ["s0.on"]
+    for key, value in after:  # as the service writes them, one at a time
+        state[key] = value
+        assert len([k for k, v in state.items() if k.endswith(".on") and v]) <= 1
+    assert [key for key, value in state.items() if key.endswith(".on") and value] == ["s2.on"]
+    assert state["son"] == "2" and state["scount"] == "3" and state["s3"] == ""
+
+
+def test_no_audio_row_in_use_names_no_position():
+    words = spanish_words()
+    streams = [audio(0, "spa", 6, "eac3"), audio(1, "eng", 2, "aac")]
+    values = dict(tracks.panel_properties("a", tracks.audio_rows(streams, None, words), 1, tracks.AUDIO_ROWS))
+    assert values["aon"] == "" and values["acount"] == "2" and values["a1"] == "Español" and values["a3"] == ""
+    values = dict(tracks.panel_properties("a", tracks.audio_rows(streams, streams[1], words), 1, tracks.AUDIO_ROWS))
+    assert values["aon"] == "1" and values["a2.on"] == "1"
