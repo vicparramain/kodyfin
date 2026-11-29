@@ -39,8 +39,7 @@ def describe(item, texts, series=None):
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
         season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
         numbered = season is not None and number is not None
-        line = texts.separator.join(
-            ([texts.season_episode.format(season=season, episode=number)] if numbered else []) + ([name] if name else []))
+        line = episode_line(item, texts)
         eyebrow = texts.separator.join(
             [title] + ([texts.episode_ref.format(season=season, episode=number)] if numbered else []))
         heading = name or title
@@ -100,18 +99,34 @@ def cast_rows(item, texts, image_url):
     return rows
 
 
-def next_episode(episodes, current_id):
-    """(id, ticks) of the episode after current_id in the series' order (seasons included), from
-    where it was left if it was started and not finished; (None, 0) at the end of the series.
+def following(episodes, current_id):
+    """The episode after current_id in the series' order (seasons included), or None at the end.
 
     episodes: /Shows/{series}/Episodes from current_id on (startItemId), at least two."""
     ids = [episode.get("Id") for episode in episodes or []]
     if current_id not in ids or ids.index(current_id) + 1 >= len(ids):
+        return None
+    return episodes[ids.index(current_id) + 1]
+
+
+def next_episode(episodes, current_id):
+    """(id, ticks) of the following episode, from where it was left if it was started and not
+    finished; (None, 0) at the end of the series."""
+    episode = following(episodes, current_id)
+    if not episode:
         return None, 0
-    following = episodes[ids.index(current_id) + 1]
-    user = following.get("UserData") or {}
+    user = episode.get("UserData") or {}
     ticks = user.get("PlaybackPositionTicks") or 0
-    return following.get("Id"), (ticks if ticks and not user.get("Played") else 0)
+    return episode.get("Id"), (ticks if ticks and not user.get("Played") else 0)
+
+
+def episode_line(episode, texts):
+    """'T1 · E4 · Título': an episode as the OSD's line and the play-next card name it."""
+    if not episode:
+        return ""
+    season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
+    parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
+    return texts.separator.join(parts + ([episode["Name"]] if episode.get("Name") else []))
 
 
 def _year(stamp):
