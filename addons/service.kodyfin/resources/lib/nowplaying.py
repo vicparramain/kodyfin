@@ -19,6 +19,9 @@
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
 - The end of a film and of a series' last episode (endpanel.py): the rating and Más como esta,
   worked out half way through, for the end panel over the credits.
+- Passthrough per track (passthrough.py): Kodi passes a multichannel track at 48 kHz to the
+  soundbar and decodes the rest, by the format's passthrough setting, set off while such a track
+  plays and back on after.
 - Trakt (traktservice.Scrobbler): each tick tells it what plays, only when the file streams from
   the plugin's server and JellyCon names the item; the look-up gives what Trakt knows it by.
 - For Kodi's subtitle search (Buscar subtítulos, OpenSubtitles.com's add-on): the item's ids,
@@ -42,6 +45,7 @@ from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, ser
                      watching)
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
+from resources.lib.passthrough import Passthrough
 from resources.lib.skips import Skips
 from resources.lib.traktservice import from_server
 
@@ -195,6 +199,9 @@ class NowPlaying(object):
         self.series = None
         self.streak = watching.Streak()  # outlives each playback: episodes in a row
         self.choices = Choices(rpc, trackmemory.Memory(xbmcvfs.translatePath(MEMORY)), kodi_language(), log)
+        self.passthrough = Passthrough(rpc, log)
+        self.choices.before_audio = self.passthrough.prepare  # the series' track opens as the rule says
+        self.video_id = None  # Kodi's video player, as show_tracks last found it
         self.sleep = False
         self.stopping = False
         self.still_there_on = True
@@ -212,6 +219,7 @@ class NowPlaying(object):
             if self.file or self.item_id or self.tracks_seen:
                 self.clear()
             self.skips.watch_switch(player)  # a next episode that never came: its cover goes in time
+            self.passthrough.idle(switching=bool(self.skips.switch))
             return None
         try:
             playing_file = player.getPlayingFile()
@@ -236,6 +244,10 @@ class NowPlaying(object):
         except RuntimeError:  # playback ended meanwhile
             pass
         self.show_tracks()
+        try:
+            self.passthrough.tick(self.state, self.video_id, player)
+        except Exception:  # a bug here must not stop the rest of the look
+            log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
         self.show_chapters()
         self.show_quality()
         self.watch_end(player)
@@ -287,6 +299,7 @@ class NowPlaying(object):
         now = jellycon_now(playing_file)
         self.skips.begin(now.get("item_id") if now else None, player)
         self.choices.reset(jellycon=bool(now))
+        self.passthrough.forget()
         # The episode the last one said came next: its series is known before any look-up
         if now and self.next_id and now.get("item_id") == self.next_id and self.series:
             self.choices.item("episode", self.series)
@@ -536,6 +549,7 @@ class NowPlaying(object):
             self.words = track_words()
         try:
             video = video_player()
+            self.video_id = video
             if video is None:
                 return
             state = rpc("Player.GetProperties", {"playerid": video, "properties": [
@@ -588,8 +602,9 @@ class NowPlaying(object):
                 return
             if kind == "audio" and 1 <= position <= len(self.audio_indexes):
                 index = self.audio_indexes[position - 1]
-                rpc("Player.SetAudioStream", {"playerid": video, "stream": index})
                 stream = next((s for s in self.state.get("audiostreams") or [] if s.get("index") == index), None)
+                self.passthrough.prepare(stream)  # it opens passed through or decoded, as the rule says
+                rpc("Player.SetAudioStream", {"playerid": video, "stream": index})
                 if stream:
                     self.choices.picked_audio(stream, self.state, video)
             elif kind == "subtitles" and position == 0:
