@@ -2,7 +2,7 @@
 
 ## Goal and constraints
 
-We are building kodyfin, a Kodi front end for a friend's Jellyfin server, with free live TV channels (Samsung TV Plus, Pluto TV and the Runtime channels they carry) in the same look. It should feel like one polished app on the TV (Google TV Streamer, remote) now, and on an Android phone (touch) later. Everything runs on the client, because the server belongs to someone else and stays untouched.
+We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It should feel like one polished app on the TV (Google TV Streamer, remote) now, and on an Android phone (touch) later. Everything runs on the client, because the server belongs to someone else and stays untouched.
 
 - **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
 - **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
@@ -15,7 +15,7 @@ The server runs Jellyfin 12.4.0 (checked November 2026) and has 13 thematic libr
 
 ## Architecture
 
-Four pieces run inside Kodi: our skins, our plugin, our service and an unmodified JellyCon. The friend's server and three outside services are only called. Live TV adds SlyGuy's add-ons and Kodi's IPTV Simple Client, also unmodified (see Live TV).
+Four pieces run inside Kodi: our skins, our plugin, our service and an unmodified JellyCon. The friend's server and three outside services are only called.
 
 ```mermaid
 flowchart TB
@@ -27,11 +27,7 @@ flowchart TB
   jellyfin["Friend's Jellyfin server<br/>normal user, read only<br/>no plugins, no admin access"]
   segdb["Segment DBs<br/>TheIntroDB, AniSkip"]
   trakt["Trakt<br/>one app connection"]
-  live["Live TV<br/>SlyGuy's Samsung TV Plus and Pluto TV<br/>IPTV Merge and IPTV Simple, unmodified"]
-  fast["FAST services<br/>Samsung TV Plus, Pluto TV"]
   skins -- "rows, search, people" --> plugin
-  skins -- "channels, guide" --> live
-  live --> fast
   service -- "skip button, up next" --> skins
   plugin -- play --> jellycon
   jellycon --> service
@@ -42,10 +38,10 @@ flowchart TB
   service --> segdb
   service --> trakt
   classDef outside stroke-dasharray: 5 4
-  class tmdb,jellyfin,segdb,trakt,fast outside
+  class tmdb,jellyfin,segdb,trakt outside
 ```
 
-*How the pieces talk: five run on the device, five are outside services we only call (dashed).*
+*How the pieces talk: four run on the device, four are outside services we only call (dashed).*
 
 Our plugin fills the rows and hands play URLs to JellyCon. Our service watches what JellyCon plays and talks to the segment databases and Trakt.
 
@@ -53,13 +49,12 @@ Plugin and service share the code that does not need Kodi (Jellyfin and TMDb cli
 
 ## Screens and navigation
 
-A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
+A side rail gives five places: Buscar, Inicio, Pelis, Series and Ajustes. The item, person and player screens open from them. Labels below are the Spanish UI strings.
 
 | Screen | What it shows | Data |
 |---|---|---|
 | Rail | TV: icons only; it never expands. Touch: fixed, always labelled | Static |
-| Inicio | Hero of the focused item. Rows: Seguir viendo, En directo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery) | Resume and next up merged; channels watched lately with what is on now; the server's "Novedades Películas" library; latest episodes grouped by series |
-| Directo | Live channels: the guide by hour and the channel list | Kodi's PVR, fed by IPTV Simple (see Live TV) |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery) | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series |
 | Pelis / Series | One row per library, in server order, without the numeric prefix. The first card opens the whole library ("Ver las 802"), then the 20 latest items | Library list and per-library latest |
 | Library grid | Every item, sortable by date added, title, year and rating, with a jump by letter | Paged items query |
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
@@ -85,7 +80,7 @@ A side rail gives six places: Buscar, Inicio, Pelis, Series, Directo and Ajustes
 
 ## Discovery: genres and recommendations
 
-Apart from En directo, every row here shows only what is on the server and not yet watched, so every card plays. The service computes these rows once a day and caches them, so Inicio stays fast.
+Every row here shows only what is on the server and not yet watched, so every card plays. The service computes these rows once a day and caches them, so Inicio stays fast.
 
 **Genres**
 
@@ -98,7 +93,6 @@ Apart from En directo, every row here shows only what is on the server and not y
 | Row | Source | Rule |
 |---|---|---|
 | Seguir viendo | Jellyfin resume and next up | Always first |
-| En directo | Channels watched lately (Kodi's `pvr://channels/tv/*?view=lastplayed`), filled up with featured channels when there are few | Second. Each card shows what is on now, with the channel, its end time and how much has aired (mockup 12) |
 | Top 10 de la semana | TMDb trending this week (films and series), matched against the server index | Ranked with big numbers, as on Netflix |
 | Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
 | Recomendado para ti | TMDb recommendations of your best-rated and recently finished plays, matched against the server | Personal |
@@ -198,64 +192,9 @@ JellyCon plays, streams and reports progress, and its code stays untouched. We c
 | Its dialogs | The skin ships its own ActionMenu, BitrateDialog, PictureViewer, PlayNextDialog, ResumeDialog, SafeDeleteDialog and SkipDialog, matched by file name |
 | Login | Our add-ons log in with their own Quick Connect session. JellyCon keeps its own, and saves it to a file only when "save user" is on, so we never read it |
 
-## Live TV (FAST channels)
+## Live TV: dropped
 
-Free, ad-supported channels from Samsung TV Plus and Pluto TV in Kodi's Live TV. They also carry Runtime in Spain: Samsung has Runtime, Acción, Comedia, Clásicos, Romance and Christmas, and Pluto has Runtime. Runtime itself has no open stream outside its apps. Checked in November 2026.
-
-- **Sources:** SlyGuy's add-ons by Matt Huisman. Samsung TV Plus (`slyguy.samsung.tv.plus`) and Pluto TV (`slyguy.pluto.tv.provider`) build the playlists on the device with fresh stream tokens. IPTV Merge (`plugin.program.iptv.merge`) merges them with their guides and sets up Kodi's PVR IPTV Simple Client (`pvr.iptvsimple`), whose multiple instances it supports. We never change their code, as with JellyCon.
-- **Why not plain M3U lists:** the public lists at i.mjh.nz stopped (404), because the streams need tokens that expire. The Spanish guides are still published there: 192 Samsung channels and 156 Pluto channels.
-- **DRM:** 13 Samsung channels use Widevine and do not play; they are left out.
-- **Screens:** Directo in the rail, an "En directo" row on Inicio (mockup 12: what is on now, end time and progress, in the same card language as Seguir viendo; the hero shows the programme, "quedan" and what comes next), the guide by hour, the channel list and the live player OSD, all in our look (Kodi's PVR windows restyled). The other mockups come first, in docs/mockups.
-- **Installation:** our repository lists three sources: ours, Jellyfin's official one and SlyGuy's. Our add-ons declare the others as dependencies, so Kodi installs JellyCon, the SlyGuy add-ons and IPTV Simple by itself. The wizard then picks Spain in the provider add-ons and runs IPTV Merge's setup.
-
-**Feasibility study (29 November 2026).** Mockups 18 to 24 are done. The user moved Live TV to the end of the TV build, so the study waits here.
-
-- **Spain:** Samsung has 192 channels, and its add-on drops the 13 that need Widevine; Pluto has 156. That makes 335 channels.
-  - 30 names are on both, and 24 raw category names don't merge (Serie/Series, Niños/Infantil…).
-  - Samsung's logos are square and opaque; Pluto's are 2:1 transparent wordmarks, some of them dark.
-  - The guide reaches 18 to 20 hours ahead. Pluto's year is a fake 0001 for most programmes, and its genres are in English.
-- **The guide's size is the main risk.**
-  - Both add-ons point IPTV Merge at the all-countries guides (14.5 + 61.9 MB of XML). IPTV Merge keeps them whole unless its "remove EPG orphans" setting is on (it is off by default); with it on, about 4.3 MB.
-  - IPTV Merge sets IPTV Simple to reload the playlist and re-read the guide every 5 minutes.
-  - So turn orphan removal on, then measure on the Streamer.
-- **SlyGuy's settings** (region, orphans) live in its own SQLite file (`addon_data/script.module.slyguy/settings.db`), not in Kodi's add-on settings. The wizard either writes that file or the user picks Spain twice in SlyGuy's dialogs.
-- **IPTV Merge's setup:**
-  - It creates an IPTV Simple instance named "IPTV Merge", with the playlist served at `http://127.0.0.1:8097/playlist.m3u8` (needs IPTV Simple 21.7.1 or later).
-  - It sets `epg.futuredaystodisplay` to 7, plus Kodi's channel-number and group settings.
-  - It merges every 12 hours.
-- **Binary add-ons:** IPTV Simple and InputStream Adaptive are not in the Kodi APK; they come from Kodi's repository, for armv7. On Kodi 21, Pluto turns subtitles off, because its InputStream Adaptive is older than 22.2.6.
-- **Donation reminder:** every 5 days, SlyGuy asks non-supporters for a donation when a channel starts: an OK dialog and an unstyled QR window.
-- **Tuning** takes 2 to 5 s, because each channel resolves through a Python plugin.
-- **Windows:**
-  - Directo is Kodi's guide (`MyPVRGuide.xml`, 10702), and the channel list is `MyPVRChannels.xml` (10700).
-  - The player: the live OSD is a live branch of `VideoOSD.xml`, and the zap banner is `DialogSeekBar.xml`.
-  - The panels: channels in `DialogPVRChannelsOSD.xml` (10608), the info panel in `DialogPVRChannelGuide.xml` (10609), programme info in `DialogPVRInfo.xml` (10600).
-  - Also needed: `DialogContextMenu.xml` and a minimal `MyPVRSearch.xml`.
-  - En directo on Inicio is Kodi's `pvr://channels/tv/*?view=lastplayed`, with no Python.
-- **Limits:**
-  - List items have no "quedan", so the row says "hasta 23:05".
-  - Watched and featured channels can't share one native row.
-  - The providers' categories can't be renamed or merged.
-  - Every chip is the same width.
-- **Remote, proposed:**
-  - Full screen: Up and Down change channel. The banner shows at once and the channel tunes 1 s after the last press (`pvrplayback.confirmchannelswitch` false, `channelentrytimeout` 1000). OK opens the controls, Left the channel panel and Right the info panel; Back stops.
-  - Guide: OK tunes (`epg.selectaction` 1) and a long press opens Kodi's menu. Back goes to the first channel at the current time, then to Inicio. `epg.pastdaystodisplay` 0 starts the grid at the current half hour.
-- **Questions for the user**, with the proposed answers:
-  1. The remote above: yes.
-  2. OK in the guide tunes: yes.
-  3. Directo opens on reaching it in the rail: yes, unless it is slow.
-  4. Duplicates hidden: yes; the user picks the categories to hide (Pódcasts, MTV, Anime…).
-  5. Channel numbers hidden: yes.
-  6. Runtime and Cine fill En directo until four channels have been watched: yes.
-  7. "hasta 23:05" instead of "quedan": yes.
-  8. Reminders: yes.
-  9. The wizard writes SlyGuy's settings file: yes.
-  10. Donation reminder accepted, or donate: the user's call.
-  11. Live video in the guide: no, to keep the guide light.
-- **Plan:**
-  1. A spike: install the stack on the PC, then on the Streamer, and measure the merge time, the guide's size, CPU at the 5-minute reloads, tuning time and how long the guide takes to open.
-  2. The windows one by one, against mockups 18 to 24 and 12.
-  3. The wizard steps.
+Dropped on 29 November 2026: the household never watches live TV. The plan to bring Samsung TV Plus and Pluto TV through SlyGuy's add-ons, IPTV Merge and IPTV Simple, its feasibility study and mockups 12 and 18 to 24 stay in git history (commit 67bf219) should it ever come back.
 
 ## Playback service
 
@@ -377,7 +316,7 @@ Setting up a new device:
 1. Install Kodi from the Play Store and allow unknown sources.
 2. Add the GitHub Pages URL (https://vicparramain.github.io/kodyfin/) as a file source and install the repository zip.
 3. Install the setup wizard from that repository and run it.
-4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), Samsung TV Plus, Pluto TV and IPTV Merge (SlyGuy's), and IPTV Simple and YouTube (Kodi's official repository).
+4. Installing the wizard pulls everything else in as dependencies from the sources our repository lists: our add-ons and the skin, JellyCon (Jellyfin's repository), and YouTube (Kodi's official repository).
 5. It applies Kodi settings: Spanish language with the region "España (24 horas)" (the language pack defaults to "Canarias (12 horas)"), subtitles, refresh-rate matching and audio passthrough as the TV allows, and no ".." parent folder items (`filelists.showparentdiritems` off), which would otherwise sit before an item page's buttons. For Netflix-style seeking it keeps only the 10 s seek steps (`videoplayer.seeksteps` −10 and 10), so each press adds 10 s. For a light interface on Android TV boxes it turns off navigation sounds (`audiooutput.guisoundmode` 0) and the low-volume noise (`audiooutput.streamnoise` off): with them, every key press kept the audio output busy for a minute (Android's audio service at 20 % of a core on the Streamer) and the first press after it closed had to open it again. It also turns off JellyCon's own skip and play-next prompts (see JellyCon integration).
 6. It logs in to Jellyfin with Quick Connect, asks for the TMDb key and runs the Trakt device login.
 
@@ -403,9 +342,10 @@ Each milestone ends with something running on the TV, compared with its mockup w
 7. **Playback service.** Segment sources, skip button, up next and track memory per series.
 8. **Every other window.** The definition-of-done checklist in Visual system.
 9. **Discovery.** Genres, the daily rows and Trakt.
-10. **Distribution.** The repository on GitHub Pages with its three sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
-11. **Live TV.** Last on the TV, at the user's request (29 November 2026). Mockups 18 to 24 are done; then the spike, the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons, and the wizard's steps for them (see Live TV).
-12. **Touch skin.**
+10. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
+11. **Touch skin.**
+
+Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
 
 ## Open decisions
 
@@ -424,9 +364,6 @@ The rules Claude Code follows live in [CLAUDE.md](../CLAUDE.md) at the repo root
 ## Sources
 
 - [JellyCon play_utils.py](https://raw.githubusercontent.com/jellyfin/jellycon/master/resources/lib/play_utils.py): the `currently_playing_id` window property and progress reporting to Jellyfin, the play parameters (`auto_resume` in ticks) and the resume dialog with its English text.
-- [SlyGuy add-ons](https://github.com/matthuisman/slyguy.addons) (mirror, updated 25 November 2026) and [their repository](https://slyguy.uk/.repo/repository.slyguy/addons.xml): Samsung TV Plus 0.2.5 and Pluto TV 0.7.13 resolve streams through `i.mjh.nz/*/.channels.json.gz`, `jmp2.uk` and Pluto's `boot.pluto.tv` session; IPTV Merge 0.30.19 writes IPTV Simple's instance settings.
-- [i.mjh.nz guides](https://i.mjh.nz/SamsungTVPlus/): per-country EPG for Samsung TV Plus and Pluto TV; the M3U playlists there answer 404.
-- [PVR IPTV Simple Client](https://kodi.wiki/view/Add-on:PVR_IPTV_Simple_Client) and [its source](https://github.com/kodi-pvr/pvr.iptvsimple): several M3U and EPG pairs as instances since Kodi 20.
 - [JellyCon 1.1.0](https://github.com/jellyfin/jellycon) (22 November 2026): `intro_skipper_utils.py` and `playnext.py` for its own skip and play-next prompts, `utils.py` for `auth.json`, and `resources/skins/default/720p/` for the dialogs a skin can replace.
 - [Kodi WindowXML.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/interfaces/legacy/WindowXML.cpp): an add-on window is looked up in the active skin first.
 - [Kodi Android manifest](https://raw.githubusercontent.com/xbmc/xbmc/master/tools/android/packaging/xbmc/AndroidManifest.xml.in): the main activity is `sensorLandscape`.
