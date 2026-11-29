@@ -654,3 +654,22 @@ def still_unwatched(items, finished_only=False):
             continue
         kept.append(item)
     return kept
+
+
+def without_disliked(data, copies):
+    """Today's rows (read()) once a title is rated No me gusta (copies: the ids of all its copies):
+    its cards leave every row but Top 10, a ranking, and Porque viste goes for the day when it
+    follows that title. Returns whether anything changed, so the caller writes the rows again."""
+    copies = set(copies)
+    changed = False
+    for name, ids in (data.get("rows") or {}).items():
+        if name == "top10":
+            continue
+        kept = [item_id for item_id in ids if item_id not in copies]
+        if len(kept) != len(ids):
+            data["rows"][name] = kept
+            changed = True
+    if (data.get("because") or {}).get("id") in copies and (data.get("rows") or {}).get("because"):
+        data["rows"]["because"] = []
+        changed = True
+    return changed

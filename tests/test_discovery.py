@@ -428,3 +428,13 @@ def test_cards_watched_since_the_rows_were_made_drop_out():
 def test_a_new_tmdb_key_is_told_from_the_old_one():
     assert discovery.key_mark("") == ""
     assert discovery.key_mark("abc") != discovery.key_mark("abd") and len(discovery.key_mark("abc")) == 10
+
+
+def test_a_title_disliked_today_leaves_todays_rows_but_top_10():
+    data = {"rows": {"top10": ["a", "b"], "because": ["c", "a4k"], "unwatched": ["a", "d"], "saga": []},
+            "because": {"title": "E", "id": "e"}}
+    assert discovery.without_disliked(data, ["a", "a4k"])
+    assert data["rows"] == {"top10": ["a", "b"], "because": ["c"], "unwatched": ["d"], "saga": []}
+    assert not discovery.without_disliked(data, ["zz"])
+    # Porque viste followed it: the row goes for the day
+    assert discovery.without_disliked(data, ["e"]) and data["rows"]["because"] == []
