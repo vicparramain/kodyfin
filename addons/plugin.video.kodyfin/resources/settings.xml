@@ -70,10 +70,11 @@
     </category>
     <!-- Kept by Ajustes, our settings screen (resources/lib/settingswindow.py, kodyfin.preferences),
          so hidden here. user_name: the signed-in user, for Ajustes. hidden_libraries: the ids of
-         the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows (read once
-         Inicio's generator settles). less_motion: mirrored to the skin (kodyfin.lessmotion).
-         skip_intro (ask, auto or never), next_episode_auto and remember_tracks: for the playback
-         service, whose segments design is still open. -->
+         the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows, mirrored to the
+         skin (kodyfin.hiderow.* while one is off). less_motion: mirrored to the skin
+         (kodyfin.lessmotion). skip_intro (ask, auto or never) and next_episode_auto: for the
+         playback service, whose segments design is still open. The player's own switches are the
+         service's settings. -->
     <category id="ajustes" label="30260" help="">
       <group id="1">
         <setting id="user_name" type="string" label="30260" help="">
@@ -116,12 +117,6 @@
           </control>
         </setting>
         <setting id="next_episode_auto" type="boolean" label="30260" help="">
-          <level>0</level>
-          <default>true</default>
-          <visible>false</visible>
-          <control type="toggle"/>
-        </setting>
-        <setting id="remember_tracks" type="boolean" label="30260" help="">
           <level>0</level>
           <default>true</default>
           <visible>false</visible>
@@ -170,6 +165,12 @@
           <control type="toggle"/>
         </setting>
         <setting id="row_saga" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_libraries" type="boolean" label="30260" help="">
           <level>0</level>
           <default>true</default>
           <visible>false</visible>
