@@ -8,6 +8,9 @@
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <include>SettingsBackground</include>
+    <!-- The clock under the content: its corner scrim is for artwork, and would shade the
+         rows that reach the top right -->
+    <include>Clock</include>
     <control type="group">
       <include>SettingsOpen</include>
       <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31282]"/></include>
@@ -94,7 +97,6 @@
         <param name="onleft" value="109"/><param name="onright" value="noop"/><param name="onup" value="105"/><param name="ondown" value="noop"/>
       </include>
     </control>
-    <include>Clock</include>
     <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
          Ajustes; Down and Back return to 101 -->
     <include content="TopBar">

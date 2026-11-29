@@ -11,6 +11,9 @@
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <include>SettingsBackground</include>
+    <!-- The clock under the content: its corner scrim is for artwork, and would shade the
+         rows that reach the top right -->
+    <include>Clock</include>
     <control type="group">
       <include>SettingsOpen</include>
       <control type="label">
@@ -337,7 +340,7 @@
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),about)</visible>
           <include>AjustesPaneMotion</include>
-          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31134]"/><param name="line" value="$LOCALIZE[31133] $INFO[System.AddonVersion(plugin.video.kodyfin)]"/></include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31134]"/><param name="line" value="$INFO[System.AddonTitle(plugin.video.kodyfin)] $INFO[System.AddonVersion(plugin.video.kodyfin)]"/></include>
           <control type="image">
             <left>640</left>
             <top>320</top>
@@ -368,7 +371,6 @@
         <label>$VAR[AjustesHint]</label>
       </control>
     </control>
-    <include>Clock</include>
     <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
          Ajustes; Down and Back return to 100 -->
     <include content="TopBar">
