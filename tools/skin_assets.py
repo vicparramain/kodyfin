@@ -1,6 +1,6 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics]   (all by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [grid]   (all by default)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
@@ -12,6 +12,7 @@ metrics       advance widths of the fonts the plugin sizes buttons for, written
 rows          1080i/Rows.xml: the hero's value for every row and the rows of Inicio,
               Pelis and Series, as Kodi takes no container id from a property
 player        the OSD's textures (media/osd): icons, pills, knob, bands
+grid          the library grid's pills, letters and scrollbar (media/grid)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -1020,11 +1021,94 @@ def build_player():
     print("player textures written to", MEDIA / "osd")
 
 
+# ----- library grid (mockups 30 to 32) -----------------------------------------------------------
+
+# The bar of pills over the grid: 44 px tall with radius 22, in a 52 px Kodi button that leaves
+# 4 px around the pill for the focus ring (as the person page's filters). Icons sit in the
+# texture's fixed borders, which Kodi never stretches: the left one holds the padding (20) and a
+# leading icon with its 10 px gap, the right one the chevron of a pill that opens a panel.
+# kind: (left border, right border, leading icon, chevron, states)
+GRID_PILLS = {
+    "plain": (28, 28, None, False, ("off", "on")),      # 4K, Sin ver while off, Películas, Series
+    "check": (54, 28, "check", False, ("on",)),          # Sin ver while on
+    "sort": (56, 52, "sort", True, ("off",)),            # Ordenar: Título
+    "genre": (28, 52, None, True, ("off", "on")),        # Género, Género: Comedia
+    "clear": (52, 28, "clear", False, ("quiet",)),       # Quitar filtros
+}
+# The mockups' SVG paths in their 24-unit box: (strokes, stroke width, size in px)
+GRID_ICONS = {
+    "sort": ([("line", [(8, 4), (8, 20)]), ("line", [(4.5, 7.5), (8, 4), (11.5, 7.5)]),
+              ("line", [(16, 20), (16, 4)]), ("line", [(12.5, 16.5), (16, 20), (19.5, 16.5)])], 1.8, 22),
+    "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, 20),
+    "chevron": ([("line", [(6, 9), (12, 15), (18, 9)])], 2, 18),
+    "clear": ([("line", [(6, 6), (18, 18)]), ("line", [(18, 6), (6, 18)])], 2, 18),
+}
+GRID_PILL_BOX, GRID_PILL_INSET, GRID_PILL_R = 52, 4, 22
+WHITE, INK, BODY, QUIET, LINE = (0xF4, 0xF5, 0xF7), (0x0A, 0x0B, 0x0E), (0xC9, 0xCC, 0xD3), (0x8A, 0x8F, 0x99), \
+    (0x2E, 0x32, 0x3B)
+
+
+def grid_pill(kind, state, ring):
+    """One state of a pill: off (outlined), on (white), quiet (no outline), with or without the
+    4 px focus ring; a focused pill that is not on is 10 % white. Colours are baked in."""
+    left, right, lead, chevron, _ = GRID_PILLS[kind]
+    w, h = left + 8 + right, GRID_PILL_BOX
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    def layer(mask, colour, alpha=255):
+        image.alpha_composite(Image.composite(Image.new("RGBA", (w, h), colour + (alpha,)),
+                                              Image.new("RGBA", (w, h), (0, 0, 0, 0)), mask))
+
+    pill = rounded_mask(w, h, GRID_PILL_R, inset=GRID_PILL_INSET)
+    outer = rounded_mask(w, h, GRID_PILL_R + GRID_PILL_INSET)
+    if state == "on" and ring:  # the white pill and its ring as one shape: no seam between them
+        layer(outer, WHITE)
+    elif state == "on":
+        layer(pill, WHITE)
+    elif ring:
+        layer(pill, WHITE, 26)
+    elif state == "off":
+        inner = rounded_mask(w, h, GRID_PILL_R - 1.5, inset=GRID_PILL_INSET + 1.5)
+        line = np.clip(np.asarray(pill, np.int16) - np.asarray(inner, np.int16), 0, 255).astype(np.uint8)
+        layer(Image.fromarray(line, "L"), LINE)
+    if ring and state != "on":
+        band = np.clip(np.asarray(outer, np.int16) - np.asarray(pill, np.int16), 0, 255).astype(np.uint8)
+        layer(Image.fromarray(band, "L"), WHITE)
+    ink = INK if state == "on" else WHITE if ring else QUIET if state == "quiet" else BODY
+
+    def glyph(name, x):
+        strokes, width, size = GRID_ICONS[name]
+        shape = icon(size, strokes, width=width)
+        tinted = Image.new("RGBA", shape.size, ink + (255,))
+        tinted.putalpha(shape.getchannel("A"))
+        image.alpha_composite(tinted, (x, (h - size) // 2))
+
+    if lead:
+        glyph(lead, GRID_PILL_INSET + 20)
+    if chevron:
+        glyph("chevron", w - GRID_PILL_INSET - 20 - GRID_ICONS["chevron"][2])
+    return image
+
+
+def build_grid():
+    """The library grid's textures (media/grid): its pills in their states
+    (<kind>-<state>[-focus].png), the letters' focus pill and the Género panel's scrollbar."""
+    for kind, (_, _, _, _, states) in GRID_PILLS.items():
+        for state in states:
+            for ring in (False, True):
+                save(grid_pill(kind, state, ring), "grid/{}-{}{}.png".format(kind, state, "-focus" if ring else ""))
+    # Letters (mockup 30): 44x30 with radius 8, coloured by the skin; the scrollbar: 6 px, radius 3
+    save(white(rounded_mask(28, 28, 8)), "grid/r8.png")
+    save(white(rounded_mask(6, 16, 3)), "grid/bar.png")
+    print("grid textures written to", MEDIA / "grid")
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "grid"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
-         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player}[step]()
+         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
+         "grid": build_grid}[step]()
 
 
 if __name__ == "__main__":
