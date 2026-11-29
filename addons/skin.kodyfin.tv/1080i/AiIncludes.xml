@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The AI's picks (mockups 100 to 104): rows of posters with the reason Gemini wrote under each. -->
+<includes>
+  <!-- Elegidas para ti (mockup 100), and Buscar's answer to Dime qué te apetece (mockup 103): PosterLayouts
+       with the reason under the poster, two lines of Inter 19 at most (the plugin cuts it to them with an
+       ellipsis: ListItem.Property(reason)), quiet, in white on the focused poster. Layouts of 264x444:
+       the poster at 4,4, the reason 14 px under it; the focused poster grows by 11 px downwards, so its
+       reason slides down 12 px with the zoom (not with Menos animaciones, which has no zoom). Param
+       list: the list's id. -->
+  <include name="ReasonLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="264" height="444">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+        <control type="textbox">
+          <left>4</left>
+          <top>378</top>
+          <width>240</width>
+          <height>56</height>
+          <font>note19wrap</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[ListItem.Property(reason)]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="264" height="444">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="124,184"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18">shapes/ring-r12.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+        <!-- Kodi draws an unfocused list's current item with this layout too: white only with the focus -->
+        <control type="textbox">
+          <left>4</left>
+          <top>378</top>
+          <width>240</width>
+          <height>56</height>
+          <font>note19wrap</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[ListItem.Property(reason)]</label>
+          <animation effect="slide" start="0,0" end="0,12" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <visible>Control.HasFocus($PARAM[list])</visible>
+        </control>
+        <control type="textbox">
+          <left>4</left>
+          <top>378</top>
+          <width>240</width>
+          <height>56</height>
+          <font>note19wrap</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[ListItem.Property(reason)]</label>
+          <visible>!Control.HasFocus($PARAM[list])</visible>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+</includes>

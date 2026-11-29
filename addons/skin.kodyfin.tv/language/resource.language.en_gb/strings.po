@@ -989,3 +989,31 @@ msgstr ""
 msgctxt "#31612"
 msgid "Go through any step of the first setup again"
 msgstr ""
+
+msgctxt "#31670"
+msgid "Chosen for you"
+msgstr ""
+
+msgctxt "#31671"
+msgid "with Gemini"
+msgstr ""
+
+msgctxt "#31672"
+msgid "Gemini key"
+msgstr ""
+
+msgctxt "#31673"
+msgid "Your own aistudio.google.com key: Google's AI chooses for you"
+msgstr ""
+
+msgctxt "#31674"
+msgid "Recommendations with AI"
+msgstr ""
+
+msgctxt "#31675"
+msgid "Chosen for you, why for the pick and Tell me what you feel like. Gemini gets the title, year and genres of what you watched and of what is available."
+msgstr ""
+
+msgctxt "#31676"
+msgid "AI: Gemini, by Google. It gets what you ask for and the title, year and genres of what you watched and of what is available; it can be wrong."
+msgstr ""
