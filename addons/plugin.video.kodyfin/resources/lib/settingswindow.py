@@ -48,8 +48,8 @@ LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
 # row the plugin's setting it shows (kodyfin.skipping reads them), and its value's property
-SKIP_ROWS = {2305: "skip_intro", 2308: "skip_recap", 2306: "next_episode", 2309: "film_end"}
-SKIP_PROPERTIES = {"skip_intro": "skip", "skip_recap": "recap", "next_episode": "next", "film_end": "filmend"}
+SKIP_ROWS = {2305: "intro_skip", 2308: "recap_skip", 2306: "next_countdown", 2309: "film_end"}
+SKIP_PROPERTIES = {"intro_skip": "skip", "recap_skip": "recap", "next_countdown": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
 SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
@@ -69,18 +69,18 @@ PREVIOUS_MENU, NAV_BACK = 10, 92
  QC_HEADING, QC_TEXT, QC_OFF, QC_UNREACHABLE, QC_EXPIRED, HELLO, SIGN_OUT_QUESTION, SIGNED_OUT, KEY_SAVED,
  KEY_REFUSED, KEY_UNCHECKED, NOT_SIGNED_IN) = range(30260, 30292)
 # The Saltos choices' names (kodyfin.preferences.skip_label's keys)
-SKIP_STRINGS = {"skip_intro.binge": 30340, "skip_intro.binge.row": 30341, "skip_intro.ask": 30342,
-                "skip_intro.auto": 30343, "skip_intro.off": 30344, "skip_recap.recent": 30345,
-                "skip_recap.ask": 30342, "skip_recap.auto": 30343, "skip_recap.off": 30344,
-                "next_episode.5": 30346, "next_episode.10": 30347, "next_episode.15": 30348,
-                "next_episode.off": 30349, "film_end.show": 30350, "film_end.hide": 30351}
+SKIP_STRINGS = {"intro_skip.binge": 30340, "intro_skip.binge.row": 30341, "intro_skip.ask": 30342,
+                "intro_skip.auto": 30343, "intro_skip.off": 30344, "recap_skip.recent": 30345,
+                "recap_skip.ask": 30342, "recap_skip.auto": 30343, "recap_skip.off": 30344,
+                "next_countdown.5": 30346, "next_countdown.10": 30347, "next_countdown.15": 30348,
+                "next_countdown.off": 30349, "film_end.show": 30350, "film_end.hide": 30351}
 ADDRESS = 30101  # Dirección de Jellyfin
 TMDB_HEADING = 30111
 # The skin's strings
 USER_LABEL, SIGN_IN_LABEL, USER_HELP, SIGN_IN_HELP = 31311, 31312, 31313, 31323
 LIBRARIES_HEADING, AUDIO_LABEL, STARTS_AFTER, FORMAT_LABEL, ACCENT_LABEL = 31317, 31321, 31333, 31335, 31337
 # The Saltos rows' names, the select dialog's heading
-SKIP_HEADINGS = {"skip_intro": 31327, "skip_recap": 31410, "next_episode": 31329, "film_end": 31412}
+SKIP_HEADINGS = {"intro_skip": 31327, "recap_skip": 31410, "next_countdown": 31329, "film_end": 31412}
 # Kodi's strings
 FORCED_ONLY, MEDIA_DEFAULT, ORIGINAL, NONE, INTERFACE, SIGN_OUT_LABEL, CANCEL, MINUTES = (13207, 307, 308, 231,
                                                                                          309, 20126, 222, 14044)

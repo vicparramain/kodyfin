@@ -73,10 +73,11 @@
          the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows, mirrored to the
          skin (kodyfin.hiderow.* while one is off). less_motion: mirrored to the skin
          (kodyfin.lessmotion). The skips (kodyfin.skipping, which service.kodyfin reads as each
-         playback starts): skip_intro (binge, ask, auto or off), skip_recap (recent, ask, auto or
-         off), next_episode (5, 10 or 15 s, or off: no countdown and no automatic play) and
-         film_end (show or hide). The player's own switches, ¿Sigues ahí? among them, are the
-         service's settings. -->
+         playback starts): intro_skip (binge, ask, auto or off), recap_skip (recent, ask, auto or
+         off), next_countdown (5, 10 or 15 s, or off: no countdown and no automatic play) and
+         film_end (show or hide); new ids, as Ajustes' first draft stored skip_intro (ask, auto or
+         never) and next_episode_auto, which a device that ran it keeps. The player's own switches,
+         ¿Sigues ahí? among them, are the service's settings. -->
     <category id="ajustes" label="30260" help="">
       <group id="1">
         <setting id="user_name" type="string" label="30260" help="">
@@ -107,7 +108,7 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
-        <setting id="skip_intro" type="string" label="30260" help="">
+        <setting id="intro_skip" type="string" label="30260" help="">
           <level>0</level>
           <default>binge</default>
           <constraints>
@@ -118,7 +119,7 @@
             <heading>30260</heading>
           </control>
         </setting>
-        <setting id="skip_recap" type="string" label="30260" help="">
+        <setting id="recap_skip" type="string" label="30260" help="">
           <level>0</level>
           <default>recent</default>
           <constraints>
@@ -129,7 +130,7 @@
             <heading>30260</heading>
           </control>
         </setting>
-        <setting id="next_episode" type="string" label="30260" help="">
+        <setting id="next_countdown" type="string" label="30260" help="">
           <level>0</level>
           <default>10</default>
           <constraints>
