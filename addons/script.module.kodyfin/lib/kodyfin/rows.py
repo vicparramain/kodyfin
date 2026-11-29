@@ -100,6 +100,59 @@ def missing(have, shown, total=None):
     return (have, wanted - have) if wanted > have else None
 
 
+# ----- Seguir viendo: Netflix's Continue Watching (spec: Seguir viendo) ---------------------
+
+# A title nobody touched for this long leaves the row: Jellyfin's own web client lets a series go
+# from its Next Up after a year (its nextUpDateCutoff), and Netflix lets old titles go too.
+CUTOFF_DAYS = 365
+# The user's latest played episodes, which date each next episode by its series' last play. One
+# request beside the row's two; the server's cost (about half a second) hardly grows with it, and
+# 100 reach back a week or two even past a season marked watched at once.
+PLAYED_WINDOW = 100
+# Without a credits mark, a title is in its credits past this share of its length: Jellyfin's own
+# line (past it the server counts the title watched and keeps no position) and the service's
+# (skips.ENDED).
+ENDED = 0.9
+TICKS_PER_SECOND = 10 ** 7
+
+_MOMENT = re.compile(r"(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2})(?:\.(\d+))?)?")
+
+
+def moment(value):
+    """A server date as text that sorts as the date does, "" for none: Jellyfin writes seven
+    decimals, fewer when they end in zeros ("…19.434186Z")."""
+    match = _MOMENT.match(value or "")
+    if not match:
+        return ""
+    day, clock, fraction = match.groups()
+    return "{}T{}.{}".format(day, clock or "00:00:00", (fraction or "").ljust(7, "0")[:7])
+
+
+def last_played(item):
+    """When the item was last played or begun (its user data's LastPlayedDate), as moment()."""
+    return moment((item.get("UserData") or {}).get("LastPlayedDate"))
+
+
+def _place(item):
+    """An episode's place in its series: (season, number)."""
+    return item.get("ParentIndexNumber") or 0, item.get("IndexNumber") or 0
+
+
+def finished(item, credits_at=None):
+    """Watched to its credits: Played (the server's own state) with a position in its credits, which
+    start credits_at seconds in (the segment marks), else at ENDED of its length. The service marks
+    a title watched at its credits, yet a stop there leaves the position JellyCon reported, under
+    the server's 90 %. Played with a position before the credits is a rewatch in progress."""
+    user = item.get("UserData") or {}
+    position = (user.get("PlaybackPositionTicks") or 0) / float(TICKS_PER_SECOND)
+    if not user.get("Played") or position <= 0:
+        return False
+    if credits_at:
+        return position >= credits_at
+    runtime = (item.get("RunTimeTicks") or 0) / float(TICKS_PER_SECOND)
+    return bool(runtime) and position >= ENDED * runtime
+
+
 def hide_key(item):
     """What Quitar de Seguir viendo remembers: the card's series (or film) and where it stood.
 
@@ -112,36 +165,72 @@ def hide_key(item):
     return item.get("Id"), "{}:{}".format(item.get("Id"), position)
 
 
-def continue_watching(resume, next_up, limit=20, hidden=None):
-    """Seguir viendo: items in progress first, then the next episode of other series.
+def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits=None, since=""):
+    """Seguir viendo, as Netflix's Continue Watching: one card per title, the most recent activity
+    first, in progress or next alike.
 
-    One card per series: a series with an episode in progress does not get its
-    next-up episode too. Both inputs keep the server's order (most recent first).
+    resume: the items in progress (/UserItems/Resume); next_up: the next episode of each series being
+    watched (/Shows/NextUp); both in the server's order, the most recent first. played: the user's
+    latest played episodes (PLAYED_WINDOW of them, the most recent first).
+    - Each card counts by its title's last activity (LastPlayedDate): a film by its own; a series by
+      the latest play or start of any of its episodes, so an episode begun for a few seconds counts,
+      and so do plays elsewhere, at the date the server has. A next episode whose series the window
+      does not reach takes the date of the next one after it in the server's order, which ranks
+      series so. Ties keep the server's orders, in progress first.
+    - A series shows its episode in progress, or its next episode when that one is finished, or when
+      a later episode was played or begun since it was left. Finished (Played with a position in its
+      credits): a film leaves the row, an episode's series moves on. credits: {item id: second its
+      credits start}, from the segment marks.
+    - since: a moment() before which a title is let go ("" keeps them all). A series that has no next
+      episode is not in next_up: it comes back when one arrives.
     hidden: {key: marker} from hide_key for cards the user took out of the row.
     """
     hidden = hidden or {}
-    entries = []
-    series_seen = set()
+    credits = credits or {}
+    # What each series had played or begun: (place, moment) of its episodes
+    episodes = {}
+    for item in list(played) + list(resume) + list(next_up):
+        when = last_played(item)
+        if item.get("Type") == "Episode" and item.get("SeriesId") and when:
+            episodes.setdefault(item["SeriesId"], []).append((_place(item), when))
+
+    def latest(series, after=None):
+        return max((when for place, when in episodes.get(series, ()) if after is None or place > after), default="")
+
+    upcoming = {}
+    for item in next_up:
+        upcoming.setdefault(item.get("SeriesId"), item)
+    # The next episodes' dates; one without, the nearest after it in the server's order
+    dates, carry = [latest(item.get("SeriesId")) for item in next_up], ""
+    for n in range(len(dates) - 1, -1, -1):
+        dates[n] = carry = dates[n] or carry
+
+    cards, claimed = [], set()
     for item in resume:
         series = item.get("SeriesId") if item.get("Type") == "Episode" else None
+        if series in claimed:
+            continue
+        if finished(item, credits.get(item.get("Id"))):
+            continue  # a film leaves; a series moves on to its next episode
+        if series and series in upcoming and latest(series, after=_place(item)) > last_played(item):
+            continue  # moved on: a later episode was played or begun since this one was left
         if series:
-            if series in series_seen:
-                continue
-            series_seen.add(series)  # hidden or not: its next-up must not stand in for it
+            claimed.add(series)  # hidden or not: its next episode must not stand in for it
         key, marker = hide_key(item)
-        if hidden.get(key) == marker:
-            continue
-        entries.append(Entry(item, False))
-    for item in next_up:
+        if hidden.get(key) != marker:
+            cards.append((latest(series) if series else last_played(item), Entry(item, False)))
+    for item, when in zip(next_up, dates):
         series = item.get("SeriesId")
-        if series in series_seen:
+        if series in claimed:
             continue
-        series_seen.add(series)
+        claimed.add(series)
         key, marker = hide_key(item)
-        if hidden.get(key) == marker:
-            continue
-        entries.append(Entry(item, True))
-    return entries[:limit]
+        if hidden.get(key) != marker:
+            cards.append((when, Entry(item, True)))
+    if since:
+        cards = [card for card in cards if not card[0] or card[0] >= since]
+    cards.sort(key=lambda card: card[0], reverse=True)  # stable: ties keep the order above
+    return [entry for _, entry in cards][:limit]
 
 
 # Novedades en series takes every series library but this one (the user's choice, spec: Open
