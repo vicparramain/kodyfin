@@ -546,7 +546,7 @@
         <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
         <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
         <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
-        <ondown>RunPlugin(plugin://plugin.video.kodyfin/?action=more&amp;id=$INFO[Container.Property(kodyfin.libraryid)])</ondown>
+        <ondown condition="!String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.total))">RunPlugin(plugin://plugin.video.kodyfin/?action=more&amp;id=$INFO[Container.Property(kodyfin.libraryid)])</ondown>
         <include content="GridPosterLayouts"><param name="list" value="52"/></include>
       </control>
     </control>
@@ -590,11 +590,7 @@
       <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),series)</visible>
     </control>
     <include content="Rail">
-      <param name="current_id" value="0"/>
       <param name="current_top" value="-200"/>
-      <param name="right" value="8000"/>
-      <param name="right_alt" value="8100"/>
-      <param name="alt_if" value="String.IsEqual(Container.Property(kodyfin.page),series)"/>
     </include>
     <control type="image">
       <left>40</left>

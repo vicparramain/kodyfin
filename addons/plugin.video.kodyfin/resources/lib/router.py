@@ -372,7 +372,8 @@ def library_page(handle, api, params):
 
     localised = texts()
     properties = {"page": "library", "title": library.name, "kind": library.kind, "libraryid": library.id,
-                  "count": present.count_text(state["total"], localised), "sort": sort}
+                  "count": present.count_text(state["total"], localised), "total": str(state["total"]),
+                  "sort": sort}
     for name, value in properties.items():
         xbmcplugin.setProperty(handle, "kodyfin." + name, value)
     xbmcplugin.setPluginCategory(handle, library.name)
