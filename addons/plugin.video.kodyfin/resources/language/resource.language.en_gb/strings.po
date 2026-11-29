@@ -658,6 +658,70 @@ msgctxt "#30351"
 msgid "Don't show"
 msgstr ""
 
+# Trakt (resources/lib/traktlogin.py, Ajustes' Cuentas): the connection's dialog and the rows' values
+
+msgctxt "#30440"
+msgid "Connect Trakt"
+msgstr ""
+
+msgctxt "#30441"
+msgid "On your phone or computer, go to {url} and type this code:"
+msgstr ""
+
+msgctxt "#30442"
+msgid "Trakt could not be reached."
+msgstr ""
+
+msgctxt "#30443"
+msgid "Trakt does not know your app's Client ID. Check it in Ajustes, Cuentas."
+msgstr ""
+
+msgctxt "#30444"
+msgid "The code expired. Try again."
+msgstr ""
+
+msgctxt "#30445"
+msgid "The connection was turned down on Trakt."
+msgstr ""
+
+msgctxt "#30446"
+msgid "Trakt connected: {name}"
+msgstr ""
+
+msgctxt "#30447"
+msgid "Client ID of your Trakt app"
+msgstr ""
+
+msgctxt "#30448"
+msgid "kodyfin will stop writing what you watch to Trakt. What is already there stays. Disconnect?"
+msgstr ""
+
+msgctxt "#30449"
+msgid "Trakt disconnected"
+msgstr ""
+
+msgctxt "#30450"
+msgid "Not connected"
+msgstr ""
+
+msgctxt "#30451"
+msgid "Set"
+msgstr ""
+
+msgctxt "#30452"
+msgid "Not set"
+msgstr ""
+
+msgctxt "#30453"
+msgid "Client ID saved"
+msgstr ""
+
+msgctxt "#30454"
+msgid "Disconnect"
+msgstr ""
+
+msgctxt "#30455"
+msgid "Trakt"
 # Ajustes, Cuentas: the setup wizard's row (script.kodyfin.setup) says whether it went through every step
 msgctxt "#30520"
 msgid "Finished"

@@ -11,7 +11,7 @@ What each row offers and how a value reads is kodyfin.preferences. This module r
 the values: the plugin's settings, the service's switches (service.kodyfin's settings, which the
 player reads), Kodi's (Settings.GetSettingValue and SetSettingValue over JSON-RPC) and the skin's
 (Skin.SetBool), and opens Kodi's dialogs in our look: select, multiple select, keyboard, progress
-(Quick Connect) and yes/no.
+(Quick Connect) and yes/no. Trakt's rows (Cuentas) connect and disconnect through traktlogin.py.
 """
 
 import gc
@@ -27,7 +27,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, preferences, rows, tmdb, tracks, wizard
+from kodyfin import jellyfin, preferences, rows, tmdb, tracks, trakt, wizard
+from resources.lib import traktlogin
 
 PLUGIN = "plugin.video.kodyfin"
 SERVICE = "service.kodyfin"  # its switches, and its strings name the languages (tracks.LANGUAGES)
@@ -37,6 +38,7 @@ HOME = xbmcgui.Window(HOME_ID)
 TICK = 30  # ms between two looks at the window's place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
 RELOAD_CHECK = 0.5  # s between two looks for a skin reloaded under the window
+NO_DIALOG = 9999  # xbmcgui.getCurrentWindowDialogId() with no dialog on top
 SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes opens again
 
 # script-kodyfin-settings.xml
@@ -47,6 +49,10 @@ USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
 WIZARD = 2119
 SETUP = "script.kodyfin.setup"
 WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
+# Trakt (mockups 80 to 82, resources/lib/traktlogin.py): the account (Conectar Trakt before), the
+# catch-up's switch (the service's trakt_history) and Desconectar while connected, the app's
+# Client ID before
+TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
@@ -146,13 +152,14 @@ def service():
         return None
 
 
-def service_bool(key):
-    """One of the service's switches: on unless turned off, as the service reads them."""
+def service_bool(key, default=True):
+    """One of the service's switches, as the service reads them (default: where the service is
+    missing or the switch unknown; most are on unless turned off)."""
     addon = service()
     try:
-        return addon.getSettingBool(key) if addon else True
+        return addon.getSettingBool(key) if addon else default
     except (RuntimeError, TypeError):
-        return True
+        return default
 
 
 def set_service_bool(key, on):
@@ -284,6 +291,15 @@ class SettingsWindow(xbmcgui.WindowXML):
         elif control_id == WIZARD:
             # Its window opens over Ajustes, which comes back as it closes
             xbmc.executebuiltin("RunScript({},menu)".format(SETUP))
+        elif control_id == TRAKT_ACCOUNT:
+            traktlogin.connect()  # connected: another account, or the same one again
+        elif control_id == TRAKT_HISTORY:
+            set_service_bool("trakt_history", not service_bool("trakt_history", default=False))
+        elif control_id == TRAKT_DISCONNECT:
+            if traktlogin.disconnect():
+                self.setFocusId(TRAKT_ACCOUNT)  # its row hides
+        elif control_id == TRAKT_APP:
+            traktlogin.ask_client_id(self.addon)
         elif control_id in ROW_SWITCHES:
             self.flip("row_" + ROW_SWITCHES[control_id])  # the skin follows in refresh()
         elif control_id == LIBRARIES:
@@ -377,6 +393,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         if now < self.next_check or self.leaving:
             return True
         self.next_check = now + RELOAD_CHECK
+        if xbmcgui.getCurrentWindowDialogId() != NO_DIALOG:
+            # Container(100) reads the dialog on top, a closing one too (Trakt's code, a select):
+            # the sections are looked at once it has gone
+            return True
         section = self.current_section()
         if section:
             self.shown_section = section
@@ -409,6 +429,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.fetch_name()
         self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
         self.set("wizard", self.wizard_value())
+        self.show_trakt(addon)
         # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
         # kodyfin.hiderow.<row> while a row is off, kodyfin.lessmotion
         for row in preferences.ROWS:
@@ -449,6 +470,18 @@ class SettingsWindow(xbmcgui.WindowXML):
             return ""
         state = wizard.read_state(xbmcvfs.translatePath("special://profile/addon_data/{}/".format(SETUP)))
         return self.addon.getLocalizedString(WIZARD_DONE if wizard.finished(state) else WIZARD_UNFINISHED)
+    def show_trakt(self, addon):
+        """The Trakt rows (mockups 80 and 82): traktstate connected, lost (Trakt no longer took
+        the token's renewal: OK connects again) or empty; the account's name or Sin conectar; the
+        catch-up's switch; whether the app's Client ID is set."""
+        string = addon.getLocalizedString
+        account = trakt.read_account(traktlogin.folder())
+        state = ("lost" if account.get("lost") else "connected") if account else ""
+        self.set("traktstate", state)
+        self.set("trakt", trakt.name_of(account) if account else string(traktlogin.NOT_CONNECTED))
+        self.set("trakthistory", "true" if service_bool("trakt_history", default=False) else "")
+        self.set("traktapp", string(traktlogin.ID_SET if addon.getSetting("trakt_client_id").strip()
+                                    else traktlogin.ID_NOT_SET))
 
     def fetch_name(self):
         """The user's name, once, from the server (Quick Connect stores it; a dev login does not)."""

@@ -26,5 +26,18 @@
         </setting>
       </group>
     </category>
+    <!-- Trakt (resources/lib/traktservice.py): with an account connected in Ajustes, what plays is
+         scrobbled. This switch adds the catch-up, Jellyfin's plays that Trakt lacks (from the
+         phone too), off until the user turns it on: the first one sends the whole history Trakt
+         has not got, so it waits for their OK (Ajustes › Cuentas › Enviar lo visto en Jellyfin). -->
+    <category id="trakt" label="32270" help="">
+      <group id="1">
+        <setting id="trakt_history" type="boolean" label="32271" help="32272">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
   </section>
 </settings>
