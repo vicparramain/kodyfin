@@ -30,7 +30,7 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
                                    the row>, and without tmdb when the server has no TMDb id: then
                                    with name and match=<type>:<id>
   ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
-  ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the rail's heart
+  ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the top bar
   ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
                                    page kept (v: their version); top10 while the list is empty
 Actions:
