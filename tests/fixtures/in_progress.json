@@ -1,0 +1,91 @@
+[
+ {
+  "Id": "0000000000000000000000000000000e",
+  "Type": "Movie",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 29175680000,
+   "PlayedPercentage": 51.83297008257964,
+   "PlayCount": 6,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-12T00:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000013",
+  "Type": "Episode",
+  "SeriesId": "00000000000000000000000000000011",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 17406020000,
+   "PlayedPercentage": 69.64904221673048,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-11T12:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000019",
+  "Type": "Episode",
+  "SeriesId": "00000000000000000000000000000017",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 12770920000,
+   "PlayedPercentage": 37.80884373075647,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-11T00:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000001f",
+  "Type": "Episode",
+  "SeriesId": "0000000000000000000000000000001d",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 1728210000,
+   "PlayedPercentage": 6.541789688848512,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-10T12:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "00000000000000000000000000000025",
+  "Type": "Episode",
+  "SeriesId": "00000000000000000000000000000023",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 5900060000,
+   "PlayedPercentage": 23.195560965177133,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-10T00:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000002a",
+  "Type": "Movie",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 3415800000,
+   "PlayedPercentage": 5.837337908688847,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-09T12:00:00.0000000Z"
+  }
+ },
+ {
+  "Id": "0000000000000000000000000000002f",
+  "Type": "Episode",
+  "SeriesId": "0000000000000000000000000000002d",
+  "UserData": {
+   "Played": false,
+   "PlaybackPositionTicks": 13937200000,
+   "PlayedPercentage": 48.52920694169754,
+   "PlayCount": 1,
+   "IsFavorite": false,
+   "LastPlayedDate": "2025-03-09T00:00:00.0000000Z"
+  }
+ }
+]
