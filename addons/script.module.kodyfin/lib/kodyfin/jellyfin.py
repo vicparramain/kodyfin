@@ -181,11 +181,12 @@ class Client:
         return self.get("/UserItems/Resume", userId=self.user_id, limit=limit, mediaTypes="Video",
                         fields=FIELDS, enableUserData="true", imageTypeLimit=1).get("Items", [])
 
-    def next_up(self, limit=20):
-        """The next unwatched episode of each series being watched."""
+    def next_up(self, limit=20, since=None):
+        """The next unwatched episode of each series being watched, the series watched last first.
+        since (ISO, UTC): only series whose last episode watched was watched since then."""
         return self.get("/Shows/NextUp", userId=self.user_id, limit=limit, fields=FIELDS,
                         enableResumable="false", enableRewatching="false", enableUserData="true",
-                        imageTypeLimit=1).get("Items", [])
+                        imageTypeLimit=1, nextUpDateCutoff=since).get("Items", [])
 
     def latest(self, parent_id, limit=20, item_type="Movie"):
         """The items most recently added to a library."""
@@ -421,7 +422,9 @@ class Client:
         """One page of what the user has watched, the last played first: ids and user data
         only, from every library. since: only items whose user data changed after it (ISO
         date, UTC), such as the last year's episodes, or what Trakt's catch-up has not seen.
-        fields: "ProviderIds" for Trakt (an episode's numbers and series come anyway)."""
+        fields: "ProviderIds" for Trakt (an episode's numbers and series come anyway). Seguir
+        viendo dates its next episodes by the latest episodes: the isPlayed filter is the cost,
+        about half a second on this server whatever the limit."""
         return self.get("/Items", userId=self.user_id, recursive="true", includeItemTypes=item_type,
                         isPlayed="true", sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending",
                         startIndex=start, limit=limit, minDateLastSavedForUser=since, fields=fields,
