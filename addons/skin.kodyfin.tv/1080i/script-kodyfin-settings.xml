@@ -196,11 +196,13 @@
             <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="up" value="2204"/><param name="down" value="2206"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2206"/><param name="up" value="2205"/><param name="down" value="2207"/><param name="label" value="$LOCALIZE[31015]"/><param name="row" value="genres"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2207"/><param name="up" value="2206"/><param name="down" value="2208"/><param name="label" value="$LOCALIZE[31016]"/><param name="row" value="unwatched"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2208"/><param name="up" value="2207"/><param name="down" value="2210"/><param name="label" value="$LOCALIZE[31017]"/><param name="row" value="saga"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2208"/><param name="up" value="2207"/><param name="down" value="2209"/><param name="label" value="$LOCALIZE[31017]"/><param name="row" value="saga"/></include>
+            <!-- Bibliotecas: its tiles only; the libraries' own rows follow 2210 -->
+            <include content="AjustesRowSwitch"><param name="id" value="2209"/><param name="up" value="2208"/><param name="down" value="2210"/><param name="label" value="$LOCALIZE[31180]"/><param name="row" value="libraries"/></include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31180]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2210"/>
-              <param name="up" value="2208"/><param name="down" value="2212"/>
+              <param name="up" value="2209"/><param name="down" value="2212"/>
               <param name="label" value="$LOCALIZE[31317]"/>
               <param name="help" value="$LOCALIZE[31318]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.libraries)]"/>
@@ -255,10 +257,18 @@
             </include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2306"/>
-              <param name="up" value="2305"/><param name="down" value="noop"/>
+              <param name="up" value="2305"/><param name="down" value="2307"/>
               <param name="label" value="$LOCALIZE[31329]"/>
               <param name="help" value="$LOCALIZE[31330]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.nextauto),true)"/>
+            </include>
+            <!-- ¿Sigues ahí?: the service's switch, named by its strings -->
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2307"/>
+              <param name="up" value="2306"/><param name="down" value="noop"/>
+              <param name="label" value="$ADDON[service.kodyfin 32165]"/>
+              <param name="help" value="$ADDON[service.kodyfin 32166]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.stillthere),true)"/>
             </include>
           </control>
         </control>
