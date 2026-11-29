@@ -92,6 +92,7 @@ ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
 FOLLOWING_PATH = PROFILE + "following.json"  # kodyfin.following.FILENAME: the series the user watches
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
+RATINGS_PATH = PROFILE + "ratings.json"  # what kodyfin rated (kodyfin.ratings.FILENAME): the taste
 ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
 ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
@@ -394,6 +395,7 @@ def make_rows(monitor, after_sync=False):
                                  following_path=xbmcvfs.translatePath(FOLLOWING_PATH),
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
+                                 ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
                                  trakt=traktservice.rows_data())
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
@@ -509,9 +511,13 @@ def after_playback(item_id, credits=False):
     """What just played, once the server has it as watched: its other copies are marked too, as
     one film is one card with one state, and the rows that show watched marks reload. credits:
     it stopped past a sure credits mark, so it is watched even short of the server's 90 % (a long
-    ending), marked as Marcar como visto does."""
+    ending), marked as Marcar como visto does. Nothing is marked in the dev computer's dry run
+    (kodyfin.dryrun), where a test video stands in for a server item."""
     api = plugin_client()
     if not api:
+        return
+    if xbmcgui.Window(HOME_WINDOW).getProperty("kodyfin.dryrun") == "1":
+        log("watched: dry run, {} not marked{}".format(item_id, " (stopped at its credits)" if credits else ""))
         return
     try:
         played = api.items([item_id], fields="ProviderIds", image_types="")

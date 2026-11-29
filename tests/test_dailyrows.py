@@ -38,13 +38,10 @@ class FakeApi(object):
         self.progress = []
         self.by_id = {}
         self.suggestions = {}
-        self.favourites = []
         self.newest = {}  # series id -> its newest episode
+        self.liked_items = []
+        self.favourite_items = []
         self.calls = []
-
-    def favourite_ids(self, item_type="Series"):
-        self.calls.append("favourites")
-        return list(self.favourites)
 
     def newest_episode(self, series_id):
         self.calls.append("newest " + series_id)
@@ -53,6 +50,14 @@ class FakeApi(object):
     def views(self):
         self.calls.append("views")
         return self._views
+
+    def liked(self, limit=1000):
+        self.calls.append("liked")
+        return self.liked_items
+
+    def favourites(self, limit=400, fields=None):
+        self.calls.append("favourites")
+        return self.favourite_items
 
     def played(self, item_type, start=0, limit=500, since=None):
         self.calls.append("played " + item_type)
@@ -283,6 +288,40 @@ def test_the_filter_gives_way_when_it_would_leave_a_row_empty(world, tmp_path):
     assert cache["rows"]["because"] == ["k1", "k4"]
 
 
+def test_the_ratings_weigh_on_the_rows(world, tmp_path):
+    from kodyfin import ratings
+    index, api, trend, _ = world
+    # No me gusta on two Terror films seen, Me encanta and Me gusta on films of science fiction:
+    # the record says what kodyfin rated, and the server, asked again, has it so
+    record = str(tmp_path / ratings.FILENAME)
+    ratings.save(record, {"f01": {"r": "down", "t": 1, "f": 0}, "f23": {"r": "down", "t": 1, "f": 0},
+                          "f20": {"r": "down", "t": 1, "f": 0}})
+    for item_id in ("f01", "f23", "f20"):
+        api.by_id[item_id] = dict(api.by_id.get(item_id) or {"Id": item_id}, UserData={"Likes": False})
+    api.played_items["Movie"][0]["UserData"]["Likes"] = False  # f01, as the server lists it played
+    api.liked_items = [{"Id": "f02", "UserData": {"Likes": True}},
+                       {"Id": "f00", "UserData": {"Likes": True, "IsFavorite": True}}]
+    api.favourite_items = [{"Id": "f00", "UserData": {"Likes": True, "IsFavorite": True}}]
+    _, cache, _ = make(world, tmp_path, ratings_path=record)
+    found = cache["rows"]
+    every = [item_id for name, row in found.items() if name != "top10" for item_id in row]
+    assert "f23" not in every  # recommended by two seeds, but disliked
+    assert "f20" in found["top10"]  # a ranking: it still shows there
+    assert cache["because"].get("title") != "Title f01"  # a film disliked leads no row
+    assert [tile["name"] for tile in cache["genres"]][:2] == ["Ciencia ficción", "Terror"]
+    assert {"liked", "favourites"} <= set(world[1].calls)
+
+
+def test_a_rating_changed_elsewhere_is_followed(world, tmp_path):
+    from kodyfin import ratings
+    index, api, trend, _ = world
+    record = str(tmp_path / ratings.FILENAME)
+    ratings.save(record, {"f23": {"r": "down", "t": 1, "f": 0}})
+    api.by_id["f23"] = {"Id": "f23", "UserData": {}}  # taken back in another app
+    _, cache, _ = make(world, tmp_path, ratings_path=record)
+    assert "f23" in cache["rows"]["recommended"]
+
+
 def test_the_ledger_of_the_series_the_user_watches(world, tmp_path):
     index, api, trend, _ = world
     # sh0: watched a day ago, up to its season 2, and its season 3 came since; sh2: in Mi lista, never played
@@ -290,7 +329,7 @@ def test_the_ledger_of_the_series_the_user_watches(world, tmp_path):
         item["ParentIndexNumber"] = 2
     arrived = serverindex.stamp(NOW - DAY / 2)
     index.rows = [row[:6] + (arrived,) + row[7:] if row[0] == "sh0" else row for row in index.rows]
-    api.favourites = ["sh2"]
+    api.favourite_items = [{"Id": "sh2", "UserData": {"IsFavorite": True}}]
     api.newest = {"sh0": {"Id": "e9", "DateCreated": arrived, "ParentIndexNumber": 3}}
     trend.next = {"sh0": ("2026-12-04", 3, 2), "sh2": ("2026-12-10", 1, 5)}
     path = str(tmp_path / following.FILENAME)
