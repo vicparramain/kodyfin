@@ -45,6 +45,11 @@ switch to the next episode, the watched mark at the credits. The loop looks soon
 second when a skip or the next episode is due, and Kodi's seeks reach the skips at once. Fribb's
 anime map, which AniSkip needs, is fetched weekly with the daily work (fetch_anime).
 
+Passthrough per track (resources/lib/passthrough.py, kodyfin.passthrough): only a multichannel track
+at 48 kHz goes to the soundbar undecoded; for any other the service sets its format's passthrough
+setting off while it plays (Kodi decides as a track opens), and back on when nothing plays, at its
+start too should Kodi have ended meanwhile.
+
 screensaver.kodyfin sets Kodi's screensaver.mode aside after an hour, so the TV's own sleep takes
 over, and puts it back with the next key. Should Kodi end meanwhile, the service puts it back at
 its start (restore_screensaver).
@@ -798,6 +803,11 @@ def main():
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
+    if not xbmc.Player().isPlayingVideo():  # else the next run of the service takes over what is off
+        try:
+            now.passthrough.restore("the service stops")
+        except Exception:  # Kodi may be closing
+            log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
 

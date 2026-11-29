@@ -42,6 +42,7 @@ class Choices(object):
         self.language = language
         self.log = log
         self.decimal = ","
+        self.before_audio = None  # called with the track before the service switches to it
         self.reset(jellycon=False)
 
     # ----- a playback ----------------------------------------------------------------
@@ -85,8 +86,10 @@ class Choices(object):
         changed = False
         index = trackmemory.match_audio(entry.get("audio"), audio_streams)
         if index is not None and index != (audio or {}).get("index"):
-            self.rpc("Player.SetAudioStream", {"playerid": video, "stream": index})
             audio = next(stream for stream in audio_streams if stream.get("index") == index)
+            if self.before_audio:
+                self.before_audio(audio)  # passthrough set for it first (NowPlaying's Passthrough)
+            self.rpc("Player.SetAudioStream", {"playerid": video, "stream": index})
             changed = True
         wanted = trackmemory.match_subtitles(entry.get("subtitles"), subtitle_streams)
         if wanted is None and self.auto_on:
