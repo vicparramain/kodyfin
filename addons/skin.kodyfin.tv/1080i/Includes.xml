@@ -657,8 +657,10 @@
        and path; the posters load once the row above has had focus (kodyfin.<section>.loaded).
        Params: section (movies, shows), k (row), next (k + 1), early (true for the rows
        shown while the libraries load), libs, tile, posters, up_tile, up_posters,
-       down_tile, down_posters (lists of the rows around), label_top, list_top, card_top,
-       rail (the section's rail button), path (its posters' path, empty until they may load). -->
+       down_tile, down_posters (lists of the rows around), up_reset, down_reset (whether Up or
+       Down lands on a row there), label_top, list_top, card_top, rail (the section's rail
+       button), path (its posters' path, empty until they may load), tile_home (true for the
+       first row), first_tile, first_posters (the first row's lists, where Back goes). -->
   <include name="SectionRow">
     <param name="section"/>
     <param name="k"/>
@@ -726,10 +728,10 @@
           <ondown>$PARAM[down_tile]</ondown>
           <onleft>$PARAM[rail]</onleft>
           <onright>$PARAM[posters]</onright>
-          <!-- Back: from the first row's tile to Inicio; from any other row to that tile, the
-               first row's posters back at their start (when it has any: an empty list takes no focus) -->
-          <onback condition="$PARAM[tile_home]">ClearProperty(kodyfin.section,home)</onback>
-          <onback condition="$PARAM[tile_home]">SetFocus(9900)</onback>
+          <!-- Back: from the first row's tile to Inicio, from its start (Home's 5091); from any
+               other row to that tile, the first row's posters back at their start (when it has
+               any: an empty list takes no focus) -->
+          <onback condition="$PARAM[tile_home]">SetFocus(5091)</onback>
           <onback condition="![$PARAM[tile_home]] + Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>
           <onback condition="![$PARAM[tile_home]]">SetFocus($PARAM[first_tile])</onback>
           <onclick condition="!String.IsEmpty(ListItem.Property(id))">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
@@ -799,7 +801,11 @@
           <onfocus>SetProperty(kodyfin.$PARAM[section].row,$PARAM[k])</onfocus>
           <onfocus>SetProperty(kodyfin.$PARAM[section].focus,$PARAM[posters])</onfocus>
           <onfocus condition="!Integer.IsGreaterOrEqual(Window.Property(kodyfin.$PARAM[section].loaded),$PARAM[next])">SetProperty(kodyfin.$PARAM[section].loaded,$PARAM[next])</onfocus>
+          <!-- A row goes back to its first item as the focus leaves it up or down, so every row
+               is entered at its start (up_reset, down_reset: the row there can take the focus) -->
+          <onup condition="$PARAM[up_reset]">SetFocus($PARAM[posters],0,absolute)</onup>
           <onup>$PARAM[up_posters]</onup>
+          <ondown condition="$PARAM[down_reset]">SetFocus($PARAM[posters],0,absolute)</ondown>
           <ondown>$PARAM[down_posters]</ondown>
           <onleft>$PARAM[tile]</onleft>
           <onback condition="Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>

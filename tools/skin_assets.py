@@ -588,6 +588,15 @@ def inicio(lines):
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
     lines.append('  <expression name="InicioBack">[{}]</expression>'.format(" | ".join(
         "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, has(i)) for i in ids)))
+    # Up or Down will land somewhere: a row above, or below, that holds or is loading something
+    can_take = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format
+    for k, list_id in enumerate(ids):
+        if k:
+            lines.append('  <expression name="InicioAbove{}">[{}]</expression>'.format(
+                list_id, " | ".join(can_take(i) for i in ids[:k])))
+        if k < len(ids) - 1:
+            lines.append('  <expression name="InicioBelow{}">[{}]</expression>'.format(
+                list_id, " | ".join(can_take(i) for i in ids[k + 1:])))
     for k, (list_id, _, _, name) in enumerate(INICIO):
         if k > INICIO_AHEAD:
             lines.append('  <variable name="InicioRow{}"><value condition="Integer.IsGreaterOrEqual({},{})">{}</value></variable>'.format(
@@ -642,20 +651,25 @@ def inicio(lines):
                 '    <onfocus>SetProperty(lastrow,{})</onfocus>'.format(list_id),
                 '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
                 '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k)]
+        # A row goes back to its first item as the focus leaves it, so every row is entered at
+        # its start (the user's choice); only Back from a page returns to the item left
         if k:
+            out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
             out.append('    <onup>{}</onup>'.format(ids[k - 1]))
         if k < len(INICIO) - 1:
             # Down also lets the rows further down load: when it passes over rows with nothing
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
+            out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
         out.append('    <onleft>{}</onleft>'.format(INICIO_RAIL))
-        # Back: to this row's first item, then to the first item of the first row with something
-        if k:
-            out.append('    <onback>SetFocus({},0,absolute)</onback>'.format(list_id))
-            out += ['    <onback condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onback>'.format(i) for i in ids[:k]]
-        else:
-            out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
+        # Back, as on Netflix: to this row's first item and to the first item of the first row
+        # with something; from there to the rail, Inicio's menu. Conditions are read in turn,
+        # so the rail comes first: after the reset the row would be at its first item.
+        out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({1})</onback>'.format(
+            list_id, INICIO_RAIL))
+        out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
+        out += ['    <onback condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onback>'.format(i) for i in ids[:k]]
         condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if kind == "genres" else ""
         out += ['    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])),
                 '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
@@ -684,8 +698,9 @@ def inicio(lines):
     lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, ids[0]))
     lines.append("  </include>")
 
-    # Home's 5090: Inicio from its start, every row at its first item (Control.Move wraps
-    # around a list: back by its position reaches its last item, one more its first)
+    # Home's 5090 (the rail) and 5091 (Back from Pelis or Series): Inicio from its start, every
+    # row at its first item (Control.Move wraps around a list: back by its position reaches its
+    # last item, one more its first). Each button then sends the focus on.
     lines.append('  <include name="InicioReset">')
     lines.append("    <onfocus>ClearProperty(kodyfin.section)</onfocus>")
     for list_id in ids:
@@ -696,7 +711,6 @@ def inicio(lines):
         lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,{})</onfocus>'.format(list_id, k))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(lastrow,{})</onfocus>'.format(ids[0]))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(kodyfin.home.row,0)</onfocus>')
-    lines.append("    <onfocus>SetFocus({})</onfocus>".format(INICIO_RAIL))
     lines.append("  </include>")
 
 
@@ -812,6 +826,10 @@ def build_rows():
             # Back: first to the first row's tile (its posters back at their start), then from
             # that tile to Inicio, as Google TV does
             params.update(tile_home="true" if k == 0 else "false", first_tile=base + TILES, first_posters=base + POSTERS)
+            # Up and Down reset the row left when they land on a row there
+            lands = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format
+            params.update(up_reset=lands(base + POSTERS + k - 1) if k else "false",
+                          down_reset=lands(base + POSTERS + k + 1) if k < SECTION_ROWS - 1 else "false")
             lines.append('    <include content="SectionRow">' + "".join(
                 '<param name="{}" value="{}"/>'.format(key, value) for key, value in params.items()) + "</include>")
         lines.append("  </include>")

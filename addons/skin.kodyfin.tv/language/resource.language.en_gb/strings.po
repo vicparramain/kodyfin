@@ -48,7 +48,7 @@ msgid "New shows"
 msgstr ""
 
 msgctxt "#31013"
-msgid "Top 10 on your server this week"
+msgid "Top 10 of the week"
 msgstr ""
 
 msgctxt "#31014"
@@ -71,13 +71,13 @@ msgctxt "#31018"
 msgid "by TMDb"
 msgstr ""
 
-# Top 10 under the hero: "No. 1 on your server"
+# Top 10 under the hero: "No. 1 of the week"
 msgctxt "#31019"
 msgid "No."
 msgstr ""
 
 msgctxt "#31023"
-msgid "on your server"
+msgid "of the week"
 msgstr ""
 
 # Player: season and episode letters, and the finish time
