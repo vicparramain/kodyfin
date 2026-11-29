@@ -20,8 +20,9 @@ Design references for the skins. Each PNG is a render of a board from the design
 | 14-series.png | Series page: Seguir con the next episode, seasons as tabs, episodes with captions under the cards, the focused episode's plot, Reparto below | source/Serie.dc.html |
 | 15-item-menu.png | Item menu (long press of OK) over Inicio, in the resume dialog's style: the item's actions, then Kodi's | source/MenuTitulo.dc.html |
 | 16-loading.png | Inicio while loading: one frame of the busy indicator where the hero goes, placeholder cards in the rows | source/Cargando.dc.html |
+| 17-player-info.png | Player with the Info panel: the episode's title, rating, year, runtime, genre and age, air date and director, and its plot, without stopping the video. The OSD gains an Info pill between Reparto and Siguiente episodio (hidden here by the panel). For a film the eyebrow says PELÍCULA, the heading is its title and the line under the meta gives its direction and writing | source/ReproductorInfo.dc.html |
 
-Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
+Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`. A board that imports another (17 imports Reproductor with `panel="info"`) needs the http:// URL instead, with `python -m http.server` running in `source/`.
 
 - The skin draws text, posters and cast photos larger than these boards (spec, Visual system); layout, the other cards, colours and motion follow them.
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
