@@ -6,6 +6,10 @@
   <include file="Rows.xml"/>
   <!-- The player: OSD and seek bar -->
   <include file="PlayerIncludes.xml"/>
+  <!-- Buscar's keyboard -->
+  <include file="SearchIncludes.xml"/>
+  <!-- The person page (mockup 06) and its posters -->
+  <include file="PersonIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -90,6 +94,8 @@
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
         <include content="RailButton">
           <param name="id" value="9001"/>
+          <!-- Buscar: the plugin's script opens its window, or brings back the one still open -->
+          <param name="click" value="RunScript(plugin.video.kodyfin,search)"/>
           <param name="top" value="383"/>
           <param name="label" value="31001"/>
           <param name="font" value="$PARAM[search_font]"/>
@@ -131,12 +137,14 @@
           <param name="here" value="$PARAM[shows_here]"/>
           <param name="reset" value="6290"/>
         </include>
+        <!-- Until Ajustes exists, OK on it opens Acerca de (Custom_1130_About.xml) -->
         <include content="RailButton">
           <param name="id" value="9005"/>
           <param name="top" value="968"/>
           <param name="label" value="31005"/>
           <param name="font" value="$PARAM[settings_font]"/>
           <param name="up" value="9004"/>
+          <param name="click" value="ActivateWindow(1130)"/>
         </include>
       </control>
       <!-- Icons: light for the current place, dark on the focused pill -->
@@ -431,6 +439,10 @@
       </control>
     </control>
     <include>WatchedMark</include>
+    <!-- A chip at the top left, such as SERIE on the person page (PersonIncludes.xml), right of the
+         watched mark (28 px) when the title has one -->
+    <include content="PosterTag"><param name="left" value="12"/><param name="if" value="!String.IsEqual(ListItem.Property(watched),true)"/></include>
+    <include content="PosterTag"><param name="left" value="48"/><param name="if" value="String.IsEqual(ListItem.Property(watched),true)"/></include>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
@@ -1274,7 +1286,7 @@
         <!-- Leer más needs no Python: it opens the page's PlotPanel -->
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
       </control>
     </definition>
@@ -1352,8 +1364,9 @@
             <ondown>$PARAM[id]</ondown>
             <onleft>$PARAM[id]</onleft>
             <onright>$PARAM[id]</onright>
-            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_series])</onback>
-            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_movie])</onback>
+            <!-- Control ids, not SetFocus: after a builtin the window would take Back too and leave the page -->
+            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_series]</onback>
+            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_movie]</onback>
           </control>
           <control type="label">
             <left>56</left>

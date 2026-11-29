@@ -1,6 +1,6 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics]   (all by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person]   (all by default)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
@@ -12,6 +12,10 @@ metrics       advance widths of the fonts the plugin sizes buttons for, written
 rows          1080i/Rows.xml: the hero's value for every row and the rows of Inicio,
               Pelis and Series, as Kodi takes no container id from a property
 player        the OSD's textures (media/osd): icons, pills, knob, bands
+search        Buscar's mic icons and glow (also part of textures)
+person        the person page's photo mask, filter pills and glow
+tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
+              headless Edge or Chrome (only when asked for: python tools/skin_assets.py tmdb)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -208,9 +212,18 @@ ICONS = {
     "settings": [("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                  ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)]),
                  ("circle", 15, 7, 2), ("circle", 9, 12, 2), ("circle", 17, 17, 2)],
+    # Mi lista: Feather's heart, its two lobes as arcs of r 5.5 around (7.05, 8.5) and (16.95, 8.5)
+    "heart": [("arc", 7.05, 8.5, 5.5, 135, 315), ("arc", 16.95, 8.5, 5.5, 225, 405),
+              ("line", [(13.06, 4.61), (12, 5.67), (10.94, 4.61)]),
+              ("line", [(3.16, 12.39), (12, 21.23), (20.84, 12.39)])],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
+# Buscar's mic key (mockup 05, 28 px in a 64 px key): "rect 9,3 6x11 rx 3; M5.5 11a6.5 6.5 0 0 0 13 0;
+# M12 17.5V21", the arc below its centre from three o'clock to nine. The keyboard dialog's
+# voice mode draws it larger (MIC_LARGE).
+MIC = [("rect", 9, 3, 6, 11, 3), ("arc", 12, 11, 6.5, 0, 180), ("line", [(12, 17.5), (12, 21)])]
+MIC_LARGE = 72
 # Buttons and menus (mockups 10, 13 to 15), 24 px: (strokes, stroke width, filled polygons)
 ACTION_ICONS = {
     "play": ([], 2, [[(7, 5), (7, 19), (18, 12)]]),
@@ -363,7 +376,29 @@ def build_textures():
     save(scrim, "scrims/genre.png")
     build_top10()
     skin_icon()
+    build_search()
     print("textures written to", MEDIA)
+
+
+# Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)
+# over the ground. The circle reaches 38 % of the distance to the farthest corner: 637 px around
+# (1498, 324). Drawn small with its alpha dithered, so Kodi's stretching shows no bands.
+SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "alpha": 0.14, "size": 256}
+
+
+def build_search():
+    """Buscar's mic icon, the keyboard dialog's large one, the rail's heart and the glow."""
+    save(icon(28, MIC), "icons/mic.png")
+    save(icon(32, ICONS["heart"]), "icons/heart.png")  # the rail's Mi lista (also made by textures)
+    save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
+    size = SEARCH_GLOW["size"]
+    ys, xs = np.mgrid[0:size, 0:size] + 0.5
+    distance = np.hypot(xs - size / 2, ys - size / 2) / (size / 2)
+    alpha = np.clip(1 - distance, 0, 1) * SEARCH_GLOW["alpha"] * 255
+    noise = np.random.default_rng(5).random((size, size)) - 0.5  # fixed seed: the same file every run
+    image = Image.new("RGBA", (size, size), SEARCH_GLOW["color"] + (0,))
+    image.putalpha(Image.fromarray(np.clip(np.round(alpha + noise), 0, 255).astype(np.uint8), "L"))
+    save(image, "scrims/glow.png")
 
 
 def alpha_gradient(w, h, angle, stops):
@@ -1020,11 +1055,137 @@ def build_player():
     print("player textures written to", MEDIA / "osd")
 
 
+# ----- person page (mockup 06) ------------------------------------------------------------
+
+# Filter pills: 44 px tall with radius 22, in a 52 px Kodi button that leaves 4 px around the
+# pill for the focus ring. The left border holds what comes before the label: the pill's
+# padding, then the accent dot (Disponible) or the Leer más icon.
+PILL_BOX, PILL_INSET, PILL_R = 52, 4, 22
+PERSON_PILLS = {"plain": 28, "dot": 44, "more": 58}  # kind -> left border (the label's start)
+
+
+def pill_texture(kind, filled, ring):
+    """One state of a filter pill: outlined or filled (the filter on show), with or without the
+    4 px focus ring around it. Colours are baked in, since the dot and icon differ from the fill."""
+    left = PERSON_PILLS[kind]
+    w, h = left + 8 + 28, PILL_BOX
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    def layer(mask, colour):
+        image.alpha_composite(Image.composite(Image.new("RGBA", (w, h), colour),
+                                              Image.new("RGBA", (w, h), (0, 0, 0, 0)), mask))
+
+    pill = rounded_mask(w, h, PILL_R, inset=PILL_INSET)
+    if filled and ring:  # white pill and white ring: one shape, so no seam shows between them
+        layer(rounded_mask(w, h, PILL_R + PILL_INSET), (0xF4, 0xF5, 0xF7, 255))
+        ring = False
+    elif filled:
+        layer(pill, (0xF4, 0xF5, 0xF7, 255))
+    elif ring:
+        layer(pill, (0xF4, 0xF5, 0xF7, 26))  # a focused pill that is not the filter on show: 10 % white
+    else:
+        inner = rounded_mask(w, h, PILL_R - 1.5, inset=PILL_INSET + 1.5)
+        line = np.clip(np.asarray(pill, np.int16) - np.asarray(inner, np.int16), 0, 255).astype(np.uint8)
+        layer(Image.fromarray(line, "L"), (0x2E, 0x32, 0x3B, 255))
+    if ring:
+        outer = np.asarray(rounded_mask(w, h, PILL_R + PILL_INSET), np.int16)
+        band = np.clip(outer - np.asarray(pill, np.int16), 0, 255).astype(np.uint8)
+        layer(Image.fromarray(band, "L"), (0xF4, 0xF5, 0xF7, 255))
+    if kind == "dot":
+        dot = Image.new("L", (w * SS, h * SS), 0)
+        ImageDraw.Draw(dot).ellipse([24 * SS, 21 * SS, 34 * SS - 1, 31 * SS - 1], fill=255)
+        layer(downsample(dot, (w, h)), (0x5E, 0xE6, 0xB8, 255))
+    if kind == "more":
+        strokes, width, fills = ACTION_ICONS["more"]
+        glyph = icon(24, strokes, width=width, fills=fills)
+        ink = (0x0A, 0x0B, 0x0E) if filled else (0xF4, 0xF5, 0xF7) if ring else (0xC9, 0xCC, 0xD3)
+        tinted = Image.new("RGBA", (24, 24), ink + (255,))
+        tinted.putalpha(glyph.getchannel("A"))
+        image.alpha_composite(tinted, (22, 14))
+    return image
+
+
+def build_person():
+    """The person page's textures: the photo's mask, the filter pills in their four states
+    (pills/<kind>[-on][-focus].png) and the page's glow."""
+    save(white(rounded_mask(200, 300, 16)), "masks/photo.png")
+    for kind in PERSON_PILLS:
+        for filled in (False, True) if kind != "more" else (False,):  # Leer más is never "on"
+            for ring in (False, True):
+                name = kind + ("-on" if filled else "") + ("-focus" if ring else "")
+                save(pill_texture(kind, filled, ring), f"pills/{name}.png")
+    # The mockup's background: radial-gradient(circle at 20% 16%, rgba(110,128,170,.22), transparent
+    # 40%) over radial-gradient(circle at 92% 4%, rgba(200,150,120,.10), transparent 30%), whose
+    # radii are those shares of the distance to the farthest corner. A quarter size, stretched.
+    w, h, scale = 480, 270, 4
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float64)
+    xs, ys = (xs + 0.5) * scale, (ys + 0.5) * scale
+
+    def glow(cx, cy, share, alpha):
+        reach = share * max(np.hypot(corner_x - cx, corner_y - cy) for corner_x in (0, 1920) for corner_y in (0, 1080))
+        return np.clip(1 - np.hypot(xs - cx, ys - cy) / reach, 0, 1) * alpha
+
+    top_a, top_c = glow(0.20 * 1920, 0.16 * 1080, 0.40, 0.22), np.array([110, 128, 170], np.float64)
+    low_a, low_c = glow(0.92 * 1920, 0.04 * 1080, 0.30, 0.10), np.array([200, 150, 120], np.float64)
+    alpha = top_a + low_a * (1 - top_a)
+    colour = (top_c * top_a[..., None] + low_c * (low_a * (1 - top_a))[..., None]) / np.maximum(alpha, 1e-6)[..., None]
+    rgba = np.dstack([colour, alpha * 255]).round().clip(0, 255).astype(np.uint8)
+    save(Image.fromarray(rgba, "RGBA"), "backgrounds/person.png")
+    print("person page textures written to", MEDIA)
+
+
+# ----- TMDb's logo (Acerca de) ------------------------------------------------------------
+
+# TMDb's approved logo (https://www.themoviedb.org/about/logos-attribution), the short blue one,
+# shown where its terms ask for the attribution. Kodi draws no SVG, so it is rendered once, at the
+# size the Acerca de dialog shows it, by a headless Edge or Chrome: not part of the default steps.
+TMDB_LOGO = ("https://www.themoviedb.org/assets/2/v4/logos/v2/"
+             "blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg")
+TMDB_LOGO_SIZE = (246, 32)  # the SVG is 273.42 x 35.52
+
+
+def build_tmdb_logo():
+    import shutil
+    import subprocess
+    browsers = [shutil.which(name) for name in ("msedge", "chrome", "google-chrome", "chromium")]
+    browsers += [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                 r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"]
+    browser = next((path for path in browsers if path and Path(path).exists()), None)
+    if not browser:
+        sys.exit("tmdb: no Edge or Chrome to render the logo with")
+    work = REPO / "build" / "tmdb-logo"
+    work.mkdir(parents=True, exist_ok=True)
+    request = urllib.request.Request(TMDB_LOGO, headers={"User-Agent": "kodyfin-dev"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        (work / "logo.svg").write_bytes(response.read())
+    w, h = TMDB_LOGO_SIZE
+    # A headless browser draws its own background, so the logo is drawn on black and on white,
+    # and each pixel's alpha is what tells the two apart (difference matting).
+    shots = []
+    for name, ground in (("black", "#000"), ("white", "#fff")):
+        page = work / "logo-{}.html".format(name)
+        page.write_text('<!doctype html><html><body style="margin:0;background:{}">'
+                        '<img src="logo.svg" style="display:block;width:{}px;height:{}px"></body></html>'
+                        .format(ground, w, h), encoding="utf-8")
+        shot = work / "shot-{}.png".format(name)
+        subprocess.run([browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
+                        "--force-device-scale-factor=1", "--window-size={},{}".format(w, h),
+                        "--screenshot={}".format(shot), page.as_uri()], check=True, capture_output=True, timeout=120)
+        shots.append(np.asarray(Image.open(shot).convert("RGB").crop((0, 0, w, h)), np.float64))
+    on_black, on_white = shots
+    alpha = np.clip(1 - (on_white - on_black).mean(axis=2) / 255.0, 0, 1)
+    colour = np.where(alpha[..., None] > 0, on_black / np.maximum(alpha, 1e-6)[..., None], 0)
+    rgba = np.dstack([colour.clip(0, 255), alpha * 255]).round().astype(np.uint8)
+    save(Image.fromarray(rgba, "RGBA"), "logos/tmdb.png")
+    print("TMDb logo written to", MEDIA / "logos" / "tmdb.png")
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
-         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player}[step]()
+         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
+         "search": build_search, "person": build_person, "tmdb": build_tmdb_logo}[step]()
 
 
 if __name__ == "__main__":

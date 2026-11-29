@@ -10,4 +10,16 @@
     <onstart>Dialog.Close(videoosd)</onstart>
     <stop>!Window.IsActive(videoosd)</stop>
   </timer>
+  <!-- The person page's first focus (PersonIncludes.xml): view 53 names the row in
+       kodyfin.personfocus, and this gives it the focus once it can take it, as a list can only
+       when it holds items or is loading them, and it starts loading once the page is drawn. Not
+       while a dialog (the busy dots) is up: the focus would go to it and be lost. -->
+  <timer>
+    <name>personfocus</name>
+    <description>Focus the person page's first row once it can take it</description>
+    <start>Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),person) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel) + [[String.IsEqual(Window(videos).Property(kodyfin.personfocus),820) + [Container(820).IsUpdating | Integer.IsGreater(Container(820).NumItems,0)]] | [String.IsEqual(Window(videos).Property(kodyfin.personfocus),830) + [Container(830).IsUpdating | Integer.IsGreater(Container(830).NumItems,0)]] | String.IsEqual(Window(videos).Property(kodyfin.personfocus),8200)]</start>
+    <onstart>SetFocus($INFO[Window(videos).Property(kodyfin.personfocus)])</onstart>
+    <onstart>ClearProperty(kodyfin.personfocus,videos)</onstart>
+    <stop>String.IsEmpty(Window(videos).Property(kodyfin.personfocus))</stop>
+  </timer>
 </timers>

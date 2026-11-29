@@ -15,6 +15,7 @@ HERO = ("inter-regular", 26, 860, 3)      # Inicio's hero
 MOVIE = ("inter-regular", 26, 860, 3)     # the movie page
 SERIES = ("inter-regular", 26, 860, 2)    # the series page
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
+PERSON = ("inter-regular", 26, 1060, 2)   # the bio on the person page
 INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)
 
 

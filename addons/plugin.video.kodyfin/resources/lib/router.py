@@ -5,7 +5,7 @@ Rows, for lists on Inicio, Pelis, Series and the item pages:
   ?row=latest_movies               Novedades en pelis (first movie library)
   ?row=libraries&kind=movies|shows the libraries of Pelis or Series, one row each (Home.xml)
   ?row=library&id=..&kind=..       a library's newest 20, after its tile
-  ?row=cast&id=..                  the cast of an item page
+  ?row=cast&id=..                  the cast of an item page; each person opens their page
   ?row=similar&id=..               Más como esta
   ?row=seasons&id=..               season tabs of a series page
   ?row=episodes&series=..&season=..
@@ -23,9 +23,15 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
   ?page=library&id=..&t=..         the library grid: every item, a page at a time
   ?page=genre&name=..&kind=movies&t=..  a genre's grid across libraries, the library grid's look
+  ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
+                                   A Reparto person comes with person=<server id> and ci=<place in
+                                   the row>, and without tmdb when the server has no TMDb id: then
+                                   with name and match=<type>:<id>
+  ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
+  ?action=missing&kind=..&tmdb=..&title=..&year=..  a title not on the server: its trailer, if any
   ?action=version&id=..            pick a version, then play it
   ?action=menu                     the item menu for the focused item (long press of OK)
   ?action=watched&id=..&played=1|0
@@ -98,10 +104,12 @@ def texts():
     return localised
 
 
-# kodyfin.people.Texts: what someone is known for
+# kodyfin.people.Texts: what someone is known for, and a role ("como Lucía")
 PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "director_female": 30083,
                    "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
-                   "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091}
+                   "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091, "as_role": 30030}
+# The person page's own texts
+ALL_COUNT, SERVER_COUNT, MOVIES_PILL, SHOWS_PILL, CAST_LABEL, NOT_HERE, NOT_ON_SERVER = range(30120, 30127)
 
 
 def people_texts():
@@ -394,6 +402,8 @@ def daily_row(api, row):
     top = row == "top10"
     items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids), finished_only=top)
     items = items[:discovery.TOP if top else LIMIT]
+    if top:  # Buscar shows them while nothing is typed, without asking the server (service.kodyfin)
+        remember("top10", {"items": items, "4k": [i["Id"] for i in items if i.get("Id") in (made.get("4k") or ())]})
     localised = texts()
     dark = dark_logos(api, items)  # the service measured them already, as a rule
     badged = set(made.get("4k") or ())
@@ -486,15 +496,350 @@ def genre_page(handle, api, params):
 
 
 def cast_row(api, params):
+    """Reparto: each person opens their page (MyVideoNav.xml adds a unique t). Their TMDb ids
+    come from the server in one request; one the server lacks is looked for on TMDb by name
+    when the page opens, among those credited with this title (match)."""
+    from kodyfin import duplicates, people
     item = recall("item-" + params["id"]) or api.item(params["id"])
+    cast = pages.cast(item, texts(), api.image_url)
+    try:
+        ids = api.provider_ids([person.id for person in cast if person.id])
+    except jellyfin.JellyfinError as error:
+        log(str(error), xbmc.LOGWARNING)
+        ids = {}
+    title, year = present.clean_title(item.get("Name"), item.get("ProductionYear"))
+    eyebrow = people.eyebrow(string(CAST_LABEL), title, year)
+    title_tmdb = duplicates.provider_id(item, "Tmdb")
     listed = []
-    for person in pages.cast(item, texts(), api.image_url):
+    for index, person in enumerate(cast):
         entry = xbmcgui.ListItem(person.name, person.role, offscreen=True)
         if person.photo:
             entry.setArt({"thumb": person.photo, "icon": person.photo})
-        entry.setProperties({"id": person.id, "kind": "person", "initials": person.initials, "tone": person.tone})
-        listed.append((url(action="noop"), entry, False))  # person pages come with milestone 8
+        # index: the person page brings Back to this place in the row (ci)
+        entry.setProperties({"id": person.id, "kind": "person", "initials": person.initials, "tone": person.tone,
+                             "index": str(index)})
+        link = {"page": "person"}
+        tmdb_id = duplicates.provider_id({"ProviderIds": ids.get(person.id)}, "Tmdb")
+        if tmdb_id:
+            link["tmdb"] = tmdb_id
+        link.update({"name": person.name, "from": eyebrow})
+        if not tmdb_id and title_tmdb:
+            link["match"] = "{}:{}".format(item.get("Type"), title_tmdb)
+        if person.id:
+            link["person"] = person.id
+        listed.append((url(**link), entry, False))
     return listed
+
+
+# ----- the person page (mockup 06) ----------------------------------------------------------
+
+PEOPLE_CACHE = os.path.join(PROFILE, "people")  # TMDb's answer per person (people.trim), kept a week
+PERSON_TTL = 7 * 24 * 3600
+TRAILERS = os.path.join(PROFILE, "trailers.json")  # TMDb's trailer per title the server lacks, a week
+TRAILER_TTL = 7 * 24 * 3600
+PHOTO_SIZE, POSTER_SIZE = "h632", "w342"  # TMDb's sizes for the 200x300 photo and the posters
+# What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
+PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
+# A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
+# JetBrains Mono SemiBold 15 is 9 px a character, with 8 px each side
+TAG_WIDTHS = (64, 80, 96, 112, 128, 144)
+
+
+def tmdb_client():
+    """A TMDb client with the user's key (the setup wizard asks for it), or None without one."""
+    from kodyfin import tmdb
+    key = ADDON.getSetting("tmdb_key").strip()
+    return tmdb.Client(key) if key else None
+
+
+def tag_width(text):
+    needed = 9 * len(text) + 16
+    return next((width for width in TAG_WIDTHS if width >= needed), TAG_WIDTHS[-1])
+
+
+def cached_person(client, tmdb_id):
+    """TMDb's answer for a person, trimmed (people.trim), from the profile when under a week old."""
+    from kodyfin import people
+    path = os.path.join(PEOPLE_CACHE, "{}.json".format(int(tmdb_id)))  # an id, never a path
+    try:
+        if 0 <= time.time() - os.path.getmtime(path) < PERSON_TTL:
+            with open(path, encoding="utf-8") as cached:
+                return json.load(cached)
+    except (OSError, ValueError):
+        pass
+    data = people.trim(client.person(tmdb_id))
+    os.makedirs(PEOPLE_CACHE, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as cache:
+        json.dump(data, cache, ensure_ascii=False)
+    return data
+
+
+def find_person(params):
+    """(TMDb's answer for the person, trimmed, or None; their TMDb id or "").
+
+    Without an id (a Reparto person the server has no TMDb id for), TMDb's first people of
+    that name are tried, and the first credited with the page's title (match) is the one.
+    """
+    from kodyfin import people, tmdb
+    tmdb_id = params.get("tmdb", "")
+    client = tmdb_client()
+    if client is None:
+        log("person page: no TMDb key in the settings", xbmc.LOGWARNING)
+        return None, tmdb_id
+    try:
+        if tmdb_id:
+            return cached_person(client, tmdb_id), tmdb_id
+        kind, _, title_id = params.get("match", "").partition(":")
+        if params.get("name") and title_id:
+            for candidate in client.search_people(params["name"])[:3]:
+                data = cached_person(client, candidate["id"])
+                if people.has_credit(data, kind, title_id):
+                    return data, candidate["id"]
+    except (tmdb.TmdbError, ValueError) as error:
+        log("person page: {}".format(error), xbmc.LOGWARNING)
+    finally:
+        client.close()
+    return None, tmdb_id
+
+
+def server_person(api, params):
+    """The person as the server knows them (its id and photo): from Reparto's id, else by name."""
+    if params.get("name"):
+        try:
+            return api.person(params["name"]) or {}
+        except jellyfin.JellyfinError as error:
+            log(str(error), xbmc.LOGWARNING)
+    return {"Id": params["person"]} if params.get("person") else {}
+
+
+def person_titles(api, params):
+    """The server's own list of the person's films and series: slow, so only while there is no
+    whole server index, or no TMDb answer."""
+    person_id = params.get("person") or server_person(api, params).get("Id")
+    return api.person_titles(person_id) if person_id else []
+
+
+def server_titles(api, titles, params):
+    """{(type, TMDb id): serverindex.Found} of the person's titles the server has, from the
+    server index, else (while the service builds it) from the server's list of their titles."""
+    import sqlite3
+    from kodyfin import duplicates, serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if index:
+        try:
+            return index.tmdb_titles([(title.kind, title.tmdb) for title in titles],
+                                     rows.hidden_ids(cached_views(api)))
+        except sqlite3.Error as error:
+            log("server index: {}".format(error), xbmc.LOGWARNING)
+            return {}
+        finally:
+            index.close()
+    found = {}
+    for item in person_titles(api, params):
+        key = (item.get("Type"), duplicates.provider_id(item, "Tmdb"))
+        if all(key) and key not in found:
+            found[key] = serverindex.Found(item["Id"], present.quality(item).startswith("4K"))
+    return found
+
+
+def server_only(api, params):
+    """Without TMDb (no key, no answer, no namesake credited with the title): the person's titles
+    on the server, all in the first row, newest first. (titles, found) as person_page uses them."""
+    from kodyfin import duplicates, people, serverindex
+    titles, found = [], {}
+    for item in person_titles(api, params):
+        kind, key = item.get("Type"), duplicates.group_key(item)
+        if kind not in ("Movie", "Series") or (kind, key) in found:
+            continue
+        name, year = present.clean_title(item.get("Name"), item.get("ProductionYear"))
+        titles.append(people.Credit(kind, key, name, year, (item.get("PremiereDate") or "")[:10], "", 0, (), ()))
+        found[(kind, key)] = serverindex.Found(item["Id"], present.quality(item).startswith("4K"))
+    titles.sort(key=lambda title: (title.year or 0, title.title), reverse=True)
+    return titles, found
+
+
+def person_page(handle, api, params):
+    """The person page (mockup 06): photo, name, meta line and bio from TMDb, the filter pills
+    with their counts, and two rows (?row=person) of the titles the server has and those it
+    lacks. It lists one item, the person. Its rows read what this call keeps (recall
+    "person-<key>"): a filter (chosen in the skin) asks the server only for its posters."""
+    import zlib
+
+    from kodyfin import metrics, people, tmdb
+    if not (params.get("tmdb") or params.get("name")):
+        return []
+    localised, words = texts(), people_texts()
+    data, tmdb_id = find_person(params)
+    if data:
+        titles = people.credits(data, time.strftime("%Y-%m-%d"))
+        found = server_titles(api, titles, params)
+        key = str(tmdb_id)
+    else:
+        titles, found = server_only(api, params)
+        key = "s" + (params.get("person") or str(zlib.crc32(params.get("name", "").encode("utf-8"))))
+    shown = people.rows(titles, set(found))
+    counts = people.counts(titles, set(found))
+
+    def server_entry(title):
+        copy = found[(title.kind, title.tmdb)]
+        return {"id": copy.id, "is4k": copy.is4k, "line": people.line(title, words, localised.show)}
+
+    state = {"key": key, "rows": {
+        name: {"server": [server_entry(title) for title in part.server],
+               "missing": [{"kind": title.kind, "tmdb": title.tmdb, "title": title.title, "year": title.year,
+                            "poster": title.poster, "line": people.line(title, words, localised.show)}
+                           for title in part.missing]}
+        for name, part in shown.items()}}
+    remember("person-" + key, state)
+
+    name = (data or {}).get("name") or params.get("name", "")
+    bio_full = people.biography(data) if data else ""
+    bio, cut = fit.clamp(bio_full, *fit.PERSON)
+    if data:
+        photo = tmdb.image_url(data.get("profile_path"), PHOTO_SIZE)
+    else:
+        person = server_person(api, params)
+        tag = (person.get("ImageTags") or {}).get("Primary")
+        photo = api.image_url(person["Id"], "Primary", tag, fillWidth=300) if tag else ""
+    # Room before a pill's label (the pills' font, Inter 21): the accent dot of Disponible
+    # (10 px and a 10 px gap), the icon of Leer más (24 px and a 10 px gap)
+    def room(pixels):
+        return " " * max(1, int(round(pixels / metrics.text_width(" ", "inter-semibold", 21))))
+    dot = room(20)
+
+    def count(value):
+        return present.count_text(value, localised)
+    properties = {
+        "page": "person", "personkey": key, "t": params.get("t", ""), "title": name, "name": name,
+        # The filter on show belongs to this opening of the page: Back keeps it, a new one starts on Todo
+        "filterkey": "{}|{}".format(key, params.get("t", "")),
+        "eyebrow": params.get("from", ""), "meta": people.meta(data, words) if data else "",
+        "castindex": params.get("ci", ""),  # the Reparto place Back returns to (MyVideoNav.xml, 9903)
+        "bio": bio, "biofull": bio_full, "biocut": "true" if cut else "",
+        "photo": photo, "initials": pages.initials(name), "tone": present.tone({"Id": "person:" + key}),
+        # The pills: Todo always, the others while they find something
+        "pillall": string(ALL_COUNT).format(count=count(counts["all"])),
+        "pillserver": dot + string(SERVER_COUNT).format(count=count(counts["server"])) if counts["server"] else "",
+        "pillmovies": string(MOVIES_PILL) if counts["movies"] else "",
+        "pillshows": string(SHOWS_PILL) if counts["shows"] else "",
+        "pillmore": room(34) + string(READ_MORE) if cut else "",
+    }
+    # Each pill's label when it is the filter on show (the togglebutton's altlabel): a no-break
+    # space longer, so switching state changes the label's width, which makes Kodi size the
+    # button's other textures again (PersonIncludes.xml)
+    for pill in ("pillall", "pillserver", "pillmovies", "pillshows"):
+        properties[pill + "on"] = properties[pill] + " " if properties[pill] else ""
+    # Each row's count for each filter: shown in its heading (n), and for the skin's choices (c)
+    for filter_name, part in shown.items():
+        properties["n1" + filter_name] = count(part.server_total)
+        properties["c1" + filter_name] = str(part.server_total)
+        properties["n2" + filter_name] = count(part.missing_total)
+        properties["c2" + filter_name] = str(part.missing_total)
+    for prop, value in properties.items():
+        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
+    xbmcplugin.setPluginCategory(handle, name)
+    entry = xbmcgui.ListItem(name, offscreen=True)
+    entry.setProperties({"kind": "person", "page": "person"})
+    return [(url(action="noop"), entry, False)]
+
+
+def person_row(api, params):
+    """A row of the person page for one filter: part "server", the server's posters, which open
+    their page (from=person brings Back to them), or "missing", TMDb's, dimmed (OK: action=missing).
+    The server's posters come in one request, with the user's data: the row reloads when
+    something is watched (w), and its marks are the server's own."""
+    from kodyfin import people, tmdb
+    state = recall("person-" + params["key"]) or {}
+    name = params.get("filter") if params.get("filter") in people.FILTERS else "all"
+    part = params.get("part")
+    entries = ((state.get("rows") or {}).get(name) or {}).get(part) or []
+    localised = texts()
+    listed = []
+    if part == "server":
+        ids = [entry["id"] for entry in entries]
+        items = {item["Id"]: item for item in api.items(ids, PERSON_FIELDS, "Primary")} if ids else {}
+        series_tag = localised.show.upper()
+        for entry in entries:
+            item = items.get(entry["id"])
+            if not item:  # gone from the server since the index saw it
+                continue
+            card = present.card(item, localised, api.image_url)
+            tag = series_tag if card.kind == "series" else ""
+            listed_item = xbmcgui.ListItem(card.title, offscreen=True)
+            if card.art.get("poster"):
+                listed_item.setArt({"poster": card.art["poster"]})
+            listed_item.setProperties({
+                "id": card.item_id, "kind": card.kind, "tone": card.tone, "line": entry["line"],
+                "postertitle": "true" if card.poster_title else "",
+                "is4k": "true" if entry["is4k"] or card.is4k else "",
+                "tag": tag, "tagw": str(tag_width(tag)) if tag else "",
+                # The shared poster layouts mark what the user has seen (a series: every episode)
+                "watched": "true" if card.watched else "",
+                "menu": menu.describe(item, localised)})
+            # The filter in the path: a row that changes filter finds none of its old posters
+            # among the new ones, so it stays at its first title (Kodi keeps a poster it finds)
+            listed.append((card_url(card) + "&from=person&f=" + name, listed_item, True))
+        return listed
+    tag = string(NOT_HERE).upper()
+    for entry in entries:
+        listed_item = xbmcgui.ListItem(entry["title"], offscreen=True)
+        poster = tmdb.image_url(entry["poster"], POSTER_SIZE)
+        if poster:
+            listed_item.setArt({"poster": poster})
+        year = str(entry["year"] or "")
+        listed_item.setProperties({
+            "kind": "missing", "type": entry["kind"], "tmdb": entry["tmdb"], "year": year, "line": entry["line"],
+            "tone": present.tone({"Id": entry["kind"] + entry["tmdb"]}), "postertitle": "" if poster else "true",
+            "tag": tag, "tagw": str(tag_width(tag))})
+        address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
+                      f=name)
+        listed.append((address, listed_item, False))
+    return listed
+
+
+def trailer_of(kind, tmdb_id):
+    """The YouTube id of a title's trailer on TMDb, or "": asked once a week per title."""
+    from kodyfin import tmdb
+    key = "{}:{}".format(kind, tmdb_id)
+    try:
+        with open(TRAILERS, encoding="utf-8") as cached:
+            known = json.load(cached)
+    except (OSError, ValueError):
+        known = {}
+    entry = known.get(key)
+    if entry and 0 <= time.time() - entry[1] < TRAILER_TTL:
+        return entry[0]
+    client = tmdb_client()
+    if client is None or not tmdb_id:
+        return ""
+    try:
+        video = client.trailer(kind, tmdb_id) or ""
+    except tmdb.TmdbError as error:
+        log("trailer: {}".format(error), xbmc.LOGWARNING)
+        return ""
+    finally:
+        client.close()
+    known[key] = [video, time.time()]
+    known = dict(sorted(known.items(), key=lambda pair: pair[1][1])[-500:])  # the newest 500
+    os.makedirs(PROFILE, exist_ok=True)
+    with open(TRAILERS, "w", encoding="utf-8") as cache:
+        json.dump(known, cache)
+    return video
+
+
+def missing_title(params):
+    """OK on a title not on the server: a small dialog in the item menu's style (mockup 15) that
+    offers Ver tráiler when TMDb has a trailer, and otherwise says the title is not on the server."""
+    localised = texts()
+    kind = "Series" if params.get("kind") == "Series" else "Movie"
+    word = localised.show if kind == "Series" else localised.movie
+    eyebrow = localised.separator.join(part for part in (word, params.get("year", "")) if part).upper()
+    video = trailer_of(kind, params.get("tmdb", ""))
+    if video:
+        if ask(params.get("title", ""), [(string(WATCH_TRAILER), "trailer", "")], eyebrow=eyebrow) == 0:
+            trailer({"video": video})
+    else:
+        ask(params.get("title", ""), [(string(NOT_ON_SERVER), "remove", "")], eyebrow=eyebrow)
 
 
 def season_row(api, params):
@@ -1027,6 +1372,13 @@ def item_menu(api, params):
     # Cast, "Ver las N" and the genre tiles have no menu
     if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library", "genre"):
         return
+    # A title not on the server: its own small dialog, as OK opens
+    if xbmc.getInfoLabel(source + ".Property(kind)") == "missing":
+        missing_title({"kind": xbmc.getInfoLabel(source + ".Property(type)"),
+                       "tmdb": xbmc.getInfoLabel(source + ".Property(tmdb)"),
+                       "title": xbmc.getInfoLabel(source + ".Label"),
+                       "year": xbmc.getInfoLabel(source + ".Property(year)")})
+        return
     localised = menu_texts()
     data = menu.read(xbmc.getInfoLabel(source + ".Property(menu)"))
     if data is None or not menu.complete(data):
@@ -1061,6 +1413,8 @@ def run(argv):
             play(params)
         elif action == "trailer":
             trailer(params)
+        elif action == "missing":
+            missing_title(params)
         elif action == "more":
             more(params)
         elif action != "noop":
@@ -1080,8 +1434,8 @@ def run(argv):
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
     needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "libraries": "kind",
-             "library": "id"}
-    page_needs = {"genre": "name"}
+             "library": "id", "person": "key"}
+    page_needs = {"genre": "name", "person": ""}  # a person page checks its own (tmdb or name)
     missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
@@ -1095,10 +1449,15 @@ def run(argv):
         elif api and params.get("page") == "genre":
             listed = genre_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
+        elif api and params.get("page") == "person":
+            listed = person_page(handle, api, params)
+            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("row"):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
+            elif row == "person":
+                listed = person_row(api, params)
             elif row == "seasons":
                 listed = season_row(api, params)
             elif row == "episodes":
