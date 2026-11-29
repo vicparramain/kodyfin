@@ -49,14 +49,17 @@ ENDPOINTS = [
     ("Seguir viendo: in progress", "get", "/UserItems/Resume",
      ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
       "enableImages", "enableTotalRecordCount"]),
+    # Seguir viendo lets a series go a year after its last episode watched (nextUpDateCutoff)
     ("Seguir viendo: next up", "get", "/Shows/NextUp",
-     ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff"]),
+     ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff",
+      "enableUserData", "imageTypeLimit"]),
     ("Novedades: latest per library", "get", "/Items/Latest",
      ["userId", "parentId", "limit", "includeItemTypes", "groupItems", "fields", "enableImageTypes"]),
     # The server index pages each library (DateCreated,SortName ascending), asks again with
     # is4K for the 4K flag, with minDateLastSaved for the daily update, and counts with limit=0.
     # The daily rows list what the user played (isPlayed, sortBy DatePlayed, the last year's
-    # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the grids do. The grids
+    # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the grids do. Seguir
+    # viendo asks for the episodes watched last the same way, which date its next episodes. The grids
     # (kodyfin.grid) take their titles from the index and ask for the ids the user has watched
     # (isPlayed, for Sin ver); without an index they page a library with sortBy and filter it on
     # the server: isPlayed, is4K and genres.

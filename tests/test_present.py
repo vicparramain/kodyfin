@@ -44,6 +44,16 @@ def test_watched_again_shows_the_mark_and_the_bar(spanish):
     assert (card.percent, card.remaining, card.resume_seconds) == (68, "quedan 17 min", 35 * 60)
 
 
+def test_seguir_viendo_cards_carry_no_watched_mark(spanish):
+    # Netflix's row is about where you are: a rewatch there shows its progress alone
+    item = series_episode(UserData={"PlaybackPositionTicks": 35 * MINUTE, "PlayedPercentage": 67.6, "Played": True})
+    card = present.card(item, spanish, fake_image_url, in_continue=True)
+    assert not card.watched
+    assert (card.percent, card.remaining, card.resume_seconds) == (68, "quedan 17 min", 35 * 60)
+    next_one = series_episode(UserData={"Played": True})
+    assert not present.card(next_one, spanish, fake_image_url, next_up=True, in_continue=True).watched
+
+
 def test_next_up_chip_and_no_progress(spanish):
     item = series_episode(ParentIndexNumber=1, IndexNumber=3, UserData={})
     card = present.card(item, spanish, fake_image_url, next_up=True)
