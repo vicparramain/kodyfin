@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Full-screen video: Kodi draws the video underneath; the OSD and seek bar are their own windows. -->
+<!-- Full-screen video: Kodi draws the video underneath; the OSD and seek bar are their own windows.
+     While the player fills its cache, our busy dots (mockup 16) show after 300 ms. -->
 <window>
-  <controls/>
+  <controls>
+    <control type="group">
+      <left>904</left>
+      <top>512</top>
+      <visible>Player.Caching</visible>
+      <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      <control type="image">
+        <width>112</width>
+        <height>56</height>
+        <texture border="28" colordiffuse="chip">shapes/r28.png</texture>
+      </control>
+      <control type="group">
+        <left>24</left>
+        <top>20</top>
+        <include>BusyDots</include>
+      </control>
+    </control>
+  </controls>
 </window>
