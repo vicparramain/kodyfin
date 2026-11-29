@@ -199,6 +199,16 @@ def test_each_start_begins_elsewhere():
     assert screensaver.rotate([], 3) == []
 
 
+def test_cached_rows_flat_or_in_rows():
+    flat = {"items": [movie("a"), movie("b")]}
+    assert [i["Id"] for i in screensaver.cached_items(flat)] == ["a", "b"]
+    # Mi lista keeps its two rows: they take turns
+    page = {"rows": {"movies": {"items": [movie("m1"), movie("m2"), movie("m3")]},
+                     "shows": {"items": [series("s1")]}}}
+    assert [i["Id"] for i in screensaver.cached_items(page)] == ["m1", "s1", "m2", "m3"]
+    assert screensaver.cached_items(None) == [] and screensaver.cached_items({"items": "x"}) == []
+
+
 def test_trim_keeps_what_a_slide_needs(texts):
     item = episode(MediaStreams=[{"Type": "Video", "Width": 1920}], Genres=["Drama"],
                    ParentBackdropImageTags=["bd-orilla", "second"])

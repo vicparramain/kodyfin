@@ -13,8 +13,9 @@ the server for nothing but images:
                                                            SEMANA, else NOVEDADES EN SERIES
 
 Each file holds {"items": [...]}: the row's server items in its order, as the plugin last listed
-them (router.remember; trim() keeps what the screensaver needs). Top 10 is ranked as discovery.json,
-the service's daily rows, ranks it today (top10_order).
+them (router.keep_for_screensaver; trim() keeps what the screensaver needs), or a page of rows
+(Mi lista's films and series, cached_items). Top 10 is ranked as discovery.json, the service's
+daily rows, ranks it today (top10_order).
 
 The show: two image layers take turns. Slide n lives on layer B (drawn over A) when n is even and
 on A when odd, with its text and clock at the bottom when even and at the top when odd, so nothing
@@ -78,6 +79,20 @@ class Texts(object):
 
 
 # ----- what the page cache keeps -----------------------------------------------------------
+
+def cached_items(data):
+    """The items of a cached row: {"items": [...]}, or a page of rows such as Mi lista's
+    {"rows": {"movies": {"items": [...]}, "shows": {...}}}, whose rows take turns."""
+    if not isinstance(data, dict):
+        return []
+    if isinstance(data.get("items"), list):
+        return [item for item in data["items"] if isinstance(item, dict)]
+    rows = data.get("rows") if isinstance(data.get("rows"), dict) else {}
+    mixed = []
+    for row in rows.values():
+        mixed = _alternate(mixed, cached_items(row)) if mixed else cached_items(row)
+    return mixed
+
 
 KEPT = ("Id", "Type", "Name", "SeriesName", "SeriesId", "ProductionYear", "Overview", "ProviderIds",
         "ParentIndexNumber", "IndexNumber", "RunTimeTicks", "DateCreated", "DateLastMediaAdded",
