@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ponme al día: lo visto hasta donde lo dejasteis</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.para{margin:0 0 39px; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3}
+.para:last-child{margin-bottom:0}
+.dot{display:inline-block; width:10px; height:10px; border-radius:5px; margin-right:10px}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- What it opens over: the page (board 115), or the paused frame when it comes from the offer at
+     the start of playback (board 117). Here the page's art, which shows through on the right. -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:760px; overflow:hidden; background:linear-gradient(180deg, #16243f 0%, #2f3560 26%, #6f4f78 44%, #d98c62 54%, #233f4a 58%, #0b171b 100%)">
+<div style="position:absolute; left:1150px; top:250px; width:180px; height:180px; border-radius:90px; background:radial-gradient(circle, rgba(255,214,150,0.65) 0%, rgba(255,214,150,0) 70%)"></div>
+<div style="position:absolute; left:1226px; top:300px; width:24px; height:300px; background:linear-gradient(180deg, #2b3138 0%, #0b1015 100%); clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:1224px; top:282px; width:28px; height:22px; border-radius:4px; background:#ffe0a8; box-shadow:0 0 26px 10px rgba(255,210,140,0.55)"></div>
+</div>
+<div aria-hidden="true" class="abs" style="left:0; top:300px; width:1920px; height:460px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.92) 55%, #0A0B0E 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:760px; width:1920px; height:320px; background:#0A0B0E"></div>
+<!-- The page's buttons and episodes, under the dim -->
+<div aria-hidden="true" class="abs" style="left:96px; top:366px; display:flex; gap:16px; opacity:0.9">
+<span style="width:420px; height:64px; border-radius:14px; border:1.5px solid #2E323B"></span>
+<span style="width:226px; height:64px; border-radius:14px; background:#F4F5F7"></span>
+<span style="width:176px; height:64px; border-radius:14px; border:1.5px solid #2E323B"></span>
+<span style="width:176px; height:64px; border-radius:14px; border:1.5px solid #2E323B"></span>
+<span style="width:296px; height:64px; border-radius:14px; border:1.5px solid #2E323B"></span>
+</div>
+<div aria-hidden="true" class="abs" style="left:96px; top:546px; display:flex; gap:24px">
+<span style="width:352px; height:198px; border-radius:14px; background:linear-gradient(180deg, #8fa3a8 0%, #4e6468 45%, #1c2a2d 100%)"></span>
+<span style="width:352px; height:198px; border-radius:14px; background:linear-gradient(180deg, #16233f 0%, #1a2a48 60%, #0b1220 100%)"></span>
+<span style="width:352px; height:198px; border-radius:14px; background:linear-gradient(180deg, #c7cfd6 0%, #8a979f 50%, #2c3439 100%)"></span>
+<span style="width:352px; height:198px; border-radius:14px; background:linear-gradient(180deg, #2b2f5a 0%, #8c5b74 45%, #e59a63 58%, #1f3d47 62%, #0b171b 100%)"></span>
+</div>
+
+<!-- The dim: strong over everything, as the text reads over the page's own text, and stronger on
+     the left where the recap sits (the pause screen's layers, darker) -->
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.8)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1400px; height:1080px; background:linear-gradient(90deg, rgba(5,6,8,0.86) 0%, rgba(5,6,8,0.8) 60%, rgba(5,6,8,0) 100%)"></div>
+
+<!-- The clock, where every page has it -->
+<p class="abs" style="right:72px; top:48px; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">21:44</p>
+
+<!-- The recap: the pause screen's block (board 70), taller: the eyebrow, the clear logo or the name,
+     where it was left, then three short paragraphs (Inter 26, Kodi's 39 px apart, a line between
+     them), the older episodes in a few strokes and the last one closer, ending where it was left.
+     Then the quiet attribution. Centred on the screen. -->
+<section aria-label="Ponme al día" style="position:absolute; left:96px; top:{{top}}px; width:860px">
+<p class="abs" style="left:0; top:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#8A8F99">PONME AL DÍA</p>
+<p class="abs" style="left:0; top:40px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:60px; line-height:72px; text-transform:uppercase; color:#F4F5F7; white-space:nowrap">Orilla Norte</p>
+<p class="abs" style="left:0; top:128px; font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">{{point}}</p>
+<div class="abs" style="left:0; top:182px; width:860px">
+<sc-if value="{{state === 'ready'}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{paragraphs}}" as="p"><p class="para">{{p}}</p></sc-for>
+</sc-if>
+<sc-if value="{{state === 'loading'}}" hint-placeholder-val="{{false}}">
+<p class="para" style="display:flex; align-items:center"><span class="dot" style="background:#F4F5F7"></span><span class="dot" style="background:rgba(244,245,247,0.35)"></span><span class="dot" style="margin-right:18px; background:rgba(244,245,247,0.35)"></span>Repasando lo que habéis visto…</p>
+</sc-if>
+</div>
+<p class="abs" style="left:0; top:{{credit}}px; display:flex; align-items:center; gap:7px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="{{spark}}" fill="#8A8F99"></path></svg>con Gemini</p>
+</section>
+
+<p class="abs" style="right:96px; bottom:72px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["ready","loading"],"default":"ready","section":"Estado"},"kind":{"editor":"enum","options":["series","movie"],"default":"series","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const state = this.props.state ?? 'ready';
+    const movie = (this.props.kind ?? 'series') === 'movie';
+    // Invented, as every board's titles: the older episodes from their summaries, the episode in
+    // progress from its subtitles up to minute 35, and nothing after it
+    const paragraphs = [
+      'Inés volvió a Orilla Norte para cerrar la casa de su padre, el farero, y se quedó al encontrar su cuaderno: una fecha marcada en rojo y los nombres de cuatro vecinos, tachados uno a uno.',
+      'Con la niebla, el pueblo quedó tres días incomunicado. Inés pasó las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz respondía a su nombre. Tomás empezó a sospechar de la subasta del puerto.',
+      'En el faro, Inés y Tomás encuentran la radio desmontada y una llave que no abre ninguna puerta. Lo dejasteis justo cuando la voz dice, por primera vez, el nombre de Tomás.'
+    ];
+    // Ten lines and two between the paragraphs: 12 x 39 px; loading, one line
+    const lines = state === 'ready' ? 12 : 1;
+    const credit = 182 + lines * 39 + 30;
+    const height = credit + 24;
+    return {
+      state: state,
+      paragraphs: paragraphs,
+      point: movie ? 'Hasta el minuto 48' : 'Hasta T2 · E6, minuto 35',
+      top: Math.round((1080 - (state === 'ready' ? height : 182 + 12 * 39 + 54)) / 2),
+      credit: credit,
+      spark: 'M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z'
+    };
+  }
+}
+</script>
+</body>
+</html>
