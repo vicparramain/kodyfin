@@ -106,7 +106,7 @@
         <left>96</left>
         <top>217</top>
         <width>1500</width>
-        <height>30</height>
+        <height>34</height>
         <orientation>horizontal</orientation>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>

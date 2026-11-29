@@ -448,7 +448,7 @@
         <left>96</left>
         <top>$PARAM[line]</top>
         <width>1700</width>
-        <height>24</height>
+        <height>28</height>
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
