@@ -65,6 +65,7 @@ def spanish():
     texts.mark_seen = "Marcar como vista"
     texts.mark_unseen = "Marcar como no vista"
     texts.my_list = "Mi lista"
+    texts.rate = "Valorar"
     texts.thousands = "."
     texts.movies_count = "{count} películas"
     texts.one_movie = "1 película"

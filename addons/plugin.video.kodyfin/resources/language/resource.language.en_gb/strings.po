@@ -658,6 +658,10 @@ msgctxt "#30351"
 msgid "Don't show"
 msgstr ""
 
+# The rating (kodyfin.ratings): the item pages' Valorar
+msgctxt "#30400"
+msgid "Rate"
+
 # Trakt (resources/lib/traktlogin.py, Ajustes' Cuentas): the connection's dialog and the rows' values
 
 msgctxt "#30440"

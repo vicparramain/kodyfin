@@ -63,7 +63,8 @@ ENDPOINTS = [
     # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
-    # Mi lista lists the favourite films and series of every library with isFavorite.
+    # Mi lista lists the favourite films and series of every library with isFavorite; the daily
+    # rows read them too, and what the user liked (filters=Likes) for the taste profile.
     ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
@@ -87,10 +88,11 @@ ENDPOINTS = [
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
     ("Marcar como vista", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
     ("Marcar como no vista", "delete", "/UserPlayedItems/{itemId}", ["userId"]),
-    # Post-play rating, as Netflix's: No me gusta / Me gusta (likes), Me encanta (a favourite too)
+    # The rating, as Netflix's (kodyfin.ratings: the end of a film and of a series, Valorar on the
+    # item pages): No me gusta / Me gusta set the likes, Me encanta a like and a favourite too
     ("Me gusta / No me gusta", "post", "/UserItems/{itemId}/Rating", ["userId", "likes"]),
     ("Rating taken back", "delete", "/UserItems/{itemId}/Rating", ["userId"]),
-    # Mi lista is the favourites: its heart and the item menu add and remove, as Me encanta will
+    # Mi lista is the favourites: its heart and the item menu add and remove, as Me encanta does
     ("Mi lista, Me encanta: a favourite", "post", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Quitar de Mi lista", "delete", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Movie recommendations", "get", "/Movies/Recommendations",
@@ -120,7 +122,9 @@ ENUMS = {
                    "RemoteTrailers", "MediaSourceCount"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
-    "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable"],
+    # Likes: the daily rows read what the user liked (kodyfin.ratings). Not Dislikes: on 12.4.0 it
+    # returns every item not liked, unrated ones too, so kodyfin keeps its own record of dislikes
+    "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable", "Likes"],
     "MediaSegmentType": ["Intro", "Outro", "Recap", "Preview"],
     "CollectionType": ["movies", "tvshows"],
 }

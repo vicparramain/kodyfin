@@ -23,6 +23,10 @@ acts where Python must: the seeks, the next episode, the binge memory.
   episode starts as this one ends, unless the setting has no countdown (no automatic play).
 - ¿Sigues ahí? and Apagar al terminar come from the service (kodyfin.watching): the card asks
   instead of counting, or does not show, and nothing follows by itself.
+- The end panel (mockups 38 and 39, kodyfin.filmend): for a film, and for a series' last episode
+  (no next one on the server), from a sure credits mark, else for the last minute, to the end; it
+  steps aside while a scene after the credits plays, and Back hides it. Al acabar una película
+  (film_end) turns it off.
 """
 
 from collections import namedtuple
@@ -33,7 +37,7 @@ from . import present, segments
 INTRO_MODES = ("binge", "ask", "auto", "off")  # Preguntar, y sola al ver seguidos (default) ...
 RECAP_MODES = ("recent", "ask", "auto", "off")  # Solo si acabas de ver el anterior (default) ...
 COUNTDOWNS = ("5", "10", "15", "off")  # En 5, 10 (default) or 15 s; Sin cuenta atrás: no autoplay
-FILM_END = ("show", "hide")  # Al acabar una película: Más como esta and the rating (not built yet)
+FILM_END = ("show", "hide")  # Al acabar una película: the end panel, Más como esta and the rating
 DEFAULTS = {"intro_skip": "binge", "recap_skip": "recent", "next_countdown": "10", "film_end": "show",
             "still_there": True}
 
@@ -48,15 +52,20 @@ RECENT_HOURS = 12  # the recap skips by itself when the episode before ended thi
 UNDONE = 30.0  # s: a seek back into the intro this soon after Saltar intro takes it back
 JUMP = 1.5  # s of slack between two readings of the position, past what the time between them allows
 MOST_COUNT = 15  # the longest countdown, s: as many thresholds are published
+END_LAST = 60.0  # s: without a sure credits mark the end panel shows for the last minute
+END_SHORTEST = 5.0  # s: a window of the end panel shorter than this (left by a scene) is none
+END_PRELOAD = 90.0  # s: the end panel's pictures load out of sight this long before it opens
 
-Settings = namedtuple("Settings", "intro recap countdown")
+# film_end: the end panel shows (Al acabar una película: Mostrar)
+Settings = namedtuple("Settings", "intro recap countdown film_end", defaults=(True,))
 # What the next episode is, for the card: its id, where to resume it (ticks), its title, its line
 # ("T2 · E7 · 49 min"), its image, its season number and whether it starts a new one
 Next = namedtuple("Next", "id ticks title line image season new_season")
 # What the service knows as playback starts: an episode or a film, its next episode (Next or
 # None), the source the series' binge confirmed (None: no binge), whether the episode before
-# ended under 12 h ago, and whether playback resumed rather than started from the beginning
-Facts = namedtuple("Facts", "episode next binge recent resumed")
+# ended under 12 h ago, whether playback resumed rather than started from the beginning, and
+# whether the episode is the series' last on the server (its look-up found none after it)
+Facts = namedtuple("Facts", "episode next binge recent resumed last", defaults=(False,))
 
 
 def settings(values):
@@ -67,7 +76,7 @@ def settings(values):
 
     countdown = value("next_countdown", COUNTDOWNS)
     return Settings(value("intro_skip", INTRO_MODES), value("recap_skip", RECAP_MODES),
-                    0 if countdown == "off" else int(countdown))
+                    0 if countdown == "off" else int(countdown), value("film_end", FILM_END) == "show")
 
 
 def _secs(value):
@@ -118,6 +127,7 @@ class Session(object):
         self.handled = set()  # reached or skipped: skips by itself once at most
         self.undo = None  # (kind, from, until)
         self.card_dismissed = False
+        self.end_dismissed = False  # Back on the end panel
         self.count_from = None  # where the countdown starts, when a seek moved it
         self.next_asked = False
         self.credits_reached = False
@@ -175,6 +185,26 @@ class Session(object):
         return bool(self.settings.countdown and start is not None and credits and credits.sure
                     and start >= self.length - COUNT_FROM_END and not self.card_dismissed
                     and not self.still and not self.sleep)
+
+    def end_windows(self, dismissed=None):
+        """When the end panel shows, [(from, until)] in playback seconds, at most two: for a film or
+        a series' last episode, from a sure credits mark (else for the last minute) to the end,
+        stepping aside while a scene after the credits plays, and back for the credits after it;
+        none with Al acabar una película off, or once Back hid it."""
+        if dismissed is None:
+            dismissed = self.end_dismissed
+        if dismissed or not self.settings.film_end or not self.length:
+            return []
+        if self.facts.episode and not self.facts.last:
+            return []
+        credits = self.plan.marks.get("credits")
+        start = credits.start if credits and credits.sure else max(0.0, self.length - END_LAST)
+        end = self.length + 1
+        windows = [(start, end)]
+        if self.plan.scene:
+            scene_start, scene_end = self.plan.scene
+            windows = [(start, min(scene_start, end)), (max(scene_end, start), end)]
+        return [window for window in windows if window[1] - window[0] >= END_SHORTEST][:2]
 
     def autoplay(self):
         return bool(self.settings.countdown and self.facts.episode and self.facts.next
@@ -276,13 +306,16 @@ class Session(object):
                 self.count_from = None
             else:
                 self.count_from = position
+        windows = self.end_windows(dismissed=False)
+        if windows and position < windows[0][0]:  # back before the panel: it comes again
+            self.end_dismissed = False
         self._reached(position)
         return actions
 
     def pressed(self, what, kind=None, now=0.0):
         """The viewer's keys, from the skin: skip (OK on the button), back (Back on it), undo (Ver
         la intro), dismiss (Back on it), hide (Back or Ver créditos on the card), now (Ver ahora,
-        Seguir viendo)."""
+        Seguir viendo), endhide (Back on the end panel)."""
         if what == "skip":
             mark = self.offered(kind)
             if not mark:
@@ -307,6 +340,8 @@ class Session(object):
             self.undo = None
         elif what == "hide":
             self.card_dismissed = True
+        elif what == "endhide":
+            self.end_dismissed = True
         elif what == "now" and self.facts.next and not self.next_asked:
             self.next_asked = True
             return [("next",)]
@@ -329,7 +364,9 @@ class Session(object):
         seg.<kind>.start/end (the seek bar's ' · Intro'); skip.<kind>.start/end (the OSD's button,
         while the segment runs) and .from/.until (the button opening itself); skip.undo with its
         .from/.until; next.from/until (the card), next.c0 to c15 (the countdown's seconds) with
-        next.n0 to n14 (the seconds left in each), next.count and next.kind (next, season, still)."""
+        next.n0 to n14 (the seconds left in each), next.count and next.kind (next, season, still);
+        end.from/until and end.from2/until2, the end panel's windows, and end.preload, when its
+        pictures start loading out of sight."""
         values = {}
         for kind in segments.KINDS:
             mark = self.plan.marks.get(kind)
@@ -365,6 +402,12 @@ class Session(object):
         following = self.facts.next
         values["next.kind"] = ("" if not shown else "still" if self.still else
                                "season" if following and following.new_season else "next")
+        windows = self.end_windows()
+        for place, suffix in enumerate(("", "2")):
+            window = windows[place] if place < len(windows) else None
+            values["end.from" + suffix] = _secs(window[0]) if window else ""
+            values["end.until" + suffix] = _secs(window[1]) if window else ""
+        values["end.preload"] = _secs(max(0.0, windows[0][0] - END_PRELOAD)) if windows else ""
         return values
 
     # ----- helpers ---------------------------------------------------------------------------------
