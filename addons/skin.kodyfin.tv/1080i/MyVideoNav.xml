@@ -125,11 +125,12 @@
         <onleft>9001</onleft>
         <ondown>800</ondown>
         <include content="PageButtonPlace"><param name="id" value="8010"/><param name="n" value="1"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8070"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
       </control>
       <control type="label">
         <left>168</left>
@@ -139,7 +140,9 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
+        <visible>!$EXP[PageRoundFocus]</visible>
       </control>
+      <include content="PageRoundLine"><param name="top" value="599"/></include>
 
       <!-- Reparto -->
       <control type="grouplist">
@@ -291,12 +294,15 @@
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
             <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/></include>
-            <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8170"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
           </control>
+
+          <include content="PageRoundLine"><param name="top" value="438"/></include>
 
           <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
                keeps the one that had focus, in the window, tagged with its series. -->

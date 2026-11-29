@@ -1135,22 +1135,32 @@
   <!-- ===== Page button (mockup 13): a Kodi button, sized by Kodi to its label. A button has
        no icon, so the icon is part of its background (media/buttons, border 60,16,26,16) and the
        label starts with spaces that leave it room. The plugin sets kodyfin.bN (label, value in a
-       quieter colour), kodyfin.bNicon and kodyfin.bNaction for N = 1 to 6. Kodi reads no $INFO in
+       quieter colour), kodyfin.bNicon and kodyfin.bNaction for N = 1 to 7. Kodi reads no $INFO in
        a button's textures, so each place has one button per icon and shows the one that matches;
        a grouplist closes up the hidden ones. Mi lista's heart is a togglebutton (PageHeartSlot). ===== -->
 
   <include name="PageButtonPlace">
     <param name="id"/>
     <param name="n"/>
+    <param name="round" default="false"/>
     <definition>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]1"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]2"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]3"/><param name="n" value="$PARAM[n]"/><param name="icon" value="trailer"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]4"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/></include>
-      <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="$PARAM[n]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]1"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]2"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]3"/><param name="n" value="$PARAM[n]"/><param name="icon" value="trailer"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]4"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
+      <!-- A full row (mockup 37): the same buttons, round, ids $PARAM[id]91 to 98 -->
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]91"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]92"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]93"/><param name="n" value="$PARAM[n]"/><param name="icon" value="trailer"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]94"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]95"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]96"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]97"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundHeart"><param name="id" value="$PARAM[id]98"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
     </definition>
   </include>
 
@@ -1158,6 +1168,7 @@
     <param name="id"/>
     <param name="n"/>
     <param name="icon"/>
+    <param name="show" default="true"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
@@ -1175,7 +1186,115 @@
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
-        <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== A full row (mockup 37): when the labels do not fit (the plugin's kodyfin.round), the
+       first button keeps its label and the others are round icons of 64 px, as Netflix and Prime
+       Video do; the line under the row names the focused one, with its value or, for Mi lista,
+       whether the title is in it. A round button's id is its place's, 9 and its icon's slot. ===== -->
+
+  <!-- The focused round button, of either page's row, and its place's name and note -->
+  <expression name="PageRoundFocus">String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81209) | String.StartsWith(System.CurrentControlId,81309) | String.StartsWith(System.CurrentControlId,81409) | String.StartsWith(System.CurrentControlId,81509) | String.StartsWith(System.CurrentControlId,81609) | String.StartsWith(System.CurrentControlId,81709)</expression>
+  <variable name="PageRoundName">
+    <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,81409)">$INFO[Container.Property(kodyfin.b4name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,81509)">$INFO[Container.Property(kodyfin.b5name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,81609)">$INFO[Container.Property(kodyfin.b6name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81709)">$INFO[Container.Property(kodyfin.b7name)]</value>
+  </variable>
+  <variable name="PageRoundNote">
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,98) + $EXP[PageInList]">$LOCALIZE[31247]</value>
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,98)">$LOCALIZE[31248]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,81409)">$INFO[Container.Property(kodyfin.b4note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,81509)">$INFO[Container.Property(kodyfin.b5note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,81609)">$INFO[Container.Property(kodyfin.b6note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81709)">$INFO[Container.Property(kodyfin.b7note)]</value>
+  </variable>
+
+  <include name="PageRoundSlot">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="icon"/>
+    <param name="show"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>64</width>
+        <height>64</height>
+        <label></label>
+        <texturefocus>buttons/round-$PARAM[icon]-focus.png</texturefocus>
+        <texturenofocus>buttons/round-$PARAM[icon]-nofocus.png</texturenofocus>
+        <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+        <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Mi lista's heart, round: as PageHeartSlot -->
+  <include name="PageRoundHeart">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show"/>
+    <definition>
+      <control type="togglebutton" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>64</width>
+        <height>64</height>
+        <label></label>
+        <texturefocus>buttons/round-heart-focus.png</texturefocus>
+        <texturenofocus>buttons/round-heart-nofocus.png</texturenofocus>
+        <alttexturefocus>buttons/round-heartfull-focus.png</alttexturefocus>
+        <alttexturenofocus>buttons/round-heartfull-nofocus.png</alttexturenofocus>
+        <usealttexture>$EXP[PageInList]</usealttexture>
+        <onclick condition="$EXP[PageInList]">SetProperty(kodyfin.fav,0,home)</onclick>
+        <onclick condition="!$EXP[PageInList]">SetProperty(kodyfin.fav,1,home)</onclick>
+        <onclick>SetProperty(kodyfin.favfor,$INFO[Container.Property(kodyfin.id)],home)</onclick>
+        <onclick condition="$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=0)</onclick>
+        <onclick condition="!$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=1)</onclick>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The line under a full row: the focused round button's name, then its note -->
+  <include name="PageRoundLine">
+    <param name="top"/>
+    <definition>
+      <control type="grouplist">
+        <left>168</left>
+        <top>$PARAM[top]</top>
+        <width>1700</width>
+        <height>24</height>
+        <orientation>horizontal</orientation>
+        <itemgap>14</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>$EXP[PageRoundFocus]</visible>
+        <control type="label">
+          <width>auto</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>name</font>
+          <textcolor>text</textcolor>
+          <label>$VAR[PageRoundName]</label>
+        </control>
+        <control type="label">
+          <top>2</top>
+          <width>auto</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[PageRoundNote]</label>
+        </control>
       </control>
     </definition>
   </include>
@@ -1193,6 +1312,7 @@
   <include name="PageHeartSlot">
     <param name="id"/>
     <param name="n"/>
+    <param name="show" default="true"/>
     <definition>
       <control type="togglebutton" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
@@ -1216,7 +1336,7 @@
         <onclick condition="$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=0)</onclick>
         <onclick condition="!$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=1)</onclick>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
-        <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart)</visible>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart)</visible>
       </control>
     </definition>
   </include>
