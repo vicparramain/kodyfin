@@ -122,7 +122,7 @@
         <pulseonselect>false</pulseonselect>
         <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
         <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-        <animation effect="zoom" start="100" end="$PARAM[zoom]" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id])">Conditional</animation>
+        <animation effect="zoom" start="100" end="$PARAM[zoom]" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <onleft>$PARAM[onleft]</onleft>
         <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
         <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>

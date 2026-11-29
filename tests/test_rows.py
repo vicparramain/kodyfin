@@ -105,3 +105,11 @@ def test_estrenos_cine_never_shows_on_inicio():
     assert [library.name for library in rows.shown_libraries(views)] == ["Novedades Películas", "Películas"]
     assert rows.hidden_ids(views) == {"3"}
     assert len(rows.libraries(views)) == 3  # the server index still reads it
+
+
+def test_a_library_left_out_in_ajustes_has_no_tile_and_no_row_on_inicio():
+    views = [{"Id": "1", "Name": "01.- Novedades Películas", "CollectionType": "movies"},
+             {"Id": "2", "Name": "02.- Películas", "CollectionType": "movies"},
+             {"Id": "4", "Name": "04.- Series", "CollectionType": "tvshows"}]
+    assert [library.id for library in rows.shown_libraries(views, ["2"])] == ["1", "4"]
+    assert [library.id for library in rows.shown_libraries(views, [])] == ["1", "2", "4"]

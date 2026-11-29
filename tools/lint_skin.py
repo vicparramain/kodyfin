@@ -16,7 +16,9 @@ TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midte
                 "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
                 "alttexturefocus", "alttexturenofocus"}
 COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "selectedcolor", "invalidcolor"}
-KODI_STRINGS = range(0, 31000)  # Kodi's own strings; skin strings are 31000-31999
+# Kodi's own strings: below 30000 and from 33000 (36000s for settings help, 39000s and so on);
+# 30000-30999 and 32000-32999 are add-ons', 31000-31999 the skin's
+KODI_STRINGS = set(range(0, 30000)) | set(range(33000, 40000))
 
 
 def main():

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Colour theme Lavender: Ajustes' Color de acento (Pantalla), Kodi's lookandfeel.skincolors.
+     Only the accent changes; Kodi takes every other colour from defaults.xml. The colours are
+     kodyfin.preferences.ACCENTS'. -->
+<colors>
+  <color name="accent">FFB49CFF</color>
+</colors>

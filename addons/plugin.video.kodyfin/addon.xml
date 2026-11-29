@@ -7,7 +7,8 @@
   <extension point="xbmc.python.pluginsource" library="default.py">
     <provides>video</provides>
   </extension>
-  <!-- Buscar's window: RunScript(plugin.video.kodyfin,search) from the rail, default.py's other branch -->
+  <!-- Buscar's and Ajustes' windows: RunScript(plugin.video.kodyfin,search) and
+       RunScript(plugin.video.kodyfin,settings), default.py's other branches -->
   <extension point="xbmc.python.script" library="default.py"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">kodyfin rows for the skin</summary>
