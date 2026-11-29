@@ -7,11 +7,12 @@ import urllib.parse
 # http.client (with ssl) and urllib.request load only when a request goes out: together they
 # took 0.2 to 0.6 s of a plugin call on the TV, and some calls never use the network.
 
-# Fields every row asks for. MediaStreams carries resolution and HDR.
-FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated"
+# Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
+# MediaSourceCount (left out by the server when 1) let the item menu open without the server.
+FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount"
 # Rows without a hero skip the streams, the heaviest part (a third of the size): the item's
 # own Width and Height still tell 4K (present.quality).
-LIGHT_FIELDS = "Overview,ProviderIds,Genres,DateCreated,Width,Height"
+LIGHT_FIELDS = "Overview,ProviderIds,Genres,DateCreated,Width,Height,RemoteTrailers,MediaSourceCount"
 
 # Kept-alive connections, shared by every client in this interpreter. A new HTTPS connection
 # costs a TLS handshake, about as long as a request (measured: 150 ms a request on a new
@@ -20,11 +21,19 @@ _IDLE = {}
 _LOCK = threading.Lock()
 
 
-def _take(key, timeout):
-    """(connection, reused): an idle connection to key (scheme, host, port), or a new one."""
+def _take(key, timeout, fresh=False):
+    """(connection, reused): an idle connection to key (scheme, host, port), or a new one.
+
+    fresh: a kept connection has just failed, so the others kept as long are likely closed by
+    the server too: drop them all and open a new one.
+    """
     with _LOCK:
         idle = _IDLE.get(key)
-        if idle:
+        if fresh:
+            for stale in idle or []:
+                stale.close()
+            _IDLE.pop(key, None)
+        elif idle:
             return idle.pop(), True
     import http.client
     scheme, host, port = key
@@ -35,6 +44,8 @@ def _take(key, timeout):
 def _give_back(key, connection):
     with _LOCK:
         _IDLE.setdefault(key, []).append(connection)
+
+
 # The server index needs little: Id, Name, Type and ProductionYear come anyway.
 INDEX_FIELDS = "ProviderIds,DateCreated"
 
@@ -70,7 +81,7 @@ class Client:
         has closed meanwhile fails at once; the request then goes once more on a new one."""
         import http.client
         for attempt in (0, 1):
-            connection, reused = _take(self._key, self.timeout)
+            connection, reused = _take(self._key, self.timeout, fresh=attempt > 0)
             try:
                 connection.request(method, target, headers=headers)
                 response = connection.getresponse()
@@ -144,7 +155,8 @@ class Client:
 
     def episodes(self, series_id, season_id):
         return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, seasonId=season_id,
-                        fields="Overview,MediaStreams", enableUserData="true").get("Items", [])
+                        fields="Overview,MediaStreams,RemoteTrailers,MediaSourceCount",
+                        enableUserData="true").get("Items", [])
 
     def next_episode(self, series_id):
         """The episode in progress, else the next one to watch, else None."""

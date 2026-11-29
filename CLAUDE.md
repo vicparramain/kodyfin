@@ -39,6 +39,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Run python tools/lint_skin.py before pushing: Kodi reports missing includes, fonts, textures and strings only at run time.
 - A list picks one itemlayout for the whole list: layout conditions are not evaluated per item. It re-picks only when the layout in use stops matching, so a layout without a condition, once picked, stays: give the fallback a condition too. Items of different widths are impossible; buttons that fit their text are Kodi buttons with <width>auto</width> in a grouplist.
 - Kodi reads no $INFO in a button's textures, and in its media windows it overwrites Label2 by the sort order: pass values as properties.
+- In Kodi's video window, ListItem.* is always the view's item, whatever list has focus: read the focused list as Container($INFO[System.CurrentControlId]).ListItem (the item menu does).
 - Kodi loads the content of hidden lists too. ActivateWindow(window,path,return) with a path the window has seen keeps it where it was left: give each opening a unique parameter.
 - Masked artwork that Kodi crops (aspectratio scale) needs scalediffuse="false", or the mask stretches with the image.
 - List labels scroll while focused unless <scroll>false</scroll>; buttons pulse while focused unless <pulseonselect>false</pulseonselect>.
