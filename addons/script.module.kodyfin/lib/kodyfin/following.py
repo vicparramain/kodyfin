@@ -84,6 +84,7 @@ def build(titles, group_of, episodes, favourites, now):
     watched date (so no label)."""
     seen = watched_series(group_of, episodes)
     liked = {group_of.get(item_id) for item_id in favourites} - {None}
+    liked = {key for key in liked if key in titles and titles[key].kind == "Series"}  # films are favourites too
     lately = now - datetime.timedelta(days=FOLLOW_DAYS)
     entries = {}
     for key in set(seen) | liked:

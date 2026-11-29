@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The end of a film and of a series' last episode (mockups 38, 39 and 77): a panel rises over the
+     credits, the credits still rolling above it. It opens and closes itself, as the skips' dialogs
+     do, by comparing Player.Time(secs) with the service's windows (kodyfin.end.from and until, and
+     from2 and until2 after a scene that follows the credits, which it never covers): from a sure
+     credits mark, else for the last minute, to the end. What it shows the service worked out half
+     way through the file (kodyfin.end.*, kodyfin.filmend), so nothing waits now.
+     - Left: HAS TERMINADO · ÁMBAR, ¿Qué te ha parecido? and No me gusta, Me gusta, Me encanta (the
+       rating given picked out; EndIncludes.xml). For a series' last episode the rating alone: its
+       name, the episode, Has terminado (or Estás al día con, while it goes on) and the question.
+     - Right, for a film: Más como esta, its cards from the service's static items, the focus on the
+       first. OK on a card stops playback and opens its page.
+     - Back hides the panel and the credits run on; Up and Down open the controls, which the panel
+       makes way for. Everything from 96, as since the top bar; Más como esta from 628.
+     Not over the OSD, another dialog, the pause screen or JellyCon's resume. -->
+<window type="dialog" id="1183" modality="modal">
+  <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + [!System.HasActiveModalDialog | Window.IsVisible(1183)] + !String.IsEmpty(Window(Home).Property(kodyfin.end.id)) + $EXP[EndOpens]</visible>
+  <defaultcontrol always="true">40</defaultcontrol>
+  <!-- Without cards the focus goes on the rating given, else on Me encanta (mockup 39) -->
+  <onload condition="!$EXP[EndCards] + $EXP[EndRatedDown]">SetFocus(31)</onload>
+  <onload condition="!$EXP[EndCards] + $EXP[EndRatedUp]">SetFocus(32)</onload>
+  <onload condition="!$EXP[EndCards] + !$EXP[EndRatedDown] + !$EXP[EndRatedUp]">SetFocus(33)</onload>
+  <zorder>2</zorder>
+  <include>SkipsMotion</include>
+  <controls>
+    <!-- The scrim: clear to the ground over the lower part, higher for a film's cards -->
+    <control type="group">
+      <animation effect="slide" end="0,90" time="0" condition="$EXP[EndSeries]">Conditional</animation>
+      <control type="image">
+        <left>0</left>
+        <top>380</top>
+        <width>1920</width>
+        <height>210</height>
+        <texture>scrims/end.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>590</top>
+        <width>1920</width>
+        <height>580</height>
+        <texture colordiffuse="ground">white.png</texture>
+      </control>
+    </control>
+
+    <!-- The title and the question; a series' block sits lower, with the question under its name -->
+    <control type="group">
+      <left>96</left>
+      <animation effect="slide" end="0,70" time="0" condition="$EXP[EndSeries]">Conditional</animation>
+      <control type="label">
+        <top>620</top>
+        <width>1000</width>
+        <height>20</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$VAR[EndEyebrow]</label>
+      </control>
+      <control type="label">
+        <top>646</top>
+        <width>1000</width>
+        <height>46</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[EndHeading]</label>
+      </control>
+      <control type="label">
+        <top>700</top>
+        <width>1000</width>
+        <height>36</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>body</font>
+        <textcolor>body</textcolor>
+        <label>$LOCALIZE[31501]</label>
+        <visible>$EXP[EndSeries]</visible>
+      </control>
+    </control>
+
+    <!-- No me gusta, Me gusta, Me encanta -->
+    <control type="group">
+      <left>96</left>
+      <top>724</top>
+      <animation effect="slide" end="0,92" time="0" condition="$EXP[EndSeries]">Conditional</animation>
+      <include content="EndRateButton"><param name="id" value="31"/><param name="colour" value="$VAR[EndRateColour31]"/><param name="kind" value="down"/><param name="left" value="0"/><param name="labelleft" value="-30"/><param name="label" value="$LOCALIZE[31502]"/><param name="rated" value="$EXP[EndRatedDown]"/><param name="onleft" value="noop"/><param name="onright" value="32"/></include>
+      <include content="EndRateButton"><param name="id" value="32"/><param name="colour" value="$VAR[EndRateColour32]"/><param name="kind" value="up"/><param name="left" value="128"/><param name="labelleft" value="98"/><param name="label" value="$LOCALIZE[31503]"/><param name="rated" value="$EXP[EndRatedUp]"/><param name="onleft" value="31"/><param name="onright" value="33"/></include>
+      <include content="EndRateButton"><param name="id" value="33"/><param name="colour" value="$VAR[EndRateColour33]"/><param name="kind" value="love"/><param name="left" value="256"/><param name="labelleft" value="226"/><param name="label" value="$LOCALIZE[31504]"/><param name="rated" value="$EXP[EndRatedLove]"/><param name="onleft" value="32"/><param name="onright" value="40"/></include>
+      <control type="label">
+        <top>140</top>
+        <width>900</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$VAR[EndNote]</label>
+      </control>
+    </control>
+
+    <!-- Más como esta: from 628, three whole cards and the fourth cut by the edge; the focused one
+         stays at the left and the row slides under it, the last ones walked to -->
+    <control type="group">
+      <visible>$EXP[EndCards]</visible>
+      <control type="label">
+        <left>628</left>
+        <top>610</top>
+        <width>1000</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>row</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[31031]</label>
+      </control>
+    </control>
+    <control type="fixedlist" id="40">
+      <left>624</left>
+      <top>664</top>
+      <width>1296</width>
+      <height>240</height>
+      <orientation>horizontal</orientation>
+      <focusposition>0</focusposition>
+      <movement>2</movement>
+      <scrolltime tween="cubic" easing="out">240</scrolltime>
+      <onleft>33</onleft>
+      <onright>noop</onright>
+      <onup>ActivateWindow(videoosd)</onup>
+      <ondown>ActivateWindow(videoosd)</ondown>
+      <include>EndBack</include>
+      <visible>$EXP[EndCards]</visible>
+      <include content="EndCardLayouts"><param name="list" value="40"/></include>
+      <content>
+        <include content="EndCardItem"><param name="n" value="1"/></include>
+        <include content="EndCardItem"><param name="n" value="2"/></include>
+        <include content="EndCardItem"><param name="n" value="3"/></include>
+        <include content="EndCardItem"><param name="n" value="4"/></include>
+        <include content="EndCardItem"><param name="n" value="5"/></include>
+        <include content="EndCardItem"><param name="n" value="6"/></include>
+        <include content="EndCardItem"><param name="n" value="7"/></include>
+        <include content="EndCardItem"><param name="n" value="8"/></include>
+      </content>
+    </control>
+
+    <control type="label">
+      <left>96</left>
+      <top>1012</top>
+      <width>1000</width>
+      <height>24</height>
+      <aligny>center</aligny>
+      <font>hint</font>
+      <textcolor>quiet</textcolor>
+      <label>$LOCALIZE[31507]</label>
+    </control>
+  </controls>
+</window>

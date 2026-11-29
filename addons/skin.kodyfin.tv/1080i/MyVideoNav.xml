@@ -128,6 +128,8 @@
         <height>64</height>
         <orientation>horizontal</orientation>
         <itemgap>16</itemgap>
+        <!-- Valorar's three take the row's place while open (RateTray) -->
+        <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8600).HasFocus">Conditional</animation>
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onup>9003</onup>
@@ -139,6 +141,7 @@
         <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8070"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8080"/><param name="n" value="8"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
       </control>
       <control type="label">
         <left>96</left>
@@ -148,9 +151,10 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
-        <visible>!$EXP[PageRoundFocus]</visible>
+        <visible>!$EXP[PageRoundFocus] + !ControlGroup(8600).HasFocus</visible>
       </control>
       <include content="PageRoundLine"><param name="top" value="599"/></include>
+      <include content="RateTray"><param name="base" value="860"/><param name="top" value="516"/><param name="line" value="599"/></include>
 
       <!-- Reparto: it fades as the page rises for Más como esta under the saga, so no line is left cut
            at the top (as everything above Reparto does on the series page) -->
@@ -370,6 +374,7 @@
             <height>64</height>
             <orientation>horizontal</orientation>
             <itemgap>16</itemgap>
+            <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8700).HasFocus">Conditional</animation>
             <onleft>noop</onleft>
             <onright>noop</onright>
             <onup>9003</onup>
@@ -382,9 +387,11 @@
             <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8170"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8180"/><param name="n" value="8"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
           </control>
 
           <include content="PageRoundLine"><param name="top" value="438"/></include>
+          <include content="RateTray"><param name="base" value="870"/><param name="top" value="366"/><param name="line" value="438"/></include>
 
           <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
                keeps the one that had focus, in the window, tagged with its series. -->
@@ -678,6 +685,13 @@
          focus on to the buttons), then Back goes up a level, and the grid's poster has focus.
          The flag names its window: the last action runs while the busy dots show, and without
          a window it would clear theirs, leaving the next page from the grid stuck on its view. -->
+    <!-- Back, Up or Down on Valorar's three (RateTray): the focus back on Valorar, wherever the
+         page put it (kodyfin.rateid). A relay, as a Back running a built-in leaves the page too. -->
+    <control type="button" id="8690">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetFocus($INFO[Container.Property(kodyfin.rateid)])</onfocus>
+    </control>
+
     <control type="button" id="9902">
       <visible allowhiddenfocus="true">false</visible>
       <onfocus>SetProperty(kodyfin.back,1,videos)</onfocus>
