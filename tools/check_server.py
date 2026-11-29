@@ -64,7 +64,8 @@ ENDPOINTS = [
 ENUMS = {
     "ItemSortBy": ["DateCreated", "SortName", "ProductionYear", "CommunityRating", "DatePlayed", "Random"],
     "ItemFields": ["ProviderIds", "Overview", "People", "Genres", "DateCreated", "MediaSources",
-                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded"],
+                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",
+                   "Width", "Height"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
     "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable"],

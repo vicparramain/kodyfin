@@ -19,6 +19,7 @@ Actions:
 
 import json
 import os
+import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -89,8 +90,26 @@ def url(**params):
     return BASE + "?" + urllib.parse.urlencode(params)
 
 
-def page_url(item_id):
-    return url(page="item", id=item_id)
+def page_url(item_id, kind=""):
+    """An item page. kind "series" lets the page ask for seasons and next episode at once."""
+    return url(page="item", id=item_id, kind=kind) if kind else url(page="item", id=item_id)
+
+
+VIEWS_CACHE_SECONDS = 6 * 3600
+
+
+def cached_views(api):
+    """The user's libraries: they hardly change, so a copy serves for a few hours."""
+    path = os.path.join(PAGE_CACHE, "views.json")
+    try:
+        if time.time() - os.path.getmtime(path) < VIEWS_CACHE_SECONDS:
+            with open(path, encoding="utf-8") as cached:
+                return json.load(cached)
+    except (OSError, ValueError):
+        pass
+    views = api.views()
+    remember("views", views)
+    return views
 
 
 # ----- logos ----------------------------------------------------------------------
@@ -170,7 +189,9 @@ def card_item(card):
 def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
-        entries = rows.continue_watching(api.resume(LIMIT), api.next_up(LIMIT), LIMIT, hidden=load_hidden())
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            resume, next_up = pool.submit(api.resume, LIMIT), pool.submit(api.next_up, LIMIT)
+            entries = rows.continue_watching(resume.result(), next_up.result(), LIMIT, hidden=load_hidden())
         # Episodes carry no genres; their series do, fetched together in one call
         genres = api.genres_of([e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"
                                 and e.item.get("SeriesId") and not e.item.get("Genres")])
@@ -186,7 +207,7 @@ def card_rows(api, row, params):
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         return listed
     if row == "latest_movies":
-        movies = [library for library in rows.libraries(api.views()) if library.kind == "movies"]
+        movies = [library for library in rows.libraries(cached_views(api)) if library.kind == "movies"]
         items = api.latest(movies[0].id, LIMIT) if movies else []
     elif row == "similar":
         items = api.similar(params["id"], 12)
@@ -197,7 +218,8 @@ def card_rows(api, row, params):
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
     dark = dark_logos(api, items) if row == "latest_movies" else ()
     cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
-    return [(page_url(c.item_id), card_item(c), True) for c in cards]
+    return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""), card_item(c), True)
+            for item, c in zip(items, cards)]
 
 
 def cast_row(api, params):
@@ -217,7 +239,10 @@ def season_row(api, params):
     skin shows the right one before anyone moves through the tabs (MyVideoNav.xml)."""
     current = (recall("page-" + params["id"]) or {}).get("season")
     listed = []
-    for index, season in enumerate(pages.season_list(api.seasons(params["id"]), texts())):
+    seasons = recall("seasons-" + params["id"])  # the page has just fetched them
+    if seasons is None:
+        seasons = api.seasons(params["id"])
+    for index, season in enumerate(pages.season_list(seasons, texts())):
         entry = xbmcgui.ListItem(season.label, str(season.count), offscreen=True)
         entry.setProperties({"id": season.id, "kind": "season", "index": str(index), "seriesid": params["id"],
                              "current": "true" if season.id == current else "",
@@ -268,14 +293,33 @@ BUTTON_ACTIONS = {
 
 
 def item_page(handle, api, params):
+    pool = ThreadPoolExecutor(max_workers=3)
+    try:
+        page, item, episode_index = build_page(pool, api, params)
+    finally:
+        pool.shutdown(wait=False)
+    return list_page(handle, api, page, item, episode_index)
+
+
+def build_page(pool, api, params):
+    """A series' seasons and next episode go out with the item when the link says "series",
+    else as soon as the item says so; the page waits once for all of them."""
+    early = {}
+    if params.get("kind") == "series":
+        early = {"id": params["id"], "seasons": pool.submit(api.seasons, params["id"]),
+                 "next": pool.submit(api.next_episode, params["id"])}
     item = api.item(params["id"])
     if item.get("Type") == "Episode" and item.get("SeriesId"):
         item = api.item(item["SeriesId"])
+    if item.get("Type") == "Series" and early.get("id") != item["Id"]:
+        early = {"id": item["Id"], "seasons": pool.submit(api.seasons, item["Id"]),
+                 "next": pool.submit(api.next_episode, item["Id"])}
     dark = dark_logos(api, [item])
     remember("item-" + item["Id"], item)
     if item.get("Type") == "Series":
-        page = pages.series_page(item, api.seasons(item["Id"]), api.next_episode(item["Id"]), texts(),
-                                 api.image_url, dark)
+        seasons = early["seasons"].result()
+        remember("seasons-" + item["Id"], seasons)
+        page = pages.series_page(item, seasons, early["next"].result(), texts(), api.image_url, dark)
         episode_index = 0
         if page.current_season:
             season = api.episodes(item["Id"], page.current_season)
@@ -285,6 +329,10 @@ def item_page(handle, api, params):
     else:
         page = pages.movie_page(item, texts(), api.image_url, dark)
         episode_index = 0
+    return page, item, episode_index
+
+
+def list_page(handle, api, page, item, episode_index):
     plot, cut = fit.clamp(page.plot, *(fit.SERIES if page.kind == "series" else fit.MOVIE))
     buttons = list(page.buttons) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
 
@@ -405,16 +453,16 @@ def trailer(params):
     xbmc.executebuiltin("PlayMedia(plugin://{}/play/?video_id={})".format(YOUTUBE, params["video"]))
 
 
-def open_page(item_id):
+def open_page(item_id, kind=""):
     """An item page: inside the video window when it is already showing one, so Back comes here.
 
     Opening the window, the time makes the path new: with a path it has seen, Kodi's
     "return" keeps the window wherever it was left (see Home.xml).
     """
     if xbmc.getCondVisibility("Window.IsActive(videos)"):
-        xbmc.executebuiltin("Container.Update({})".format(page_url(item_id)))
+        xbmc.executebuiltin("Container.Update({})".format(page_url(item_id, kind)))
     else:
-        address = url(page="item", id=item_id, t=xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
+        address = url(page="item", id=item_id, kind=kind, t=xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
         xbmc.executebuiltin("ActivateWindow(Videos,{},return)".format(address))
 
 
@@ -542,7 +590,7 @@ def item_menu(api, params):
     if len(found) > 1:
         add(string(CHOOSE_VERSION), "versions", found[0].label, lambda: version(api, {"id": item_id}))
     if item.get("Type") == "Episode" and item.get("SeriesId"):
-        add(string(GO_TO_SERIES), "series", "", lambda: open_page(item["SeriesId"]))
+        add(string(GO_TO_SERIES), "series", "", lambda: open_page(item["SeriesId"], "series"))
     played = bool(user.get("Played"))
     mark = (MARK_UNSEEN_F if female else MARK_UNSEEN_M) if played else (MARK_SEEN_F if female else MARK_SEEN_M)
     add(string(mark), "seen", "", lambda: watched(api, {"id": item_id, "played": "0" if played else "1"}))

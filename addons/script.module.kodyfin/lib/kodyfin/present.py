@@ -70,6 +70,8 @@ def rating_text(value, texts):
 def quality(item):
     """'4K HDR', '4K', 'HD HDR', 'HD' or '' from the first video stream."""
     video = next((s for s in item.get("MediaStreams") or [] if s.get("Type") == "Video"), None)
+    if not video and (item.get("Width") or item.get("Height")):
+        video = {"Width": item.get("Width"), "Height": item.get("Height")}  # rows with LIGHT_FIELDS: no HDR
     if not video:
         return ""
     width, height = video.get("Width") or 0, video.get("Height") or 0

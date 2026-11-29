@@ -1,12 +1,39 @@
 """Jellyfin client. Documented routes only: add a route to tools/check_server.py first."""
 
+import http.client
 import json
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
 
 # Fields every row asks for. MediaStreams carries resolution and HDR.
 FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated"
+# Rows without a hero skip the streams, the heaviest part (a third of the size): the item's
+# own Width and Height still tell 4K (present.quality).
+LIGHT_FIELDS = "Overview,ProviderIds,Genres,DateCreated,Width,Height"
+
+# Kept-alive connections, shared by every client in this interpreter. A new HTTPS connection
+# costs a TLS handshake, about as long as a request (measured: 150 ms a request on a new
+# connection, 65 ms on a kept one).
+_IDLE = {}
+_LOCK = threading.Lock()
+
+
+def _take(key, timeout):
+    """(connection, reused): an idle connection to key (scheme, host, port), or a new one."""
+    with _LOCK:
+        idle = _IDLE.get(key)
+        if idle:
+            return idle.pop(), True
+    scheme, host, port = key
+    kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+    return kind(host, port, timeout=timeout), False
+
+
+def _give_back(key, connection):
+    with _LOCK:
+        _IDLE.setdefault(key, []).append(connection)
 
 
 class JellyfinError(Exception):
@@ -17,6 +44,9 @@ class Client:
     def __init__(self, base_url, token, user_id, device_id, device="Kodi", client="kodyfin", version="0.1.0",
                  timeout=20):
         self.base = base_url.rstrip("/")
+        parts = urllib.parse.urlsplit(self.base)
+        self._key = (parts.scheme, parts.hostname, parts.port)
+        self._prefix = parts.path
         self.token = token
         self.user_id = user_id
         self.device_id = device_id
@@ -32,16 +62,36 @@ class Client:
     def get(self, path, **params):
         return self.send("GET", path, **params)
 
+    def _request(self, method, target, headers):
+        """Body bytes of one request over a kept-alive connection. A kept connection the server
+        has closed meanwhile fails at once; the request then goes once more on a new one."""
+        for attempt in (0, 1):
+            connection, reused = _take(self._key, self.timeout)
+            try:
+                connection.request(method, target, headers=headers)
+                response = connection.getresponse()
+                body = response.read()
+            except (http.client.HTTPException, OSError) as error:
+                connection.close()
+                if reused and attempt == 0:
+                    continue
+                raise JellyfinError("{} {}: {}".format(method, target.split("?")[0], error)) from error
+            if response.will_close:
+                connection.close()
+            else:
+                _give_back(self._key, connection)
+            if response.status >= 400:
+                raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status))
+            return body
+
     def send(self, method, path, **params):
         params = {key: value for key, value in params.items() if value is not None}
-        url = self.base + path + ("?" + urllib.parse.urlencode(params) if params else "")
-        request = urllib.request.Request(url, method=method, headers={"Authorization": self._authorization(),
-                                                                      "Accept": "application/json"})
+        target = self._prefix + path + ("?" + urllib.parse.urlencode(params) if params else "")
+        body = self._request(method, target, {"Authorization": self._authorization(), "Accept": "application/json"})
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                body = response.read().decode("utf-8")
-                return json.loads(body) if body.strip() else None
-        except (urllib.error.URLError, OSError, ValueError) as error:
+            text = body.decode("utf-8")
+            return json.loads(text) if text.strip() else None
+        except ValueError as error:
             raise JellyfinError("{} {}: {}".format(method, path, error)) from error
 
     # ----- rows ------------------------------------------------------------------
@@ -82,7 +132,7 @@ class Client:
 
     def similar(self, item_id, limit=12):
         return self.get("/Items/{}/Similar".format(item_id), userId=self.user_id, limit=limit,
-                        fields=FIELDS).get("Items", [])
+                        fields=LIGHT_FIELDS).get("Items", [])
 
     def seasons(self, series_id):
         return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",
@@ -106,6 +156,10 @@ class Client:
 
     def fetch(self, url):
         """Raw bytes of a public URL from this server, such as a small image."""
+        parts = urllib.parse.urlsplit(url)
+        if (parts.scheme, parts.hostname, parts.port) == self._key:
+            return self._request("GET", parts.path + ("?" + parts.query if parts.query else ""),
+                                 {"User-Agent": self.client})
         request = urllib.request.Request(url, headers={"User-Agent": self.client})
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:

@@ -123,3 +123,9 @@ def test_genres_in_the_meta_line(spanish):
     episode = series_episode(Genres=["Misterio", "Drama"])
     assert present.card(episode, spanish, fake_image_url).meta == \
         "Serie · 2025 · T2 E5 «El faro» · 52 min · Misterio · 4K HDR"
+
+
+def test_quality_from_the_items_own_size_when_rows_skip_the_streams():
+    assert present.quality({"Width": 3840, "Height": 1600}) == "4K"
+    assert present.quality({"Width": 1920, "Height": 800}) == "HD"
+    assert present.quality({}) == ""
