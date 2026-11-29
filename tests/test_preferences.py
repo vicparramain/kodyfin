@@ -11,7 +11,10 @@ TEXTS = preferences.Texts(
     original="Idioma original", media_default="Predeterminado en el contenido",
     interface="Idioma de la interfaz", forced="Solo forzados", none="Ninguno",
     foreign="{language} si el audio es otro", always="{language} siempre",
-    ask="Preguntar", auto="Automático", never="No saltar",
+    skips={"skip_intro.binge": "Preguntar, y sola al ver seguidos", "skip_intro.binge.row": "Preguntar · sola al ver seguidos",
+           "skip_intro.ask": "Preguntar siempre", "skip_intro.auto": "Saltar sola", "skip_intro.off": "No avisar",
+           "skip_recap.recent": "Solo si acabas de ver el anterior", "skip_recap.ask": "Preguntar siempre",
+           "next_episode.10": "En 10 s", "next_episode.off": "Sin cuenta atrás", "film_end.show": "Mostrar"},
     all_libraries="Todas", some_libraries="{shown} de {total}", minutes="{0:d} min")
 
 
@@ -204,3 +207,20 @@ def test_every_accent_has_its_colour_theme_in_the_skin():
     for accent in preferences.ACCENTS[1:]:
         theme = {c.get("name"): c.text for c in ET.parse(colors / (accent.theme + ".xml")).iter("color")}
         assert theme == {"accent": accent.color}
+
+
+def test_the_skips_rows_read_and_name_their_choices():
+    # Unknown or old values (Ajustes' first draft stored ask, auto or never) fall back to the defaults
+    assert preferences.skip_choice("skip_intro", "never") == "binge"
+    assert preferences.skip_choice("skip_intro", "ask") == "ask"
+    assert preferences.skip_choice("next_episode", "") == "10"
+    assert preferences.skip_choice("film_end", "hide") == "hide"
+    # Mockup 67 names the choice in full, mockup 66 shortens it on its row
+    assert preferences.skip_label("skip_intro", "binge", TEXTS) == "Preguntar, y sola al ver seguidos"
+    assert preferences.skip_label("skip_intro", "binge", TEXTS, row=True) == "Preguntar · sola al ver seguidos"
+    assert preferences.skip_label("skip_intro", "ask", TEXTS, row=True) == "Preguntar siempre"
+    assert preferences.skip_label("skip_recap", "", TEXTS, row=True) == "Solo si acabas de ver el anterior"
+    assert preferences.skip_label("next_episode", "off", TEXTS) == "Sin cuenta atrás"
+    # Every choice of every row is one of kodyfin.skipping's
+    assert preferences.SKIPS["skip_intro"] == ("binge", "ask", "auto", "off")
+    assert preferences.SKIPS["next_episode"] == ("5", "10", "15", "off")
