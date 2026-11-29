@@ -20,6 +20,10 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   screensaver [on|off|now]  show Kodi's screensaver settings; on: ours after 5 minutes, Kodi's
                           dim over a paused video (what the setup wizard will set); off: none,
                           the rest at Kodi's defaults (what --pc setup leaves); now: start it
+  subtitles [off]         set Kodi's subtitle settings as the setup wizard will
+                          (kodyfin.kodisettings: forced subtitles by Kodi, our font, size and
+                          band), copying the skin's font where Kodi takes it; off: Kodi's
+                          defaults back. Prints what they are after
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -472,6 +476,29 @@ def cmd_screensaver(action=""):
     print("now:" if action else "screensaver:", json.dumps(current()))
 
 
+def cmd_subtitles(action="set"):
+    """Kodi's subtitle settings as the setup wizard will set them (kodyfin.kodisettings), or back
+    to Kodi's defaults (off). The font goes to special://home/media/Fonts/ through the dev bridge
+    (on the TV adb cannot create files there); Kodi lists it in its settings from its next start,
+    but libass reads that folder as each file opens, so subtitles use it at once."""
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import kodisettings
+    if action not in ("set", "off"):
+        sys.exit("subtitles takes off, or nothing")
+    if action == "set":
+        print(bridge("font", kodisettings.SUBTITLE_FONT))
+    for key, value in kodisettings.SUBTITLES:
+        if action == "set":
+            rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+        else:
+            rpc("Settings.ResetSettingValue", {"setting": key})
+    for key, _ in kodisettings.SUBTITLES:
+        try:
+            print(key, json.dumps(rpc("Settings.GetSettingValue", {"setting": key})["value"]))
+        except RuntimeError:  # a setting Kodi hides (the box's colour without a box)
+            print(key, "(hidden)")
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -490,7 +517,7 @@ def cmd_restart():
 COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
-    "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver,
+    "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
 }
 
 

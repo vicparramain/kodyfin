@@ -198,3 +198,32 @@ msgstr "Islandés"
 msgctxt "#32137"
 msgid "Persian"
 msgstr "Persa"
+
+# The player's switches (resources/settings.xml)
+msgctxt "#32160"
+msgid "Playback"
+msgstr "Reproducción"
+
+msgctxt "#32161"
+msgid "Remember audio, subtitles and delays per series"
+msgstr "Recordar audio, subtítulos y retrasos por serie"
+
+msgctxt "#32162"
+msgid "What you pick in an episode applies to the next ones"
+msgstr "Lo que elijas en un capítulo vale para los siguientes"
+
+msgctxt "#32163"
+msgid "Subtitles that set themselves"
+msgstr "Subtítulos automáticos"
+
+msgctxt "#32164"
+msgid "In your language when the audio is in another one; forced ones always"
+msgstr "En tu idioma cuando el audio va en otro; los forzados, siempre"
+
+msgctxt "#32165"
+msgid "Are you still there?"
+msgstr "¿Sigues ahí?"
+
+msgctxt "#32166"
+msgid "After three episodes in a row without a key, the next one does not start by itself"
+msgstr "Tras tres capítulos seguidos sin tocar el mando, el siguiente no empieza solo"
