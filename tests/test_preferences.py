@@ -27,10 +27,18 @@ def test_audio_goes_to_kodi_by_its_english_name_and_back():
         assert preferences.audio_choice(preferences.audio_value(choice)) == choice
 
 
-def test_every_subtitle_choice_reads_back_from_kodis_two_settings():
+def test_every_subtitle_choice_reads_back_from_kodis_settings_and_the_services_rule():
     for choice in preferences.SUBTITLES:
-        language, hide_same = preferences.subtitle_settings(choice)
-        assert preferences.subtitle_choice(language, hide_same) == choice
+        language, hide_same, auto = preferences.subtitle_settings(choice)
+        assert preferences.subtitle_choice(language, hide_same, auto) == choice
+
+
+def test_the_services_rule_reads_as_the_interface_language_when_the_audio_differs():
+    # The rule on decides whatever Kodi says; Kodi keeps the forced ones meanwhile
+    assert preferences.subtitle_choice("none", False, True) == "foreign"
+    assert preferences.subtitle_settings("foreign") == ("forced_only", False, True)
+    assert preferences.subtitle_language("forced_only", "Spanish") == "spanish"
+    assert preferences.subtitle_label("foreign", "spanish", TEXTS) == "Español si el audio es otro"
 
 
 def test_subtitles_name_the_interface_language_unless_kodi_names_another():

@@ -5,8 +5,11 @@ Pure: no Kodi. The plugin's settingswindow.py is the window around it: it reads 
 plugin's own settings, Kodi's settings over JSON-RPC and the skin's, and opens the dialogs.
 
 Where a value lives:
-  ours, in plugin.video.kodyfin's settings: the libraries Inicio leaves out, the rows of Inicio,
-    Menos animaciones (mirrored to the skin's kodyfin.lessmotion), the skips and the track memory;
+  ours, in plugin.video.kodyfin's settings: the libraries Inicio leaves out, the rows of Inicio
+    (mirrored to the skin's kodyfin.hiderow.<name>), Menos animaciones (mirrored to the skin's
+    kodyfin.lessmotion) and the skips;
+  service.kodyfin's, as the player reads them: the subtitles that set themselves, the memory of
+    each series' tracks and ¿Sigues ahí?;
   Kodi's, as its own settings windows change them too: the audio and subtitle languages, the
     screensaver and its delay, the 12 or 24-hour clock and the colour theme (the accent);
   the skin's: a hidden clock (kodyfin.noclock).
@@ -31,10 +34,13 @@ AUDIO = ("original", "spanish", "english", "catalan", "basque", "galician", "fre
 AUDIO_SPECIAL = ("original", "mediadefault", "default")
 
 # Subtitles: what shows, as Kodi's locale.subtitlelanguage and subtitles.hidesameaudiolanguage
-# can say it. "default" is the interface's language, Spanish here.
+# and service.kodyfin's auto_subtitles say it. "default" is the interface's language, Spanish
+# here. "foreign" is the service's rule (spec: Subtitles that set themselves): Kodi keeps the
+# forced ones and the service adds the interface's language when the audio is in another one,
+# finding forced tracks by their title too and the plain track before the one for the deaf.
 SUBTITLES = ("forced", "foreign", "always", "none")
-_SUBTITLE_SETTINGS = {"forced": ("forced_only", False), "foreign": ("default", True),
-                      "always": ("default", False), "none": ("none", False)}
+_SUBTITLE_SETTINGS = {"forced": ("forced_only", False, False), "foreign": ("forced_only", False, True),
+                      "always": ("default", False, False), "none": ("none", False, False)}
 
 # Saltar intro y resumen (the segments design is open: kept now, used by the service later)
 SKIPS = ("ask", "auto", "never")
@@ -59,13 +65,17 @@ def audio_choice(value):
 
 
 def subtitle_settings(choice):
-    """(locale.subtitlelanguage, subtitles.hidesameaudiolanguage) for a choice of SUBTITLES."""
+    """(locale.subtitlelanguage, subtitles.hidesameaudiolanguage, the service's auto_subtitles)
+    for a choice of SUBTITLES."""
     return _SUBTITLE_SETTINGS[choice]
 
 
-def subtitle_choice(language, hide_same):
-    """The choice that reads Kodi's two subtitle settings. A language other than the interface's
-    (set in Kodi's own window) reads as "always" or "foreign" too: subtitle_language names it."""
+def subtitle_choice(language, hide_same, auto=False):
+    """The choice that reads Kodi's two subtitle settings and the service's rule, which decides
+    whatever Kodi says while it is on. A language other than the interface's (set in Kodi's own
+    window) reads as "always" or "foreign" too: subtitle_language names it."""
+    if auto:
+        return "foreign"
     if language == "forced_only":
         return "forced"
     if language == "none":
@@ -76,7 +86,7 @@ def subtitle_choice(language, hide_same):
 def subtitle_language(language, interface):
     """The language key the subtitles show in: the interface's for "default" (interface: Kodi's
     English name of it, as xbmc.getLanguage gives it), else Kodi's value."""
-    named = interface if language in ("default", "original", "", None) else language
+    named = interface if language in ("default", "original", "forced_only", "none", "", None) else language
     return audio_choice(named)
 
 
@@ -154,10 +164,12 @@ def accent_of(theme):
 
 # ----- Inicio ------------------------------------------------------------------------------
 
-# Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo and Bibliotecas stay).
-# The skin sees a hidden row as its setting kodyfin.hide.<name> (Skin.HasSetting), kept in step
-# by Ajustes; Inicio reads them once its generator settles (the top bar's change).
-ROWS = ("top10", "because", "recommended", "latest_movies", "latest_shows", "genres", "unwatched", "saga")
+# Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo always shows, and
+# "libraries" hides Bibliotecas' tiles only). The skin hides a row while its setting
+# kodyfin.hiderow.<name> is set (Skin.HasSetting; tools/skin_assets.py), kept in step by Ajustes.
+ROWS = ("top10", "because", "recommended", "latest_movies", "latest_shows", "genres", "unwatched", "saga",
+        "libraries")
+HIDE_ROW = "kodyfin.hiderow."
 
 
 def hidden_ids(stored):
