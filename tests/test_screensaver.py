@@ -232,17 +232,17 @@ def test_the_date_in_spanish(texts):
 
 def test_slides_take_turns_on_the_layers_and_places():
     assert [screensaver.layer(n) for n in range(4)] == ["b", "a", "b", "a"]
-    # The first frame has its text at the bottom (mockup 40), the next one at the top (41)
-    assert [screensaver.place(n) for n in range(4)] == ["bottom", "top", "bottom", "top"]
+    # Two text places, both bottom left (mockups 40 and 41), so a logo loads while the other shows
+    assert [screensaver.place(n) for n in range(4)] == ["even", "odd", "even", "odd"]
 
 
 def test_a_start_brings_up_its_layer_and_sends_the_last_text_away():
     # The first slide fades in over the ground, on B
     assert screensaver.start(0) == {"front": "b"}
     # A comes on beneath B at once, then B fades out to show it
-    assert screensaver.start(1) == {"front": "a", "a.on": "1", "bottom.on": ""}
-    assert screensaver.start(2) == {"front": "b", "top.on": ""}
-    assert screensaver.text(1) == {"top.on": "1"}
+    assert screensaver.start(1) == {"front": "a", "a.on": "1", "even.on": ""}
+    assert screensaver.start(2) == {"front": "b", "odd.on": ""}
+    assert screensaver.text(1) == {"odd.on": "1"}
 
 
 def test_a_layer_is_made_ready_out_of_sight():
@@ -252,13 +252,13 @@ def test_a_layer_is_made_ready_out_of_sight():
     assert screensaver.clear(2) == {"b.image": ""}
     shown = screensaver.Slide("k", "mylist", "EN TU LISTA", "Hielo Fino", "84", "", "Una guía…", "img://bd")
     assert screensaver.load(2, shown) == {
-        "b.image": "img://bd", "bottom.line": "EN TU LISTA", "bottom.title": "Hielo Fino", "bottom.size": "84",
-        "bottom.logo": "", "bottom.logoh": "", "bottom.plot": "Una guía…"}
+        "b.image": "img://bd", "even.line": "EN TU LISTA", "even.title": "Hielo Fino", "even.size": "84",
+        "even.logo": "", "even.logoh": "", "even.plot": "Una guía…"}
     # A logo counts as filling its box until its size is known
-    assert screensaver.load(2, shown._replace(logo="img://logo"))["bottom.logoh"] == "150"
-    # Nothing to show: the clock alone moves
-    assert screensaver.load(1, None) == {"a.image": "", "top.line": "", "top.title": "", "top.size": "",
-                                         "top.logo": "", "top.logoh": "", "top.plot": ""}
+    assert screensaver.load(2, shown._replace(logo="img://logo"))["even.logoh"] == "150"
+    # Nothing to show: the clock alone stays
+    assert screensaver.load(1, None) == {"a.image": "", "odd.line": "", "odd.title": "", "odd.size": "",
+                                         "odd.logo": "", "odd.logoh": "", "odd.plot": ""}
 
 
 def test_one_turn_in_order():
@@ -269,6 +269,28 @@ def test_one_turn_in_order():
     # The old text is gone before the new one comes, and both are done with the crossfade
     assert screensaver.TEXT_FADE <= screensaver.TEXT_IN
     assert screensaver.TEXT_IN + screensaver.TEXT_FADE == screensaver.FADE
+
+
+def test_the_clock_stays_but_for_its_guard():
+    # As the window opens: the first copy on its first spot, where mockup 40 has it
+    assert screensaver.clock_opening() == {"clock0.on": "1", "clock0.spot": "0", "clock1.on": "",
+                                           "clock1.spot": "1"}
+    # Most slides leave it alone
+    assert [n for n in range(1, 19) if screensaver.clock(n)] == [6, 12, 18]
+    # Every sixth slide (two minutes) it takes the next spot under the crossfade: the new copy fades in whole
+    # before the old one fades out, and the old one, out of sight, takes the spot after
+    assert screensaver.clock(6) == [(0.0, {"clock1.on": "1"}), (screensaver.CLOCK_FADE, {"clock0.on": ""}),
+                                    (screensaver.CLEAR, {"clock0.spot": "2"})]
+    assert screensaver.clock(12) == [(0.0, {"clock0.on": "1"}), (screensaver.CLOCK_FADE, {"clock1.on": ""}),
+                                    (screensaver.CLEAR, {"clock1.spot": "3"})]
+    assert screensaver.CLOCK_FADE * 2 <= screensaver.FADE < screensaver.CLEAR
+    # The spots go round: the ninth move brings back the first spot, and the copy out of sight
+    # takes the second
+    assert screensaver.clock(6 * 8)[-1][1] == {"clock1.spot": "0"}
+    assert screensaver.clock(6 * screensaver.CLOCK_SPOTS)[-1][1] == {"clock0.spot": "1"}
+    # ...within a slide's steps, in order
+    times = [when for when, _ in screensaver.steps(6, None)]
+    assert times == sorted(times) and len(times) == 7
 
 
 def test_a_wide_logo_is_drawn_less_tall():
