@@ -126,7 +126,8 @@ WAKE_FOCUS = (1.0, 8.0)
 # Inicio fresh after hours asleep (kodyfin.freshstart): a second after it is due, as for the focus
 # above, and then Seguir viendo has this long to load again before the focus goes on its first card
 FRESH_AFTER, FRESH_RELOAD = 1.0, 10.0
-# Home's 5091: Inicio from its start, every row at its first title, the focus on the first with titles
+# Home's 5091: Inicio from its start, every row at its first title, the focus on the carousel (else the
+# first row with titles)
 INICIO_FROM_START = 5091
 # Nothing in the way of a fresh Inicio: no screensaver, no dialog over the window, no busy dots
 NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Window.IsVisible(busydialog)"
@@ -708,8 +709,8 @@ def focus_after_wake(monitor):
 
 def fresh_inicio():
     """Inicio from its top after hours asleep (kodyfin.freshstart), as Netflix does: Seguir viendo
-    reloads, every row goes back to its first title and the focus to the first card of the first row
-    with titles (Home's 5091). From another window (an item page, Buscar, Ajustes) Inicio opens so,
+    reloads, every row goes back to its first title and the focus to the carousel's first pick, or
+    without it to the first card of the first row with titles (Home's 5091). From another window (an item page, Buscar, Ajustes) Inicio opens so,
     as the top bar's Inicio does. Seguir viendo's list keeps the item it had when it reloads, so once
     it has, the focus is set again, unless someone pressed a key meanwhile. Its own thread."""
     monitor = xbmc.Monitor()  # one per thread
@@ -726,7 +727,7 @@ def fresh_inicio():
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
     if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
-    log("fresh Inicio after hours asleep: Seguir viendo {}, the focus on its first card{}".format(
+    log("fresh Inicio after hours asleep: Seguir viendo {}, the focus at Inicio's start{}".format(
         "reloaded" if seen else "asked again", "" if untouched else " (a key came first: left as it is)"))
 
 
