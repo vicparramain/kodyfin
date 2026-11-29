@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Skin timers (Kodi 20 and later). Kodi closes an OSD opened with the remote only on Back,
      so this one hides it 5 s after the last key press: System.IdleTime counts from the
-     last input of any kind. Not while one of its side panels is open. -->
+     last input of any kind. Not while one of its side panels is open, nor under the subtitle search
+     or the technical details, which a panel's group no longer has the focus for (the dialog on top
+     has it): the search goes back to the panel, the new track picked. -->
 <timers>
   <timer>
     <name>osdhide</name>
     <description>Hide the OSD 5 s after the last key press</description>
-    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus</start>
+    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</start>
     <onstart>Dialog.Close(videoosd)</onstart>
     <stop>!Window.IsActive(videoosd)</stop>
   </timer>

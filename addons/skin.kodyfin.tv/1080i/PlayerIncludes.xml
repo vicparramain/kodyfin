@@ -2005,6 +2005,7 @@
         <scroll>false</scroll>
         <font>button</font>
         <textcolor>text</textcolor>
+        <selectedcolor>text</selectedcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2016,6 +2017,7 @@
         <scroll>false</scroll>
         <font>button</font>
         <textcolor>ink</textcolor>
+        <selectedcolor>ink</selectedcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -2028,6 +2030,7 @@
         <scroll>false</scroll>
         <font>hint</font>
         <textcolor>quiet</textcolor>
+        <selectedcolor>quiet</selectedcolor>
         <label>$LOCALIZE[31633]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2040,6 +2043,7 @@
         <scroll>false</scroll>
         <font>hint</font>
         <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
         <label>$LOCALIZE[31633]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -2094,11 +2098,12 @@
     <param name="label"/>
     <param name="value"/>
     <definition>
+      <!-- 6 px taller, so its smaller type centres on the value's line -->
       <control type="label">
         <left>1328</left>
         <top>$PARAM[top]</top>
         <width>186</width>
-        <height>40</height>
+        <height>46</height>
         <aligny>center</aligny>
         <font>tab</font>
         <textcolor>meta</textcolor>
@@ -2131,8 +2136,8 @@
     <value>$LOCALIZE[31656]</value>
   </variable>
   <variable name="ProcessScan">
-    <value condition="String.Contains(Player.Process(videoscantype),interlace)">$LOCALIZE[31652]$INFO[Player.Process(deintmethod), (,)]</value>
-    <value condition="String.Contains(Player.Process(videoscantype),progressive)">$LOCALIZE[31651]</value>
+    <value condition="String.IsEqual(Player.Process(videoscantype),i) | String.Contains(Player.Process(videoscantype),interlace)">$LOCALIZE[31652]$INFO[Player.Process(deintmethod), (,)]</value>
+    <value condition="String.IsEqual(Player.Process(videoscantype),p) | String.Contains(Player.Process(videoscantype),progressive)">$LOCALIZE[31651]</value>
   </variable>
   <variable name="ProcessChannels">
     <value condition="String.IsEqual(VideoPlayer.AudioChannels,1)">$ADDON[service.kodyfin 32008]</value>

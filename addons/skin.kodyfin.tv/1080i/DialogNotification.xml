@@ -18,6 +18,9 @@
       </animation>
       <!-- Below the OSD's clock and end time, on its margin, while the OSD shows -->
       <animation effect="slide" end="-24,64" time="200" tween="cubic" easing="out" condition="Window.IsVisible(videoosd)">Conditional</animation>
+      <!-- Left of a side panel (the player's, the subtitle search, the technical details), which
+           it would cover: an add-on's toast as it searches -->
+      <animation effect="slide" end="-680,0" time="200" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(kodyfin.osdpanel)) | Window.IsVisible(subtitlesearch) | Window.IsVisible(playerprocessinfo)">Conditional</animation>
       <control type="image">
         <left>0</left>
         <top>0</top>

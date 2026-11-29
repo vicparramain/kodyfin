@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The volume (mockup 97): Kodi's own, which a phone remote (Kore, Yatse) changes; the TV's and
      the soundbar's volume, on the Streamer's remote, are theirs and show their own. A pill at the
-     top centre for the second Kodi keeps it: the speaker (crossed while muted), a line with the
-     level in the accent and the level, or Silencio. Kodi's progress 29999 holds the level. -->
+     top centre for the second Kodi keeps it: the speaker, a line with the level in the accent and
+     the level; muted, the crossed speaker and Silencio in the line's place. Kodi's progress 29999
+     holds the level. -->
 <window>
   <zorder>4</zorder>
   <controls>
@@ -42,7 +43,7 @@
         <info>Player.Volume</info>
         <texturebg colordiffuse="38F4F5F7">white.png</texturebg>
         <midtexture colordiffuse="accent">white.png</midtexture>
-        <animation effect="fade" start="100" end="35" time="0" condition="Player.Muted">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="160" condition="Player.Muted">Conditional</animation>
       </control>
       <control type="label">
         <left>300</left>
@@ -56,10 +57,9 @@
         <visible>!Player.Muted</visible>
       </control>
       <control type="label">
-        <left>220</left>
-        <width>158</width>
+        <left>62</left>
+        <width>316</width>
         <height>56</height>
-        <align>right</align>
         <aligny>center</aligny>
         <font>metasmall</font>
         <textcolor>meta</textcolor>
