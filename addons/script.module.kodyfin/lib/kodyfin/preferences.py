@@ -16,7 +16,8 @@ from collections import namedtuple
 
 from kodyfin import tracks
 
-SECTIONS = ("accounts", "home", "playback", "display", "kodi", "about")
+# In the order of mockups 50 and 51
+SECTIONS = ("accounts", "playback", "home", "display", "kodi", "about")
 # Sections with rows of their own: Ajustes de Kodi opens Kodi's hub, Acerca de its dialog
 WITH_ROWS = ("accounts", "home", "playback", "display")
 
