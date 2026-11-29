@@ -6,7 +6,7 @@
   <controls>
     <control type="group">
       <animation effect="fade" time="180">VisibleChange</animation>
-      <include>PlayerProgress</include>
+      <include>PlayerBar</include>
     </control>
   </controls>
 </window>
