@@ -43,11 +43,12 @@ ENDPOINTS = [
     ("Item detail", "get", "/Items/{itemId}", ["userId"]),
     ("Porque viste: similar", "get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"]),
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
+    # The player's Siguiente episodio: from the episode on (startItemId), seasons included
     ("Episodes, up next", "get", "/Shows/{seriesId}/Episodes",
-     ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData"]),
+     ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes"]),
     ("Genre tiles", "get", "/Genres", ["userId", "parentId", "includeItemTypes"]),
     ("People on the server", "get", "/Persons", ["searchTerm", "userId", "limit"]),
-    ("Skip segments", "get", "/MediaSegments/{itemId}", ["includeSegmentTypes"]),
+    ("Segment marks and skips", "get", "/MediaSegments/{itemId}", ["includeSegmentTypes"]),
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
      ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
@@ -98,6 +99,7 @@ FIELDS = {
     "MediaSourceInfo": ["Id", "Name", "MediaStreams", "Size", "Bitrate"],
     "MediaStream": ["Type", "Width", "Height", "VideoRange", "VideoRangeType", "Codec", "DisplayTitle"],
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
+    "MediaSegmentDtoQueryResult": ["Items"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],
     "AuthenticationResult": ["AccessToken", "User"],
 }
