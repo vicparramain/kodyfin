@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The screensaver's pieces (screensaver-kodyfin.xml, mockups 40 and 41). -->
 <includes>
-  <!-- One image layer: the backdrop drifting, the 16 % dim and the scrim under its text. The
-       drift starts when Python sets <layer>.drift to a variant (1 to 4) and stops at once when
-       it clears it, out of sight: 22 s, the 20 s of its turn and the 2 s it fades under the next,
-       scale 1 to 1.08 about a point and a 40 px pan away from it, so no edge ever shows. -->
+  <!-- One image layer: the backdrop, still, under the 16 % dim and the scrim of its text -->
   <include name="ScreensaverArt">
     <param name="layer"/>
     <param name="scrim"/>
@@ -16,22 +13,6 @@
         <height>1080</height>
         <texture background="true">$INFO[Window.Property($PARAM[layer].image)]</texture>
         <aspectratio>scale</aspectratio>
-        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),1)">
-          <effect type="slide" start="0,0" end="-40,0" time="22000" tween="sine" easing="inout"/>
-          <effect type="zoom" start="100" end="108" center="576,648" time="22000" tween="sine" easing="inout"/>
-        </animation>
-        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),2)">
-          <effect type="slide" start="0,0" end="40,0" time="22000" tween="sine" easing="inout"/>
-          <effect type="zoom" start="100" end="108" center="1344,432" time="22000" tween="sine" easing="inout"/>
-        </animation>
-        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),3)">
-          <effect type="slide" start="0,0" end="0,-40" time="22000" tween="sine" easing="inout"/>
-          <effect type="zoom" start="100" end="108" center="960,480" time="22000" tween="sine" easing="inout"/>
-        </animation>
-        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),4)">
-          <effect type="slide" start="0,0" end="0,40" time="22000" tween="sine" easing="inout"/>
-          <effect type="zoom" start="100" end="108" center="960,600" time="22000" tween="sine" easing="inout"/>
-        </animation>
       </control>
       <control type="image">
         <left>0</left>
