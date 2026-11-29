@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asistente de configuración: bienvenida y pasos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.step{position:absolute; left:96px; width:440px; height:64px; box-sizing:border-box; padding:0 22px; display:flex; align-items:center; gap:18px; border-radius:14px; white-space:nowrap}
+.dot{flex:0 0 32px; height:32px; box-sizing:border-box; border-radius:16px; display:flex; align-items:center; justify-content:center; font:600 17px/1 'JetBrains Mono', monospace}
+.eyebrow{position:absolute; margin:0; font:500 17px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.btn{position:absolute; left:640px; width:560px; height:72px; box-sizing:border-box; padding:0 24px; display:flex; align-items:center; gap:16px; border-radius:14px; font:600 24px/1 'Inter', sans-serif}
+.row{position:absolute; left:640px; width:1120px; height:48px; box-sizing:border-box; padding:0 24px; display:flex; align-items:center; gap:20px; border-radius:14px; background:rgba(244,245,247,0.04)}
+.mono{font-family:'JetBrains Mono', monospace}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 10% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 40%)"></div>
+
+<!-- The wordmark where Ajustes has its heading; the clock where every screen has it -->
+<p class="abs" style="left:96px; top:126px; margin:0; font:800 34px/46px 'Archivo', sans-serif; font-stretch:125%; letter-spacing:-0.01em">kodyfin<span style="color:{{accent}}">.</span></p>
+<p class="abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">18:42</p>
+
+<!-- The steps: where the setup is, never focused while a step runs (Ajustes' sections' geometry) -->
+<sc-for list="{{steps}}" as="s">
+<div class="step" style="top:{{s.y}}px; background:{{s.bg}}">
+<span class="dot" style="background:{{s.dotBg}}; border:{{s.dotLine}}; color:{{s.dotInk}}">
+<sc-if value="{{s.state === 'done'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{s.state !== 'done'}}" hint-placeholder-val="{{true}}">{{s.mark}}</sc-if>
+</span>
+<span style="display:flex; flex-direction:column; gap:6px">
+<span style="font:{{s.weight}} 22px/1 'Inter', sans-serif; color:{{s.fg}}">{{s.label}}</span>
+<span style="font:400 17px/1 'Inter', sans-serif; color:#8A8F99">{{s.note}}</span>
+</span>
+</div>
+</sc-for>
+<div class="abs" style="left:576px; top:212px; width:1px; height:770px; background:#1F2228"></div>
+
+<!-- The step on show -->
+<p class="eyebrow" style="left:640px; top:212px">{{eyebrow}}</p>
+<p class="abs" style="left:640px; top:{{titleTop}}px; width:1180px; margin:0; font:{{titleFont}}; letter-spacing:-0.01em">{{title}}</p>
+<p class="abs" style="left:640px; top:{{bodyTop}}px; width:1000px; margin:0; font:400 26px/32px 'Inter', sans-serif; color:#C9CCD3">{{body}}</p>
+
+<!-- Welcome: what to have at hand -->
+<sc-if value="{{step === 'welcome'}}" hint-placeholder-val="{{true}}">
+<p class="eyebrow" style="left:640px; top:486px">TEN A MANO</p>
+<sc-for list="{{needs}}" as="n">
+<div class="abs" style="left:640px; top:{{n.y}}px; display:flex; align-items:center; gap:18px">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{n.icon}}"></path></svg>
+<span style="font:500 24px/1 'Inter', sans-serif">{{n.label}}</span>
+<span style="font:400 21px/1 'Inter', sans-serif; color:#8A8F99">{{n.note}}</span>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- Jellyfin: the Quick Connect code, large, with the time it lasts -->
+<sc-if value="{{step === 'jellyfin'}}" hint-placeholder-val="{{false}}">
+<p class="abs mono" style="left:636px; top:412px; margin:0; font:500 112px/120px 'JetBrains Mono', monospace; letter-spacing:0.02em">482 913</p>
+<div class="abs" style="left:640px; top:556px; width:480px; height:6px; border-radius:3px; overflow:hidden; background:rgba(244,245,247,0.18)"><div style="width:21%; height:6px; background:{{accent}}"></div></div>
+<p class="abs mono" style="left:1144px; top:546px; margin:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#A3A7B0">caduca en 7:52</p>
+<div class="abs" style="left:640px; top:602px; display:flex; align-items:center; gap:14px">
+<span style="width:12px; height:12px; border-radius:6px; background:#F4F5F7; opacity:0.5"></span>
+<span style="width:12px; height:12px; border-radius:6px; background:#F4F5F7; opacity:1"></span>
+<span style="width:12px; height:12px; border-radius:6px; background:#F4F5F7; opacity:0.22"></span>
+<span style="margin-left:6px; font:400 22px/1 'Inter', sans-serif; color:#C9CCD3">Esperando a que lo apruebes</span>
+</div>
+<p class="abs" style="left:640px; top:660px; width:1000px; margin:0; font:400 22px/30px 'Inter', sans-serif; color:#A3A7B0">Con una sola aprobación entran kodyfin y JellyCon, que reproduce los vídeos.</p>
+<p class="abs mono" style="left:640px; top:738px; margin:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#8A8F99">JELLYFIN · jellyfin.ejemplo.org</p>
+</sc-if>
+
+<!-- TMDb: the phone's QR code beside the way with the remote -->
+<sc-if value="{{step === 'tmdb'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:640px; top:452px; width:328px; height:328px; border-radius:20px; background:#FFFFFF">
+<svg aria-hidden="true" style="position:absolute; left:16px; top:16px" width="296" height="296" viewBox="-4 -4 37 37" shape-rendering="crispEdges"><path fill="#0A0B0E" d="{{qr}}"></path></svg>
+</div>
+<p class="eyebrow" style="left:1012px; top:460px">DESDE EL MÓVIL</p>
+<p class="abs" style="left:1012px; top:494px; width:760px; margin:0; font:400 24px/32px 'Inter', sans-serif; color:#C9CCD3">Apunta la cámara al código, pega la clave y pulsa Enviar: llega sola a la tele.</p>
+<p class="abs mono" style="left:1012px; top:574px; margin:0; font:500 24px/30px 'JetBrains Mono', monospace">192.168.1.50:8095/k7vqm3</p>
+</sc-if>
+
+<!-- Kodi's settings: each line ticks off as it is set -->
+<sc-if value="{{step === 'kodi'}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{checks}}" as="c">
+<div class="row" style="top:{{c.y}}px">
+<span class="dot" style="flex-basis:28px; height:28px; border-radius:14px; background:{{c.dotBg}}; border:{{c.dotLine}}">
+<sc-if value="{{c.state === 'done'}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</span>
+<span style="flex:1 1 auto; font:500 24px/1 'Inter', sans-serif; color:{{c.fg}}">{{c.label}}</span>
+<sc-if value="{{c.state === 'working'}}" hint-placeholder-val="{{false}}">
+<span style="display:flex; gap:10px"><span style="width:10px; height:10px; border-radius:5px; background:#F4F5F7; opacity:0.5"></span><span style="width:10px; height:10px; border-radius:5px; background:#F4F5F7"></span><span style="width:10px; height:10px; border-radius:5px; background:#F4F5F7; opacity:0.22"></span></span>
+</sc-if>
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:{{c.vfg}}">{{c.value}}</span>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- Done: the phone as a remote, its password shown this once -->
+<sc-if value="{{step === 'done'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:640px; top:452px; width:1120px; height:296px; box-sizing:border-box; padding:36px 40px; border-radius:20px; border:1px solid #23262D; background:#121419">
+<p style="margin:0; font:500 17px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">MANDO EN EL MÓVIL</p>
+<p style="margin:14px 0 0; font:400 24px/32px 'Inter', sans-serif; color:#C9CCD3">Instala Kore o Yatse en el móvil: encontrarán la tele solos. Si te piden los datos:</p>
+<div style="display:flex; gap:64px; margin-top:30px">
+<div><p style="margin:0; font:500 17px/1 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">DIRECCIÓN</p><p style="margin:12px 0 0; font:500 32px/1 'JetBrains Mono', monospace">192.168.1.50:8080</p></div>
+<div><p style="margin:0; font:500 17px/1 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">USUARIO</p><p style="margin:12px 0 0; font:500 32px/1 'JetBrains Mono', monospace">kodi</p></div>
+<div><p style="margin:0; font:500 17px/1 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">CONTRASEÑA</p><p style="margin:12px 0 0; font:500 32px/1 'JetBrains Mono', monospace">k7vq-m3xd-9ptr-w2hf</p></div>
+</div>
+<p style="margin:30px 0 0; font:400 21px/1 'Inter', sans-serif; color:#8A8F99">Apúntala ahora: no se vuelve a mostrar. En Ajustes puedes crear otra.</p>
+</div>
+</sc-if>
+
+<!-- The step's buttons: the first one in focus -->
+<sc-for list="{{buttons}}" as="b">
+<div class="btn" style="left:{{b.left}}px; top:{{b.y}}px; background:{{b.bg}}; border:{{b.line}}; color:{{b.fg}}; font-weight:{{b.weight}}">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+{{b.label}}
+</div>
+</sc-for>
+
+<p class="abs mono" style="left:96px; top:1012px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">{{hint}}</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["welcome","jellyfin","tmdb","kodi","done"],"default":"welcome","section":"Estado"},"accent":{"editor":"color","default":"#5EE6B8","section":"Estilo"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.props.step ?? 'welcome';
+    const accent = this.props.accent ?? '#5EE6B8';
+    const names = ['Idioma y aspecto', 'Jellyfin', 'TMDb', 'Trakt', 'OpenSubtitles', 'Ajustes de Kodi', 'Mando en el móvil'];
+    // Each board's moment: every step's state and its line
+    const plans = {
+      welcome: [['done', 'Español · reloj de 24 horas'], ['next', 'Obligatorio'], ['pending', 'Opcional'],
+                ['pending', 'Opcional'], ['pending', 'Opcional'], ['pending', 'Se hace solo'], ['pending', 'Se hace solo']],
+      jellyfin: [['done', 'Español · reloj de 24 horas'], ['current', 'Obligatorio'], ['pending', 'Opcional'],
+                 ['pending', 'Opcional'], ['pending', 'Opcional'], ['pending', 'Se hace solo'], ['pending', 'Se hace solo']],
+      tmdb: [['done', 'Español · reloj de 24 horas'], ['done', 'Hola, Marta'], ['current', 'Opcional'],
+             ['pending', 'Opcional'], ['pending', 'Opcional'], ['pending', 'Se hace solo'], ['pending', 'Se hace solo']],
+      kodi: [['done', 'Español · reloj de 24 horas'], ['done', 'Hola, Marta'], ['done', 'Clave puesta'],
+             ['skipped', 'Para luego, en Ajustes'], ['done', 'Cuenta comprobada'], ['current', 'Se hace solo'], ['pending', 'Se hace solo']],
+      done: [['done', 'Español · reloj de 24 horas'], ['done', 'Hola, Marta'], ['done', 'Clave puesta'],
+             ['skipped', 'Para luego, en Ajustes'], ['done', 'Cuenta comprobada'], ['done', '9 ajustes'], ['done', 'Contraseña nueva']]
+    };
+    const steps = plans[step].map((p, i) => {
+      const state = p[0], current = state === 'current';
+      return { label: names[i], note: p[1], state: state, y: 212 + i * 72, mark: state === 'skipped' ? '–' : String(i + 1),
+        bg: current ? 'rgba(244,245,247,0.10)' : 'transparent',
+        dotBg: state === 'done' ? accent : (current ? '#F4F5F7' : 'transparent'),
+        dotLine: state === 'done' || current ? '0' : '2px solid #2E323B',
+        dotInk: current ? '#0A0B0E' : '#8A8F99',
+        fg: current || state === 'done' ? '#F4F5F7' : '#A3A7B0',
+        weight: current ? 600 : 500 };
+    });
+    const icons = {
+      phone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18h2',
+      key: 'M7.5 16.5a4 4 0 1 1 3.6-5.7L20.5 10.8v3.4h-2.4v2.2h-2.6v-2.2h-4.4a4 4 0 0 1-3.6 2.3zM7.2 12.5v.01',
+      user: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z',
+      play: 'M7 5v14l11-7z',
+      edit: 'M4 7h16M4 12h10M4 17h7',
+      skip: 'M5 12h14M13 6l6 6-6 6',
+      home: 'M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5'
+    };
+    const screens = {
+      welcome: { eyebrow: 'BIENVENIDA', title: 'Bienvenido a kodyfin', titleFont: "700 64px/76px 'Inter', sans-serif", titleTop: 244,
+        body: 'Lo dejamos listo en unos minutos, casi todo con el mando. Lo que haga falta escribir, puedes escribirlo en el móvil.',
+        buttons: [['Empezar', icons.play]], buttonsTop: 712, hint: 'OK para empezar · Atrás para salir: el asistente vuelve la próxima vez' },
+      jellyfin: { eyebrow: 'PASO 2 DE 7 · JELLYFIN', title: 'Entra en Jellyfin', titleFont: "600 48px/58px 'Inter', sans-serif", titleTop: 246,
+        body: 'En el móvil, abre la app de Jellyfin, ve a Ajustes › Quick Connect y escribe este código.',
+        buttons: [['Cambiar la dirección', icons.edit]], buttonsTop: 806, hint: 'Atrás para volver' },
+      tmdb: { eyebrow: 'PASO 3 DE 7 · TMDB · OPCIONAL', title: 'Tu clave de TMDb', titleFont: "600 48px/58px 'Inter', sans-serif", titleTop: 246,
+        body: 'Con ella llegan Top 10, Recomendado para ti y las fichas de los actores. La tienes en themoviedb.org, en Ajustes › API.',
+        buttons: [['Escribirla con el mando', icons.key], ['Ahora no', icons.skip]], buttonsTop: 640, buttonsLeft: 1012, hint: 'OK para elegir · Atrás para volver' },
+      kodi: { eyebrow: 'PASO 6 DE 7 · AJUSTES DE KODI', title: 'Kodi, a punto para kodyfin', titleFont: "600 48px/58px 'Inter', sans-serif", titleTop: 246,
+        body: 'Lo que kodyfin necesita de Kodi, sin buscarlo por los menús. Todo se puede cambiar después.',
+        buttons: [], hint: 'Unos segundos' },
+      done: { eyebrow: 'LISTO', title: 'Todo listo', titleFont: "700 64px/76px 'Inter', sans-serif", titleTop: 244,
+        body: 'kodyfin ya tiene lo que necesita. Si quieres usar el móvil como mando, este es el momento.',
+        buttons: [['Ir a Inicio', icons.home]], buttonsTop: 796, hint: 'OK para empezar a ver' }
+    };
+    const screen = screens[step];
+    const top = screen.buttonsTop ?? 640;
+    const buttons = screen.buttons.map((b, i) => ({ label: b[0], icon: b[1], y: top + i * 84,
+      bg: i === 0 ? '#F4F5F7' : 'transparent', line: i === 0 ? '0' : '1.5px solid #2E323B',
+      fg: i === 0 ? '#0A0B0E' : '#C9CCD3', weight: i === 0 ? 600 : 500 }));
+    buttons.forEach((b) => { b.left = screen.buttonsLeft ?? 640; });
+    const needs = [
+      { label: 'La app de Jellyfin del móvil', note: 'para aprobar la entrada', icon: icons.phone, y: 524 },
+      { label: 'Tu clave de TMDb', note: 'opcional', icon: icons.key, y: 572 },
+      { label: 'Tus cuentas de Trakt y OpenSubtitles', note: 'opcionales', icon: icons.user, y: 620 }
+    ];
+    const checkPlan = [
+      ['done', 'Subtítulos con nuestro estilo', 'Inter · banda oscura'],
+      ['done', 'Avance de 10 s en cada pulsación', '−10 s · +10 s'],
+      ['done', 'Sin sonidos en los menús', 'apagados'],
+      ['done', 'Listas sin «..»', 'oculto'],
+      ['done', 'Más memoria para el 4K', '192 MB'],
+      ['done', 'La tele se ajusta a cada vídeo', 'espera 1,5 s'],
+      ['working', 'Sonido directo a la barra', 'Dolby Digital, Dolby Digital Plus y DTS'],
+      ['pending', 'Salvapantallas de kodyfin', 'a los 5 min'],
+      ['pending', 'JellyCon, YouTube y Kodi sin avisos propios', '']
+    ];
+    const checks = checkPlan.map((c, i) => ({ state: c[0], label: c[1], value: c[2], y: 412 + i * 54,
+      dotBg: c[0] === 'done' ? accent : 'transparent', dotLine: c[0] === 'done' ? '0' : '2px solid #2E323B',
+      fg: c[0] === 'pending' ? '#A3A7B0' : '#F4F5F7', vfg: c[0] === 'pending' ? '#8A8F99' : '#C9CCD3' }));
+    const qr = 'M0 0h7v1h-7zM8 0h1v1h-1zM11 0h1v1h-1zM13 0h3v1h-3zM20 0h1v1h-1zM22 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h3v1h-3zM13 1h3v1h-3zM18 1h3v1h-3zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM12 2h3v1h-3zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h3v1h-3zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM10 3h3v1h-3zM14 3h2v1h-2zM17 3h2v1h-2zM22 3h1v1h-1zM24 3h3v1h-3zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h4v1h-4zM15 4h1v1h-1zM17 4h1v1h-1zM19 4h2v1h-2zM22 4h1v1h-1zM24 4h3v1h-3zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM17 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h7v1h-7zM14 7h1v1h-1zM19 7h2v1h-2zM0 8h1v1h-1zM3 8h7v1h-7zM12 8h7v1h-7zM20 8h2v1h-2zM24 8h1v1h-1zM26 8h3v1h-3zM0 9h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM7 9h4v1h-4zM14 9h1v1h-1zM17 9h5v1h-5zM24 9h1v1h-1zM26 9h2v1h-2zM0 10h1v1h-1zM2 10h2v1h-2zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h2v1h-2zM14 10h1v1h-1zM20 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM1 11h5v1h-5zM7 11h2v1h-2zM11 11h2v1h-2zM14 11h2v1h-2zM17 11h1v1h-1zM19 11h1v1h-1zM23 11h2v1h-2zM28 11h1v1h-1zM0 12h2v1h-2zM4 12h1v1h-1zM6 12h2v1h-2zM11 12h1v1h-1zM13 12h2v1h-2zM21 12h2v1h-2zM28 12h1v1h-1zM2 13h1v1h-1zM7 13h1v1h-1zM11 13h2v1h-2zM17 13h2v1h-2zM20 13h3v1h-3zM24 13h2v1h-2zM27 13h2v1h-2zM1 14h3v1h-3zM5 14h2v1h-2zM8 14h4v1h-4zM14 14h2v1h-2zM17 14h3v1h-3zM21 14h1v1h-1zM25 14h2v1h-2zM28 14h1v1h-1zM0 15h2v1h-2zM3 15h3v1h-3zM7 15h2v1h-2zM10 15h1v1h-1zM12 15h3v1h-3zM16 15h1v1h-1zM20 15h1v1h-1zM22 15h2v1h-2zM26 15h1v1h-1zM28 15h1v1h-1zM1 16h2v1h-2zM5 16h3v1h-3zM9 16h1v1h-1zM11 16h2v1h-2zM15 16h1v1h-1zM18 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM0 17h1v1h-1zM2 17h2v1h-2zM5 17h1v1h-1zM11 17h1v1h-1zM17 17h1v1h-1zM19 17h1v1h-1zM23 17h5v1h-5zM0 18h3v1h-3zM5 18h2v1h-2zM8 18h2v1h-2zM13 18h2v1h-2zM16 18h1v1h-1zM19 18h1v1h-1zM23 18h1v1h-1zM28 18h1v1h-1zM0 19h2v1h-2zM3 19h2v1h-2zM7 19h4v1h-4zM12 19h2v1h-2zM15 19h2v1h-2zM19 19h1v1h-1zM22 19h1v1h-1zM24 19h3v1h-3zM0 20h2v1h-2zM3 20h1v1h-1zM6 20h3v1h-3zM10 20h4v1h-4zM16 20h2v1h-2zM19 20h9v1h-9zM8 21h1v1h-1zM13 21h1v1h-1zM16 21h1v1h-1zM19 21h2v1h-2zM24 21h2v1h-2zM0 22h7v1h-7zM8 22h1v1h-1zM13 22h1v1h-1zM15 22h2v1h-2zM19 22h2v1h-2zM22 22h1v1h-1zM24 22h2v1h-2zM0 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM11 23h3v1h-3zM15 23h4v1h-4zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h3v1h-3zM6 24h1v1h-1zM8 24h6v1h-6zM15 24h1v1h-1zM19 24h6v1h-6zM0 25h1v1h-1zM2 25h3v1h-3zM6 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM14 25h2v1h-2zM19 25h1v1h-1zM23 25h1v1h-1zM25 25h3v1h-3zM0 26h1v1h-1zM2 26h3v1h-3zM6 26h1v1h-1zM9 26h1v1h-1zM11 26h1v1h-1zM14 26h2v1h-2zM18 26h1v1h-1zM20 26h1v1h-1zM24 26h1v1h-1zM27 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM14 27h1v1h-1zM22 27h3v1h-3zM26 27h1v1h-1zM28 27h1v1h-1zM0 28h7v1h-7zM8 28h1v1h-1zM13 28h1v1h-1zM20 28h1v1h-1zM23 28h1v1h-1zM25 28h1v1h-1z';
+    return { step: step, accent: accent, steps: steps, eyebrow: screen.eyebrow, title: screen.title,
+      titleFont: screen.titleFont, titleTop: screen.titleTop, bodyTop: screen.titleTop + (screen.titleFont.indexOf('64px') > 0 ? 96 : 76),
+      body: screen.body, buttons: buttons, hint: screen.hint, needs: needs, checks: checks, qr: qr };
+  }
+}
+</script>
+</body>
+</html>

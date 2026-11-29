@@ -402,25 +402,11 @@ def history_sample(catalog, found, rated=None, trakt=None, count=HISTORY, rated_
 
 
 def _score(catalog, profile, found, day, boosted, taken, skip, allow):
-    """[(score, key)], the best first: De tus géneros' scoring (kodyfin.discovery.unwatched) of the
-    titles never begun, well rated and matching the user's genres, by taste match, rating,
-    freshness, TMDb's favour and the day's own turn."""
-    year = day.year
-    scored = []
-    for key, title in catalog.titles.items():
-        rating = discovery.credible(title.rating)
-        if (key in taken or key in skip or key in found.started or key in found.disliked or not title.visible
-                or not allow(title) or rating is None or rating < discovery.MIN_RATING or not title.genres):
-            continue
-        fit = discovery.match(profile, title.genres)
-        if fit < discovery.MIN_MATCH:
-            continue
-        fresh = max(0.0, min(1.0, 1.0 - (year - (title.year or year - 30)) / 30.0))
-        score = (2.0 * fit + discovery.quality(title.rating) + 0.5 * fresh + (0.6 if key in boosted else 0.0)
-                 + 0.35 * discovery._jitter(day, key))
-        scored.append((score, key))
-    scored.sort(key=lambda pair: (-pair[0], pair[1]))
-    return scored
+    """[(score, key)], the best first: the daily scoring (kodyfin.discovery's, De tus géneros' and
+    ¿No sabes qué ver?'s) of the titles never begun, well rated and matching the user's genres,
+    without those rated No me gusta."""
+    return [(score, key) for score, key in discovery._by_taste(catalog, profile, found, day, boosted, taken, allow,
+                                                              skip) if key not in found.disliked]
 
 
 def varied(catalog, profile, scored, count, per_genre=PER_GENRE, series_share=SERIES_SHARE):

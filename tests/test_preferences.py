@@ -224,3 +224,24 @@ def test_the_skips_rows_read_and_name_their_choices():
     # Every choice of every row is one of kodyfin.skipping's
     assert preferences.SKIPS["intro_skip"] == ("binge", "ask", "auto", "off")
     assert preferences.SKIPS["next_countdown"] == ("5", "10", "15", "off")
+
+
+def test_a_sign_in_stores_the_address_device_token_and_user():
+    answer = {"AccessToken": "tok", "User": {"Id": "u1", "Name": "Marta"}}
+    assert dict(preferences.login_values("https://jf.example.org", "dev", answer)) == {
+        "server_url": "https://jf.example.org", "device_id": "dev", "token": "tok", "user_id": "u1",
+        "user_name": "Marta"}
+    assert dict(preferences.login_values("a", "d", {}))["token"] == ""
+
+
+def test_a_new_user_forgets_the_old_ones_lists(tmp_path):
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    (pages / "resume.json").write_text("{}", encoding="utf-8")
+    (pages / "keep.txt").write_text("", encoding="utf-8")
+    (tmp_path / "mylist.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "index.sqlite").write_text("", encoding="utf-8")
+    preferences.forget_user_files(str(tmp_path))
+    assert not (pages / "resume.json").exists() and not (tmp_path / "mylist.json").exists()
+    assert (pages / "keep.txt").exists() and (tmp_path / "index.sqlite").exists()  # the server's index stays
+    preferences.forget_user_files(str(tmp_path / "missing"))  # nothing there: nothing to do

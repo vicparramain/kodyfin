@@ -12,7 +12,9 @@ Commands (the params of Addons.ExecuteAddon):
   [id=<request>] register <addon_id>  register and enable an add-on the computer
                                       already copied into place (desktop Kodi)
   [id=<request>] setting <addon_id> <key> <value>   set a setting of a
-                                      kodyfin add-on (dev login)
+                                      kodyfin add-on (dev login), or one the setup
+                                      wizard sets of JellyCon's or YouTube's
+  [id=<request>] getsetting <addon_id> <key>   read one of the latter
   [id=<request>] font <file>          copy one of the TV skin's fonts to Kodi's fonts
                                       folder (special://home/media/Fonts/), where Kodi
                                       takes subtitle fonts from
@@ -75,15 +77,16 @@ def register(addon_id):
     return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"
 
 
-# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration). Nothing
-# else outside kodyfin may be changed from the computer.
+# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration;
+# kodyfin.kodisettings). Nothing else outside kodyfin may be changed from the computer.
 WIZARD_SETTINGS = {
     "plugin.video.jellycon": {
         "background_interval", "random_movie_refresh_interval", "new_content_check_interval",
         "cacheImagesOnScreenSaver", "override_contextmenu", "promptPlayNextEpisodePercentage",
         "intro_skipper_action", "credit_skipper_action", "recap_skipper_action",
-        "commercial_skipper_action", "preview_skipper_action",
+        "commercial_skipper_action", "preview_skipper_action", "websocket_enabled",
     },
+    "plugin.video.youtube": {"kodion.setup_wizard", "kodion.setup_wizard.forced_runs"},
 }
 
 
@@ -92,6 +95,14 @@ def setting(addon_id, key, value):
         check_id(addon_id)
     xbmcaddon.Addon(addon_id).setSetting(key, value)
     return f"set {addon_id} {key}"
+
+
+def get_setting(addon_id, key):
+    """One of the settings above, read (none is a secret): tools/dev.py kodisettings keeps what
+    they were, to put them back."""
+    if key not in WIZARD_SETTINGS.get(addon_id, ()):
+        raise ValueError(f"refusing {addon_id} {key!r}: only the setup wizard's settings")
+    return f"value {json.dumps(xbmcaddon.Addon(addon_id).getSetting(key))}"
 
 
 FONTS = "special://home/media/Fonts/"
@@ -133,6 +144,8 @@ def run(command, rest):
         return register(rest[0])
     if command == "setting" and len(rest) == 3:
         return setting(*rest)
+    if command == "getsetting" and len(rest) == 2:
+        return get_setting(*rest)
     if command == "font" and len(rest) == 1:
         return font(rest[0])
     if command == "property" and len(rest) in (1, 2):

@@ -25,7 +25,17 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           band), copying the skin's font where Kodi takes it; off: Kodi's
                           defaults back. Prints what they are after
   jellycon                turn JellyCon's own segment skipper and play-next prompt off, as the
-                          setup wizard will: kodyfin's skips and next-episode card would fight them
+                          setup wizard does: kodyfin's skips and next-episode card would fight them
+  kodisettings [show|restore]   the setup wizard's Kodi settings without its logins
+                          (kodyfin.kodisettings): the subtitle font and style, seek steps, sounds,
+                          parent items, the cache by the device's memory, refresh rate, passthrough
+                          (the TV only), the screensaver, Kodi's update notices off, and JellyCon's
+                          and YouTube's settings. What each was goes first into
+                          build/kodisettings-<target>.json (kept from the first run), which
+                          restore puts back; show only compares. The web server's password is
+                          never changed here: see password
+  password                make the web server's password strong (kodyfin.kodisettings), in Kodi and
+                          in .env together, so the wizard keeps it; never printed (read .env)
   dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
                           are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
                           restarts): the server is a friend's. Without an argument, says which
@@ -520,6 +530,147 @@ def cmd_jellycon():
         print(bridge("setting", JELLYCON, key, value))
 
 
+def kodisettings_module():
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import kodisettings
+    return kodisettings
+
+
+def get_kodi_setting(key):
+    try:
+        return rpc("Settings.GetSettingValue", {"setting": key})["value"]
+    except RuntimeError:
+        return None  # a setting Kodi hides here
+
+
+def passthrough_device(kodisettings):
+    found = rpc("Settings.GetSettings", {"level": "expert", "filter": {"section": "system", "category": "audio"}})
+    for entry in found.get("settings", []):
+        if entry.get("id") == kodisettings.PASSTHROUGH_DEVICE:
+            return kodisettings.passthrough_device([option.get("value") for option in entry.get("options") or []],
+                                                   entry.get("value"))
+    return None
+
+
+def wanted_settings(kodisettings):
+    """[(group, key, value)] as the wizard sets them on this target."""
+    memory = rpc("XBMC.GetInfoLabels", {"labels": ["System.Memory(total)"]})["System.Memory(total)"]
+    wanted = []
+    for group in kodisettings.GROUPS:
+        if group == "cache":
+            settings = kodisettings.cache(kodisettings.total_memory_mb(memory))
+        elif group == "passthrough":
+            settings = kodisettings.PASSTHROUGH if isinstance(TARGET, Tv) else ()
+        else:
+            settings = kodisettings.FIXED.get(group, ())
+        wanted += [(group, key, value) for key, value in settings]
+    return wanted
+
+
+def addon_settings(kodisettings):
+    return [(kodisettings.JELLYCON, key, value) for key, value in kodisettings.JELLYCON_SETTINGS] + \
+        [(kodisettings.YOUTUBE, key, value) for key, value in kodisettings.YOUTUBE_SETTINGS]
+
+
+def installed_addons():
+    return {addon["addonid"]: addon.get("enabled") for addon in
+            rpc("Addons.GetAddons", {"properties": ["enabled"]}).get("addons", [])}
+
+
+def bridge_value(result):
+    return json.loads(result.split("value ", 1)[1])
+
+
+def cmd_kodisettings(action="apply"):
+    """The setup wizard's Kodi settings, without its logins (kodyfin.kodisettings)."""
+    if action not in ("apply", "show", "restore"):
+        sys.exit("kodisettings takes show or restore, or nothing")
+    kodisettings = kodisettings_module()
+    saved = REPO / "build" / "kodisettings-{}.json".format(TARGET.label)
+    if action == "restore":
+        if not saved.exists():
+            sys.exit(f"nothing to put back: {saved} is missing")
+        before = json.loads(saved.read_text(encoding="utf-8"))
+        for key, value in before["kodi"].items():
+            if value is not None:
+                rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+                print("put back", key, json.dumps(value))
+        for addon_id, values in before["addons"].items():
+            for key, value in values.items():
+                print(bridge("setting", addon_id, key, value))
+        if before.get("versioncheck") is not None:
+            rpc("Addons.SetAddonEnabled", {"addonid": kodisettings.VERSIONCHECK, "enabled": before["versioncheck"]})
+            print("versioncheck enabled:", before["versioncheck"])
+        saved.unlink()
+        return
+    wanted = wanted_settings(kodisettings)
+    addons = installed_addons()
+    extra = [(addon_id, key, value) for addon_id, key, value in addon_settings(kodisettings) if addon_id in addons]
+    current = {key: get_kodi_setting(key) for _, key, _ in wanted}
+    if action == "show":
+        for group, key, value in wanted:
+            mark = "=" if current[key] == value else "*"
+            print(f"{mark} {group:12} {key:40} {json.dumps(current[key])} -> {json.dumps(value)}")
+        for addon_id, key, value in extra:
+            now = bridge_value(bridge("getsetting", addon_id, key))
+            print(f"{'=' if now == value else '*'} {addon_id:12} {key:40} {json.dumps(now)} -> {json.dumps(value)}")
+        password = get_kodi_setting("services.webserverpassword") or ""
+        print("web server password:", "strong" if kodisettings.strong(password) else "weak (python tools/dev.py password)")
+        return
+    if not saved.exists():
+        saved.parent.mkdir(exist_ok=True)
+        before = {"kodi": current, "addons": {},
+                  "versioncheck": addons.get(kodisettings.VERSIONCHECK)}
+        for addon_id, key, _ in extra:
+            before["addons"].setdefault(addon_id, {})[key] = bridge_value(bridge("getsetting", addon_id, key))
+        saved.write_text(json.dumps(before, indent=1, ensure_ascii=False), encoding="utf-8")
+        print("what each was:", saved)
+    print(bridge("font", kodisettings.SUBTITLE_FONT))
+    for group, key, value in wanted:
+        if group == "passthrough" and key == "audiooutput.ac3passthrough":
+            device = passthrough_device(kodisettings)
+            if device:
+                rpc("Settings.SetSettingValue", {"setting": kodisettings.PASSTHROUGH_DEVICE, "value": device})
+                print("set", kodisettings.PASSTHROUGH_DEVICE, json.dumps(device))
+        try:
+            rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+            print("set", key, json.dumps(value))
+        except RuntimeError as error:
+            print("not set", key, error)
+    if addons.get(kodisettings.VERSIONCHECK):
+        rpc("Addons.SetAddonEnabled", {"addonid": kodisettings.VERSIONCHECK, "enabled": False})
+        print("versioncheck disabled")
+    for addon_id, key, value in extra:
+        print(bridge("setting", addon_id, key, value))
+
+
+def cmd_password():
+    """A strong web server password in Kodi and .env together, never printed: the wizard keeps a
+    strong one, and the dev tools read it from .env. Kodi restarts its web server for it, so the
+    call that changes it may not get its answer: the new password is checked after."""
+    from devenv import set_env_value
+    kodisettings = kodisettings_module()
+    env = read_env()
+    if kodisettings.strong(env.get("KODI_HTTP_PASSWORD", "")):
+        sys.exit("the password in .env is already strong")
+    new = kodisettings.new_password()
+    try:
+        rpc("Settings.SetSettingValue", {"setting": "services.webserverpassword", "value": new}, timeout=10)
+    except (RuntimeError, OSError) as error:
+        print("the call did not answer (Kodi restarts its web server):", type(error).__name__)
+    old = env.get("KODI_HTTP_PASSWORD", "")
+    set_env_value("KODI_HTTP_PASSWORD", new)
+    for _ in range(20):
+        try:
+            rpc("JSONRPC.Ping", timeout=3)
+            print("Kodi takes the new password, now in .env")
+            return
+        except Exception:
+            time.sleep(1)
+    set_env_value("KODI_HTTP_PASSWORD", old)
+    sys.exit("Kodi did not answer with the new password: .env keeps the old one")
+
+
 def cmd_dryrun(action=""):
     """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
     the service's watched mark log what they would send instead of sending it."""
@@ -560,7 +711,8 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon, "dryrun": cmd_dryrun, "trakt": cmd_trakt,
+    "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
+    "trakt": cmd_trakt,
 }
 
 
