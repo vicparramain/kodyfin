@@ -369,21 +369,14 @@ def card_item(card, menu_text="", marks=None):
 def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
-        resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT)
-        entries = one_copy_each(api, rows.continue_watching(resume.result(), next_up.result(), LIMIT,
-                                                            hidden=load_hidden()))
-        # Episodes carry no genres; their series do, fetched together in one call
-        genres = api.genres_of([e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"
-                                and e.item.get("SeriesId") and not e.item.get("Genres")])
-        for entry in entries:
-            if entry.item.get("Type") == "Episode" and not entry.item.get("Genres"):
-                entry.item["Genres"] = genres.get(entry.item.get("SeriesId"), [])
+        entries = one_copy_each(api, continue_entries(api))
         keep_for_screensaver(row, [entry.item for entry in entries])
         dark = dark_logos(api, [entry.item for entry in entries])
         marks = Marks(api)
         listed, labelled = [], []
         for entry in entries:
-            card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
+            card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark,
+                                in_continue=True)
             kind = marks.kind(entry.item, entry.next_up)
             listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
                                     (marks.labels.get(kind, ""), ("", "")))
@@ -454,6 +447,54 @@ def without_disliked(index, items):
         stored = {}
     banned = set(disliked) | {stored[item_id] for item_id in disliked if item_id in stored}
     return [item for item in items if item.get("Id") not in banned and stored.get(item.get("Id")) not in banned]
+
+
+def continue_entries(api):
+    """Seguir viendo's cards, the most recent activity first (rows.continue_watching): what is in
+    progress, the next episode of each series, and the episodes watched last, which date the next
+    ones, asked for together. Titles untouched for a year are let go."""
+    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=rows.CUTOFF_DAYS)).strftime(
+        "%Y-%m-%dT%H:%M:%SZ")
+    resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT, since)
+    played = jobs.Job(api.played, "Episode", 0, rows.PLAYED_WINDOW)  # the slowest: the others meanwhile
+    in_progress, upcoming = resume.result(), next_up.result()
+    # Episodes carry no genres; their series do, fetched together in one call
+    episodes = [item for item in in_progress + upcoming if item.get("Type") == "Episode" and item.get("SeriesId")
+                and not item.get("Genres")]
+    genres = jobs.Job(api.genres_of, [item["SeriesId"] for item in episodes])
+    credits = credit_marks(in_progress)
+    try:
+        latest = played.result()
+    except jellyfin.JellyfinError as error:  # the row still shows, in the server's orders
+        log("Seguir viendo: {}".format(error), xbmc.LOGWARNING)
+        latest = []
+    try:
+        found = genres.result()
+    except jellyfin.JellyfinError as error:
+        log("Seguir viendo: {}".format(error), xbmc.LOGWARNING)
+        found = {}
+    for item in episodes:
+        item["Genres"] = found.get(item["SeriesId"], [])
+    return rows.continue_watching(in_progress, upcoming, LIMIT, hidden=load_hidden(), played=latest,
+                                  credits=credits, since=rows.moment(since))
+
+
+def credit_marks(items):
+    """{item id: second its credits start} for the titles in progress already watched (a rewatch, or
+    a stop in the credits after the service marked them), from the segment marks the service keeps
+    (kodyfin.segmentcache): Seguir viendo tells one from the other so. Read only when one is there."""
+    watched = [item for item in items if (item.get("UserData") or {}).get("Played")
+               and (item.get("UserData") or {}).get("PlaybackPositionTicks")]
+    if not watched:
+        return {}
+    from kodyfin import segmentcache
+    cache = segmentcache.Cache(os.path.join(PROFILE, segmentcache.FILENAME))
+    found = {}
+    for item in watched:
+        start = segmentcache.credits_start(cache, item)
+        if start:
+            found[item["Id"]] = start
+    return found
 
 
 def one_copy_each(api, entries):
