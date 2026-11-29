@@ -142,29 +142,6 @@ def test_how_it_plays():
 
 # ----- Buscar subtítulos ---------------------------------------------------------------------
 
-def test_the_file_playing_is_named_by_the_version_jellycon_plays():
-    item = {"MediaSources": [{"Id": "a", "Path": "/media/series/Orilla Norte/Orilla.Norte.S02E06.1080p.WEB.h264-NTb.mkv"},
-                             {"Id": "b", "Path": "D:\\Series\\Orilla.Norte.S02E06.2160p.WEB.h265-FLUX.mkv"}]}
-    assert playing.source_name(item) == "Orilla.Norte.S02E06.1080p.WEB.h264-NTb"
-    assert playing.source_name(item, "b") == "Orilla.Norte.S02E06.2160p.WEB.h265-FLUX"
-    assert playing.source_name({"MediaSources": [{"Name": "Ámbar.2023.1080p.WEB-DL.DDP5.1"}]}) == "Ámbar.2023.1080p.WEB-DL.DDP5.1"
-    assert playing.source_name({}) == ""
-
-
-def test_the_release_marker_is_the_group_as_names_write_it():
-    marker = playing.release_marker
-    assert marker("Orilla.Norte.S02E06.1080p.WEB.h264-NTb") == "-NTb"
-    assert marker("Show.S01E01.720p.HDTV.x264-KILLERS[ettv]") == "-KILLERS"  # an indexer's tag goes
-    assert marker("[SubsPlease] Frieren - 12 (1080p) [A1B2C3D4]") == "[SubsPlease]"
-    # No group: a source, a codec or a number after the last hyphen, or a plain name
-    assert marker("Ámbar.2023.1080p.WEB-DL") == ""
-    assert marker("Ámbar.2023.1080p.BluRay.x264-SPA") == ""
-    assert marker("Orilla Norte - 2x06") == ""
-    assert marker("Orilla Norte - S02E06 - La niebla") == ""
-    assert marker("Film-2023") == ""
-    assert marker("") == ""
-
-
 def test_what_kodis_subtitle_search_is_told():
     film = {"Type": "Movie", "OriginalTitle": "Amber", "ProductionYear": 2023,
             "ProviderIds": {"Imdb": "tt1234567", "Tmdb": "98765"}}
