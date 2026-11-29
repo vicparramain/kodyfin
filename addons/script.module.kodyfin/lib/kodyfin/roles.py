@@ -1,9 +1,10 @@
 """What a cast member does in a title: the line under their name in Reparto (the item pages and
-the player's panel). Pure: the caller passes the texts (present.Texts, localised by the plugin).
+the player's panel), and the role on the person page's line about a title. Pure: the caller
+passes the texts (Texts below, localised by the plugin; present.Texts and people.Texts have them).
 
-Jellyfin passes on TMDb's roles, in English for most titles: a character's name ('Columbus'),
-or what someone does on a show of their own ('Self - Host', 'Himself', 'Narrator (voice)').
-A character keeps its name ('como Columbus'; a voice role adds the word for voice); the common
+Jellyfin and TMDb give roles in English for most titles: a character's name ('Columbus'), or
+what someone does on a show of their own ('Self - Host', 'Himself', 'Narrator (voice)'). A
+character keeps its name ('como Columbus'; a voice role adds the word for voice); the common
 English words are said in Spanish ('Presentación', 'Narración', 'como él mismo'); and what
 cannot be said well without knowing the person, such as 'Self' (Spanish needs the gender) or
 'Self - Guest', is left out: the name shows alone.
@@ -11,6 +12,23 @@ cannot be said well without knowing the person, such as 'Self' (Spanish needs th
 
 import re
 import unicodedata
+
+
+class Texts(object):
+    """The words for roles. English here; the plugin fills them from strings.po."""
+    role = "as {role}"
+    as_himself = "as himself"
+    as_herself = "as herself"
+    host = "Host"
+    cohost = "Co-host"
+    narrator = "Narrator"
+    voice = "Voice"
+    voiced = "{role} (voice)"
+    additional_voices = "Additional voices"
+    judge = "Judge"
+    contestant = "Contestant"
+    various = "Various characters"
+
 
 # Notes in brackets: those that say it is a voice role, and those that say nothing worth showing
 _NOTE = re.compile(r"\s*\(([^()]*)\)")
@@ -65,25 +83,43 @@ def _clean(raw):
     return " ".join(text.split()).strip(" -–—/,;:"), bool(voice)
 
 
-def line(raw, texts):
-    """The line under a cast member's name for TMDb's role raw: 'como Columbus', 'como Woody (voz)',
-    'Presentación', 'como él mismo', or "" when there is nothing to say well."""
+def _read(raw):
+    """(kind, value, voice) for a role: ("character", its name), ("function", a Texts attribute),
+    ("self", the gender the word gives), ("voice", None) for a bare voice credit, ("", None)."""
     role, voice = _clean(raw)
     if not role:
-        return texts.voice if voice else ""
+        return ("voice" if voice else ""), None, voice
     parts = [part for part in _PARTS.split(role) if part]
     first = _plain(parts[0])
     if first in _SELF:
-        # On their own show: what they do there, else themselves when the word says who
-        for part in parts[1:]:
-            function = _FUNCTIONS.get(_plain(part))
-            if function:
-                return getattr(texts, function)
-        gender = _SELF[first]
-        return texts.as_himself if gender == "m" else texts.as_herself if gender == "f" else ""
+        # On their own show: what they do there, else themselves
+        function = next((_FUNCTIONS[_plain(part)] for part in parts[1:] if _plain(part) in _FUNCTIONS), None)
+        return ("function", function, voice) if function else ("self", _SELF[first], voice)
     whole = _plain(role)
     if whole in _FUNCTIONS:
-        return getattr(texts, _FUNCTIONS[whole])
+        return "function", _FUNCTIONS[whole], voice
     if whole in _LEFT_OUT:
+        return "", None, voice
+    return "character", role, voice
+
+
+def character(raw, texts):
+    """The character a role names, as said after "como": 'Columbus', 'Woody (voz)'; "" when the
+    role names none (what someone does on a show, themselves, nothing)."""
+    kind, value, voice = _read(raw)
+    if kind != "character":
         return ""
-    return texts.role.format(role=texts.voiced.format(role=role) if voice else role)
+    return texts.voiced.format(role=value) if voice else value
+
+
+def line(raw, texts):
+    """The line under a cast member's name: 'como Columbus', 'como Woody (voz)', 'Presentación',
+    'como él mismo', or "" when there is nothing to say well."""
+    kind, value, _ = _read(raw)
+    if kind == "character":
+        return texts.role.format(role=character(raw, texts))
+    if kind == "function":
+        return getattr(texts, value)
+    if kind == "self":
+        return texts.as_himself if value == "m" else texts.as_herself if value == "f" else ""
+    return texts.voice if kind == "voice" else ""
