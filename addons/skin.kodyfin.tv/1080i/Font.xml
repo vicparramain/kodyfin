@@ -51,6 +51,8 @@
     <font><name>body22</name><filename>Inter-Regular.ttf</filename><size>22</size><linespacing>1.24</linespacing></font>
     <font><name>label22</name><filename>Inter-Medium.ttf</filename><size>22</size></font>
     <font><name>initial19</name><filename>Inter-SemiBold.ttf</filename><size>19</size></font>
+    <!-- The grid's panels (mockups 31 and 32): the line under the heading, one line at the mockup's size -->
+    <font><name>note19</name><filename>Inter-Regular.ttf</filename><size>19</size></font>
 
     <font><name>mono24</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
     <font><name>mono22</name><filename>JetBrainsMono-Medium.ttf</filename><size>22</size></font>
