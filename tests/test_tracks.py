@@ -81,3 +81,41 @@ def test_unknown_languages_and_own_titles():
     assert tracks.audio_value(audio(0, "und", 2, "aac", name="Director"), words) == "Director 2.0"
     assert tracks.audio_value(audio(3, "", 2, "aac"), words) == "Pista 4 2.0"
     assert tracks.subtitle_value(subtitle(0, "swa"), True, words) == "Pista 1"
+
+
+def test_panel_rows_as_in_mockup_09():
+    words = spanish_words()
+    streams = [audio(0, "spa", 6, "eac3"), audio(1, "eng", 6, "eac3"), audio(2, "eng", 2, "aac", impaired=True)]
+    rows = tracks.audio_rows(streams, streams[0], words)
+    assert [(r.label, r.detail, r.on, r.index) for r in rows] == [
+        ("Español", "5.1 · E-AC3", True, 0), ("Inglés", "5.1 · E-AC3", False, 1),
+        ("Inglés", "audiodescripción · 2.0", False, 2)]
+    subs = [subtitle(0, "spa"), subtitle(1, "spa", forced=True), subtitle(2, "eng")]
+    rows = tracks.subtitle_rows(subs, subs[0], True, words)
+    assert [(r.label, r.detail, r.on, r.index) for r in rows] == [
+        ("Desactivados", "", False, None), ("Español", "completos", True, 0),
+        ("Español", "solo forzados", False, 1), ("Inglés", "completos", False, 2)]
+
+
+def test_panel_rows_when_off_or_empty():
+    words = spanish_words()
+    rows = tracks.subtitle_rows([subtitle(0, "spa")], {"index": 0}, False, words)
+    assert [r.on for r in rows] == [True, False]
+    assert [(r.label, r.on) for r in tracks.subtitle_rows(None, None, True, words)] == [("Desactivados", True)]
+    assert tracks.audio_rows([], None, words) == []
+    many = [audio(k, "spa", 2, "aac") for k in range(20)]
+    assert len(tracks.audio_rows(many, many[0], words)) == tracks.AUDIO_ROWS
+    assert len(tracks.subtitle_rows([subtitle(k, "spa") for k in range(30)], None, True, words)) == tracks.SUBTITLE_ROWS
+
+
+def test_titles_that_repeat_the_row_add_nothing():
+    words = spanish_words()
+    # As one of the server's files names its tracks
+    assert tracks.audio_row(audio(0, "es", 6, "ac3", name="Castellano AC3 5.1"), words) == ("Español", "Castellano · 5.1 · AC3")
+    assert tracks.audio_row(audio(1, "en", 6, "eac3", name="Inglés EAC3 5.1"), words) == ("Inglés", "5.1 · E-AC3")
+    assert tracks.subtitle_row(subtitle(0, "es", forced=True, name="Forzados ASS"), words) == ("Español", "solo forzados · ASS")
+    assert tracks.subtitle_row(subtitle(1, "es", forced=True, name="Forzados SRT"), words) == ("Español", "solo forzados · SRT")
+    assert tracks.subtitle_row(subtitle(2, "es", name="Completos ASS"), words) == ("Español", "completos · ASS")
+    assert tracks.subtitle_row(subtitle(4, "en", forced=True, name="English [Forced]"), words) == ("Inglés", "solo forzados")
+    assert tracks.audio_row(audio(2, "en", 2, "aac", name="Director's Commentary (2.0)"), words) == (
+        "Inglés", "Director's Commentary · 2.0 · AAC")

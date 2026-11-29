@@ -84,3 +84,22 @@ def is_ranges(text):
     if any(not value.replace(".", "", 1).isdigit() for value in values):
         return False  # no signs, exponents, spaces or "nan"
     return all(numbers[k] <= numbers[k + 1] for k in range(0, len(numbers), 2))
+
+
+# What a skip button says for each kind of segment (the skin names them: SkipDialog.xml)
+SKIPPED = {"Intro": "intro", "Recap": "recap", "Outro": "outro", "Preview": "preview"}
+
+
+def current(segments, position):
+    """(kind, seconds left) of the segment playing at position (seconds), as JellyCon's skip
+    button shows it: kind is intro, recap, outro or preview; (None, 0) outside them."""
+    for segment in segments or []:
+        kind = SKIPPED.get(segment.get("Type"))
+        try:
+            start = float(segment.get("StartTicks") or 0) / TICKS_PER_SECOND
+            end = float(segment.get("EndTicks") or 0) / TICKS_PER_SECOND
+        except (TypeError, ValueError):
+            continue
+        if kind and start <= position < end:
+            return kind, int(end - position + 0.999)
+    return None, 0

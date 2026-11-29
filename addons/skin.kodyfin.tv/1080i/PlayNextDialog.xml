@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JellyCon's play-next card, which it shows near the end of an episode when its play-next
+     prompt is on: in our look, over the bottom right, with the next episode as the service names
+     it (kodyfin.np.nextline; JellyCon's own 3012 says "Episode 05 - (...)" in English and stays
+     hidden). JellyCon fills 3011 with the series and acts on 3013 (play it) and 3014 (close).
+     Like Saltar intro: Up and Down open the OSD, which keeps the keys while it shows. -->
+<window>
+  <defaultcontrol always="true">3013</defaultcontrol>
+  <zorder>2</zorder>
+  <include>OsdOnTop</include>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="220"/>
+    <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="180"/>
+  </animation>
+  <controls>
+    <!-- Drawn over the OSD and the seek bar, as in mockup 07, but not over the OSD's side panels -->
+    <control type="group">
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      <control type="group">
+        <left>1184</left>
+        <top>640</top>
+        <control type="image">
+          <width>640</width>
+          <height>216</height>
+          <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        </control>
+        <control type="image">
+          <width>640</width>
+          <height>216</height>
+          <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        </control>
+        <control type="label">
+          <left>32</left>
+          <top>26</top>
+          <width>576</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>caption</font>
+          <textcolor>quiet</textcolor>
+          <label>[UPPERCASE]$LOCALIZE[31103][/UPPERCASE]</label>
+        </control>
+        <control type="label" id="3011">
+          <left>32</left>
+          <top>54</top>
+          <width>576</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>title28</font>
+          <textcolor>text</textcolor>
+        </control>
+        <control type="label">
+          <left>32</left>
+          <top>94</top>
+          <width>576</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.np.nextline)]</label>
+        </control>
+        <control type="label" id="3012">
+          <visible>false</visible>
+        </control>
+        <control type="grouplist">
+          <left>32</left>
+          <top>136</top>
+          <width>576</width>
+          <height>56</height>
+          <orientation>horizontal</orientation>
+          <itemgap>12</itemgap>
+          <control type="button" id="3013">
+            <width>auto</width>
+            <height>56</height>
+            <label>$LOCALIZE[31123]</label>
+            <font>button</font>
+            <textcolor>body</textcolor>
+            <focusedcolor>ink</focusedcolor>
+            <textoffsetx>24</textoffsetx>
+            <aligny>center</aligny>
+            <pulseonselect>false</pulseonselect>
+            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <onright>3014</onright>
+            <onup>ActivateWindow(videoosd)</onup>
+            <ondown>ActivateWindow(videoosd)</ondown>
+          </control>
+          <control type="button" id="3014">
+            <width>auto</width>
+            <height>56</height>
+            <label>$LOCALIZE[31124]</label>
+            <font>button</font>
+            <textcolor>body</textcolor>
+            <focusedcolor>ink</focusedcolor>
+            <textoffsetx>24</textoffsetx>
+            <aligny>center</aligny>
+            <pulseonselect>false</pulseonselect>
+            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <onleft>3013</onleft>
+            <onup>ActivateWindow(videoosd)</onup>
+            <ondown>ActivateWindow(videoosd)</ondown>
+          </control>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>
