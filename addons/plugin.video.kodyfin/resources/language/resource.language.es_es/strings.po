@@ -210,12 +210,12 @@ msgid "Because you watched “{title}”"
 msgstr "Porque viste «{title}»"
 
 msgctxt "#30100"
-msgid "Server"
-msgstr "Servidor"
+msgid "Jellyfin"
+msgstr "Jellyfin"
 
 msgctxt "#30101"
-msgid "Server address"
-msgstr "Dirección del servidor"
+msgid "Jellyfin address"
+msgstr "Dirección de Jellyfin"
 
 msgctxt "#30102"
 msgid "User"

@@ -6,6 +6,7 @@ We are building kodyfin, a Kodi front end for a friend's Jellyfin server. It sho
 
 - **No server changes.** No plugins, no admin settings, no requests to the owner. A normal user account is all we have.
 - **One look everywhere.** No window may show Estuary's style or an add-on's default style (see Visual system).
+- **Never "servidor" on screen.** It feels odd to the user: what we have is "Disponible", what we don't is "No disponible", everywhere (person pages, Buscar, dialogs, settings). Code and English comments may still say server.
 - **Familiar to use, ours to look at.** The look is our own, and it must be beautiful enough to make the household want to turn the TV on. How things work follows the streaming apps they already use (Netflix first, then Prime Video, Disney+ and Max), so nothing has to be learnt and it feels premium. Where we behave differently from them, it is a decision, written down here (the user's principle, 29 November 2026).
 - **Kodi 21 Omega and 22 Piers** at once. Kodi 22 is a release candidate (RC2 since 10 November 2026) and still accepts add-ons built for 21: its xbmc.gui 5.18.0 keeps abi 5.17.0 and its xbmc.python 3.1.1 keeps abi 3.0.0. So our add-ons require xbmc.gui 5.17.0 and xbmc.python 3.0.0, and the TV can move to 22 whenever we want. The Microsoft Store ships Kodi 22, which is the desktop Kodi we test on.
 - **Light.** Few rows per screen, cached data, images sized by the server, no live blur.
@@ -50,16 +51,17 @@ Plugin and service share the code that does not need Kodi (Jellyfin and TMDb cli
 
 ## Screens and navigation
 
-One screen, Inicio, holds everything, as Netflix's Home does: the user dropped Pelis and Series as places on 29 November 2026, because switching between them added friction. The side rail keeps only Buscar (top) and Ajustes (bottom). The item, person and player screens open from Inicio and Buscar. Labels below are the Spanish UI strings.
+One screen, Inicio, holds everything, as Netflix's Home does: the user dropped Pelis and Series as places on 29 November 2026, because switching between them added friction. The side rail keeps Buscar (top), Mi lista under it (a heart) and Ajustes (bottom). The item, person and player screens open from Inicio and Buscar. Labels below are the Spanish UI strings.
 
 | Screen | What it shows | Data |
 |---|---|---|
 | Rail | TV: icons only; it never expands. Touch: fixed, always labelled | Static |
-| Inicio | Hero of the focused item. Rows: Seguir viendo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery), then one row per library in server order (Películas, Series, Miniseries, 4K, Cine clásico, Infantil, Anime, Documentales…), its 20 latest items without the numeric prefix | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series; per-library latest |
-| Library grid | Every item, with sorting (Recién añadidas, Título, Año, Valoración) and filters (Sin ver, 4K, Género) as the big streaming apps offer them, and a jump by letter. Their controls come with a mockup first. Opened from Inicio: the big library tile that opened each row was rejected as ugly, and the new way in comes with the mockups of the one Inicio | Paged items query |
+| Inicio | Hero of the focused item. Rows: Seguir viendo, Top 10 de la semana, Porque viste «…», Recomendado para ti, Novedades en pelis and en series, Explorar por género, De tus géneros sin ver, Termina la saga (see Discovery), then Bibliotecas, a row of tiles in the style of the genre tiles that opens each library's grid (mockup 27, the user's choice over a Ver todas card per row), then one row per library in server order (Películas, Series, Miniseries, 4K, Cine clásico, Infantil, Anime, Documentales…), its 20 latest items, titled without the numeric prefix and without a count, as Netflix does | Resume and next up merged; the server's "Novedades Películas" library; latest episodes grouped by series; per-library latest |
+| Library grid | Every item, with sorting (Recién añadidas, Título, Año, Valoración) and filters (Sin ver, 4K, Género) as the big streaming apps offer them, and a jump by letter. Mockups 30 to 32: a bar of pills (Ordenar, Sin ver, 4K, Género, Quitar filtros) whose panels look like the player's side panels, the count shown ("412 de 5.214") and the letters on the right while sorted by title. Each library keeps its order; filters reset when the grid is left. Opened from Inicio: the big library tile that opened each row was rejected as ugly, and the new way in comes with the mockups of the one Inicio | Paged items query |
+| Mi lista | The user's favourites (Jellyfin's IsFavorite, so every Jellyfin app shows the same list), split into Películas and Series. Opened with OK on the heart under Buscar. Added and removed with a heart button on the item pages, the same line in the item menu, and Me encanta after a film | Favourite films and series |
 | Buscar | Own keyboard with a mic key. Live results in three rows: Películas, Series, Personas | Jellyfin search plus TMDb people |
 | Item detail | Hero, play or resume, version (HD or 4K), seasons and episodes, Reparto row | Jellyfin item plus TMDb credits |
-| Person | TMDb photo and bio. Filmography in two rows: "En el servidor" and "No está en el servidor" (dimmed), with filters | TMDb person plus the server index |
+| Person | TMDb photo and bio. Filmography in two rows: "Disponible" and "No disponible" (dimmed), with filters | TMDb person plus the server index |
 | Player | Kodi's player through JellyCon. Skip button, segment marks on the seek bar, up next card. One-press Audio, Subtítulos, Reparto and Info buttons that show the current choice and open a side panel | Our service |
 
 - **Seguir viendo** lists in-progress items first, then the next episode of each series, one card per series.
@@ -73,7 +75,7 @@ One screen, Inicio, holds everything, as Netflix's Home does: the user dropped P
 - **Plots** never scroll by themselves (Kodi's autoscroll moves in steps, and the user turned it down). The plugin cuts each one to the lines of its box with an ellipsis, measured with the font's metrics (kodyfin.fit). When the movie or series plot is cut, its page adds a Leer más button: the whole text in a panel over the page, Up and Down to move it, Back to close it, with no Python in between.
 - **Item menu:** a long press of OK (the remote has no menu key; C on a keyboard) opens the item's own menu: Reanudar or Reproducir, Desde el principio, Ver tráiler, Elegir versión, Marcar como visto, Ir a la serie, then whatever Kodi adds. It is Kodi's context menu window, the same one that asks where to resume, so both share the dialog style of mockup 10. Mockup 15.
 - **Loading:** nothing pops in. Our busy indicator (three dots that light up in turn, opacity only) shows after 300 ms, and a row still loading holds placeholder cards in the surface color that fade into the real ones. Mockup 16.
-- **Watched:** whatever the server has as watched (UserData.Played; a series once all its episodes are) shows a white check in a dark circle at the top left of its poster, card, grid cell, episode and season tab: one mark everywhere, replacing the marks used so far. It is the server's own state, so it matches every Jellyfin client; playback and Marcar como visto write it there.
+- **Watched:** whatever the server has as watched (UserData.Played; a series once all its episodes are) shows a white check in a dark circle at the top left of its poster, card, grid cell, episode and season tab: one mark everywhere, replacing the marks used so far. It is the server's own state, so it matches every Jellyfin client; playback and Marcar como visto write it there. Details (mockup 29): 32 px on posters, cards and episodes, 22 px on season tabs; each corner holds one thing (watched top left, 4K top right, chips such as SERIE and NO ESTÁ bottom left, progress along the bottom), and a rewatch shows the check and the bar together.
 - **Card captions:** the chip and the time left go on a line under the card ("T1 · E4 · quedan 23 min"), so the art, which often carries its own logo, stays uncovered.
 - Rows load only for the section on screen, hold at most 20 items and are cached.
 - Seguir viendo refreshes as soon as playback stops.
@@ -146,10 +148,10 @@ Agreed with the user on 29 November 2026, after a feasibility study of Kodi 21 a
   - The mic key and the long press are Android only. It needs Kodi's microphone permission and a recognition service on the device: check them over adb when the TV is free.
 - **Person page:** a `?page=person` plugin page in the video window, opened from the Reparto rows and from Personas. The player's Reparto panel gets no link for now.
   - Data: one TMDb request, `/person/{id}` with its film and series credits and its translations appended. Photo and bio come from TMDb: the bio in Spanish, else in English, with Leer más when it is cut, plus the birth year and place. Credit: "Filmografía y foto: TMDB".
-  - Filters: Todo (the default), En el servidor, Películas and Series, one at a time, with counts on the pills.
+  - Filters: Todo (the default), Disponible, Películas and Series, one at a time, with counts on the pills.
   - Two rows of 20, ordered by popularity:
-    - "En el servidor": server posters, 4K badge, SERIE chip, duplicates merged.
-    - "No está en el servidor": TMDb posters, dimmed, with a NO ESTÁ chip.
+    - "Disponible": server posters, 4K badge, SERIE chip, duplicates merged.
+    - "No disponible": TMDb posters, dimmed, with a NO DISPONIBLE chip.
   - Left out: talk, news and reality shows, appearances as themselves, and unreleased titles.
   - Matching: credits are matched to the server index by TMDb id and type, through an index on those two columns. A Reparto row gets its people's TMDb ids from the server in one `/Items?ids=` request.
   - OK on a title not on the server opens a small dialog in the item-menu style with Ver tráiler, when TMDb has a trailer (Spanish first, then English).
@@ -234,6 +236,9 @@ Segment sources, tried in this order and cached per item:
 - Mockups first, with the playback service milestone.
 
 ## Visual system
+
+- **Screensaver:** our own (an add-on of its own, `screensaver.kodyfin`), in the visual system: the server's backdrops with each title's logo and the clock, changing slowly. Its movement is the exception to Motion's durations, as a screensaver drifts for seconds. Mockup first. Kodi's own screensaver sets in before Google TV's, so Kodi keeps its window while idle (to check on the TV: Android's screensaver and sleep take Kodi's window away, and the slowness after idle may come from that).
+- **Resolution:** skins are laid out at 1920×1080, and Kodi draws them at its GUI size. On the Streamer that is 1080p while video plays at 4K. Lifting Kodi's GUI limit (videoscreen.limitguisize) would draw the interface at 4K, sharper text, but four times the pixels on a modest GPU, and our images are sized for 1080p. It is measured on the TV at the end before deciding.
 
 One dark look, with color used only where it means something, applied to every window Kodi can open. The values come from the mockups.
 
@@ -353,7 +358,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 4. **Pelis and Series.** Mockups 13 to 16 first (movie page, series page, item menu, loading), then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), the item menu and our resume question (one Kodi window, see Item menu), the busy indicator and loading rows, library rows, library grid, and the server index with duplicates.
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, info panel, and JellyCon's dialogs restyled.
 6. **Buscar and TMDb.** Person page, then the Buscar window with its own keyboard, live rows and mic, and TMDb's attribution (see Buscar and the person page).
-7. **One Inicio and a design pass.** Mockups first: Inicio with every library, the way into each library's grid, the watched mark everywhere, and what the design review of every screen finds. Then Pelis and Series fold into Inicio, the rail keeps Buscar and Ajustes, and the marks and fixes go in.
+7. **One Inicio and a design pass.** Mockups 25 to 33 are done and decided. Pelis and Series fold into Inicio with the Bibliotecas row; the rail keeps Buscar, Mi lista and Ajustes; the grid gets its sort, filters and letters; the watched mark goes everywhere; and the twelve problems of the design review are fixed. Then Mi lista and our own screensaver, mockups first.
 8. **Playback service.** Segment sources, skip button, up next, track memory per series, and when a film ends: recommendations over the credits and the three-button rating.
 9. **Every other window.** The definition-of-done checklist in Visual system.
 10. **Discovery.** Genres, the daily rows and Trakt.
