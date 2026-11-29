@@ -20,11 +20,17 @@ def starts(label):
     return sorted({round(value, 3) for value in values if 0 <= value < 100})
 
 
-def marks(label, bar=BAR, tick=TICK):
+SEGMENT_NEAR = 0.15  # percent of the bar: a chapter this close to a segment's edge is that segment
+
+
+def marks(label, bar=BAR, tick=TICK, segments=()):
     """The ranges text for the marks: a `tick` px range centred on each chapter start but the
-    first (the bar's own start) and any at its very ends; '' for fewer than two chapters."""
+    first (the bar's own start) and any at its very ends; '' for fewer than two chapters.
+    segments: the edges of the segment marks (percent): a chapter that starts on one is the
+    segment's (Intro, Credits), drawn as its band and not as a tick (mockup 65)."""
     half = 50.0 * tick / bar
-    found = [start for start in starts(label) if half < start < 100 - half]
+    found = [start for start in starts(label) if half < start < 100 - half
+             and not any(abs(start - edge) <= SEGMENT_NEAR for edge in segments)]
     return ",".join("{:.3f},{:.3f}".format(start - half, start + half) for start in found)
 
 
