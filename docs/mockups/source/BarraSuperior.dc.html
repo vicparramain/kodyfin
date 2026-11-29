@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Barra superior: Buscar, Mi lista y Ajustes arriba, con la hora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.topbar{position:relative; width:1920px; height:1080px; pointer-events:none; font-family:'Inter', system-ui, sans-serif}
+.tb-abs{position:absolute}
+.tb-pill{display:flex; align-items:center; gap:12px; height:52px; box-sizing:border-box; padding:0 22px 0 18px; border-radius:26px; white-space:nowrap; font-size:22px; line-height:1}
+.tb-round{position:absolute; top:40px; display:flex; align-items:center; justify-content:center; width:56px; height:56px; border-radius:28px}
+</style>
+</helmet>
+<!-- A layer over a whole screen: the bar and the clock. Boards import it with an option, the button
+     with focus, the place on show, the left margin and whether it has faded away. -->
+<div class="topbar">
+
+<!-- A: icon and label pills at the top left, on the content's left margin -->
+<sc-if value="{{option === 'a'}}" hint-placeholder-val="{{true}}">
+<div class="tb-abs" style="left:{{m}}px; top:42px; display:flex; gap:8px; opacity:{{away ? 0 : 1}}">
+<sc-for list="{{items}}" as="b">
+<div class="tb-pill" style="background:{{b.bg}}; color:{{b.fg}}; font-weight:{{b.weight}}">
+<sc-if value="{{b.key === 'search'}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg></sc-if>
+<sc-if value="{{b.key === 'mylist'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg></sc-if>
+<sc-if value="{{b.key === 'settings'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg></sc-if>
+<span>{{b.label}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- B: icons only, beside the clock at the top right -->
+<sc-if value="{{option === 'b'}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{items}}" as="b">
+<div class="tb-round" style="left:{{b.x}}px; background:{{b.bg}}; opacity:{{away ? 0 : 1}}">
+<sc-if value="{{b.key === 'search'}}" hint-placeholder-val="{{true}}"><svg role="img" aria-label="Buscar" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{b.fg}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg></sc-if>
+<sc-if value="{{b.key === 'mylist'}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="Mi lista" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{b.fg}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg></sc-if>
+<sc-if value="{{b.key === 'settings'}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="Ajustes" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{b.fg}}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{tip}}" hint-placeholder-val="{{false}}">
+<p class="tb-abs" style="left:{{tip.x}}px; top:106px; width:200px; margin:0; text-align:center; font:600 19px/24px 'Inter', sans-serif; color:#F4F5F7; opacity:{{away ? 0 : 1}}">{{tip.label}}</p>
+</sc-if>
+</sc-if>
+
+<p class="tb-abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">{{clock}}</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"option":{"editor":"enum","options":["a","b"],"default":"a","section":"Estado"},"focus":{"editor":"enum","options":["none","search","mylist","settings"],"default":"none","section":"Estado"},"current":{"editor":"enum","options":["none","search","mylist","settings"],"default":"none","section":"Estado"},"away":{"editor":"boolean","default":false,"section":"Estado"},"m":{"editor":"number","default":96,"section":"Estado"},"clock":{"editor":"text","default":"21:43","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const option = this.props.option ?? 'a';
+    const focus = this.props.focus ?? 'none';
+    const current = this.props.current ?? 'none';
+    const away = this.props.away === true || this.props.away === 'true';
+    const m = Number(this.props.m ?? 96);
+    const heart = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
+    // B: the clock's digits end 72 px from the right edge and take about 110 px; the icons sit 28 px before it
+    const bx = { search: 1526, mylist: 1590, settings: 1654 };
+    const items = [
+      { key: 'search', label: 'Buscar' },
+      { key: 'mylist', label: 'Mi lista' },
+      { key: 'settings', label: 'Ajustes' }
+    ].map((b) => {
+      const f = b.key === focus;
+      const c = b.key === current;
+      return Object.assign({}, b, {
+        x: bx[b.key],
+        bg: f ? '#F4F5F7' : (c ? 'rgba(244,245,247,0.10)' : 'transparent'),
+        fg: f ? '#0A0B0E' : (c ? '#F4F5F7' : '#A3A7B0'),
+        weight: f || c ? 600 : 500
+      });
+    });
+    const tipItem = items.find((b) => b.key === focus);
+    const tip = option === 'b' && tipItem ? { x: tipItem.x + 28 - 100, label: tipItem.label } : null;
+    return { option: option, items: items, away: away, m: m, heart: heart, tip: tip,
+             clock: this.props.clock ?? '21:43' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sin riel: lo que ganan Inicio, la rejilla y las fichas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.sheet{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.m-abs{position:absolute}
+.m-eyebrow{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.m-shot{position:absolute; width:880px; height:495px; overflow:hidden; border-radius:12px; border:1px solid #23262D}
+.m-scale{width:1920px; height:1080px; transform:scale(0.45834); transform-origin:0 0}
+.m-guide{position:absolute; top:0; width:0; height:495px; border-left:2px dashed}
+.m-note{position:absolute; margin:0; font:400 21px/1.45 'Inter', sans-serif; color:#C9CCD3}
+.m-note b{font-weight:600; color:#F4F5F7}
+.m-num{font:500 19px/1 'JetBrains Mono', monospace; color:#5EE6B8}
+</style>
+</helmet>
+<div class="sheet">
+<div aria-hidden="true" class="m-abs" style="left:0; top:0; width:1920px; height:1080px; background:radial-gradient(circle at 12% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 42%)"></div>
+
+<p class="m-eyebrow" style="left:64px; top:40px">SIN RIEL</p>
+<h1 style="position:absolute; left:64px; top:62px; margin:0; font:600 36px/1.2 'Inter', sans-serif">El contenido empieza a 96 px en vez de 168: 72 px más</h1>
+<p style="position:absolute; left:64px; top:114px; margin:0; font:400 22px/1.45 'Inter', sans-serif; color:#C9CCD3">96 px es el 5 % del ancho, el margen de Netflix y Google TV. El texto del destacado, los títulos de fila y la primera tarjeta se alinean ahí.</p>
+
+<p class="m-eyebrow" style="left:64px; top:184px">HOY · RIEL DE 112 PX, CONTENIDO DESDE 168</p>
+<div class="m-shot" style="left:64px; top:212px">
+<div class="m-scale"><dc-import name="InicioUno" view="libraries" hint-size="1920px,1080px"></dc-import></div>
+<div class="m-guide" style="left:77px; border-color:rgba(255,138,101,0.85)"></div>
+</div>
+
+<p class="m-eyebrow" style="left:976px; top:184px">CON LA BARRA · CONTENIDO DESDE 96</p>
+<div class="m-shot" style="left:976px; top:212px">
+<div class="m-scale"><dc-import name="InicioUno" view="libraries" bar="a" hint-size="1920px,1080px"></dc-import></div>
+<div class="m-guide" style="left:44px; border-color:rgba(94,230,184,0.9)"></div>
+</div>
+
+<p class="m-note" style="left:64px; top:740px; width:840px"><b>Inicio.</b> Una fila de pósteres pasa de 6 y dos tercios a <span class="m-num">7</span> enteros (el séptimo llega justo al borde); Seguir viendo, de 4 tarjetas y 70 % de la quinta a 4 y 90 %. El destacado gana aire: el logo y el texto se mueven 72 px a la izquierda y la imagen de fondo sigue desde 520, así que el texto queda más lejos de lo más brillante.</p>
+<p class="m-note" style="left:976px; top:740px; width:880px"><b>Rejilla.</b> Siguen 6 columnas (una séptima no cabe con el salto por letra), ahora desde 96: a la derecha quedan 264 px para las letras en vez de 192. <b>Fichas.</b> Título, datos, botones y Reparto empiezan a 96 y la novena cara de Reparto asoma más.</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

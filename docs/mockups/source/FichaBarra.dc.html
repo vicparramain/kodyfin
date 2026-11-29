@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ficha de película con la barra superior</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.btn{display:flex; align-items:center; gap:14px; height:64px; box-sizing:border-box; padding:0 26px 0 22px; border-radius:14px; white-space:nowrap; font:600 24px/1 'Inter', sans-serif}
+.rest{border:1.5px solid #2E323B; color:#C9CCD3; background:rgba(10,11,14,0.4)}
+.focused{background:#F4F5F7; color:#0A0B0E}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- The page's art and scrims, as the skin draws them (PageArt: 1400x820 from 520) -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:linear-gradient(180deg, #b4c8dc 0%, #7d98b8 32%, #48627f 58%, #1c2a3c 100%)">
+<div style="position:absolute; left:0; top:300px; width:1400px; height:420px; background:linear-gradient(180deg, #eef3f8 0%, #a9bed3 30%, #5f7893 100%); clip-path:polygon(0 70%, 12% 45%, 22% 58%, 35% 24%, 47% 50%, 60% 16%, 72% 46%, 84% 30%, 100% 54%, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:0; top:470px; width:1400px; height:350px; background:linear-gradient(180deg, #3b5268 0%, #1a2635 100%); clip-path:polygon(0 62%, 14% 32%, 27% 56%, 43% 22%, 57% 52%, 73% 28%, 87% 54%, 100% 38%, 100% 100%, 0 100%)"></div>
+</div>
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1000px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.9) 36%, rgba(10,11,14,0.55) 62%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:380px; width:1920px; height:440px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.9) 50%, #0A0B0E 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:#0A0B0E"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:150px; background:linear-gradient(180deg, rgba(10,11,14,0.6) 0%, rgba(10,11,14,0) 100%)"></div>
+
+<p class="abs" style="left:96px; top:132px; margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; letter-spacing:-0.01em; text-transform:uppercase; white-space:nowrap">Hielo Fino</p>
+<div class="abs" style="left:96px; top:231px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">7,4</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:#3A3F49"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">Película · 2024 · 1 h 58 min · Aventura · Drama · 4K HDR</span>
+<span style="margin-left:18px; width:40px; height:26px; box-sizing:border-box; border:1.5px solid #5A5F69; border-radius:5px; font:500 17px/23px 'JetBrains Mono', monospace; text-align:center; color:#C9CCD3">12</span>
+</div>
+<p class="abs" style="left:96px; top:278px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Una guía de montaña y un periodista quedan atrapados en un refugio durante la peor nevada en cuarenta años. Para bajar con vida tendrán que contarse lo que llevan años...</p>
+<p class="abs" style="left:96px; top:414px; margin:0; font:500 21px/21px 'JetBrains Mono', monospace; color:#A3A7B0">Dirección Mario Ibarra · Guion Lía Campos</p>
+
+<div class="abs" style="left:96px; top:516px; display:flex; gap:16px">
+<div class="btn focused"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reproducir</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"></rect><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"></path></svg>Tráiler</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>Mi lista</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Marcar como vista</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h9"></path></svg>Leer más</div>
+</div>
+<p class="abs" style="left:96px; top:600px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">Mantén OK para más opciones</p>
+
+<div class="abs" style="left:96px; top:652px; height:40px; display:flex; align-items:baseline; gap:14px"><b style="font:600 32px/40px 'Inter', sans-serif">Reparto</b><i style="font:500 21px/40px 'JetBrains Mono', monospace; font-style:normal; color:#8A8F99">15</i></div>
+<sc-for list="{{cast}}" as="p">
+<span aria-hidden="true" class="abs" style="left:{{p.x}}px; top:712px; width:168px; height:168px; border-radius:84px; background:{{p.art}}"></span>
+<p class="abs" style="left:{{p.x - 22}}px; top:894px; width:212px; margin:0; text-align:center; font:600 21px/28px 'Inter', sans-serif; white-space:nowrap">{{p.name}}</p>
+<p class="abs" style="left:{{p.x - 22}}px; top:924px; width:212px; margin:0; text-align:center; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99; white-space:nowrap">{{p.role}}</p>
+</sc-for>
+<div class="abs" style="left:96px; top:990px; height:40px"><b style="font:600 32px/40px 'Inter', sans-serif">Más como esta</b></div>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="a" clock="21:51" hint-size="1920px,1080px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const people = [
+      ['Marta Solís', 'como Nuria'], ['Iker Domínguez', 'como Pablo'], ['Ana Belmonte', 'como Teresa'],
+      ['Jon Arrieta', 'como el guarda'], ['Rocío Valle', 'como Elena'], ['Hugo Serrano', 'como Rubén'],
+      ['Clara Ibáñez', 'como Marta'], ['Luis Pardo', 'como Andrés'], ['Eva Rubio', 'como Sara']
+    ];
+    const tones = ['#4a5878', '#3f5f50', '#6a4552', '#5e4c3a', '#3f5a6e', '#55505e', '#4a5878', '#3f5f50', '#6a4552'];
+    const cast = people.map((p, i) => ({ name: p[0], role: p[1], x: 96 + i * 220,
+      art: 'linear-gradient(160deg, ' + tones[i] + ' 0%, #1c2028 100%)' }));
+    return { cast: cast };
+  }
+}
+</script>
+</body>
+</html>
