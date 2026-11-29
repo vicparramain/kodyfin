@@ -63,9 +63,13 @@ def main():
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
     for po in skin.glob("language/*/strings.po"):
-        found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+        text = po.read_text(encoding="utf-8").replace("\r\n", "\n")
+        found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', text)}
         if found != strings:
             problem(po, f"string ids differ from en_gb: {sorted(found ^ strings)}")
+        # Kodi reads an entry up to the next blank line: one run into the next loses the second
+        for joined in re.findall(r'msgstr "[^\n]*"\n(?:#[^\n]*\n)*msgctxt "#(\d+)"', text):
+            problem(po, f"string {joined} runs into the entry before it (no blank line between)")
 
     def color_ok(value):
         return not value or value in colors or re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", value) or "$" in value

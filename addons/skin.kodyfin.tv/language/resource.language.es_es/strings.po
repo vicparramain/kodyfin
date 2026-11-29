@@ -968,6 +968,7 @@ msgstr "El Client ID de tu app en developer.trakt.tv"
 msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
 msgstr "kodyfin usa Trakt, pero Trakt no la respalda ni la certifica."
+
 # Buscar: the phone as keyboard (Kore, Yatse send their text to the key with the focus)
 msgctxt "#31630"
 msgid "Or type on your phone, with Kore or Yatse"
