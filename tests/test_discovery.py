@@ -134,6 +134,33 @@ def test_favourites_and_good_ratings_are_liked():
     assert seen.liked == {"Movie:tmdb:a", "Movie:tmdb:b"}
 
 
+def test_ratings_weigh_on_the_taste_and_a_dislike_is_never_offered():
+    found = catalog(copy("a", genres=("Terror",)), copy("a4k", tmdb="a", library="k4", genres=("Terror",)),
+                    copy("b", tmdb="b", genres=("Comedia",)), copy("c", tmdb="c", genres=("Drama",)),
+                    copy("d", tmdb="d", genres=("Western",)))
+    # Me encanta on a copy, No me gusta, a favourite without a rating; none of them played
+    seen = discovery.history(found, [], [], [], [], NOW, rated={"a4k": "love", "b": "down", "x": "up"},
+                             favourites=["c", "b"])
+    assert seen.liked == {"Movie:tmdb:a", "Movie:tmdb:c"}
+    assert seen.disliked == {"Movie:tmdb:b"}  # its rating counts, not its favourite
+    assert sorted(seen.signals) == [("Movie:tmdb:a", discovery.LOVED), ("Movie:tmdb:b", discovery.DISLIKED),
+                                    ("Movie:tmdb:c", discovery.SAVED)]
+    profile = discovery.taste(found, seen.signals)
+    assert profile["Terror"] == 1.0 and profile["Comedia"] < 0 < profile["Drama"]
+    picker = discovery.Picker(found, HIDDEN, SKIPPED, seen.disliked)
+    everything = lambda allow: [key for key, title in found.titles.items() if allow(title)]
+    assert "Movie:tmdb:b" not in picker.take("recommended", everything)
+    assert picker.take("top10", lambda allow: ["Movie:tmdb:b"], filtered=False) == ["Movie:tmdb:b"]
+
+
+def test_a_disliked_title_leads_no_row():
+    found = catalog(copy("a", tmdb="a"), copy("b", tmdb="b"))
+    seen = finished("Movie:tmdb:a", "Movie:tmdb:b")
+    seen.disliked.add("Movie:tmdb:b")
+    assert discovery.because_sources(found, seen, TODAY) == ["Movie:tmdb:a"]
+    assert [key for key, _ in discovery.seeds(found, seen, TODAY, NOW)] == ["Movie:tmdb:a"]
+
+
 def test_recent_plays_count_more_and_old_ones_still_a_little():
     assert discovery.recency(NOW, NOW) == 1.0
     assert discovery.recency(NOW - 120 * DAY, NOW) == pytest.approx(0.5)
