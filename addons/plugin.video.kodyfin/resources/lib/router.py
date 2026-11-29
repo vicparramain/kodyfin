@@ -1,8 +1,10 @@
 """plugin.video.kodyfin: rows for the skin's lists, the item pages, and the hand-off of playback to JellyCon.
 
-Rows, for lists on Inicio and on the item pages:
+Rows, for lists on Inicio, Pelis, Series and the item pages:
   ?row=continue                    Seguir viendo
   ?row=latest_movies               Novedades en pelis (first movie library)
+  ?row=libraries&kind=movies|shows the libraries of Pelis or Series, one row each (Home.xml)
+  ?row=library&id=..&kind=..       a library's newest 20, after its tile
   ?row=cast&id=..                  the cast of an item page
   ?row=similar&id=..               Más como esta
   ?row=seasons&id=..               season tabs of a series page
@@ -11,12 +13,14 @@ Novedades and Más como esta show one card per film, 4K when any copy is, once t
 service has built the server index; until then they show what the server sends.
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
+  ?page=library&id=..&t=..         the library grid: every item, a page at a time
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
   ?action=version&id=..            pick a version, then play it
   ?action=menu                     the item menu for the focused item (long press of OK)
   ?action=watched&id=..&played=1|0
+  ?action=more&id=..               the grid of that library shows one page more
 """
 
 import json
@@ -53,7 +57,8 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "continue_with": 30017, "watch_episode": 30018, "season": 30019, "specials": 30020, "seasons": 30021,
             "one_season": 30022, "episode_label": 30023, "seen": 30024, "aired": 30025, "date": 30026,
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
-            "mark_seen": 30044, "mark_unseen": 30046}
+            "mark_seen": 30044, "mark_unseen": 30046, "view_all": 30060, "movies_count": 30061,
+            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065}
 # The menus' own texts
 NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011, 30040, 30041, 30042, 30043
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
@@ -186,7 +191,7 @@ def card_item(card, menu_text=""):
     tag = item.getVideoInfoTag()
     tag.setTitle(card.title)
     tag.setPlot(card.plot)
-    tag.setMediaType("episode" if card.kind == "episode" else "movie")
+    tag.setMediaType({"episode": "episode", "series": "tvshow"}.get(card.kind, "movie"))
     if card.resume_seconds:
         tag.setResumePoint(card.resume_seconds, card.total_seconds)
     item.setProperty("IsPlayable", "false")
@@ -319,6 +324,131 @@ def episode_row(api, params):
             tag.setResumePoint(pages.seconds(episode.resume_ticks), pages.seconds(item["RunTimeTicks"]))
         listed.append((url(action="play", id=episode.id, ticks=episode.resume_ticks, ask=1), entry, False))
     return listed
+
+
+# ----- Pelis and Series: one row per library, and the library grid -----------------------
+
+GRID_PAGE = 120  # 20 rows of six posters; Down on the last row asks for the next page
+GRID_TTL = 6 * 3600
+# A grid shows posters and a line about the focused title: no plot and no streams (the item
+# page has them), so its pages stay small. Width and Height give the 4K badge.
+GRID_FIELDS = "Genres,ProviderIds,Width,Height"
+
+
+def deduplicated(items):
+    """One entry per title in a library row: the place for the server index (kodyfin.serverindex
+    with kodyfin.duplicates, as merge_copies does for Novedades). Until it is plugged in here,
+    a row keeps the server's items as they are."""
+    return items
+
+
+def card_url(card):
+    """The page a card opens; a series page starts its requests early (page_url)."""
+    return page_url(card.item_id, "series" if card.kind == "series" else "")
+
+
+def libraries_row(api, params):
+    """Pelis or Series: one item per library, in server order. Home.xml builds a row from each:
+    its title and count, its tile, and the path of its newest items."""
+    kind = params["kind"]
+    found = rows.libraries_of(cached_views(api), kind)
+
+    def count(library):
+        try:  # limit 0: the total alone
+            return api.library_items(library.id, rows.ITEM_TYPES[kind], limit=0, fields="", image_types="",
+                                     total=True)[1]
+        except jellyfin.JellyfinError:
+            return None
+
+    counts = jobs.each(count, found, at_once=4)
+    localised = texts()
+    listed = []
+    for library, total in zip(found, counts):
+        entry = xbmcgui.ListItem(library.name, offscreen=True)
+        entry.setProperties({
+            "id": library.id, "kind": "library",
+            "count": present.count_text(total, localised) if total is not None else "",
+            "meta": present.library_meta(kind, total, localised) if total is not None else "",
+            "cta": localised.view_all.format(count=present.count_text(total, localised)) if total else "",
+            "tone": present.tone({"Id": library.id}),
+            "titlesize": present.title_size(library.name),
+            "path": url(row="library", id=library.id, kind=kind),
+        })
+        listed.append((url(page="library", id=library.id), entry, True))
+    return listed
+
+
+def library_row(api, params):
+    """A library's newest items as posters, like Novedades: OK opens their page."""
+    kind = params.get("kind")
+    if kind not in rows.ITEM_TYPES:
+        return []
+    sort_by, sort_order = rows.sort_params("added", kind)
+    items, _ = api.library_items(params["id"], rows.ITEM_TYPES[kind], limit=LIMIT, sort_by=sort_by,
+                                 sort_order=sort_order)
+    items = deduplicated(items)[:LIMIT]
+    dark = dark_logos(api, items)  # the hero shows their clear logos
+    localised = texts()
+    cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
+    return [(card_url(c), card_item(c), True) for c in cards]
+
+
+def grid_item(card):
+    """A poster of the grid: lighter than card_item, as a grid holds hundreds."""
+    item = xbmcgui.ListItem(card.title, offscreen=True)
+    if card.art.get("poster"):
+        item.setArt({"poster": card.art["poster"]})
+    item.setProperties({"id": card.item_id, "kind": card.kind, "meta": card.meta, "rating": card.rating,
+                        "tone": card.tone, "postertitle": "true" if card.poster_title else "",
+                        "is4k": "true" if card.is4k else ""})
+    return item
+
+
+def library_page(handle, api, params):
+    """The library grid. It opens with one page; Down on its last row (action=more) asks for
+    the next, and Kodi refreshes the same path, which keeps the poster in focus. What the
+    server sent stays in the profile, so Back from an item page reads it from there."""
+    library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params["id"]), None)
+    if not library:
+        return []
+    sort = params.get("sort") if params.get("sort") in rows.SORTS else "added"
+    key = "|".join((library.id, sort, params.get("t", "")))
+    state = recall("grid") or {}
+    if state.get("key") != key or not 0 <= time.time() - state.get("time", 0) < GRID_TTL:
+        state = {"key": key, "time": time.time(), "items": [], "total": None, "shown": GRID_PAGE}
+    gap = rows.missing(len(state["items"]), state["shown"], state["total"])
+    if gap:
+        sort_by, sort_order = rows.sort_params(sort, library.kind)
+        page, total = api.library_items(library.id, rows.ITEM_TYPES[library.kind], start=gap[0], limit=gap[1],
+                                        sort_by=sort_by, sort_order=sort_order, fields=GRID_FIELDS,
+                                        image_types="Primary", total=state["total"] is None)
+        state["items"].extend(page)
+        if state["total"] is None:
+            state["total"] = total if total is not None else len(page)
+        remember("grid", state)
+
+    localised = texts()
+    properties = {"page": "library", "title": library.name, "kind": library.kind, "libraryid": library.id,
+                  "count": present.count_text(state["total"], localised), "total": str(state["total"]),
+                  "sort": sort}
+    for name, value in properties.items():
+        xbmcplugin.setProperty(handle, "kodyfin." + name, value)
+    xbmcplugin.setPluginCategory(handle, library.name)
+    cards = [present.card(item, localised, api.image_url) for item in state["items"][:state["shown"]]]
+    # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
+    return [(card_url(c) + "&from=grid", grid_item(c), True) for c in cards]
+
+
+def more(params):
+    """Down on the grid's last row: one page more, if the library has it."""
+    state = recall("grid")
+    if not state or not state.get("key", "").startswith(params.get("id", "") + "|"):
+        return
+    if state.get("total") is not None and state["shown"] >= state["total"]:
+        return
+    state["shown"] += GRID_PAGE
+    remember("grid", state)
+    xbmc.executebuiltin("Container.Refresh")
 
 
 # ----- pages ----------------------------------------------------------------------
@@ -645,7 +775,7 @@ def item_menu(api, params):
     item without it, or a series whose next episode its lister did not know, asks first.
     """
     source = focused_item()
-    if xbmc.getInfoLabel(source + ".Property(kind)") == "person":
+    if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library"):  # cast and "Ver las N" have no menu
         return
     localised = menu_texts()
     data = menu.read(xbmc.getInfoLabel(source + ".Property(menu)"))
@@ -677,6 +807,8 @@ def run(argv):
             play(params)
         elif action == "trailer":
             trailer(params)
+        elif action == "more":
+            more(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu}.get(action)
             api = client()
@@ -693,13 +825,17 @@ def run(argv):
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season"}
+    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "libraries": "kind",
+             "library": "id"}
     missing = needs.get(params.get("row")) or ("id" if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
     try:
         if api and params.get("page") == "item":
             listed = item_page(handle, api, params)
+            xbmcplugin.setContent(handle, "videos")
+        elif api and params.get("page") == "library":
+            listed = library_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
         elif api and params.get("row"):
             row = params["row"]
@@ -709,6 +845,10 @@ def run(argv):
                 listed = season_row(api, params)
             elif row == "episodes":
                 listed = episode_row(api, params)
+            elif row == "libraries":
+                listed = libraries_row(api, params)
+            elif row == "library":
+                listed = library_row(api, params)
             else:
                 listed = card_rows(api, row, params)
             xbmcplugin.setContent(handle, "videos")
