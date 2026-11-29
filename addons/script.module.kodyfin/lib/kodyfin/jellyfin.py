@@ -46,8 +46,9 @@ def _give_back(key, connection):
         _IDLE.setdefault(key, []).append(connection)
 
 
-# The server index needs little: Id, Name, Type and ProductionYear come anyway.
-INDEX_FIELDS = "ProviderIds,DateCreated"
+# The server index needs little: Id, Name, Type, ProductionYear and CommunityRating come anyway.
+# Genres feed the genre grids and the daily rows.
+INDEX_FIELDS = "ProviderIds,DateCreated,Genres"
 
 
 class JellyfinError(Exception):
