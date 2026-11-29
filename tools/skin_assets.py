@@ -861,7 +861,10 @@ def inicio(lines):
     # pick's page; Left and Right go to the previous and next pick at once, stopping a fade under
     # way, and toggle kodyfin.car.key so the carousel's key animation plays for each press; Down
     # goes to the first row with something (Kodi passes over empty rows by their own Down), Up and
-    # Back to the top bar.
+    # Back to the top bar. It shows only with the carousel (CarouselOn), fading with it, else it
+    # showed through behind the rows; hidden, it still takes the focus (Up from the first row, Back,
+    # Home's 9900), and its focus puts the carousel back. Without picks, or switched off in Ajustes,
+    # it is disabled, and the keys pass over it by its own navigation.
     key = "Window(Home).Property(kodyfin.car.key)"
     lines.append('  <include name="CarouselButton">')
     lines.append('    <control type="button" id="{}">'.format(PICK_CARD))
@@ -872,7 +875,10 @@ def inicio(lines):
                  '<textoffsetx>26</textoffsetx>', '<aligny>center</aligny>', '<pulseonselect>false</pulseonselect>',
                  '<texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>',
                  '<texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>',
-                 '<visible>$EXP[CarouselShown]</visible>',
+                 '<visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>',
+                 '<enable>$EXP[CarouselShown]</enable>',
+                 '<animation effect="fade" start="0" end="100" time="240">Visible</animation>',
+                 '<animation effect="fade" start="100" end="0" time="240">Hidden</animation>',
                  '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
                  '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
                  '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
