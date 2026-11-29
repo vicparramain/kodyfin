@@ -9,10 +9,15 @@
      screensaver's crossfade), the pick's text going in its first half and the next one's coming in
      its second; a second later the list moves on, the
      layer on show now holds what the next one showed (the same picture, already loaded) and the next
-     goes back to nothing with the pick after it. Left and Right move at once and toggle
-     kodyfin.car.key (l0, l1, r0, r1) so the layer on show plays a short fade and slide for each
-     press; any key stops a fade under way and restarts the 8 s. The user's choice, as Prime Video,
-     Disney+ and Max do: the only thing on Inicio that moves by itself. -->
+     goes back to nothing with the pick after it. Left and Right show the new pick at once, its
+     picture whole and its text sliding in from the side of the press (they toggle kodyfin.car.key,
+     l0, l1, r0, r1, so the slide plays for every press), with no fade; any key stops a fade under
+     way and restarts the 8 s. The user's choice, as Prime Video, Disney+ and Max do: the only thing
+     on Inicio that moves by itself.
+
+     Every animation here that a key or the fade turns off is reversible="false": a Conditional
+     animation played back ends applied at its start, so a fade from 35 % played back left the
+     carousel dimmed at 35 % after a second press (the user's "grayed out"). -->
 <includes>
   <expression name="CarouselFading">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
   <!-- The current dot fills over the 8 s: with the focus on Ver ficha, a second after the last key,
@@ -201,19 +206,14 @@
     </definition>
   </include>
 
-  <!-- A press of Left or Right: the pick on show comes in with a short fade and, its text, a short
-       slide from the side the press came from (without Menos animaciones) -->
-  <include name="CarouselKeyFade">
-    <animation effect="fade" start="35" end="100" time="240" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r0)">Conditional</animation>
-    <animation effect="fade" start="35" end="100" time="240" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r1)">Conditional</animation>
-    <animation effect="fade" start="35" end="100" time="240" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l0)">Conditional</animation>
-    <animation effect="fade" start="35" end="100" time="240" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l1)">Conditional</animation>
-  </include>
+  <!-- A press of Left or Right: the text of the pick now on show slides in from the side the press
+       came from (without Menos animaciones); its picture shows at once, whole. Not reversible: the
+       other value's slide stops dead instead of playing back to its start, 48 px aside. -->
   <include name="CarouselKeySlide">
-    <animation effect="slide" start="48,0" end="0,0" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r0) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-    <animation effect="slide" start="48,0" end="0,0" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r1) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-    <animation effect="slide" start="-48,0" end="0,0" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l0) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-    <animation effect="slide" start="-48,0" end="0,0" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l1) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+    <animation effect="slide" start="48,0" end="0,0" time="240" tween="cubic" easing="out" reversible="false" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r0) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+    <animation effect="slide" start="48,0" end="0,0" time="240" tween="cubic" easing="out" reversible="false" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),r1) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+    <animation effect="slide" start="-48,0" end="0,0" time="240" tween="cubic" easing="out" reversible="false" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l0) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+    <animation effect="slide" start="-48,0" end="0,0" time="240" tween="cubic" easing="out" reversible="false" condition="String.IsEqual(Window(Home).Property(kodyfin.car.key),l1) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
   </include>
   <!-- The next layer: at nothing (yet loaded) until a fade starts, then in over 600 ms; back to
        nothing at once when it ends. Two animations multiply: the first holds it at nothing while no
@@ -235,7 +235,6 @@
       <animation effect="fade" start="0" end="100" time="240">Visible</animation>
       <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
       <control type="group">
-        <include>CarouselKeyFade</include>
         <include content="CarouselArt"><param name="item" value="Container(5050).ListItem"/></include>
       </control>
       <control type="group">
@@ -266,7 +265,6 @@
         <texture>scrims/carousel-bottom.png</texture>
       </control>
       <control type="group">
-        <include>CarouselKeyFade</include>
         <include>CarouselKeySlide</include>
         <animation effect="fade" start="100" end="0" time="300" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
         <include content="CarouselText"><param name="item" value="Container(5050).ListItem"/></include>
