@@ -363,9 +363,11 @@
     <animation effect="slide" start="0,0" end="640,0" time="200" tween="cubic" easing="in">Hidden</animation>
   </include>
 
-  <!-- The panel itself: its shadow, the surface with its edge, the eyebrow and the heading -->
+  <!-- The panel itself: its shadow, the surface with its edge, the eyebrow and the heading.
+       The library grid's panels (GridIncludes.xml) share it with their own eyebrow. -->
   <include name="OsdPanelFrame">
     <param name="heading"/>
+    <param name="eyebrow" default="$INFO[Window(Home).Property(kodyfin.np.eyebrow)]"/>
     <definition>
       <control type="image">
         <left>1150</left>
@@ -396,7 +398,7 @@
         <aligny>center</aligny>
         <font>caption</font>
         <textcolor>quiet</textcolor>
-        <label>$INFO[Window(Home).Property(kodyfin.np.eyebrow)]</label>
+        <label>$PARAM[eyebrow]</label>
       </control>
       <control type="label">
         <left>1328</left>

@@ -213,3 +213,79 @@ msgstr "Cerrar"
 msgctxt "#31125"
 msgid "Maximum bitrate"
 msgstr "Velocidad máxima"
+
+# The library grid (mockups 30 to 32): the pill that opens the sort panel, and the panel's heading
+msgctxt "#31200"
+msgid "Sort"
+msgstr "Ordenar"
+
+# The four sorts
+msgctxt "#31201"
+msgid "Recently added"
+msgstr "Recién añadidas"
+
+msgctxt "#31202"
+msgid "Title"
+msgstr "Título"
+
+msgctxt "#31203"
+msgid "Year"
+msgstr "Año"
+
+msgctxt "#31204"
+msgid "Rating"
+msgstr "Valoración"
+
+# What each sort does, beside its name in the panel
+msgctxt "#31205"
+msgid "newest first"
+msgstr "lo último primero"
+
+msgctxt "#31206"
+msgid "A to Z"
+msgstr "de la A a la Z"
+
+msgctxt "#31207"
+msgid "most recent first"
+msgstr "lo más nuevo primero"
+
+msgctxt "#31208"
+msgid "TMDb, highest first"
+msgstr "TMDb, de más a menos"
+
+# The sort panel's line under its heading
+msgctxt "#31209"
+msgid "With Title, the jump by letter shows on the right."
+msgstr "Con Título aparece a la derecha el salto por letra."
+
+# The filters: unwatched only, the genre panel's pill and heading, all filters off
+msgctxt "#31210"
+msgid "Unwatched"
+msgstr "Sin ver"
+
+msgctxt "#31211"
+msgid "Genre"
+msgstr "Género"
+
+msgctxt "#31212"
+msgid "Clear filters"
+msgstr "Quitar filtros"
+
+# Foot of the grid's panels
+msgctxt "#31213"
+msgid "OK to choose · Back to close"
+msgstr "OK para elegir · Atrás para cerrar"
+
+# A genre grid: its films or its series
+msgctxt "#31214"
+msgid "Movies"
+msgstr "Películas"
+
+msgctxt "#31215"
+msgid "Shows"
+msgstr "Series"
+
+# A grid the filters leave empty
+msgctxt "#31216"
+msgid "Nothing left with these filters."
+msgstr "Ningún título con estos filtros."

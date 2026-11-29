@@ -6,6 +6,8 @@
   <include file="Rows.xml"/>
   <!-- The player: OSD and seek bar -->
   <include file="PlayerIncludes.xml"/>
+  <!-- The library grid's sort, filters and letters -->
+  <include file="GridIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 

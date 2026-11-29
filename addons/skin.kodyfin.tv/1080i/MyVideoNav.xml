@@ -6,8 +6,9 @@
      - Its texts and art come as container properties (kodyfin.*), set by the plugin.
      - Its rows (cast, similar, seasons, episodes) are lists the plugin fills. Kodi loads hidden
        lists too, so movie rows read kodyfin.movieid and series rows kodyfin.seriesid.
-     The library grid (?page=library) is the window's own view, 52: Kodi keeps its place
-     when Back comes from an item page.
+     The library grid (?page=library, and the genre grids) is the window's own view, 52: Kodi
+     keeps its place when Back comes from an item page. Its sort, filters and letters are in
+     GridIncludes.xml.
      Any other path (an add-on browsed from Kodi) gets a plain list, view 500. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
@@ -461,31 +462,45 @@
       </control>
     </control>
 
-    <!-- First focus: the buttons of the page on show, or the plain list -->
+    <!-- First focus: the buttons of the page on show, or the plain list; a grid the filters
+         left empty, its pills -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library) + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library) + !Integer.IsGreater(Container(52).NumItems,0)">SetFocus(8300)</onfocus>
     </control>
 
     <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
          the page's control after Back, hidden under the grid, but moves it to the new view when
          the old one had it. So the page's view takes focus first (kodyfin.back stops it passing
-         focus on to the buttons), then Back goes up a level, and the grid's poster has focus. -->
+         focus on to the buttons), then Back goes up a level, and the grid's poster has focus.
+         The flag names its window: the last action runs while the busy dots show, and without
+         a window it would clear theirs, leaving the next page from the grid stuck on its view. -->
     <control type="button" id="9902">
       <visible allowhiddenfocus="true">false</visible>
-      <onfocus>SetProperty(kodyfin.back,1)</onfocus>
+      <onfocus>SetProperty(kodyfin.back,1,videos)</onfocus>
       <onfocus>SetFocus(50)</onfocus>
       <onfocus>Action(parentdir)</onfocus>
-      <onfocus>ClearProperty(kodyfin.back)</onfocus>
+      <onfocus>ClearProperty(kodyfin.back,videos)</onfocus>
     </control>
 
-    <!-- ===================== Library grid ===================== -->
-    <!-- Every film or series of a library, newest first, as posters. The plugin sends a page
-         of 120; Down on the last row asks for the next (action=more) and Kodi refreshes the
-         same path, which keeps the poster in focus. -->
+    <!-- Back on a grid leaves it, to where it was opened from: its sort and filters are URLs in
+         Kodi's history, which Back would otherwise walk through. PreviousMenu leaves the window
+         whatever its history; Back names this relay, so the window does not go back a URL too. -->
+    <control type="button" id="9460">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>Action(PreviousMenu)</onfocus>
+    </control>
+
+    <!-- ===================== Library grid (mockup 30) ===================== -->
+    <!-- Every film or series of a library (or of a genre), one poster per title, in the sort the
+         library keeps: the title and its count, a bar of pills to sort and filter, the poster in
+         focus, the posters, and the letters while sorted by title. The plugin sends a page of
+         120; Down on the last row asks for the next (action=more) and Kodi refreshes the same
+         path, which keeps the poster in focus. -->
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
@@ -515,14 +530,16 @@
           <label>$INFO[Container.Property(kodyfin.count)]</label>
         </control>
       </control>
+      <include>GridPills</include>
       <!-- The poster in focus: its title and meta line -->
       <control type="grouplist">
         <left>168</left>
-        <top>108</top>
+        <top>177</top>
         <width>1600</width>
         <height>36</height>
         <orientation>horizontal</orientation>
         <itemgap>18</itemgap>
+        <visible>Integer.IsGreater(Container(52).NumItems,0)</visible>
         <control type="label">
           <width>auto</width>
           <height>36</height>
@@ -540,21 +557,32 @@
           <label>$INFO[Container(52).ListItem.Property(meta)]</label>
         </control>
       </control>
-      <!-- Six posters a row; two rows fit whole and the edge cuts the third -->
+      <!-- Six posters a row, 24 px apart; two rows fit whole and the edge cuts the third. Up from
+           the first row reaches the pills, Right from the last column the letters. Where an
+           action has nothing to go to, a noop stands in: with no action meeting its condition
+           Kodi would wrap around the grid. -->
       <control type="panel" id="52">
         <left>164</left>
-        <top>164</top>
-        <width>1756</width>
-        <height>916</height>
+        <top>222</top>
+        <width>1584</width>
+        <height>858</height>
         <orientation>vertical</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
-        <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
+        <!-- Kodi lists ".." in a folder with nothing in it: the grid hides while it is empty -->
+        <visible>String.IsEqual(Container.Property(kodyfin.page),library) + Integer.IsGreater(Container(52).NumItems,0)</visible>
         <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
         <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
-        <ondown condition="!String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.total))">RunPlugin(plugin://plugin.video.kodyfin/?action=more&amp;id=$INFO[Container.Property(kodyfin.libraryid)])</ondown>
+        <onup>8300</onup>
+        <onright condition="String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1)">SetFocus(9450,$INFO[Container(52).ListItem.Property(letterindex)],absolute)</onright>
+        <onright condition="!String.IsEqual(Container.Property(kodyfin.sort),title) | !String.IsEqual(Container.Property(kodyfin.letters),1)">noop</onright>
+        <ondown condition="!String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.listed))">RunPlugin($INFO[Container.Property(kodyfin.moreurl)])</ondown>
+        <ondown condition="String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.listed))">noop</ondown>
+        <onback>9460</onback>
         <include content="GridPosterLayouts"><param name="list" value="52"/></include>
       </control>
+      <include>GridLetters</include>
+      <include>GridEmpty</include>
     </control>
 
     <include>Clock</include>
@@ -632,6 +660,9 @@
       <texture colordiffuse="text">icons/shows.png</texture>
       <visible>!Control.HasFocus(9004) + String.IsEqual(Container.Property(kodyfin.page),series)</visible>
     </control>
+    <!-- The grid's panels, over everything else on its page -->
+    <include>GridSortPanel</include>
+    <include>GridGenrePanel</include>
     <!-- Leer más: the page's whole plot, over everything else -->
     <include content="PlotPanel">
       <param name="id" value="9700"/>

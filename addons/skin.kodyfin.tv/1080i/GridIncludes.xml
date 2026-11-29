@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The library grid's sort, filters and jump by letter (mockups 30 to 32), for MyVideoNav.xml.
+     What the grid shows lives in its URL: each pill, panel row and letter opens the URL the plugin
+     made for it (Container.Property(kodyfin.gridurl.*), kodyfin.gN.url) with Container.Update,
+     plus a time (u) so a URL seen before does not bring back where it was left. Kodi keeps the
+     URLs in its history, so Back from an item page returns to the same sort and filters; Back
+     on the grid itself leaves it through the relay 9460 (MyVideoNav.xml). -->
+<includes>
+  <variable name="GridSortName">
+    <value condition="String.IsEqual(Container.Property(kodyfin.sort),title)">$LOCALIZE[31202]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.sort),year)">$LOCALIZE[31203]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.sort),rating)">$LOCALIZE[31204]</value>
+    <value>$LOCALIZE[31201]</value>
+  </variable>
+  <!-- A pill's text: dark on the white pill of a filter that is on, light on the others -->
+  <variable name="GridUnwatchedText"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>body</value></variable>
+  <variable name="GridUnwatchedFocus"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>text</value></variable>
+  <variable name="GridUhdText"><value condition="String.IsEqual(Container.Property(kodyfin.uhd),1)">ink</value><value>body</value></variable>
+  <variable name="GridUhdFocus"><value condition="String.IsEqual(Container.Property(kodyfin.uhd),1)">ink</value><value>text</value></variable>
+  <variable name="GridGenreText"><value condition="!String.IsEmpty(Container.Property(kodyfin.genre))">ink</value><value>body</value></variable>
+  <variable name="GridGenreFocus"><value condition="!String.IsEmpty(Container.Property(kodyfin.genre))">ink</value><value>text</value></variable>
+  <variable name="GridMoviesText"><value condition="String.IsEqual(Container.Property(kodyfin.kind),movies)">ink</value><value>body</value></variable>
+  <variable name="GridMoviesFocus"><value condition="String.IsEqual(Container.Property(kodyfin.kind),movies)">ink</value><value>text</value></variable>
+  <variable name="GridShowsText"><value condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">ink</value><value>body</value></variable>
+  <variable name="GridShowsFocus"><value condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">ink</value><value>text</value></variable>
+
+  <!-- ===== The bar of pills (mockup 30) =====
+       Kodi buttons as wide as their labels, in a grouplist: 52 px tall, the 44 px pill 4 px in so
+       the focus ring fits (media/grid, tools/skin_assets.py grid). Icons sit in the textures'
+       fixed borders and the labels leave them room with spaces (Inter Medium 21: an em space is
+       21 px, an en space 10.5, a third of an em 7, a hair space 1.8). A filter that is on is a
+       togglebutton's alternative look; its two labels differ in width, as Kodi sizes a
+       togglebutton's textures again only when its label's width changes. -->
+  <include name="GridToggle">
+    <param name="id"/>
+    <param name="label"/>
+    <param name="altlabel"/>
+    <param name="off" default="plain-off"/>
+    <param name="on" default="plain-on"/>
+    <param name="off_border" default="28,24,28,24"/>
+    <param name="on_border" default="28,24,28,24"/>
+    <param name="active"/>
+    <param name="text"/>
+    <param name="focus"/>
+    <param name="click"/>
+    <param name="click_if" default="true"/>
+    <param name="visible" default="true"/>
+    <definition>
+      <control type="togglebutton" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>auto</width>
+        <height>52</height>
+        <label>$PARAM[label]</label>
+        <altlabel>$PARAM[altlabel]</altlabel>
+        <font>tab</font>
+        <textcolor>$PARAM[text]</textcolor>
+        <focusedcolor>$PARAM[focus]</focusedcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturenofocus border="$PARAM[off_border]">grid/$PARAM[off].png</texturenofocus>
+        <texturefocus border="$PARAM[off_border]">grid/$PARAM[off]-focus.png</texturefocus>
+        <alttexturenofocus border="$PARAM[on_border]">grid/$PARAM[on].png</alttexturenofocus>
+        <alttexturefocus border="$PARAM[on_border]">grid/$PARAM[on]-focus.png</alttexturefocus>
+        <usealttexture>$PARAM[active]</usealttexture>
+        <onclick condition="$PARAM[click_if]">Container.Update($PARAM[click]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Left from the first pill reaches the rail, as from the grid's first column -->
+  <include name="GridPills">
+    <definition>
+      <control type="grouplist" id="8300">
+        <left>164</left>
+        <top>112</top>
+        <width>1600</width>
+        <height>52</height>
+        <orientation>horizontal</orientation>
+        <itemgap>6</itemgap>
+        <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
+        <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
+        <onright>noop</onright>
+        <onup>noop</onup>
+        <ondown condition="Integer.IsGreater(Container(52).NumItems,0)">52</ondown>
+        <ondown condition="!Integer.IsGreater(Container(52).NumItems,0)">noop</ondown>
+        <onback>9460</onback>
+        <!-- A genre grid: its films or its series, one at a time -->
+        <include content="GridToggle">
+          <param name="id" value="8301"/>
+          <param name="label" value="$LOCALIZE[31214]"/>
+          <param name="altlabel" value="&#x200A;$LOCALIZE[31214]&#x200A;"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.kind),movies)"/>
+          <param name="text" value="$VAR[GridMoviesText]"/>
+          <param name="focus" value="$VAR[GridMoviesFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.movies)]"/>
+          <param name="click_if" value="!String.IsEqual(Container.Property(kodyfin.kind),movies)"/>
+          <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.genrepage)) + String.IsEqual(Container.Property(kodyfin.hasmovies),1) + String.IsEqual(Container.Property(kodyfin.hasshows),1)"/>
+        </include>
+        <include content="GridToggle">
+          <param name="id" value="8302"/>
+          <param name="label" value="$LOCALIZE[31215]"/>
+          <param name="altlabel" value="&#x200A;$LOCALIZE[31215]&#x200A;"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.kind),shows)"/>
+          <param name="text" value="$VAR[GridShowsText]"/>
+          <param name="focus" value="$VAR[GridShowsFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.shows)]"/>
+          <param name="click_if" value="!String.IsEqual(Container.Property(kodyfin.kind),shows)"/>
+          <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.genrepage)) + String.IsEqual(Container.Property(kodyfin.hasmovies),1) + String.IsEqual(Container.Property(kodyfin.hasshows),1)"/>
+        </include>
+        <!-- Ordenar: the sort in use; OK opens its panel at that row -->
+        <control type="button" id="8310">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>&#x2003;&#x2002;$LOCALIZE[31200]: $VAR[GridSortName]&#x2003;&#x2004;</label>
+          <font>tab</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>text</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <texturenofocus border="56,24,52,24">grid/sort-off.png</texturenofocus>
+          <texturefocus border="56,24,52,24">grid/sort-off-focus.png</texturefocus>
+          <onclick>SetFocus(9411,$INFO[Container.Property(kodyfin.sortindex)],absolute)</onclick>
+        </control>
+        <!-- Sin ver and 4K: OK turns them on or off at once -->
+        <include content="GridToggle">
+          <param name="id" value="8311"/>
+          <param name="label" value="$LOCALIZE[31210]"/>
+          <param name="altlabel" value="&#x2003;&#x2004;&#x200A;$LOCALIZE[31210]"/>
+          <param name="on" value="check-on"/>
+          <param name="on_border" value="54,24,28,24"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.unwatched),1)"/>
+          <param name="text" value="$VAR[GridUnwatchedText]"/>
+          <param name="focus" value="$VAR[GridUnwatchedFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.unwatched)]"/>
+        </include>
+        <include content="GridToggle">
+          <param name="id" value="8312"/>
+          <param name="label" value="4K"/>
+          <param name="altlabel" value="&#x200A;4K&#x200A;"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.uhd),1)"/>
+          <param name="text" value="$VAR[GridUhdText]"/>
+          <param name="focus" value="$VAR[GridUhdFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gridurl.uhd)]"/>
+          <param name="visible" value="String.IsEqual(Container.Property(kodyfin.uhdfilter),1)"/>
+        </include>
+        <!-- Género: OK opens its panel at the genre in use -->
+        <control type="togglebutton" id="8313">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>$LOCALIZE[31211]&#x2003;&#x2004;</label>
+          <altlabel>$LOCALIZE[31211]: $INFO[Container.Property(kodyfin.genre)]&#x2003;&#x2004;</altlabel>
+          <font>tab</font>
+          <textcolor>$VAR[GridGenreText]</textcolor>
+          <focusedcolor>$VAR[GridGenreFocus]</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <texturenofocus border="28,24,52,24">grid/genre-off.png</texturenofocus>
+          <texturefocus border="28,24,52,24">grid/genre-off-focus.png</texturefocus>
+          <alttexturenofocus border="28,24,52,24">grid/genre-on.png</alttexturenofocus>
+          <alttexturefocus border="28,24,52,24">grid/genre-on-focus.png</alttexturefocus>
+          <usealttexture>!String.IsEmpty(Container.Property(kodyfin.genre))</usealttexture>
+          <onclick>SetFocus(9421,$INFO[Container.Property(kodyfin.genreindex)],absolute)</onclick>
+          <visible>String.IsEqual(Container.Property(kodyfin.genres),1)</visible>
+        </control>
+        <!-- Quitar filtros, while any is on; the focus goes on to Ordenar as it hides -->
+        <control type="button" id="8314">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>&#x2003;&#x2004;$LOCALIZE[31212]</label>
+          <font>tab</font>
+          <textcolor>quiet</textcolor>
+          <focusedcolor>text</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <texturenofocus border="52,24,28,24">grid/clear-quiet.png</texturenofocus>
+          <texturefocus border="52,24,28,24">grid/clear-quiet-focus.png</texturefocus>
+          <onclick>Container.Update($INFO[Container.Property(kodyfin.gridurl.clear)]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+          <onclick>SetFocus(8310)</onclick>
+          <visible>String.IsEqual(Container.Property(kodyfin.filtered),1)</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Jump by letter (mockup 30), while the grid is sorted by title =====
+       The letters are drawn outside the list that takes the focus: inside a list's layouts
+       Container(52) would read the letters' own items, and each letter shows whether the poster
+       in focus is filed under it. Letters with no title are dimmed (the plugin's lc.* colours).
+       The list on top draws only its focused letter, white, while it has focus. -->
+  <include name="GridLetter">
+    <param name="letter"/>
+    <param name="prop"/>
+    <param name="top"/>
+    <definition>
+      <control type="image">
+        <left>1800</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>30</height>
+        <texture border="9" colordiffuse="lettercurrent">grid/r8.png</texture>
+        <visible>String.IsEqual(Container(52).ListItem.Property(letter),$PARAM[letter])</visible>
+      </control>
+      <control type="label">
+        <left>1800</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>30</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>$INFO[Container.Property(kodyfin.lc.$PARAM[prop])]</textcolor>
+        <label>$PARAM[letter]</label>
+        <visible>!String.IsEqual(Container(52).ListItem.Property(letter),$PARAM[letter])</visible>
+      </control>
+      <control type="label">
+        <left>1800</left>
+        <top>$PARAM[top]</top>
+        <width>44</width>
+        <height>30</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[letter]</label>
+        <visible>String.IsEqual(Container(52).ListItem.Property(letter),$PARAM[letter])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- OK on a letter with titles: the grid from its first title, the focus on it -->
+  <include name="GridLetterItem">
+    <param name="letter"/>
+    <param name="prop"/>
+    <param name="code"/>
+    <definition>
+      <item>
+        <label>$PARAM[letter]</label>
+        <onclick condition="String.IsEqual(Container.Property(kodyfin.lc.$PARAM[prop]),quiet)">Container.Update($INFO[Container.Property(kodyfin.gridurl.at)]$PARAM[code]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick condition="String.IsEqual(Container.Property(kodyfin.lc.$PARAM[prop]),quiet)">SetFocus(52)</onclick>
+      </item>
+    </definition>
+  </include>
+
+  <include name="GridLetters">
+    <control type="group">
+      <visible>String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1) + Integer.IsGreater(Container(52).NumItems,0)</visible>
+      <include content="GridLetter"><param name="letter" value="#"/><param name="prop" value="0"/><param name="top" value="226"/></include>
+      <include content="GridLetter"><param name="letter" value="A"/><param name="prop" value="A"/><param name="top" value="256"/></include>
+      <include content="GridLetter"><param name="letter" value="B"/><param name="prop" value="B"/><param name="top" value="286"/></include>
+      <include content="GridLetter"><param name="letter" value="C"/><param name="prop" value="C"/><param name="top" value="316"/></include>
+      <include content="GridLetter"><param name="letter" value="D"/><param name="prop" value="D"/><param name="top" value="346"/></include>
+      <include content="GridLetter"><param name="letter" value="E"/><param name="prop" value="E"/><param name="top" value="376"/></include>
+      <include content="GridLetter"><param name="letter" value="F"/><param name="prop" value="F"/><param name="top" value="406"/></include>
+      <include content="GridLetter"><param name="letter" value="G"/><param name="prop" value="G"/><param name="top" value="436"/></include>
+      <include content="GridLetter"><param name="letter" value="H"/><param name="prop" value="H"/><param name="top" value="466"/></include>
+      <include content="GridLetter"><param name="letter" value="I"/><param name="prop" value="I"/><param name="top" value="496"/></include>
+      <include content="GridLetter"><param name="letter" value="J"/><param name="prop" value="J"/><param name="top" value="526"/></include>
+      <include content="GridLetter"><param name="letter" value="K"/><param name="prop" value="K"/><param name="top" value="556"/></include>
+      <include content="GridLetter"><param name="letter" value="L"/><param name="prop" value="L"/><param name="top" value="586"/></include>
+      <include content="GridLetter"><param name="letter" value="M"/><param name="prop" value="M"/><param name="top" value="616"/></include>
+      <include content="GridLetter"><param name="letter" value="N"/><param name="prop" value="N"/><param name="top" value="646"/></include>
+      <include content="GridLetter"><param name="letter" value="O"/><param name="prop" value="O"/><param name="top" value="676"/></include>
+      <include content="GridLetter"><param name="letter" value="P"/><param name="prop" value="P"/><param name="top" value="706"/></include>
+      <include content="GridLetter"><param name="letter" value="Q"/><param name="prop" value="Q"/><param name="top" value="736"/></include>
+      <include content="GridLetter"><param name="letter" value="R"/><param name="prop" value="R"/><param name="top" value="766"/></include>
+      <include content="GridLetter"><param name="letter" value="S"/><param name="prop" value="S"/><param name="top" value="796"/></include>
+      <include content="GridLetter"><param name="letter" value="T"/><param name="prop" value="T"/><param name="top" value="826"/></include>
+      <include content="GridLetter"><param name="letter" value="U"/><param name="prop" value="U"/><param name="top" value="856"/></include>
+      <include content="GridLetter"><param name="letter" value="V"/><param name="prop" value="V"/><param name="top" value="886"/></include>
+      <include content="GridLetter"><param name="letter" value="W"/><param name="prop" value="W"/><param name="top" value="916"/></include>
+      <include content="GridLetter"><param name="letter" value="X"/><param name="prop" value="X"/><param name="top" value="946"/></include>
+      <include content="GridLetter"><param name="letter" value="Y"/><param name="prop" value="Y"/><param name="top" value="976"/></include>
+      <include content="GridLetter"><param name="letter" value="Z"/><param name="prop" value="Z"/><param name="top" value="1006"/></include>
+      <control type="list" id="9450">
+        <left>1796</left>
+        <top>226</top>
+        <width>52</width>
+        <height>810</height>
+        <orientation>vertical</orientation>
+        <scrolltime>0</scrolltime>
+        <onleft>52</onleft>
+        <onright>noop</onright>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onback>52</onback>
+        <itemlayout width="52" height="30"/>
+        <focusedlayout width="52" height="30">
+          <control type="image">
+            <left>4</left>
+            <width>44</width>
+            <height>30</height>
+            <texture border="9" colordiffuse="text">grid/r8.png</texture>
+            <visible>Control.HasFocus(9450)</visible>
+          </control>
+          <control type="label">
+            <left>4</left>
+            <width>44</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>ink</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>Control.HasFocus(9450)</visible>
+          </control>
+        </focusedlayout>
+        <content>
+          <include content="GridLetterItem"><param name="letter" value="#"/><param name="prop" value="0"/><param name="code" value="%23"/></include>
+          <include content="GridLetterItem"><param name="letter" value="A"/><param name="prop" value="A"/><param name="code" value="A"/></include>
+          <include content="GridLetterItem"><param name="letter" value="B"/><param name="prop" value="B"/><param name="code" value="B"/></include>
+          <include content="GridLetterItem"><param name="letter" value="C"/><param name="prop" value="C"/><param name="code" value="C"/></include>
+          <include content="GridLetterItem"><param name="letter" value="D"/><param name="prop" value="D"/><param name="code" value="D"/></include>
+          <include content="GridLetterItem"><param name="letter" value="E"/><param name="prop" value="E"/><param name="code" value="E"/></include>
+          <include content="GridLetterItem"><param name="letter" value="F"/><param name="prop" value="F"/><param name="code" value="F"/></include>
+          <include content="GridLetterItem"><param name="letter" value="G"/><param name="prop" value="G"/><param name="code" value="G"/></include>
+          <include content="GridLetterItem"><param name="letter" value="H"/><param name="prop" value="H"/><param name="code" value="H"/></include>
+          <include content="GridLetterItem"><param name="letter" value="I"/><param name="prop" value="I"/><param name="code" value="I"/></include>
+          <include content="GridLetterItem"><param name="letter" value="J"/><param name="prop" value="J"/><param name="code" value="J"/></include>
+          <include content="GridLetterItem"><param name="letter" value="K"/><param name="prop" value="K"/><param name="code" value="K"/></include>
+          <include content="GridLetterItem"><param name="letter" value="L"/><param name="prop" value="L"/><param name="code" value="L"/></include>
+          <include content="GridLetterItem"><param name="letter" value="M"/><param name="prop" value="M"/><param name="code" value="M"/></include>
+          <include content="GridLetterItem"><param name="letter" value="N"/><param name="prop" value="N"/><param name="code" value="N"/></include>
+          <include content="GridLetterItem"><param name="letter" value="O"/><param name="prop" value="O"/><param name="code" value="O"/></include>
+          <include content="GridLetterItem"><param name="letter" value="P"/><param name="prop" value="P"/><param name="code" value="P"/></include>
+          <include content="GridLetterItem"><param name="letter" value="Q"/><param name="prop" value="Q"/><param name="code" value="Q"/></include>
+          <include content="GridLetterItem"><param name="letter" value="R"/><param name="prop" value="R"/><param name="code" value="R"/></include>
+          <include content="GridLetterItem"><param name="letter" value="S"/><param name="prop" value="S"/><param name="code" value="S"/></include>
+          <include content="GridLetterItem"><param name="letter" value="T"/><param name="prop" value="T"/><param name="code" value="T"/></include>
+          <include content="GridLetterItem"><param name="letter" value="U"/><param name="prop" value="U"/><param name="code" value="U"/></include>
+          <include content="GridLetterItem"><param name="letter" value="V"/><param name="prop" value="V"/><param name="code" value="V"/></include>
+          <include content="GridLetterItem"><param name="letter" value="W"/><param name="prop" value="W"/><param name="code" value="W"/></include>
+          <include content="GridLetterItem"><param name="letter" value="X"/><param name="prop" value="X"/><param name="code" value="X"/></include>
+          <include content="GridLetterItem"><param name="letter" value="Y"/><param name="prop" value="Y"/><param name="code" value="Y"/></include>
+          <include content="GridLetterItem"><param name="letter" value="Z"/><param name="prop" value="Z"/><param name="code" value="Z"/></include>
+        </content>
+      </control>
+    </control>
+  </include>
+
+  <!-- ===== Ordenar and Género (mockups 31 and 32): the player's side panels (mockup 09) =====
+       Each shows while its list has focus (allowhiddenfocus lets its pill send the focus in),
+       over a dim, sliding in from the right. OK picks and closes, Back closes: both name the
+       pill, so the focus returns to it. A row: 544x64 with 6 between, the name and what it does
+       or how many are left, quieter, and the check of the one in use, read from the property
+       itself (a static row's own values refresh once a second). -->
+  <include name="GridPanelRow">
+    <param name="focused"/>
+    <param name="check"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR meta],[/COLOR]]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR inksub],[/COLOR]]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>500</left>
+        <top>20</top>
+        <width>24</width>
+        <height>24</height>
+        <texture colordiffuse="accent">osd/icons/check.png</texture>
+        <visible>$PARAM[check] + ![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <left>500</left>
+        <top>20</top>
+        <width>24</width>
+        <height>24</height>
+        <texture colordiffuse="ink">osd/icons/check.png</texture>
+        <visible>$PARAM[check] + [$PARAM[focused]]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="GridPanelLayouts">
+    <param name="list"/>
+    <param name="check"/>
+    <definition>
+      <itemlayout width="544" height="70">
+        <include content="GridPanelRow"><param name="focused" value="false"/><param name="check" value="$PARAM[check]"/></include>
+      </itemlayout>
+      <focusedlayout width="544" height="70">
+        <include content="GridPanelRow"><param name="focused" value="Control.HasFocus($PARAM[list])"/><param name="check" value="$PARAM[check]"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- The dim over the page and the line under the panel's heading -->
+  <include name="GridPanelDim">
+    <param name="group"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture colordiffuse="dim">white.png</texture>
+        <visible>ControlGroup($PARAM[group]).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="260">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
+      </control>
+    </definition>
+  </include>
+
+  <include name="GridPanelNote">
+    <param name="label"/>
+    <definition>
+      <control type="label">
+        <left>1328</left>
+        <top>140</top>
+        <width>544</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>note19</font>
+        <textcolor>meta</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>1000</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31213]</label>
+      </control>
+    </definition>
+  </include>
+
+  <include name="GridSortItem">
+    <param name="sort"/>
+    <param name="label"/>
+    <param name="detail"/>
+    <definition>
+      <item>
+        <label>$LOCALIZE[$PARAM[label]]</label>
+        <label2>$LOCALIZE[$PARAM[detail]]</label2>
+        <property name="sort">$PARAM[sort]</property>
+        <onclick>Container.Update($INFO[Container.Property(kodyfin.gridurl.sort)]$PARAM[sort]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick>SetFocus(8310)</onclick>
+      </item>
+    </definition>
+  </include>
+
+  <include name="GridSortPanel">
+    <include content="GridPanelDim"><param name="group" value="9410"/></include>
+    <control type="group" id="9410">
+      <visible allowhiddenfocus="true">ControlGroup(9410).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame">
+        <param name="heading" value="$LOCALIZE[31200]"/>
+        <param name="eyebrow" value="$INFO[Container.Property(kodyfin.eyebrow)]"/>
+      </include>
+      <include content="GridPanelNote"><param name="label" value="$LOCALIZE[31209]"/></include>
+      <control type="list" id="9411">
+        <left>1328</left>
+        <top>191</top>
+        <width>544</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>8310</onback>
+        <include content="GridPanelLayouts">
+          <param name="list" value="9411"/>
+          <param name="check" value="String.IsEqual(ListItem.Property(sort),Container.Property(kodyfin.sort))"/>
+        </include>
+        <content>
+          <include content="GridSortItem"><param name="sort" value="added"/><param name="label" value="31201"/><param name="detail" value="31205"/></include>
+          <include content="GridSortItem"><param name="sort" value="title"/><param name="label" value="31202"/><param name="detail" value="31206"/></include>
+          <include content="GridSortItem"><param name="sort" value="year"/><param name="label" value="31203"/><param name="detail" value="31207"/></include>
+          <include content="GridSortItem"><param name="sort" value="rating"/><param name="label" value="31204"/><param name="detail" value="31208"/></include>
+        </content>
+      </control>
+    </control>
+  </include>
+
+  <!-- A row of the Género panel: the plugin's kodyfin.gN (its name), .n (how many) and .url -->
+  <include name="GridGenreItem">
+    <param name="n"/>
+    <definition>
+      <item>
+        <label>$INFO[Container.Property(kodyfin.g$PARAM[n])]</label>
+        <label2>$INFO[Container.Property(kodyfin.g$PARAM[n].n)]</label2>
+        <property name="n">$NUMBER[$PARAM[n]]</property>
+        <onclick>Container.Update($INFO[Container.Property(kodyfin.g$PARAM[n].url)]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick>SetFocus(8313)</onclick>
+        <visible>!String.IsEmpty(Container.Property(kodyfin.g$PARAM[n]))</visible>
+      </item>
+    </definition>
+  </include>
+
+  <include name="GridGenrePanel">
+    <include content="GridPanelDim"><param name="group" value="9420"/></include>
+    <control type="group" id="9420">
+      <visible allowhiddenfocus="true">ControlGroup(9420).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame">
+        <param name="heading" value="$LOCALIZE[31211]"/>
+        <param name="eyebrow" value="$INFO[Container.Property(kodyfin.eyebrow)]"/>
+      </include>
+      <include content="GridPanelNote"><param name="label" value="$INFO[Container.Property(kodyfin.genrehint)]"/></include>
+      <!-- Ten rows show; Up and Down scroll the rest, the bar on the right says where -->
+      <control type="list" id="9421">
+        <left>1328</left>
+        <top>191</top>
+        <width>544</width>
+        <height>700</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <pagecontrol>9422</pagecontrol>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>8313</onback>
+        <include content="GridPanelLayouts">
+          <param name="list" value="9421"/>
+          <param name="check" value="String.IsEqual(ListItem.Property(n),Container.Property(kodyfin.genreindex))"/>
+        </include>
+        <content>
+          <include content="GridGenreItem"><param name="n" value="0"/></include>
+          <include content="GridGenreItem"><param name="n" value="1"/></include>
+          <include content="GridGenreItem"><param name="n" value="2"/></include>
+          <include content="GridGenreItem"><param name="n" value="3"/></include>
+          <include content="GridGenreItem"><param name="n" value="4"/></include>
+          <include content="GridGenreItem"><param name="n" value="5"/></include>
+          <include content="GridGenreItem"><param name="n" value="6"/></include>
+          <include content="GridGenreItem"><param name="n" value="7"/></include>
+          <include content="GridGenreItem"><param name="n" value="8"/></include>
+          <include content="GridGenreItem"><param name="n" value="9"/></include>
+          <include content="GridGenreItem"><param name="n" value="10"/></include>
+          <include content="GridGenreItem"><param name="n" value="11"/></include>
+          <include content="GridGenreItem"><param name="n" value="12"/></include>
+          <include content="GridGenreItem"><param name="n" value="13"/></include>
+          <include content="GridGenreItem"><param name="n" value="14"/></include>
+          <include content="GridGenreItem"><param name="n" value="15"/></include>
+          <include content="GridGenreItem"><param name="n" value="16"/></include>
+          <include content="GridGenreItem"><param name="n" value="17"/></include>
+          <include content="GridGenreItem"><param name="n" value="18"/></include>
+          <include content="GridGenreItem"><param name="n" value="19"/></include>
+          <include content="GridGenreItem"><param name="n" value="20"/></include>
+          <include content="GridGenreItem"><param name="n" value="21"/></include>
+          <include content="GridGenreItem"><param name="n" value="22"/></include>
+          <include content="GridGenreItem"><param name="n" value="23"/></include>
+          <include content="GridGenreItem"><param name="n" value="24"/></include>
+          <include content="GridGenreItem"><param name="n" value="25"/></include>
+          <include content="GridGenreItem"><param name="n" value="26"/></include>
+          <include content="GridGenreItem"><param name="n" value="27"/></include>
+          <include content="GridGenreItem"><param name="n" value="28"/></include>
+          <include content="GridGenreItem"><param name="n" value="29"/></include>
+          <include content="GridGenreItem"><param name="n" value="30"/></include>
+        </content>
+      </control>
+      <control type="scrollbar" id="9422">
+        <left>1884</left>
+        <top>191</top>
+        <width>6</width>
+        <height>694</height>
+        <orientation>vertical</orientation>
+        <texturesliderbackground border="3" colordiffuse="line">grid/bar.png</texturesliderbackground>
+        <texturesliderbar border="3" colordiffuse="quiet">grid/bar.png</texturesliderbar>
+        <texturesliderbarfocus border="3" colordiffuse="quiet">grid/bar.png</texturesliderbarfocus>
+        <textureslidernib/>
+        <textureslidernibfocus/>
+        <showonepage>false</showonepage>
+      </control>
+    </control>
+  </include>
+
+  <!-- A grid the filters leave empty -->
+  <include name="GridEmpty">
+    <control type="label">
+      <left>168</left>
+      <top>240</top>
+      <width>1500</width>
+      <height>40</height>
+      <aligny>center</aligny>
+      <font>body</font>
+      <textcolor>meta</textcolor>
+      <label>$LOCALIZE[31216]</label>
+      <visible>String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.filtered),1) + Integer.IsEqual(Container(52).NumItems,0)</visible>
+    </control>
+  </include>
+</includes>

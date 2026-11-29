@@ -45,4 +45,6 @@
   <color name="paneldim">80050608</color>
   <color name="panelline">FF1F2228</color>
   <color name="panelrow">0AF4F5F7</color>
+  <!-- The library grid (mockup 30): the letter of the poster in focus -->
+  <color name="lettercurrent">1FF4F5F7</color>
 </colors>
