@@ -96,9 +96,12 @@ class Passthrough(object):
         off, on = rule.plan(decision, current, self.marked)
         changed = []
         for key in off:
+            self.marked.add(key)  # in the marker first, should Kodi end right after
+            self.save()
             if self.rpc("Settings.SetSettingValue", {"setting": key, "value": False}) is True:
-                self.marked.add(key)
                 changed.append(rule.short(key) + " passthrough off")
+            else:
+                self.marked.discard(key)
         for key in on:
             if current.get(key) is False:
                 if self.rpc("Settings.SetSettingValue", {"setting": key, "value": True}) is not True:
@@ -185,9 +188,10 @@ class Passthrough(object):
         # the sound started with, so it may still say pt- after a display reset decoded it
         passing = xbmc.getCondVisibility("Player.Passthrough")
         doing = "passed through" if passing else "decoded"
+        decoder = named(decoder, passing)
         if rule.needs_reopen(decision, passing, self.opened_off):
             if self.index in self.reopened:
-                self.log("audio: {} {} ({}) though opened again · {}".format(track, doing, verdict(decision), decoder),
+                self.log("audio: {} {} though opened again ({}) · {}".format(track, doing, rule.WHY, decoder),
                          xbmc.LOGWARNING)
                 return
             current = {key: self.setting(key) for key in decision.settings}
@@ -200,9 +204,8 @@ class Passthrough(object):
             calls = rule.reopen_calls(self.major, video, self.index, indexes, state.get("currentsubtitle"),
                                       bool(state.get("subtitleenabled")))
             if not calls:
-                self.log("audio: {} passed through ({}): its only track, which Kodi {} does not open again, so "
-                         "it is decoded from its next start · {}".format(track, rule.WHY, self.major, decoder),
-                         xbmc.LOGWARNING)
+                self.log("audio: {} passed through ({}), and Kodi {} cannot open its only track again · {}".format(
+                    track, rule.WHY, self.major, decoder), xbmc.LOGWARNING)
                 return
             batch(calls)
             self.reopened.add(self.index)
@@ -232,6 +235,14 @@ class Passthrough(object):
                                                                         rate), verdict(decision), ", ".join(changed)))
             time.sleep(rule.SETTLE)
         return bool(changed)
+
+
+def named(decoder, passing):
+    """Kodi's decoder for the log: the name the sound started with, said so when a display reset
+    has changed the decoder since (a pt- name while it decodes)."""
+    if decoder.lower().startswith("pt-") != bool(passing):
+        return decoder + " as it started"
+    return decoder
 
 
 def verdict(decision):
