@@ -16,7 +16,8 @@ from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, rat
 
 Button = namedtuple("Button", "kind label value")
 Person = namedtuple("Person", "id name role photo initials tone")
-Version = namedtuple("Version", "id label height")
+# id: the media source; item_id: the copy (a film can sit in several libraries), None for one copy
+Version = namedtuple("Version", "id label height item_id", defaults=(None,))
 Season = namedtuple("Season", "id label count fresh number")
 Episode = namedtuple("Episode", "id number title meta plot aired percent seen resume_ticks thumb tone season_id")
 
@@ -122,12 +123,42 @@ def version_label(source):
 
 def versions(item):
     """The item's versions, best first: highest resolution, then highest bitrate."""
+    return versions_of([item])
+
+
+def versions_of(copies, library_of=None):
+    """Every version of every copy of a film (each library's file and its alternates), best
+    first: highest resolution, then highest bitrate; a tie keeps the copies' order (the server
+    index's default copy first). library_of: {copy id: library name}, added to labels that
+    would otherwise read the same ("1080p · Películas")."""
     found = []
-    for source in item.get("MediaSources") or []:
-        label, rank = version_label(source)
-        found.append((rank, source.get("Bitrate") or 0, Version(source.get("Id"), label, rank)))
-    found.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
-    return [entry[2] for entry in found]
+    for order, copy in enumerate(copies):
+        for source in copy.get("MediaSources") or []:
+            label, rank = version_label(source)
+            found.append((rank, source.get("Bitrate") or 0, -order,
+                          Version(source.get("Id"), label, rank, copy.get("Id") if len(copies) > 1 else None)))
+    found.sort(key=lambda entry: entry[:3], reverse=True)
+    out = [entry[3] for entry in found]
+    labels = [version.label for version in out]
+    if library_of:
+        out = [version._replace(label="{} · {}".format(version.label, library_of[version.item_id]))
+               if labels.count(version.label) > 1 and library_of.get(version.item_id) else version
+               for version in out]
+    return out
+
+
+def progress(copies):
+    """(ticks, copy): where the latest unfinished play of any copy was left, or (0, None).
+    Copies are separate items on the server, each with its own resume point."""
+    best = None
+    for copy in copies:
+        user = copy.get("UserData") or {}
+        ticks = user.get("PlaybackPositionTicks") or 0
+        if ticks and not user.get("Played"):
+            moment = user.get("LastPlayedDate") or ""
+            if best is None or moment > best[0]:
+                best = (moment, ticks, copy)
+    return (best[1], best[2]) if best else (0, None)
 
 
 def trailer(item):
@@ -211,13 +242,18 @@ def _hero(item, texts, image_url, dark_logos):
     )
 
 
-def movie_page(item, texts, image_url, dark_logos=()):
-    user = item.get("UserData") or {}
+def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None):
+    """copies: the film's copies in every library (the server index's default first), each with
+    its versions and the user's data; empty for a film in one library. The best version of any
+    copy plays, from where the latest unfinished play of any copy was left."""
+    copies = list(copies) or [item]
     runtime = seconds(item.get("RunTimeTicks"))
-    position = seconds(user.get("PlaybackPositionTicks"))
-    in_progress = position > 0 and not user.get("Played")
+    ticks, resumed = progress(copies)
+    user = (resumed or item).get("UserData") or {}
+    position = seconds(ticks)
+    in_progress = position > 0
     hero = _hero(item, texts, image_url, dark_logos)
-    found = versions(item)
+    found = versions_of(copies, library_of)
 
     meta = [texts.movie]
     if hero["year"]:
@@ -237,14 +273,18 @@ def movie_page(item, texts, image_url, dark_logos=()):
         buttons.append(Button("trailer", texts.trailer, ""))
     if len(found) > 1:
         buttons.append(Button("version", texts.version, found[0].label))
-    played = bool(user.get("Played"))
+    played = any((copy.get("UserData") or {}).get("Played") for copy in copies)
     buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
 
+    # Play: the best version, in its own copy; the media source only when there is a choice
+    best = found[0] if found else None
     return Page(kind="movie", meta=texts.separator.join(meta), credits=credits(item, texts),
                 percent=int(round(user.get("PlayedPercentage") or 0)) if in_progress else 0,
                 remaining=texts.remaining.format(time=duration_text(runtime - position, texts))
                 if in_progress and runtime > position else "",
-                resume_ticks=user.get("PlaybackPositionTicks") or 0 if in_progress else 0,
+                resume_ticks=ticks if in_progress else 0,
+                play_id=(best.item_id if best and best.item_id else item.get("Id")),
+                play_source=best.id if best and len(found) > 1 else "",
                 buttons=buttons, versions=found, **hero)
 
 
