@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿No sabes qué ver? en Inicio: un título para ti y Otra</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.poster{width:240px; height:360px; border-radius:12px}
+.card{width:352px; height:198px; border-radius:14px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.caption{position:absolute; margin:0; height:26px; font:500 19px/26px 'JetBrains Mono', monospace; color:#C9CCD3; white-space:nowrap}
+.rowtitle{position:absolute; left:96px; height:40px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/40px 'Inter', sans-serif; color:#F4F5F7}
+.rowtitle i{font:500 17px/40px 'JetBrains Mono', monospace; font-style:normal; color:#8A8F99}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- The hero follows the pick, whether the pick or Otra has the focus -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:linear-gradient(180deg, #1b2440 0%, #4a4566 30%, #c48a62 52%, #f0c07e 60%, #3a3026 64%, #15120e 100%)">
+<div style="position:absolute; left:560px; top:430px; width:300px; height:390px; background:#141210; clip-path:polygon(46% 0, 54% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:704px; top:470px; width:6px; height:26px; background:#d8c8a0"></div>
+<div style="position:absolute; left:704px; top:520px; width:6px; height:30px; background:#d8c8a0"></div>
+</div>
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:860px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.82) 30%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.86) 55%, #0A0B0E 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:#0A0B0E"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, rgba(10,11,14,0.7) 0%, rgba(10,11,14,0) 70%)"></div>
+<!-- The rows have risen past Seguir viendo: the top bar has faded out, the clock stays -->
+<p class="abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">21:58</p>
+
+<p class="abs" style="left:96px; top:120px; margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; letter-spacing:-0.01em; text-transform:uppercase; white-space:nowrap">Kilómetro 9</p>
+<div class="abs" style="left:96px; top:217px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">7,9</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:#3A3F49"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">Película · 2025 · 1 h 46 min · Acción · Drama · 4K HDR</span>
+</div>
+<p class="abs" style="left:96px; top:268px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Una camionera y su hija recorren la nacional a contrarreloj para entregar un cargamento que nadie debería transportar. A medio camino descubren quién lo espera.</p>
+
+<!-- ¿No sabes qué ver?: the second row, right under Seguir viendo. One title that fits what the
+     household watches, never begun, and Otra beside it: OK there shows the next of today's picks
+     (made once a day by the service, no request). OK on the pick opens its page. -->
+<div class="rowtitle" style="top:458px"><b>¿No sabes qué ver?</b><i>elegida por lo que sueles ver</i></div>
+<div class="item card focus" style="left:96px; top:508px; background:linear-gradient(180deg, #2a2d52 0%, #8c6a72 40%, #f0b878 58%, #3a3026 62%, #15120e 100%)">
+<div style="position:absolute; left:150px; top:118px; width:52px; height:80px; background:#141210; clip-path:polygon(46% 0, 54% 0, 100% 100%, 0 100%)"></div>
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0) 40%)"></div>
+<span style="position:absolute; left:18px; top:16px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1; text-transform:uppercase; color:#FFFFFF; white-space:nowrap">Kilómetro 9</span>
+</div>
+<p class="caption" style="left:96px; top:730px">Película<span style="color:#A3A7B0"> · Acción</span></p>
+
+<div class="item card" style="left:472px; top:508px; border:1.5px solid #2E323B; background:#15171C; display:flex; align-items:center; justify-content:center; gap:16px">
+<svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg>
+<span style="font:600 30px/1 'Inter', sans-serif; color:#F4F5F7">Otra</span>
+</div>
+
+<!-- Top 10 peeks in below -->
+<div class="rowtitle" style="top:778px"><b>Top 10 de la semana</b><i>según TMDb</i></div>
+<sc-for list="{{top}}" as="t">
+<span aria-hidden="true" class="abs" style="left:{{t.x - 136}}px; top:838px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:300px; line-height:1; color:transparent; -webkit-text-stroke:3px #3A3F49">{{t.rank}}</span>
+<div class="item poster" style="left:{{t.x}}px; top:838px; background:{{t.art}}">
+<sc-if value="{{t.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+</div>
+</sc-for>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const arts = [
+      'linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)'
+    ];
+    const top = [1, 2, 3, 4].map((rank, i) => ({ rank: rank, x: 232 + i * 400, art: arts[i], is4k: i !== 1 }));
+    return { top: top };
+  }
+}
+</script>
+</body>
+</html>

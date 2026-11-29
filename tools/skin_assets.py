@@ -697,6 +697,11 @@ WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
 # with its newest items, LIBRARY_ROWS at most: row j is named by tile j (its label, and its
 # rowpath, empty for the library Novedades en pelis already shows, whose row then folds away).
 LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
+# ¿No sabes qué ver? (mockup 86): its list holds today's picks and shows one, the one on show; it
+# never takes the focus, as a list would move along its picks with Left and Right. Two buttons over
+# the row take it: the pick's card, whose OK opens its page, and Otra beside it, whose OK moves the
+# list on to the next pick (Control.Move wraps around), so no request and no plugin call.
+PICK_LIST, PICK_CARD, PICK_OTHER = 5050, 5052, 5051
 
 
 def library_tile(j, field):
@@ -715,6 +720,8 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # that hides it, as if it had nothing.
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
+    # ¿No sabes qué ver? (mockup 86): one of today's picks at a time, and Otra (PICK_CARD, PICK_OTHER)
+    Row(PICK_LIST, "pick", "$LOCALIZE[31570]", PLUGIN_ROW + "pick" + WATCHED, None, HIDE_ROW("pick")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
         HIDE_ROW("because")),
@@ -740,6 +747,7 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     "cards": (50, 240, 320, 3, "CardLayouts"),
+    "pick": (50, 240, 320, 0, "PickLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
@@ -772,6 +780,12 @@ def inicio(lines):
     from xml.sax.saxutils import escape
     ids = [spec.id for spec in INICIO]
     hide = {spec.id: spec.hide for spec in INICIO}
+    # What takes the focus for a row: its list, or for ¿No sabes qué ver? its pick's card
+    focus = {spec.id: PICK_CARD if spec.kind == "pick" else spec.id for spec in INICIO}
+
+    def enter(i):
+        """SetFocus's parameters to enter row i at its first title (the pick: as it is)."""
+        return str(focus[i]) if focus[i] != i else "{},0,absolute".format(i)
     pitch = [INICIO_KINDS[spec.kind][2] for spec in INICIO]
     row, reach = "Window.Property(kodyfin.home.row)", "Window(Home).Property(kodyfin.home.reach)"
     # A list's own items (the placeholder fade, the reset to its first item), and what the rest
@@ -853,9 +867,9 @@ def inicio(lines):
                # list, so a path given while it is hidden would never load
                '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
                '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
-        if kind == "top10":
-            # Where the ranking comes from, quiet, beside the title: at the row's right end it sat
-            # on the hero's art (design review)
+        if kind in ROW_HINTS:
+            # Where the ranking comes from (Top 10), or how the pick is chosen, quiet, beside the
+            # title: at the row's right end it sat on the hero's art (design review)
             out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
                     '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
@@ -864,7 +878,7 @@ def inicio(lines):
                     '      <label>{}</label>'.format(escape(spec.title)), '    </control>',
                     '    <control type="label">', '      <top>14</top>', '      <width>auto</width>',
                     '      <height>26</height>', '      <font>hint</font>', '      <textcolor>quiet</textcolor>',
-                    '      <label>$LOCALIZE[31018]</label>', '    </control>', '  </control>']
+                    '      <label>{}</label>'.format(ROW_HINTS[kind]), '    </control>', '  </control>']
         else:
             out += ['  <control type="label">',
                     '    <left>{}</left>'.format(CONTENT_LEFT),
@@ -875,6 +889,11 @@ def inicio(lines):
                     '    <textcolor>text</textcolor>',
                     '    <label>{}</label>'.format(escape(spec.title)),
                     '  </control>']
+        if kind == "pick":
+            out += pick_row(spec, k, top + offset, path, shown(list_id), reach, ids, focus, escape)
+            lines += [indent + line for line in out + ['</control>']]
+            top += pitch[k]
+            continue
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
                 '    <left>{}</left>'.format(ROW_LIST_LEFT),
                 '    <top>{}</top>'.format(top + offset),
@@ -896,7 +915,7 @@ def inicio(lines):
         # reaches the bar: Kodi passes over the empty rows above, following their own Up.
         if k:
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
-            out.append('    <onup>{}</onup>'.format(ids[k - 1]))
+            out.append('    <onup>{}</onup>'.format(focus[ids[k - 1]]))
         else:
             out.append('    <onup>{}</onup>'.format(INICIO_BAR))
         if k < len(INICIO) - 1:
@@ -904,7 +923,7 @@ def inicio(lines):
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
-            out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
+            out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
         # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
         # (a fixedlist runs onleft and onright only there, and wraps when nothing else is named)
         out.append('    <onleft>noop</onleft>')
@@ -935,7 +954,7 @@ def inicio(lines):
     # Home's 5092 (Back on a row): the first item of the first row with something
     lines.append('  <include name="InicioToFirst">')
     for list_id in ids:
-        lines.append('    <onfocus condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onfocus>'.format(list_id))
+        lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(list_id, enter(list_id)))
     lines.append("  </include>")
 
     # Home's 9900: back to the row last in focus if it still has something, else to the first
@@ -944,11 +963,11 @@ def inicio(lines):
     lines.append('  <include name="InicioFocus">')
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
-            guard, list_id, shown(list_id), list_id))
+            guard, list_id, shown(list_id), focus[list_id]))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + !$EXP[InicioBack] + $EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(
-            guard, list_id, list_id))
-    lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, ids[0]))
+            guard, list_id, focus[list_id]))
+    lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, focus[ids[0]]))
     lines.append("  </include>")
 
     # Home's 5091 (the bar's Inicio, and Back on Buscar's bar): Inicio from its start, every row at
@@ -966,6 +985,103 @@ def inicio(lines):
     lines.append("  </include>")
 
 
+# A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen)
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "pick": "$LOCALIZE[31571]"}
+PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
+
+
+def pick_row(spec, k, list_top, path, shown, reach, ids, focus, escape):
+    """¿No sabes qué ver? (mockup 86): the list of today's picks, one card wide and never focused,
+    with Otra beside it, and the two buttons that take the focus over them. Both buttons belong to
+    the row (lastrow names the list, so the hero follows the pick), and show only while it does."""
+    card_left, card_top = CONTENT_LEFT, list_top + 4
+    other_left = card_left + 376  # the next layout's card, 24 px on
+    # Bare ids, as the other rows name theirs: Kodi passes over a row that cannot take the focus by
+    # its own Up or Down. Up and Down leave the pick as it is.
+    up = focus[ids[k - 1]] if k else INICIO_BAR
+
+    def keys():
+        out = ['    <pulseonselect>false</pulseonselect>',
+               '    <visible>{}</visible>'.format(shown),
+               '    <onfocus>SetProperty(lastrow,{})</onfocus>'.format(spec.id),
+               '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
+               '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k),
+               '    <onup>{}</onup>'.format(up)]
+        if k < len(ids) - 1:
+            out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
+            out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
+        else:
+            out.append('    <ondown>noop</ondown>')
+        return out
+
+    out = ['  <control type="fixedlist" id="{}">'.format(spec.id),
+           '    <left>{}</left>'.format(ROW_LIST_LEFT),
+           '    <top>{}</top>'.format(list_top),
+           '    <width>376</width>',
+           '    <height>240</height>',
+           '    <orientation>horizontal</orientation>',
+           '    <focusposition>0</focusposition>',
+           '    <movement>0</movement>',
+           '    <scrolltime tween="cubic" easing="out">240</scrolltime>',
+           '    <!-- Never focused: should anything focus it, the pick\'s card takes it -->',
+           '    <onfocus>SetFocus({})</onfocus>'.format(PICK_CARD),
+           '    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container({0}).NumItems,0)">Conditional</animation>'.format(spec.id),
+           '    <include content="PickLayouts"><param name="button" value="{}"/></include>'.format(PICK_CARD),
+           '    <content target="videos">{}</content>'.format(escape(path)),
+           '  </control>',
+           '  <!-- Otra: the surface, the shuffle and its name, zooming with the focus as a card does -->',
+           '  <control type="group">',
+           '    <visible>{}</visible>'.format(shown),
+           '    <animation effect="zoom" start="100" end="106" center="{},{}" time="160" tween="cubic" easing="out" condition="Control.HasFocus({}) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>'.format(
+               other_left + 176, card_top + 99, PICK_OTHER),
+           '    <control type="image">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>',
+           '      <texture border="16" colordiffuse="surface">shapes/r14.png</texture>', '    </control>',
+           '    <control type="image">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>',
+           '      <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>', '    </control>',
+           '    <control type="grouplist">', '      <left>{}</left>'.format(other_left), '      <top>{}</top>'.format(card_top),
+           '      <width>352</width>', '      <height>198</height>', '      <orientation>horizontal</orientation>',
+           '      <align>center</align>', '      <itemgap>16</itemgap>', '      <usecontrolcoords>true</usecontrolcoords>',
+           '      <control type="image">', '        <top>82</top>', '        <width>34</width>', '        <height>34</height>',
+           '        <texture colordiffuse="text">icons/shuffle.png</texture>', '      </control>',
+           '      <control type="label">', '        <width>auto</width>', '        <height>198</height>',
+           '        <aligny>center</aligny>', '        <font>title28</font>', '        <textcolor>text</textcolor>',
+           '        <label>$LOCALIZE[31572]</label>', '      </control>',
+           '    </control>',
+           '    <control type="image">', '      <left>{}</left>'.format(other_left - 4), '      <top>{}</top>'.format(list_top),
+           '      <width>360</width>', '      <height>206</height>',
+           '      <texture border="20">shapes/ring-r14.png</texture>',
+           '      <animation effect="fade" start="0" end="100" time="160">Visible</animation>',
+           '      <visible>Control.HasFocus({})</visible>'.format(PICK_OTHER), '    </control>',
+           '  </control>',
+           '  <!-- The pick\'s card: OK opens its page. Left at it does nothing, Right goes to Otra. Up and Down',
+           '       leave the pick as it is. Back: the first row, or the top bar from there. -->',
+           '  <control type="button" id="{}">'.format(PICK_CARD),
+           '    <left>{}</left>'.format(card_left), '    <top>{}</top>'.format(card_top),
+           '    <width>352</width>', '    <height>198</height>',
+           '    <texturefocus></texturefocus>', '    <texturenofocus></texturenofocus>']
+    out += keys()
+    out += ['    <onleft>noop</onleft>',
+            '    <onright>{}</onright>'.format(PICK_OTHER),
+            '    <onback condition="$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_BAR),
+            '    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_TO_FIRST),
+            '    <onclick>{}</onclick>'.format(escape(PICK_PAGE)),
+            '  </control>',
+            '  <!-- Otra: OK shows the next pick (the list moves on, and wraps around after the last) -->',
+            '  <control type="button" id="{}">'.format(PICK_OTHER),
+            '    <left>{}</left>'.format(other_left), '    <top>{}</top>'.format(card_top),
+            '    <width>352</width>', '    <height>198</height>',
+            '    <texturefocus></texturefocus>', '    <texturenofocus></texturenofocus>']
+    out += keys()
+    out += ['    <onleft>{}</onleft>'.format(PICK_CARD),
+            '    <onright>noop</onright>',
+            '    <onback>{}</onback>'.format(PICK_CARD),
+            '    <onclick>Control.Move({},1)</onclick>'.format(spec.id),
+            '  </control>']
+    return out
+
+
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -981,6 +1097,7 @@ def build_rows():
         return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
+                "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
@@ -1015,7 +1132,12 @@ def build_rows():
     variable("HeroRating", "rating")
     variable("HeroMeta", "meta")
     variable("HeroPlot", "plot")
+    # Próximamente (mockup 85): a series the user follows says when its next episode comes, in the
+    # plot's first line
+    variable("HeroUpcoming", "upcoming")
+    variable("HeroUpcomingRef", "upcomingref")
     expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
+    expression("HeroHasUpcoming", lambda f: "!String.IsEmpty({})".format(f["upcoming"]))
     expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
@@ -1470,6 +1592,21 @@ def build_mylist():
     rgba[..., 3] = (alpha * 255).round().astype(np.uint8)
     save(Image.fromarray(rgba, "RGBA"), "backgrounds/mylist.png")
     print("Mi lista textures written to", MEDIA)
+
+
+# ----- discovery (mockups 83 to 87) ---------------------------------------------------------
+
+# Otra (mockup 86): the shuffle, 34 px on its card; Próximamente (mockups 84 and 85): the calendar,
+# 24 px before the line that says when the next episode comes
+SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"
+CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), ("line", [(8, 3), (8, 7)]),
+            ("line", [(16, 3), (16, 7)])]
+
+
+def build_discovery():
+    save(path_icon(34, SHUFFLE, 1.8), "icons/shuffle.png")
+    save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
+    print("discovery icons written to", MEDIA)
 
 
 # ----- Ajustes and Kodi's settings windows (mockups 50 to 55) ------------------------------
@@ -2050,13 +2187,13 @@ def build_rating():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "rating"]
+                             "mylist", "settings", "skips", "rating", "discovery"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
-         "rating": build_rating}[step]()
+         "rating": build_rating, "discovery": build_discovery}[step]()
 
 
 if __name__ == "__main__":
