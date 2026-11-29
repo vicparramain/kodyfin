@@ -363,16 +363,18 @@ def play(params):
         return
     ticks = int(params.get("ticks") or 0)
     if params.get("ask") == "1" and ticks:
-        api = client()
-        item = api.item(params["id"]) if api else None
-        if item:
-            localised = texts()
+        localised = texts()
+        data = focused_facts(params["id"])  # the card OK came from: the question needs no server
+        if data is None:
+            api = client()
+            data = menu.facts(api.item(params["id"]), localised) if api else None
+        if data:
             position = pages.seconds(ticks)
-            runtime = pages.seconds(item.get("RunTimeTicks"))
+            runtime = pages.seconds(data.get("r"))
             choice = ask(string(RESUME_QUESTION),
                          [(localised.resume_from.format(time=pages.clock(position)), "play", ""),
                           (localised.from_start, "restart", "")],
-                         eyebrow=menu.eyebrow(item, localised),
+                         eyebrow=data.get("e") or "",
                          resume=(position, runtime) if runtime else None,
                          progress=string(POSITION_OF).format(position=pages.clock(position),
                                                              total=pages.clock(runtime)) if runtime else "")
@@ -528,6 +530,12 @@ def focused_item():
     if control and xbmc.getInfoLabel(focused + ".Property(kind)"):
         return focused
     return "ListItem"
+
+
+def focused_facts(item_id):
+    """The focused list item's menu description (menu.facts), when it is item_id's."""
+    data = menu.read(xbmc.getInfoLabel(focused_item() + ".Property(menu)"))
+    return data if data and data["id"] == item_id else None
 
 
 def facts_from_server(api, item_id, localised, in_continue=False):
