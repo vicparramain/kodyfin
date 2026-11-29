@@ -681,7 +681,7 @@ ROW_LABEL_TOP = 454
 # for the focus ring) and runs to the right edge.
 CONTENT_LEFT = 96
 ROW_LIST_LEFT, ROW_LIST_WIDTH = CONTENT_LEFT - 4, 1920 - (CONTENT_LEFT - 4)
-Row = namedtuple("Row", "id kind title path ready")
+Row = namedtuple("Row", "id kind title path ready hide")
 PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
 # Rows of posters reload when something is watched (the service and the item menu set
 # kodyfin.watched): their marks change, and the daily rows leave out what was watched since.
@@ -696,25 +696,35 @@ def library_tile(j, field):
     return "Container({}).ListItemAbsolute({}).{}".format(LIBRARIES_LIST, j, field)
 
 
-# Inicio, top to bottom (spec: Inicio rows): Row(list id, kind, title, path, ready). A row loads
-# once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the furthest row
-# reached), and once ready holds, so a few load at start. One with nothing folds away, and Up
-# and Down pass over it: Kodi follows an unfocusable control's own navigation.
+# Ajustes › Inicio hides a row with a switch: the settings window sets the skin's
+# kodyfin.hiderow.<name> while it is off (unset, the row shows). Seguir viendo always shows, and the
+# library rows follow the libraries Ajustes leaves out (the plugin's), not a switch.
+HIDE_ROW = "kodyfin.hiderow.{}".format
+
+# Inicio, top to bottom (spec: Inicio rows): Row(list id, kind, title, path, ready, hide). A row
+# loads once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the furthest
+# row reached), and once ready holds, so a few load at start. One with nothing folds away, and Up
+# and Down pass over it: Kodi follows an unfocusable control's own navigation. hide: the skin bool
+# that hides it, as if it had nothing.
 INICIO = (
-    Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None),
-    Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None),
-    Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None),
-    Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None),
-    Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + WATCHED, None),
-    Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + WATCHED, None),
-    Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None),
-    Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None),
-    Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None),
-    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]", PLUGIN_ROW + "libraries", None),
+    Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
+    Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
+    Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
+        HIDE_ROW("because")),
+    Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None, HIDE_ROW("recommended")),
+    Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + WATCHED, None, HIDE_ROW("latest_movies")),
+    Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + WATCHED, None, HIDE_ROW("latest_shows")),
+    Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
+    Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None, HIDE_ROW("unwatched")),
+    Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None, HIDE_ROW("saga")),
+    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]", PLUGIN_ROW + "libraries", None, HIDE_ROW("libraries")),
 ) + tuple(Row(LIBRARY_BASE + j, "posters", "$INFO[{}]".format(library_tile(j, "Label")),
               "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + WATCHED,
-              "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")))
+              "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")), None)
           for j in range(LIBRARY_ROWS))
+# A hidden row asks for nothing: its path goes empty. Bibliotecas still loads, hidden: its tiles
+# name the library rows after it (library_tile).
+FEEDS_OTHERS = {LIBRARIES_LIST}
 # Per kind: the list's top under the row's title, its height, the row's pitch (title to next
 # title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
 # posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
@@ -752,29 +762,49 @@ def inicio(lines):
     (where focus belongs) and 5091 (Inicio from its start)."""
     from xml.sax.saxutils import escape
     ids = [spec.id for spec in INICIO]
+    hide = {spec.id: spec.hide for spec in INICIO}
     pitch = [INICIO_KINDS[spec.kind][2] for spec in INICIO]
     row, reach = "Window.Property(kodyfin.home.row)", "Window(Home).Property(kodyfin.home.reach)"
-    has, none = "Integer.IsGreater(Container({}).NumItems,0)".format, "Integer.IsEqual(Container({}).NumItems,0)".format
+    # A list's own items (the placeholder fade, the reset to its first item), and what the rest
+    # reads: a row hidden by its switch counts as one with nothing, whatever it still holds (a
+    # list whose path goes empty keeps its items: Kodi starts no job for an empty path)
+    has = "Integer.IsGreater(Container({}).NumItems,0)".format
+
+    def hidden(i):
+        return "Skin.HasSetting({})".format(hide[i]) if hide[i] else ""
+
+    def shown(i):
+        return has(i) + (" + !" + hidden(i) if hide[i] else "")
+
+    def none(i):
+        empty = "Integer.IsEqual(Container({}).NumItems,0)".format(i)
+        return "[{} | {}]".format(empty, hidden(i)) if hide[i] else empty
+
     slide = '<animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" condition="{}">Conditional</animation>'
 
     lines.append("")
-    lines.append("  <!-- ===== Inicio: a row with nothing, or not loading yet, is folded away; InicioFirst names")
-    lines.append("       the first row with something, where Back goes. ===== -->")
+    lines.append("  <!-- ===== Inicio: a row with nothing, or not loading yet, or hidden by its switch in Ajustes")
+    lines.append("       (kodyfin.hiderow.*), is folded away; InicioFirst names the first row with something,")
+    lines.append("       where Back goes. ===== -->")
     for list_id in ids:
-        lines.append('  <expression name="InicioEmpty{0}">[{1} + !Container({0}).IsUpdating]</expression>'.format(
-            list_id, none(list_id)))
+        folded = "[Integer.IsEqual(Container({0}).NumItems,0) + !Container({0}).IsUpdating]".format(list_id)
+        lines.append('  <expression name="InicioEmpty{}">[{}]</expression>'.format(
+            list_id, folded + (" | " + hidden(list_id) if hide[list_id] else "")))
     for k, list_id in enumerate(ids):
         lines.append('  <expression name="InicioFirst{}">[{}]</expression>'.format(
-            list_id, " + ".join([has(list_id)] + [none(i) for i in ids[:k]])))
+            list_id, " + ".join([shown(list_id)] + [none(i) for i in ids[:k]])))
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
     lines.append('  <expression name="InicioBack">[{}]</expression>'.format(" | ".join(
-        "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, has(i)) for i in ids)))
+        "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, shown(i)) for i in ids)))
     # The top bar shows while the row last in focus is the first with something (the bar keeps it
     # while it has the focus), or nothing has loaded yet; below, it fades out (mockup 46)
     lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | {}]</expression>'.format(
         " | ".join("[String.IsEqual(Window.Property(lastrow),{0}) + $EXP[InicioFirst{0}]]".format(i) for i in ids)))
     # Up or Down will land somewhere: a row above, or below, that holds or is loading something
-    can_take = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format
+    # and is not hidden
+    def can_take(i):
+        takes = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format(i)
+        return "[!{} + {}]".format(hidden(i), takes) if hide[i] else takes
     for k, list_id in enumerate(ids):
         if k:
             lines.append('  <expression name="InicioAbove{}">[{}]</expression>'.format(
@@ -785,6 +815,7 @@ def inicio(lines):
     for k, spec in enumerate(INICIO):
         conditions = ["Integer.IsGreaterOrEqual({},{})".format(reach, k - INICIO_AHEAD)] if k > INICIO_AHEAD else []
         conditions += [spec.ready] if spec.ready else []
+        conditions += ["!" + hidden(spec.id)] if spec.hide and spec.id not in FEEDS_OTHERS else []
         if conditions:
             lines.append('  <variable name="InicioRow{}"><value condition="{}">{}</value></variable>'.format(
                 spec.id, " + ".join(conditions), escape(spec.path)))
@@ -806,7 +837,8 @@ def inicio(lines):
             lines.append(indent + '<control type="group">')
             indent += "  "
             lines.append(indent + slide.format(pitch[k - 1], "$EXP[InicioEmpty{}]".format(ids[k - 1])))
-        path = "$VAR[InicioRow{}]".format(list_id) if k > INICIO_AHEAD or spec.ready else spec.path
+        variable = k > INICIO_AHEAD or spec.ready or (spec.hide and list_id not in FEEDS_OTHERS)
+        path = "$VAR[InicioRow{}]".format(list_id) if variable else spec.path
         out = ['<control type="group">',
                # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
                # list, so a path given while it is hidden would never load
@@ -846,6 +878,9 @@ def inicio(lines):
                 '    <onfocus>SetProperty(lastrow,{})</onfocus>'.format(list_id),
                 '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
                 '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k)]
+        if spec.hide:
+            # Hidden, it never takes the focus, though it may still hold what it showed
+            out.append('    <enable>!{}</enable>'.format(hidden(list_id)))
         # A row goes back to its first item as the focus leaves it, so every row is entered at
         # its start (the user's choice); only Back from a page returns to the item left, and Up
         # to the top bar keeps it, as Down comes back to it. Up from the first row with something
@@ -861,8 +896,10 @@ def inicio(lines):
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
-        # Left at a row's first title does nothing (a fixedlist runs onleft only there)
+        # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
+        # (a fixedlist runs onleft and onright only there, and wraps when nothing else is named)
         out.append('    <onleft>noop</onleft>')
+        out.append('    <onright>noop</onright>')
         # Back, as on Netflix: to this row's first item and to the first item of the first row
         # with something (Home's 5092 knows which); from there to the top bar. Kodi reads all the
         # conditions before it runs any action, so a row put back at its first item stays there.
@@ -898,7 +935,7 @@ def inicio(lines):
     lines.append('  <include name="InicioFocus">')
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
-            guard, list_id, has(list_id), list_id))
+            guard, list_id, shown(list_id), list_id))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + !$EXP[InicioBack] + $EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(
             guard, list_id, list_id))
