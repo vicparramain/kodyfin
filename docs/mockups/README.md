@@ -4,6 +4,8 @@ Design references for the skins. Each PNG is a render of a board from the design
 
 Live TV was dropped on 29 November 2026 (the household never watches it): boards 12 and 18 to 24 stay for reference only and are not built.
 
+The same day Pelis and Series stopped being places: there is one Inicio, and the rail keeps only Buscar and Ajustes. Boards 25 on show that; the rails of boards 01 to 17 and the library tile of board 04 are superseded.
+
 | PNG | Screen | Source |
 |---|---|---|
 | 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
@@ -30,8 +32,12 @@ Live TV was dropped on 29 November 2026 (the household never watches it): boards
 | 22-live-channel-panel.png | Left in full screen: the channel list over the video, the channel on screen marked | source/ReproductorDirectoCanales.dc.html |
 | 23-live-info-panel.png | Right in full screen, or Info: the programme's details and what comes next on this channel | source/ReproductorDirectoInfo.dc.html |
 | 24-live-programme-info.png | Programme info (Kodi's PVR info dialog) for a programme still to come, over the guide: Avísame cuando empiece (Kodi's reminder) and Ver Clásicos ahora | source/DirectoInfo.dc.html |
+| 25-inicio.png | One Inicio, as it first shows: the hero, Seguir viendo and Top 10 at the skin's real sizes and places (Rows.xml). The rail keeps Buscar at the top, level with the clock, and Ajustes at the bottom, icons only; Left from a row's first title reaches Buscar | source/InicioUno.dc.html |
+| 26-inicio-libraries.png | One Inicio further down, where the library rows begin, after Termina la saga: one row per library in server order, its 20 latest, starting with content; the library's count beside the row title; the watched mark (board 29) on the posters | source/InicioBibliotecas.dc.html (imports InicioUno) |
+| 27-library-way-a-row.png | Into a library's grid, option A: a Bibliotecas row before the library rows, one 352×176 tile per library (as Disney+'s brand tiles under its hero): its newest backdrop, its name and count. The hero says what OK opens: the count, the newest three and "OK para verlas todas, con orden y filtros" | source/BibliotecasFila.dc.html (imports InicioUno) |
+| 28-library-way-b-see-all.png | Option B: Ver todas, a poster-sized card at the end of each library row, its 21st item (the next four posters as a mosaic, an arrow, the count), as Prime Video ends its rows with Ver más. Same width as a poster, so the row keeps one layout; the same hero as option A | source/BibliotecasVerTodas.dc.html (imports InicioUno) |
 
-Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`. A board that imports another (17 imports Reproductor with `panel="info"`; 21 to 24 import ReproductorDirecto with a `state` or DirectoGuia with a `focus`) needs the http:// URL instead, with `python -m http.server` running in `source/`.
+Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`. A board that imports another (17 imports Reproductor with `panel="info"`; 21 to 24 import ReproductorDirecto with a `state` or DirectoGuia with a `focus`; 26 to 28 import InicioUno with a `view`) needs the http:// URL instead, with `python -m http.server` running in `source/`.
 
 - The skin draws text, posters and cast photos larger than these boards (spec, Visual system); layout, the other cards, colours and motion follow them.
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
