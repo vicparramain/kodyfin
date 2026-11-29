@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The screensaver's pieces (screensaver-kodyfin.xml, mockups 40 and 41). -->
+<includes>
+  <!-- One image layer: the backdrop drifting, the 16 % dim and the scrim under its text. The
+       drift starts when Python sets <layer>.drift to a variant (1 to 4) and stops at once when
+       it clears it, out of sight: 22 s, the 20 s of its turn and the 2 s it fades under the next,
+       scale 1 to 1.08 about a point and a 40 px pan away from it, so no edge ever shows. -->
+  <include name="ScreensaverArt">
+    <param name="layer"/>
+    <param name="scrim"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture background="true">$INFO[Window.Property($PARAM[layer].image)]</texture>
+        <aspectratio>scale</aspectratio>
+        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),1)">
+          <effect type="slide" start="0,0" end="-40,0" time="22000" tween="sine" easing="inout"/>
+          <effect type="zoom" start="100" end="108" center="576,648" time="22000" tween="sine" easing="inout"/>
+        </animation>
+        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),2)">
+          <effect type="slide" start="0,0" end="40,0" time="22000" tween="sine" easing="inout"/>
+          <effect type="zoom" start="100" end="108" center="1344,432" time="22000" tween="sine" easing="inout"/>
+        </animation>
+        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),3)">
+          <effect type="slide" start="0,0" end="0,-40" time="22000" tween="sine" easing="inout"/>
+          <effect type="zoom" start="100" end="108" center="960,480" time="22000" tween="sine" easing="inout"/>
+        </animation>
+        <animation type="Conditional" reversible="false" condition="String.IsEqual(Window.Property($PARAM[layer].drift),4)">
+          <effect type="slide" start="0,0" end="0,40" time="22000" tween="sine" easing="inout"/>
+          <effect type="zoom" start="100" end="108" center="960,600" time="22000" tween="sine" easing="inout"/>
+        </animation>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture colordiffuse="artdim">white.png</texture>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture>scrims/screensaver-$PARAM[scrim].png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The name of a place's title: its clear logo, else the name in the display font at the size
+       Python found it fits (<place>.size: 84, 60, 44, or 44x2 for two lines). Labels set no aligny,
+       so each top puts the baseline where the mockups have it. -->
+  <include name="ScreensaverName">
+    <param name="place"/>
+    <param name="top84"/>
+    <param name="top60"/>
+    <param name="top44"/>
+    <param name="top44x2"/>
+    <param name="logotop"/>
+    <param name="logoaligny"/>
+    <definition>
+      <control type="image">
+        <left>120</left>
+        <top>$PARAM[logotop]</top>
+        <width>800</width>
+        <height>150</height>
+        <texture background="true">$INFO[Window.Property($PARAM[place].logo)]</texture>
+        <aspectratio align="left" aligny="$PARAM[logoaligny]">keep</aspectratio>
+        <visible>!String.IsEmpty(Window.Property($PARAM[place].logo))</visible>
+      </control>
+      <control type="label">
+        <left>120</left>
+        <top>$PARAM[top84]</top>
+        <width>1100</width>
+        <height>100</height>
+        <font>display84</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property($PARAM[place].title)]</label>
+        <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),84)</visible>
+      </control>
+      <control type="label">
+        <left>120</left>
+        <top>$PARAM[top60]</top>
+        <width>1100</width>
+        <height>72</height>
+        <font>display60</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property($PARAM[place].title)]</label>
+        <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),60)</visible>
+      </control>
+      <control type="label">
+        <left>120</left>
+        <top>$PARAM[top44]</top>
+        <width>1100</width>
+        <height>54</height>
+        <font>display44</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property($PARAM[place].title)]</label>
+        <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),44)</visible>
+      </control>
+      <control type="label">
+        <left>120</left>
+        <top>$PARAM[top44x2]</top>
+        <width>1100</width>
+        <height>110</height>
+        <font>display44</font>
+        <textcolor>text</textcolor>
+        <wrapmultiline>true</wrapmultiline>
+        <label>$INFO[Window.Property($PARAM[place].title)]</label>
+        <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),44x2)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The time and the date, right-aligned 120 px from the edge; they move with the text -->
+  <include name="ScreensaverClock">
+    <param name="timetop"/>
+    <param name="datetop"/>
+    <definition>
+      <control type="label">
+        <left>1100</left>
+        <top>$PARAM[timetop]</top>
+        <width>700</width>
+        <height>150</height>
+        <align>right</align>
+        <font>bigclock</font>
+        <textcolor>bigclock</textcolor>
+        <label>$INFO[System.Time(hh:mm)]</label>
+      </control>
+      <control type="label">
+        <left>900</left>
+        <top>$PARAM[datetop]</top>
+        <width>900</width>
+        <height>40</height>
+        <align>right</align>
+        <font>body</font>
+        <textcolor>onart</textcolor>
+        <label>$INFO[Window.Property(date)]</label>
+      </control>
+    </definition>
+  </include>
+</includes>
