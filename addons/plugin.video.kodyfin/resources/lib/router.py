@@ -289,9 +289,9 @@ def card_rows(api, row, params):
     # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
     dark = dark_logos(api, items) if row in ("latest_movies", "latest_shows") else ()
-    cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
-    for card in cards:
-        card.is4k = card.is4k or card.item_id in badged
+    # A card 4K through another copy says so, badge and meta line alike
+    cards = [present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
+             for item in items]
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
              card_item(c, menu.describe(item, localised)), True)
             for item, c in zip(items, cards)]
@@ -420,8 +420,7 @@ def daily_row(api, row):
     title = (made.get("because") or {}).get("title")
     listed = []
     for position, item in enumerate(items):
-        card = present.card(item, localised, api.image_url, dark_logos=dark)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
         entry = card_item(card, menu.describe(item, localised))
         if top:
             entry.setProperty("rank", str(position + 1))
@@ -964,8 +963,7 @@ def library_row(api, params):
     localised = texts()
     listed = []
     for item in items:
-        card = present.card(item, localised, api.image_url, dark_logos=dark)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
         listed.append((card_url(card), card_item(card, menu.describe(item, localised)), True))
     return listed
 
@@ -1083,8 +1081,7 @@ def grid_page(handle, api, params):
     badged = set(cached.get("4k") or ())
     listed = []
     for item in cached["items"][:cached["shown"]]:
-        card = present.card(item, localised, api.image_url)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, is4k=item.get("Id") in badged)
         letter = grid.letter_of(grid.order_key(item.get("Name")))
         # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
         listed.append((card_url(card) + "&from=grid", grid_item(card, letter), True))
