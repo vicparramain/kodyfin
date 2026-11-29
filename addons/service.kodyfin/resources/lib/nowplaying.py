@@ -26,8 +26,10 @@ HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
 PLUGIN = "plugin.video.kodyfin"
 PREFIX = "kodyfin.np."
-DESCRIBED = ("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
-             "plot", "cast", "next", "nextticks")
+DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
+              "plot", "cast", "next", "nextticks", "pcount")
+             + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
+                     for part in ("", ".role", ".photo", ".initials", ".tone")))
 MARKS = ("segments", "mark", "credits") + tuple("markx{}".format(k) for k in range(segments.BITS))
 # The pills' values, then the tracks panel's rows (mockup 09): a1 to a8 and s0 (off) to s15, each
 # with .detail and .on; acount and aon, scount and son: how many rows and which plays
@@ -39,7 +41,7 @@ RECHECK_TRACKS = 5.0  # seconds: JSON-RPC once in a while too, for a change the 
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
 PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode_ref": 30005, "minutes": 30007,
                 "hours_minutes": 30008, "decimal": 30010, "aired": 30025, "date": 30026, "months": 30027,
-                "directed": 30028, "written": 30029}
+                "directed": 30028, "written": 30029, "role": 30030}
 # Our strings (resources/language): tracks.Words, then the names of tracks.LANGUAGES in its order
 WORD_IDS = {"off": 32000, "full": 32001, "forced_only": 32002, "forced": 32003, "deaf": 32004, "description": 32005,
             "original": 32006, "track": 32007, "mono": 32008}
@@ -145,6 +147,7 @@ class NowPlaying(object):
             else:
                 values, next_id, ticks = playing.describe(item, self.texts), None, 0
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "")
+            values.update(playing.cast_rows(item, self.texts, api.image_url))
             marks = found_segments.result()
         except jellyfin.JellyfinError as error:
             log("now playing: " + str(error), xbmc.LOGWARNING)
