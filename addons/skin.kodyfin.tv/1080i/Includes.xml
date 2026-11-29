@@ -1020,12 +1020,16 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
       </control>
+      <!-- A stronger left scrim than Inicio's, with mockup 33's stops, so the meta line and its age
+           badge read over a bright backdrop. Stretched from the board's 1000 px to 1300: at 1000
+           it is lighter than Inicio's where the meta line ends (x 1290: .33 against .40), and the
+           Twilight Zone's white sky still showed through; at 1300 it is .59 there. -->
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>1200</width>
+        <width>1300</width>
         <height>$PARAM[height]</height>
-        <texture>scrims/hero-left.png</texture>
+        <texture>scrims/page-left.png</texture>
       </control>
       <control type="image">
         <left>0</left>
