@@ -2,11 +2,14 @@
 <!-- Full-screen video: Kodi draws the video underneath; the OSD and seek bar are their own windows.
      While the player fills its cache, our busy dots (mockup 16) show after 300 ms. While JellyCon
      resumes (it starts at 0, pauses and seeks), the ground covers the video with the same dots:
-     kodyfin.resuming comes from the plugin's play action and the service clears it. -->
+     kodyfin.resuming comes from the plugin's play action and the service clears it; and while the
+     next episode starts (kodyfin.switching, the service's), so nothing but the ground shows between
+     the two, never Inicio. No dots for a moment after a skip (kodyfin.jumped): a spinner right
+     after a jump reads as a fault. -->
 <window>
   <controls>
     <control type="group">
-      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.resuming))</visible>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.resuming)) | !String.IsEmpty(Window(Home).Property(kodyfin.switching))</visible>
       <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
       <control type="image">
         <left>0</left>
@@ -34,7 +37,7 @@
     <control type="group">
       <left>904</left>
       <top>512</top>
-      <visible>Player.Caching + String.IsEmpty(Window(Home).Property(kodyfin.resuming))</visible>
+      <visible>Player.Caching + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + String.IsEmpty(Window(Home).Property(kodyfin.jumped))</visible>
       <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
       <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
       <control type="image">

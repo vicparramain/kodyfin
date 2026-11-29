@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Acerca de (ActivateWindow(1130)): kodyfin's version and the attribution TMDb's terms ask for,
-     its logo and its notice, in the style of mockup 10. OK on the rail's Ajustes opens it until
+     its logo and its notice, and the segment databases behind the skips (TheIntroDB asks for
+     credit, IntroDB and AniSkip appreciate it), in the style of mockup 10. OK on the rail's Ajustes opens it until
      Ajustes exists. Kodi loads skin files named custom* as windows of their own id. -->
 <window type="dialog" id="1130">
   <defaultcontrol always="true">10</defaultcontrol>
@@ -15,15 +16,15 @@
     </control>
     <control type="group">
       <left>580</left>
-      <top>319</top>
+      <top>302</top>
       <control type="image">
         <width>760</width>
-        <height>442</height>
+        <height>476</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
       </control>
       <control type="image">
         <width>760</width>
-        <height>442</height>
+        <height>476</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
       </control>
       <control type="label">
@@ -56,15 +57,25 @@
         <left>40</left>
         <top>192</top>
         <width>680</width>
-        <height>64</height>
+        <height>76</height>
         <font>body24</font>
         <textcolor>body</textcolor>
         <label>$LOCALIZE[31135]</label>
       </control>
+      <control type="label">
+        <left>40</left>
+        <top>280</top>
+        <width>680</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31430]</label>
+      </control>
       <!-- As the DialogButton include draws Kodi's own dialog buttons -->
       <control type="button" id="10">
         <left>40</left>
-        <top>284</top>
+        <top>318</top>
         <width>680</width>
         <height>72</height>
         <pulseonselect>false</pulseonselect>
@@ -80,7 +91,7 @@
       </control>
       <control type="label">
         <left>40</left>
-        <top>380</top>
+        <top>414</top>
         <width>680</width>
         <height>22</height>
         <font>hint</font>

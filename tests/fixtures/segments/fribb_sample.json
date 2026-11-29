@@ -1,0 +1,13 @@
+[
+  {"type": "TV", "mal_id": 900001, "tvdb_id": 100001, "themoviedb_id": {"tv": 200001}, "season": {"tvdb": 1, "tmdb": 1}},
+  {"type": "TV", "mal_id": 900002, "tvdb_id": 100001, "themoviedb_id": {"tv": 200001}, "season": {"tvdb": 2, "tmdb": 2}},
+  {"type": "TV", "mal_id": 900003, "tvdb_id": 100003, "themoviedb_id": {"tv": 200003}, "season": {"tvdb": 1, "tmdb": 1}},
+  {"type": "TV", "mal_id": 900004, "tvdb_id": 100003, "themoviedb_id": {"tv": 200003}, "season": {"tvdb": 1, "tmdb": 1}, "episode_offset": {"tvdb": 12, "tmdb": 12}},
+  {"type": "OVA", "mal_id": 900005, "tvdb_id": 100003, "season": {"tvdb": 0}, "episode_offset": {"tvdb": 2}},
+  {"type": "TV", "mal_id": 900006, "tvdb_id": 100006, "themoviedb_id": {"tv": 200006}},
+  {"type": "TV", "mal_id": 900007, "themoviedb_id": {"tv": 200007}, "season": {"tmdb": 3}},
+  {"type": "MOVIE", "mal_id": 900008, "tvdb_id": 100008, "themoviedb_id": {"movie": [300008]}, "season": {"tvdb": 1}},
+  {"type": "TV", "mal_id": 900009, "tvdb_id": 100009, "season": {"tvdb": 1}},
+  {"type": "ONA", "mal_id": 900010, "tvdb_id": 100009, "season": {"tvdb": 1}},
+  {"type": "TV", "anidb_id": 5, "tvdb_id": 100011, "season": {"tvdb": 1}}
+]

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The next episode (mockups 63 and 64): a card bottom right, 800x208, in the dialogs' surface,
+     from the start of the credits (or, without a mark, the last 20 s; never over a scene after
+     them) to the end: kodyfin.next.from and until. Its picture, the eyebrow, the title, "T2 · E7 ·
+     49 min", Ver ahora (in focus) and Ver créditos. While it counts down (kodyfin.next.count: a
+     sure credits mark, no earlier than 5 minutes before the end) the eyebrow says the seconds left
+     and an accent line grows along its foot, a second a step; a pause holds both (playback time)
+     and dims the line. The service starts the next episode as the count ends, or, without one, as
+     this episode ends (unless Sin cuenta atrás).
+     - OK on Ver ahora plays the next one now; on Ver créditos, or Back, the card goes and the
+       credits run on.
+     - ¿Sigues ahí? (kodyfin.next.kind still): LLEVAS 3 CAPÍTULOS SEGUIDOS, Seguir viendo (the next
+       one now) and Salir (stops); unanswered, playback stops at the end.
+     - Up and Down open the controls, which keep the keys (OsdOnTop) while the card rises 124 px
+       over the bar; Up from the bar comes back here. Apagar al terminar shows no card. -->
+<window type="dialog" id="1181" modality="modal">
+  <visible>$EXP[SkipsMayShow] + String.IsEmpty(Window(Home).Property(kodyfin.np.sleep)) + [!System.HasActiveModalDialog | Window.IsVisible(1181) | Window.IsActive(videoosd)] + $EXP[NextOpens]</visible>
+  <defaultcontrol always="true">21</defaultcontrol>
+  <include>OsdOnTop</include>
+  <!-- Drawn over the OSD and the seek bar, whose bands would dim it (drawing goes by zorder; the
+       keys go to the dialog opened last) -->
+  <zorder>2</zorder>
+  <include>SkipsMotion</include>
+  <controls>
+    <control type="group">
+      <left>1024</left>
+      <top>776</top>
+      <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar) | Window.IsActive(videoosd)">Conditional</animation>
+      <!-- Not over the OSD's side panels -->
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      <control type="image">
+        <width>800</width>
+        <height>208</height>
+        <texture border="22" colordiffuse="card">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>800</width>
+        <height>208</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <!-- The next episode's picture: its tone of the surface while it loads, or without one -->
+      <control type="image">
+        <left>24</left>
+        <top>22</top>
+        <width>288</width>
+        <height>162</height>
+        <texture diffuse="masks/still.png" colordiffuse="avatar">white.png</texture>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>22</top>
+        <width>288</width>
+        <height>162</height>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <texture diffuse="masks/still.png" background="true">$INFO[Window(Home).Property(kodyfin.next.image)]</texture>
+        <fadetime>200</fadetime>
+      </control>
+      <control type="label">
+        <left>340</left>
+        <top>24</top>
+        <width>436</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+        <label>$VAR[NextEyebrow]</label>
+      </control>
+      <control type="label">
+        <left>340</left>
+        <top>52</top>
+        <width>436</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>title28</font>
+        <textcolor>text</textcolor>
+        <label>$VAR[NextTitle]</label>
+      </control>
+      <control type="label">
+        <left>340</left>
+        <top>94</top>
+        <width>436</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>body</textcolor>
+        <label>$VAR[NextLine]</label>
+      </control>
+      <control type="grouplist" id="20">
+        <left>340</left>
+        <top>132</top>
+        <width>436</width>
+        <height>56</height>
+        <orientation>horizontal</orientation>
+        <itemgap>12</itemgap>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <!-- Ver ahora, or Seguir viendo: the next episode now (the service, which covers the switch) -->
+        <control type="button" id="21">
+          <width>auto</width>
+          <height>56</height>
+          <label>$VAR[NextNowLabel]</label>
+          <font>button</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <textoffsetx>26</textoffsetx>
+          <aligny>center</aligny>
+          <pulseonselect>false</pulseonselect>
+          <texturefocus border="54,0,28,0">osd/card-play-focus.png</texturefocus>
+          <texturenofocus border="54,0,28,0">osd/card-play-nofocus.png</texturenofocus>
+          <onclick>NotifyAll(service.kodyfin,next.now)</onclick>
+          <onback>ClearProperty(kodyfin.next.from,home)</onback>
+          <onback>NotifyAll(service.kodyfin,next.hide)</onback>
+          <onup>ActivateWindow(videoosd)</onup>
+          <ondown>ActivateWindow(videoosd)</ondown>
+        </control>
+        <!-- Ver créditos: the card goes and the credits run on; Salir stops playback -->
+        <control type="button" id="22">
+          <width>auto</width>
+          <height>56</height>
+          <label>$VAR[NextOtherLabel]</label>
+          <font>button</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <pulseonselect>false</pulseonselect>
+          <texturefocus border="28,0,28,0">osd/card-button-focus.png</texturefocus>
+          <texturenofocus border="28,0,28,0">osd/card-button-nofocus.png</texturenofocus>
+          <onclick condition="$EXP[NextStill]">PlayerControl(Stop)</onclick>
+          <onclick condition="!$EXP[NextStill]">ClearProperty(kodyfin.next.from,home)</onclick>
+          <onclick condition="!$EXP[NextStill]">NotifyAll(service.kodyfin,next.hide)</onclick>
+          <onback>ClearProperty(kodyfin.next.from,home)</onback>
+          <onback>NotifyAll(service.kodyfin,next.hide)</onback>
+          <onup>ActivateWindow(videoosd)</onup>
+          <ondown>ActivateWindow(videoosd)</ondown>
+        </control>
+      </control>
+      <!-- The countdown's line: a step a second, dimmed while paused -->
+      <control type="group">
+        <visible>$EXP[NextCounts]</visible>
+        <animation effect="fade" start="100" end="45" time="0" condition="Player.Paused">Conditional</animation>
+        <include>NextSteps</include>
+      </control>
+    </control>
+  </controls>
+</window>
