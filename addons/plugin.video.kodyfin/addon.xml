@@ -11,5 +11,9 @@
     <summary lang="en_GB">kodyfin rows for the skin</summary>
     <description lang="en_GB">Builds kodyfin's rows from a Jellyfin server and hands playback to JellyCon.</description>
     <platform>all</platform>
+    <!-- Off on purpose: Kodi 21 and 22 keep one interpreter and give its plugin handle to every
+         listing that asks before it is reused (GetReusablePluginHandle), so two rows that load
+         together can swap or lose their items, and our windows load several rows at once. -->
+    <reuselanguageinvoker>false</reuselanguageinvoker>
   </extension>
 </addon>

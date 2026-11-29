@@ -28,7 +28,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import jellyfin, logo, pages, present, rows
+from kodyfin import jellyfin, logo, menu, pages, present, rows
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -137,7 +137,8 @@ def recall(name):
 
 # ----- rows -----------------------------------------------------------------------
 
-def card_item(card):
+def card_item(card, menu_text=""):
+    """menu_text: what the item menu needs (menu.describe), so it opens without the server."""
     item = xbmcgui.ListItem(card.title, offscreen=True)
     item.setArt(card.art)
     item.setProperties({
@@ -154,6 +155,7 @@ def card_item(card):
         "postertitle": "true" if card.poster_title else "",
         "is4k": "true" if card.is4k else "",
         "kind": card.kind,
+        "menu": menu_text,
     })
     tag = item.getVideoInfoTag()
     tag.setTitle(card.title)
@@ -179,7 +181,7 @@ def card_rows(api, row, params):
         listed = []
         for entry in entries:
             card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
-            listed_item = card_item(card)
+            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True))
             listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         return listed
@@ -195,7 +197,8 @@ def card_rows(api, row, params):
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
     dark = dark_logos(api, items) if row == "latest_movies" else ()
     cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
-    return [(page_url(c.item_id), card_item(c), True) for c in cards]
+    return [(page_url(c.item_id), card_item(c, menu.describe(item, localised)), True)
+            for item, c in zip(items, cards)]
 
 
 def cast_row(api, params):
@@ -214,13 +217,17 @@ def season_row(api, params):
     """Season tabs. Each knows its series, and the page's current season is marked, so the
     skin shows the right one before anyone moves through the tabs (MyVideoNav.xml)."""
     current = (recall("page-" + params["id"]) or {}).get("season")
+    localised = texts()
+    found = api.seasons(params["id"])
+    by_id = {season["Id"]: season for season in found}
     listed = []
-    for index, season in enumerate(pages.season_list(api.seasons(params["id"]), texts())):
+    for index, season in enumerate(pages.season_list(found, localised)):
         entry = xbmcgui.ListItem(season.label, str(season.count), offscreen=True)
         entry.setProperties({"id": season.id, "kind": "season", "index": str(index), "seriesid": params["id"],
                              "current": "true" if season.id == current else "",
                              "fresh": "true" if season.fresh else "",
-                             "w": str(pages.tab_width(season.label, season.count, season.fresh))})
+                             "w": str(pages.tab_width(season.label, season.count, season.fresh)),
+                             "menu": menu.describe(by_id[season.id], localised)})
         listed.append((url(action="noop"), entry, False))
     return listed
 
@@ -228,14 +235,15 @@ def season_row(api, params):
 def episode_row(api, params):
     cached = recall("episodes-" + params["season"])
     items = cached if cached is not None else api.episodes(params["series"], params["season"])
+    localised = texts()
     listed = []
-    for item, episode in zip(items, pages.episodes(items, texts(), api.image_url)):
+    for item, episode in zip(items, pages.episodes(items, localised, api.image_url)):
         entry = xbmcgui.ListItem(episode.title, episode.meta, offscreen=True)
         if episode.thumb:
             entry.setArt({"thumb": episode.thumb, "landscape": episode.thumb})
         entry.setProperties({"id": episode.id, "kind": "episode", "plot": episode.plot, "aired": episode.aired,
                              "percent": str(episode.percent), "seen": "true" if episode.seen else "",
-                             "tone": episode.tone})
+                             "tone": episode.tone, "menu": menu.describe(item, localised)})
         tag = entry.getVideoInfoTag()
         tag.setMediaType("episode")
         tag.setPlot(episode.plot)
@@ -309,10 +317,11 @@ def item_page(handle, api, params):
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
     xbmcplugin.setPluginCategory(handle, page.title)
 
-    # One listed item: the page's own, for the item menu (ListItem.Property(id)) and for
+    # One listed item: the page's own, for the item menu (ListItem.Property(menu)) and for
     # the progress bar, which Kodi draws only from a resume point, not from a property.
     entry = xbmcgui.ListItem(page.title, offscreen=True)
-    entry.setProperties({"id": page.item_id, "kind": page.kind, "page": page.kind})
+    entry.setProperties({"id": page.item_id, "kind": page.kind, "page": page.kind,
+                         "menu": menu.describe(item, texts(), page=page)})
     runtime = pages.seconds(item.get("RunTimeTicks"))
     if page.resume_ticks and runtime:
         entry.getVideoInfoTag().setResumePoint(pages.seconds(page.resume_ticks), runtime)
@@ -348,22 +357,6 @@ def ask(heading, options, eyebrow="", resume=None, progress=""):
     return None if choice < 0 else choice
 
 
-def eyebrow(item, localised):
-    """'ORILLA NORTE · T2 E5' or 'PELÍCULA · 2024 · 1 H 58 MIN' for the dialogs' header."""
-    if item.get("Type") == "Episode":
-        parts = [item.get("SeriesName") or "",
-                 localised.episode_ref.format(season=item.get("ParentIndexNumber"), episode=item.get("IndexNumber"))]
-    else:
-        title, year = present.clean_title(item.get("Name"), item.get("ProductionYear"))
-        runtime = pages.seconds(item.get("RunTimeTicks"))
-        parts = [localised.show if item.get("Type") == "Series" else localised.movie]
-        if year:
-            parts.append(str(year))
-        if runtime:
-            parts.append(present.duration_text(runtime, localised))
-    return localised.separator.join(part for part in parts if part).upper()
-
-
 def play(params):
     if not xbmc.getCondVisibility("System.HasAddon({})".format(JELLYCON)):
         xbmcgui.Dialog().notification("kodyfin", string(NO_JELLYCON), xbmcgui.NOTIFICATION_WARNING)
@@ -379,7 +372,7 @@ def play(params):
             choice = ask(string(RESUME_QUESTION),
                          [(localised.resume_from.format(time=pages.clock(position)), "play", ""),
                           (localised.from_start, "restart", "")],
-                         eyebrow=eyebrow(item, localised),
+                         eyebrow=menu.eyebrow(item, localised),
                          resume=(position, runtime) if runtime else None,
                          progress=string(POSITION_OF).format(position=pages.clock(position),
                                                              total=pages.clock(runtime)) if runtime else "")
@@ -417,7 +410,8 @@ def version(api, params):
     found = pages.versions(item)
     if not found:
         return
-    choice = ask(string(CHOOSE_VERSION), [(v.label, "versions", "") for v in found], eyebrow=eyebrow(item, texts()))
+    choice = ask(string(CHOOSE_VERSION), [(v.label, "versions", "") for v in found],
+                 eyebrow=menu.eyebrow(item, texts()))
     if choice is None:
         return
     user = item.get("UserData") or {}
@@ -490,69 +484,93 @@ def watched(api, params):
     refresh_after_change()
 
 
-def item_menu(api, params):
-    """The item menu (mockup 15) for whatever card or page has focus."""
-    item_id = xbmc.getInfoLabel("ListItem.Property(id)")
-    kind = xbmc.getInfoLabel("ListItem.Property(kind)")
-    in_continue = xbmc.getInfoLabel("ListItem.Property(continue)") == "true"
-    if not item_id or kind == "person":
-        return
+# menu.Texts attribute -> string id: the item menu's own lines, on top of TEXT_IDS
+MENU_TEXT_IDS = {"watch_trailer": WATCH_TRAILER, "choose_version": CHOOSE_VERSION, "mark_seen_episode": MARK_SEEN_M,
+                 "mark_unseen_episode": MARK_UNSEEN_M, "go_to_series": GO_TO_SERIES,
+                 "remove_from_continue": REMOVE_FROM_CONTINUE, "season_seen": SEASON_SEEN,
+                 "season_unseen": SEASON_UNSEEN, "specials_seen": SPECIALS_SEEN, "specials_unseen": SPECIALS_UNSEEN}
+
+# What picking each line of the item menu does (menu.options kinds). Only now is the server asked.
+MENU_ACTIONS = {
+    "resume": lambda api, data: play({"id": data["id"], "ticks": data.get("p") or 0}),
+    "restart": lambda api, data: play({"id": data["id"], "ticks": 0}),
+    "play": lambda api, data: play({"id": data["id"], "ticks": 0}),
+    "next": lambda api, data: play({"id": data["x"]["id"], "ticks": data["x"].get("p") or 0}),
+    "trailer": lambda api, data: trailer({"video": data["y"]}),
+    "version": lambda api, data: version(api, {"id": data["id"]}),
+    "series": lambda api, data: open_page(data["s"]),
+    "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1"}),
+    "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0"}),
+    "remove": lambda api, data: hide_from_continue(menu.as_item(data)),
+}
+
+
+def menu_texts():
+    """texts() and the item menu's own lines."""
+    localised = menu.Texts()
+    for name, string_id in list(TEXT_IDS.items()) + list(MENU_TEXT_IDS.items()):
+        value = string(string_id)
+        if value:
+            setattr(localised, name, value)
+    return localised
+
+
+def focused_item():
+    """Where the item menu reads its item: the focused list's, else the window's own.
+
+    In Kodi's video window ListItem always means the view's item, never another list's:
+    on an item page that is the page's listed item (views 50 and 51), right for its
+    buttons, while its season tabs and episodes are lists of their own. So a focused list
+    of ours (its items have a kind) is read by its id.
+    """
+    control = xbmc.getInfoLabel("System.CurrentControlId")
+    focused = "Container({}).ListItem".format(control)
+    if control and xbmc.getInfoLabel(focused + ".Property(kind)"):
+        return focused
+    return "ListItem"
+
+
+def facts_from_server(api, item_id, localised, in_continue=False):
+    """menu.facts for a list item that came without them: the server's item first."""
     item = api.item(item_id)
-    if kind == "season":
-        label, played = season_option(item)
-        heading, _ = present.clean_title(item.get("SeriesName"), None)
-        if ask(heading, [(label, "seen", "")], eyebrow=(item.get("Name") or "").upper()) == 0:
-            watched(api, {"id": item_id, "played": "0" if played else "1"})
-        return
-    localised = texts()
-    user = item.get("UserData") or {}
-    position = pages.seconds(user.get("PlaybackPositionTicks"))
-    runtime = pages.seconds(item.get("RunTimeTicks"))
-    in_progress = position > 0 and not user.get("Played")
-    female = item.get("Type") in ("Movie", "Series")  # la película, la serie; el capítulo
-    options, actions = [], []
-
-    def add(label, icon, value, action):
-        options.append((label, icon, value))
-        actions.append(action)
-
+    page = None
     if item.get("Type") == "Series":
         page = pages.series_page(item, [], api.next_episode(item["Id"]), localised, api.image_url)
-        for button in page.buttons:
-            if button.kind == "next":
-                add(button.label, "play", button.value,
-                    lambda: play({"id": page.next_episode_id, "ticks": page.next_ticks}))
-    elif in_progress:
-        remaining = localised.remaining.format(time=present.duration_text(runtime - position, localised))
-        add(localised.resume_from.format(time=pages.clock(position)), "play", remaining,
-            lambda: play({"id": item_id, "ticks": user.get("PlaybackPositionTicks")}))
-        add(localised.from_start, "restart", "", lambda: play({"id": item_id, "ticks": 0}))
-    else:
-        add(localised.play, "play", "", lambda: play({"id": item_id, "ticks": 0}))
-    video = pages.trailer(item)
-    if video:
-        add(string(WATCH_TRAILER), "trailer", "", lambda: trailer({"video": video}))
-    found = pages.versions(item)
-    if len(found) > 1:
-        add(string(CHOOSE_VERSION), "versions", found[0].label, lambda: version(api, {"id": item_id}))
-    if item.get("Type") == "Episode" and item.get("SeriesId"):
-        add(string(GO_TO_SERIES), "series", "", lambda: open_page(item["SeriesId"]))
-    played = bool(user.get("Played"))
-    mark = (MARK_UNSEEN_F if female else MARK_UNSEEN_M) if played else (MARK_SEEN_F if female else MARK_SEEN_M)
-    add(string(mark), "seen", "", lambda: watched(api, {"id": item_id, "played": "0" if played else "1"}))
-    if item.get("Type") in ("Movie", "Episode") and (in_continue or in_progress):
-        add(string(REMOVE_FROM_CONTINUE), "remove", "", lambda: hide_from_continue(item))
+    return menu.facts(item, localised, in_continue=in_continue, page=page)
 
-    title, _ = present.clean_title(item.get("SeriesName") if item.get("Type") == "Episode" else item.get("Name"),
-                                   item.get("ProductionYear"))
-    choice = ask(title, options, eyebrow=eyebrow(item, localised))
+
+def item_menu(api, params):
+    """The item menu (mockup 15) for whatever card, episode, season tab or page has focus.
+
+    Everything it shows travels on the list item (property menu, made by menu.describe), so
+    it opens without asking the server, which hears from us once something is picked. A list
+    item without it, or a series whose next episode its lister did not know, asks first.
+    """
+    source = focused_item()
+    if xbmc.getInfoLabel(source + ".Property(kind)") == "person":
+        return
+    localised = menu_texts()
+    data = menu.read(xbmc.getInfoLabel(source + ".Property(menu)"))
+    if data is None or not menu.complete(data):
+        item_id = data["id"] if data else xbmc.getInfoLabel(source + ".Property(id)")
+        if not item_id:
+            return
+        in_continue = xbmc.getInfoLabel(source + ".Property(continue)") == "true"
+        data = facts_from_server(api, item_id, localised, in_continue)
+    # On a series' own page, Ir a la serie would go nowhere
+    options = menu.options(data, localised, series_on_show=xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)"))
+    choice = ask(data.get("n") or "", [(o.label, o.icon, o.value) for o in options], eyebrow=data.get("e") or "")
     if choice is not None:
-        actions[choice]()
+        MENU_ACTIONS[options[choice].kind](api, data)
 
 
 # ----- entry point ------------------------------------------------------------------
 
 def run(argv):
+    # Settings through a new Addon on every call, should the interpreter ever outlive one
+    # (reuselanguageinvoker, off: see addon.xml): a kept Addon keeps the settings of its time.
+    global ADDON
+    ADDON = xbmcaddon.Addon()
     handle = int(argv[1])
     params = dict(urllib.parse.parse_qsl(argv[2].lstrip("?")))
     action = params.get("action")
