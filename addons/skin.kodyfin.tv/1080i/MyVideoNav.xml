@@ -163,7 +163,7 @@
         <ondown>810</ondown>
         <onleft>9003</onleft>
         <include content="CastLayouts"><param name="list" value="800"/></include>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.movieid)]</content>
+        <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
 
       <!-- Más como esta -->
@@ -191,7 +191,7 @@
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
         <include content="PosterLayouts"><param name="list" value="810"/></include>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=similar&amp;id=$INFO[Container.Property(kodyfin.movieid)]</content>
+        <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
       </control>
     </control>
 
@@ -280,7 +280,7 @@
         <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
         <onclick>SetFocus(700,0,absolute)</onclick>
         <include>SeasonTabLayouts</include>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=seasons&amp;id=$INFO[Container.Property(kodyfin.seriesid)]</content>
+        <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=seasons&amp;id=]</content>
       </control>
 
       <!-- Episodes of the season on show: the focused tab while the tabs have focus.
@@ -320,7 +320,7 @@
             </control>
           </control>
         </focusedlayout>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=episodes&amp;series=$INFO[Container.Property(kodyfin.seriesid)]&amp;season=$VAR[EpisodesSeason]</content>
+        <content target="videos">$VAR[EpisodesPath]</content>
       </control>
 
       <!-- The episode on show: its plot and air date -->
@@ -379,7 +379,7 @@
         <onup>700</onup>
         <onleft>9004</onleft>
         <include content="CastLayouts"><param name="list" value="801"/></include>
-        <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.seriesid)]</content>
+        <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
     </control>
 

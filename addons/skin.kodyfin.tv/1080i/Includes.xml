@@ -42,6 +42,12 @@
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
+  <!-- Kodi loads hidden lists too: an empty path keeps it from starting the plugin for rows
+       the page does not have (a movie page has no episodes) -->
+  <variable name="EpisodesPath">
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.seriesid))">plugin://plugin.video.kodyfin/?row=episodes&amp;series=$INFO[Container.Property(kodyfin.seriesid)]&amp;season=$VAR[EpisodesSeason]</value>
+  </variable>
+
   <variable name="EpisodesSeason">
     <value condition="Control.HasFocus(601)">$INFO[Container(601).ListItem.Property(id)]</value>
     <value condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">$INFO[Window.Property(kodyfin.season)]</value>
