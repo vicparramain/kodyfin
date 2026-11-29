@@ -176,6 +176,23 @@ class Client:
                 return None
             raise
 
+    def provider_ids(self, item_ids):
+        """{id: ProviderIds} of several items in one request, people too (a Reparto row's TMDb
+        ids), without images or user data."""
+        if not item_ids:
+            return {}
+        items = self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="ProviderIds",
+                         enableImages="false", enableUserData="false", enableTotalRecordCount="false").get("Items", [])
+        return {item["Id"]: item.get("ProviderIds") or {} for item in items if item.get("Id")}
+
+    def person_titles(self, person_id, limit=200):
+        """The films and series a person of the server worked on, from every library, with
+        ProviderIds and size (4K). Slow on this server (about 1.4 s): the person page asks only
+        while the server index is being built."""
+        return self.get("/Items", userId=self.user_id, personIds=person_id, recursive="true",
+                        includeItemTypes="Movie,Series", fields="ProviderIds,Width,Height", limit=limit,
+                        enableImages="false", enableUserData="false", enableTotalRecordCount="false").get("Items", [])
+
     def copies(self, item_ids):
         """Several items with their versions and the user's data in one request: the copies
         of a film that several libraries hold."""
