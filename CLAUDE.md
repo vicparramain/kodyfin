@@ -44,6 +44,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Inside a list's layouts and its onclick, Container(id).ListItemAbsolute(n) reads that list's own items, not list id's: static items must carry the values themselves (Kodi refreshes them once a second).
 - After Back in the video window, focus stays on the old page's control even when it is hidden; Kodi moves it only if the old view had focus. Pages opened from the grid send Back through a hidden relay (9902).
 - A SetFocus right after a plugin page loads, or right after a dialog closes, can go to the closing dialog and be lost: wait a moment first.
+- Control.Move wraps around a list, so a large negative offset lands anywhere. To send a list back to its first item, move back by its CurrentItem (which wraps to the last) and then 1 forward.
+- Actions run in order and each condition is checked when its turn comes: an action that changes what a later condition reads (a rail button opening its place) makes the later ones see the new state.
 - Kodi loads the content of hidden lists too. ActivateWindow(window,path,return) with a path the window has seen keeps it where it was left: give each opening a unique parameter.
 - Masked artwork that Kodi crops (aspectratio scale) needs scalediffuse="false", or the mask stretches with the image.
 - Every image from the server or a list item needs background="true": without it Kodi loads it on the drawing thread, downloading it if it is not cached, and the screen freezes up to a quarter of a second when a card comes into view (measured on the Streamer). No fadetime inside list layouts: focus swaps itemlayout and focusedlayout, the image is new each time and would fade in again, a flash.

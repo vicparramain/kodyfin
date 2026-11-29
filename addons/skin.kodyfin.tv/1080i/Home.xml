@@ -365,6 +365,81 @@
       <param name="shows_here" value="String.IsEqual(Window.Property(kodyfin.section),shows)"/>
     </include>
 
+    <!-- Control.Move wraps around a list: moving back as many items as the list's position
+         reaches its last item, and one more forward its first. -->
+    <!-- The rail opens a place from its start (the user's choice): these buttons take the focus
+         for a moment, open their place at its first row with every row at its first item and
+         nothing remembered, and give the focus back to the rail. Back from a page still returns
+         to where it was (9900 reads kodyfin.*.focus, which only a row's own focus sets). -->
+    <control type="button" id="5090">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>ClearProperty(kodyfin.section)</onfocus>
+      <onfocus>SetProperty(lastrow,5000)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5000).CurrentItem,1)">Control.Move(5000,-$INFO[Container(5000).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5000).NumItems,0) + !Integer.IsEqual(Container(5000).CurrentItem,1)">Control.Move(5000,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5100).CurrentItem,1)">Control.Move(5100,-$INFO[Container(5100).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5100).NumItems,0) + !Integer.IsEqual(Container(5100).CurrentItem,1)">Control.Move(5100,1)</onfocus>
+      <onfocus>SetFocus(9002)</onfocus>
+    </control>
+    <control type="button" id="6190">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetProperty(kodyfin.section,movies)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.movies.loaded))">SetProperty(kodyfin.movies.loaded,1)</onfocus>
+      <onfocus>SetProperty(kodyfin.movies.row,0)</onfocus>
+      <onfocus>ClearProperty(kodyfin.movies.focus)</onfocus>
+      <onfocus>SetProperty(lastrow,6120)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6100).CurrentItem,1)">Control.Move(6100,-$INFO[Container(6100).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6100).NumItems,0) + !Integer.IsEqual(Container(6100).CurrentItem,1)">Control.Move(6100,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6101).CurrentItem,1)">Control.Move(6101,-$INFO[Container(6101).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6101).NumItems,0) + !Integer.IsEqual(Container(6101).CurrentItem,1)">Control.Move(6101,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6102).CurrentItem,1)">Control.Move(6102,-$INFO[Container(6102).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6102).NumItems,0) + !Integer.IsEqual(Container(6102).CurrentItem,1)">Control.Move(6102,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6103).CurrentItem,1)">Control.Move(6103,-$INFO[Container(6103).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6103).NumItems,0) + !Integer.IsEqual(Container(6103).CurrentItem,1)">Control.Move(6103,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6104).CurrentItem,1)">Control.Move(6104,-$INFO[Container(6104).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6104).NumItems,0) + !Integer.IsEqual(Container(6104).CurrentItem,1)">Control.Move(6104,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6105).CurrentItem,1)">Control.Move(6105,-$INFO[Container(6105).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6105).NumItems,0) + !Integer.IsEqual(Container(6105).CurrentItem,1)">Control.Move(6105,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6106).CurrentItem,1)">Control.Move(6106,-$INFO[Container(6106).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6106).NumItems,0) + !Integer.IsEqual(Container(6106).CurrentItem,1)">Control.Move(6106,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6107).CurrentItem,1)">Control.Move(6107,-$INFO[Container(6107).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6107).NumItems,0) + !Integer.IsEqual(Container(6107).CurrentItem,1)">Control.Move(6107,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6108).CurrentItem,1)">Control.Move(6108,-$INFO[Container(6108).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6108).NumItems,0) + !Integer.IsEqual(Container(6108).CurrentItem,1)">Control.Move(6108,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6109).CurrentItem,1)">Control.Move(6109,-$INFO[Container(6109).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6109).NumItems,0) + !Integer.IsEqual(Container(6109).CurrentItem,1)">Control.Move(6109,1)</onfocus>
+      <onfocus>SetFocus(9003)</onfocus>
+    </control>
+    <control type="button" id="6290">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetProperty(kodyfin.section,shows)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.shows.loaded))">SetProperty(kodyfin.shows.loaded,1)</onfocus>
+      <onfocus>SetProperty(kodyfin.shows.row,0)</onfocus>
+      <onfocus>ClearProperty(kodyfin.shows.focus)</onfocus>
+      <onfocus>SetProperty(lastrow,6220)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6200).CurrentItem,1)">Control.Move(6200,-$INFO[Container(6200).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6200).NumItems,0) + !Integer.IsEqual(Container(6200).CurrentItem,1)">Control.Move(6200,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6201).CurrentItem,1)">Control.Move(6201,-$INFO[Container(6201).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6201).NumItems,0) + !Integer.IsEqual(Container(6201).CurrentItem,1)">Control.Move(6201,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6202).CurrentItem,1)">Control.Move(6202,-$INFO[Container(6202).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6202).NumItems,0) + !Integer.IsEqual(Container(6202).CurrentItem,1)">Control.Move(6202,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6203).CurrentItem,1)">Control.Move(6203,-$INFO[Container(6203).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6203).NumItems,0) + !Integer.IsEqual(Container(6203).CurrentItem,1)">Control.Move(6203,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6204).CurrentItem,1)">Control.Move(6204,-$INFO[Container(6204).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6204).NumItems,0) + !Integer.IsEqual(Container(6204).CurrentItem,1)">Control.Move(6204,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6205).CurrentItem,1)">Control.Move(6205,-$INFO[Container(6205).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6205).NumItems,0) + !Integer.IsEqual(Container(6205).CurrentItem,1)">Control.Move(6205,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6206).CurrentItem,1)">Control.Move(6206,-$INFO[Container(6206).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6206).NumItems,0) + !Integer.IsEqual(Container(6206).CurrentItem,1)">Control.Move(6206,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6207).CurrentItem,1)">Control.Move(6207,-$INFO[Container(6207).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6207).NumItems,0) + !Integer.IsEqual(Container(6207).CurrentItem,1)">Control.Move(6207,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6208).CurrentItem,1)">Control.Move(6208,-$INFO[Container(6208).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6208).NumItems,0) + !Integer.IsEqual(Container(6208).CurrentItem,1)">Control.Move(6208,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6209).CurrentItem,1)">Control.Move(6209,-$INFO[Container(6209).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(6209).NumItems,0) + !Integer.IsEqual(Container(6209).CurrentItem,1)">Control.Move(6209,1)</onfocus>
+      <onfocus>SetFocus(9004)</onfocus>
+    </control>
+
     <!-- Where focus belongs: on opening Home (Back from a page included) and on Right from the
          rail. Inicio: the row last in focus. A section: its list last in focus, else its first
          tile, a static item that takes focus before anything has loaded; its first visit also
