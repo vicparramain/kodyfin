@@ -36,6 +36,7 @@ HOME_ID = 10000
 HOME = xbmcgui.Window(HOME_ID)
 TICK = 30  # ms between two looks at the window's place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
+RELOAD_CHECK = 0.5  # s between two looks for a skin reloaded under the window
 SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes opens again
 
 # script-kodyfin-settings.xml
@@ -218,6 +219,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.section, self.row = section, row
         self.window_id = None
         self.seen = False
+        self.next_check = 0.0  # when to look again for a skin reloaded under the window
+        self.shown_section = section
         self.created = time.monotonic()
         self.leaving = False
         self.reload_at = None  # (section, row) to open again on, once a new accent is in
@@ -230,6 +233,7 @@ class SettingsWindow(xbmcgui.WindowXML):
     # ----- Kodi's callbacks -----------------------------------------------------------------
 
     def onInit(self):
+        self.next_check = time.monotonic() + 1
         self.window_id = xbmcgui.getCurrentWindowId()
         HOME.setProperty("kodyfin.settings.window", str(self.window_id))
         sections = self.getControl(SECTIONS)
@@ -352,12 +356,29 @@ class SettingsWindow(xbmcgui.WindowXML):
                 # after the window opened: this property makes that change
                 self.set("ready", "true")
             self.seen = True
-            return True
+            return self.still_whole()
         if self.leaving:
             return False
         if not self.seen:
             return time.monotonic() - self.created < NEVER_SHOWN
         return current != HOME_ID
+
+    def still_whole(self):
+        """False once the skin was reloaded under the window (a skin setting changed in Kodi's
+        screens, a new skin version): Kodi gives it new, empty controls, so Ajustes leaves and
+        run() opens it again on the same section."""
+        now = time.monotonic()
+        if now < self.next_check or self.leaving:
+            return True
+        self.next_check = now + RELOAD_CHECK
+        section = self.current_section()
+        if section:
+            self.shown_section = section
+            return True
+        log("the skin was reloaded: opening again")
+        self.reload_at = (self.shown_section, None)
+        self.leave()
+        return False
 
     def later(self, apply):
         with self.lock:
@@ -580,8 +601,15 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def sign_out(self):
         string = self.addon.getLocalizedString
-        if not xbmcgui.Dialog().yesno(kodi_string(SIGN_OUT_LABEL), string(SIGN_OUT_QUESTION),
-                                      nolabel=kodi_string(CANCEL), yeslabel=kodi_string(SIGN_OUT_LABEL)):
+        # Cancelar has the focus, so OK pressed by habit keeps the session: the skin's
+        # DialogConfirm.xml reads the property, as Kodi lets the skin's default button win
+        HOME.setProperty("kodyfin.dialog.nofirst", "true")
+        try:
+            sure = xbmcgui.Dialog().yesno(kodi_string(SIGN_OUT_LABEL), string(SIGN_OUT_QUESTION),
+                                          nolabel=kodi_string(CANCEL), yeslabel=kodi_string(SIGN_OUT_LABEL))
+        finally:
+            HOME.clearProperty("kodyfin.dialog.nofirst")
+        if not sure:
             return
         try:
             client(self.addon).logout()
@@ -712,6 +740,7 @@ def run(section=None):
             except Exception:  # Kodi has no window of that id any more
                 break
             monitor.waitForAbort(0.1)
-        set_kodi_setting("lookandfeel.skincolors", theme)
-        wait_for_skin(monitor, theme)
+        if theme:
+            set_kodi_setting("lookandfeel.skincolors", theme)
+            wait_for_skin(monitor, theme)
     log("closed")
