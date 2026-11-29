@@ -454,9 +454,10 @@ def index_loop(session=None, state=None):
     """The server index a day after its last complete sync (soon after start the first time), then
     once a day, within the hour again when a sync could not finish. The daily rows right after
     each complete sync, and otherwise whenever they are due (rows_wanted), checked soon after
-    start and then hourly. Trakt's lists and catch-up soon after start, then daily, and at once
-    when an account is connected or the catch-up's switch is turned on; before the rows when
-    both are due, so the rows see Trakt's ratings."""
+    start and then hourly. Trakt's look (its lists, and the sync both ways when on) soon after
+    start, then every three hours, and at once when an account is connected, the sync's switch is
+    turned on or the device wakes; before the rows when both are due, so the rows see Trakt's
+    ratings."""
     monitor = xbmc.Monitor()  # one per thread
     now = time.monotonic()
     next_sync, next_rows, next_trakt = now + first_wait(), now + INDEX_START, now + INDEX_START
