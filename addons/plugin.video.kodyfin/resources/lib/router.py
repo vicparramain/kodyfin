@@ -30,6 +30,10 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
                                    the row>, and without tmdb when the server has no TMDb id: then
                                    with name and match=<type>:<id>
   ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
+  ?page=mylist&t=..[&in=page]      Mi lista (mockups 34 and 36), from the rail's heart; in=page when
+                                   it opened over another page of the video window
+  ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
+                                   page kept (v: their version); top10 while the list is empty
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
@@ -37,6 +41,8 @@ Actions:
   ?action=version&id=..            pick a version, then play it
   ?action=menu                     the item menu for the focused item (long press of OK)
   ?action=watched&id=..&played=1|0
+  ?action=mylist&id=..&on=1|0       Añadir a Mi lista or Quitar de Mi lista (every copy), as the
+                                   item pages' heart and the item menu do; Me encanta can too
   ?action=more&key=..              the grid on show shows one page more
 """
 
@@ -79,7 +85,7 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
             "mark_seen": 30044, "mark_unseen": 30046, "movies_count": 30061,
             "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
-            "latest": 30180, "list_and": 30181}
+            "latest": 30180, "list_and": 30181, "my_list": 30240}
 # kodyfin.roles.Texts: cast roles, on the item pages and the person page
 ROLE_TEXT_IDS = {"role": 30030, "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223,
                  "narrator": 30224, "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
@@ -92,6 +98,8 @@ SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
 READ_MORE = 30058
 BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
+MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
+LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
 
@@ -813,6 +821,108 @@ def missing_title(params):
         ask(params.get("title", ""), [(string(NOT_ON_SERVER), "remove", "")], eyebrow=eyebrow)
 
 
+# ----- Mi lista (mockups 34, 36 and 37) -------------------------------------------------------
+
+def mylist_page(handle, api, params):
+    """Mi lista: the favourite films and series as two rows, Películas and Series, under a hero as
+    on Inicio, the last added first (kodyfin.mylist), one card per title. One request lists them
+    with what their cards need; the page keeps them (recall "mylist"), so its rows ask the server
+    for nothing, and their paths carry the version of what they show (v), so they load again only
+    when it changed. When nothing is saved, the page says how to save (mockup 36) over this week's
+    Top 10. It lists one item, the page's own."""
+    from kodyfin import mylist, serverindex
+    items = [item for item in api.favourites(mylist.FETCH) if mylist.kind_of(item)]
+    records = mylist.load(MYLIST)
+    if len(items) < mylist.FETCH:  # every favourite: the record learns which ones there are
+        known = mylist.synced(records, [item["Id"] for item in items])
+        if known != records:
+            mylist.save(MYLIST, known)
+            records = known
+    items = mylist.ordered(items, records)
+    index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
+    try:
+        hidden = rows.hidden_ids(cached_views(api)) if index else set()
+        shown = {}
+        for kind, _ in mylist.KINDS:
+            kept, badged = merge_copies(index, [item for item in items if mylist.kind_of(item) == kind],
+                                        mylist.LIMIT, hidden=hidden)
+            shown[kind] = {"items": [mylist.trim(item) for item in kept], "4k": sorted(badged)}
+    finally:
+        if index:
+            index.close()
+    dark = dark_logos(api, [item for part in shown.values() for item in part["items"]])  # the hero's logos
+    version = mylist.version(shown)
+    remember("mylist", {"rows": shown, "dark": sorted(dark), "v": version})
+
+    localised = texts()
+    counts = {kind: len(part["items"]) for kind, part in shown.items()}
+    total = sum(counts.values())
+    properties = {"page": "mylist", "t": params.get("t", ""), "v": version, "title": string(30240),
+                  # Opened over another page of the video window: leaving goes back to its rail
+                  "inner": "1" if params.get("in") == "page" else "",
+                  "count": present.count_text(total, localised) if total else "", "empty": "" if total else "true",
+                  "cmovies": str(counts["movies"]), "cshows": str(counts["shows"]),
+                  "nmovies": present.count_text(counts["movies"], localised),
+                  "nshows": present.count_text(counts["shows"], localised)}
+    for key, value in properties.items():
+        xbmcplugin.setProperty(handle, "kodyfin." + key, value)
+    xbmcplugin.setPluginCategory(handle, string(30240))
+    entry = xbmcgui.ListItem(string(30240), offscreen=True)
+    entry.setProperties({"kind": "mylist", "page": "mylist"})
+    return [(url(action="noop"), entry, False)]
+
+
+def mylist_row(api, params):
+    """A row of Mi lista from what its page kept: kind movies or shows, posters that open their
+    page, or top10, this week's Top 10 while the list is empty. Each poster's path names the
+    opening of the page (t): a row that loads again for a new opening finds none of its old
+    posters, and Kodi keeps a poster it finds. from=mylist brings Back from a page to it."""
+    kind = params.get("kind")
+    suffix = "&from=mylist&t=" + urllib.parse.quote(params.get("t", ""), safe="")
+    if kind == "top10":
+        return [(path + suffix, entry, folder) for path, entry, folder in daily_row(api, "top10")]
+    state = recall("mylist") or {}
+    part = (state.get("rows") or {}).get(kind) or {}
+    badged, dark = set(part.get("4k") or ()), set(state.get("dark") or ())
+    localised = texts()
+    listed = []
+    for item in part.get("items") or ():
+        card = present.card(item, localised, api.image_url, dark_logos=dark)
+        card.is4k = card.is4k or card.item_id in badged
+        listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised)), True))
+    return listed
+
+
+def in_list_now(item_id, default):
+    """Whether item_id is in Mi lista: as set_in_list left it in this session, else default."""
+    state = HOME.getProperty("kodyfin.mylist." + item_id) if item_id else ""
+    return state == "1" if state else default
+
+
+def set_in_list(api, params):
+    """Añadir a Mi lista (on=1) or Quitar de Mi lista (on=0), from the item pages' heart and the
+    item menu; the end-of-film Me encanta can call it too. A film leaves the list in every copy.
+    The skin learns at once: the page's heart reads kodyfin.favfor and kodyfin.fav (Home), the item
+    menu kodyfin.mylist.<id>, and Mi lista loads again when it is on show."""
+    from kodyfin import mylist
+    item_id, on = params.get("id", ""), params.get("on") == "1"
+    if not item_id:
+        return
+    if on:
+        mylist.add(api, MYLIST, item_id)
+        changed = [item_id]
+    else:
+        group, _ = copy_group(api, item_id)
+        changed = list(dict.fromkeys([item_id] + group))
+        mylist.remove(api, MYLIST, changed)
+    for changed_id in changed:
+        HOME.setProperty("kodyfin.mylist." + changed_id, "1" if on else "0")
+    HOME.setProperty("kodyfin.favfor", item_id)
+    HOME.setProperty("kodyfin.fav", "1" if on else "0")
+    if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+        xbmc.executebuiltin("Container.Refresh")
+
+
 def season_row(api, params):
     """Season tabs. Each knows its series, and the page's current season is marked, so the
     skin shows the right one before anyone moves through the tabs (MyVideoNav.xml)."""
@@ -1212,7 +1322,8 @@ def more(params):
 # ----- pages ----------------------------------------------------------------------
 
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
-                "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more"}
+                "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
+                "mylist": "heart"}
 
 def play_url(page, ticks):
     """Play the page's film: its best version, which may be another library's copy."""
@@ -1232,6 +1343,8 @@ BUTTON_ACTIONS = {
     "seen": lambda page: url(action="watched", id=page.item_id, played=1),
     "unseen": lambda page: url(action="watched", id=page.item_id, played=0),
     "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
+    # Mi lista: the skin adds on=1 or on=0, as its heart is empty or full (MyVideoNav.xml, PageInList)
+    "mylist": lambda page: url(action="mylist", id=page.item_id),
     "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
 }
 
@@ -1292,6 +1405,8 @@ def list_page(handle, api, page, item, episode_index):
         "remaining": page.remaining, "fanart": page.art.get("fanart", ""),
         "clearlogo": page.art.get("clearlogo", ""), "poster": page.art.get("poster", ""),
         "castcount": str(len(page.cast)),
+        # Mi lista's heart, full while the title is in it (any copy of a film)
+        "inlist": "true" if page.in_list else "",
     }
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
@@ -1496,7 +1611,8 @@ def watched(api, params):
 MENU_TEXT_IDS = {"watch_trailer": WATCH_TRAILER, "choose_version": CHOOSE_VERSION, "mark_seen_episode": MARK_SEEN_M,
                  "mark_unseen_episode": MARK_UNSEEN_M, "go_to_series": GO_TO_SERIES,
                  "remove_from_continue": REMOVE_FROM_CONTINUE, "season_seen": SEASON_SEEN,
-                 "season_unseen": SEASON_UNSEEN, "specials_seen": SPECIALS_SEEN, "specials_unseen": SPECIALS_UNSEEN}
+                 "season_unseen": SEASON_UNSEEN, "specials_seen": SPECIALS_SEEN, "specials_unseen": SPECIALS_UNSEEN,
+                 "list_add": LIST_ADD, "list_remove": LIST_REMOVE}
 
 # What picking each line of the item menu does (menu.options kinds). Only now is the server asked.
 MENU_ACTIONS = {
@@ -1510,6 +1626,8 @@ MENU_ACTIONS = {
     "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1"}),
     "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0"}),
     "remove": lambda api, data: hide_from_continue(menu.as_item(data)),
+    "list": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "1"}),
+    "unlist": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "0"}),
     "more": lambda api, data: show_plot(),
 }
 
@@ -1587,8 +1705,16 @@ def item_menu(api, params):
             return
         in_continue = xbmc.getInfoLabel(source + ".Property(continue)") == "true"
         data = facts_from_server(api, item_id, localised, in_continue)
+    # Mi lista's line: a title as it was listed, an episode's series as the record last saw it,
+    # either as changed since in this session
+    target, listed = menu.list_target(data), None
+    if target:
+        from kodyfin import mylist
+        listed = in_list_now(target, bool(data.get("f")) if target == data.get("id")
+                             else mylist.listed(mylist.load(MYLIST), target))
     # On a series' own page, Ir a la serie would go nowhere
-    options = menu.options(data, localised, series_on_show=xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)"))
+    options = menu.options(data, localised, series_on_show=xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)"),
+                           listed=listed)
     # An episode whose plot the series page cut: Leer más opens the whole of it
     full = xbmc.getInfoLabel(source + ".Property(plotfull)")
     if source == "Container(700).ListItem" and full and full != xbmc.getInfoLabel(source + ".Property(plot)"):
@@ -1618,7 +1744,8 @@ def run(argv):
         elif action == "more":
             more(params)
         elif action != "noop":
-            handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu}.get(action)
+            handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
+                       "mylist": set_in_list}.get(action)
             api = client()
             if not handler:
                 log("unknown action " + action, xbmc.LOGWARNING)
@@ -1634,8 +1761,9 @@ def run(argv):
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
     needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
-             "person": "key"}
-    page_needs = {"genre": "name", "person": ""}  # a person page checks its own (tmdb or name)
+             "person": "key", "mylist": "kind"}
+    # A person page checks its own (tmdb or name); Mi lista needs nothing
+    page_needs = {"genre": "name", "person": "", "mylist": ""}
     missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
@@ -1649,12 +1777,17 @@ def run(argv):
         elif api and params.get("page") == "person":
             listed = person_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
+        elif api and params.get("page") == "mylist":
+            listed = mylist_page(handle, api, params)
+            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("row"):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
             elif row == "person":
                 listed = person_row(api, params)
+            elif row == "mylist":
+                listed = mylist_row(api, params)
             elif row == "seasons":
                 listed = season_row(api, params)
             elif row == "episodes":
