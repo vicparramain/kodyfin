@@ -969,14 +969,6 @@ msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
 msgstr "kodyfin usa Trakt, pero Trakt no la respalda ni la certifica."
 
-msgctxt "#31570"
-msgid "Don't know what to watch?"
-msgstr "¿No sabes qué ver?"
-
-msgctxt "#31572"
-msgid "Another"
-msgstr "Otra"
-
 # Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
 msgctxt "#31610"
 msgid "Setup"
@@ -1182,14 +1174,6 @@ msgctxt "#31688"
 msgid "To use the AI, add your Gemini key in Settings, Accounts."
 msgstr "Para usar la IA, pon tu clave de Gemini en Ajustes, Cuentas."
 
-msgctxt "#31710"
-msgid "today"
-msgstr "hoy"
-
-msgctxt "#31711"
-msgid "of"
-msgstr "de"
-
 msgctxt "#31712"
 msgid "Picked from what you usually watch"
 msgstr "Elegida por lo que sueles ver"
@@ -1197,3 +1181,7 @@ msgstr "Elegida por lo que sueles ver"
 msgctxt "#31713"
 msgid "View details"
 msgstr "Ver ficha"
+
+msgctxt "#31714"
+msgid "Carousel at the top"
+msgstr "Carrusel de Inicio"

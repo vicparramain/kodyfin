@@ -44,6 +44,46 @@
     <stop>Integer.IsGreater(Skin.TimerElapsedSecs(notice),7)</stop>
     <onstop>SetProperty(kodyfin.noticeoff,1,home)</onstop>
   </timer>
+  <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on the
+       same pick and 9 s since the last key (its dot starts filling a second after a key), the next
+       pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and the fade
+       ends. Leaving the carousel, a dialog or the screensaver stops the count; Left and Right clear a
+       fade under way, so the move never comes twice. The user's choice: the one thing on Inicio that
+       moves by itself. -->
+  <timer>
+    <name>carousel</name>
+    <description>Fade the carousel's next pick in after 8 s with no key</description>
+    <start reset="true">Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive</start>
+    <stop>![Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9)]</stop>
+    <onstop condition="Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive">SetProperty(kodyfin.car.fade,1,home)</onstop>
+  </timer>
+  <timer>
+    <name>carouselswap</name>
+    <description>Move the carousel on once its next pick has faded in</description>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</start>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carouselswap),1)</stop>
+    <onstop condition="!String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + Window.IsActive(home)">Control.Move(5050,1)</onstop>
+    <onstop>ClearProperty(kodyfin.car.fade,home)</onstop>
+  </timer>
+  <!-- Inicio opens on the carousel; at Kodi's start (or after a skin reload) its picks load after the
+       window opens, so Home's 9900 focuses the first row meanwhile and sets kodyfin.carwant: once the
+       picks are in, the focus goes up to the carousel, unless a key moved it on meanwhile. The wish
+       lasts 10 s, so picks that come later (the day's first pass) never take the focus. -->
+  <timer>
+    <name>carouselfirst</name>
+    <description>Focus the carousel once its picks have loaded</description>
+    <start>Window.IsActive(home) + !String.IsEmpty(Window(Home).Property(kodyfin.carwant)) + Integer.IsGreater(Container(5050).NumItems,0) + !Skin.HasSetting(kodyfin.hiderow.pick) + !System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)</start>
+    <onstart condition="[Control.HasFocus(5000) + Integer.IsEqual(Container(5000).CurrentItem,1)] | Control.HasFocus(9900) | String.IsEmpty(System.CurrentControlId)">SetFocus(5052)</onstart>
+    <onstart>ClearProperty(kodyfin.carwant,home)</onstart>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.carwant))</stop>
+  </timer>
+  <timer>
+    <name>carouselwant</name>
+    <description>Forget the wish to focus the carousel after 10 s</description>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(kodyfin.carwant))</start>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.carwant)) | Integer.IsGreater(Skin.TimerElapsedSecs(carouselwant),10)</stop>
+    <onstop>ClearProperty(kodyfin.carwant,home)</onstop>
+  </timer>
   <!-- Kodi's own windows that kodyfin never shows, which a phone remote's buttons (Kore, Yatse:
        GUI.ActivateWindow) open wherever kodyfin is: the music, pictures and weather windows
        (MyMusicNav.xml, MyPics.xml and MyWeather.xml only give them our ground), and in the video
