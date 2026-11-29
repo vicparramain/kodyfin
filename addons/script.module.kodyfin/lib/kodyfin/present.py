@@ -87,13 +87,10 @@ def library_meta(kind, count, texts):
 
 
 def quality(item):
-    """'4K HDR', '4K', 'HD HDR', 'HD' or '' from the first video stream.
-
-    Without streams (grids ask for less), the item's own Width and Height still tell 4K or HD.
-    """
+    """'4K HDR', '4K', 'HD HDR', 'HD' or '' from the first video stream."""
     video = next((s for s in item.get("MediaStreams") or [] if s.get("Type") == "Video"), None)
     if not video and (item.get("Width") or item.get("Height")):
-        video = {"Width": item.get("Width"), "Height": item.get("Height")}
+        video = {"Width": item.get("Width"), "Height": item.get("Height")}  # rows with LIGHT_FIELDS: no HDR
     if not video:
         return ""
     width, height = video.get("Width") or 0, video.get("Height") or 0
