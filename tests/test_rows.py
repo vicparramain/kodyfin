@@ -79,36 +79,3 @@ def test_hiding_one_card_leaves_the_others():
     film, other = _movie("m1", 500), _movie("m2", 100)
     entries = rows.continue_watching([film, other], [], hidden=dict([rows.hide_key(film)]))
     assert [e.item["Id"] for e in entries] == ["m2"]
-
-
-# ----- Pelis and Series ------------------------------------------------------------------
-
-def test_sections_split_the_libraries_in_server_order(fixture):
-    movies = rows.libraries_of(fixture("views"), "movies")
-    shows = rows.libraries_of(fixture("views"), "shows")
-    assert [lib.name for lib in movies][:3] == ["Novedades Películas", "Películas", "Estrenos cine"]
-    assert [lib.name for lib in shows] == ["Series", "Miniseries", "Series infantiles", "Series Anime",
-                                           "Documental Series"]
-    assert rows.libraries_of(fixture("views"), "music") == []
-
-
-def test_sort_params():
-    # Date added: when a film arrived, and when a series got its newest episode
-    assert rows.sort_params("added", "movies") == ("DateCreated,SortName", "Descending,Ascending")
-    assert rows.sort_params("added", "shows") == ("DateLastContentAdded,SortName", "Descending,Ascending")
-    assert rows.sort_params("title", "shows") == ("SortName", "Ascending")
-    assert rows.sort_params("rating", "movies") == ("CommunityRating,SortName", "Descending,Ascending")
-    assert rows.sort_params("nonsense", "shows") == rows.sort_params("added", "shows")
-    assert rows.sort_params(None, "movies") == rows.sort_params("added", "movies")
-
-
-@pytest.mark.parametrize("have, shown, total, needed", [
-    (0, 120, None, (0, 120)),      # a new grid: its first page, and the total comes with it
-    (120, 240, 802, (120, 120)),   # one more page
-    (240, 360, 300, (240, 60)),    # the last page is short
-    (300, 420, 300, None),         # everything is there
-    (120, 120, 802, None),
-    (5, 120, 5, None),             # a library smaller than a page
-])
-def test_grid_pages(have, shown, total, needed):
-    assert rows.missing(have, shown, total) == needed

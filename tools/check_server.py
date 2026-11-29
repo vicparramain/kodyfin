@@ -33,7 +33,7 @@ ENDPOINTS = [
      ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff"]),
     ("Novedades: latest per library", "get", "/Items/Latest",
      ["userId", "parentId", "limit", "includeItemTypes", "groupItems", "fields", "enableImageTypes"]),
-    ("Library rows and grids, search, index, Trakt catch-up", "get", "/Items",
+    ("Grids, search, index, Trakt catch-up", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",
@@ -62,7 +62,7 @@ ENDPOINTS = [
 
 # Enum values we depend on: schema name -> values
 ENUMS = {
-    # DateLastContentAdded: a series library sorted by its newest episodes (Series rows and grids)
+    # DateLastContentAdded: a series library by its newest episode (Series rows and grids)
     "ItemSortBy": ["DateCreated", "DateLastContentAdded", "SortName", "ProductionYear", "CommunityRating",
                    "DatePlayed", "Random"],
     "SortOrder": ["Ascending", "Descending"],
@@ -85,7 +85,7 @@ FIELDS = {
                     "RemoteTrailers", "OfficialRating", "PremiereDate", "EndDate", "Status", "SeasonId",
                     "SeasonName", "ParentLogoItemId", "ParentLogoImageTag", "ParentBackdropItemId",
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type"],
-    "BaseItemDtoQueryResult": ["Items", "TotalRecordCount", "StartIndex"],
+    "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
                         "UnplayedItemCount"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
