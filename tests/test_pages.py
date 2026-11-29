@@ -79,6 +79,22 @@ def test_movie_not_started(movie, spanish):
     assert page.age == pages.age_text(movie["OfficialRating"])
 
 
+def test_pages_name_genres_and_quality_as_inicio_does(movie, spanish):
+    # Genres in Spanish, each once; quality as HD or 4K, as the hero says it: 1080p stays for
+    # Elegir versión
+    movie.update(Genres=["Sci-Fi & Fantasy", "Ciencia ficción", "Action & Adventure"],
+                 MediaSources=[source(1920, 1080, 9000000)])
+    assert pages.movie_page(movie, spanish, fake_image_url).meta == \
+        "Película · 2024 · 1 h 58 min · Ciencia ficción · Acción · HD"
+    movie["MediaSources"].append(source(1280, 720, 4000000, "HDR10"))
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    assert page.meta == "Película · 2024 · 1 h 58 min · Ciencia ficción · Acción"
+    assert [(b.kind, b.value) for b in page.buttons if b.kind == "version"] == [("version", "HD")]
+    assert [v.label for v in page.versions] == ["1080p", "720p HDR"]
+    movie["MediaSources"] = [source(720, 576, 2000000)]  # SD: nothing worth saying
+    assert pages.movie_page(movie, spanish, fake_image_url).meta.endswith("Ciencia ficción · Acción")
+
+
 def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
     movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": False}
     movie["RemoteTrailers"] = [{"Url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]
@@ -104,6 +120,14 @@ def test_movie_watched_offers_play_again(movie, spanish):
         ("play", "Reproducir"), ("unseen", "Marcar como no vista")]
 
 
+def test_movie_watched_again_resumes(movie, spanish):
+    # Watched, then started again: the server keeps Played and the new position
+    movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": True}
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    assert [b.kind for b in page.buttons] == ["resume", "restart", "unseen"]
+    assert (page.percent, page.remaining, page.resume_ticks) == (55, "quedan 53 min", 3912 * TICKS)
+
+
 def test_cast_and_credits(movie, spanish):
     movie["People"] = [
         {"Id": "p1", "Name": "Marta Solís", "Role": "Irene", "Type": "Actor", "PrimaryImageTag": "t1"},
@@ -119,6 +143,15 @@ def test_cast_and_credits(movie, spanish):
         ("Iker Domínguez", "", "", "ID"),
     ]
     assert page.credits == "Dirección Mario Ibarra · Guion Lía Ferrer, Mario Ibarra"
+
+
+def test_cast_roles_in_spanish_or_not_at_all(movie, spanish):
+    # TMDb's English words for a show's own people (kodyfin.roles)
+    movie["People"] = [{"Id": "a", "Name": "Jordan Peele", "Role": "Self - Host", "Type": "Actor"},
+                       {"Id": "b", "Name": "Ana", "Role": "Self", "Type": "Actor"},
+                       {"Id": "c", "Name": "Tom", "Role": "Woody (voice)", "Type": "GuestStar"}]
+    assert [p.role for p in pages.movie_page(movie, spanish, fake_image_url).cast] == [
+        "Presentación", "", "como Woody (voz)"]
 
 
 def test_cast_from_recorded_movie(fixture, spanish):
@@ -137,6 +170,10 @@ def test_series_page(fixture, spanish):
     page = pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url)
     assert page.kind == "series"
     assert page.meta == "Serie · 2023 – 2025 · 1 temporada · Drama · Misterio"
+    # Genres in Spanish, as Inicio names them (r26: TMDb's "Sci-Fi & Fantasy")
+    series["Genres"] = ["Sci-Fi & Fantasy", "Misterio"]
+    assert pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url).meta == \
+        "Serie · 2023 – 2025 · 1 temporada · Ciencia ficción · Misterio"
     assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5"),
                                                          ("seenmenu", "Marcar como vista")]
     assert page.current_season == next_episode["SeasonId"]
@@ -171,14 +208,14 @@ def test_season_list(spanish):
         {"Id": "s3", "IndexNumber": 3, "ChildCount": 6, "DateLastMediaAdded": "2026-11-20T10:00:00Z",
          "UserData": {"UnplayedItemCount": 6}},
         {"Id": "s1", "IndexNumber": 1, "ChildCount": 8, "DateLastMediaAdded": "2026-11-27T10:00:00Z",
-         "UserData": {"UnplayedItemCount": 0}},
+         "UserData": {"UnplayedItemCount": 0, "Played": True}},
     ]
     tabs = pages.season_list(seasons, spanish, now)
-    assert [(t.id, t.label, t.count, t.fresh) for t in tabs] == [
-        ("s1", "Temporada 1", 8, False),  # new, but all watched
-        ("s2", "Temporada 2", 8, False),
-        ("s3", "Temporada 3", 6, True),
-        ("s0", "Especiales", 2, False),
+    assert [(t.id, t.label, t.count, t.fresh, t.watched) for t in tabs] == [
+        ("s1", "Temporada 1", 8, False, True),  # new, but all watched: the check, not the dot
+        ("s2", "Temporada 2", 8, False, False),
+        ("s3", "Temporada 3", 6, True, False),
+        ("s0", "Especiales", 2, False, False),
     ]
 
 
@@ -190,12 +227,16 @@ def test_episodes(fixture, spanish):
                     UserData={"Played": False, "PlaybackPositionTicks": 2100 * TICKS, "PlayedPercentage": 67.3})
     items[2].update(IndexNumber=6, Name="La niebla", RunTimeTicks=3000 * TICKS, ImageTags={},
                     UserData={"Played": False, "PlaybackPositionTicks": 0})
-    cards = pages.episodes(items[:3], spanish, fake_image_url)
+    items[3].update(IndexNumber=7, Name="Mar de fondo", RunTimeTicks=3240 * TICKS,
+                    UserData={"Played": True, "PlaybackPositionTicks": 1200 * TICKS, "PlayedPercentage": 37.0})
+    cards = pages.episodes(items[:4], spanish, fake_image_url)
     assert [(c.title, c.meta, c.seen, c.percent) for c in cards] == [
         ("E3 · La subasta", "49 min", True, 0),
         ("E5 · El faro", "52 min · quedan 17 min", False, 67),
         ("E6 · La niebla", "50 min", False, 0),
+        ("E7 · Mar de fondo", "54 min · quedan 34 min", True, 37),  # watched again: check and bar
     ]
+    assert cards[3].resume_ticks == 1200 * TICKS
     assert cards[1].resume_ticks == 2100 * TICKS
     assert cards[0].aired == "Emitido el 12 mar 2025"
     assert cards[0].thumb == "img://{}/Primary".format(items[0]["Id"])  # the episode's own frame
@@ -222,6 +263,8 @@ def test_tab_widths_follow_the_mockup():
     # so the pill is too. The fresh dot adds 20 px.
     assert pages.tab_width("Temporada 2", 8) == 200
     assert pages.tab_width("Temporada 3", 6, fresh=True) == 220
+    # The watched mark (22 px and a 10 px gap, mockup 29)
+    assert pages.tab_width("Temporada 1", 8, watched=True) == 230
 
 
 @pytest.mark.parametrize("rating, shown, width", [
@@ -249,9 +292,12 @@ def test_versions_of_copies_best_first_with_libraries_where_labels_repeat():
 def test_progress_is_the_latest_unfinished_play_of_any_copy():
     copies = [_copy("a", 1920, 800, ticks=100, last="2026-11-20T10:00:00Z"),
               _copy("b", 3840, 1600, ticks=300, last="2026-11-25T10:00:00Z"),
-              _copy("c", 1920, 1080, ticks=500, played=True, last="2026-11-28T10:00:00Z")]
-    assert pages.progress(copies) == (300, copies[1])
+              _copy("c", 1920, 1080, played=True, last="2026-11-28T10:00:00Z")]
+    assert pages.progress(copies) == (300, copies[1])  # c was finished: no position
     assert pages.progress([_copy("a", 1920, 800)]) == (0, None)
+    # Watched and started again: the server keeps both Played and the new position
+    copies[2]["UserData"]["PlaybackPositionTicks"] = 500
+    assert pages.progress(copies) == (500, copies[2])
 
 
 def test_a_film_in_two_libraries_plays_its_4k_copy_from_where_the_other_was_left(spanish):
