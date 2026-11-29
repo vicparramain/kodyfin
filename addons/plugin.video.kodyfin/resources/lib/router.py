@@ -877,7 +877,8 @@ def item_menu(api, params):
     item without it, or a series whose next episode its lister did not know, asks first.
     """
     source = focused_item()
-    if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library"):  # cast and "Ver las N" have no menu
+    # Cast, "Ver las N" and the genre tiles have no menu
+    if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library", "genre"):
         return
     localised = menu_texts()
     data = menu.read(xbmc.getInfoLabel(source + ".Property(menu)"))
