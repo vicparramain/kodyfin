@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The setup wizard (mockups 88 to 92): the Python window of script.kodyfin.setup
+     (resources/lib/setupwindow.py). The steps on the left (100, filled by Python), in Ajustes'
+     geometry: a step done has the accent's check, the one on show a soft fill. They take the focus
+     only when the wizard opens from Ajustes (kodyfin.setup.mode menu): OK there runs that step.
+     The step on show on the right: Python sets its texts in the window's properties
+     kodyfin.setup.*, and kind picks its layout: welcome (what to have at hand), code (Quick
+     Connect's or Trakt's), entry (typed with the remote or on the phone through a QR code),
+     checklist (Kodi's settings ticking off, 400), remote (the phone as a remote) or message.
+     Up to three buttons (9001 to 9003, labels b1 to b3, icons i1 to i3) in one grouplist that each
+     kind places. No top bar: the wizard leads nowhere else. -->
+<window>
+  <defaultcontrol always="false">9001</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <include>SettingsBackground</include>
+    <include>Clock</include>
+    <control type="group">
+      <include>SettingsOpen</include>
+      <!-- The wordmark where Ajustes has its heading -->
+      <control type="label">
+        <left>96</left>
+        <top>122</top>
+        <width>440</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>display36</font>
+        <textcolor>text</textcolor>
+        <label>kodyfin[COLOR accent].[/COLOR]</label>
+      </control>
+
+      <!-- ===== The steps: 440x64, 8 apart ===== -->
+      <control type="list" id="100">
+        <left>96</left>
+        <top>212</top>
+        <width>440</width>
+        <height>576</height>
+        <orientation>vertical</orientation>
+        <scrolltime>0</scrolltime>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <itemlayout width="440" height="72">
+          <include>SetupStep</include>
+        </itemlayout>
+        <focusedlayout width="440" height="72">
+          <include>SetupStep</include>
+          <!-- From Ajustes the steps are a menu: the one in focus white -->
+          <control type="group">
+            <visible>Control.HasFocus(100)</visible>
+            <control type="image">
+              <width>440</width>
+              <height>64</height>
+              <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            </control>
+            <control type="image">
+              <left>22</left>
+              <top>16</top>
+              <width>32</width>
+              <height>32</height>
+              <texture colordiffuse="ink">setup/step-dot.png</texture>
+            </control>
+            <control type="image">
+              <left>29</left>
+              <top>23</top>
+              <width>18</width>
+              <height>18</height>
+              <texture colordiffuse="text">setup/step-check.png</texture>
+              <visible>String.IsEqual(ListItem.Property(state),done)</visible>
+            </control>
+            <control type="label">
+              <left>22</left>
+              <top>16</top>
+              <width>32</width>
+              <height>32</height>
+              <align>center</align>
+              <aligny>center</aligny>
+              <font>badgecaps</font>
+              <textcolor>text</textcolor>
+              <label>$INFO[ListItem.Property(mark)]</label>
+              <visible>!String.IsEqual(ListItem.Property(state),done)</visible>
+            </control>
+            <control type="label">
+              <left>72</left>
+              <top>8</top>
+              <width>350</width>
+              <height>28</height>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <font>button22</font>
+              <textcolor>ink</textcolor>
+              <label>$INFO[ListItem.Label]</label>
+            </control>
+            <control type="label">
+              <left>72</left>
+              <top>36</top>
+              <width>350</width>
+              <height>22</height>
+              <aligny>center</aligny>
+              <scroll>false</scroll>
+              <font>note19</font>
+              <textcolor>inksub</textcolor>
+              <label>$INFO[ListItem.Label2]</label>
+            </control>
+          </control>
+        </focusedlayout>
+      </control>
+
+      <control type="image">
+        <left>576</left>
+        <top>212</top>
+        <width>1</width>
+        <height>770</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+
+      <!-- ===== The step on show ===== -->
+      <control type="label">
+        <left>640</left>
+        <top>206</top>
+        <width>1180</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.eyebrow)]</label>
+      </control>
+      <!-- Welcome and done: the large title; a step: its own -->
+      <control type="label">
+        <left>640</left>
+        <top>238</top>
+        <width>1180</width>
+        <height>84</height>
+        <aligny>center</aligny>
+        <font>person64</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.title)]</label>
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.big),true)</visible>
+      </control>
+      <control type="label">
+        <left>640</left>
+        <top>240</top>
+        <width>1180</width>
+        <height>66</height>
+        <aligny>center</aligny>
+        <font>title48</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.title)]</label>
+        <visible>!String.IsEqual(Window.Property(kodyfin.setup.big),true)</visible>
+      </control>
+      <control type="textbox">
+        <left>640</left>
+        <top>344</top>
+        <width>1000</width>
+        <height>100</height>
+        <font>bodytight</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.body)]</label>
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.big),true)</visible>
+      </control>
+      <control type="textbox">
+        <left>640</left>
+        <top>324</top>
+        <width>1000</width>
+        <height>100</height>
+        <font>bodytight</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.body)]</label>
+        <visible>!String.IsEqual(Window.Property(kodyfin.setup.big),true)</visible>
+      </control>
+
+      <!-- Welcome: what to have at hand -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),welcome)</visible>
+        <include>SetupKindMotion</include>
+        <control type="label">
+          <left>640</left>
+          <top>482</top>
+          <width>1000</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>eyebrow</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.needs)]</label>
+        </control>
+        <include content="SetupNeed"><param name="top" value="524"/><param name="icon" value="phone"/><param name="n" value="1"/></include>
+        <include content="SetupNeed"><param name="top" value="572"/><param name="icon" value="key"/><param name="n" value="2"/></include>
+        <include content="SetupNeed"><param name="top" value="620"/><param name="icon" value="user"/><param name="n" value="3"/></include>
+      </control>
+
+      <!-- A code to approve elsewhere (Quick Connect's, Trakt's): large, with the time it lasts -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),code)</visible>
+        <include>SetupKindMotion</include>
+        <control type="label">
+          <left>636</left>
+          <top>406</top>
+          <width>1180</width>
+          <height>130</height>
+          <aligny>center</aligny>
+          <font>bigclock</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.code)]</label>
+        </control>
+        <!-- A 9-slice fill would draw its ends at 0 %: the fill is square and as tall as its track -->
+        <control type="progress" id="500">
+          <left>640</left>
+          <top>556</top>
+          <width>480</width>
+          <height>6</height>
+          <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+          <midtexture colordiffuse="accent">white.png</midtexture>
+        </control>
+        <control type="label">
+          <left>1144</left>
+          <top>544</top>
+          <width>600</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>mono19</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.left)]</label>
+        </control>
+        <control type="group">
+          <left>640</left>
+          <top>604</top>
+          <include>BusyDots</include>
+        </control>
+        <control type="label">
+          <left>740</left>
+          <top>594</top>
+          <width>1000</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>body22</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.waiting)]</label>
+        </control>
+        <control type="textbox">
+          <left>640</left>
+          <top>656</top>
+          <width>1000</width>
+          <height>70</height>
+          <font>body22</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.note)]</label>
+        </control>
+        <control type="label">
+          <left>640</left>
+          <top>734</top>
+          <width>1180</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>mono19</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.address)]</label>
+        </control>
+      </control>
+
+      <!-- Something to type: the phone's QR code, its address, and the way with the remote -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + !String.IsEmpty(Window.Property(kodyfin.setup.qr))</visible>
+        <include>SetupKindMotion</include>
+        <control type="image">
+          <left>640</left>
+          <top>452</top>
+          <width>328</width>
+          <height>328</height>
+          <texture border="20" colordiffuse="white">setup/card.png</texture>
+        </control>
+        <!-- Whole pixels a module (the wizard's PNG is 296 px), so Kodi draws it sharp -->
+        <control type="image">
+          <left>656</left>
+          <top>468</top>
+          <width>296</width>
+          <height>296</height>
+          <aspectratio>keep</aspectratio>
+          <texture>$INFO[Window.Property(kodyfin.setup.qr)]</texture>
+        </control>
+        <control type="label">
+          <left>1012</left>
+          <top>456</top>
+          <width>760</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>eyebrow</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.phoneeyebrow)]</label>
+        </control>
+        <control type="textbox">
+          <left>1012</left>
+          <top>492</top>
+          <width>760</width>
+          <height>72</height>
+          <font>body24</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.phonetext)]</label>
+        </control>
+        <control type="label">
+          <left>1012</left>
+          <top>572</top>
+          <width>800</width>
+          <height>32</height>
+          <aligny>center</aligny>
+          <font>mono24</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.url)]</label>
+        </control>
+      </control>
+      <!-- What the step says as it goes: a key being checked, refused, an address that does not
+           answer. Beside the QR code's buttons, or under the text without one. -->
+      <control type="label">
+        <left>1012</left>
+        <top>812</top>
+        <width>808</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>body22</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.status)]</label>
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + !String.IsEmpty(Window.Property(kodyfin.setup.qr))</visible>
+      </control>
+      <control type="label">
+        <left>640</left>
+        <top>440</top>
+        <width>1180</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>body22</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.status)]</label>
+        <visible>[String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + String.IsEmpty(Window.Property(kodyfin.setup.qr))] | String.IsEqual(Window.Property(kodyfin.setup.kind),message)</visible>
+      </control>
+
+      <!-- Kodi's settings, each group ticking off as it is set -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),checklist)</visible>
+        <include>SetupKindMotion</include>
+        <control type="list" id="400">
+          <left>640</left>
+          <top>412</top>
+          <width>1120</width>
+          <height>480</height>
+          <orientation>vertical</orientation>
+          <scrolltime>0</scrolltime>
+          <itemlayout width="1120" height="60">
+            <include>SetupCheck</include>
+          </itemlayout>
+          <focusedlayout width="1120" height="60">
+            <include>SetupCheck</include>
+          </focusedlayout>
+        </control>
+        <control type="group">
+          <left>96</left>
+          <top>1004</top>
+          <include>BusyDots</include>
+          <visible>String.IsEqual(Window.Property(kodyfin.setup.working),true)</visible>
+        </control>
+      </control>
+
+      <!-- The phone as a remote: Kore or Yatse, and what to type if they ask -->
+      <control type="group">
+        <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),remote)</visible>
+        <include>SetupKindMotion</include>
+        <control type="image">
+          <left>640</left>
+          <top>452</top>
+          <width>1120</width>
+          <height>296</height>
+          <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        </control>
+        <control type="image">
+          <left>640</left>
+          <top>452</top>
+          <width>1120</width>
+          <height>296</height>
+          <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        </control>
+        <control type="label">
+          <left>681</left>
+          <top>486</top>
+          <width>1040</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>eyebrow</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.remoteeyebrow)]</label>
+        </control>
+        <control type="label">
+          <left>681</left>
+          <top>520</top>
+          <width>1040</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>body24</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.remotetext)]</label>
+        </control>
+        <include content="SetupDetail"><param name="left" value="681"/><param name="name" value="addresslabel"/><param name="value" value="ip"/></include>
+        <include content="SetupDetail"><param name="left" value="1072"/><param name="name" value="userlabel"/><param name="value" value="user"/></include>
+        <include content="SetupDetail"><param name="left" value="1224"/><param name="name" value="passwordlabel"/><param name="value" value="password"/></include>
+        <control type="label">
+          <left>681</left>
+          <top>672</top>
+          <width>1040</width>
+          <height>32</height>
+          <aligny>center</aligny>
+          <font>note21</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property(kodyfin.setup.remotenote)]</label>
+        </control>
+      </control>
+
+      <!-- ===== The step's buttons: a group each, with its icon in the button's left ===== -->
+      <control type="grouplist" id="9000">
+        <left>640</left>
+        <top>712</top>
+        <width>600</width>
+        <height>240</height>
+        <orientation>vertical</orientation>
+        <itemgap>12</itemgap>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <animation effect="slide" end="0,94" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.kind),code)">Conditional</animation>
+        <animation effect="slide" end="372,-72" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + !String.IsEmpty(Window.Property(kodyfin.setup.qr))">Conditional</animation>
+        <animation effect="slide" end="0,-200" time="0" condition="[String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + String.IsEmpty(Window.Property(kodyfin.setup.qr))] | String.IsEqual(Window.Property(kodyfin.setup.kind),message)">Conditional</animation>
+        <animation effect="slide" end="0,192" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.kind),checklist)">Conditional</animation>
+        <animation effect="slide" end="0,84" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.kind),remote)">Conditional</animation>
+        <include content="SetupButton"><param name="n" value="1"/><param name="up" value="noop"/><param name="down" value="9002"/></include>
+        <include content="SetupButton"><param name="n" value="2"/><param name="up" value="9001"/><param name="down" value="9003"/></include>
+        <include content="SetupButton"><param name="n" value="3"/><param name="up" value="9002"/><param name="down" value="noop"/></include>
+      </control>
+
+      <control type="label">
+        <left>96</left>
+        <top>1000</top>
+        <width>1600</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window.Property(kodyfin.setup.hint)]</label>
+        <animation effect="slide" end="104,0" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.working),true) + String.IsEqual(Window.Property(kodyfin.setup.kind),checklist)">Conditional</animation>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -24,6 +24,8 @@ tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG b
 grid          the library grid's pills, letters and scrollbar (media/grid)
 skips         Saltar intro, Ver la intro and the next-episode card: their buttons, the card's
               picture mask and its countdown line (media/osd)
+setup         the setup wizard (mockups 88 to 92, media/setup): its steps' circles and check, the
+              icons of its buttons and of what to have at hand, and script.kodyfin.setup's icon
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -1892,14 +1894,80 @@ def build_skips():
     print("skip and next-episode textures written to", MEDIA / "osd")
 
 
+# ----- the setup wizard (mockups 88 to 92) -----------------------------------------------------
+
+# Its buttons' icons (24 px, a 2 line) and the welcome's "ten a mano" (26 px, 1.8), from the boards
+SETUP_BUTTON_ICONS = {
+    "play": "M7 5v14l11-7z",
+    "keyboard": "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+    "next": "M5 12h14M13 6l6 6-6 6",
+    "edit": "M4 7h16M4 12h10M4 17h7",
+    "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
+    "retry": "M4 4v6h6M5.5 15a7 7 0 1 0 1.6-7.4L4 10",
+    "phone": "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18h2",
+    "user": "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
+}
+SETUP_NEED_ICONS = {
+    "phone": SETUP_BUTTON_ICONS["phone"],
+    "key": "M7.5 16.5a4 4 0 1 1 3.6-5.7L20.5 10.8v3.4h-2.4v2.2h-2.6v-2.2h-4.4a4 4 0 0 1-3.6 2.3zM7.2 12.5v.01",
+    "user": SETUP_BUTTON_ICONS["user"],
+}
+
+
+def setup_icon():
+    """script.kodyfin.setup's icon: the skin's K, its dot a check in the accent."""
+    from PIL import ImageFont
+    size = 256
+    image = Image.new("RGB", (size, size), (0x0A, 0x0B, 0x0E))
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), 150)
+    box = draw.textbbox((0, 0), "K", font=font)
+    x = (size - (box[2] - box[0])) / 2 - box[0] - 22
+    y = (size - (box[3] - box[1])) / 2 - box[1]
+    draw.text((x, y), "K", font=font, fill=(0xF4, 0xF5, 0xF7))
+    disc = Image.new("L", (64 * SS, 64 * SS), 0)
+    ImageDraw.Draw(disc).ellipse([0, 0, 64 * SS - 1, 64 * SS - 1], fill=255)
+    image.paste((0x5E, 0xE6, 0xB8), (170, 150), downsample(disc, (64, 64)))
+    check = icon(40, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3.2)
+    image.paste((0x0A, 0x0B, 0x0E), (182, 162), check.getchannel("A"))
+    path = REPO / "addons" / "script.kodyfin.setup" / "resources" / "icon.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, optimize=True)
+
+
+def build_setup():
+    """The wizard's steps: a 32 px disc (done in the accent, the one on show in white) and ring (to
+    do, skipped) with an 18 px check, the checklist's 28 px ones with a 16 px check, the buttons'
+    and the welcome's icons (media/setup), and the add-on's icon."""
+    for size, name in ((32, "step"), (28, "row")):
+        big = size * SS
+        disc = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(disc).ellipse([0, 0, big - 1, big - 1], fill=255)
+        save(white(downsample(disc, (size, size))), "setup/{}-dot.png".format(name))
+        ring = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(ring).ellipse([SS, SS, big - 1 - SS, big - 1 - SS], outline=255, width=2 * SS)
+        save(white(downsample(ring, (size, size))), "setup/{}-ring.png".format(name))
+    save(icon(18, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "setup/step-check.png")
+    save(icon(16, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "setup/row-check.png")
+    for name, d in SETUP_BUTTON_ICONS.items():
+        save(path_icon(24, d, 2), "setup/button-{}.png".format(name))
+    for name, d in SETUP_NEED_ICONS.items():
+        save(path_icon(26, d, 1.8), "setup/need-{}.png".format(name))
+    # The QR code's white card (radius 20; the wizard's PNG goes inside it)
+    save(white(rounded_mask(64, 64, 20)), "setup/card.png")
+    setup_icon()
+    print("setup textures written to", MEDIA / "setup")
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips"]
+                             "mylist", "settings", "skips", "setup"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
+         "setup": build_setup}[step]()
 
 
 if __name__ == "__main__":

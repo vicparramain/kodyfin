@@ -18,6 +18,8 @@
   <include file="MyListIncludes.xml"/>
   <!-- The screensaver's layers, name and clock (screensaver-kodyfin.xml) -->
   <include file="ScreensaverIncludes.xml"/>
+  <!-- The setup wizard's steps, buttons and checklist (mockups 88 to 92) -->
+  <include file="SetupIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
