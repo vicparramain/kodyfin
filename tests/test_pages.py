@@ -192,7 +192,7 @@ def test_episodes(fixture, spanish):
                     UserData={"Played": False, "PlaybackPositionTicks": 0})
     cards = pages.episodes(items[:3], spanish, fake_image_url)
     assert [(c.title, c.meta, c.seen, c.percent) for c in cards] == [
-        ("E3 · La subasta", "49 min · visto", True, 0),
+        ("E3 · La subasta", "49 min", True, 0),
         ("E5 · El faro", "52 min · quedan 17 min", False, 67),
         ("E6 · La niebla", "50 min", False, 0),
     ]
