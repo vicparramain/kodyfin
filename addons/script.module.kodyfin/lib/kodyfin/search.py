@@ -17,7 +17,7 @@ the texts and the times, and fills its lists with what comes back.
 import threading
 from collections import namedtuple
 
-from . import duplicates, jellyfin, jobs, tmdb
+from . import duplicates, fit, jellyfin, jobs, metrics, tmdb
 
 # ----- the keyboard ----------------------------------------------------------------------
 
@@ -88,6 +88,24 @@ class Query(object):
         return self.text.strip()
 
 
+# The query field (script-kodyfin-search.xml): 496 px less the caret and its gap, Inter SemiBold 56
+FIELD = ("inter-semibold", 56, 496 - 9)
+
+
+def shown(text, field=FIELD):
+    """The query as its field shows it: a long one loses its start to an ellipsis, so the
+    letters being typed stay in sight."""
+    font, size, width = field
+
+    def wide(value):
+        return metrics.text_width(value, font, size) * fit.KODI_WIDER > width
+    if not wide(text):
+        return text
+    while text and wide(fit.ELLIPSIS + text):
+        text = text[1:]
+    return fit.ELLIPSIS + text
+
+
 # ----- when a search goes out ------------------------------------------------------------
 
 DELAY = 0.3  # seconds after the last key (to be tuned on the TV)
@@ -108,9 +126,10 @@ class Pacer(object):
         self.term = ""  # the term of the latest search sent, whose answers count
         self._pending = None  # (term, due time) of the search still to go out
 
-    def typed(self, term, now):
+    def typed(self, term, now, at_once=False):
         """The query changed: term is Query.term(). An empty term needs no search, and an
-        answer on its way stops counting (the window shows its suggestions at once)."""
+        answer on its way stops counting (the window shows its suggestions at once).
+        at_once: no wait, as for what the voice dialog heard."""
         if not term:
             self._pending = None
             if self.term:
@@ -120,9 +139,9 @@ class Pacer(object):
         if term == self.term:
             self._pending = None  # back to the term already asked for: its answer still counts
             return
-        if self._pending and self._pending[0] == term:
+        if self._pending and self._pending[0] == term and not at_once:
             return  # a key that left the term as it was (a space at its end) does not delay it
-        self._pending = (term, now + self.delay)
+        self._pending = (term, now if at_once else now + self.delay)
 
     def wait(self, now):
         """Seconds until the pending search is due (0 when it is), or None when none is."""

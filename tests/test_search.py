@@ -18,6 +18,26 @@ def test_the_letters_fill_a_7_by_4_grid_with_n_tilde_and_the_page_key_last():
     assert len(set(search.LETTERS)) == len(set(search.DIGITS)) == 28
 
 
+def test_the_skins_keys_are_the_modules():
+    """The window's panel holds static keys (script-kodyfin-search.xml): labels are the letters,
+    label2 the 123 page, in kodyfin.search's order, digits wrapped in $NUMBER[] (Kodi would
+    read them as string ids)."""
+    import re
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    window = Path(__file__).resolve().parent.parent / "addons/skin.kodyfin.tv/1080i/script-kodyfin-search.xml"
+    panel = next(control for control in ET.parse(window).iter("control") if control.get("id") == "400")
+
+    def text(item, tag):
+        value = item.findtext(tag)
+        return re.sub(r"^\$NUMBER\[(\d+)\]$", r"\1", value)
+
+    items = panel.find("content").findall("item")
+    assert tuple(text(item, "label") for item in items) == search.LETTERS
+    assert tuple(text(item, "label2") for item in items) == search.DIGITS
+
+
 def test_keys_type_by_their_position():
     query = search.Query()
     for position in (12, 0, 18):  # m, a, r
@@ -72,6 +92,16 @@ def test_what_the_voice_dialog_heard_replaces_the_query():
     assert query.replace("x" * 60) and len(query.text) == search.LONGEST
 
 
+def test_a_long_query_loses_its_start_so_the_typing_stays_in_sight():
+    assert search.shown("mar") == "mar"
+    long = "la guerra de las galaxias el imperio contraataca"
+    cut = search.shown(long)
+    assert cut.startswith("…") and long.endswith(cut[1:]) and len(cut) < len(long)
+    font, size, width = search.FIELD
+    from kodyfin import fit, metrics
+    assert metrics.text_width(cut, font, size) * fit.KODI_WIDER <= width
+
+
 # ----- when a search goes out ------------------------------------------------------------
 
 def test_one_search_goes_out_300_ms_after_the_last_key():
@@ -111,6 +141,13 @@ def test_a_space_at_the_end_does_not_delay_the_search():
     pacer.typed("mar", 0.0)
     pacer.typed("mar", 0.2)  # "mar ": the term is the same
     assert pacer.due(0.3) == search.Search(1, "mar")
+
+
+def test_what_the_voice_dialog_heard_goes_out_at_once():
+    pacer = search.Pacer()
+    pacer.typed("ma", 0.0)
+    pacer.typed("marta solis", 0.1, at_once=True)
+    assert pacer.due(0.1) == search.Search(1, "marta solis")
 
 
 def test_an_empty_query_drops_what_is_on_its_way():
