@@ -17,6 +17,9 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   estuary --offline       way back when JSON-RPC is dead: stop Kodi, edit its settings
                           file, start Kodi again
   login                   give plugin.video.kodyfin the dev login from .env
+  screensaver [on|off|now]  show Kodi's screensaver settings; on: ours after 5 minutes, Kodi's
+                          dim over a paused video (what the setup wizard will set); off: none
+                          (what --pc setup leaves); now: start it, as after 5 idle minutes
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -50,6 +53,10 @@ from devenv import Jellyfin, REPO, read_env
 
 BRIDGE = "script.kodyfin.devbridge"
 PLUGIN = "plugin.video.kodyfin"
+# Kodi's screensaver as the setup wizard will set it (spec: Visual system): ours after 5 minutes
+# without a key. Kodi starts none while a video plays, and keeps its dim over a paused one.
+SCREENSAVER = {"screensaver.mode": "screensaver.kodyfin", "screensaver.time": 5, "screensaver.usedimonpause": True}
+SCREENSAVER_ON = "System.ScreenSaverActive"
 ADDON_DIRS = [REPO / "addons", REPO / "tools" / "devbridge"]
 CAPTURES = REPO / "captures"
 
@@ -171,7 +178,12 @@ class Pc:
         # captures/; a worktree takes its shots from there into its own.
         folder = Path(rpc("Settings.GetSettingValue", {"setting": "debug.screenshotpath"})["value"] or CAPTURES)
         before = set(folder.glob("screenshot*.png"))
-        rpc("Input.ExecuteAction", {"action": "screenshot"})
+        if rpc("XBMC.GetInfoBooleans", {"booleans": [SCREENSAVER_ON]})[SCREENSAVER_ON]:
+            # Any input over JSON-RPC, this action too, first ends the screensaver, and Kodi drops
+            # it (CInputOperations::SendAction). The built-in leaves the screensaver on.
+            bridge("builtin", "TakeScreenshot")
+        else:
+            rpc("Input.ExecuteAction", {"action": "screenshot"})
         for _ in range(40):
             new = set(folder.glob("screenshot*.png")) - before
             if new:
@@ -434,6 +446,26 @@ def cmd_login():
         print(bridge("setting", PLUGIN, key, value))
 
 
+def cmd_screensaver(action=""):
+    """Kodi's screensaver settings: as they are, ours (on), none (off), or the screensaver now."""
+    def current():
+        return {key: rpc("Settings.GetSettingValue", {"setting": key})["value"] for key in SCREENSAVER}
+
+    if action == "now":
+        # ActivateScreensaver runs our Python: never wait for it from the bridge
+        print(bridge("async", "ActivateScreensaver"))
+        return
+    if action not in ("", "on", "off"):
+        sys.exit("screensaver takes on, off or now")
+    before = current()
+    if action:
+        wanted = dict(SCREENSAVER) if action == "on" else {"screensaver.mode": ""}
+        for key, value in wanted.items():
+            rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+        print("was:", json.dumps(before))
+    print("now:" if action else "screensaver:", json.dumps(current()))
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -452,7 +484,7 @@ def cmd_restart():
 COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
-    "front": cmd_front, "restart": cmd_restart,
+    "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver,
 }
 
 
