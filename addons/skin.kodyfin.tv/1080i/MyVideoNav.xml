@@ -152,7 +152,8 @@
       </control>
       <include content="PageRoundLine"><param name="top" value="599"/></include>
 
-      <!-- Reparto -->
+      <!-- Reparto: it fades as the page rises for Más como esta under the saga, so no line is left cut
+           at the top (as everything above Reparto does on the series page) -->
       <control type="grouplist">
         <left>96</left>
         <top>652</top>
@@ -161,6 +162,7 @@
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <visible>Integer.IsGreater(Container(800).NumItems,0)</visible>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
         <control type="label">
           <width>auto</width>
           <height>40</height>
@@ -185,6 +187,7 @@
         <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
         <!-- A row goes back to its first item as the focus leaves it, as on Inicio -->
         <onup>SetFocus(800,0,absolute)</onup>
         <onup>8000</onup>
