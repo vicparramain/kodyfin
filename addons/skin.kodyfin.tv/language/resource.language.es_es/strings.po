@@ -391,3 +391,38 @@ msgstr "Bibliotecas"
 msgctxt "#31181"
 msgid "OK to see them all, sorted and filtered"
 msgstr "OK para verlas todas, con orden y filtros"
+
+# Mi lista: the line over its hero (in capitals), before the count
+msgctxt "#31240"
+msgid "MY LIST"
+msgstr "MI LISTA"
+
+# Mi lista: the row of films
+msgctxt "#31241"
+msgid "Movies"
+msgstr "Películas"
+
+# Mi lista: the row of series
+msgctxt "#31242"
+msgid "Shows"
+msgstr "Series"
+
+# Mi lista with nothing saved (mockup 36): its heading
+msgctxt "#31243"
+msgid "Nothing saved yet"
+msgstr "Aún no has guardado nada"
+
+# Mi lista with nothing saved: how to save
+msgctxt "#31244"
+msgid "Save films and series to watch whenever you like: press My list on their page, or hold OK on a title."
+msgstr "Guarda películas y series para verlas cuando quieras: pulsa Mi lista en su ficha, o mantén OK sobre un título."
+
+# Mi lista with nothing saved: what the end-of-film rating saves
+msgctxt "#31245"
+msgid "What you mark with Love it when a film ends is saved here too."
+msgstr "Lo que marques con Me encanta al terminar una película también se guarda aquí."
+
+# Mi lista with nothing saved: the row to start from
+msgctxt "#31246"
+msgid "To start: Top 10 of the week"
+msgstr "Para empezar: Top 10 de la semana"
