@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor con un solo botón de Audio y subtítulos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.abs{position:absolute; margin:0}
+.sect{position:absolute; left:1328px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99}
+.row{position:absolute; left:1328px; width:544px; height:64px; box-sizing:border-box; padding:0 20px; display:flex; align-items:center; gap:16px; border-radius:12px}
+.pill{display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; box-sizing:border-box; border-radius:28px; font:500 24px/1 'Inter', sans-serif; white-space:nowrap}
+.round{display:flex; align-items:center; justify-content:center; width:64px; height:64px; border-radius:32px}
+.switch{position:relative; flex:0 0 56px; width:56px; height:32px; border-radius:16px}
+.knob{position:absolute; top:4px; width:24px; height:24px; border-radius:12px}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<!-- The video -->
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; background:radial-gradient(circle at 62% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 10%, rgba(255,170,110,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)">
+<div style="position:absolute; left:1120px; top:610px; width:820px; height:300px; background:#0b1418; clip-path:polygon(0 100%, 7% 58%, 20% 40%, 38% 31%, 58% 27%, 78% 21%, 100% 18%, 100% 100%)"></div>
+<div style="position:absolute; left:1480px; top:360px; width:56px; height:345px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:1493px; top:342px; width:30px; height:24px; border-radius:7px; background:#ffe6b8; box-shadow:0 0 48px 20px rgba(255,214,150,0.55)"></div>
+<div style="position:absolute; left:820px; top:290px; width:690px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 40%, 100% 54%, 0 100%)"></div>
+</div>
+
+<!-- The OSD at the skin's sizes (PlayerIncludes.xml) -->
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:280px; background:linear-gradient(180deg, rgba(5,6,8,0.78) 0%, rgba(5,6,8,0) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:680px; width:1920px; height:400px; background:linear-gradient(180deg, rgba(5,6,8,0) 0%, rgba(5,6,8,0.82) 55%, rgba(5,6,8,0.92) 100%)"></div>
+<p class="abs" style="left:96px; top:66px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:52px; text-transform:uppercase">{{title}}</p>
+<p class="abs" style="left:96px; top:120px; font:500 24px/32px 'JetBrains Mono', monospace; color:#C9CCD3">{{line}}</p>
+<p class="abs" style="right:96px; top:70px; font:500 36px/40px 'JetBrains Mono', monospace; color:#E6E8EC">17:42</p>
+<p class="abs" style="right:96px; top:114px; font:500 21px/28px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
+
+<!-- The seek bar: the track, the progress, and the file's chapters as 2 px ticks (mockup 65's,
+     only when the file has chapters); the knob, larger in its ring while the bar has focus -->
+<div class="abs" style="left:96px; top:912px; width:1728px; height:6px; border-radius:3px; background:rgba(244,245,247,0.22)">
+<span style="position:absolute; left:0; top:0; width:{{progress}}px; height:6px; border-radius:3px 0 0 3px; background:#5EE6B8"></span>
+<sc-for list="{{marks}}" as="m"><span style="position:absolute; left:{{m - 1}}px; top:-3px; width:2px; height:12px; border-radius:1px; background:rgba(244,245,247,0.55)"></span></sc-for>
+<sc-if value="{{barFocus}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:{{progress - 16}}px; top:-13px; width:32px; height:32px; border-radius:16px; background:rgba(244,245,247,0.25)"></span><span style="position:absolute; left:{{progress - 12}}px; top:-9px; width:24px; height:24px; border-radius:12px; background:#F4F5F7"></span></sc-if>
+<sc-if value="{{!barFocus}}" hint-placeholder-val="{{true}}"><span style="position:absolute; left:{{progress - 9}}px; top:-6px; width:18px; height:18px; border-radius:9px; background:#F4F5F7; box-shadow:0 2px 8px rgba(0,0,0,0.5)"></span></sc-if>
+</div>
+<p class="abs" style="left:96px; top:932px; font:500 24px/32px 'JetBrains Mono', monospace; color:#E6E8EC">{{elapsed}}</p>
+<p class="abs" style="right:96px; top:932px; font:500 24px/32px 'JetBrains Mono', monospace; color:#A3A7B0">{{remaining}}</p>
+<div class="abs" style="left:96px; top:976px; display:flex; gap:16px">
+<span class="round" style="background:rgba(244,245,247,0.10)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"></path></svg></span>
+<span class="round" style="background:rgba(244,245,247,0.16)"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="#F4F5F7"></rect><rect x="14" y="5" width="4" height="14" rx="1.2" fill="#F4F5F7"></rect></svg></span>
+<span class="round" style="background:rgba(244,245,247,0.10)"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg></span>
+</div>
+<!-- One Audio y subtítulos button, as Netflix has, where Audio and Subtítulos were (mockup 07):
+     its name only, the choices are in its panel -->
+<div class="abs" style="right:96px; top:980px; display:flex; gap:16px">
+<span class="pill" style="background:{{pillBg}}; color:{{pillFg}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M7 11h4M13 11h4M7 15h6"></path></svg>Audio y subtítulos</span>
+<span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"></circle><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path><circle cx="16.5" cy="8" r="2.6"></circle><path d="M16.5 13c2.2 0 3.8 1.4 4.3 4"></path></svg>Reparto</span>
+<span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"></circle></svg>Info</span>
+<sc-if value="{{episode}}" hint-placeholder-val="{{true}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>Siguiente episodio</span></sc-if>
+</div>
+
+<sc-if value="{{view !== 'chapters'}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
+<aside class="abs" style="left:1280px; top:0; width:640px; height:1080px; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
+<p class="abs" style="left:1328px; top:56px; font:500 19px/26px 'JetBrains Mono', monospace; color:#8A8F99">{{eyebrow}}</p>
+<p class="abs" style="left:1328px; top:86px; font:600 36px/48px 'Inter', sans-serif">{{heading}}</p>
+</sc-if>
+
+<!-- ===== The whole Audio y subtítulos panel: one list that moves as a page, so any number of
+     tracks fits; the delays, then the switches ===== -->
+<sc-if value="{{view === 'sleep'}}" hint-placeholder-val="{{false}}">
+<p class="sect" style="top:158px">AUDIO</p>
+<p class="sect" style="top:348px">SUBTÍTULOS</p>
+<p class="sect" style="top:678px">SINCRONIZACIÓN</p>
+<sc-for list="{{tracks}}" as="t">
+<div class="row" style="top:{{t.y}}px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 24px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 24px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
+<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</div>
+</sc-for>
+<sc-for list="{{delays}}" as="d">
+<div class="row" style="top:{{d.y}}px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">{{d.label}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">{{d.help}}</span></span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">{{d.value}}</span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+</div>
+</sc-for>
+<sc-for list="{{switches}}" as="s">
+<div class="row" style="top:{{s.y}}px; background:{{s.bg}}; border:{{s.border}}">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif; color:{{s.fg}}">{{s.label}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:{{s.sub}}">{{s.help}}</span></span>
+<span class="switch" style="background:{{s.on ? '#5EE6B8' : s.track}}"><span class="knob" style="left:{{s.on ? 28 : 4}}px; background:{{s.on ? '#0A0B0E' : s.fg}}"></span></span>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- ===== The Info panel (mockup 17) with how it plays: direct, or converted and another version
+     offered ===== -->
+<sc-if value="{{view === 'info'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:1328px; top:150px; height:30px; display:flex; align-items:center; gap:8px">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="font:600 24px/1 'Inter', sans-serif">8,1</span><span style="font:500 17px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span style="width:1px; height:20px; margin:0 8px; background:#3A3F49"></span>
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
+<span style="margin-left:8px; font:500 17px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px; padding:3px 7px">12</span>
+</div>
+<p class="abs" style="left:1328px; top:190px; font:500 17px/26px 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
+<p class="abs" style="left:1328px; top:238px; width:544px; font:400 24px/30px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
+<p class="sect" style="top:478px">REPRODUCCIÓN</p>
+<p class="abs" style="left:1328px; top:508px; font:600 24px/30px 'Inter', sans-serif">{{method}}<span style="font-weight:500; color:#A3A7B0">{{quality}}</span></p>
+<sc-if value="{{converting}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:1328px; top:546px; width:544px; font:400 22px/28px 'Inter', sans-serif; color:#C9CCD3">Se adapta al vuelo y pierde algo de calidad. Otra versión podría verse tal cual.</p>
+<div class="row" style="top:616px; background:#F4F5F7; color:#0A0B0E; justify-content:space-between">
+<span style="font:600 24px/1 'Inter', sans-serif">Elegir otra versión</span><span style="font:500 21px/1 'JetBrains Mono', monospace; color:#4A4F59">2 más</span>
+</div>
+</sc-if>
+<p class="abs" style="left:1328px; top:{{hintTop}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = this.props.view ?? 'sleep';
+    const converting = (this.props.playback ?? 'convert') === 'convert';
+    const tracks = [
+      ['Español', '5.1 · E-AC3', true, 188], ['Inglés', '5.1 · E-AC3', false, 258],
+      ['Desactivados', '', false, 378], ['Español', 'completos', true, 448],
+      ['Español', 'solo forzados', false, 518], ['Inglés', 'completos', false, 588]
+    ].map((t) => ({ label: t[0], detail: t[1], on: t[2], y: t[3] }));
+    const delays = [
+      { label: 'Retraso del audio', help: 'sin retraso', value: '0 s', y: 708 },
+      { label: 'Retraso de los subtítulos', help: 'OK vuelve a 0', value: '+0,3 s', y: 778 }
+    ];
+    const switches = [
+      { label: 'Recordar para esta serie', help: 'Pistas y retrasos, en los siguientes', on: true, focused: false, y: 868 },
+      { label: 'Apagar al terminar este episodio', help: 'Para aquí y la tele se apaga sola', on: true, focused: true, y: 938 }
+    ].map((s) => Object.assign(s, {
+      bg: s.focused ? '#F4F5F7' : 'transparent', border: s.focused ? '0' : '1.5px solid #2E323B',
+      fg: s.focused ? '#0A0B0E' : '#F4F5F7', sub: s.focused ? '#4A4F59' : '#A3A7B0',
+      track: s.focused ? 'rgba(10,11,14,0.18)' : 'rgba(244,245,247,0.18)'
+    }));
+    // A film of 1 h 52 min with chapters at these minutes; 24:10 played
+    const total = 112 * 60;
+    const chapters = [0, 9.5, 21, 38, 57, 71, 86, 104];
+    const marks = chapters.slice(1).map((minute) => Math.round(minute * 60 / total * 1728));
+    return {
+      view: view, converting: converting, episode: view !== 'chapters',
+      title: view === 'chapters' ? 'Ámbar' : 'Orilla Norte',
+      line: view === 'chapters' ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla', tracks: tracks, delays: delays, switches: switches,
+      marks: view === 'chapters' ? marks : [],
+      progress: Math.round(24 * 60 / total * 1728 + 10 / total * 1728),
+      barFocus: view === 'chapters',
+      elapsed: '24:10', remaining: '−1:27:50',
+      ends: view === 'sleep' ? 'termina a las 18:21 y se apaga' : 'termina a las 19:10',
+      pillBg: 'rgba(244,245,247,0.10)', pillFg: '#E6E8EC',
+      eyebrow: 'ORILLA NORTE · T2 E6',
+      heading: view === 'info' ? 'La niebla' : 'Audio y subtítulos',
+      method: converting ? 'Convirtiendo' : 'Reproducción directa',
+      quality: converting ? ' · 1080p' : ' · 4K HDR',
+      hintTop: converting ? 712 : 560
+    };
+  }
+}
+</script>
+</body>
+</html>

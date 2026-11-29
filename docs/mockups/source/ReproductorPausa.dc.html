@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reproductor en pausa: Estás viendo…</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.abs{position:absolute; margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+
+<!-- The paused frame -->
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; background:radial-gradient(circle at 62% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 10%, rgba(255,170,110,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)">
+<div style="position:absolute; left:1120px; top:610px; width:820px; height:300px; background:#0b1418; clip-path:polygon(0 100%, 7% 58%, 20% 40%, 38% 31%, 58% 27%, 78% 21%, 100% 18%, 100% 100%)"></div>
+<div style="position:absolute; left:1480px; top:360px; width:56px; height:345px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
+<div style="position:absolute; left:1493px; top:342px; width:30px; height:24px; border-radius:7px; background:#ffe6b8; box-shadow:0 0 48px 20px rgba(255,214,150,0.55)"></div>
+<div style="position:absolute; left:820px; top:290px; width:690px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 40%, 100% 54%, 0 100%)"></div>
+</div>
+
+<!-- Dimmed as a whole, and more on the left, where the text sits: about 80 % dark behind it over
+     any frame, half over the rest -->
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1300px; height:1080px; background:linear-gradient(90deg, rgba(5,6,8,0.6) 0%, rgba(5,6,8,0.45) 55%, rgba(5,6,8,0) 100%)"></div>
+
+<!-- The clock where the OSD has it -->
+<p class="abs" style="right:96px; top:70px; font:500 36px/40px 'JetBrains Mono', monospace; color:#E6E8EC">17:42</p>
+
+<!-- What is playing: Inicio's hero, left and centred, without buttons -->
+<section aria-label="Estás viendo" style="position:absolute; left:96px; top:{{top}}px; width:900px">
+<p class="abs" style="left:0; top:0; font:500 19px/24px 'JetBrains Mono', monospace; color:#8A8F99">ESTÁS VIENDO</p>
+<p class="abs" style="left:0; top:40px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:60px; line-height:72px; text-transform:uppercase; color:#F4F5F7; white-space:nowrap">Orilla Norte</p>
+<p class="abs" style="left:0; top:128px; font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">T2 · E6 · La niebla</p>
+<p class="abs" style="left:0; top:182px; width:860px; font:400 26px/32px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del…</p>
+<p class="abs" style="left:0; top:330px; font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sleep":{"editor":"boolean","default":false,"section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // The block is 356 px tall: eyebrow, title, episode line, four lines of plot, the end time.
+    // Centred on the screen, as Netflix's pause screen sits.
+    return {
+      top: Math.round((1080 - 356) / 2),
+      ends: this.props.sleep === true ? 'Termina a las 18:21 y se apaga' : 'Termina a las 18:21'
+    };
+  }
+}
+</script>
+</body>
+</html>
