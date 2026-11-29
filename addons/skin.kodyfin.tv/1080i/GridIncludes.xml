@@ -68,7 +68,7 @@
     </definition>
   </include>
 
-  <!-- Left from the first pill reaches the rail, as from the grid's first column -->
+  <!-- Left from the first pill reaches the rail's Buscar, as from the grid's first column -->
   <include name="GridPills">
     <definition>
       <control type="grouplist" id="8300">
@@ -78,8 +78,7 @@
         <height>52</height>
         <orientation>horizontal</orientation>
         <itemgap>6</itemgap>
-        <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
-        <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
+        <onleft>9001</onleft>
         <onright>noop</onright>
         <onup>noop</onup>
         <ondown condition="Integer.IsGreater(Container(52).NumItems,0)">52</ondown>

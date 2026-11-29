@@ -17,6 +17,10 @@ SERIES = ("inter-regular", 26, 860, 2)    # the series page
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
 PERSON = ("inter-regular", 26, 1060, 2)   # the bio on the person page
 INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)
+# Inicio's hero for a library or genre tile: "Lo último: …", in its plot's box (two lines at most)
+LATEST = ("inter-regular", 26, 860)
+# A library tile's name (mockup 27): the display font in capitals, 312 px between its paddings
+TILE_NAME = ("archivo-expanded", 28, 312)
 
 
 def _width(text, font, size):
@@ -46,6 +50,11 @@ def wrap(text, font, size, width):
     return lines
 
 
+def fits(text, font, size, width, lines):
+    """Whether text, as one paragraph, takes no more than `lines` lines of `width` px."""
+    return len(wrap(" ".join((text or "").split()), font, size, width)) <= lines
+
+
 def clamp(text, font, size, width, lines):
     """(text, cut): the text as one paragraph in at most `lines` lines of `width` px.
 
@@ -60,3 +69,11 @@ def clamp(text, font, size, width, lines):
         words.pop()
     last = " ".join(words).rstrip(" ,;:.\u2013\u2014-") + ELLIPSIS
     return " ".join(rows[:lines - 1] + [last]), True
+
+
+def tile_name(name):
+    """A library tile's name as the lines it takes, at most two, in capitals as the display font
+    draws it (TILE_NAME). Kodi's labels do not wrap inside a list, so the skin draws each line."""
+    font, size, width = TILE_NAME
+    text, _ = clamp((name or "").upper(), font, size, width, 2)
+    return wrap(text, font, size, width)[:2]

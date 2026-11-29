@@ -32,7 +32,7 @@ from kodyfin import tmdb  # noqa: E402
 ENDPOINTS = [
     ("Server version", "get", "/System/Info/Public", []),
     ("User id from token", "get", "/Users/Me", []),
-    ("Libraries (Pelis / Series rows)", "get", "/UserViews", ["userId"]),
+    ("Libraries (Bibliotecas and the library rows)", "get", "/UserViews", ["userId"]),
     # The daily rows ask for it too, with ids and user data only (enableImages=false)
     ("Seguir viendo: in progress", "get", "/UserItems/Resume",
      ["userId", "limit", "mediaTypes", "fields", "enableImageTypes", "imageTypeLimit", "enableUserData",
@@ -48,9 +48,10 @@ ENDPOINTS = [
     # (kodyfin.grid) take their titles from the index and ask for the ids the user has watched
     # (isPlayed, for Sin ver); without an index they page a library with sortBy and filter it on
     # the server: isPlayed, is4K and genres.
+    # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
-    ("Grids, search, index, daily rows", "get", "/Items",
+    ("Grids, search, index, daily rows, library rows", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",

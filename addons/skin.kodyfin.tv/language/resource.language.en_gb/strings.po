@@ -14,18 +14,6 @@ msgctxt "#31001"
 msgid "Search"
 msgstr ""
 
-msgctxt "#31002"
-msgid "Home"
-msgstr ""
-
-msgctxt "#31003"
-msgid "Movies"
-msgstr ""
-
-msgctxt "#31004"
-msgid "Shows"
-msgstr ""
-
 msgctxt "#31005"
 msgid "Settings"
 msgstr ""
@@ -112,11 +100,6 @@ msgstr ""
 
 msgctxt "#31034"
 msgid "WATCHED"
-msgstr ""
-
-# Pelis and Series: the library tile
-msgctxt "#31040"
-msgid "LIBRARY"
 msgstr ""
 
 # Player: the OSD's pills and the seek bar's segment labels
@@ -396,4 +379,14 @@ msgstr ""
 # Acerca de: TMDb's notice, which its terms of use require
 msgctxt "#31135"
 msgid "This product uses the TMDB API but is not endorsed or certified by TMDB."
+msgstr ""
+
+# Inicio: the row of library tiles (mockup 27)
+msgctxt "#31180"
+msgid "Libraries"
+msgstr ""
+
+# Inicio's hero for a library or genre tile: what OK opens (mockup 27)
+msgctxt "#31181"
+msgid "OK to see them all, sorted and filtered"
 msgstr ""
