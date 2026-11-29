@@ -219,7 +219,7 @@ def card_rows(api, row, params):
             listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         return listed
-    if row not in ("latest_movies", "similar"):
+    if row not in ("latest_movies", "latest_shows", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
         return []
     from kodyfin import serverindex
@@ -230,6 +230,8 @@ def card_rows(api, row, params):
             movies = [library for library in rows.libraries(cached_views(api)) if library.kind == "movies"]
             items = api.latest(movies[0].id, LIMIT + spare) if movies else []
             items, badged = merge_copies(index, items, LIMIT)
+        elif row == "latest_shows":
+            items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT)
         else:
             items = api.similar(params["id"], SIMILAR + spare)
             items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"])
@@ -238,7 +240,7 @@ def card_rows(api, row, params):
             index.close()
     # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
-    dark = dark_logos(api, items) if row == "latest_movies" else ()
+    dark = dark_logos(api, items) if row in ("latest_movies", "latest_shows") else ()
     cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
     for card in cards:
         card.is4k = card.is4k or card.item_id in badged
@@ -294,6 +296,16 @@ def copy_group(api, item_id):
 def in_group_order(items, ids):
     order = {item_id: n for n, item_id in enumerate(ids)}
     return sorted(items, key=lambda item: order.get(item.get("Id"), len(order)))
+
+
+def latest_shows(api, limit):
+    """Novedades en series: the series with the newest episodes in the series libraries it takes
+    (rows.latest_shows_libraries), asked for together and mixed, newest episode first."""
+    sort_by, sort_order = rows.sort_params("added", "shows")
+    asked = [jobs.Job(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0, limit, sort_by, sort_order,
+                      jellyfin.FIELDS + ",DateLastMediaAdded")
+             for library in rows.latest_shows_libraries(rows.libraries(cached_views(api)))]
+    return rows.newest_first([item for job in asked for item in job.result()[0]])
 
 
 def merge_copies(index, items, limit, page_id=None):

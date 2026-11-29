@@ -104,3 +104,17 @@ def continue_watching(resume, next_up, limit=20, hidden=None):
             continue
         entries.append(Entry(item, True))
     return entries[:limit]
+
+
+# Novedades en series takes every series library but these (the user's choice, spec: Open decisions)
+LATEST_SHOWS_SKIP = ("Series infantiles", "Series Anime")
+
+
+def latest_shows_libraries(libraries):
+    """The series libraries Novedades en series takes, in server order."""
+    return [library for library in libraries if library.kind == "shows" and library.name not in LATEST_SHOWS_SKIP]
+
+
+def newest_first(series):
+    """Series from several libraries, the one with the newest episode first."""
+    return sorted(series, key=lambda item: item.get("DateLastMediaAdded") or item.get("DateCreated") or "", reverse=True)

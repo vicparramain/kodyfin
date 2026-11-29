@@ -493,7 +493,8 @@ def build_rows():
 
     # (condition, fields), first match first. The conditions exclude each other, so the
     # expressions can join them with "or".
-    cases = [("String.IsEmpty({}) + String.IsEqual({},5100)".format(section, lastrow), row(5100))]
+    cases = [("String.IsEmpty({}) + String.IsEqual({},5100)".format(section, lastrow), row(5100)),
+             ("String.IsEmpty({}) + String.IsEqual({},5200)".format(section, lastrow), row(5200))]
     for name, _, base, _ in SECTIONS:
         here = "String.IsEqual({},{})".format(section, name)
         for k in range(SECTION_ROWS):
@@ -503,7 +504,8 @@ def build_rows():
         outside = "![Integer.IsGreaterOrEqual({0},{1}) + Integer.IsLessOrEqual({0},{2})]".format(
             lastrow, base, base + TILES + SECTION_ROWS - 1)
         cases.append(("String.IsEqual({},{}) + {}".format(section, name, outside), tile(base, 0)))
-    cases.append(("String.IsEmpty({}) + !String.IsEqual({},5100)".format(section, lastrow), row(5000)))
+    cases.append(("String.IsEmpty({0}) + !String.IsEqual({1},5100) + !String.IsEqual({1},5200)".format(section, lastrow),
+                  row(5000)))
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              "<!-- Written by tools/skin_assets.py rows. Kodi takes no container id from a property, so",
