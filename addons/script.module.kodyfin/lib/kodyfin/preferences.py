@@ -154,7 +154,8 @@ def accent_of(theme):
 # ----- Inicio ------------------------------------------------------------------------------
 
 # Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo and Bibliotecas stay).
-# Laid out now; Inicio reads them once its generator settles (the top bar's change).
+# The skin sees a hidden row as its setting kodyfin.hide.<name> (Skin.HasSetting), kept in step
+# by Ajustes; Inicio reads them once its generator settles (the top bar's change).
 ROWS = ("top10", "because", "recommended", "latest_movies", "latest_shows", "genres", "unwatched", "saga")
 
 

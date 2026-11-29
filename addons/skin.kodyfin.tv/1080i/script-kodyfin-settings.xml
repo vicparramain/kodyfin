@@ -145,7 +145,7 @@
 
       <!-- ===== The section on the right: its name, a line about it and its settings ===== -->
       <control type="group">
-        <animation effect="fade" start="100" end="62" time="160" condition="Control.HasFocus(100)">Conditional</animation>
+        <animation effect="fade" start="100" end="62" time="160" condition="Control.HasFocus(100) + String.IsEqual(Window.Property(kodyfin.set.ready),true)">Conditional</animation>
 
         <!-- Cuentas -->
         <control type="group">
@@ -157,12 +157,14 @@
             <include content="AjustesGroupTitle"><param name="label" value="Jellyfin"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2111"/>
+              <param name="up" value="noop"/><param name="down" value="2112"/>
               <param name="label" value="$INFO[Window.Property(kodyfin.set.userlabel)]"/>
               <param name="help" value="$INFO[Window.Property(kodyfin.set.userhelp)]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.user)]"/>
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2112"/>
+              <param name="up" value="2111"/><param name="down" value="2114"/>
               <param name="label" value="$LOCALIZE[20126]"/>
               <param name="help" value="$LOCALIZE[31314]"/>
               <param name="value" value=""/>
@@ -171,6 +173,7 @@
             <include content="AjustesGroupTitle"><param name="label" value="TMDb"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2114"/>
+              <param name="up" value="2112"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31315]"/>
               <param name="help" value="$LOCALIZE[31316]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.tmdb)]"/>
@@ -186,17 +189,18 @@
           <control type="grouplist" id="220">
             <include>AjustesRows</include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31306]"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2203"/><param name="label" value="$LOCALIZE[31014]"/><param name="row" value="recommended"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2204"/><param name="label" value="$LOCALIZE[31011]"/><param name="row" value="latest_movies"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2206"/><param name="label" value="$LOCALIZE[31015]"/><param name="row" value="genres"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2207"/><param name="label" value="$LOCALIZE[31016]"/><param name="row" value="unwatched"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2208"/><param name="label" value="$LOCALIZE[31017]"/><param name="row" value="saga"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="noop"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="up" value="2201"/><param name="down" value="2203"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2203"/><param name="up" value="2202"/><param name="down" value="2204"/><param name="label" value="$LOCALIZE[31014]"/><param name="row" value="recommended"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2204"/><param name="up" value="2203"/><param name="down" value="2205"/><param name="label" value="$LOCALIZE[31011]"/><param name="row" value="latest_movies"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="up" value="2204"/><param name="down" value="2206"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2206"/><param name="up" value="2205"/><param name="down" value="2207"/><param name="label" value="$LOCALIZE[31015]"/><param name="row" value="genres"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2207"/><param name="up" value="2206"/><param name="down" value="2208"/><param name="label" value="$LOCALIZE[31016]"/><param name="row" value="unwatched"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2208"/><param name="up" value="2207"/><param name="down" value="2210"/><param name="label" value="$LOCALIZE[31017]"/><param name="row" value="saga"/></include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31180]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2210"/>
+              <param name="up" value="2208"/><param name="down" value="2212"/>
               <param name="label" value="$LOCALIZE[31317]"/>
               <param name="help" value="$LOCALIZE[31318]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.libraries)]"/>
@@ -204,6 +208,7 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31308]"/></include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2212"/>
+              <param name="up" value="2210"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31319]"/>
               <param name="help" value="$LOCALIZE[31320]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.lessmotion),true)"/>
@@ -221,18 +226,21 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31304]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2301"/>
+              <param name="up" value="noop"/><param name="down" value="2302"/>
               <param name="label" value="$LOCALIZE[31321]"/>
               <param name="help" value="$LOCALIZE[31322]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.audio)]"/>
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2302"/>
+              <param name="up" value="2301"/><param name="down" value="2303"/>
               <param name="label" value="$LOCALIZE[287]"/>
               <param name="help" value="$LOCALIZE[31324]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.subtitles)]"/>
             </include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2303"/>
+              <param name="up" value="2302"/><param name="down" value="2305"/>
               <param name="label" value="$LOCALIZE[31325]"/>
               <param name="help" value="$LOCALIZE[31326]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.remember),true)"/>
@@ -240,12 +248,14 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31305]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2305"/>
+              <param name="up" value="2303"/><param name="down" value="2306"/>
               <param name="label" value="$LOCALIZE[31327]"/>
               <param name="help" value="$LOCALIZE[31328]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.skip)]"/>
             </include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2306"/>
+              <param name="up" value="2305"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31329]"/>
               <param name="help" value="$LOCALIZE[31330]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.nextauto),true)"/>
@@ -263,12 +273,14 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[360]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2401"/>
+              <param name="up" value="noop"/><param name="down" value="2402"/>
               <param name="label" value="$LOCALIZE[360]"/>
               <param name="help" value="$LOCALIZE[31332]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.screensaver)]"/>
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2402"/>
+              <param name="up" value="2401"/><param name="down" value="2404"/>
               <param name="label" value="$LOCALIZE[31333]"/>
               <param name="help" value="$LOCALIZE[31334]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.delay)]"/>
@@ -277,6 +289,7 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31309]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2404"/>
+              <param name="up" value="2402"/><param name="down" value="2406"/>
               <param name="label" value="$LOCALIZE[31335]"/>
               <param name="help" value="$LOCALIZE[31336]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.clock)]"/>
@@ -284,6 +297,7 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31310]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2406"/>
+              <param name="up" value="2404"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31337]"/>
               <param name="help" value="$LOCALIZE[31338]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.accent)]"/>

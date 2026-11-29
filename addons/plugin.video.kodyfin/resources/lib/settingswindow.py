@@ -4,8 +4,8 @@ RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction]: the rail's Ajuste
 bar's pill) runs default.py's settings branch. run() shows the window, as Buscar's does, and
 sleeps TICK ms at a time while Kodi hands it the window's callbacks; searchwindow.py says why not
 doModal, and why a script rather than the service. The window lives until Back leaves it or Home
-is active again. A new accent reloads the skin, which takes the window away: run() then opens a
-new one on the same row.
+is active again. A new accent reloads the skin, controls and all: Ajustes leaves first, then run()
+sets the colour theme and, once the skin is back, opens Ajustes again on the same row.
 
 What each row offers and how a value reads is kodyfin.preferences. This module reads and writes
 the values: the plugin's settings, Kodi's (Settings.GetSettingValue and SetSettingValue over
@@ -13,6 +13,7 @@ JSON-RPC) and the skin's (Skin.SetBool), and opens Kodi's dialogs in our look: s
 select, keyboard, progress (Quick Connect) and yes/no.
 """
 
+import gc
 import json
 import os
 import threading
@@ -110,6 +111,12 @@ def skin_bool(name, on):
     xbmc.executebuiltin("Skin.SetBool({})".format(name) if on else "Skin.Reset({})".format(name))
 
 
+def mirror(name, on):
+    """A skin setting kept in step with ours, changed only when it differs."""
+    if xbmc.getCondVisibility("Skin.HasSetting({})".format(name)) != on:
+        skin_bool(name, on)
+
+
 def kodi_string(string_id):
     return xbmc.getLocalizedString(string_id)
 
@@ -183,12 +190,12 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.addon = xbmcaddon.Addon(PLUGIN)
         self.words = texts(self.addon)
         self.section, self.row = section, row
-        self.filled = False
         self.window_id = None
         self.seen = False
         self.created = time.monotonic()
         self.leaving = False
-        self.reload_at = None  # (section, row) once a new accent reloads the skin
+        self.reload_at = None  # (section, row) to open again on, once a new accent is in
+        self.theme = None  # that accent's colour theme
         self.focus_at = None  # (row, time): focus a row once its section shows
         self.views = None
         self.done = []  # results of threads, applied by tick in the window's thread
@@ -199,18 +206,18 @@ class SettingsWindow(xbmcgui.WindowXML):
     def onInit(self):
         self.window_id = xbmcgui.getCurrentWindowId()
         HOME.setProperty("kodyfin.settings.window", str(self.window_id))
-        if not self.filled:
-            self.filled = True
+        sections = self.getControl(SECTIONS)
+        if sections.size() == 0:
             items = []
             for section, label, icon in SECTION_ROWS:
                 item = xbmcgui.ListItem(kodi_string(label), offscreen=True)
                 item.setProperties({"id": section, "icon": icon, "external": "true" if section == "kodi" else ""})
                 items.append(item)
-            self.getControl(SECTIONS).addItems(items)
-        wanted = HOME.getProperty("kodyfin.settings.section") or self.section
+            sections.addItems(items)
+        wanted, row = HOME.getProperty("kodyfin.settings.section") or self.section, self.row
         HOME.clearProperty("kodyfin.settings.section")
         if wanted:
-            self.show_section(wanted, self.row)
+            self.show_section(wanted, row)
             self.section = self.row = None
         self.refresh()
 
@@ -243,11 +250,11 @@ class SettingsWindow(xbmcgui.WindowXML):
         elif control_id == TMDB_KEY:
             self.tmdb_key()
         elif control_id in ROW_SWITCHES:
-            self.flip("row_" + ROW_SWITCHES[control_id])
+            self.flip("row_" + ROW_SWITCHES[control_id])  # the skin follows in refresh()
         elif control_id == LIBRARIES:
             self.pick_libraries()
         elif control_id == LESS_MOTION:
-            skin_bool("kodyfin.lessmotion", self.flip("less_motion"))
+            self.flip("less_motion")  # the skin follows in refresh()
         elif control_id == AUDIO:
             self.pick_audio()
         elif control_id == SUBTITLES:
@@ -266,7 +273,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_clock()
         elif control_id == ACCENT:
             self.pick_accent()
-        if not self.reload_at:  # a new accent: the skin reloads, and the window with it
+        if not self.leaving:
             self.refresh()
 
     # ----- the window's place -------------------------------------------------------------
@@ -288,6 +295,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         ids = [entry[0] for entry in SECTION_ROWS]
         if section in ids:
             self.getControl(SECTIONS).selectItem(ids.index(section))
+            self.setFocusId(SECTIONS)  # selecting an item as the window opens leaves no focus
             if row:
                 # The section's rows show a frame later: Kodi focuses no hidden control
                 self.focus_at = (row, time.monotonic() + 0.15)
@@ -309,11 +317,13 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.focus_at = None
         current = xbmcgui.getCurrentWindowId()
         if current == self.window_id:
+            if not self.seen:
+                # The preview's dim (Control.HasFocus(100)) starts only on a change Kodi sees
+                # after the window opened: this property makes that change
+                self.set("ready", "true")
             self.seen = True
             return True
         if self.leaving:
-            return False
-        if self.reload_at:
             return False
         if not self.seen:
             return time.monotonic() - self.created < NEVER_SHOWN
@@ -341,11 +351,16 @@ class SettingsWindow(xbmcgui.WindowXML):
         if signed_in and not name:
             self.fetch_name()
         self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
-        # Inicio
+        # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
+        # kodyfin.hide.<row> while a row is off, kodyfin.lessmotion
         for row in preferences.ROWS:
-            self.set("row." + row, "true" if addon.getSettingBool("row_" + row) else "")
+            shown = addon.getSettingBool("row_" + row)
+            self.set("row." + row, "true" if shown else "")
+            mirror("kodyfin.hide." + row, not shown)
         self.set("libraries", self.libraries_value())
-        self.set("lessmotion", "true" if addon.getSettingBool("less_motion") else "")
+        less = addon.getSettingBool("less_motion")
+        self.set("lessmotion", "true" if less else "")
+        mirror("kodyfin.lessmotion", less)
         # Reproducción
         audio = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))
         self.set("audio", preferences.language_name(audio, words))
@@ -506,10 +521,12 @@ class SettingsWindow(xbmcgui.WindowXML):
         chosen = self.choose(kodi_string(ACCENT_LABEL), labels, preferences.ACCENTS.index(current))
         if chosen is None or preferences.ACCENTS[chosen] == current:
             return
-        # Kodi reloads the skin for a new colour theme, which takes this window away: run()
-        # opens a new one on this row once the skin is back
+        # Kodi reloads the skin for a new colour theme, and with it the controls of a window on
+        # show, which Python would still hold: Ajustes leaves first, and run() sets the theme
+        # and opens it again on this row
         self.reload_at = ("display", ACCENT)
-        set_kodi_setting("lookandfeel.skincolors", preferences.ACCENTS[chosen].theme)
+        self.theme = preferences.ACCENTS[chosen].theme
+        self.leave()
 
     def tmdb_key(self):
         string = self.addon.getLocalizedString
@@ -608,11 +625,12 @@ def still_open():
     return int(window_id)
 
 
-def wait_for_skin(monitor):
-    """After a skin reload: until Kodi shows a window of the new skin, at most SKIN_BACK s."""
+def wait_for_skin(monitor, theme):
+    """Until the skin is back with the new colour theme on Home, at most SKIN_BACK s."""
     deadline = time.monotonic() + SKIN_BACK
     while time.monotonic() < deadline and not monitor.abortRequested():
-        if xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog"):
+        if (xbmc.getInfoLabel("Skin.CurrentColourTheme").lower() == theme.lower()
+                and xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog")):
             monitor.waitForAbort(0.3)
             return
         monitor.waitForAbort(0.1)
@@ -632,7 +650,7 @@ def run(section=None):
     row = None
     while not monitor.abortRequested():
         window = None
-        reload_at = None
+        reload_at = window_id = None
         try:
             window = SettingsWindow(XML, addon.getAddonInfo("path"), "default", "1080i")
             window.start(section, row)
@@ -641,7 +659,7 @@ def run(section=None):
                 xbmc.sleep(TICK)  # the window's callbacks run in here
                 if not window.tick():
                     break
-            reload_at = window.reload_at
+            reload_at, theme, window_id = window.reload_at, window.theme, window.window_id
         except Exception:
             log(traceback.format_exc(), xbmc.LOGERROR)
         finally:
@@ -650,5 +668,16 @@ def run(section=None):
         if not reload_at:
             break
         section, row = reload_at
-        wait_for_skin(monitor)
+        # A window Kodi still holds as the skin reloads comes back as the one on show: wait until
+        # it is gone
+        gone_by = time.monotonic() + 3
+        while window_id and time.monotonic() < gone_by and not monitor.abortRequested():
+            gc.collect()
+            try:
+                xbmcgui.Window(window_id)
+            except Exception:  # Kodi has no window of that id any more
+                break
+            monitor.waitForAbort(0.1)
+        set_kodi_setting("lookandfeel.skincolors", theme)
+        wait_for_skin(monitor, theme)
     log("closed")
