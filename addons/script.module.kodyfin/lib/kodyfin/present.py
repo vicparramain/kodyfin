@@ -268,6 +268,8 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
         resume_seconds=int(position) if in_progress else 0,
         total_seconds=int(runtime),
         resume_ticks=(user.get("PlaybackPositionTicks") or 0) if in_progress else 0,
+        # The server's own state: a series is watched once all its episodes are
+        watched=bool(user.get("Played")),
         is4k=quality(item).startswith("4K"),
         art=art,
         tone=tone(item),
