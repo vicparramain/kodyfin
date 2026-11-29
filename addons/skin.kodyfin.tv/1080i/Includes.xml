@@ -20,6 +20,8 @@
   <include file="ScreensaverIncludes.xml"/>
   <!-- The setup wizard's steps, buttons and checklist (mockups 88 to 92) -->
   <include file="SetupIncludes.xml"/>
+  <!-- The rating: the end panel (Custom_1183_End.xml) and the pages' Valorar -->
+  <include file="EndIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -1121,7 +1123,8 @@
        label starts with spaces that leave it room. The plugin sets kodyfin.bN (label, value in a
        quieter colour), kodyfin.bNicon and kodyfin.bNaction for N = 1 to 7. Kodi reads no $INFO in
        a button's textures, so each place has one button per icon and shows the one that matches;
-       a grouplist closes up the hidden ones. Mi lista's heart is a togglebutton (PageHeartSlot). ===== -->
+       a grouplist closes up the hidden ones. Mi lista's heart is a togglebutton (PageHeartSlot);
+       Valorar shows the rating given by looks of its own (PageRateSlot, EndIncludes.xml). ===== -->
 
   <include name="PageButtonPlace">
     <param name="id"/>
@@ -1136,6 +1139,7 @@
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageRateSlot"><param name="id" value="$PARAM[id]0"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
       <!-- A full row (mockup 37): the same buttons, round, ids $PARAM[id]91 to 98 -->
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]91"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]92"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="$PARAM[round]"/></include>
@@ -1145,6 +1149,7 @@
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]96"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]97"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundHeart"><param name="id" value="$PARAM[id]98"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundRate"><param name="id" value="$PARAM[id]90"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
     </definition>
   </include>
 
@@ -1181,7 +1186,7 @@
        whether the title is in it. A round button's id is its place's, 9 and its icon's slot. ===== -->
 
   <!-- The focused round button, of either page's row, and its place's name and note -->
-  <expression name="PageRoundFocus">String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81209) | String.StartsWith(System.CurrentControlId,81309) | String.StartsWith(System.CurrentControlId,81409) | String.StartsWith(System.CurrentControlId,81509) | String.StartsWith(System.CurrentControlId,81609) | String.StartsWith(System.CurrentControlId,81709)</expression>
+  <expression name="PageRoundFocus">String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,80809) | String.StartsWith(System.CurrentControlId,81209) | String.StartsWith(System.CurrentControlId,81309) | String.StartsWith(System.CurrentControlId,81409) | String.StartsWith(System.CurrentControlId,81509) | String.StartsWith(System.CurrentControlId,81609) | String.StartsWith(System.CurrentControlId,81709) | String.StartsWith(System.CurrentControlId,81809)</expression>
   <variable name="PageRoundName">
     <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3name)]</value>
@@ -1189,16 +1194,23 @@
     <value condition="String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,81509)">$INFO[Container.Property(kodyfin.b5name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,81609)">$INFO[Container.Property(kodyfin.b6name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81709)">$INFO[Container.Property(kodyfin.b7name)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80809) | String.StartsWith(System.CurrentControlId,81809)">$INFO[Container.Property(kodyfin.b8name)]</value>
   </variable>
   <variable name="PageRoundNote">
     <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,98) + $EXP[PageInList]">$LOCALIZE[31247]</value>
     <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,98)">$LOCALIZE[31248]</value>
+    <!-- Valorar: the rating given, else how to give one -->
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,090) + $EXP[PageRatedDown]">$LOCALIZE[31514]</value>
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,090) + $EXP[PageRatedUp]">$LOCALIZE[31515]</value>
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,090) + $EXP[PageRatedLove]">$LOCALIZE[31516]</value>
+    <value condition="$EXP[PageRoundFocus] + String.EndsWith(System.CurrentControlId,090)">$LOCALIZE[31513]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2note)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3note)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,81409)">$INFO[Container.Property(kodyfin.b4note)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,81509)">$INFO[Container.Property(kodyfin.b5note)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,81609)">$INFO[Container.Property(kodyfin.b6note)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,81709)">$INFO[Container.Property(kodyfin.b7note)]</value>
+    <value condition="String.StartsWith(System.CurrentControlId,80809) | String.StartsWith(System.CurrentControlId,81809)">$INFO[Container.Property(kodyfin.b8note)]</value>
   </variable>
 
   <include name="PageRoundSlot">

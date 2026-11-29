@@ -36,24 +36,24 @@ body{margin:0}
 <!-- The panel rises over them: a scrim, then our content -->
 <div aria-hidden="true" class="abs" style="left:0; top:{{scrim.top}}px; width:1920px; height:{{1080 - scrim.top}}px; background:{{scrim.bg}}"></div>
 
-<p class="eyebrow" style="left:168px; top:{{block.top}}px">{{eyebrow}}</p>
-<p class="abs" style="left:168px; top:{{block.top + 26}}px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{heading}}</p>
-<sc-if value="{{question}}" hint-placeholder-val="{{false}}"><p class="abs" style="left:168px; top:{{block.top + 80}}px; margin:0; font:400 26px/36px 'Inter', sans-serif; color:#C9CCD3">{{question}}</p></sc-if>
+<p class="eyebrow" style="left:{{m}}px; top:{{block.top}}px">{{eyebrow}}</p>
+<p class="abs" style="left:{{m}}px; top:{{block.top + 26}}px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{heading}}</p>
+<sc-if value="{{question}}" hint-placeholder-val="{{false}}"><p class="abs" style="left:{{m}}px; top:{{block.top + 80}}px; margin:0; font:400 26px/36px 'Inter', sans-serif; color:#C9CCD3">{{question}}</p></sc-if>
 
 <!-- No me gusta, Me gusta, Me encanta: Jellyfin's likes, and a favourite (Mi lista) for Me encanta -->
 <sc-for list="{{rates}}" as="r">
 <div class="rate" style="left:{{r.x}}px; top:{{block.rateTop}}px; background:{{r.bg}}; border:1.5px solid {{r.line}}">
-<sc-if value="{{r.kind === 'down'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"></path></svg></sc-if>
-<sc-if value="{{r.kind === 'up'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"></path><path d="{{thumb}}"></path></svg></sc-if>
-<sc-if value="{{r.kind === 'love'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="40" height="37" viewBox="0 -1 28 26" fill="none" stroke="{{r.fg}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-1,-2)"><path d="M7 10v12"></path><path d="{{thumb}}"></path></g><g transform="translate(5,2)"><path d="{{thumb}}" fill="{{r.bg === 'transparent' ? '#0A0B0E' : r.bg}}"></path><path d="M7 10v12"></path></g></svg></sc-if>
+<sc-if value="{{r.kind === 'down'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" fill="{{r.fill}}"></path><path d="M17 14V2" stroke="{{r.cut}}"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'up'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="{{r.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{thumb}}" fill="{{r.fill}}"></path><path d="M7 10v12" stroke="{{r.cut}}"></path></svg></sc-if>
+<sc-if value="{{r.kind === 'love'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="40" height="37" viewBox="0 -1 28 26" fill="none" stroke="{{r.fg}}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(-1,-2)"><path d="M7 10v12"></path><path d="{{thumb}}" fill="{{r.fill}}"></path></g><g transform="translate(5,2)"><path d="{{thumb}}" fill="{{r.fill === 'none' ? (r.bg === 'transparent' ? '#0A0B0E' : r.bg) : r.fill}}"></path><path d="M7 10v12" stroke="{{r.cut}}"></path></g></svg></sc-if>
 </div>
 <p class="ratelabel" style="left:{{r.x - 30}}px; top:{{block.rateTop + 94}}px; color:{{r.label}}">{{r.text}}</p>
 </sc-for>
-<p class="abs" style="left:168px; top:{{block.rateTop + 140}}px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99; white-space:nowrap">{{note}}</p>
+<p class="abs" style="left:{{m}}px; top:{{block.rateTop + 140}}px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99; white-space:nowrap">{{note}}</p>
 
 <!-- Related titles on the server, watched ones left out: OK opens one's page -->
 <sc-if value="{{variant === 'film'}}" hint-placeholder-val="{{true}}">
-<div class="abs" style="left:700px; top:{{block.top - 10}}px; height:40px; display:flex; align-items:baseline; gap:14px"><b style="font:600 32px/40px 'Inter', sans-serif">Más como esta</b></div>
+<div class="abs" style="left:{{right}}px; top:{{block.top - 10}}px; height:40px; display:flex; align-items:baseline; gap:14px"><b style="font:600 32px/40px 'Inter', sans-serif">Más como esta</b></div>
 <sc-for list="{{related}}" as="c">
 <div class="item card {{c.focusClass}}" style="left:{{c.x}}px; top:{{block.top + 48}}px; background:{{c.art}}">
 <div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 42%, rgba(0,0,0,0.6) 100%)"></div>
@@ -64,17 +64,22 @@ body{margin:0}
 </sc-for>
 </sc-if>
 
-<p class="abs" style="left:168px; top:1012px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para seguir con los créditos</p>
+<p class="abs" style="left:{{m}}px; top:1012px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para seguir con los créditos</p>
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["film","series"],"default":"film","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["film","series"],"default":"film","section":"Estado"},"margin":{"editor":"number","default":168,"section":"Estado"},"rated":{"editor":"enum","options":["","down","up","love"],"default":"","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const variant = this.props.variant ?? 'film';
     const thumb = 'M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z';
     const film = variant === 'film';
     const focusRate = film ? -1 : 2;
+    // The skin draws everything from 96, as since the top bar (board 77); the boards from 168
+    const m = Number(this.props.margin ?? 168);
+    const right = 700 - (168 - m);
+    // The rating given (board 77): its icon filled, its line and label white
+    const picked = ['down', 'up', 'love'].indexOf(this.props.rated ?? '');
     const block = film ? { top: 620, rateTop: 724 } : { top: 690, rateTop: 816 };
     const rates = [
       { kind: 'down', text: 'No me gusta' },
@@ -82,10 +87,13 @@ class Component extends DCLogic {
       { kind: 'love', text: 'Me encanta' }
     ].map((r, i) => {
       const f = i === focusRate;
+      const p = i === picked;
+      const fg = f ? '#0A0B0E' : p ? '#F4F5F7' : '#C9CCD3';
       return Object.assign({}, r, {
-        x: 168 + i * 128,
-        bg: f ? '#F4F5F7' : 'transparent', fg: f ? '#0A0B0E' : '#C9CCD3',
-        line: f ? '#F4F5F7' : '#2E323B', label: f ? '#F4F5F7' : '#A3A7B0'
+        x: m + i * 128,
+        bg: f ? '#F4F5F7' : 'transparent', fg: fg, fill: p ? fg : 'none',
+        cut: p ? (f ? '#F4F5F7' : '#0A0B0E') : fg,
+        line: f || p ? '#F4F5F7' : '#2E323B', label: f || p ? '#F4F5F7' : '#A3A7B0'
       });
     });
     const art = {
@@ -100,7 +108,7 @@ class Component extends DCLogic {
       { title: 'Kilómetro 9', meta: 'Película · 2025 · 1 h 46 min', art: art.golden, is4k: true },
       { title: 'Cometa', meta: 'Película · 2021 · 1 h 38 min', art: art.coral }
     ].map((c, i) => Object.assign({ is4k: false }, c, {
-      x: 700 + i * 376, focusClass: i === 0 ? 'focus' : '', shift: i === 0 ? 7 : 0
+      x: right + i * 376, focusClass: i === 0 ? 'focus' : '', shift: i === 0 ? 7 : 0
     }));
     const filmCredits = [
       ['DIRECCIÓN DE FOTOGRAFÍA', 'Lucía Ferrer'], ['MONTAJE', 'Iván Calvo Prieto'], ['MÚSICA ORIGINAL', 'Clara Montes'],
@@ -113,7 +121,7 @@ class Component extends DCLogic {
       ['PRODUCCIÓN EJECUTIVA', 'Marta Pons'], ['CASTING', 'Irene Sala']
     ];
     return {
-      variant: variant, thumb: thumb, rates: rates, related: related, block: block,
+      variant: variant, thumb: thumb, rates: rates, related: related, block: block, m: m, right: right,
       credits: film ? filmCredits : seriesCredits,
       creditsTop: film ? 36 : 64,
       scrim: film
@@ -122,7 +130,7 @@ class Component extends DCLogic {
       eyebrow: film ? 'HAS TERMINADO · ÁMBAR' : 'ORILLA NORTE · T3 E6 · ÚLTIMO CAPÍTULO',
       heading: film ? '¿Qué te ha parecido?' : 'Has terminado Orilla Norte',
       question: film ? '' : '¿Qué te ha parecido?',
-      note: 'Me encanta también la guarda en Mi lista'
+      note: picked === 2 ? 'Guardada en Mi lista' : 'Me encanta también la guarda en Mi lista'
     };
   }
 }

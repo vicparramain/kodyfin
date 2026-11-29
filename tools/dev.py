@@ -36,6 +36,9 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           never changed here: see password
   password                make the web server's password strong (kodyfin.kodisettings), in Kodi and
                           in .env together, so the wizard keeps it; never printed (read .env)
+  dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
+                          are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
+                          restarts): the server is a friend's. Without an argument, says which
   trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
                           in .env), never printed; the account itself is connected in Ajustes
   rpc <method> [json]     call any Kodi JSON-RPC method
@@ -666,6 +669,19 @@ def cmd_password():
             time.sleep(1)
     set_env_value("KODI_HTTP_PASSWORD", old)
     sys.exit("Kodi did not answer with the new password: .env keeps the old one")
+
+
+def cmd_dryrun(action=""):
+    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
+    the service's watched mark log what they would send instead of sending it."""
+    if action == "on":
+        print(bridge("property", "kodyfin.dryrun", "1"))
+    elif action == "off":
+        print(bridge("property", "kodyfin.dryrun"))
+    value = rpc("XBMC.GetInfoLabels", {"labels": ["Window(Home).Property(kodyfin.dryrun)"]})
+    print("dry run:", "on" if list(value.values())[0] == "1" else "off")
+
+
 def cmd_trakt():
     """The Trakt app's Client ID from .env into the plugin's setting, as Ajustes' ID de la app would
     keep it (the bridge logs the setting's name, never its value). Connecting the account stays a
@@ -695,7 +711,8 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "trakt": cmd_trakt,
+    "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
+    "trakt": cmd_trakt,
 }
 
 

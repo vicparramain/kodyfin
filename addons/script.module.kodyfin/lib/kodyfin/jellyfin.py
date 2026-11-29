@@ -355,6 +355,25 @@ class Client:
         every Jellyfin app shows the same list."""
         self.send("POST" if favourite else "DELETE", "/UserFavoriteItems/{}".format(item_id), userId=self.user_id)
 
+    # ----- the rating (kodyfin.ratings) ------------------------------------------------
+
+    def set_rating(self, item_id, likes):
+        """Me gusta (likes True) or No me gusta (False), the user's own data as any client sets
+        it; None takes the rating back. The server keeps a like as a Rating of 10, a dislike as 1."""
+        if likes is None:
+            self.send("DELETE", "/UserItems/{}/Rating".format(item_id), userId=self.user_id)
+        else:
+            self.send("POST", "/UserItems/{}/Rating".format(item_id), userId=self.user_id,
+                      likes="true" if likes else "false")
+
+    def liked(self, limit=1000):
+        """The films and series the user likes (a Rating of 6.5 or more, Me gusta and Me encanta),
+        from every library, with their user data and nothing else: the daily rows' taste. The
+        server cannot list dislikes: its Dislikes filter returns every item not liked (12.4.0)."""
+        return self.get("/Items", userId=self.user_id, recursive="true", includeItemTypes="Movie,Series",
+                        filters="Likes", limit=limit, fields="", enableImages="false", enableUserData="true",
+                        enableTotalRecordCount="false").get("Items", [])
+
     # ----- server index ---------------------------------------------------------------
 
     def library_page(self, parent_id, item_type, start=0, limit=500, since=None, only_4k=False):
