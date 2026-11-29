@@ -1,0 +1,11 @@
+{
+  "tvdb_id": 100002,
+  "type": "tv",
+  "season": 2,
+  "episode": 6,
+  "group_duration_ms": 3062000,
+  "recap": [{"start_ms": null, "end_ms": 52000, "confidence": 0.7, "submission_count": 2}],
+  "intro": [{"start_ms": 118000, "end_ms": 208000, "confidence": 0.9, "submission_count": 4}],
+  "credits": [{"start_ms": 2900000, "end_ms": 2980000, "confidence": 0.8, "submission_count": 2},
+              {"start_ms": 3030000, "end_ms": null, "confidence": 0.8, "submission_count": 2}]
+}
