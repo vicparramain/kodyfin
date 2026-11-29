@@ -220,6 +220,12 @@ Segment sources, tried in this order and cached per item:
 
 **Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. An Info button opens the same kind of panel with what the item page says: the plot, rating, year and runtime, and for an episode its title, season and air date, without stopping the video. Audio and subtitle choices are remembered per series and applied when the next episode starts. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
 
+**When a film ends** (the user's request, 29 November 2026, after Nuvio and Netflix):
+
+- **Recommendations over the credits.** When a film's credits start (the server's Outro segment or TheIntroDB's credits, else the last minutes), a panel rises over them with related titles from the server: its similar items and TMDb's recommendations that the server has, watched ones left out. OK opens its page; Back keeps the credits. Episodes keep the up-next card instead.
+- **No me gusta, Me gusta, Me encanta.** The same panel, and the end of the last episode of a series, ask for a rating with three buttons, as Netflix does. It goes to Jellyfin as the user's own data (likes, and a favourite for Me encanta), so it needs no account, and the recommendation rows read it. Trakt can take it too if the user ever opens an account. The item page gets the same three buttons (Netflix's Valorar).
+- Mockups first, with the playback service milestone.
+
 ## Visual system
 
 One dark look, with color used only where it means something, applied to every window Kodi can open. The values come from the mockups.
@@ -341,7 +347,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, info panel, and JellyCon's dialogs restyled.
 6. **Buscar and TMDb.** Person page, then the Buscar window with its own keyboard, live rows and mic, and TMDb's attribution (see Buscar and the person page).
 7. **One Inicio and a design pass.** Mockups first: Inicio with every library, the way into each library's grid, the watched mark everywhere, and what the design review of every screen finds. Then Pelis and Series fold into Inicio, the rail keeps Buscar and Ajustes, and the marks and fixes go in.
-8. **Playback service.** Segment sources, skip button, up next and track memory per series.
+8. **Playback service.** Segment sources, skip button, up next, track memory per series, and when a film ends: recommendations over the credits and the three-button rating.
 9. **Every other window.** The definition-of-done checklist in Visual system.
 10. **Discovery.** Genres, the daily rows and Trakt.
 11. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
