@@ -36,12 +36,16 @@
         <height>104</height>
         <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
       </control>
+      <!-- The icon Kodi names: for its info, warning and error our tiles (media/DefaultIcon*.png,
+           tools/skin_assets.py notifications), else an add-on's own icon, cut to the same rounded
+           tile (cropped to fill it, the mask kept at the tile's size) -->
       <control type="image" id="400">
         <left>24</left>
         <top>28</top>
         <width>48</width>
         <height>48</height>
-        <aspectratio>keep</aspectratio>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <texture diffuse="masks/notification.png" background="true"></texture>
       </control>
       <control type="label" id="401">
         <left>92</left>
