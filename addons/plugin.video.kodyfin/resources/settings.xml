@@ -68,5 +68,114 @@
         </setting>
       </group>
     </category>
+    <!-- Kept by Ajustes, our settings screen (resources/lib/settingswindow.py, kodyfin.preferences),
+         so hidden here. user_name: the signed-in user, for Ajustes. hidden_libraries: the ids of
+         the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows (read once
+         Inicio's generator settles). less_motion: mirrored to the skin (kodyfin.lessmotion).
+         skip_intro (ask, auto or never), next_episode_auto and remember_tracks: for the playback
+         service, whose segments design is still open. -->
+    <category id="ajustes" label="30260" help="">
+      <group id="1">
+        <setting id="user_name" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <setting id="hidden_libraries" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <setting id="less_motion" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>false</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="skip_intro" type="string" label="30260" help="">
+          <level>0</level>
+          <default>ask</default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <setting id="next_episode_auto" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="remember_tracks" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_top10" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_because" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_recommended" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_latest_movies" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_latest_shows" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_genres" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_unwatched" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_saga" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
   </section>
 </settings>

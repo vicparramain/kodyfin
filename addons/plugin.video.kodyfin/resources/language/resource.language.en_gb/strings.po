@@ -490,3 +490,133 @@ msgstr ""
 msgctxt "#30242"
 msgid "Remove from My list"
 msgstr ""
+
+# Ajustes (resources/lib/settingswindow.py): values, Quick Connect, Cerrar sesión, the TMDb key
+msgctxt "#30260"
+msgid "Settings"
+msgstr ""
+
+msgctxt "#30261"
+msgid "Set"
+msgstr ""
+
+msgctxt "#30262"
+msgid "No key"
+msgstr ""
+
+msgctxt "#30263"
+msgid "All"
+msgstr ""
+
+msgctxt "#30264"
+msgid "{shown} of {total}"
+msgstr ""
+
+msgctxt "#30265"
+msgid "{language} when the audio is another"
+msgstr ""
+
+msgctxt "#30266"
+msgid "{language} always"
+msgstr ""
+
+msgctxt "#30267"
+msgid "Ask"
+msgstr ""
+
+msgctxt "#30268"
+msgid "Automatically"
+msgstr ""
+
+msgctxt "#30269"
+msgid "Don't skip"
+msgstr ""
+
+msgctxt "#30270"
+msgid "24 hours"
+msgstr ""
+
+msgctxt "#30271"
+msgid "12 hours"
+msgstr ""
+
+msgctxt "#30272"
+msgid "Hidden"
+msgstr ""
+
+msgctxt "#30273"
+msgid "Mint"
+msgstr ""
+
+msgctxt "#30274"
+msgid "Blue"
+msgstr ""
+
+msgctxt "#30275"
+msgid "Lavender"
+msgstr ""
+
+msgctxt "#30276"
+msgid "Amber"
+msgstr ""
+
+msgctxt "#30277"
+msgid "Dim"
+msgstr ""
+
+msgctxt "#30278"
+msgid "Black"
+msgstr ""
+
+msgctxt "#30279"
+msgid "kodyfin's covers"
+msgstr ""
+
+msgctxt "#30280"
+msgid "Sign in with Quick Connect"
+msgstr ""
+
+msgctxt "#30281"
+msgid "In the Jellyfin app, open Quick Connect and type this code:"
+msgstr ""
+
+msgctxt "#30282"
+msgid "Quick Connect is off in this Jellyfin."
+msgstr ""
+
+msgctxt "#30283"
+msgid "Jellyfin could not be reached."
+msgstr ""
+
+msgctxt "#30284"
+msgid "The code expired. Try again."
+msgstr ""
+
+msgctxt "#30285"
+msgid "Hello, {name}"
+msgstr ""
+
+msgctxt "#30286"
+msgid "To come back you will need a new Quick Connect code. Sign out?"
+msgstr ""
+
+msgctxt "#30287"
+msgid "Signed out"
+msgstr ""
+
+msgctxt "#30288"
+msgid "TMDb key saved"
+msgstr ""
+
+msgctxt "#30289"
+msgid "TMDb does not accept this key"
+msgstr ""
+
+msgctxt "#30290"
+msgid "TMDb did not answer; the key is saved"
+msgstr ""
+
+msgctxt "#30291"
+msgid "Not signed in"
+msgstr ""
+
