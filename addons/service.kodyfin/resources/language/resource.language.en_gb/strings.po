@@ -198,3 +198,32 @@ msgstr ""
 msgctxt "#32137"
 msgid "Persian"
 msgstr ""
+
+# The player's switches (resources/settings.xml)
+msgctxt "#32160"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#32161"
+msgid "Remember audio, subtitles and delays per series"
+msgstr ""
+
+msgctxt "#32162"
+msgid "What you pick in an episode applies to the next ones"
+msgstr ""
+
+msgctxt "#32163"
+msgid "Subtitles that set themselves"
+msgstr ""
+
+msgctxt "#32164"
+msgid "In your language when the audio is in another one; forced ones always"
+msgstr ""
+
+msgctxt "#32165"
+msgid "Are you still there?"
+msgstr ""
+
+msgctxt "#32166"
+msgid "After three episodes in a row without a key, the next one does not start by itself"
+msgstr ""

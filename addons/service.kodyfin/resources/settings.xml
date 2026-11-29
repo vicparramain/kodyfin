@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- The player's switches, all on by default. Ajustes (Reproducción) may show them; Kodi's add-on
+     settings show them meanwhile. -->
+<settings version="1">
+  <section id="service.kodyfin">
+    <category id="playback" label="32160" help="">
+      <group id="1">
+        <!-- What is picked in the Audio y subtítulos panel, and both delays, come back in the
+             series' next episodes (resources/lib/choices.py) -->
+        <setting id="remember_series" type="boolean" label="32161" help="32162">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <!-- Subtitles in Kodi's language when the audio is in another one, forced ones always -->
+        <setting id="auto_subtitles" type="boolean" label="32163" help="32164">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <!-- ¿Sigues ahí? after three episodes in a row without a key (kodyfin.watching) -->
+        <setting id="still_there" type="boolean" label="32165" help="32166">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>
