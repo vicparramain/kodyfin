@@ -231,3 +231,33 @@ def test_tab_widths_follow_the_mockup():
 def test_age_rating(rating, shown, width):
     assert pages.age_text(rating) == shown
     assert pages.age_width(shown) == width
+
+
+def _copy(item_id, width, height, ticks=0, played=False, last=None, bitrate=10):
+    return {"Id": item_id, "MediaSources": [{"Id": "src-" + item_id, "Bitrate": bitrate,
+                                              "MediaStreams": [{"Type": "Video", "Width": width, "Height": height}]}],
+            "UserData": {"PlaybackPositionTicks": ticks, "Played": played, "LastPlayedDate": last}}
+
+
+def test_versions_of_copies_best_first_with_libraries_where_labels_repeat():
+    copies = [_copy("a", 1920, 800), _copy("b", 3840, 1600), _copy("c", 1920, 1080)]
+    found = pages.versions_of(copies, {"a": "Novedades", "b": "Películas 4K", "c": "Películas"})
+    assert [(v.item_id, v.label) for v in found] == [("b", "4K"), ("a", "1080p · Novedades"), ("c", "1080p · Películas")]
+    assert pages.versions_of([copies[0]])[0].item_id is None  # one copy: as before
+
+
+def test_progress_is_the_latest_unfinished_play_of_any_copy():
+    copies = [_copy("a", 1920, 800, ticks=100, last="2026-11-20T10:00:00Z"),
+              _copy("b", 3840, 1600, ticks=300, last="2026-11-25T10:00:00Z"),
+              _copy("c", 1920, 1080, ticks=500, played=True, last="2026-11-28T10:00:00Z")]
+    assert pages.progress(copies) == (300, copies[1])
+    assert pages.progress([_copy("a", 1920, 800)]) == (0, None)
+
+
+def test_a_film_in_two_libraries_plays_its_4k_copy_from_where_the_other_was_left(spanish):
+    item = dict(_copy("a", 1920, 800, ticks=36000000000, last="2026-11-20T10:00:00Z"), Name="Hielo Fino",
+                Type="Movie", RunTimeTicks=72000000000)
+    page = pages.movie_page(item, spanish, fake_image_url, copies=[item, _copy("b", 3840, 1600)],
+                            library_of={"a": "Novedades", "b": "Películas 4K"})
+    assert (page.play_id, page.play_source, page.resume_ticks) == ("b", "src-b", 36000000000)
+    assert [button.kind for button in page.buttons][:3] == ["resume", "restart", "version"]

@@ -202,7 +202,8 @@ def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
         resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT)
-        entries = rows.continue_watching(resume.result(), next_up.result(), LIMIT, hidden=load_hidden())
+        entries = one_copy_each(api, rows.continue_watching(resume.result(), next_up.result(), LIMIT,
+                                                            hidden=load_hidden()))
         # Episodes carry no genres; their series do, fetched together in one call
         genres = api.genres_of([e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"
                                 and e.item.get("SeriesId") and not e.item.get("Genres")])
@@ -243,6 +244,55 @@ def card_rows(api, row, params):
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
              card_item(c, menu.describe(item, localised)), True)
             for item, c in zip(items, cards)]
+
+
+def one_copy_each(api, entries):
+    """Seguir viendo: a film started in two libraries' copies shows once, its latest play."""
+    from kodyfin import serverindex
+    films = [entry.item.get("Id") for entry in entries if entry.item.get("Type") == "Movie"]
+    index = serverindex.open_ready(SERVER_INDEX, api) if len(films) > 1 else None
+    if not index:
+        return entries
+    try:
+        keys = index.keys(films)
+    except Exception as error:  # sqlite3.Error
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return entries
+    finally:
+        index.close()
+    seen, kept = set(), []
+    for entry in entries:  # latest first
+        key = keys.get(entry.item.get("Id")) if entry.item.get("Type") == "Movie" else None
+        if key and key in seen:
+            continue
+        seen.add(key)
+        kept.append(entry)
+    return kept
+
+
+def copy_group(api, item_id):
+    """(ids, {id: library name}): every copy of a film or series in the server index, the
+    default one first; ([], {}) for one copy or without a whole index."""
+    from kodyfin import serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return [], {}
+    try:
+        members = index.members(item_id)
+    except Exception as error:  # sqlite3.Error; a broken index must not break the page
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return [], {}
+    finally:
+        index.close()
+    if len(members) < 2:
+        return [], {}
+    names = {library.id: library.name for library in rows.libraries(cached_views(api))}
+    return [member.id for member in members], {member.id: names.get(member.library, "") for member in members}
+
+
+def in_group_order(items, ids):
+    order = {item_id: n for n, item_id in enumerate(ids)}
+    return sorted(items, key=lambda item: order.get(item.get("Id"), len(order)))
 
 
 def merge_copies(index, items, limit, page_id=None):
@@ -456,10 +506,18 @@ def more(params):
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more"}
 
+def play_url(page, ticks):
+    """Play the page's film: its best version, which may be another library's copy."""
+    params = {"action": "play", "id": getattr(page, "play_id", None) or page.item_id, "ticks": ticks}
+    if getattr(page, "play_source", ""):
+        params["source"] = page.play_source
+    return url(**params)
+
+
 BUTTON_ACTIONS = {
-    "resume": lambda page: url(action="play", id=page.item_id, ticks=page.resume_ticks),
-    "restart": lambda page: url(action="play", id=page.item_id, ticks=0),
-    "play": lambda page: url(action="play", id=page.item_id, ticks=0),
+    "resume": lambda page: play_url(page, page.resume_ticks),
+    "restart": lambda page: play_url(page, 0),
+    "play": lambda page: play_url(page, 0),
     "trailer": lambda page: url(action="trailer", video=page.trailer),
     "version": lambda page: url(action="version", id=page.item_id),
     "next": lambda page: url(action="play", id=page.next_episode_id, ticks=page.next_ticks, ask=0),
@@ -485,6 +543,10 @@ def build_page(api, params):
     item = api.item(params["id"])
     if item.get("Type") == "Episode" and item.get("SeriesId"):
         item = api.item(item["SeriesId"])
+    if item.get("Type") == "Movie" and "copies" not in early:
+        group, libraries = copy_group(api, item["Id"])
+        if group:
+            early.update(copies=jobs.Job(api.copies, group), group=group, libraries=libraries)
     if item.get("Type") == "Series" and early.get("id") != item["Id"]:
         early = {"id": item["Id"], "seasons": jobs.Job(api.seasons, item["Id"]),
                  "next": jobs.Job(api.next_episode, item["Id"])}
@@ -501,7 +563,9 @@ def build_page(api, params):
             ids = [episode["Id"] for episode in season]
             episode_index = ids.index(page.next_episode_id) if page.next_episode_id in ids else 0
     else:
-        page = pages.movie_page(item, texts(), api.image_url, dark)
+        copies = in_group_order(early["copies"].result(), early["group"]) if "copies" in early else ()
+        page = pages.movie_page(item, texts(), api.image_url, dark, copies=copies,
+                                library_of=early.get("libraries"))
         episode_index = 0
     return page, item, episode_index
 
@@ -628,17 +692,19 @@ def open_page(item_id, kind=""):
 
 
 def version(api, params):
+    """Elegir versión: every version of every copy of the film, from where any copy was left."""
+    group, libraries = copy_group(api, params["id"])
     item = api.item(params["id"])
-    found = pages.versions(item)
+    copies = in_group_order(api.copies(group), group) if group else [item]
+    found = pages.versions_of(copies, libraries)
     if not found:
         return
     choice = ask(string(CHOOSE_VERSION), [(v.label, "versions", "") for v in found],
                  eyebrow=menu.eyebrow(item, texts()))
     if choice is None:
         return
-    user = item.get("UserData") or {}
-    ticks = 0 if user.get("Played") else user.get("PlaybackPositionTicks") or 0
-    play({"id": item["Id"], "ticks": ticks, "source": found[choice].id, "ask": "1"})
+    ticks, _ = pages.progress(copies)
+    play({"id": found[choice].item_id or item["Id"], "ticks": ticks, "source": found[choice].id, "ask": "1"})
 
 
 def load_hidden():
@@ -702,7 +768,11 @@ def refresh_after_change():
 
 
 def watched(api, params):
-    api.set_played(params["id"], params.get("played") == "1")
+    """Marcar como vista / no vista; a film in several libraries is marked in all of them, so
+    no copy turns up later as unwatched."""
+    played = params.get("played") == "1"
+    group, _ = copy_group(api, params["id"])
+    jobs.each(lambda item_id: api.set_played(item_id, played), group or [params["id"]])
     refresh_after_change()
 
 

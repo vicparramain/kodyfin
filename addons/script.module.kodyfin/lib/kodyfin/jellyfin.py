@@ -160,6 +160,12 @@ class Client:
         """Everything about one item: people, trailers, versions (MediaSources), user data."""
         return self.get("/Items/{}".format(item_id), userId=self.user_id)
 
+    def copies(self, item_ids):
+        """Several items with their versions and the user's data in one request: the copies
+        of a film that several libraries hold."""
+        return self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="MediaSources",
+                        enableUserData="true", enableImageTypes="").get("Items", [])
+
     def similar(self, item_id, limit=12):
         return self.get("/Items/{}/Similar".format(item_id), userId=self.user_id, limit=limit,
                         fields=LIGHT_FIELDS).get("Items", [])
