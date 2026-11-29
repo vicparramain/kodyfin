@@ -217,7 +217,7 @@ msgstr ""
 
 # Buscar (mockup 05)
 msgctxt "#31150"
-msgid "SEARCH THE SERVER"
+msgid "SEARCH"
 msgstr ""
 
 msgctxt "#31151"
@@ -287,4 +287,9 @@ msgstr ""
 
 msgctxt "#31167"
 msgid "Listen again"
+msgstr ""
+
+# The rail: Mi lista (Jellyfin favourites)
+msgctxt "#31168"
+msgid "My list"
 msgstr ""
