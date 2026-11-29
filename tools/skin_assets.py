@@ -28,6 +28,8 @@ setup         the setup wizard (mockups 88 to 92, media/setup): its steps' circl
               icons of its buttons and of what to have at hand, and script.kodyfin.setup's icon
 rating        No me gusta, Me gusta and Me encanta: the end panel's buttons (media/osd) and its
               scrim, Valorar's page and round buttons and the three it opens (media/buttons)
+ai            the AI's sparkle (mockups 100 to 104): Elegidas para ti's note, the pick's reason,
+              Buscar's key, Preguntar and Pregúntale a la IA
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -704,6 +706,10 @@ LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
 # the row take it: the pick's card, whose OK opens its page, and Otra beside it, whose OK moves the
 # list on to the next pick (Control.Move wraps around), so no request and no plugin call.
 PICK_LIST, PICK_CARD, PICK_OTHER = 5050, 5052, 5051
+# Elegidas para ti (mockup 100): the titles Gemini chose today, each with its reason under it. Its
+# path, and the pick's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
+CHOSEN_LIST = 5350
+AI = "&ai=$INFO[Window(Home).Property(kodyfin.ai)]"
 
 
 def library_tile(j, field):
@@ -723,8 +729,9 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
     # ¿No sabes qué ver? (mockup 86): one of today's picks at a time, and Otra (PICK_CARD, PICK_OTHER)
-    Row(PICK_LIST, "pick", "$LOCALIZE[31570]", PLUGIN_ROW + "pick" + WATCHED, None, HIDE_ROW("pick")),
+    Row(PICK_LIST, "pick", "$LOCALIZE[31570]", PLUGIN_ROW + "pick" + WATCHED + AI, None, HIDE_ROW("pick")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
+    Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + WATCHED + AI, None, HIDE_ROW("chosen")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
         HIDE_ROW("because")),
     Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None, HIDE_ROW("recommended")),
@@ -752,6 +759,8 @@ INICIO_KINDS = {
     "pick": (50, 240, 320, 0, "PickLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
+    # Posters with their reason under them, two lines (AiIncludes.xml)
+    "reasons": (60, 444, 524, 5, "ReasonLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
@@ -763,7 +772,7 @@ ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=
              "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)],return)")
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
 INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE, "posters": ITEM_PAGE,
-               "genres": TILE_GRID, "libraries": TILE_GRID}
+               "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
 # Up from the first row with something, and Back from its first title: the top bar on Inicio, the
@@ -870,17 +879,17 @@ def inicio(lines):
                '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
                '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
         if kind in ROW_HINTS:
-            # Where the ranking comes from (Top 10), or how the pick is chosen, quiet, beside the
-            # title: at the row's right end it sat on the hero's art (design review)
+            # Where the ranking comes from (Top 10), how the pick is chosen or why (its reason, mockup
+            # 101), who chose Elegidas para ti: beside the title, as at the row's right end it sat on
+            # the hero's art (design review)
             out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
                     '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
                     '      <font>row</font>', '      <textcolor>text</textcolor>',
-                    '      <label>{}</label>'.format(escape(spec.title)), '    </control>',
-                    '    <control type="label">', '      <top>14</top>', '      <width>auto</width>',
-                    '      <height>26</height>', '      <font>hint</font>', '      <textcolor>quiet</textcolor>',
-                    '      <label>{}</label>'.format(ROW_HINTS[kind]), '    </control>', '  </control>']
+                    '      <label>{}</label>'.format(escape(spec.title)), '    </control>']
+            out += ['    ' + line for line in row_hint(kind)]
+            out += ['  </control>']
         else:
             out += ['  <control type="label">',
                     '    <left>{}</left>'.format(CONTENT_LEFT),
@@ -987,8 +996,37 @@ def inicio(lines):
     lines.append("  </include>")
 
 
-# A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen)
-ROW_HINTS = {"top10": "$LOCALIZE[31018]", "pick": "$LOCALIZE[31571]"}
+# A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
+# or Gemini's reason for the pick on show; Elegidas para ti: who chose it)
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "pick": "$LOCALIZE[31571]", "reasons": "$LOCALIZE[31671]"}
+PICK_REASON = "Container({}).ListItem.Property(reason)".format(PICK_LIST)
+
+
+def quiet_hint(label, visible=None):
+    return (['<control type="label">', '  <top>14</top>', '  <width>auto</width>', '  <height>26</height>',
+             '  <font>hint</font>', '  <textcolor>quiet</textcolor>', '  <label>{}</label>'.format(label)]
+            + (['  <visible>{}</visible>'.format(visible)] if visible else []) + ['</control>'])
+
+
+def sparkle(size, top, colour, visible=None):
+    return (['<control type="image">', '  <top>{}</top>'.format(top), '  <width>{}</width>'.format(size),
+             '  <height>{}</height>'.format(size), '  <texture colordiffuse="{}">icons/spark.png</texture>'.format(colour)]
+            + (['  <visible>{}</visible>'.format(visible)] if visible else []) + ['</control>'])
+
+
+def row_hint(kind):
+    """The controls after a row's title in its grouplist (ROW_HINTS)."""
+    if kind == "reasons":  # "con Gemini" after a quiet sparkle (mockup 100)
+        return sparkle(16, 19, "quiet") + quiet_hint(ROW_HINTS[kind])
+    if kind == "pick":  # the pick's reason after an accent sparkle (mockup 101), else how it is chosen
+        reason = "!String.IsEmpty({})".format(PICK_REASON)
+        return (sparkle(18, 17, "accent", reason)
+                + ['<control type="label">', '  <top>9</top>', '  <width>auto</width>', '  <height>34</height>',
+                   '  <aligny>center</aligny>', '  <font>note21</font>', '  <textcolor>body</textcolor>',
+                   '  <label>$INFO[{}]</label>'.format(PICK_REASON), '  <visible>{}</visible>'.format(reason),
+                   '</control>']
+                + quiet_hint(ROW_HINTS[kind], "String.IsEmpty({})".format(PICK_REASON)))
+    return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
 
 
@@ -1608,6 +1646,20 @@ def build_mylist():
 SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"
 CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), ("line", [(8, 3), (8, 7)]),
             ("line", [(16, 3), (16, 7)])]
+
+
+# ----- the AI's picks (mockups 100 to 104) ---------------------------------------------------
+
+# The sparkle, a four-pointed star, filled: the boards' path in 24 units
+SPARK = "M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z"
+
+
+def build_ai():
+    """icons/spark.png, white, 28 px: Kodi scales it to 16 (Elegidas para ti's note), 18 (the pick's
+    reason), 24 (Preguntar and Pregúntale a la IA) and 28 (Buscar's key), tinted by colordiffuse."""
+    star = [point for line in svg_polylines(SPARK) for point in line]
+    save(icon(28, [], fills=[star]), "icons/spark.png")
+    print("AI icons written to", MEDIA)
 
 
 def build_discovery():
@@ -2257,14 +2309,14 @@ def build_rating():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "setup", "rating", "discovery"]
+                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
-         "discovery": build_discovery}[step]()
+         "discovery": build_discovery, "ai": build_ai}[step]()
 
 
 if __name__ == "__main__":

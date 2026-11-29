@@ -500,7 +500,7 @@ msgid "About"
 msgstr ""
 
 msgctxt "#31298"
-msgid "Who is signed in to Jellyfin, your TMDb key and your Trakt account."
+msgid "Who is signed in to Jellyfin, your TMDb and Gemini keys and your Trakt account."
 msgstr ""
 
 msgctxt "#31299"
@@ -1109,4 +1109,80 @@ msgstr ""
 # The volume bar while muted (mockup 97)
 msgctxt "#31657"
 msgid "Muted"
+msgstr ""
+
+msgctxt "#31670"
+msgid "Chosen for you"
+msgstr ""
+
+msgctxt "#31671"
+msgid "with Gemini"
+msgstr ""
+
+msgctxt "#31672"
+msgid "Gemini key"
+msgstr ""
+
+msgctxt "#31673"
+msgid "Your own aistudio.google.com key: Google's AI chooses for you"
+msgstr ""
+
+msgctxt "#31674"
+msgid "Recommendations with AI"
+msgstr ""
+
+msgctxt "#31675"
+msgid "Chosen for you, why for the pick and Tell me what you feel like in Search"
+msgstr ""
+
+msgctxt "#31676"
+msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
+msgstr ""
+
+msgctxt "#31677"
+msgid "Tell me what you feel like"
+msgstr ""
+
+msgctxt "#31678"
+msgid "Tell me what you feel like…"
+msgstr ""
+
+msgctxt "#31679"
+msgid "Ask"
+msgstr ""
+
+msgctxt "#31680"
+msgid "Write it in your own words, or say it with the mic. The AI will choose among what is available and tell you why."
+msgstr ""
+
+msgctxt "#31681"
+msgid "For example"
+msgstr ""
+
+msgctxt "#31682"
+msgid "“something scary and short”"
+msgstr ""
+
+msgctxt "#31683"
+msgid "“a series like Arcane”"
+msgstr ""
+
+msgctxt "#31684"
+msgid "“a film to watch with my mother”"
+msgstr ""
+
+msgctxt "#31685"
+msgid "Gemini, Google's AI, gets what you ask for and the title, year and genres of what you have watched and of what is available. It can be wrong."
+msgstr ""
+
+msgctxt "#31686"
+msgid "Back returns to searching by title"
+msgstr ""
+
+msgctxt "#31687"
+msgid "It will choose among what is available and tell you why"
+msgstr ""
+
+msgctxt "#31688"
+msgid "To use the AI, add your Gemini key in Settings, Accounts."
 msgstr ""

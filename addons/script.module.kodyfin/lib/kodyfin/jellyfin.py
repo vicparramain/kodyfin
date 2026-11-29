@@ -297,6 +297,15 @@ class Client:
                         enableUserData="true", imageTypeLimit=1, enableImageTypes=image_types,
                         enableTotalRecordCount="false").get("Items", [])
 
+    def runtimes(self, item_ids):
+        """{id: RunTimeTicks} of several items in one request, nothing else asked for: Dime qué te
+        apetece keeps the short ones of a request for something short (kodyfin.ai.Pool.short_only)."""
+        if not item_ids:
+            return {}
+        found = self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="", enableImages="false",
+                         enableUserData="false", enableTotalRecordCount="false").get("Items", [])
+        return {item["Id"]: item.get("RunTimeTicks") or 0 for item in found if item.get("Id")}
+
     def seasons(self, series_id):
         return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",
                         fields="ChildCount,DateLastMediaAdded").get("Items", [])
