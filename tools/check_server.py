@@ -58,6 +58,8 @@ ENDPOINTS = [
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes"]),
     ("Genre tiles", "get", "/Genres", ["userId", "parentId", "includeItemTypes"]),
     ("People on the server", "get", "/Persons", ["searchTerm", "userId", "limit"]),
+    # Buscar's Personas: each person TMDb finds is kept only when the server knows them by name
+    ("Person by name (Personas, person page)", "get", "/Persons/{name}", ["userId"]),
     ("Segment marks and skips", "get", "/MediaSegments/{itemId}", ["includeSegmentTypes"]),
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
      ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
@@ -126,6 +128,16 @@ TMDB_ENDPOINTS = [
      "/3/movie/{movie_id}", ["language", "append_to_response"]),
     ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
     ("Termina la saga: a collection's films", "/3/collection/{collection_id}", ["language"]),
+    ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
+    # The person page asks once, with its credits and bio translations appended
+    ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
+    ("Person page: films (appended)", "/3/person/{person_id}/movie_credits", ["language"]),
+    ("Person page: series (appended)", "/3/person/{person_id}/tv_credits", ["language"]),
+    ("Person page: bio in other languages (appended)", "/3/person/{person_id}/translations", []),
+    # Spanish first, then English: a second request, as include_video_language is documented
+    # for series only
+    ("Ver trailer of a film not on the server", "/3/movie/{movie_id}/videos", ["language"]),
+    ("Ver trailer of a series not on the server", "/3/tv/{series_id}/videos", ["language"]),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
@@ -134,6 +146,23 @@ TMDB_FIELDS = {
     "/3/movie/{movie_id}": ["belongs_to_collection.id"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["parts.id", "parts.release_date"],
+    "/3/search/person": ["results.id", "results.name", "results.known_for_department", "results.gender",
+                         "results.profile_path", "results.popularity"],
+    "/3/person/{person_id}": ["id", "name", "biography", "birthday", "place_of_birth", "known_for_department",
+                              "gender", "profile_path"],
+    "/3/person/{person_id}/movie_credits": [
+        "cast.id", "cast.title", "cast.character", "cast.release_date", "cast.poster_path", "cast.popularity",
+        "cast.genre_ids", "crew.id", "crew.title", "crew.job", "crew.department", "crew.release_date",
+        "crew.poster_path", "crew.popularity"],
+    "/3/person/{person_id}/tv_credits": [
+        "cast.id", "cast.name", "cast.character", "cast.first_air_date", "cast.poster_path", "cast.popularity",
+        "cast.genre_ids", "cast.episode_count", "crew.id", "crew.name", "crew.job", "crew.department",
+        "crew.first_air_date", "crew.poster_path", "crew.popularity"],
+    "/3/person/{person_id}/translations": ["translations.iso_639_1", "translations.data.biography"],
+    "/3/movie/{movie_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
+                                   "results.official"],
+    "/3/tv/{series_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
+                                 "results.official"],
 }
 
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document

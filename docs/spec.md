@@ -119,6 +119,41 @@ The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Rec
 - **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's and anime libraries (`rows.DISCOVERY_SKIP`) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
 - **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
 
+## Buscar and the person page
+
+Agreed with the user on 29 November 2026, after a feasibility study of Kodi 21 and 22's source and timings measured from the dev PC.
+
+- **A Python window.** Buscar is an `xbmcgui.WindowXML` whose XML lives in our skin (Kodi looks there first), so our includes, fonts and colours apply, and Python fills its lists. A skin-only window can't give live results. Kodi 21 starts a plugin call on every path change and can't stop the old ones (three run at once at most). Kodi 22 refreshes a list at most once a second. Skin timers count whole seconds. Kodi's own keyboard dialog is out too: its layouts come only from Kodi's system folder (Spanish has QWERTY only, and ABC has no ñ), and it serves every text input in Kodi.
+- **Opening:** OK on the rail's Buscar opens it, as Google TV's search icon does, with the focus on the key "a". Passing over Buscar opens nothing. Back from a result returns to the same result; opening Buscar again from the rail starts empty. A search window left behind closes once Home is active, and the rail brings back one still open instead of starting a second.
+- **Keyboard (mockup 05):** the letters in a 7×4 grid with ñ, a 123 key, Espacio, Borrar and the mic key.
+- **Live results:** one search 300 ms after the last key (to be tuned on the TV). Each search gets a generation number, and older answers are dropped.
+  - Titles: `/Items?searchTerm` for films and for series, in parallel. Duplicates are merged through the server index (4K badge, Estrenos cine left out), at most 20 per row.
+  - People: TMDb's person search from three letters on. Each candidate is kept only when `/Persons/{name}` finds them on the server.
+  - Measured from the PC: titles arrive 0.2–0.3 s after the pause, people up to 0.7 s. The server's own person search takes 0.75–1.6 s, too slow.
+- **Rows:** Películas, Series and Personas.
+  - Posters are 240×360, as in every other row, not the mockup's smaller ones, so the rows slide under a fixed header as on Inicio.
+  - Personas: a round photo, the name, and the role from TMDb's department and gender (Actriz, Actor, Director, Directora, Guion; Intérprete when TMDb gives no gender).
+  - The count line counts what is shown, with 20+ for a full row: with `searchTerm`, the server's TotalRecordCount is not a real total (12.4.0).
+- **Empty search:** the hint, and this week's Top 10 as suggestions (from `discovery.json`, no request).
+- **Navigation (the Netflix rules):**
+  - Left from the keyboard's first column reaches the rail; Right from its last column reaches the first row with results; Left from a row's first title goes back to the keyboard.
+  - Empty rows fold away. Rows start at their first title and go back to it when left.
+  - Back on a row goes to the keyboard, Back on the keyboard to the rail, Back on the rail to Inicio from its start.
+- **Mic:** Kodi offers Android's speech to text only inside its keyboard dialog (the VoiceRecognizer action, with no builtin or Python call).
+  - So the mic key, and a long press of OK on a key, open our restyled keyboard dialog in a voice mode and send `Action(voicerecognizer)` to it. The recognised text is searched at once.
+  - The mic key is hidden off Android. It needs Kodi's microphone permission and a recognition service on the device: check them over adb when the TV is free.
+- **Person page:** a `?page=person` plugin page in the video window, opened from the Reparto rows and from Personas. The player's Reparto panel gets no link for now.
+  - Data: one TMDb request, `/person/{id}` with its film and series credits and its translations appended. Photo and bio come from TMDb: the bio in Spanish, else in English, with Leer más when it is cut, plus the birth year and place. Credit: "Filmografía y foto: TMDB".
+  - Filters: Todo (the default), En el servidor, Películas and Series, one at a time, with counts on the pills.
+  - Two rows of 20, ordered by popularity:
+    - "En el servidor": server posters, 4K badge, SERIE chip, duplicates merged.
+    - "No está en el servidor": TMDb posters, dimmed, with a NO ESTÁ chip.
+  - Left out: talk, news and reality shows, appearances as themselves, and unreleased titles.
+  - Matching: credits are matched to the server index by TMDb id and type, through an index on those two columns. A Reparto row gets its people's TMDb ids from the server in one `/Items?ids=` request.
+  - OK on a title not on the server opens a small dialog in the item-menu style with Ver tráiler, when TMDb has a trailer (Spanish first, then English).
+- **Logos:** TMDb logos are dropped: TMDb had one for only 2 % of the titles the server has none for.
+- **Attribution:** TMDb's notice and logo go in an Acerca de dialog in the style of mockup 10, plus the credit on the person page.
+
 ## Data layer
 
 All data comes from the Jellyfin API with a normal user token, plus TMDb. A local index of the server makes every cross-check instant.
@@ -139,8 +174,8 @@ All data comes from the Jellyfin API with a normal user token, plus TMDb. A loca
 - **Library names:** strip the numeric prefix for display ("01.- Novedades Películas" becomes "Novedades Películas"). Keep the server's order and allow hiding a library in settings.
 - **Server index:** a SQLite file in the add-on profile. It holds the Jellyfin id, library, type, title, year, TMDb, IMDb and TVDb ids, date added and a 4K flag. Build it on first run in pages of 500, then update it with items changed since the last sync. Rebuild it fully when it is older than 7 days.
 - **Duplicates:** group items by TMDb id across libraries (fallback IMDb id, then title and year). Show one card with a 4K badge if any version is 2160p, and play the highest resolution by default. "Elegir versión" in the context menu picks another one, and a setting caps resolution or bitrate if the server's upload can't keep up.
-- **Logos:** the server's logo image first, then TMDb logos (Spanish, English, no language), then the title in the display font.
-- **Attribution:** TMDb is free for non-commercial use as long as it is credited, so its required notice (“This product uses the TMDB API but is not endorsed or certified by TMDB”) goes in Ajustes, with a short credit on the person page.
+- **Logos:** the server's logo image, else the title in the display font. TMDb logos were dropped (see Buscar and the person page).
+- **Attribution:** TMDb is free for non-commercial use as long as it is credited, so its required notice (“This product uses the TMDB API but is not endorsed or certified by TMDB”) and logo go in an Acerca de dialog, with a short credit on the person page.
 
 ## Trailers
 
@@ -172,6 +207,55 @@ Free, ad-supported channels from Samsung TV Plus and Pluto TV in Kodi's Live TV.
 - **DRM:** 13 Samsung channels use Widevine and do not play; they are left out.
 - **Screens:** Directo in the rail, an "En directo" row on Inicio (mockup 12: what is on now, end time and progress, in the same card language as Seguir viendo; the hero shows the programme, "quedan" and what comes next), the guide by hour, the channel list and the live player OSD, all in our look (Kodi's PVR windows restyled). The other mockups come first, in docs/mockups.
 - **Installation:** our repository lists three sources: ours, Jellyfin's official one and SlyGuy's. Our add-ons declare the others as dependencies, so Kodi installs JellyCon, the SlyGuy add-ons and IPTV Simple by itself. The wizard then picks Spain in the provider add-ons and runs IPTV Merge's setup.
+
+**Feasibility study (29 November 2026).** Mockups 18 to 24 are done. The user moved Live TV to the end of the TV build, so the study waits here.
+
+- **Spain:** Samsung has 192 channels, and its add-on drops the 13 that need Widevine; Pluto has 156. That makes 335 channels.
+  - 30 names are on both, and 24 raw category names don't merge (Serie/Series, Niños/Infantil…).
+  - Samsung's logos are square and opaque; Pluto's are 2:1 transparent wordmarks, some of them dark.
+  - The guide reaches 18 to 20 hours ahead. Pluto's year is a fake 0001 for most programmes, and its genres are in English.
+- **The guide's size is the main risk.**
+  - Both add-ons point IPTV Merge at the all-countries guides (14.5 + 61.9 MB of XML). IPTV Merge keeps them whole unless its "remove EPG orphans" setting is on (it is off by default); with it on, about 4.3 MB.
+  - IPTV Merge sets IPTV Simple to reload the playlist and re-read the guide every 5 minutes.
+  - So turn orphan removal on, then measure on the Streamer.
+- **SlyGuy's settings** (region, orphans) live in its own SQLite file (`addon_data/script.module.slyguy/settings.db`), not in Kodi's add-on settings. The wizard either writes that file or the user picks Spain twice in SlyGuy's dialogs.
+- **IPTV Merge's setup:**
+  - It creates an IPTV Simple instance named "IPTV Merge", with the playlist served at `http://127.0.0.1:8097/playlist.m3u8` (needs IPTV Simple 21.7.1 or later).
+  - It sets `epg.futuredaystodisplay` to 7, plus Kodi's channel-number and group settings.
+  - It merges every 12 hours.
+- **Binary add-ons:** IPTV Simple and InputStream Adaptive are not in the Kodi APK; they come from Kodi's repository, for armv7. On Kodi 21, Pluto turns subtitles off, because its InputStream Adaptive is older than 22.2.6.
+- **Donation reminder:** every 5 days, SlyGuy asks non-supporters for a donation when a channel starts: an OK dialog and an unstyled QR window.
+- **Tuning** takes 2 to 5 s, because each channel resolves through a Python plugin.
+- **Windows:**
+  - Directo is Kodi's guide (`MyPVRGuide.xml`, 10702), and the channel list is `MyPVRChannels.xml` (10700).
+  - The player: the live OSD is a live branch of `VideoOSD.xml`, and the zap banner is `DialogSeekBar.xml`.
+  - The panels: channels in `DialogPVRChannelsOSD.xml` (10608), the info panel in `DialogPVRChannelGuide.xml` (10609), programme info in `DialogPVRInfo.xml` (10600).
+  - Also needed: `DialogContextMenu.xml` and a minimal `MyPVRSearch.xml`.
+  - En directo on Inicio is Kodi's `pvr://channels/tv/*?view=lastplayed`, with no Python.
+- **Limits:**
+  - List items have no "quedan", so the row says "hasta 23:05".
+  - Watched and featured channels can't share one native row.
+  - The providers' categories can't be renamed or merged.
+  - Every chip is the same width.
+- **Remote, proposed:**
+  - Full screen: Up and Down change channel. The banner shows at once and the channel tunes 1 s after the last press (`pvrplayback.confirmchannelswitch` false, `channelentrytimeout` 1000). OK opens the controls, Left the channel panel and Right the info panel; Back stops.
+  - Guide: OK tunes (`epg.selectaction` 1) and a long press opens Kodi's menu. Back goes to the first channel at the current time, then to Inicio. `epg.pastdaystodisplay` 0 starts the grid at the current half hour.
+- **Questions for the user**, with the proposed answers:
+  1. The remote above: yes.
+  2. OK in the guide tunes: yes.
+  3. Directo opens on reaching it in the rail: yes, unless it is slow.
+  4. Duplicates hidden: yes; the user picks the categories to hide (Pódcasts, MTV, Anime…).
+  5. Channel numbers hidden: yes.
+  6. Runtime and Cine fill En directo until four channels have been watched: yes.
+  7. "hasta 23:05" instead of "quedan": yes.
+  8. Reminders: yes.
+  9. The wizard writes SlyGuy's settings file: yes.
+  10. Donation reminder accepted, or donate: the user's call.
+  11. Live video in the guide: no, to keep the guide light.
+- **Plan:**
+  1. A spike: install the stack on the PC, then on the Streamer, and measure the merge time, the guide's size, CPU at the 5-minute reloads, tuning time and how long the guide takes to open.
+  2. The windows one by one, against mockups 18 to 24 and 12.
+  3. The wizard steps.
 
 ## Playback service
 
@@ -315,12 +399,12 @@ Each milestone ends with something running on the TV, compared with its mockup w
 3. **Play.** JellyCon with `auto_resume`, Back stops playback, and Seguir viendo refreshed on stop.
 4. **Pelis and Series.** Mockups 13 to 16 first (movie page, series page, item menu, loading), then the item pages (movie: info, cast, versions, trailer; series: seasons and episodes), the item menu and our resume question (one Kodi window, see Item menu), the busy indicator and loading rows, library rows, library grid, and the server index with duplicates.
 5. **Player.** OSD, seek bar with segment marks, audio and subtitle panel, cast panel, info panel, and JellyCon's dialogs restyled.
-6. **Live TV.** Mockups first, then the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons (see Live TV).
+6. **Buscar and TMDb.** Person page, then the Buscar window with its own keyboard, live rows and mic, and TMDb's attribution (see Buscar and the person page).
 7. **Playback service.** Segment sources, skip button, up next and track memory per series.
-8. **Buscar and TMDb.** Own keyboard, person page, logos and attribution.
-9. **Every other window.** The definition-of-done checklist in Visual system.
-10. **Discovery.** Genres, the daily rows and Trakt.
-11. **Distribution.** The repository on GitHub Pages with its three sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
+8. **Every other window.** The definition-of-done checklist in Visual system.
+9. **Discovery.** Genres, the daily rows and Trakt.
+10. **Distribution.** The repository on GitHub Pages with its three sources, and the setup wizard. The repository itself comes earlier, with the CI of milestone 2.
+11. **Live TV.** Last on the TV, at the user's request (29 November 2026). Mockups 18 to 24 are done; then the spike, the TV section, the "En directo" row, guide, channel list and live OSD over SlyGuy's add-ons, and the wizard's steps for them (see Live TV).
 12. **Touch skin.**
 
 ## Open decisions
@@ -331,7 +415,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 - [x] Novedades en series: every series library but Series infantiles and Series Anime (Series, Miniseries and Documental Series), the series with the newest episode first.
 - [x] Estrenos cine is never shown: its copies are poor and the user never watches them. No row in Pelis, no card for a film only there, and a film it shares with another library plays and lists the other copy (rows.HIDDEN_LIBRARIES; the server index still reads it for duplicates).
 - Default behaviour per segment type: button or auto-skip for intro, recap and credits.
-- Person page default filter: Todo, or only what is on the server.
+- [x] Person page default filter: Todo.
 
 ## CLAUDE.md for the repo root
 
