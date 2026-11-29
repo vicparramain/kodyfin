@@ -653,6 +653,72 @@ msgctxt "#30351"
 msgid "Don't show"
 msgstr "No mostrar"
 
+# Trakt (resources/lib/traktlogin.py, Ajustes' Cuentas): the connection's dialog and the rows' values
+
+msgctxt "#30440"
+msgid "Connect Trakt"
+msgstr "Conectar Trakt"
+
+msgctxt "#30441"
+msgid "On your phone or computer, go to {url} and type this code:"
+msgstr "En el móvil o el ordenador, entra en {url} y escribe este código:"
+
+msgctxt "#30442"
+msgid "Trakt could not be reached."
+msgstr "No se pudo conectar con Trakt."
+
+msgctxt "#30443"
+msgid "Trakt does not know your app's Client ID. Check it in Ajustes, Cuentas."
+msgstr "Trakt no reconoce el Client ID de tu app. Revísalo en Ajustes, Cuentas."
+
+msgctxt "#30444"
+msgid "The code expired. Try again."
+msgstr "El código caducó. Vuelve a intentarlo."
+
+msgctxt "#30445"
+msgid "The connection was turned down on Trakt."
+msgstr "Se rechazó la conexión en Trakt."
+
+msgctxt "#30446"
+msgid "Trakt connected: {name}"
+msgstr "Trakt conectado: {name}"
+
+msgctxt "#30447"
+msgid "Client ID of your Trakt app"
+msgstr "Client ID de tu app de Trakt"
+
+msgctxt "#30448"
+msgid "kodyfin will stop writing what you watch to Trakt. What is already there stays. Disconnect?"
+msgstr "kodyfin dejará de apuntar en Trakt lo que ves. Lo que ya está allí se queda. ¿Desconectar?"
+
+msgctxt "#30449"
+msgid "Trakt disconnected"
+msgstr "Trakt desconectado"
+
+msgctxt "#30450"
+msgid "Not connected"
+msgstr "Sin conectar"
+
+msgctxt "#30451"
+msgid "Set"
+msgstr "Puesto"
+
+msgctxt "#30452"
+msgid "Not set"
+msgstr "Sin poner"
+
+msgctxt "#30453"
+msgid "Client ID saved"
+msgstr "Client ID guardado"
+
+msgctxt "#30454"
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgctxt "#30455"
+msgid "Trakt"
+msgstr "Trakt"
+
 # Ajustes, Cuentas: the setup wizard's row (script.kodyfin.setup) says whether it went through every step
 msgctxt "#30520"
 msgid "Finished"
