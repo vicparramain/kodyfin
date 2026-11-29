@@ -8,6 +8,8 @@ Rows, for lists on Inicio and the item pages:
   ?row=library&id=..&kind=..       a library's row on Inicio: its newest 20
   ?row=cast&id=..                  the cast of an item page; each person opens their page
   ?row=similar&id=..               Más como esta
+  ?row=saga&id=..                  a film's saga, in release order (kodyfin.saga); its first item
+                                   carries rowtitle and rowcount, the film on show property here
   ?row=seasons&id=..               season tabs of a series page
   ?row=episodes&series=..&season=..
 Novedades, the library rows and Más como esta show one card per film, 4K when any copy is, once the
@@ -481,6 +483,70 @@ def genre_row(api):
                              "meta": present.library_meta("movies", count, localised),
                              "plot": plot, "plotlines": lines})
         listed.append((path, entry, True))
+    return listed
+
+
+SAGAS = os.path.join(PROFILE, "sagas.json")  # kodyfin.saga.FILENAME: TMDb's collections, kept
+SAGA_TITLE, SAGA_PLAIN = 30480, 30481
+
+
+def saga_row(api, params):
+    """La saga (mockup 87): every film of the page's film's TMDb collection that the server has, in
+    release order, the film on show in its place (property here), watched marks on. The first item
+    carries the row's title and count (rowtitle, rowcount). TMDb is asked only for what the plugin
+    has not kept (kodyfin.saga), in this row's own call, so the page never waits for it. No row
+    without a TMDb key or a whole server index, or when the server has one film of the saga only."""
+    import datetime
+    import sqlite3
+
+    from kodyfin import discovery, saga, serverindex
+    from kodyfin import tmdb as tmdb_api
+    item = recall("item-" + params["id"]) or api.item(params["id"])
+    if item.get("Type") != "Movie":
+        return []
+    cache = saga.Cache(SAGAS)
+    key = ADDON.getSetting("tmdb_key").strip()
+    try:
+        found = saga.lookup(item, cache, (lambda: tmdb_api.Client(key, timeout=saga.TIMEOUT)) if key else None,
+                            datetime.date.today())
+    except tmdb_api.TmdbError as error:
+        log("saga: {}".format(error), xbmc.LOGWARNING)
+        found = None
+    try:
+        cache.save()
+    except OSError as error:
+        log("saga: {}".format(error), xbmc.LOGWARNING)
+    if not found:
+        return []
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return []
+    try:
+        titles = index.tmdb_titles([("Movie", film) for film in found.films], rows.hidden_ids(cached_views(api)))
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return []
+    finally:
+        index.close()
+    shown = [(film, titles[("Movie", film.lower())]) for film in found.films if ("Movie", film.lower()) in titles]
+    if len(shown) < saga.MINIMUM:
+        return []
+    ids = [copy.id for _, copy in shown]
+    items = discovery.in_order(api.items(ids, fields=jellyfin.LIGHT_FIELDS), ids)
+    badged = {copy.id for _, copy in shown if copy.is4k}
+    own = {copy.id for film, copy in shown if film == str((item.get("ProviderIds") or {}).get("Tmdb") or "")}
+    localised = texts()
+    listed = []
+    for position, entry_item in enumerate(items):
+        card = present.card(entry_item, localised, api.image_url, is4k=entry_item.get("Id") in badged)
+        entry = card_item(card, menu.describe(entry_item, localised))
+        if entry_item.get("Id") in own or entry_item.get("Id") == item.get("Id"):
+            entry.setProperty("here", "true")  # the film on show: OK goes back to its buttons
+        if position == 0:
+            entry.setProperty("rowtitle", string(SAGA_TITLE).format(name=found.name) if found.name
+                              else string(SAGA_PLAIN))
+            entry.setProperty("rowcount", str(len(items)))
+        listed.append((card_url(card), entry, True))
     return listed
 
 
@@ -1808,7 +1874,7 @@ def run(argv):
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
+    needs = {"cast": "id", "similar": "id", "saga": "id", "seasons": "id", "episodes": "season", "library": "id",
              "person": "key", "mylist": "kind"}
     # A person page checks its own (tmdb or name); Mi lista needs nothing
     page_needs = {"genre": "name", "person": "", "mylist": ""}
@@ -1832,6 +1898,8 @@ def run(argv):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
+            elif row == "saga":
+                listed = saga_row(api, params)
             elif row == "person":
                 listed = person_row(api, params)
             elif row == "mylist":

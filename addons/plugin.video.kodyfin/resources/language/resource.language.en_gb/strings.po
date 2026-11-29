@@ -657,3 +657,11 @@ msgstr ""
 msgctxt "#30351"
 msgid "Don't show"
 msgstr ""
+
+msgctxt "#30480"
+msgid "The «{name}» saga"
+msgstr ""
+
+msgctxt "#30481"
+msgid "The saga"
+msgstr ""
