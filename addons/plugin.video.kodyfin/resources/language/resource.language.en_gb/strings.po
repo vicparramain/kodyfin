@@ -665,3 +665,67 @@ msgstr ""
 msgctxt "#30481"
 msgid "The saga"
 msgstr ""
+
+msgctxt "#30482"
+msgid "NEW EPISODE"
+msgstr ""
+
+msgctxt "#30483"
+msgid "NEW SEASON"
+msgstr ""
+
+msgctxt "#30484"
+msgid "New episode {when}"
+msgstr ""
+
+msgctxt "#30485"
+msgid "New season {when}"
+msgstr ""
+
+msgctxt "#30486"
+msgid "today"
+msgstr ""
+
+msgctxt "#30487"
+msgid "tomorrow"
+msgstr ""
+
+msgctxt "#30488"
+msgid "on {weekday} {day}"
+msgstr ""
+
+msgctxt "#30489"
+msgid "on {month} {day}"
+msgstr ""
+
+msgctxt "#30490"
+msgid "on {month} {day}, {year}"
+msgstr ""
+
+msgctxt "#30491"
+msgid "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
+msgstr ""
+
+msgctxt "#30492"
+msgid "January February March April May June July August September October November December"
+msgstr ""
+
+msgctxt "#30493"
+msgid "S{season} · E{episode}"
+msgstr ""
+
+msgctxt "#30494"
+msgid "New episode of {title}"
+msgstr ""
+
+msgctxt "#30495"
+msgid "New season of {title}"
+msgstr ""
+
+msgctxt "#30496"
+msgid "New episodes of {first} and {second}"
+msgstr ""
+
+msgctxt "#30497"
+msgid "New episodes of {first} and {count} more shows"
+msgstr ""
