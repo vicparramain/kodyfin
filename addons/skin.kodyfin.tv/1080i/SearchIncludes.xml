@@ -9,8 +9,8 @@
        key or row named, or a row that has lost its titles since -->
   <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)]</expression>
 
-  <!-- Where the focus goes back to the keyboard: the key it left (kodyfin.search.key, set as
-       each key takes the focus), else "a" -->
+  <!-- Where the focus goes back to the keyboard: the key it left (kodyfin.search.key, which the
+       window sets as each key takes the focus: Kodi runs no onfocus of an edit), else "a" -->
   <expression name="SearchKeyGone">String.IsEmpty(Window.Property(kodyfin.search.key))</expression>
 
   <!-- A key's letter in its two colours, at rest and focused, on the letters or the 123 page -->
@@ -67,7 +67,6 @@
       <pulseonselect>false</pulseonselect>
       <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
       <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-      <onfocus>SetProperty(kodyfin.search.key,$PARAM[id])</onfocus>
       <visible>$PARAM[visible]</visible>
     </definition>
   </include>
