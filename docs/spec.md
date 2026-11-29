@@ -379,6 +379,8 @@ The user approved these, each with a mockup first where it shows something new:
 - **Direct play or converting** shown in the player's Info panel, offering another version when the server has to convert.
 - **A remote button for Kodi:** documented for the user (Button Mapper), no code.
 
+- **Thumbnails while seeking (trickplay),** as Netflix and Nuvio show: only if the server makes them (Jellyfin's trickplay images, /Videos/{itemId}/Trickplay, a library option of the server's admin). None of the 40 newest titles had any on 29 November 2026, and we never change the server, so it waits for the friend's choice; if they turn it on, the seek bar shows them.
+
 Profiles were declined: the household shares one Jellyfin user, so there is no per-person Seguir viendo or Mi lista to keep apart.
 
 ## Build order
