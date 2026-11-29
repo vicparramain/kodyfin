@@ -19,6 +19,8 @@ Commands (the params of Addons.ExecuteAddon):
   [id=<request>] subtitle-file <special://temp/...>   add a subtitle file to
                                       what plays, as a finished subtitle
                                       download does (a test stand-in)
+  [id=<request>] progress-bg <seconds>   show a background task's card (Kodi's extended
+                                      progress bar) for that long, as an add-on download does
   [id=<request>] font <file>          copy one of the TV skin's fonts to Kodi's fonts
                                       folder (special://home/media/Fonts/), where Kodi
                                       takes subtitle fonts from
@@ -188,6 +190,17 @@ def run(command, rest):
         return secret_settings(rest[0])
     if command == "subtitle-file" and len(rest) == 1:
         return subtitle_file(rest[0])
+    if command == "progress-bg" and len(rest) == 1 and rest[0].isdigit():
+        # A background task's card (Kodi's extended progress bar, DialogExtendedProgressBar.xml)
+        # for a few seconds, as an add-on download shows it: a test stand-in
+        progress = xbmcgui.DialogProgressBG()
+        progress.create("Instalando OpenSubtitles.com", "Descargando el add-on")
+        steps = int(rest[0]) * 4
+        for step in range(steps):
+            progress.update(int(100 * step / steps))
+            xbmc.sleep(250)
+        progress.close()
+        return "showed a background task"
     if command == "font" and len(rest) == 1:
         return font(rest[0])
     if command == "property" and len(rest) in (1, 2):
