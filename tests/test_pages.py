@@ -310,3 +310,21 @@ def test_a_film_in_two_libraries_plays_its_4k_copy_from_where_the_other_was_left
                             library_of={"a": "Novedades", "b": "Películas 4K"})
     assert (page.play_id, page.play_source, page.resume_ticks) == ("b", "src-b", 36000000000)
     assert [button.kind for button in page.buttons][:3] == ["resume", "restart", "version"]
+
+
+def test_a_full_row_of_buttons_goes_round(movie, spanish):
+    # Mockup 37: a film in progress with a trailer, two versions and a long plot needs more room
+    # than the row has (about 1930 px of 1700): the main action keeps its label, the rest go round
+    movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": False}
+    movie["RemoteTrailers"] = [{"Url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}]
+    movie["MediaSources"] = [source(1920, 1080, 9000000), source(3840, 2160, 30000000, "HDR10")]
+    page = pages.movie_page(movie, spanish, fake_image_url)
+    buttons = list(page.buttons) + [pages.Button("more", "Leer más", "")]
+    assert len(buttons) == 7 and pages.round_buttons(buttons)
+    # The same film not started: Reproducir, Tráiler, Versión, Mi lista, Marcar como vista fit
+    movie["UserData"] = {}
+    assert not pages.round_buttons(pages.movie_page(movie, spanish, fake_image_url).buttons)
+    assert not pages.round_buttons([pages.Button("play", "Reproducir", "")])
+    # Widths as Kodi draws them: label, its icon's room and padding, Kodi's text a little wider
+    narrow, wide = pages.button_width("Tráiler"), pages.button_width("Versión", "4K HDR")
+    assert 150 < narrow < wide < 320
