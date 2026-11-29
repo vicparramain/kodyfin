@@ -320,7 +320,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 - [x] Project name and add-on ids: kodyfin.
 - [x] Default version for duplicates: always the highest resolution.
 - [x] Login: our own Quick Connect session; JellyCon keeps its own (see JellyCon integration).
-- Which series libraries feed Novedades en series: all five, or without Series infantiles and Series Anime.
+- [x] Novedades en series: every series library but Series infantiles and Series Anime (Series, Miniseries and Documental Series), the series with the newest episode first.
 - Default behaviour per segment type: button or auto-skip for intro, recap and credits.
 - Person page default filter: Todo, or only what is on the server.
 

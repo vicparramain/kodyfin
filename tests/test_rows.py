@@ -79,3 +79,18 @@ def test_hiding_one_card_leaves_the_others():
     film, other = _movie("m1", 500), _movie("m2", 100)
     entries = rows.continue_watching([film, other], [], hidden=dict([rows.hide_key(film)]))
     assert [e.item["Id"] for e in entries] == ["m2"]
+
+
+def test_novedades_en_series_leaves_out_childrens_and_anime_libraries():
+    views = [{"Id": "1", "Name": "04.- Series", "CollectionType": "tvshows"},
+             {"Id": "2", "Name": "07.- Series infantiles", "CollectionType": "tvshows"},
+             {"Id": "3", "Name": "11.- Series Anime", "CollectionType": "tvshows"},
+             {"Id": "4", "Name": "13.- Documental Series", "CollectionType": "tvshows"},
+             {"Id": "5", "Name": "02.- Películas", "CollectionType": "movies"}]
+    assert [library.name for library in rows.latest_shows_libraries(rows.libraries(views))] == ["Series", "Documental Series"]
+
+
+def test_series_from_several_libraries_newest_episode_first():
+    series = [{"Id": "a", "DateLastMediaAdded": "2026-11-20T10:00:00Z"}, {"Id": "b", "DateLastMediaAdded": "2026-11-28T10:00:00Z"},
+              {"Id": "c", "DateCreated": "2026-11-25T10:00:00Z"}]
+    assert [item["Id"] for item in rows.newest_first(series)] == ["b", "c", "a"]

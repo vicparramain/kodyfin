@@ -177,7 +177,7 @@
       <control type="group">
         <left>168</left>
         <top>402</top>
-        <visible>String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100) + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
+        <visible>String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100) + !String.IsEqual(Window.Property(lastrow),5200) + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
         <control type="progress">
           <left>0</left>
           <top>7</top>
@@ -220,11 +220,14 @@
         <visible>String.IsEmpty(Window.Property(kodyfin.section))</visible>
         <include>SectionMotion</include>
         <control type="group">
-          <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="out" condition="String.IsEqual(Window.Property(lastrow),5100)">Conditional</animation>
+          <!-- One slide per row below the first, with a symmetric curve: Kodi runs the old row's
+               backwards and the new one's forwards at once and adds them (see Rows.xml) -->
+          <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="String.IsEqual(Window.Property(lastrow),5100)">Conditional</animation>
+          <animation effect="slide" end="0,-780" time="240" tween="cubic" easing="inout" condition="String.IsEqual(Window.Property(lastrow),5200)">Conditional</animation>
 
           <!-- Seguir viendo -->
           <control type="group">
-            <animation effect="fade" start="100" end="0" time="160" condition="String.IsEqual(Window.Property(lastrow),5100)">Conditional</animation>
+            <animation effect="fade" start="100" end="0" time="160" condition="String.IsEqual(Window.Property(lastrow),5100) | String.IsEqual(Window.Property(lastrow),5200)">Conditional</animation>
             <control type="label">
               <left>168</left>
               <top>454</top>
@@ -279,6 +282,8 @@
           </control>
 
           <!-- Novedades en pelis: posters of 240x360, the next one cut by the edge -->
+          <control type="group">
+          <animation effect="fade" start="100" end="0" time="160" condition="String.IsEqual(Window.Property(lastrow),5200)">Conditional</animation>
           <control type="label">
             <left>168</left>
             <top>774</top>
@@ -301,12 +306,44 @@
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onfocus>SetProperty(lastrow,5100)</onfocus>
             <onup>5000</onup>
+            <ondown>5200</ondown>
             <onleft>9002</onleft>
             <!-- The item page; Seguir viendo is the only row that plays at once. The time makes each
                  opening a new path: with the same one, Kodi's "return" keeps the window where it was. -->
             <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
             <include content="PosterLayouts"><param name="list" value="5100"/></include>
             <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
+          </control>
+          </control>
+
+          <!-- Novedades en series: Series, Miniseries and Documental Series (not the children's
+               or anime libraries), the series with the newest episode first -->
+          <control type="label">
+            <left>168</left>
+            <top>1234</top>
+            <width>1000</width>
+            <height>40</height>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[31012]</label>
+          </control>
+          <control type="fixedlist" id="5200">
+            <onback>SetFocus(5200,0,absolute)</onback>
+            <onback>SetFocus(5000,0,absolute)</onback>
+            <left>164</left>
+            <top>1294</top>
+            <width>1756</width>
+            <height>368</height>
+            <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>5</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onfocus>SetProperty(lastrow,5200)</onfocus>
+            <onup>5100</onup>
+            <onleft>9002</onleft>
+            <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=series&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+            <include content="PosterLayouts"><param name="list" value="5200"/></include>
+            <content target="videos">plugin://plugin.video.kodyfin/?row=latest_shows</content>
           </control>
         </control>
       </control>
@@ -379,6 +416,8 @@
       <onfocus condition="Integer.IsGreater(Container(5000).NumItems,0) + !Integer.IsEqual(Container(5000).CurrentItem,1)">Control.Move(5000,1)</onfocus>
       <onfocus condition="Integer.IsGreater(Container(5100).CurrentItem,1)">Control.Move(5100,-$INFO[Container(5100).CurrentItem])</onfocus>
       <onfocus condition="Integer.IsGreater(Container(5100).NumItems,0) + !Integer.IsEqual(Container(5100).CurrentItem,1)">Control.Move(5100,1)</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5200).CurrentItem,1)">Control.Move(5200,-$INFO[Container(5200).CurrentItem])</onfocus>
+      <onfocus condition="Integer.IsGreater(Container(5200).NumItems,0) + !Integer.IsEqual(Container(5200).CurrentItem,1)">Control.Move(5200,1)</onfocus>
       <onfocus>SetFocus(9002)</onfocus>
     </control>
     <control type="button" id="6190">
@@ -455,7 +494,8 @@
       <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),shows) + !String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus($INFO[Window.Property(kodyfin.shows.focus)])</onfocus>
       <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),shows) + String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus(6220)</onfocus>
       <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5100)</onfocus>
-      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5000)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5200)">SetFocus(5200)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100) + !String.IsEqual(Window.Property(lastrow),5200)">SetFocus(5000)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfocus)</onfocus>
     </control>
   </controls>
