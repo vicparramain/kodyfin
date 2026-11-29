@@ -1259,6 +1259,7 @@
         <scrolltime tween="cubic" easing="out">200</scrolltime>
         <onleft>$PARAM[other]</onleft>
         <onright>$PARAM[other]</onright>
+        <onup>9005</onup>
         <itemlayout width="848" height="72">
           <include content="FileManagerRow"><param name="list" value="$PARAM[list]"/><param name="focused" value="false"/></include>
         </itemlayout>

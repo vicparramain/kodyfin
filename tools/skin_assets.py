@@ -4,8 +4,9 @@ Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [per
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
-textures      masks, 9-slice shapes, focus rings, shadows, scrims and icons,
-              drawn from the mockups' CSS and SVG (Kodi renders neither)
+textures      masks, 9-slice shapes, focus rings, shadows, scrims, icons and the top
+              bar's pills, drawn from the mockups' CSS and SVG (Kodi renders neither)
+bar           the top bar's pills alone (also part of textures)
 fallbacks     the twelve tones shown where the server has no art
 metrics       advance widths of the fonts the plugin sizes buttons for, written
               to script.module.kodyfin (Kodi lists cannot size items to their text)
@@ -221,9 +222,12 @@ def watched_badge(size, radius=15.25, line=1.5, check=2.6, fill=0.8):
     return Image.alpha_composite(Image.alpha_composite(body, ring), ink)
 
 
-# The rail's icons (32 px): Buscar, Mi lista and Ajustes
+# The places' icons (the top bar's, BarraSuperior.dc.html): Buscar, Inicio, Mi lista and Ajustes
 ICONS = {
     "search": [("circle", 11, 11, 6.5), ("line", [(16, 16), (20.5, 20.5)])],
+    # Inicio: the house of the first boards' rail (Main.dc.html), roof, walls and door
+    "home": [("line", [(3.5, 10.5), (12, 4), (20.5, 10.5)]), ("line", [(5.5, 9.5), (5.5, 20), (18.5, 20), (18.5, 9.5)]),
+             ("line", [(10, 20), (10, 14.5), (14, 14.5), (14, 20)])],
     "settings": [("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                  ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)]),
                  ("circle", 15, 7, 2), ("circle", 9, 12, 2), ("circle", 17, 17, 2)],
@@ -273,7 +277,7 @@ ACTION_ICONS = {
 # A page button's two textures (mockup 13): focused, white with a dark icon; at rest, the ground at
 # 40 % inside a 1.5 px line, the icon in the body colour
 PAGE_BUTTON_STATES = {True: "focus", False: "nofocus"}
-INK, BODY_INK, TEXT_INK = (0x0A, 0x0B, 0x0E), (0xC9, 0xCC, 0xD3), (0xF4, 0xF5, 0xF7)
+INK, BODY_INK, TEXT_INK, META_INK = (0x0A, 0x0B, 0x0E), (0xC9, 0xCC, 0xD3), (0xF4, 0xF5, 0xF7), (0xA3, 0xA7, 0xB0)
 
 
 def page_button(glyph_spec, focused, ink=None):
@@ -357,7 +361,8 @@ def build_textures():
     save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
-    save(gradient_strip([(0, 0.55), (1, 0)], 64, vertical=False, color=(0, 0, 0)), "scrims/rail-shadow.png")
+    # Under the top bar on the item pages (mockup 48): the ground from .6 at the top to clear, 150 px
+    save(gradient_strip([(0, 0.6), (1, 0)], 256, vertical=True), "scrims/bar-top.png")
     # Behind the clock (720x250 at the top right): the ground colour from the corner, dark all
     # behind the clock and fading out beyond it, so the clock reads on bright art (design review).
     # Elliptical distance from the corner: CORNER_DARK up to CORNER_FROM, then a smooth fall to 0.
@@ -371,9 +376,15 @@ def build_textures():
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
     save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
          "scrims/player-bottom.png")
+    # The screensaver (mockups 40 and 41), full screen under the text. A little stronger than the
+    # boards' (.82, .38 at 26 %, clear from 50 %): a real logo makes the text block taller than the
+    # boards' name, and its line or plot then sat over bright art at 2:1 contrast
+    save(gradient_strip([(0, 0), (0.45, 0), (0.70, 0.50), (1, 0.85)], 256, vertical=True),
+         "scrims/screensaver-bottom.png")
+    save(gradient_strip([(0, 0.85), (0.30, 0.50), (0.55, 0), (1, 0)], 256, vertical=True),
+         "scrims/screensaver-top.png")
 
-    for name, shapes in ICONS.items():
-        save(icon(32, shapes), f"icons/{name}.png")
+    build_bar()
     for name, (strokes, width, fills) in ACTION_ICONS.items():
         save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
     save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
@@ -425,6 +436,39 @@ def build_textures():
     print("textures written to", MEDIA)
 
 
+# The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html): a pill per place, 52 px tall and
+# round, its 26 px icon 18 px in, the label 12 px after the icon and 22 px of room after the label.
+# Kodi sizes a button to its label but draws no icon, so each look of a place is a 9-slice whose
+# left border holds the round end and the icon (BAR_BORDER: left and right borders, the middle
+# 8 px stretched); the label starts past leading spaces (TopBar in Includes.xml). Looks, as
+# (fill, icon): rest, no fill and the icon quiet; here, the place on show, white at 10 % and the
+# icon white; focus, white and the icon dark. Strokes 1.9 in the icon's 24 units, as the board's.
+BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 52, 26, 18, (56, 26), 1.9
+BAR_LOOKS = {"rest": (None, META_INK), "here": (TEXT_INK + (26,), TEXT_INK), "focus": (TEXT_INK + (255,), INK)}
+BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
+
+
+def bar_pill(shapes, fill, ink):
+    """One look of a place's pill (BAR_LOOKS): its fill, None for none, and its icon's colour.
+    Colours stay whole where the fill fades out at the round ends, so no dark rim shows."""
+    w, h = BAR_BORDER[0] + 8 + BAR_BORDER[1], BAR_HEIGHT
+    image = Image.new("RGBA", (w, h), (fill or ink)[:3] + (0,))
+    if fill:
+        alpha = np.asarray(rounded_mask(w, h, h / 2), np.float32) * fill[3] / 255
+        image.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
+    tinted = Image.new("RGBA", (BAR_ICON, BAR_ICON), ink + (255,))
+    tinted.putalpha(icon(BAR_ICON, shapes, width=BAR_STROKE).getchannel("A"))
+    image.alpha_composite(tinted, (BAR_ICON_LEFT, (h - BAR_ICON) // 2))
+    return image
+
+
+def build_bar():
+    """The top bar's pills: media/bar/<place>-<look>.png."""
+    for place, name in BAR_PLACES.items():
+        for look, (fill, ink) in BAR_LOOKS.items():
+            save(bar_pill(ICONS[name], fill, ink), "bar/{}-{}.png".format(place, look))
+
+
 # Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)
 # over the ground. The circle reaches 38 % of the distance to the farthest corner: 637 px around
 # (1498, 324). Drawn small with its alpha dithered, so Kodi's stretching shows no bands.
@@ -432,9 +476,8 @@ SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "a
 
 
 def build_search():
-    """Buscar's mic icon, the keyboard dialog's large one, the rail's heart and the glow."""
+    """Buscar's mic icon, the keyboard dialog's large one and the glow."""
     save(icon(28, MIC), "icons/mic.png")
-    save(icon(32, ICONS["heart"]), "icons/heart.png")  # the rail's Mi lista (also made by textures)
     save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
     size = SEARCH_GLOW["size"]
     ys, xs = np.mgrid[0:size, 0:size] + 0.5
@@ -636,6 +679,11 @@ def build_layouts():
 
 # The row in focus sits right under the hero; the next one peeks in.
 ROW_LABEL_TOP = 454
+# The content's left margin since the top bar took the rail's place (mockup 47): 96, 5 % of the
+# width, as on Netflix and Google TV. A list sits 4 px further left (its layouts leave that room
+# for the focus ring) and runs to the right edge.
+CONTENT_LEFT = 96
+ROW_LIST_LEFT, ROW_LIST_WIDTH = CONTENT_LEFT - 4, 1920 - (CONTENT_LEFT - 4)
 Row = namedtuple("Row", "id kind title path ready")
 PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
 # Rows of posters reload when something is watched (the service and the item menu set
@@ -673,7 +721,9 @@ INICIO = (
               "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")))
           for j in range(LIBRARY_ROWS))
 # Per kind: the list's top under the row's title, its height, the row's pitch (title to next
-# title), its movement (one below the whole items that fit, see Home.xml) and its layouts
+# title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
+# posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
+# so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
@@ -692,10 +742,14 @@ INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": I
                "genres": TILE_GRID, "libraries": TILE_GRID}
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
-# Left from a row's first title, and Back from the first row's: the rail's Buscar (mockup 25)
-INICIO_RAIL = 9001
+# Up from the first row with something, and Back from its first title: the top bar on Inicio, the
+# place on show (mockup 43; TopBar in Includes.xml). Left at a row's first title does nothing.
+INICIO_BAR = 9003
 # Back on a row below the first: Home's hidden button that sends the focus to the first row
 INICIO_TO_FIRST = 5092
+# A window that opens Home may name a button for its 9900 to go to first (Inicio's pill elsewhere,
+# and Buscar's Back on the bar: 5091, Inicio from its start)
+HOME_FOCUS = "Window.Property(kodyfin.homefocus)"
 
 
 def inicio(lines):
@@ -720,6 +774,10 @@ def inicio(lines):
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
     lines.append('  <expression name="InicioBack">[{}]</expression>'.format(" | ".join(
         "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, has(i)) for i in ids)))
+    # The top bar shows while the row last in focus is the first with something (the bar keeps it
+    # while it has the focus), or nothing has loaded yet; below, it fades out (mockup 46)
+    lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | {}]</expression>'.format(
+        " | ".join("[String.IsEqual(Window.Property(lastrow),{0}) + $EXP[InicioFirst{0}]]".format(i) for i in ids)))
     # Up or Down will land somewhere: a row above, or below, that holds or is loading something
     can_take = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format
     for k, list_id in enumerate(ids):
@@ -762,7 +820,7 @@ def inicio(lines):
         if kind == "top10":
             # Where the ranking comes from, quiet, beside the title: at the row's right end it sat
             # on the hero's art (design review)
-            out += ['  <control type="grouplist">', '    <left>168</left>', '    <top>{}</top>'.format(top),
+            out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
                     '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
@@ -773,7 +831,7 @@ def inicio(lines):
                     '      <label>$LOCALIZE[31018]</label>', '    </control>', '  </control>']
         else:
             out += ['  <control type="label">',
-                    '    <left>168</left>',
+                    '    <left>{}</left>'.format(CONTENT_LEFT),
                     '    <top>{}</top>'.format(top),
                     '    <width>1300</width>',
                     '    <height>40</height>',
@@ -782,9 +840,9 @@ def inicio(lines):
                     '    <label>{}</label>'.format(escape(spec.title)),
                     '  </control>']
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
-                '    <left>164</left>',
+                '    <left>{}</left>'.format(ROW_LIST_LEFT),
                 '    <top>{}</top>'.format(top + offset),
-                '    <width>1756</width>',
+                '    <width>{}</width>'.format(ROW_LIST_WIDTH),
                 '    <height>{}</height>'.format(height),
                 '    <orientation>horizontal</orientation>',
                 '    <focusposition>0</focusposition>',
@@ -794,22 +852,27 @@ def inicio(lines):
                 '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
                 '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k)]
         # A row goes back to its first item as the focus leaves it, so every row is entered at
-        # its start (the user's choice); only Back from a page returns to the item left
+        # its start (the user's choice); only Back from a page returns to the item left, and Up
+        # to the top bar keeps it, as Down comes back to it. Up from the first row with something
+        # reaches the bar: Kodi passes over the empty rows above, following their own Up.
         if k:
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
             out.append('    <onup>{}</onup>'.format(ids[k - 1]))
+        else:
+            out.append('    <onup>{}</onup>'.format(INICIO_BAR))
         if k < len(INICIO) - 1:
             # Down also lets the rows further down load: when it passes over rows with nothing
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
-        out.append('    <onleft>{}</onleft>'.format(INICIO_RAIL))
+        # Left at a row's first title does nothing (a fixedlist runs onleft only there)
+        out.append('    <onleft>noop</onleft>')
         # Back, as on Netflix: to this row's first item and to the first item of the first row
-        # with something (Home's 5092 knows which); from there to the rail. Conditions are read
-        # in turn, so the rail comes first: after the reset the row would be at its first item.
+        # with something (Home's 5092 knows which); from there to the top bar. Kodi reads all the
+        # conditions before it runs any action, so a row put back at its first item stays there.
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({1})</onback>'.format(
-            list_id, INICIO_RAIL))
+            list_id, INICIO_BAR))
         out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
         if k:
             out.append('    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(list_id, INICIO_TO_FIRST))
@@ -836,7 +899,7 @@ def inicio(lines):
 
     # Home's 9900: back to the row last in focus if it still has something, else to the first
     # that has; on the first opening nothing has loaded yet, and the first row is loading.
-    guard = "String.IsEmpty(Window.Property(kodyfin.railfocus))"
+    guard = "String.IsEmpty({})".format(HOME_FOCUS)
     lines.append('  <include name="InicioFocus">')
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
@@ -847,9 +910,9 @@ def inicio(lines):
     lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, ids[0]))
     lines.append("  </include>")
 
-    # Home's 5091 (Back on Buscar's rail): Inicio from its start, every row at its first item
-    # (Control.Move wraps around a list: back by its position reaches its last item, one more its
-    # first). The button then sends the focus on.
+    # Home's 5091 (the bar's Inicio, and Back on Buscar's bar): Inicio from its start, every row at
+    # its first item (Control.Move wraps around a list: back by its position reaches its last item,
+    # one more its first). The button then sends the focus on.
     lines.append('  <include name="InicioReset">')
     for list_id in ids:
         lines.append('    <onfocus condition="Integer.IsGreater(Container({0}).CurrentItem,1)">Control.Move({0},-$INFO[Container({0}).CurrentItem])</onfocus>'.format(list_id))
@@ -1670,7 +1733,7 @@ def main():
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "settings": build_settings}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings}[step]()
 
 
 if __name__ == "__main__":

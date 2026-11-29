@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La tarjeta del siguiente episodio: sus variantes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.mono{font-family:'JetBrains Mono', monospace}
+.card{position:absolute; width:800px; height:208px; box-sizing:border-box; border-radius:20px; overflow:hidden; background:rgba(18,20,25,0.96); border:1.5px solid #23262D}
+.thumb{position:absolute; left:24px; top:22px; width:288px; height:162px; border-radius:12px; overflow:hidden}
+.btn{display:flex; align-items:center; gap:12px; height:56px; box-sizing:border-box; padding:0 24px; border-radius:28px; font:600 24px/1 'Inter', sans-serif; white-space:nowrap}
+.caption{position:absolute; margin:0; width:800px; font:500 19px/26px 'JetBrains Mono', monospace; color:#A3A7B0}
+.caption b{font-weight:600; color:#F4F5F7}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:radial-gradient(circle at 85% 0%, rgba(110,128,170,0.12) 0%, rgba(110,128,170,0) 45%)"></div>
+
+<p class="abs mono" style="left:96px; top:48px; margin:0; font-weight:500; font-size:16px; letter-spacing:0.14em; color:#8A8F99">SIGUIENTE EPISODIO</p>
+<p class="abs" style="left:96px; top:74px; margin:0; font:600 40px/50px 'Inter', sans-serif">Una tarjeta, cinco momentos</p>
+<p class="abs" style="left:96px; top:132px; margin:0; width:1728px; font:400 24px/34px 'Inter', sans-serif; color:#C9CCD3">Sale al empezar los créditos, abajo a la derecha, con el foco en Ver ahora. La cuenta atrás solo corre con una marca segura y mientras el vídeo avanza.</p>
+
+<sc-for list="{{cards}}" as="c">
+<div class="card" style="left:{{c.x}}px; top:{{c.y}}px">
+<div class="thumb" style="background:{{c.art}}">
+<div style="position:absolute; left:188px; top:40px; width:18px; height:110px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%); opacity:{{c.tower}}"></div>
+<div style="position:absolute; left:0; top:126px; width:288px; height:36px; background:#0b1418; clip-path:polygon(0 100%, 0 60%, 40% 30%, 100% 10%, 100% 100%)"></div>
+</div>
+<p class="abs mono" style="left:340px; top:24px; margin:0; height:26px; display:flex; align-items:center; font-weight:500; font-size:19px; letter-spacing:0.14em; color:#8A8F99; white-space:nowrap">{{c.eyebrow}}</p>
+<p class="abs" style="left:340px; top:52px; margin:0; height:40px; display:flex; align-items:center; font:600 28px/1 'Inter', sans-serif; color:#F4F5F7; white-space:nowrap">{{c.title}}</p>
+<p class="abs mono" style="left:340px; top:94px; margin:0; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#C9CCD3; white-space:nowrap">{{c.meta}}</p>
+<div class="abs" style="left:340px; top:132px; display:flex; gap:12px">
+<sc-for list="{{c.buttons}}" as="b">
+<span class="btn" style="background:{{b.focused ? '#F4F5F7' : 'transparent'}}; color:{{b.focused ? '#0A0B0E' : '#C9CCD3'}}; border:{{b.focused ? '0' : '1.5px solid #2E323B'}}; padding:{{b.icon ? '0 26px 0 20px' : '0 24px'}}">
+<sc-if value="{{b.icon}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"></path></svg></sc-if>{{b.label}}</span>
+</sc-for>
+</div>
+<sc-if value="{{c.progress}}" hint-placeholder-val="{{true}}"><span style="position:absolute; left:0; bottom:0; width:{{c.progress}}px; height:4px; background:{{c.paused ? 'rgba(94,230,184,0.45)' : '#5EE6B8'}}"></span></sc-if>
+</div>
+<p class="caption" style="left:{{c.x}}px; top:{{c.y + 222}}px"><b>{{c.name}}</b> · {{c.note}}</p>
+</sc-for>
+
+<!-- What has no card -->
+<div class="abs" style="left:1024px; top:752px; width:800px; height:256px; box-sizing:border-box; padding:28px 32px; border-radius:20px; border:1.5px solid #2E323B">
+<p style="margin:0; font:600 24px/32px 'Inter', sans-serif">Sin tarjeta</p>
+<p style="margin:12px 0 0; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7; font-weight:600">Último capítulo de la serie:</b> la valoración (39). <b style="color:#F4F5F7; font-weight:600">Último disponible:</b> la valoración y Más como esta, con «El 8 llega el 6 dic.». <b style="color:#F4F5F7; font-weight:600">Apagar al terminar:</b> nada; al acabar se para. <b style="color:#F4F5F7; font-weight:600">Sin marca de créditos:</b> la tarjeta sin cuenta en los últimos 20 s; sin cuenta, el siguiente empieza al acabar.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dusk = 'radial-gradient(circle at 70% 30%, rgba(255,226,170,0.85) 0%, rgba(255,226,170,0) 18%), linear-gradient(170deg, #2b3b5c 0%, #45507a 38%, #c98a66 70%, #1d2a30 71%, #0d1519 100%)';
+    const night = 'radial-gradient(circle at 30% 26%, rgba(200,220,255,0.6) 0%, rgba(200,220,255,0) 14%), linear-gradient(170deg, #0f1730 0%, #1d2b4f 50%, #33486a 70%, #101a24 71%, #070c10 100%)';
+    const now = { label: 'Ver ahora', icon: true, focused: true };
+    const credits = { label: 'Ver créditos', icon: false, focused: false };
+    const cards = [
+      { name: 'Cuenta atrás', note: '10 s de reproducción; OK lo pone ya', eyebrow: 'SIGUIENTE EPISODIO EN 7 S',
+        title: 'El faro', meta: 'T2 · E7 · 49 min', buttons: [now, credits], progress: 240, art: dusk, tower: 1 },
+      { name: 'En pausa', note: 'la cuenta se para y sigue al reanudar', eyebrow: 'SIGUIENTE EPISODIO · EN PAUSA',
+        title: 'El faro', meta: 'T2 · E7 · 49 min', buttons: [now, credits], progress: 240, paused: true, art: dusk, tower: 1 },
+      { name: 'Sin cuenta', note: 'marca dudosa o sin reproducción automática', eyebrow: 'SIGUIENTE EPISODIO',
+        title: 'El faro', meta: 'T2 · E7 · 49 min', buttons: [now, credits], progress: 0, art: dusk, tower: 1 },
+      { name: 'Nueva temporada', note: 'el primero de la siguiente, con su número', eyebrow: 'EMPIEZA LA TEMPORADA 3 EN 7 S',
+        title: 'Marea alta', meta: 'T3 · E1 · 58 min', buttons: [now, credits], progress: 240, art: night, tower: 0 },
+      { name: '¿Sigues ahí?', note: 'tras 3 seguidos sin tocar el mando; al acabar, para', eyebrow: 'LLEVAS 3 CAPÍTULOS SEGUIDOS',
+        title: '¿Sigues ahí?', meta: 'El siguiente no empezará solo', buttons: [{ label: 'Seguir viendo', icon: true, focused: true }, { label: 'Salir', icon: false, focused: false }], progress: 0, art: dusk, tower: 1 }
+    ];
+    const places = [[96, 200], [1024, 200], [96, 476], [1024, 476], [96, 752]];
+    return { cards: cards.map((c, i) => Object.assign({}, c, { x: places[i][0], y: places[i][1] })) };
+  }
+}
+</script>
+</body>
+</html>

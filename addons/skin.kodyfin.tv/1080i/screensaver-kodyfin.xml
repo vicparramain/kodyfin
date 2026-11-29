@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Our screensaver (mockups 40 and 41): the backdrops of titles we have, each with the line that
+     says why it shows, its logo or name, one line of plot, and the time and date large. Nothing
+     moves: each backdrop stays still and crossfades into the next in 1.5 s, and the text and clock
+     fade out as it starts and in at the other end of the screen as it ends.
+
+     A WindowXMLDialog of screensaver.kodyfin (resources/lib/show.py), over whatever window was on
+     show, so a key returns exactly there: Kodi ends the screensaver on the first key and swallows
+     it, and Python closes this dialog, which fades out in 300 ms. Python drives it through window
+     properties, at the times of kodyfin.screensaver.steps:
+       front        "b" while layer B is the one on show, else "a"
+       a.on         layer A drawn (it comes on beneath B, which then fades out to show it)
+       <l>.image    a layer's backdrop, set some 17 s ahead so it loads out of sight
+       <p>.on       the text and clock of a place, "bottom" (even slides) or "top" (odd ones)
+       <p>.line, .title, .size, .logo, .plot   what a place shows
+       <p>.logoh    how tall its logo is drawn (50 to 150): the line over it, or the plot under
+                    it, follows a wide logo, drawn less tall than its box
+       date         "domingo, 29 de noviembre", from Python (Kodi's month names are capitalised)
+     Every layer and text stays visible to Kodi and goes transparent instead, so its images load
+     before it shows: Kodi neither processes nor loads hidden controls. -->
+<window>
+  <zorder>50</zorder>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="1000"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="300"/>
+  </animation>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+    </control>
+
+    <!-- Layer A, drawn under B, for odd slides (text at the top): on at once beneath B, and off
+         once B covers it whole again -->
+    <control type="group">
+      <animation effect="fade" start="100" end="0" time="0" condition="String.IsEmpty(Window.Property(a.on))">Conditional</animation>
+      <include content="ScreensaverArt">
+        <param name="layer" value="a"/>
+        <param name="scrim" value="top"/>
+      </include>
+    </control>
+
+    <!-- Layer B, over A, for even slides (text at the bottom): it fades in over A, or out to show
+         it, so a crossfade never dips through the ground -->
+    <control type="group">
+      <animation effect="fade" start="100" end="0" time="1500" tween="sine" easing="inout" condition="!String.IsEqual(Window.Property(front),b)">Conditional</animation>
+      <include content="ScreensaverArt">
+        <param name="layer" value="b"/>
+        <param name="scrim" value="bottom"/>
+      </include>
+    </control>
+
+    <!-- Text and clock at the bottom (mockup 40): they fade in as this animation plays back -->
+    <control type="group">
+      <animation effect="fade" start="100" end="0" time="600" condition="String.IsEmpty(Window.Property(bottom.on))">Conditional</animation>
+      <!-- The line sits over the name, lower as the name gets smaller, or over the logo as drawn -->
+      <control type="label">
+        <left>120</left>
+        <top>786</top>
+        <width>1100</width>
+        <height>26</height>
+        <font>caption</font>
+        <textcolor>onart</textcolor>
+        <label>$INFO[Window.Property(bottom.line)]</label>
+        <animation effect="slide" end="0,17" time="0" condition="String.IsEmpty(Window.Property(bottom.logo)) + String.IsEqual(Window.Property(bottom.size),60)">Conditional</animation>
+        <animation effect="slide" end="0,28" time="0" condition="String.IsEmpty(Window.Property(bottom.logo)) + String.IsEqual(Window.Property(bottom.size),44)">Conditional</animation>
+        <animation effect="slide" end="0,-20" time="0" condition="String.IsEmpty(Window.Property(bottom.logo)) + String.IsEqual(Window.Property(bottom.size),44x2)">Conditional</animation>
+        <animation effect="slide" end="0,-84" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),150)">Conditional</animation>
+        <animation effect="slide" end="0,-64" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),130)">Conditional</animation>
+        <animation effect="slide" end="0,-44" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),110)">Conditional</animation>
+        <animation effect="slide" end="0,-24" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),90)">Conditional</animation>
+        <animation effect="slide" end="0,-4" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),70)">Conditional</animation>
+        <animation effect="slide" end="0,16" time="0" condition="String.IsEqual(Window.Property(bottom.logoh),50)">Conditional</animation>
+      </control>
+      <include content="ScreensaverName">
+        <param name="place" value="bottom"/>
+        <param name="top84" value="795"/>
+        <param name="top60" value="821"/>
+        <param name="top44" value="839"/>
+        <param name="top44x2" value="791"/>
+        <param name="logotop" value="742"/>
+        <param name="logoaligny" value="bottom"/>
+      </include>
+      <control type="label">
+        <left>120</left>
+        <top>917</top>
+        <width>1100</width>
+        <height>40</height>
+        <font>body</font>
+        <textcolor>onart</textcolor>
+        <label>$INFO[Window.Property(bottom.plot)]</label>
+      </control>
+      <include content="ScreensaverClock">
+        <param name="timetop" value="833"/>
+        <param name="datetop" value="967"/>
+      </include>
+    </control>
+
+    <!-- Text and clock at the top (mockup 41) -->
+    <control type="group">
+      <animation effect="fade" start="100" end="0" time="600" condition="String.IsEmpty(Window.Property(top.on))">Conditional</animation>
+      <control type="label">
+        <left>120</left>
+        <top>108</top>
+        <width>1100</width>
+        <height>26</height>
+        <font>caption</font>
+        <textcolor>onart</textcolor>
+        <label>$INFO[Window.Property(top.line)]</label>
+      </control>
+      <include content="ScreensaverName">
+        <param name="place" value="top"/>
+        <param name="top84" value="117"/>
+        <param name="top60" value="126"/>
+        <param name="top44" value="133"/>
+        <param name="top44x2" value="133"/>
+        <param name="logotop" value="144"/>
+        <param name="logoaligny" value="top"/>
+      </include>
+      <!-- The plot sits under the name, higher as the name gets smaller, or under the logo as drawn -->
+      <control type="label">
+        <left>120</left>
+        <top>239</top>
+        <width>1100</width>
+        <height>40</height>
+        <font>body</font>
+        <textcolor>onart</textcolor>
+        <label>$INFO[Window.Property(top.plot)]</label>
+        <animation effect="slide" end="0,-17" time="0" condition="String.IsEmpty(Window.Property(top.logo)) + String.IsEqual(Window.Property(top.size),60)">Conditional</animation>
+        <animation effect="slide" end="0,-28" time="0" condition="String.IsEmpty(Window.Property(top.logo)) + String.IsEqual(Window.Property(top.size),44)">Conditional</animation>
+        <animation effect="slide" end="0,20" time="0" condition="String.IsEmpty(Window.Property(top.logo)) + String.IsEqual(Window.Property(top.size),44x2)">Conditional</animation>
+        <animation effect="slide" end="0,65" time="0" condition="String.IsEqual(Window.Property(top.logoh),150)">Conditional</animation>
+        <animation effect="slide" end="0,45" time="0" condition="String.IsEqual(Window.Property(top.logoh),130)">Conditional</animation>
+        <animation effect="slide" end="0,25" time="0" condition="String.IsEqual(Window.Property(top.logoh),110)">Conditional</animation>
+        <animation effect="slide" end="0,5" time="0" condition="String.IsEqual(Window.Property(top.logoh),90)">Conditional</animation>
+        <animation effect="slide" end="0,-15" time="0" condition="String.IsEqual(Window.Property(top.logoh),70)">Conditional</animation>
+        <animation effect="slide" end="0,-35" time="0" condition="String.IsEqual(Window.Property(top.logoh),50)">Conditional</animation>
+      </control>
+      <include content="ScreensaverClock">
+        <param name="timetop" value="77"/>
+        <param name="datetop" value="211"/>
+      </include>
+    </control>
+  </controls>
+</window>

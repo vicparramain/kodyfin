@@ -22,13 +22,14 @@
         <label>$LOCALIZE[138]</label>
       </control>
 
-      <control type="grouplist" id="9000">
+      <control type="grouplist" id="9100">
         <left>96</left>
         <top>212</top>
         <width>440</width>
         <height>700</height>
         <itemgap>8</itemgap>
         <orientation>vertical</orientation>
+        <onup>9005</onup>
         <include content="MenuButton"><param name="id" value="95"/><param name="label" value="$LOCALIZE[20037]"/></include>
         <include content="MenuButton"><param name="id" value="94"/><param name="label" value="$LOCALIZE[13277]"/></include>
         <include content="MenuButton"><param name="id" value="96"/><param name="label" value="$LOCALIZE[13279]"/></include>
@@ -111,7 +112,7 @@
         <texturesliderbarfocus border="3" colordiffuse="text">shapes/bar.png</texturesliderbarfocus>
         <textureslidernib/>
         <textureslidernibfocus/>
-        <onleft>9000</onleft>
+        <onleft>9100</onleft>
         <visible>Control.IsVisible(30)</visible>
       </control>
       <control type="group" id="104"/>
@@ -120,5 +121,11 @@
       </control>
     </control>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 95 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="95"/>
+    </include>
   </controls>
 </window>

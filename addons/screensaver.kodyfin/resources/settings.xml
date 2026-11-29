@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- Ajustes may change this later; Kodi's add-on settings show it meanwhile. -->
+<settings version="1">
+  <section id="screensaver.kodyfin">
+    <category id="screensaver" label="33020" help="">
+      <group id="1">
+        <!-- Minutes after which the screensaver lets the screen go, so the TV's own sleep takes
+             over (kodyfin.screensaver.GIVE_WAY); 0 keeps it on until a key -->
+        <setting id="give_way" type="integer" label="33021" help="33022">
+          <level>0</level>
+          <default>60</default>
+          <constraints>
+            <minimum>0</minimum>
+            <step>15</step>
+            <maximum>480</maximum>
+          </constraints>
+          <control type="spinner" format="integer"/>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>
