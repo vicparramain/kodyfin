@@ -23,7 +23,24 @@ def ids(found):
     ("¡Vámonos, Peña!", "vamonos, pena!", "V"),
     ("Ñandú", "nandu", "N"),
     ("Érase una vez", "erase una vez", "E"),
-    ("El Padrino", "el padrino", "E"),
+    ("El Padrino", "padrino", "P"),
+    ("The Batman", "batman", "B"),
+    ("Los Otros", "otros", "O"),
+    ("Las chicas del cable", "chicas del cable", "C"),
+    ("La La Land", "la land", "L"),  # one article only
+    ("Lo imposible", "imposible", "I"),
+    ("Un lugar tranquilo", "lugar tranquilo", "L"),
+    ("Una pastelería en Tokio", "pasteleria en tokio", "P"),
+    ("Unos días para recordar", "dias para recordar", "D"),
+    ("Unas vacaciones de muerte", "vacaciones de muerte", "V"),
+    ("A todo gas", "todo gas", "T"),
+    ("An American Pickle", "american pickle", "A"),
+    ("EL ÚLTIMO DUELO", "ultimo duelo", "U"),  # whatever the case and accents
+    ("El ¡Ay, Carmela!", "ay, carmela!", "A"),
+    ("Elio", "elio", "E"),  # a word that only starts like an article
+    ("A.I. Inteligencia artificial", "a.i. inteligencia artificial", "A"),
+    ("The", "the", "T"),  # an article alone stays
+    ("El 47", "47", "#"),
     ("2001: Una odisea del espacio", "2001: una odisea del espacio", "#"),
     ("...y de repente", "y de repente", "Y"),
     ("Экипаж", "экипаж", "#"),
@@ -33,6 +50,15 @@ def ids(found):
 def test_where_a_title_is_filed(name, key, letter):
     assert grid.order_key(name) == key
     assert grid.letter_of(key) == letter
+
+
+def test_articles_are_passed_over_in_the_order_and_the_letters_but_the_name_stays():
+    rows = [copy("p", name="El Padrino"), copy("b", name="The Batman"), copy("o", name="Ocho apellidos"),
+            copy("r", name="Rocky"), copy("e", name="Eloísa está debajo de un almendro")]
+    found = grid.ordered(grid.titles(rows), "title")
+    assert ids(found) == ["b", "e", "o", "p", "r"]
+    assert grid.first_positions(found) == {"B": 0, "E": 1, "O": 2, "P": 3, "R": 4}
+    assert found[3].name == "El Padrino" and found[3].letter == "P"
 
 
 def test_the_letters_run_from_hash_to_z():
