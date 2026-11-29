@@ -441,9 +441,13 @@ def after_playback(item_id, credits=False):
     """What just played, once the server has it as watched: its other copies are marked too, as
     one film is one card with one state, and the rows that show watched marks reload. credits:
     it stopped past a sure credits mark, so it is watched even short of the server's 90 % (a long
-    ending), marked as Marcar como visto does."""
+    ending), marked as Marcar como visto does. Nothing is marked in the dev computer's dry run
+    (kodyfin.dryrun), where a test video stands in for a server item."""
     api = plugin_client()
     if not api:
+        return
+    if xbmcgui.Window(HOME_WINDOW).getProperty("kodyfin.dryrun") == "1":
+        log("watched: dry run, {} not marked{}".format(item_id, " (stopped at its credits)" if credits else ""))
         return
     try:
         played = api.items([item_id], fields="ProviderIds", image_types="")
