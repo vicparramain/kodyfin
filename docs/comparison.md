@@ -57,7 +57,7 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 
 ## Trakt
 
-La cuenta gratuita de Trakt permite una sola app conectada. Si Nuvio sigue conectada, kodyfin tendría que sustituirla, o haría falta Trakt VIP.
+La cuenta gratuita de Trakt permite una sola app conectada. La cuenta de Trakt de la casa será solo para kodyfin, así que no hay conflicto con Nuvio.
 
 ## Fuentes
 
