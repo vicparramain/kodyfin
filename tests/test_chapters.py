@@ -13,6 +13,13 @@ def test_marks_where_chapters_start():
     assert all(float(part) >= 0 for part in chapters.marks(label).split(","))
 
 
+def test_chapters_of_segments_are_their_bands():
+    label = "0.00000,8.48214,8.48214,18.75000,18.75000,100.00000"
+    # The intro's band runs 8.48 to 18.75: its chapter starts are not ticks
+    assert chapters.marks(label, segments=[8.48, 18.75]) == ""
+    assert chapters.marks(label, segments=[8.48]) == "18.692,18.808"
+
+
 def test_no_marks_without_chapters():
     assert chapters.marks("") == ""
     assert chapters.marks("0.0,100.0") == ""
