@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Directo: información de un programa que aún no ha empezado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
+<dc-import name="DirectoGuia" focus="later" hint-size="1920px,1080px"></dc-import>
+<div aria-hidden="true" style="position:absolute; left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.66); z-index:6"></div>
+
+<section role="dialog" aria-labelledby="programme-title" style="position:absolute; left:400px; top:250px; width:1120px; box-sizing:border-box; padding:40px; display:flex; flex-direction:column; border-radius:20px; border:1px solid #23262D; background:#121419; box-shadow:0 40px 90px rgba(0,0,0,0.6); z-index:7">
+<div style="display:flex; gap:36px">
+<div aria-hidden="true" style="position:relative; flex:0 0 400px; width:400px; height:225px; border-radius:14px; overflow:hidden; background:radial-gradient(circle at 70% 38%, rgba(255,214,150,0.55) 0%, rgba(255,190,110,0.16) 18%, rgba(255,190,110,0) 34%), linear-gradient(175deg, #3a2412 0%, #6b3f1c 38%, #2b1a0e 70%, #120b06 100%)">
+<div style="position:absolute; left:150px; top:110px; width:230px; height:115px; background:#120b06; clip-path:polygon(0 100%, 0 46%, 8% 30%, 64% 30%, 74% 8%, 100% 8%, 100% 100%)"></div>
+<div style="position:absolute; left:290px; top:46px; width:14px; height:10px; border-radius:4px; background:#ffe1a8; box-shadow:0 0 40px 18px rgba(255,214,150,0.45)"></div>
+</div>
+<div style="display:flex; flex-direction:column; min-width:0">
+<p style="margin:0; font:500 17px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">CLÁSICOS · HOY 23:05 – 00:40</p>
+<h1 id="programme-title" style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Fuego lento</h1>
+<p style="margin:14px 0 0; font:500 21px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">Película · Drama · 1958</p>
+<p style="margin:18px 0 0; font:400 24px/1.5 'Inter', sans-serif; color:#C9CCD3">Un pianista sin trabajo acepta tocar cada noche en el hotel de un pueblo de costa. La mujer del dueño le pide una canción que nadie más recuerda.</p>
+</div>
+</div>
+<div style="display:flex; gap:16px; margin-top:32px">
+<button type="button" style="display:flex; align-items:center; gap:14px; height:64px; padding:0 28px 0 24px; border:0; border-radius:14px; background:#F4F5F7; color:#0A0B0E; font:600 24px/1 'Inter', sans-serif; cursor:pointer; box-shadow:0 14px 30px rgba(0,0,0,0.35)">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg>
+Avísame cuando empiece
+</button>
+<button type="button" style="display:flex; align-items:center; gap:14px; height:64px; padding:0 26px 0 22px; border:1.5px solid #2E323B; border-radius:14px; background:none; color:#C9CCD3; font:500 24px/1 'Inter', sans-serif; cursor:pointer">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>
+Ver Clásicos ahora
+</button>
+</div>
+<p style="margin:24px 0 0; font:500 17px/1.2 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

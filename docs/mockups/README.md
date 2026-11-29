@@ -26,6 +26,7 @@ Design references for the skins. Each PNG is a render of a board from the design
 | 21-live-zap.png | Changing channel (Up or Down in full screen): the next channel's banner while the one on screen keeps playing; it tunes when the presses stop | source/ReproductorDirectoCambio.dc.html |
 | 22-live-channel-panel.png | Left in full screen: the channel list over the video, the channel on screen marked | source/ReproductorDirectoCanales.dc.html |
 | 23-live-info-panel.png | Right in full screen, or Info: the programme's details and what comes next on this channel | source/ReproductorDirectoInfo.dc.html |
+| 24-live-programme-info.png | Programme info (Kodi's PVR info dialog) for a programme still to come, over the guide: Avísame cuando empiece (Kodi's reminder) and Ver Clásicos ahora | source/DirectoInfo.dc.html |
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
