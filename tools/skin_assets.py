@@ -932,6 +932,29 @@ def build_player():
     # Transport buttons: 64 px circles, coloured by the skin (white focused, 10 or 16 % white otherwise)
     save(white(rounded_mask(64, 64, 32)), "osd/circle64.png")
 
+    # Saltar intro (mockup 07): a 64 px white pill with the skip icon at 24 and, focused, a 4 px
+    # ring of rgba(244,245,247,.25) around it, so 72 tall. 9-slice border="68,0,36,0": the left
+    # border holds the ring, the round end and the icon; the label starts at 68.
+    ring, h, w = 4, 64, 68 + 8 + 36
+    for state, fill, ink, halo in (("focus", (0xF4, 0xF5, 0xF7, 255), (0x0A, 0x0B, 0x0E), 64),
+                                   ("nofocus", (0xF4, 0xF5, 0xF7, 26), (0xE6, 0xE8, 0xEC), 0)):
+        skip = Image.new("RGBA", (w, h + 2 * ring), (0, 0, 0, 0))
+        if halo:
+            skip.paste(Image.new("RGBA", skip.size, (0xF4, 0xF5, 0xF7, halo)), (0, 0),
+                       rounded_mask(w, h + 2 * ring, h // 2 + ring))
+        body = Image.new("RGBA", (w - 2 * ring, h), (0, 0, 0, 0))
+        body.paste(Image.new("RGBA", body.size, fill), (0, 0), rounded_mask(w - 2 * ring, h, h // 2))
+        body.alpha_composite(osd_icon("skip", 26, ink), (24, (h - 26) // 2))
+        if halo:  # the pill covers the ring's inside instead of adding to it
+            inner = Image.new("RGBA", skip.size, (0, 0, 0, 0))
+            inner.paste(body, (ring, ring))
+            mask = Image.new("L", skip.size, 0)
+            mask.paste(rounded_mask(w - 2 * ring, h, h // 2), (ring, ring))
+            skip.paste(inner, (0, 0), mask)
+        else:
+            skip.alpha_composite(body, (ring, ring))
+        save(skip, "osd/skip-{}.png".format(state))
+
     # Seek bar knob (mockup 07): 18 px, white, "0 2px 8px rgba(0,0,0,.5)", centred in 40x40. When
     # the bar has focus (the OSD opens on it) the knob grows to 24 px inside a 4 px ring of
     # rgba(244,245,247,.25), as the focused white button of mockup 07, centred in 48x48.
