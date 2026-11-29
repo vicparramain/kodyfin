@@ -92,7 +92,8 @@ def main():
                     if value and "$" not in value and not value.startswith("special://"):
                         if not (skin / "media" / value).exists():
                             problem(path, f"missing texture media/{value}")
-        for name in re.findall(r"\$VAR\[([^\]]+)\]", text):
+        # $VAR[name] or, as $INFO, $VAR[name,prefix,postfix]
+        for name in re.findall(r"\$VAR\[([^\],]+)", text):
             if name not in variables:
                 problem(path, f"unknown variable {name}")
         for name in re.findall(r"\$EXP\[([^\]]+)\]", text):

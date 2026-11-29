@@ -12,7 +12,12 @@
      the last key press (Timers.xml), not while a side panel is open, or on Back. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
-  <onload condition="$EXP[OsdSkipShows]">SetFocus(9110)</onload>
+  <!-- Info in full screen (DialogFullScreenInfo.xml) opens the OSD on its Info panel -->
+  <onload condition="Window.IsVisible(fullscreeninfo)">Dialog.Close(fullscreeninfo,true)</onload>
+  <onload condition="$EXP[OsdSkipShows] + !$EXP[OsdOpensOnInfo]">SetFocus(9110)</onload>
+  <onload condition="$EXP[OsdOpensOnInfo] + $EXP[OsdOffersVersion]">SetFocus(9332)</onload>
+  <onload condition="$EXP[OsdOpensOnInfo] + ![$EXP[OsdOffersVersion]]">SetFocus(9331)</onload>
+  <onload>ClearProperty(kodyfin.osd.open,home)</onload>
   <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
   <controls>
     <control type="group">
