@@ -124,6 +124,7 @@ SELECTED = "ListItem.IsSelected"
 OURS = "!String.IsEmpty(ListItem.Property(icon))"  # our menus: an action icon on each row
 KODIS = "String.IsEmpty(ListItem.Property(icon))"
 HAS_ICON = "!String.IsEmpty(ListItem.Icon)"
+HAS_SUMMARY = "!String.IsEmpty(ListItem.Label2)"
 
 
 def layout(tag, focused, detailed):
@@ -150,11 +151,14 @@ def layout(tag, focused, detailed):
         lines += image(24, 20, 24, "$INFO[ListItem.Property(icon),icons/action-,.png]", ink, visible=OURS)
         lines += label(64, right - 64, font, ink, "ListItem.Label", visible=OURS)
         lines += label(64, right - 64, "metasmall", sub, "ListItem.Label2", align="right", visible=OURS)
-        # Kodi's details (add-ons): its icon, the name and a line of summary under it
+        # Kodi's details (add-ons): its icon, the name and a line of summary under it; with no
+        # summary (the peripherals) the name in the middle of the row
         lines += image(16, 12, 40, "$INFO[ListItem.Icon]", visible=KODIS + " + " + HAS_ICON, aspect="keep")
         for left, test in ((72, KODIS + " + " + HAS_ICON), (24, KODIS + " + !" + HAS_ICON)):
             width = right - left - 40
-            lines += label(left, width, font, ink, "ListItem.Label", top=6, height_=30, visible=test)
+            lines += label(left, width, font, ink, "ListItem.Label", top=6, height_=30,
+                           visible=test + " + " + HAS_SUMMARY)
+            lines += label(left, width, font, ink, "ListItem.Label", visible=test + " + !" + HAS_SUMMARY)
             lines += label(left, width, "note19", sub, "ListItem.Label2", top=34, height_=24, visible=test)
     lines.append("        </{}>".format(tag))
     return lines
