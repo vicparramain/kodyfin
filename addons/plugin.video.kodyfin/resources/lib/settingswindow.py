@@ -46,7 +46,7 @@ SECTIONS = 100
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
 # Trakt (mockups 80 to 82, resources/lib/traktlogin.py): the account (Conectar Trakt before), the
-# catch-up's switch (the service's trakt_history) and Desconectar while connected, the app's
+# sync's switch, both ways (the service's trakt_sync) and Desconectar while connected, the app's
 # Client ID before
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
@@ -304,7 +304,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         elif control_id == TRAKT_ACCOUNT:
             traktlogin.connect()  # connected: another account, or the same one again
         elif control_id == TRAKT_HISTORY:
-            set_service_bool("trakt_history", not service_bool("trakt_history", default=False))
+            set_service_bool("trakt_sync", not service_bool("trakt_sync", default=False))
         elif control_id == TRAKT_DISCONNECT:
             if traktlogin.disconnect():
                 self.setFocusId(TRAKT_ACCOUNT)  # its row hides
@@ -470,13 +470,13 @@ class SettingsWindow(xbmcgui.WindowXML):
     def show_trakt(self, addon):
         """The Trakt rows (mockups 80 and 82): traktstate connected, lost (Trakt no longer took
         the token's renewal: OK connects again) or empty; the account's name or Sin conectar; the
-        catch-up's switch; whether the app's Client ID is set."""
+        sync's switch; whether the app's Client ID is set."""
         string = addon.getLocalizedString
         account = trakt.read_account(traktlogin.folder())
         state = ("lost" if account.get("lost") else "connected") if account else ""
         self.set("traktstate", state)
         self.set("trakt", trakt.name_of(account) if account else string(traktlogin.NOT_CONNECTED))
-        self.set("trakthistory", "true" if service_bool("trakt_history", default=False) else "")
+        self.set("traktsync", "true" if service_bool("trakt_sync", default=False) else "")
         self.set("traktapp", string(traktlogin.ID_SET if addon.getSetting("trakt_client_id").strip()
                                     else traktlogin.ID_NOT_SET))
 
