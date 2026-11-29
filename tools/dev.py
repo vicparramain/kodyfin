@@ -26,6 +26,9 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           defaults back. Prints what they are after
   jellycon                turn JellyCon's own segment skipper and play-next prompt off, as the
                           setup wizard will: kodyfin's skips and next-episode card would fight them
+  dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
+                          are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
+                          restarts): the server is a friend's. Without an argument, says which
   trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
                           in .env), never printed; the account itself is connected in Ajustes
   rpc <method> [json]     call any Kodi JSON-RPC method
@@ -517,6 +520,17 @@ def cmd_jellycon():
         print(bridge("setting", JELLYCON, key, value))
 
 
+def cmd_dryrun(action=""):
+    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
+    the service's watched mark log what they would send instead of sending it."""
+    if action == "on":
+        print(bridge("property", "kodyfin.dryrun", "1"))
+    elif action == "off":
+        print(bridge("property", "kodyfin.dryrun"))
+    value = rpc("XBMC.GetInfoLabels", {"labels": ["Window(Home).Property(kodyfin.dryrun)"]})
+    print("dry run:", "on" if list(value.values())[0] == "1" else "off")
+
+
 def cmd_trakt():
     """The Trakt app's Client ID from .env into the plugin's setting, as Ajustes' ID de la app would
     keep it (the bridge logs the setting's name, never its value). Connecting the account stays a
@@ -546,7 +560,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon, "trakt": cmd_trakt,
+    "jellycon": cmd_jellycon, "dryrun": cmd_dryrun, "trakt": cmd_trakt,
 }
 
 
