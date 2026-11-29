@@ -9,10 +9,13 @@ import urllib.parse
 
 # Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
 # MediaSourceCount (left out by the server when 1) let the item menu open without the server.
-FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount"
+# DateLastMediaAdded: when a series got its newest episode, which Nuevo episodio goes by
+# (kodyfin.following).
+FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount,DateLastMediaAdded"
 # Rows without a hero skip the streams, the heaviest part (a third of the size): the item's
 # own Width and Height still tell 4K (present.quality).
-LIGHT_FIELDS = "Overview,ProviderIds,Genres,DateCreated,Width,Height,RemoteTrailers,MediaSourceCount"
+LIGHT_FIELDS = ("Overview,ProviderIds,Genres,DateCreated,Width,Height,RemoteTrailers,MediaSourceCount,"
+                "DateLastMediaAdded")
 
 # Kept-alive connections, shared by every client in this interpreter. A new HTTPS connection
 # costs a TLS handshake, about as long as a request (measured: 150 ms a request on a new
@@ -408,6 +411,15 @@ class Client:
                         isPlayed="true", sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending",
                         startIndex=start, limit=limit, minDateLastSavedForUser=since, fields=fields,
                         enableImages="false", enableUserData="true", enableTotalRecordCount="false").get("Items", [])
+
+    def newest_episode(self, series_id):
+        """A series' episode added last (its DateCreated and season, ParentIndexNumber), or None:
+        whether what came is a new season (kodyfin.following)."""
+        items = self.get("/Items", userId=self.user_id, parentId=series_id, recursive="true",
+                         includeItemTypes="Episode", sortBy="DateCreated,SortName", sortOrder="Descending,Ascending",
+                         limit=1, fields="DateCreated", enableImages="false", enableUserData="false",
+                         enableTotalRecordCount="false").get("Items", [])
+        return items[0] if items else None
 
     def in_progress(self, limit=100):
         """Films and episodes started and not finished, the last played first: ids and user data."""

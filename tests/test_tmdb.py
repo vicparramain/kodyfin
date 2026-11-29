@@ -81,6 +81,24 @@ def test_a_collection_in_release_order_unreleased_last():
     assert api.collection("10") == [("1", "1977-05-25"), ("2", "1980-05-20"), ("3", "2005-05-19"), ("9", "")]
 
 
+def test_a_collection_with_its_name():
+    api, transport = client({"/3/collection/10": {"name": "La guerra de las galaxias - Colección", "parts": [
+        {"id": 2, "release_date": "1980-05-20"}, {"id": 1, "release_date": "1977-05-25"}]}})
+    assert api.collection_info("10") == ("La guerra de las galaxias - Colección",
+                                         [("1", "1977-05-25"), ("2", "1980-05-20")])
+    assert len(transport.calls) == 1
+
+
+def test_a_series_next_episode_or_none():
+    api, _ = client({"/3/tv/5": {"next_episode_to_air": {"air_date": "2026-12-04", "season_number": 2,
+                                                          "episode_number": 7, "name": "Episodio 7"}},
+                     "/3/tv/6": {"status": "Ended", "next_episode_to_air": None},
+                     "/3/tv/7": {"next_episode_to_air": {"air_date": None, "season_number": 3}}})
+    assert api.next_episode("5") == ("2026-12-04", 2, 7)
+    assert api.next_episode("6") is None
+    assert api.next_episode("7") is None  # announced without a date: nothing to say yet
+
+
 def test_errors_never_show_the_key():
     api, _ = client({"/3/trending/all/week": 401})
     with pytest.raises(tmdb.TmdbError) as error:
