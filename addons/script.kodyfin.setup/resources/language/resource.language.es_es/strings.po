@@ -347,16 +347,16 @@ msgid "What you watch, your ratings and your history, in step with Trakt. You ap
 msgstr "Lo que ves, tus valoraciones y tu historial, al día en Trakt. Apruebas un código en trakt.tv/activate; la primera vez, kodyfin te pide el Client ID de tu app de Trakt."
 
 msgctxt "#32192"
-msgid "Send what Jellyfin has as watched?"
-msgstr "¿Enviar lo visto en Jellyfin?"
+msgid "Sync what you watch with Trakt?"
+msgstr "¿Sincronizar lo visto con Trakt?"
 
 msgctxt "#32193"
-msgid "What you watched on the phone and in other apps goes to Trakt too; what Trakt already has is never sent twice. Ajustes can change it."
-msgstr "Lo que hayas visto en el móvil y en otras apps llega también a Trakt; lo que Trakt ya tiene no se repite. Se puede cambiar en Ajustes."
+msgid "What you watch here goes to Trakt, and what you watch elsewhere is marked watched here, with Trakt's date; nothing is sent twice. The first time moves both histories. Ajustes can change it."
+msgstr "Lo que ves aquí va a Trakt, y lo que ves en otras apps se marca aquí como visto, con la fecha de Trakt; nada se repite. La primera vez se pasan los dos historiales. Se puede cambiar en Ajustes."
 
 msgctxt "#32194"
-msgid "Yes, send it"
-msgstr "Sí, enviarlo"
+msgid "Yes, sync it"
+msgstr "Sí, sincronizar"
 
 msgctxt "#32195"
 msgid "Not now"
