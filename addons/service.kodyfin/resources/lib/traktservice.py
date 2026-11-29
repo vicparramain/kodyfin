@@ -1,5 +1,5 @@
-"""Trakt in the service (spec: Playback service, Trakt). Only Jellyfin to Trakt: nothing here
-writes to Jellyfin.
+"""Trakt in the service (spec: Playback service, Trakt): what plays goes to Trakt, and with the
+user's OK what is watched elsewhere comes back to Jellyfin as played marks.
 
 - Session: the account Ajustes connected (account.json in the trakt folder) and a client for it,
   shared by two threads, one request at a time. It refreshes the 7-day token two days before it
@@ -9,13 +9,20 @@ writes to Jellyfin.
 - Live, a thread of its own: what plays, as it plays (Scrobbler hands it the scrobbles of what
   JellyCon plays from the server, never another file), and the ratings the three buttons leave
   in the outbox. A stop past 80 % that cannot reach Trakt waits as a play for the history.
-- The daily work, in service.py's index thread while Kodi is idle: Trakt's activities, then its
-  watched lists and ratings when they moved (the catch-up and the daily rows read them), and,
-  with the service's trakt_history switch on (Ajustes: Enviar lo visto en Jellyfin), the
-  catch-up: Jellyfin's plays since the last one that Trakt has not got, in batches of 50. What
-  Trakt already lists is never sent again, whichever device or app sent it.
+- The look, in service.py's index thread while Kodi is idle (on start, after a wake, then every
+  few hours): Trakt's activities, then its watched lists and ratings when they moved (the sync and
+  the daily rows read them). With the service's trakt_sync switch on (Ajustes: Sincronizar lo visto
+  con Trakt), both ways, Trakt's first:
+  - Trakt to Jellyfin (pull): what Trakt has watched since the last import, matched exactly
+    (kodyfin.traktimport) and marked played in Jellyfin at Trakt's date, every copy; never an
+    unmark, never a resume point. The first import reads Trakt's whole history.
+  - Jellyfin to Trakt (catch-up): Jellyfin's plays since the last one that Trakt has not got, in
+    batches of 50. What Trakt already lists is never sent again, whichever device or app sent it
+    (an episode found by its own ids), and a play the import brought is in the ledger at Trakt's
+    date: it never goes back.
 - What it keeps (state.json): the ledger, plays waiting for the history, the ratings kodyfin
-  sent and where the next catch-up starts, for one Trakt account; Desconectar deletes it all.
+  sent, where the next catch-up starts, what the last import saw and its notes, for one Trakt
+  account; Desconectar deletes it all.
 """
 
 import json
@@ -30,9 +37,10 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import jellyfin, serverindex, trakt, traktsync
+from kodyfin import jellyfin, serverindex, trakt, traktimport, traktsync
 
 PLUGIN = "plugin.video.kodyfin"
+INDEX = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
 STATE = "state.json"
 WATCHED = "watched.json"  # Trakt's watched lists, by key (traktsync.Watched)
 RATINGS = "ratings.json"  # Trakt's ratings, small (traktsync.rated), for the daily rows
@@ -62,11 +70,12 @@ def client_id():
         return ""
 
 
-def history_on():
-    """The service's trakt_history switch: Jellyfin's plays go to Trakt's history (off until the
-    user turns it on in Ajustes, so the first catch-up waits for their OK)."""
+def sync_on():
+    """The service's trakt_sync switch: what is watched goes both ways, Trakt to Jellyfin and
+    Jellyfin to Trakt (off until the user turns it on in Ajustes: the first sync of each way moves
+    a whole history, so it waits for their OK)."""
     try:
-        return xbmcaddon.Addon().getSettingBool("trakt_history")
+        return xbmcaddon.Addon().getSettingBool("trakt_sync")
     except (RuntimeError, TypeError):
         return False
 
@@ -231,6 +240,10 @@ class State(object):
         self.since = data.get("since")
         self.source = data.get("source")
         self.activities = data.get("activities")
+        # Trakt to Jellyfin: what the last complete import saw of Trakt ({"films", "episodes"}, None
+        # before the first), and Trakt's activities then
+        self.pulled = data.get("pulled")
+        self.pulled_at = data.get("pulled_at")
 
     def bind(self, account):
         """Use the state of this account (its username): another one's goes."""
@@ -250,7 +263,8 @@ class State(object):
             self.waiting = [entry for entry in self.waiting if entry.get("at", 0) > cutoff]
             write_json(self.path, {"owner": self.owner, "ledger": self.ledger.data(), "waiting": self.waiting,
                                    "rated": self.rated, "since": self.since, "source": self.source,
-                                   "activities": self.activities})
+                                   "activities": self.activities, "pulled": self.pulled,
+                                   "pulled_at": self.pulled_at})
 
 
 # ----- what plays: the scrobbles ------------------------------------------------------------------
@@ -330,7 +344,7 @@ class Live(threading.Thread):
         action = (answer or {}).get("action")
         if event.action == "stop" and action in ("scrobble", "duplicate"):
             with self.state.lock:
-                self.state.ledger.add(title, event.began, event.ended)
+                self.state.ledger.add(trakt.keys_of(event.ref), event.began, event.ended)
                 self.state.save()
         log("{} {} at {:.0f} %: {}".format(event.action, title, event.progress, action or "ignored"))
 
@@ -386,7 +400,7 @@ class Live(threading.Thread):
             return True
         with self.state.lock:
             for entry in waiting:
-                self.state.ledger.add(trakt.keys_of(entry["ref"])[0], entry.get("from", entry["at"]), entry["at"])
+                self.state.ledger.add(trakt.keys_of(entry["ref"]), entry.get("from", entry["at"]), entry["at"])
             self.state.waiting = self.state.waiting[len(waiting):]
             self.state.save()
         log("{} plays that had waited sent to the history".format(len(waiting)))
@@ -421,11 +435,13 @@ class Stopped(Exception):
     """Kodi is closing, or someone uses it: the work goes on another time."""
 
 
-def daily(session, state, plugin_client, pause):
-    """Trakt's lists when they moved, then the catch-up when the user turned it on. pause() before
-    each request: True stops the work (Kodi closes). True when it got to the end."""
+def daily(session, state, plugin_client, pause, index_path=None):
+    """Trakt's lists when they moved, then with the user's OK both ways, Trakt to Jellyfin first
+    (what is new on Trakt when it moved; what waits for the server on every look).
+    pause() before each request: True stops the work (Kodi closes, or someone uses it). Returns
+    (got to the end, how many items were marked played in Jellyfin)."""
     if not session.connected() or not state.bind(session.account()):
-        return True
+        return True, 0
 
     def ask(name, *args):
         """A request to Trakt, after the pause; none once the account is gone."""
@@ -441,12 +457,16 @@ def daily(session, state, plugin_client, pause):
             raise Stopped()
         return call(*args)
 
+    marked = 0
     try:
         activities = ask("last_activities")
         watched_path = os.path.join(session.path, WATCHED)
         stored = read_json(watched_path)
-        if traktsync.activities_changed(state.activities, activities) or not isinstance(stored, dict):
-            watched = traktsync.Watched.from_trakt(ask("watched", "movies"), ask("watched", "shows"))
+        lists = None
+        pulling = sync_on() and traktsync.activities_changed(state.pulled_at, activities)
+        if traktsync.activities_changed(state.activities, activities) or not isinstance(stored, dict) or pulling:
+            lists = (ask("watched", "movies"), ask("watched", "shows"), ask("watched_episodes"))
+            watched = traktsync.Watched.from_trakt(*lists)
             write_json(watched_path, watched.data())
             log("watched lists read: {} keys".format(len(watched.data())))
         else:
@@ -459,17 +479,66 @@ def daily(session, state, plugin_client, pause):
         with state.lock:
             state.activities = activities
             state.save()
-        if history_on():
+        if sync_on():
+            # Trakt moved: what is new on it; else what waits for the server, if anything does
+            if pulling or traktimport.waits(state.pulled):
+                done = pull(state, lists if pulling else None, plugin_client, ask, ask_jellyfin, index_path)
+                if done is not None:  # without a server index yet, the import waits for the next look
+                    marked = done
+                    if pulling:
+                        with state.lock:
+                            state.pulled_at = activities
+                            state.save()
             catch_up(state, watched, plugin_client, ask, ask_jellyfin)
     except Stopped:
-        return False
+        return False, marked
     except Unavailable as error:
-        log("daily: {}".format(error))
-        return False
+        log("look: {}".format(error))
+        return False, marked
     except (trakt.TraktError, jellyfin.JellyfinError, OSError) as error:
-        log("daily: {}".format(error), xbmc.LOGWARNING)
-        return False
-    return True
+        log("look: {}".format(error), xbmc.LOGWARNING)
+        return False, marked
+    return True, marked
+
+
+def pull(state, lists, plugin_client, ask, ask_jellyfin, index_path=None):
+    """Trakt to Jellyfin: what Trakt has watched since the last import marked played in Jellyfin,
+    at Trakt's date, each mark in the ledger at once under every key of its title (it never goes
+    back to Trakt). lists None: Trakt did not move, and only what waits for the server is looked at
+    again. Returns how many items were marked, None without a Jellyfin login or a whole server
+    index (it waits for the next look)."""
+    api = plugin_client()
+    index = serverindex.open_ready(index_path or xbmcvfs.translatePath(INDEX), api) if api else None
+    if not index:
+        log("import: no server index yet")
+        return None
+    try:
+        marks, snapshot, tally = traktimport.plan(lists, state.pulled, api, index,
+                                                  lambda item_id: ask("history", "episodes", item_id),
+                                                  state.ledger, ask_jellyfin)
+    finally:
+        index.close()
+    marked = 0
+    try:
+        for mark in marks:
+            ask_jellyfin(api.set_played, mark.item_id, True,
+                         time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(mark.when)))
+            with state.lock:
+                if mark.keys:
+                    state.ledger.add(mark.keys, mark.when)
+                marked += 1
+                if marked % 20 == 0:
+                    state.save()
+    finally:
+        if marked % 20:  # stopped halfway (Kodi closes, the service updates): the marks made stay known
+            with state.lock:
+                state.save()
+    with state.lock:
+        state.pulled = snapshot
+        state.save()
+    if lists is not None or marked:
+        log("import: " + tally.line() + ("; {} items marked".format(marked) if marked else ""))
+    return marked
 
 
 def catch_up(state, watched, plugin_client, ask, jellyfin_ask):
@@ -507,7 +576,7 @@ def catch_up(state, watched, plugin_client, ask, jellyfin_ask):
                        if isinstance(found_list, list))
         with state.lock:
             for play in batch:
-                state.ledger.add(play.key, play.when)
+                state.ledger.add(play.keys, play.when)
             state.save()
         sent += len(batch)
     with state.lock:

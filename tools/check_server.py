@@ -76,10 +76,11 @@ ENDPOINTS = [
     ("Porque viste: similar", "get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"]),
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
     # The player's Siguiente episodio: from the episode on (startItemId), seasons included, with the
-    # ids and chapters the skips need and the episode's own image for the next-episode card
-    ("Episodes, up next", "get", "/Shows/{seriesId}/Episodes",
+    # ids and chapters the skips need and the episode's own image for the next-episode card. Trakt to
+    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids
+    ("Episodes, up next, Trakt to Jellyfin", "get", "/Shows/{seriesId}/Episodes",
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
-      "imageTypeLimit"]),
+      "imageTypeLimit", "isMissing", "enableImages"]),
     ("Genre tiles", "get", "/Genres", ["userId", "parentId", "includeItemTypes"]),
     ("People on the server", "get", "/Persons", ["searchTerm", "userId", "limit"]),
     # Buscar's Personas: each person TMDb finds is kept only when the server knows them by name
@@ -88,7 +89,8 @@ ENDPOINTS = [
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
      ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
-    ("Marcar como vista", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
+    # Trakt to Jellyfin marks what was watched elsewhere with Trakt's date, as copies are marked
+    ("Marcar como vista; Trakt to Jellyfin", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
     ("Marcar como no vista", "delete", "/UserPlayedItems/{itemId}", ["userId"]),
     # The rating, as Netflix's (kodyfin.ratings: the end of a film and of a series, Valorar on the
     # item pages): No me gusta / Me gusta set the likes, Me encanta a like and a favourite too
@@ -273,16 +275,22 @@ TRAKT_ENDPOINTS = [
      ["user.username", "user.name", "user.ids.slug"]),
     ("What changed on Trakt (the daily work)", "get", "/sync/last_activities", "api.trakt.tv", [],
      ["movies.watched_at", "movies.rated_at", "episodes.watched_at", "shows.rated_at"]),
-    ("Scrobble: start", "post", "/scrobble/start", "api.trakt.tv", ["progress", "movie.ids", "movie.title"],
+    ("Scrobble: start", "post", "/scrobble/start", "api.trakt.tv", ["progress", "movie.ids", "movie.title", "episode.ids"],
      ["action"]),
-    ("Scrobble: pause", "post", "/scrobble/pause", "api.trakt.tv", ["progress", "movie.ids"], ["action"]),
-    ("Scrobble: stop (a play past 80 %)", "post", "/scrobble/stop", "api.trakt.tv", ["progress", "movie.ids"],
+    ("Scrobble: pause", "post", "/scrobble/pause", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"], ["action"]),
+    ("Scrobble: stop (a play past 80 %)", "post", "/scrobble/stop", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"],
      ["action", "progress"]),
     ("Catch-up: plays with when they were watched", "post", "/sync/history", "api.trakt.tv",
-     ["movies.ids", "movies.watched_at", "shows.ids", "shows.seasons.number", "shows.seasons.episodes.number",
-      "shows.seasons.episodes.watched_at"], ["added.movies", "added.episodes", "not_found"]),
-    ("Catch-up: what Trakt already has watched", "get", "/sync/watched/{type}", "api.trakt.tv", [],
+     ["movies.ids", "movies.watched_at", "episodes.ids", "episodes.watched_at", "shows.ids", "shows.seasons.number",
+      "shows.seasons.episodes.number", "shows.seasons.episodes.watched_at"], ["added.movies", "added.episodes", "not_found"]),
+    # movies and shows (the shows no longer carry their seasons), and episodes by their own ids, in
+    # pages: what Trakt already has (the catch-up) and what is new on it (the import)
+    ("Sync: what Trakt has watched", "get", "/sync/watched/{type}", "api.trakt.tv", [],
      ["plays", "last_watched_at"]),
+    # Trakt to Jellyfin: the first import reads it all (each play with its episode's and its show's
+    # ids); later ones one episode's latest play, for its show
+    ("Trakt to Jellyfin: the history of plays", "get", "/sync/history/{type}/{id}", "api.trakt.tv", [],
+     ["watched_at", "action", "type"]),
     ("Ratings: the three buttons", "post", "/sync/ratings", "api.trakt.tv",
      ["movies.ids", "movies.rating", "movies.rated_at", "shows.ids", "shows.rating", "shows.rated_at"],
      ["added.movies", "added.shows", "not_found"]),
@@ -292,9 +300,16 @@ TRAKT_ENDPOINTS = [
     ("Ratings for the taste profile, in pages", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
      ["rating", "rated_at"]),
 ]
-# What the current document leaves out of its schemas, though Trakt takes it: an episode scrobbled by
-# its show's ids, season and number, as the legacy blueprint shows it (its "show info" example)
-TRAKT_UNDOCUMENTED = {("/scrobble/start", "show"), ("/scrobble/pause", "show"), ("/scrobble/stop", "show")}
+# What the current document leaves out of its schemas, though Trakt takes or gives it: an episode
+# without ids of its own scrobbled by its show's ids, season and number (the legacy blueprint's "show
+# info" example); the watched episodes' and the history's movie, episode and show objects (their
+# schemas allow additional properties), and the page parameters and start_at of a whole list
+TRAKT_UNDOCUMENTED = {("/scrobble/start", "show"), ("/scrobble/pause", "show"), ("/scrobble/stop", "show"),
+                      ("/sync/watched/{type}", "episode"), ("/sync/history/{type}/{id}", "episode"),
+                      ("/sync/history/{type}/{id}", "show")}
+# Query parameters we send (the document's own names)
+TRAKT_QUERY = {"/sync/watched/{type}": ["page", "limit"], "/sync/history/{type}/{id}": ["page", "limit", "start_at"],
+               "/sync/ratings/{type}/{rating}": ["page", "limit"]}
 
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document
 JELLYCON_LEGACY = [
@@ -554,8 +569,13 @@ def check_trakt_openapi(spec):
         answer = next((responses[code] for code in ("200", "201") if code in responses), {})
         schema = ((answer.get("content") or {}).get("application/json") or {}).get("schema") or {}
         notes += [f"no field {field}" for field in read if not _field_in(schema, field.split("."), spec)]
-        quiet = [f"{name} taken, from the legacy blueprint" for known, name in sorted(TRAKT_UNDOCUMENTED)
+        declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+        notes += [f"no {name} query" for name in TRAKT_QUERY.get(path, []) if name not in declared
+                  and not (path == "/sync/watched/{type}" and name in ("page", "limit"))]
+        quiet = [f"{name}, beyond the document's schema" for known, name in sorted(TRAKT_UNDOCUMENTED)
                  if known == path]
+        if path == "/sync/watched/{type}":
+            quiet.append("pages for episodes, as Trakt answers them")
         problems += bool(notes)
         print(f"  {'WARN' if notes else 'ok':7} {method.upper():4} {path:36} {purpose}"
               + (f"  ({', '.join(notes + quiet)})" if notes or quiet else ""))
