@@ -2,10 +2,11 @@
 <!-- Seek bar: the OSD's bottom band without its buttons, while seeking, for 3 s after a seek,
      while paused and while winding, unless the OSD shows. Kodi moves control 401 to where a
      seek will land: the knob goes there while the progress stays where playback is, and the
-     time on the left is the seek's. Not while JellyCon resumes, covered by the busy dots
-     (VideoFullScreen.xml), and not under the pause screen (Custom_1170_Pause.xml). -->
+     time on the left is the seek's. Not while JellyCon resumes or the next episode starts, covered
+     by the busy dots (VideoFullScreen.xml), and not under the pause screen (Custom_1170_Pause.xml).
+     Saltar intro and the next-episode card rise over it. -->
 <window>
-  <visible>Player.HasVideo + [Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo] + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + !Window.IsVisible(1170)</visible>
+  <visible>Player.HasVideo + [Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo] + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + !Window.IsVisible(1170)</visible>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>
