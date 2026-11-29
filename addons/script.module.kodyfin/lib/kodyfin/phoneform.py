@@ -23,6 +23,7 @@ PORTS = (8095, 8097, 8099, 0)
 TOKEN_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789"
 TOKEN_LENGTH = 6
 MAX_BODY = 8192  # bytes: a v4 TMDb token is about 250 characters
+DRAIN_LIMIT = 16 * MAX_BODY  # bytes of a refused body read before answering
 
 # Our look on the phone: the ground, surface, line and text colours of the TV (spec: Visual system)
 PAGE = """<!doctype html>
@@ -135,6 +136,18 @@ class PhoneForm(object):
         class Handler(BaseHTTPRequestHandler):
             server_version = "kodyfin"
             sys_version = ""
+            timeout = 15  # seconds: a phone that stops sending mid-request frees its thread
+
+            def _drain(self, length):
+                """Read a refused body before answering: a socket closed with unread data is
+                reset (on Windows at once), and the phone would get no answer at all. Up to a
+                bound; past it, the connection may drop."""
+                left = min(length, DRAIN_LIMIT)
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 65536))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
 
             def log_message(self, *args):  # nothing a phone sends is logged
                 pass
@@ -169,6 +182,9 @@ class PhoneForm(object):
                 except ValueError:
                     length = 0
                 if length <= 0 or length > MAX_BODY:
+                    if length > MAX_BODY:
+                        self._drain(length)
+                        self.close_connection = True
                     self._send(400, form_page(form.texts, form.fields, form.texts.get("empty", ""), form.lang))
                     return
                 body = self.rfile.read(length).decode("utf-8", "replace")
