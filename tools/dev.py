@@ -24,6 +24,8 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           (kodyfin.kodisettings: forced subtitles by Kodi, our font, size and
                           band), copying the skin's font where Kodi takes it; off: Kodi's
                           defaults back. Prints what they are after
+  jellycon                turn JellyCon's own segment skipper and play-next prompt off, as the
+                          setup wizard will: kodyfin's skips and next-episode card would fight them
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -57,6 +59,13 @@ from devenv import Jellyfin, REPO, read_env
 
 BRIDGE = "script.kodyfin.devbridge"
 PLUGIN = "plugin.video.kodyfin"
+JELLYCON = "plugin.video.jellycon"
+# JellyCon's own skipper (its five *_skipper_action settings: 0 Ask, 1 Skip, 2 Do nothing) and
+# its play-next prompt when an episode stops past this percentage (100: never), both off, as the
+# setup wizard will set them (spec: JellyCon integration). kodyfin's skips and card replace them.
+JELLYCON_SKIPS = {"intro_skipper_action": "2", "credit_skipper_action": "2", "recap_skipper_action": "2",
+                  "commercial_skipper_action": "2", "preview_skipper_action": "2",
+                  "promptPlayNextEpisodePercentage": "100"}
 # Kodi's screensaver as the setup wizard will set it (spec: Visual system): ours after 5 minutes
 # without a key. Kodi starts none while a video plays, and keeps its dim over a paused one.
 SCREENSAVER = {"screensaver.mode": "screensaver.kodyfin", "screensaver.time": 5, "screensaver.usedimonpause": True}
@@ -499,6 +508,13 @@ def cmd_subtitles(action="set"):
             print(key, "(hidden)")
 
 
+def cmd_jellycon():
+    """JellyCon's skipper and play-next prompt off (JELLYCON_SKIPS), through the dev bridge, which
+    may set these settings of JellyCon's and no others. JellyCon reads them as each playback starts."""
+    for key, value in JELLYCON_SKIPS.items():
+        print(bridge("setting", JELLYCON, key, value))
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -518,6 +534,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
+    "jellycon": cmd_jellycon,
 }
 
 
