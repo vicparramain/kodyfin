@@ -27,7 +27,7 @@ JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
 PLUGIN = "plugin.video.kodyfin"
 PREFIX = "kodyfin.np."
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
-              "plot", "cast", "next", "nextticks", "pcount")
+              "plot", "plotlines", "cast", "next", "nextticks", "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
                      for part in ("", ".role", ".photo", ".initials", ".tone")))
 MARKS = ("segments", "mark", "credits") + tuple("markx{}".format(k) for k in range(segments.BITS))
