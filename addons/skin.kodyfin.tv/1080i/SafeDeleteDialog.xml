@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JellyCon's delete question in our dialog style: it fills 4 (heading) and 3 (message);
+     1 confirms, 2 cancels. -->
+<window>
+  <defaultcontrol always="true">2</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+      <animation effect="fade" time="180">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
+    </control>
+    <control type="group">
+      <left>580</left>
+      <top>330</top>
+      <width>760</width>
+      <height>420</height>
+      <include>DialogMotion</include>
+      <control type="image">
+        <width>760</width>
+        <height>420</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>760</width>
+        <height>420</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <control type="label" id="4">
+        <left>40</left>
+        <top>40</top>
+        <width>680</width>
+        <height>42</height>
+        <font>title34</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="textbox" id="3">
+        <left>40</left>
+        <top>98</top>
+        <width>680</width>
+        <height>110</height>
+        <font>body24</font>
+        <textcolor>body</textcolor>
+      </control>
+      <control type="grouplist">
+        <left>40</left>
+        <top>228</top>
+        <width>680</width>
+        <height>156</height>
+        <orientation>vertical</orientation>
+        <itemgap>12</itemgap>
+        <control type="button" id="2">
+          <include>DialogButtonLook</include>
+          <label>$LOCALIZE[106]</label>
+        </control>
+        <control type="button" id="1">
+          <include>DialogButtonLook</include>
+          <label>$LOCALIZE[107]</label>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>
