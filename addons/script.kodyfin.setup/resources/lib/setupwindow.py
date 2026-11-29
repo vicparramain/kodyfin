@@ -132,6 +132,7 @@ class Ui(object):
         self.step_items = []
         self.check_items = []
         self.code_started = None
+        self.shown = {}  # the window's properties as last set
 
     # ----- the window --------------------------------------------------------------------------
 
@@ -172,8 +173,11 @@ class Ui(object):
             self.events.append(event)
 
     def prop(self, key, value):
-        if self.window is not None:
-            self.window.setProperty("kodyfin.setup." + key, value or "")
+        """A window property, set only when it changes (the code's time left is asked every tick)."""
+        value = value or ""
+        if self.window is not None and self.shown.get(key) != value:
+            self.window.setProperty("kodyfin.setup." + key, value)
+            self.shown[key] = value
 
     def focus(self, control_id, delay=0.06):
         """Focus a control a moment later: Kodi takes the focus only for a control it shows, and a
