@@ -243,7 +243,7 @@ def test_versions_of_copies_best_first_with_libraries_where_labels_repeat():
     copies = [_copy("a", 1920, 800), _copy("b", 3840, 1600), _copy("c", 1920, 1080)]
     found = pages.versions_of(copies, {"a": "Novedades", "b": "Películas 4K", "c": "Películas"})
     assert [(v.item_id, v.label) for v in found] == [("b", "4K"), ("a", "1080p · Novedades"), ("c", "1080p · Películas")]
-    assert pages.versions_of([copies[0]])[0].item_id is None  # one copy: as before
+    assert pages.versions_of([copies[0]])[0].item_id == "a"  # a version always names its copy
 
 
 def test_progress_is_the_latest_unfinished_play_of_any_copy():

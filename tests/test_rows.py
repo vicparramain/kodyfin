@@ -94,3 +94,12 @@ def test_series_from_several_libraries_newest_episode_first():
     series = [{"Id": "a", "DateLastMediaAdded": "2026-11-20T10:00:00Z"}, {"Id": "b", "DateLastMediaAdded": "2026-11-28T10:00:00Z"},
               {"Id": "c", "DateCreated": "2026-11-25T10:00:00Z"}]
     assert [item["Id"] for item in rows.newest_first(series)] == ["b", "c", "a"]
+
+
+def test_estrenos_cine_never_shows_in_pelis():
+    views = [{"Id": "1", "Name": "01.- Novedades Películas", "CollectionType": "movies"},
+             {"Id": "3", "Name": "03.- Estrenos cine", "CollectionType": "movies"},
+             {"Id": "2", "Name": "02.- Películas", "CollectionType": "movies"}]
+    assert [library.name for library in rows.libraries_of(views, "movies")] == ["Novedades Películas", "Películas"]
+    assert rows.hidden_ids(views) == {"3"}
+    assert len(rows.libraries(views)) == 3  # the server index still reads it
