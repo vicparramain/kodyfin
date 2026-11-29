@@ -1,0 +1,117 @@
+"""TMDb client: the user's own key, Spanish first. Endpoints in tools/check_server.py.
+
+The daily rows need ids only: this week's trending titles, a title's recommendations, the
+collection a film belongs to and that collection's films. The key is passed in: a v3 API key
+(sent as api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
+The language is Spanish; nothing the rows use is text, so they need no English fallback.
+
+No Kodi imports. One kept-alive connection: the service makes its calls one after another.
+"""
+
+import json
+import urllib.parse
+
+HOST = "api.themoviedb.org"
+LANGUAGE = "es-ES"
+# TMDb's media types -> Jellyfin's
+KINDS = {"movie": "Movie", "tv": "Series"}
+
+
+class TmdbError(Exception):
+    """TMDb could not be reached, refused the key or answered with an error."""
+
+
+def is_token(key):
+    """A v4 read access token (a JWT: three dotted parts) rather than a v3 API key."""
+    return key.count(".") == 2 and len(key) > 60
+
+
+class Client(object):
+    """transport(target, headers) -> (status, body bytes), for tests; HTTPS by default."""
+
+    def __init__(self, key, language=LANGUAGE, timeout=20, transport=None):
+        self.key = (key or "").strip()
+        self.language = language
+        self.timeout = timeout
+        self.transport = transport or self._https
+        self._connection = None
+        self.requests = 0
+
+    def close(self):
+        if self._connection:
+            self._connection.close()
+            self._connection = None
+
+    def _https(self, target, headers):
+        import http.client
+        for attempt in (0, 1):
+            reused = self._connection is not None
+            if not reused:
+                self._connection = http.client.HTTPSConnection(HOST, timeout=self.timeout)
+            try:
+                self._connection.request("GET", target, headers=headers)
+                response = self._connection.getresponse()
+                body = response.read()
+            except (http.client.HTTPException, OSError) as error:
+                self.close()
+                if reused and attempt == 0:
+                    continue  # the kept connection had closed meanwhile: once more on a new one
+                raise TmdbError("GET {}: {}".format(target.split("?")[0], error)) from error
+            if response.will_close:
+                self.close()
+            return response.status, body
+
+    def get(self, path, **params):
+        """GET /3{path}. The key never appears in an error."""
+        params = {name: value for name, value in params.items() if value is not None}
+        params.setdefault("language", self.language)
+        headers = {"Accept": "application/json", "User-Agent": "kodyfin"}
+        if is_token(self.key):
+            headers["Authorization"] = "Bearer " + self.key
+        else:
+            params["api_key"] = self.key
+        target = "/3" + path + "?" + urllib.parse.urlencode(sorted(params.items()))
+        self.requests += 1
+        status, body = self.transport(target, headers)
+        if status >= 400:
+            raise TmdbError("GET /3{}: HTTP {}".format(path, status))
+        try:
+            return json.loads(body.decode("utf-8"))
+        except ValueError as error:
+            raise TmdbError("GET /3{}: {}".format(path, error)) from error
+
+    def trending(self, page=1):
+        """This week's trending films and series in TMDb's order, which mixes both:
+        ([(kind, id)], how many pages there are). page is not in TMDb's API document but is
+        answered, as on its other lists."""
+        data = self.get("/trending/all/week", page=page if page > 1 else None)
+        return ([(KINDS[result["media_type"]], str(result["id"])) for result in data.get("results") or []
+                 if result.get("media_type") in KINDS and result.get("id")], data.get("total_pages") or 1)
+
+    def movie(self, movie_id, recommendations=False):
+        """(collection id or None, [(kind, id)] of its recommendations when asked for):
+        one request, the recommendations appended to the film's details."""
+        data = self.get("/movie/{}".format(movie_id),
+                        append_to_response="recommendations" if recommendations else None)
+        collection = (data.get("belongs_to_collection") or {}).get("id")
+        return (str(collection) if collection else None,
+                _results(data.get("recommendations"), "movie") if recommendations else [])
+
+    def recommendations(self, kind, tmdb_id):
+        """TMDb's recommendations for a film or series (kind "Movie" or "Series"): [(kind, id)]."""
+        media = "movie" if kind == "Movie" else "tv"
+        return _results(self.get("/{}/{}/recommendations".format(media, tmdb_id)), media)
+
+    def collection(self, collection_id):
+        """A collection's films in release order: [(id, release date)], unreleased ones too
+        (an empty or future date); the caller leaves those out."""
+        parts = self.get("/collection/{}".format(collection_id)).get("parts") or []
+        found = [(str(part["id"]), part.get("release_date") or "") for part in parts if part.get("id")]
+        return sorted(found, key=lambda part: (not part[1], part[1]))
+
+
+def _results(page, media):
+    """[(kind, id)] of a page of results; a page of films may say so only by its endpoint."""
+    return [(KINDS.get(result.get("media_type") or media), str(result["id"]))
+            for result in (page or {}).get("results") or []
+            if result.get("id") and (result.get("media_type") or media) in KINDS]

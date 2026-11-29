@@ -1,0 +1,365 @@
+"""The daily rows of Inicio, gathered in the service once a day (kodyfin.discovery works them out).
+
+make() reads the server index, asks Jellyfin what the user watched and TMDb what is trending
+and what goes with it, then writes the rows where the plugin reads them. Every request waits
+for pause() first: the service's gap between requests, and where a closing Kodi stops the
+work (no rows are written then). Without a TMDb key, or when TMDb fails, the rows that need it
+stay empty and the others are made all the same. Last, the clear logos of the new cards are
+measured into the plugin's logo cache, so Inicio never measures them on the TV.
+
+TMDb's answers are kept in a small file: the collection of a film for 90 days, recommendations
+and a collection's films for 7 (the spec's cache of TMDb data).
+
+No Kodi imports: the service passes the clients, the paths and the pause.
+"""
+
+import datetime
+import json
+import os
+import time
+from collections import namedtuple
+
+from . import discovery, jellyfin, present, rows, serverindex
+from . import tmdb as tmdb_api
+
+PAGE = 500  # played items per request
+CHUNK = 100  # ids per /Items?ids= request
+TRENDING_PAGES = 5  # at most; two usually give the ten
+SIMILAR = 40  # Porque viste asks for this many suggestions...
+BECAUSE_MINIMUM = 8  # ...and tries another source when fewer are left...
+BECAUSE_TRIES = 3  # ...this many times
+FILMS_A_DAY = 100  # films looked up at TMDb for their collection per day, the newest plays first
+KEEP_COLLECTION = datetime.timedelta(days=90)
+KEEP = datetime.timedelta(days=7)
+POSTER_ROWS = ("top10", "because", "recommended", "unwatched", "saga")
+
+# rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
+# complete: False when Kodi closed first or the index was not ready (nothing written).
+Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb")
+
+
+class Stopped(Exception):
+    """Kodi is closing: the work stops before the next request."""
+
+
+class _Calls(object):
+    def __init__(self, pause):
+        self.pause = pause or (lambda: False)
+        self.requests = 0
+
+    def __call__(self, call, *args):
+        if self.pause():
+            raise Stopped()
+        self.requests += 1
+        return call(*args)
+
+
+def _chunks(values, size=CHUNK):
+    values = list(values)
+    return [values[start:start + size] for start in range(0, len(values), size)]
+
+
+def _all_played(ask, api, item_type, since=None):
+    found, start = [], 0
+    while True:
+        page = ask(api.played, item_type, start, PAGE, since)
+        found.extend(page)
+        if len(page) < PAGE:
+            return found
+        start += PAGE
+
+
+class TmdbCache(object):
+    """TMDb's answers by name ("film/603", "recs/Movie/603", "parts/2344"): [saved, value]."""
+
+    def __init__(self, path, now):
+        self.path, self.now, self.entries = path, now, {}
+        try:
+            with open(path, encoding="utf-8") as stored:
+                self.entries = json.load(stored)
+        except (OSError, ValueError, TypeError):
+            pass
+        if not isinstance(self.entries, dict):
+            self.entries = {}
+
+    def _saved(self, entry):
+        return serverindex.parse(entry[0]) if isinstance(entry, list) and len(entry) == 2 else None
+
+    def get(self, name, keep):
+        """(True, value) while fresh, else (False, None)."""
+        entry = self.entries.get(name)
+        saved = self._saved(entry)
+        if saved and self.now - saved <= keep:
+            return True, entry[1]
+        return False, None
+
+    def put(self, name, value):
+        self.entries[name] = [serverindex.stamp(self.now), value]
+
+    def save(self):
+        """Write what is still of use: nothing is kept longer than a film's collection."""
+        if not self.path:
+            return
+        oldest = self.now - KEEP_COLLECTION
+        discovery.write(self.path, {name: entry for name, entry in self.entries.items()
+                                    if (self._saved(entry) or oldest) > oldest})
+
+
+class _Tmdb(object):
+    """TMDb as the rows use it: cached, counted, and switched off for the day at its first error."""
+
+    def __init__(self, client, cache, ask, log):
+        self.client, self.cache, self.ask, self.log = client, cache, ask, log
+        self.state = "ok" if client else "no key"
+
+    def live(self):
+        return self.state == "ok"
+
+    def _call(self, call, *args):
+        if not self.live():
+            return None
+        try:
+            return self.ask(call, *args)
+        except tmdb_api.TmdbError as error:
+            self.state = str(error)
+            self.log("TMDb: {}; its rows wait for tomorrow".format(error))
+            return None
+
+    def trending(self, wanted):
+        """[(kind, TMDb id)] in TMDb's order, pages until wanted(found) says enough."""
+        found = []
+        for page in range(1, TRENDING_PAGES + 1):
+            answer = self._call(self.client.trending, page)
+            if answer is None:
+                break
+            found.extend(answer[0])
+            if page >= answer[1] or wanted(found):
+                break
+        return found
+
+    def collection_of(self, film):
+        """The TMDb collection a film belongs to: an id, "" for none, None when unknown today."""
+        fresh, value = self.cache.get("film/" + film, KEEP_COLLECTION)
+        if fresh:
+            return value
+        answer = self._call(self.client.movie, film)
+        if answer is None:
+            return None
+        self.cache.put("film/" + film, answer[0] or "")
+        return answer[0] or ""
+
+    def parts(self, collection):
+        fresh, value = self.cache.get("parts/" + collection, KEEP)
+        if fresh:
+            return [tuple(part) for part in value]
+        answer = self._call(self.client.collection, collection)
+        if answer is None:
+            return []
+        self.cache.put("parts/" + collection, [list(part) for part in answer])
+        return answer
+
+    def recommendations(self, kind, tmdb_id):
+        name = "recs/{}/{}".format(kind, tmdb_id)
+        fresh, value = self.cache.get(name, KEEP)
+        if fresh:
+            return [tuple(ref) for ref in value]
+        if kind == "Movie":  # with the film's details, which give its collection too
+            answer = self._call(self.client.movie, tmdb_id, True)
+            if answer is None:
+                return []
+            self.cache.put("film/" + tmdb_id, answer[0] or "")
+            found = answer[1]
+        else:
+            found = self._call(self.client.recommendations, kind, tmdb_id)
+            if found is None:
+                return []
+        self.cache.put(name, [list(ref) for ref in found])
+        return found
+
+
+def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
+         tmdb_client=None, log=None):
+    """Work the rows out and write them to path. Returns a Summary.
+
+    api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
+    no TMDb rows); tmdb_cache: the file of TMDb's answers; logos: the plugin's logos.json, where
+    the clear logos of the new cards get measured ahead of Inicio. now: naive UTC; day: the
+    local date that turns the rows. tmdb_client: for tests.
+    """
+    started = time.monotonic()
+    now = now or serverindex.utcnow()
+    day = day or datetime.date.today()
+    log = log or (lambda message: None)
+    ask = _Calls(pause)
+    client = tmdb_client or (tmdb_api.Client(tmdb_key) if tmdb_key else None)
+    cache = TmdbCache(tmdb_cache, now)
+    tmdb = _Tmdb(client, cache, ask, log)
+
+    def summary(made, genres=0, complete=True):
+        return Summary(made, genres, ask.requests, client.requests if client else 0,
+                       time.monotonic() - started, complete, tmdb.state)
+
+    try:
+        views = ask(api.views)
+        hidden, skipped = rows.hidden_ids(views), rows.discovery_skip_ids(views)
+        catalog = discovery.Catalog(index.catalog(), hidden, skipped)
+        movies = _all_played(ask, api, "Movie")
+        played_series = _all_played(ask, api, "Series")
+        episodes = _all_played(ask, api, "Episode", serverindex.stamp(now - discovery.YEAR))
+        in_progress = ask(api.in_progress)
+        series_ids = sorted({item["SeriesId"] for item in episodes + in_progress
+                             if item.get("Type") == "Episode" and item.get("SeriesId")})
+        series = [item for chunk in _chunks(series_ids) for item in ask(api.items, chunk, "", "")]
+        found = discovery.history(catalog, movies, episodes, series + played_series, in_progress, now)
+        profile = discovery.taste(catalog, found.signals)
+        picker = discovery.Picker(catalog, hidden, skipped)
+        # What Novedades en pelis and en series show stays out of the recommendation rows
+        libraries = rows.libraries(views)
+        novedades = set()
+        movie_libraries = [library for library in libraries if library.kind == "movies"]
+        if movie_libraries:
+            novedades.update(discovery.newest_in(catalog, movie_libraries[0].id))
+        sort_by, sort_order = rows.sort_params("added", "shows")
+        for library in rows.latest_shows_libraries(libraries):
+            shows, _ = ask(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0,
+                           discovery.LIMIT + discovery.SPARE, sort_by, sort_order, "", "")
+            novedades.update(catalog.group_of[item["Id"]] for item in shows if item.get("Id") in catalog.group_of)
+
+        # Top 10 first: ranked, it keeps its titles whatever the other rows want
+        trending = tmdb.trending(lambda refs: len(discovery.top_ten(catalog, refs, found)) >= discovery.TOP
+                                 + discovery.TOP_SPARE) if tmdb.live() else []
+        picker.take("top10", lambda allow: discovery.top_ten(catalog, trending, found), filtered=False)
+
+        # Termina la saga before the rows that would offer its films out of order
+        collections, parts, rest = {}, {}, set()
+        if tmdb.live():
+            films = sorted((pair for pair in found.finished.items() if catalog.titles[pair[0]].kind == "Movie"
+                            and catalog.titles[pair[0]].tmdb),
+                           key=lambda pair: pair[1] or datetime.datetime.min, reverse=True)
+            budget = FILMS_A_DAY
+            for key, _ in films:
+                film = catalog.titles[key].tmdb
+                if not cache.get("film/" + film, KEEP_COLLECTION)[0]:
+                    if budget <= 0:
+                        continue
+                    budget -= 1
+                collections[film] = tmdb.collection_of(film)
+                if not tmdb.live():
+                    break
+            for collection in sorted({value for value in collections.values() if value}):
+                parts[collection] = tmdb.parts(collection)
+
+        def find_saga(allow):
+            keys, others = discovery.sagas(catalog, found, collections, parts, day, picker.taken, allow)
+            rest.update(others)
+            return keys
+        picker.take("saga", find_saga)
+
+        similar, source = {}, {}
+
+        def find_because(allow):
+            best, best_source = [], None
+            for key in discovery.because_sources(catalog, found, day, allow)[:BECAUSE_TRIES]:
+                copy = catalog.shown_copy(key, False, hidden, skipped)
+                if copy not in similar:
+                    similar[copy] = ask(api.similar, copy, SIMILAR, "")
+                keys = discovery.because(catalog, similar[copy], found, picker.taken, allow, rest | novedades)
+                if len(keys) > len(best):
+                    best, best_source = keys, key
+                if len(keys) >= BECAUSE_MINIMUM:
+                    break
+            if best_source:
+                source["key"] = best_source
+            return best
+        picker.take("because", find_because)
+
+        boosted = set()
+
+        def find_recommended(allow):
+            asked = [(weight, tmdb.recommendations(catalog.titles[key].kind, catalog.titles[key].tmdb))
+                     for key, weight in discovery.seeds(catalog, found, day, now, allow)] if tmdb.live() else []
+            keys, every = discovery.recommended(catalog, asked, found, picker.taken, allow, rest | novedades)
+            boosted.update(every)
+            return keys
+        picker.take("recommended", find_recommended)
+
+        picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
+                                                                   picker.taken, allow, rest | novedades))
+
+        # Explorar por género: one request for the backdrops every tile may show
+        tiles = discovery.genre_tiles(catalog, profile, day)
+        shown = {key: catalog.shown_copy(key, False, hidden, skipped)
+                 for tile in tiles for key in tile.choices[:discovery.TILE_CHOICES]}
+        backdrops = {}
+        for chunk in _chunks(sorted(set(shown.values()))):
+            for item in ask(api.items, chunk, "", "Backdrop"):
+                tags = item.get("BackdropImageTags") or []
+                if tags:
+                    backdrops[item["Id"]] = tags[0]
+        art = discovery.tile_art([tile._replace(choices=tile.choices[:discovery.TILE_CHOICES]) for tile in tiles],
+                                 backdrops, shown.get)
+
+        # tmdb: the key they were made with, so a new key (not a failing one) makes them again
+        data = {
+            "version": discovery.VERSION, "source": serverindex.fingerprint(api), "day": day.isoformat(),
+            "made": serverindex.stamp(now), "tmdb": discovery.key_mark(tmdb_key if client else ""),
+            "rows": {name: picker.ids(name) for name in POSTER_ROWS},
+            "4k": picker.ids_4k(),
+            "because": {},
+            "genres": [dict({"name": tile.name, "genres": tile.genres, "count": tile.count,
+                             "tone": present.tone({"Id": "genre:" + tile.name})},
+                            **({"id": art[tile.name][0], "backdrop": art[tile.name][1]} if tile.name in art else {}))
+                       for tile in tiles],
+        }
+        if source.get("key") and picker.rows.get("because"):
+            title = catalog.titles[source["key"]]
+            data["because"] = {"title": present.clean_title(title.name, title.year)[0],
+                               "id": catalog.shown_copy(source["key"], False, hidden, skipped)}
+        discovery.write(path, data)
+    except Stopped:
+        return summary({}, complete=False)
+    finally:
+        if client:
+            client.close()
+        cache.save()  # what TMDb answered stays, even when Kodi closed before the end
+    if logos:
+        try:
+            warm_logos(ask, api, [item_id for name in POSTER_ROWS for item_id in data["rows"][name]], logos)
+        except Stopped:
+            pass  # the plugin measures what is left
+    return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]))
+
+
+def warm_logos(ask, api, ids, path):
+    """Measure the clear logos of the rows' cards into the plugin's logos.json (router.dark_logos
+    keeps it: logo tag -> mean luma), so Inicio never measures them itself. Returns how many."""
+    try:
+        with open(path, encoding="utf-8") as stored:
+            measured = json.load(stored)
+    except FileNotFoundError:
+        measured = {}
+    except (OSError, ValueError):
+        return 0  # the plugin is writing it: it measures what it still lacks itself
+    todo = {}
+    for chunk in _chunks(sorted(set(ids))):
+        for item in ask(api.items, chunk, "", "Logo"):
+            tag = (item.get("ImageTags") or {}).get("Logo")
+            if tag and tag not in measured:
+                todo[tag] = item["Id"]
+    if not todo:
+        return 0
+    from . import logo
+    new = {}
+    for tag, item_id in todo.items():
+        try:
+            new[tag] = logo.luminance(ask(api.fetch, api.image_url(item_id, "Logo", tag, maxWidth=80, format="Png")))
+        except jellyfin.JellyfinError:
+            continue  # the plugin tries again
+    try:
+        with open(path, encoding="utf-8") as stored:
+            measured = json.load(stored)  # what the plugin added meanwhile stays
+    except (OSError, ValueError):
+        measured = {}
+    measured.update(new)
+    discovery.write(path, measured)
+    return len(new)

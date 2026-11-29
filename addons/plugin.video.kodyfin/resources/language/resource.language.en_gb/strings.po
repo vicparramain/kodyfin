@@ -211,6 +211,11 @@ msgctxt "#30058"
 msgid "Read more"
 msgstr ""
 
+# Inicio's daily rows: the title of the row that follows a film or series watched lately
+msgctxt "#30070"
+msgid "Because you watched “{title}”"
+msgstr ""
+
 # Settings
 msgctxt "#30100"
 msgid "Server"
@@ -230,6 +235,18 @@ msgstr ""
 
 msgctxt "#30104"
 msgid "Device"
+msgstr ""
+
+msgctxt "#30110"
+msgid "TMDb"
+msgstr ""
+
+msgctxt "#30111"
+msgid "TMDb API key"
+msgstr ""
+
+msgctxt "#30112"
+msgid "Your own key from themoviedb.org (API key or read access token). It fills the rows that come from TMDb: the Top 10, the recommendations and the sagas."
 msgstr ""
 
 # Pelis and Series: a library's tile (Ver las 802) and what it holds
