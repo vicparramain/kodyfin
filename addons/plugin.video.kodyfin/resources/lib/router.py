@@ -309,7 +309,7 @@ def libraries_row(api, params):
     for library, total in zip(found, counts):
         entry = xbmcgui.ListItem(library.name, offscreen=True)
         entry.setProperties({
-            "id": library.id, "kind": "library", "section": kind,
+            "id": library.id, "kind": "library",
             "count": present.count_text(total, localised) if total is not None else "",
             "meta": present.library_meta(kind, total, localised) if total is not None else "",
             "cta": localised.view_all.format(count=present.count_text(total, localised)) if total else "",
