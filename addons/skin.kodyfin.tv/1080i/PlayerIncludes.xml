@@ -85,6 +85,55 @@
         <height>400</height>
         <texture>scrims/player-bottom.png</texture>
       </control>
+      <!-- Segment labels (kodyfin.segments): INTRO or RESUMEN over the first of them, from its
+           start. Kodi places no control from a property, so eleven conditional slides of 1, 2,
+           4 ... 1024 px move it, one per bit of the offset the service sets in kodyfin.np.markx0
+           to markx10. CRÉDITOS sits at the bar's end. -->
+      <control type="group">
+        <left>96</left>
+        <top>876</top>
+        <animation effect="slide" end="1,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx0))">Conditional</animation>
+        <animation effect="slide" end="2,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx1))">Conditional</animation>
+        <animation effect="slide" end="4,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx2))">Conditional</animation>
+        <animation effect="slide" end="8,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx3))">Conditional</animation>
+        <animation effect="slide" end="16,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx4))">Conditional</animation>
+        <animation effect="slide" end="32,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx5))">Conditional</animation>
+        <animation effect="slide" end="64,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx6))">Conditional</animation>
+        <animation effect="slide" end="128,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx7))">Conditional</animation>
+        <animation effect="slide" end="256,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx8))">Conditional</animation>
+        <animation effect="slide" end="512,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx9))">Conditional</animation>
+        <animation effect="slide" end="1024,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.markx10))">Conditional</animation>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[31104]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro)</visible>
+        </control>
+        <control type="label">
+          <width>200</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[31105]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap)</visible>
+        </control>
+      </control>
+      <control type="label">
+        <right>96</right>
+        <top>876</top>
+        <width>300</width>
+        <height>24</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>meta</textcolor>
+        <label>$LOCALIZE[31106]</label>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.credits))</visible>
+      </control>
       <!-- Track, and the segments as start,end percentages. Kodi parses the property with
            std::stof, so the service only ever writes numbers there. -->
       <control type="ranges">
