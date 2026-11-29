@@ -14,6 +14,8 @@
   <include file="GridIncludes.xml"/>
   <!-- Mi lista (mockups 34 and 36) -->
   <include file="MyListIncludes.xml"/>
+  <!-- The screensaver's layers, name and clock (screensaver-kodyfin.xml) -->
+  <include file="ScreensaverIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 

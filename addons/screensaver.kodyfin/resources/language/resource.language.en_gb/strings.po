@@ -1,0 +1,72 @@
+# Kodi Media Center language file
+# Addon Name: kodyfin screensaver
+# Addon id: screensaver.kodyfin
+msgid ""
+msgstr ""
+"Project-Id-Version: kodyfin\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# The line over a title that says why it shows (kodyfin.screensaver.Texts), shown in capitals
+msgctxt "#33001"
+msgid "On your list"
+msgstr ""
+
+msgctxt "#33002"
+msgid "Continue watching"
+msgstr ""
+
+msgctxt "#33003"
+msgid "S{season} E{episode}"
+msgstr ""
+
+msgctxt "#33004"
+msgid "{time} left"
+msgstr ""
+
+msgctxt "#33005"
+msgid "{minutes} min"
+msgstr ""
+
+msgctxt "#33006"
+msgid "{hours} h {minutes} min"
+msgstr ""
+
+msgctxt "#33007"
+msgid "{hours} h"
+msgstr ""
+
+msgctxt "#33008"
+msgid "No. {rank} this week"
+msgstr ""
+
+msgctxt "#33009"
+msgid "New this week"
+msgstr ""
+
+msgctxt "#33010"
+msgid "New episodes this week"
+msgstr ""
+
+msgctxt "#33011"
+msgid "New movies"
+msgstr ""
+
+msgctxt "#33012"
+msgid "New shows"
+msgstr ""
+
+# The date under the time: the names, Monday first, then the template
+msgctxt "#33013"
+msgid "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
+msgstr ""
+
+msgctxt "#33014"
+msgid "January February March April May June July August September October November December"
+msgstr ""
+
+msgctxt "#33015"
+msgid "{weekday} {day} {month}"
+msgstr ""
