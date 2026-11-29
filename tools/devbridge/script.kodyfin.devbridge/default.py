@@ -68,8 +68,21 @@ def register(addon_id):
     return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"
 
 
+# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration). Nothing
+# else outside kodyfin may be changed from the computer.
+WIZARD_SETTINGS = {
+    "plugin.video.jellycon": {
+        "background_interval", "random_movie_refresh_interval", "new_content_check_interval",
+        "cacheImagesOnScreenSaver", "override_contextmenu", "promptPlayNextEpisodePercentage",
+        "intro_skipper_action", "credit_skipper_action", "recap_skipper_action",
+        "commercial_skipper_action", "preview_skipper_action",
+    },
+}
+
+
 def setting(addon_id, key, value):
-    check_id(addon_id)
+    if key not in WIZARD_SETTINGS.get(addon_id, ()):
+        check_id(addon_id)
     xbmcaddon.Addon(addon_id).setSetting(key, value)
     return f"set {addon_id} {key}"
 

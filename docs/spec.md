@@ -150,6 +150,7 @@ JellyCon plays, streams and reports progress, and its code stays untouched. We c
 | Resume | Our plugin asks with its own dialog (mockup 10) and always passes `auto_resume`. Without it JellyCon opens its own dialog, whose "Resume from" text is hardcoded in English |
 | What is playing | Home window properties `currently_playing_id` (item id) and `now_playing` (JSON) |
 | No double prompts | JellyCon has its own segment skipper (media segments, set to Ask by default) and a play-next prompt when an episode stops past 90 %. The setup wizard turns both off: the five `*_skipper_action` settings to 2 (Do nothing) and `promptPlayNextEpisodePercentage` to 100 |
+| No background work | JellyCon's service feeds widgets for skins that use them: every 20 s library values and a background image, every 5 minutes random lists, bulk image caching while the screensaver runs, and a monitor for Kodi's context menu. kodyfin uses none of it, and on the Streamer that work came back as stutters every few seconds, so the wizard sets `background_interval` and `random_movie_refresh_interval` to 0 and `cacheImagesOnScreenSaver` and `override_contextmenu` to false |
 | Its dialogs | The skin ships its own ActionMenu, BitrateDialog, PictureViewer, PlayNextDialog, ResumeDialog, SafeDeleteDialog and SkipDialog, matched by file name |
 | Login | Our add-ons log in with their own Quick Connect session. JellyCon keeps its own, and saves it to a file only when "save user" is on, so we never read it |
 

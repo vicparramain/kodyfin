@@ -218,6 +218,13 @@ class ServerIndex(object):
         except sqlite3.Error:
             return False
 
+    def last_sync(self):
+        """When the last complete sync ended (naive UTC), or None."""
+        try:
+            return parse(self._meta("synced")) if self._meta("complete") == "1" else None
+        except sqlite3.Error:
+            return None
+
     # ----- sync (the service) ----------------------------------------------------------
 
     def sync(self, client, now=None, pause=None):
