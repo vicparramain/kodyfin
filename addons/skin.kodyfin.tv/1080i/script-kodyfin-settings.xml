@@ -183,7 +183,7 @@
             </include>
             <!-- Trakt (mockups 80 and 82; resources/lib/traktlogin.py), named in words only: its logo
                  is optional, and our look stays our own. Connected: the account's name (OK connects
-                 again), the catch-up's switch (the service's trakt_history, its strings) and
+                 again), the sync's switch, both ways (the service's trakt_sync, its strings) and
                  Desconectar; before: Conectar Trakt and the app's Client ID. A hidden row passes Up
                  and Down on by its own navigation. -->
             <include content="AjustesGroupTitle"><param name="label" value="Trakt"/></include>
@@ -199,7 +199,7 @@
               <param name="up" value="2115"/><param name="down" value="2117"/>
               <param name="label" value="$ADDON[service.kodyfin 32271]"/>
               <param name="help" value="$ADDON[service.kodyfin 32272]"/>
-              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.trakthistory),true)"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.traktsync),true)"/>
               <param name="visible" value="String.IsEqual(Window.Property(kodyfin.set.traktstate),connected)"/>
             </include>
             <include content="AjustesValueRow">

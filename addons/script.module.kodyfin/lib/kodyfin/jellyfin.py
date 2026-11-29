@@ -336,6 +336,12 @@ class Client:
                         limit=limit, fields="ProviderIds,Chapters", enableUserData="true", imageTypeLimit=1,
                         enableImageTypes="Primary,Thumb").get("Items", [])
 
+    def series_episodes(self, series_id):
+        """Every episode of a series the server has (no missing ones), with its own ids, its
+        numbers and the user's data, without images: Trakt to Jellyfin matches them."""
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, fields="ProviderIds",
+                        isMissing="false", enableUserData="true", enableImages="false").get("Items", [])
+
     def brief(self, item_id):
         """One item without its heavy parts (people, streams): name, genres, rating and age, and
         its ids on TVDb and the other databases (a series': the segment databases ask by them)."""

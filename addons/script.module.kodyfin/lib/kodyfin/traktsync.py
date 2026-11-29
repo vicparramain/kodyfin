@@ -3,11 +3,13 @@
 - Scrobble: one playback's events, from the service's ticks: start once the item is known and
   plays, pause, start again after a pause or a seek, and stop with the progress when it ends
   (Trakt adds a play past 80 %). Only what JellyCon plays from the server comes this far.
-- Ledger: what kodyfin itself told Trakt was watched, by title: a scrobble from its start to its
-  stop, a play the catch-up sent at its date. It keeps the device from sending a play twice.
-- Watched: what Trakt already has, from its own watched lists, refreshed when its
-  last_activities say they changed. The catch-up checks it as well as the ledger, so a second
-  Kodi (the computer), another app's scrobbles or the user's own entries are never sent again.
+- Ledger: what kodyfin itself told Trakt was watched, or brought from Trakt, by title, under
+  every key the title goes by: a scrobble from its start to its stop, a play the catch-up sent or
+  the import marked at its date. A play is never sent twice, and an imported one never goes back.
+- Watched: what Trakt already has, from its own watched lists (films, shows, and episodes by their
+  own ids, whatever their numbering), refreshed when its last_activities say they changed. The
+  catch-up checks it as well as the ledger, so a second Kodi (the computer), another app's
+  scrobbles or the user's own entries are never sent again.
 - The catch-up: Jellyfin's played films and episodes (minDateLastSavedForUser, since the last
   one) as plays, one per title however many copies the server keeps (Trakt knows a title by its
   ids, which copies share), each at its date (UserData.LastPlayedDate); those Trakt lacks go in
@@ -147,11 +149,13 @@ class Ledger(object):
                     return True
         return False
 
-    def add(self, key, start, end=None):
-        spans = self.plays.setdefault(key, [])
-        spans.append([int(start), int(start if end is None else end)])
-        spans.sort()
-        del spans[:-KEEP]
+    def add(self, keys, start, end=None):
+        """A play under each of the title's keys (one key or a list)."""
+        for key in [keys] if isinstance(keys, str) else keys:
+            spans = self.plays.setdefault(key, [])
+            spans.append([int(start), int(start if end is None else end)])
+            spans.sort()
+            del spans[:-KEEP]
 
     def data(self):
         return self.plays
@@ -166,23 +170,29 @@ class Watched(object):
         self.last = {str(key): int(value) for key, value in (data or {}).items() if value}
 
     @classmethod
-    def from_trakt(cls, movies, shows):
-        """From GET /sync/watched/movies and /sync/watched/shows (with their seasons)."""
+    def from_trakt(cls, movies, shows=(), episodes=()):
+        """From GET /sync/watched/movies, /shows and /episodes: films by their ids, shows by theirs
+        (the daily rows' titles), episodes by their own ids (Trakt's watched shows no longer carry
+        their seasons; a list that still does files them by show, season and number too)."""
         last = {}
 
-        def note(ref, when):
+        def note(keys, when):
             if when:
-                for key in trakt.keys_of(ref):
+                for key in keys:
                     last[key] = max(last.get(key, 0), when)
 
         for entry in movies or ():
-            note({"movie": entry.get("movie") or {}}, epoch(entry.get("last_watched_at")))
+            note(trakt.keys_of({"movie": entry.get("movie") or {}}), epoch(entry.get("last_watched_at")))
         for entry in shows or ():
             show = entry.get("show") or {}
+            note(trakt.keys_of({"show": show}), epoch(entry.get("last_watched_at")))
             for season in entry.get("seasons") or ():
                 for episode in season.get("episodes") or ():
-                    note({"show": show, "episode": {"season": season.get("number"), "number": episode.get("number")}},
+                    note(trakt.keys_of({"show": show, "episode": {"season": season.get("number"),
+                                                                  "number": episode.get("number")}}),
                          epoch(episode.get("last_watched_at")))
+        for entry in episodes or ():
+            note(trakt.episode_keys((entry.get("episode") or {}).get("ids")), epoch(entry.get("last_watched_at")))
         return cls(last)
 
     def latest(self, keys):
@@ -195,7 +205,7 @@ class Watched(object):
         found = set()
         for key in self.last:
             parts = key.split(":")
-            if len(parts) >= 3 and parts[1] == "tmdb":
+            if len(parts) >= 3 and parts[1] == "tmdb" and parts[0] in ("movie", "show", "episode"):
                 found.add(("Movie" if parts[0] == "movie" else "Series", parts[2]))
         return found
 
@@ -224,6 +234,10 @@ def plays(items, series):
             continue
         when = epoch(user.get("LastPlayedDate"))
         ref = trakt.media(item, series.get(item.get("SeriesId")) if item.get("Type") == "Episode" else None)
+        if ref and "episode" in ref and not ref["episode"].get("ids"):
+            # An episode without ids of its own: Trakt lists what it has watched by them, so it could
+            # not tell this one from a play it already has (a scrobble still names it by numbers)
+            ref = None
         keys = trakt.keys_of(ref) if ref else []
         if not keys or not when:
             left += 1
@@ -243,8 +257,9 @@ def plays(items, series):
 
 
 def due(found, ledger, watched, slack=SLACK):
-    """The plays Trakt lacks: none the device sent (the ledger), and newer than Trakt's own last
-    watch of the title (its watched lists, which another device's sends reach too)."""
+    """The plays Trakt lacks: none the device sent or brought from Trakt (the ledger), and newer
+    than Trakt's own last watch of the title (its watched lists, which another device's sends reach
+    too; an episode is found by its own ids whatever its numbering)."""
     wanted = []
     for play in found:
         if ledger.covers(play.keys, play.when, slack):
