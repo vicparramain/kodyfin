@@ -38,6 +38,12 @@ TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son")
           + tuple("a{}{}".format(k, part) for k in range(1, tracks.AUDIO_ROWS + 1) for part in ("", ".detail", ".on"))
           + tuple("s{}{}".format(k, part) for k in range(tracks.SUBTITLE_ROWS) for part in ("", ".detail", ".on")))
 RECHECK_TRACKS = 5.0  # seconds: JSON-RPC once in a while too, for a change the labels do not show
+# The plugin's play action sets this to where a resume goes (seconds); the skin covers the video
+# meanwhile, as JellyCon starts at 0, pauses and seeks. It clears once playback runs near there
+# (JellyCon lands 15 s before), or after a while whatever happens.
+RESUMING = "kodyfin.resuming"
+RESUME_NEAR = 30
+RESUME_WAIT = 45.0
 
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
 PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode_ref": 30005, "minutes": 30007,
@@ -105,8 +111,10 @@ class NowPlaying(object):
         self.texts = None
         self.words = None
         self.published = {}  # what the properties hold, so unchanged ones are not written again
+        self.resume_seen = None  # when the plugin's resume flag was first seen
 
     def tick(self, player):
+        self.watch_resume(player)
         if not player.isPlayingVideo():
             if self.item_id or self.tracks_seen:
                 self.clear()
@@ -123,6 +131,25 @@ class NowPlaying(object):
         self.mark(player)
         self.show_segment(player)
         self.show_tracks()
+
+    def watch_resume(self, player):
+        """Clear the plugin's resume flag once playback runs near its target, or after a while."""
+        target = HOME.getProperty(RESUMING)
+        if not target:
+            self.resume_seen = None
+            return
+        now = time.monotonic()
+        if self.resume_seen is None:
+            self.resume_seen = now
+        done = now - self.resume_seen > RESUME_WAIT
+        if not done and player.isPlayingVideo() and not xbmc.getCondVisibility("Player.Paused"):
+            try:
+                done = player.getTime() >= float(target) - RESUME_NEAR
+            except (RuntimeError, ValueError):
+                done = True
+        if done:
+            HOME.clearProperty(RESUMING)
+            self.resume_seen = None
 
     # ----- the item --------------------------------------------------------------------
 
