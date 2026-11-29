@@ -51,4 +51,6 @@
        no greyscale), and its title when it has no poster -->
   <color name="missingart">5CC4C9D4</color>
   <color name="missingtitle">FFB7BBC3</color>
+  <!-- The library grid (mockup 30): the letter of the poster in focus -->
+  <color name="lettercurrent">1FF4F5F7</color>
 </colors>

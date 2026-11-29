@@ -2,7 +2,7 @@ import datetime
 
 import pytest
 
-from kodyfin import duplicates, serverindex
+from kodyfin import duplicates, grid, serverindex
 from kodyfin.serverindex import ServerIndex, open_ready, stamp
 
 DAY = datetime.timedelta(days=1)
@@ -61,7 +61,8 @@ class FakeServer(object):
         self.calls.append(("4k" if only_4k else "page", parent_id, start, since))
         page = self._select(parent_id, item_type, since, only_4k)[start:start + limit]
         public = ("Id", "Type", "Name") if only_4k else ("Id", "Type", "Name", "ProductionYear", "DateCreated",
-                                                          "ProviderIds", "Genres", "CommunityRating")
+                                                          "ProviderIds", "Genres", "CommunityRating",
+                                                          "DateLastMediaAdded")
         return [{key: item[key] for key in public if key in item} for item in page]
 
     def library_count(self, parent_id, item_type):
@@ -328,7 +329,7 @@ def test_genres_and_ratings_are_kept(server, path):
     assert serverindex.genre_text(["Acción", "", "Drama"]) == "|Acción|Drama|"
 
 
-def test_a_genre_lists_each_film_once_across_libraries(server, path):
+def test_the_copies_of_a_library_or_of_a_genre_for_the_grids(server, path):
     server.library("k4", "08.- Películas 4K")
     server.library("estrenos", "03.- Estrenos cine")
     # One film in two libraries, the 4K copy newer; one only in a hidden library; one of another genre
@@ -342,15 +343,48 @@ def test_a_genre_lists_each_film_once_across_libraries(server, path):
     server.add("series", "show", Genres=["Acción"])
     sync(path, server, START)
     with ServerIndex(path) as index:
-        titles = index.genre_titles("Movie", ["Acción", "Action & Adventure"], hidden_libraries={"estrenos"})
-        assert sorted(titles) == sorted([
-            serverindex.Title("uhd", True, "2025-06-01T00:00:00.0000000Z", "Title uhd", 2020, 7.2),
-            serverindex.Title("solo", False, server.items["pelis"]["solo"]["DateCreated"], "Title solo", 2020, None),
-        ])
-        # The hidden copy counts once another library holds the film
-        assert {t.id for t in index.genre_titles("Movie", ["Acción"])} == {"uhd", "cam"}
-        assert [t.id for t in index.genre_titles("Series", ["Acción"])] == ["show"]
-        assert index.genre_titles("Movie", []) == [] and index.genre_titles("Movie", ["Western"]) == []
+        assert sorted(row[0] for row in index.grid_copies("Movie", library="pelis")) == ["hd", "other", "solo"]
+        assert index.grid_copies("Series", library="pelis") == []
+        # Every copy, in any library, of the titles one copy of which has the genre
+        action = index.grid_copies("Movie", raw_genres=["Acción", "Action & Adventure"])
+        assert sorted(row[0] for row in action) == ["cam", "hd", "solo", "uhd"]
+        assert sorted(row[0] for row in index.grid_copies("Movie", raw_genres=["Aventura"])) == ["hd", "uhd"]
+        assert [row[0] for row in index.grid_copies("Series", raw_genres=["Acción"])] == ["show"]
+        assert index.grid_copies("Movie", raw_genres=[]) == [] and index.grid_copies("Movie", raw_genres=["Western"]) == []
+        assert index.raw_genres("Movie") == {"Acción", "Aventura", "Action & Adventure", "Comedia"}
+        assert index.raw_genres("Series") == {"Acción"}
+        found = grid.titles(action, hidden={"estrenos"}, genre="Acción")
+        assert sorted((title.id, title.is4k, title.added, title.rating) for title in found) == [
+            ("solo", False, server.items["pelis"]["solo"]["DateCreated"], None),
+            ("uhd", True, "2025-06-01T00:00:00.0000000Z", 7.2)]
+
+
+def test_a_series_is_as_new_as_its_newest_episode(server, path):
+    """The grids sort series by date added as the server does: by their newest episode."""
+    server.add("series", "old", DateCreated="2020-01-01T00:00:00.0000000Z",
+               DateLastMediaAdded="2026-10-30T00:00:00.0000000Z")
+    server.add("series", "plain", DateCreated="2021-01-01T00:00:00.0000000Z")
+    server.add("pelis", "film", DateCreated="2024-01-01T00:00:00.0000000Z",
+               DateLastMediaAdded="2026-10-30T00:00:00.0000000Z")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        added = {row[0]: row[3] for row in index.grid_copies("Series", library="series")}
+        assert added == {"old": "2026-10-30T00:00:00.0000000Z", "plain": "2021-01-01T00:00:00.0000000Z"}
+        assert index.grid_copies("Movie", library="pelis")[0][3] == "2024-01-01T00:00:00.0000000Z"
+
+
+def test_an_index_from_before_series_dates_reads_series_whole_once(server, path):
+    server.add("pelis", "m1")
+    server.add("series", "s1")
+    sync(path, server, START)
+    with ServerIndex(path) as index:  # as an index made before series had their newest episode's date
+        index.db.execute("DELETE FROM meta WHERE key = ?", (serverindex.SERIES_DATES,))
+        index.db.commit()
+    assert is_ready(path)  # readers keep it meanwhile
+    server.take_calls()
+    summary = sync(path, server, START + DAY)
+    assert summary.built == ["Series"] and summary.updated == ["Películas"]
+    assert sync(path, server, START + 2 * DAY).built == []
 
 
 def test_a_persons_titles_are_found_by_type_and_tmdb_id(server, path):

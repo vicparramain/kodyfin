@@ -44,7 +44,10 @@ ENDPOINTS = [
     # The server index pages each library (DateCreated,SortName ascending), asks again with
     # is4K for the 4K flag, with minDateLastSaved for the daily update, and counts with limit=0.
     # The daily rows list what the user played (isPlayed, sortBy DatePlayed, the last year's
-    # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the genre grid does.
+    # episodes by minDateLastSavedForUser) and fetch their cards by ids, as the grids do. The grids
+    # (kodyfin.grid) take their titles from the index and ask for the ids the user has watched
+    # (isPlayed, for Sin ver); without an index they page a library with sortBy and filter it on
+    # the server: isPlayed, is4K and genres.
     # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
@@ -110,7 +113,9 @@ FIELDS = {
                     "RemoteTrailers", "OfficialRating", "PremiereDate", "EndDate", "Status", "SeasonId",
                     "SeasonName", "ParentLogoItemId", "ParentLogoImageTag", "ParentBackdropItemId",
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type",
-                    "MediaSourceCount"],
+                    "MediaSourceCount",
+                    # A series' newest episode: the index's date added for series (the grids' sort)
+                    "DateLastMediaAdded"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
     # IsFavorite and Rating: the user's favourites and ratings weigh on Recomendado para ti
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
