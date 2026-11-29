@@ -15,16 +15,17 @@
       <height>1080</height>
       <texture colordiffuse="dialogdim">white.png</texture>
     </control>
+    <!-- 1560 wide, so the seven buttons of an installed add-on fit on one line -->
     <control type="group">
-      <left>260</left>
+      <left>180</left>
       <top>140</top>
       <control type="image">
-        <width>1400</width>
+        <width>1560</width>
         <height>800</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
       </control>
       <control type="image">
-        <width>1400</width>
+        <width>1560</width>
         <height>800</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
       </control>
@@ -42,17 +43,28 @@
         <height>168</height>
         <aspectratio>keep</aspectratio>
         <texture background="true">$INFO[ListItem.Icon]</texture>
+        <visible>!String.StartsWith(ListItem.Icon,Default)</visible>
+      </control>
+      <!-- No icon of its own (Kodi's DefaultAddon.png, which we do not ship): ours -->
+      <control type="image">
+        <left>114</left>
+        <top>114</top>
+        <width>68</width>
+        <height>68</height>
+        <aspectratio>keep</aspectratio>
+        <texture colordiffuse="meta">$VAR[KodiItemIcon]</texture>
+        <visible>String.StartsWith(ListItem.Icon,Default)</visible>
       </control>
       <include content="SettingsEyebrow">
         <param name="left" value="288"/>
         <param name="top" value="52"/>
-        <param name="width" value="1060"/>
+        <param name="width" value="1220"/>
         <param name="label" value="$LOCALIZE[24000]$INFO[ListItem.AddonType, · ,]"/>
       </include>
       <control type="label">
         <left>288</left>
         <top>78</top>
-        <width>1060</width>
+        <width>1220</width>
         <height>52</height>
         <aligny>center</aligny>
         <font>heading</font>
@@ -62,7 +74,7 @@
       <control type="label">
         <left>288</left>
         <top>136</top>
-        <width>1060</width>
+        <width>1220</width>
         <height>30</height>
         <aligny>center</aligny>
         <font>metasmall</font>
@@ -72,7 +84,7 @@
       <control type="textbox">
         <left>288</left>
         <top>180</top>
-        <width>1060</width>
+        <width>1220</width>
         <height>68</height>
         <font>button</font>
         <textcolor>body</textcolor>
@@ -81,7 +93,7 @@
       <control type="textbox">
         <left>48</left>
         <top>284</top>
-        <width>1304</width>
+        <width>1464</width>
         <height>360</height>
         <font>bodysmall</font>
         <textcolor>meta</textcolor>
@@ -90,14 +102,14 @@
       <control type="grouplist" id="9000">
         <left>48</left>
         <top>696</top>
-        <width>1304</width>
+        <width>1464</width>
         <height>56</height>
         <itemgap>12</itemgap>
         <orientation>horizontal</orientation>
         <include content="SettingsDialogButton"><param name="id" value="12"/><param name="visible" value="Control.IsEnabled(12)"/></include>
         <include content="SettingsDialogButton"><param name="id" value="9"/><param name="label" value="$LOCALIZE[24020]"/><param name="visible" value="Control.IsEnabled(9)"/></include>
         <control type="radiobutton" id="13">
-          <width>380</width>
+          <width>300</width>
           <height>56</height>
           <textoffsetx>26</textoffsetx>
           <aligny>center</aligny>
