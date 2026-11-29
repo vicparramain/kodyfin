@@ -790,15 +790,17 @@
             <label>$INFO[Container(52).ListItem.Property(meta)]</label>
           </control>
         </control>
-        <!-- Six posters a row, 24 px apart (a seventh would leave the letters no room); two rows fit
-             whole and the edge cuts the third. Up from the first row reaches the pills, Up from the
-             pills the top bar, Right from the last column the letters. Where an
-             action has nothing to go to, a noop stands in: with no action meeting its condition
-             Kodi would wrap around the grid. -->
+        <!-- Seven posters a row from 96 to 1824, a row's margins (8 px apart); sorted by title, six,
+             24 px apart, and the letters in the seventh's place (GridPosterLayouts). Two rows fit
+             whole and the edge cuts the third. The panel runs to 1836, so the last column's zoom
+             and ring are drawn whole. Up from the first row reaches the pills, Up from the pills
+             the top bar, Right from the last column the letters. Where an action has nothing to
+             go to, a noop stands in: with no action meeting its condition Kodi would wrap around
+             the grid. -->
         <control type="panel" id="52">
           <left>92</left>
           <top>222</top>
-          <width>1584</width>
+          <width>1744</width>
           <height>858</height>
           <orientation>vertical</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
@@ -806,8 +808,8 @@
           <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
           <onleft>noop</onleft>
           <onup>8300</onup>
-          <onright condition="String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1)">SetFocus(9450,$INFO[Container(52).ListItem.Property(letterindex)],absolute)</onright>
-          <onright condition="!String.IsEqual(Container.Property(kodyfin.sort),title) | !String.IsEqual(Container.Property(kodyfin.letters),1)">noop</onright>
+          <onright condition="$EXP[GridHasLetters]">SetFocus(9450,$INFO[Container(52).ListItem.Property(letterindex)],absolute)</onright>
+          <onright condition="!$EXP[GridHasLetters]">noop</onright>
           <ondown condition="!String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.listed))">RunPlugin($INFO[Container.Property(kodyfin.moreurl)])</ondown>
           <ondown condition="String.IsEqual(Container(52).NumItems,Container.Property(kodyfin.listed))">noop</ondown>
           <onback>9460</onback>
