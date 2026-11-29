@@ -183,12 +183,14 @@ def test_the_rows_of_the_day(world, tmp_path):
     assert "503" not in found["recommended"] and "saga3" not in found["recommended"]
     every = [item_id for row in found.values() for item_id in row]
     assert len(every) == len(set(every))  # each title in one row
-    for row in ("because", "recommended", "unwatched", "saga"):
+    for row in ("pick", "because", "recommended", "unwatched", "saga"):
         assert not {item_id for item_id in found[row] if item_id.startswith("k")}  # the library filter
     assert not {"cam", "f01", "f03", "saga1", "sh0"} & set(every)  # hidden, watched, begun
     assert all(len(row) <= discovery.LIMIT + discovery.SPARE for row in found.values())
-    # De tus géneros: the user's genres; the 4K copy shows for the title it has
-    assert found["unwatched"] and "f00k4" in found["unwatched"] and "f00k4" in cache["4k"]
+    # ¿No sabes qué ver? takes the best fits, De tus géneros the next ones: the user's genres; the 4K
+    # copy shows for the title it has
+    assert found["pick"] and found["unwatched"] and len(found["pick"]) <= discovery.PICKS
+    assert "f00k4" in found["pick"] + found["unwatched"] and "f00k4" in cache["4k"]
     tiles = {tile["name"]: tile for tile in cache["genres"]}
     # The user's favourites first: three films of Terror, part of a series of science fiction
     assert list(tiles)[:2] == ["Terror", "Ciencia ficción"]
