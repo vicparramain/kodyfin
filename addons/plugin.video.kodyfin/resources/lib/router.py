@@ -30,8 +30,7 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
                                    the row>, and without tmdb when the server has no TMDb id: then
                                    with name and match=<type>:<id>
   ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
-  ?page=mylist&t=..[&in=page]      Mi lista (mockups 34 and 36), from the rail's heart; in=page when
-                                   it opened over another page of the video window
+  ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the rail's heart
   ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
                                    page kept (v: their version); top10 while the list is empty
 Actions:
@@ -857,8 +856,6 @@ def mylist_page(handle, api, params):
     counts = {kind: len(part["items"]) for kind, part in shown.items()}
     total = sum(counts.values())
     properties = {"page": "mylist", "t": params.get("t", ""), "v": version, "title": string(30240),
-                  # Opened over another page of the video window: leaving goes back to its rail
-                  "inner": "1" if params.get("in") == "page" else "",
                   "count": present.count_text(total, localised) if total else "", "empty": "" if total else "true",
                   "cmovies": str(counts["movies"]), "cshows": str(counts["shows"]),
                   "nmovies": present.count_text(counts["movies"], localised),
@@ -886,8 +883,8 @@ def mylist_row(api, params):
     localised = texts()
     listed = []
     for item in part.get("items") or ():
-        card = present.card(item, localised, api.image_url, dark_logos=dark)
-        card.is4k = card.is4k or card.item_id in badged
+        # A card 4K through another copy says so, badge and meta line alike
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
         listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised)), True))
     return listed
 
@@ -907,13 +904,18 @@ def set_in_list(api, params):
     item_id, on = params.get("id", ""), params.get("on") == "1"
     if not item_id:
         return
-    if on:
-        mylist.add(api, MYLIST, item_id)
-        changed = [item_id]
-    else:
-        group, _ = copy_group(api, item_id)
-        changed = list(dict.fromkeys([item_id] + group))
-        mylist.remove(api, MYLIST, changed)
+    try:
+        if on:
+            mylist.add(api, MYLIST, item_id)
+            changed = [item_id]
+        else:
+            group, _ = copy_group(api, item_id)
+            changed = list(dict.fromkeys([item_id] + group))
+            mylist.remove(api, MYLIST, changed)
+    except jellyfin.JellyfinError:
+        if HOME.getProperty("kodyfin.favfor") == item_id:  # the page's heart switched at once: back
+            HOME.setProperty("kodyfin.fav", "0" if on else "1")
+        raise
     for changed_id in changed:
         HOME.setProperty("kodyfin.mylist." + changed_id, "1" if on else "0")
     HOME.setProperty("kodyfin.favfor", item_id)
@@ -1439,6 +1441,8 @@ def list_page(handle, api, page, item, episode_index):
         properties["b{}".format(index)] = pages.button_text(button.label, button.value)
         properties["b{}icon".format(index)] = BUTTON_ICONS[button.kind]
         properties["b{}action".format(index)] = BUTTON_ACTIONS[button.kind](page)
+        if button.kind == "mylist":  # a togglebutton: its other label is a hair space longer (PageHeartSlot)
+            properties["b{}alt".format(index)] = properties["b{}".format(index)] + "\u200a"
     for key, value in properties.items():
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
     xbmcplugin.setPluginCategory(handle, page.title)
