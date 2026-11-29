@@ -7,7 +7,8 @@ screensaver.time minutes passed without a key. Over a paused video Kodi keeps it
 The script shows the skin's screensaver-kodyfin.xml as a dialog over the window on show, and
 drives it through window properties at the times kodyfin.screensaver.steps gives, sleeping TICK
 at a time in between: Kodi runs a window's and a monitor's callbacks in the thread that made them,
-while it waits. Each backdrop stays still for 20 s and crossfades into the next.
+while it waits. Each backdrop stays still for 20 s and crossfades into the next; the text stays bottom
+left and the clock top right.
 
 Kodi ends the screensaver on the first key and swallows that key, so nothing under it moves; it
 tells the monitor (onScreensaverDeactivated), and the dialog closes, fading out in 300 ms (its
@@ -255,7 +256,7 @@ def run():
         return
     try:
         today = screensaver.date_text(datetime.datetime.now(), texts)
-        first = dict(screensaver.load(0, shown[0] if shown else None), date=today)
+        first = dict(screensaver.load(0, shown[0] if shown else None), date=today, **screensaver.clock_opening())
         dialog.set(first)  # the first backdrop starts loading with the window...
         dialog.show()
         dialog.set(first)  # ...and nothing the window does as it opens can lose it

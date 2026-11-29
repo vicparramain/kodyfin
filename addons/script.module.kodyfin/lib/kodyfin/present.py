@@ -231,11 +231,13 @@ def tone(item):
     return "{:02d}".format(zlib.crc32(key.encode("utf-8")) % TONES)
 
 
-def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False):
+def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False, in_continue=False):
     """Build the Card for one Jellyfin item: a movie, an episode or a series.
 
     is4k: another copy of the title is 4K (the server index says so, kodyfin.duplicates): the
-    card is 4K, its badge and its meta line alike, though this copy's own streams are not."""
+    card is 4K, its badge and its meta line alike, though this copy's own streams are not.
+    in_continue: a card of Seguir viendo, which carries no watched mark, as Netflix's row is about
+    where you are: a rewatch shows its progress alone."""
     episode = item.get("Type") == "Episode"
     series = item.get("Type") == "Series"
     user = item.get("UserData") or {}
@@ -299,7 +301,7 @@ def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False):
         total_seconds=int(runtime),
         resume_ticks=(user.get("PlaybackPositionTicks") or 0) if in_progress else 0,
         # The server's own state: a series is watched once all its episodes are
-        watched=bool(user.get("Played")),
+        watched=bool(user.get("Played")) and not in_continue,
         is4k=shown_quality.startswith("4K"),
         art=art,
         tone=tone(item),
