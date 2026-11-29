@@ -1510,6 +1510,7 @@ def ask(heading, options, eyebrow="", resume=None, progress=""):
 
 def play(params):
     if not xbmc.getCondVisibility("System.HasAddon({})".format(JELLYCON)):
+        HOME.clearProperty("kodyfin.switching")  # the service's cover for the next episode: none comes
         xbmcgui.Dialog().notification("kodyfin", string(NO_JELLYCON), xbmcgui.NOTIFICATION_WARNING)
         return
     ticks = int(params.get("ticks") or 0)
