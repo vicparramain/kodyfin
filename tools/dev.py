@@ -18,8 +18,8 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           file, start Kodi again
   login                   give plugin.video.kodyfin the dev login from .env
   screensaver [on|off|now]  show Kodi's screensaver settings; on: ours after 5 minutes, Kodi's
-                          dim over a paused video (what the setup wizard will set); off: none
-                          (what --pc setup leaves); now: start it, as after 5 idle minutes
+                          dim over a paused video (what the setup wizard will set); off: none,
+                          the rest at Kodi's defaults (what --pc setup leaves); now: start it
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -458,10 +458,16 @@ def cmd_screensaver(action=""):
     if action not in ("", "on", "off"):
         sys.exit("screensaver takes on, off or now")
     before = current()
-    if action:
-        wanted = dict(SCREENSAVER) if action == "on" else {"screensaver.mode": ""}
-        for key, value in wanted.items():
+    if action == "on":
+        for key, value in SCREENSAVER.items():
             rpc("Settings.SetSettingValue", {"setting": key, "value": value})
+    elif action == "off":
+        # No screensaver, and Kodi's defaults for the rest, as --pc setup leaves them
+        rpc("Settings.SetSettingValue", {"setting": "screensaver.mode", "value": ""})
+        for key in SCREENSAVER:
+            if key != "screensaver.mode":
+                rpc("Settings.ResetSettingValue", {"setting": key})
+    if action:
         print("was:", json.dumps(before))
     print("now:" if action else "screensaver:", json.dumps(current()))
 
