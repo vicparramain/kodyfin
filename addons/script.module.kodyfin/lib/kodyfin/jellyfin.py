@@ -271,14 +271,18 @@ class Client:
 
     def episodes_from(self, series_id, item_id, limit=2):
         """The series' episodes in its order from item_id on, seasons included: the episode
-        and the ones after it, with the user's data (where each was left)."""
+        and the ones after it, with the user's data (where each was left), their ids on TVDb and
+        the other databases and their chapters (the next episode's skips are found ahead), and
+        their own image (the next-episode card's)."""
         return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, startItemId=item_id,
-                        limit=limit, enableUserData="true", enableImageTypes="").get("Items", [])
+                        limit=limit, fields="ProviderIds,Chapters", enableUserData="true", imageTypeLimit=1,
+                        enableImageTypes="Primary,Thumb").get("Items", [])
 
     def brief(self, item_id):
-        """One item without its heavy parts (people, streams): name, genres, rating and age."""
-        items = self.get("/Items", userId=self.user_id, ids=item_id, fields="Genres", enableImageTypes="",
-                         enableUserData="false").get("Items", [])
+        """One item without its heavy parts (people, streams): name, genres, rating and age, and
+        its ids on TVDb and the other databases (a series': the segment databases ask by them)."""
+        items = self.get("/Items", userId=self.user_id, ids=item_id, fields="Genres,ProviderIds",
+                         enableImageTypes="", enableUserData="false").get("Items", [])
         return items[0] if items else {}
 
     def set_played(self, item_id, played=True, date=None):

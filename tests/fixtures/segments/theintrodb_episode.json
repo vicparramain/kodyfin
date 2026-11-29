@@ -1,0 +1,10 @@
+{
+  "tvdb_id": 100001,
+  "type": "tv",
+  "season": 1,
+  "episode": 2,
+  "group_duration_ms": 1477100,
+  "intro": [{"start_ms": 121400, "end_ms": 208600, "confidence": 0.9, "submission_count": 3}],
+  "recap": [{"start_ms": null, "end_ms": 0, "confidence": 0.2, "submission_count": 1}],
+  "credits": [{"start_ms": 1334500, "end_ms": null, "confidence": 0.8, "submission_count": 2}]
+}
