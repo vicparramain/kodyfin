@@ -665,7 +665,9 @@ INICIO = (
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None),
     Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None),
-    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]", PLUGIN_ROW + "libraries", None),
+    # kodyfin.libraries: Ajustes changes it when the libraries Inicio shows change
+    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]",
+        PLUGIN_ROW + "libraries&shown=$INFO[Window(Home).Property(kodyfin.libraries)]", None),
 ) + tuple(Row(LIBRARY_BASE + j, "posters", "$INFO[{}]".format(library_tile(j, "Label")),
               "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + WATCHED,
               "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")))
@@ -1598,6 +1600,7 @@ def build_settings():
         save(path_icon(26, d, 1.8), "settings/section-{}.png".format(name))
     for name, d in TILE_ICONS.items():
         save(path_icon(34, d, 1.7), "settings/tile-{}.png".format(name))
+    save(path_icon(28, TILE_ICONS["files"], 1.8), "settings/folder.png")
     save(path_icon(20, EXTERNAL, 2), "settings/external.png")
     save(path_icon(20, CHEVRON, 2.2), "settings/chevron.png")
     save(path_icon(24, CHEVRON_LEFT, 2.2), "settings/spin-left.png")

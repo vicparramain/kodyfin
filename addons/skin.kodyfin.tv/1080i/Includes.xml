@@ -33,6 +33,7 @@
 
   <!-- ===== Clock, top right ===== -->
 
+  <!-- Hidden when Ajustes says so (Pantalla, Formato: Oculto, the skin's kodyfin.noclock) -->
   <include name="Clock">
     <control type="image">
       <right>0</right>
@@ -50,6 +51,7 @@
       <font>clock</font>
       <textcolor>clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
+      <visible>!Skin.HasSetting(kodyfin.noclock)</visible>
     </control>
   </include>
 
@@ -88,13 +90,13 @@
           <param name="here" value="$PARAM[mylist_if]"/>
           <param name="back_if" value="$PARAM[back_if]"/>
         </include>
-        <!-- Until Ajustes exists, OK on it opens Acerca de (Custom_1130_About.xml) -->
+        <!-- OK on Ajustes opens it ($VAR[AjustesAction], SettingsIncludes.xml) -->
         <include content="RailButton">
           <param name="id" value="9005"/>
           <param name="top" value="980"/>
           <param name="label" value="31005"/>
           <param name="up" value="9002"/>
-          <param name="click" value="ActivateWindow(1130)"/>
+          <param name="click" value="$VAR[AjustesAction]"/>
           <param name="back_if" value="$PARAM[back_if]"/>
         </include>
       </control>
@@ -830,7 +832,7 @@
   <include name="FocusZoom">
     <param name="center"/>
     <definition>
-      <animation effect="zoom" start="100" end="106" center="$PARAM[center]" time="160" tween="cubic" easing="out">Focus</animation>
+      <animation effect="zoom" start="100" end="106" center="$PARAM[center]" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
     </definition>
   </include>
 
@@ -1739,10 +1741,14 @@
   <include name="DialogMotion">
     <animation type="WindowOpen" reversible="false">
       <effect type="fade" start="0" end="100" time="180"/>
+    </animation>
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
       <effect type="zoom" start="96" end="100" center="auto" time="180" tween="cubic" easing="out"/>
     </animation>
     <animation type="WindowClose" reversible="false">
       <effect type="fade" start="100" end="0" time="180"/>
+    </animation>
+    <animation type="WindowClose" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
       <effect type="zoom" start="100" end="96" center="auto" time="180" tween="cubic" easing="in"/>
     </animation>
   </include>

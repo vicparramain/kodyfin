@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's colour picker (a colour setting, such as the subtitles'): the heading (1) and the
+     colours (6, each its name and its ARGB in Label2) as swatches, eight to a row, the focused
+     one zoomed with the white ring and named under the grid. Back closes (7 is Cancelar). -->
+<window>
+  <defaultcontrol always="true">6</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="group">
+      <left>500</left>
+      <top>170</top>
+      <control type="image">
+        <width>920</width>
+        <height>740</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>920</width>
+        <height>740</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <control type="label" id="1">
+        <left>48</left>
+        <top>40</top>
+        <width>824</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+      </control>
+      <!-- Swatches of 88x64 in cells of 104x80; the swatch at 8,8 leaves room for the ring and zoom -->
+      <control type="panel" id="6">
+        <left>44</left>
+        <top>112</top>
+        <width>832</width>
+        <height>480</height>
+        <orientation>vertical</orientation>
+        <pagecontrol>61</pagecontrol>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <itemlayout width="104" height="80">
+          <control type="image">
+            <left>8</left>
+            <top>8</top>
+            <width>88</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="$INFO[ListItem.Label2]">shapes/r12.png</texture>
+          </control>
+          <control type="image">
+            <left>8</left>
+            <top>8</top>
+            <width>88</width>
+            <height>64</height>
+            <texture border="16" colordiffuse="keyline">shapes/outline-r12.png</texture>
+          </control>
+        </itemlayout>
+        <focusedlayout width="104" height="80">
+          <control type="group">
+            <animation effect="zoom" start="100" end="106" center="52,40" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+            <control type="image">
+              <left>8</left>
+              <top>8</top>
+              <width>88</width>
+              <height>64</height>
+              <texture border="16" colordiffuse="$INFO[ListItem.Label2]">shapes/r12.png</texture>
+            </control>
+            <control type="image">
+              <left>4</left>
+              <top>4</top>
+              <width>96</width>
+              <height>72</height>
+              <texture border="18">shapes/ring-r12.png</texture>
+              <visible>Control.HasFocus(6)</visible>
+            </control>
+          </control>
+        </focusedlayout>
+      </control>
+      <control type="scrollbar" id="61">
+        <left>884</left>
+        <top>112</top>
+        <width>6</width>
+        <height>480</height>
+        <orientation>vertical</orientation>
+        <showonepage>false</showonepage>
+        <texturesliderbackground border="3" colordiffuse="line">shapes/bar.png</texturesliderbackground>
+        <texturesliderbar border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbar>
+        <texturesliderbarfocus border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbarfocus>
+        <textureslidernib/>
+        <textureslidernibfocus/>
+        <onleft>6</onleft>
+      </control>
+      <control type="label">
+        <left>48</left>
+        <top>616</top>
+        <width>824</width>
+        <height>34</height>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Container(6).ListItem.Label]</label>
+      </control>
+      <control type="label">
+        <left>48</left>
+        <top>660</top>
+        <width>824</width>
+        <height>22</height>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+      </control>
+      <control type="button" id="7"><visible>false</visible></control>
+    </control>
+  </controls>
+</window>
