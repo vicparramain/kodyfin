@@ -18,7 +18,8 @@ from kodyfin.jellyfin import FIELDS  # noqa: E402
 
 OUT = REPO / "tests" / "fixtures"
 KEEP = {"Type", "IndexNumber", "ParentIndexNumber", "ProductionYear", "CommunityRating", "RunTimeTicks",
-        "CollectionType", "MediaType", "IsFolder", "OfficialRating", "Genres", "Status", "ChildCount"}
+        "CollectionType", "MediaType", "IsFolder", "OfficialRating", "Genres", "Status", "ChildCount",
+        "MediaSourceCount"}
 # Dates say when someone added or watched something: every one becomes this, keeping the shape.
 FAKE_DATE = "2025-03-12T00:00:00.0000000Z"
 DATES = {"PremiereDate", "EndDate", "DateLastMediaAdded"}
@@ -128,7 +129,8 @@ def main():
         "seasons": server.get(f"/Shows/{series_id}/Seasons", userId=user, enableUserData="true",
                               fields="ChildCount,DateLastMediaAdded")["Items"],
         "episodes": server.get(f"/Shows/{series_id}/Episodes", userId=user, seasonId=next_up["SeasonId"],
-                               fields="Overview,MediaStreams", enableUserData="true")["Items"],
+                               fields="Overview,MediaStreams,RemoteTrailers,MediaSourceCount",
+                               enableUserData="true")["Items"],
         "next_episode": server.get("/Shows/NextUp", userId=user, seriesId=series_id, limit=1, fields=FIELDS,
                                    enableResumable="true", enableUserData="true")["Items"][0],
     })

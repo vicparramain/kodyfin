@@ -5,8 +5,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-# Fields every row asks for. MediaStreams carries resolution and HDR.
-FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated"
+# Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
+# MediaSourceCount (left out by the server when 1) let the item menu open without the server.
+FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount"
 
 
 class JellyfinError(Exception):
@@ -90,7 +91,8 @@ class Client:
 
     def episodes(self, series_id, season_id):
         return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, seasonId=season_id,
-                        fields="Overview,MediaStreams", enableUserData="true").get("Items", [])
+                        fields="Overview,MediaStreams,RemoteTrailers,MediaSourceCount",
+                        enableUserData="true").get("Items", [])
 
     def next_episode(self, series_id):
         """The episode in progress, else the next one to watch, else None."""
