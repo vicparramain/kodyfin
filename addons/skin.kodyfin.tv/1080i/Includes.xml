@@ -103,6 +103,7 @@
           <param name="click" value="ClearProperty(kodyfin.section,home)"/>
           <param name="go" value="true"/>
           <param name="here" value="$PARAM[home_here]"/>
+          <param name="reset" value="5090"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9003"/>
@@ -114,8 +115,7 @@
           <param name="click" value="SetProperty(kodyfin.section,movies,home)"/>
           <param name="go" value="true"/>
           <param name="here" value="$PARAM[movies_here]"/>
-          <param name="load" value="SetProperty(kodyfin.movies.loaded,1,home)"/>
-          <param name="load_if" value="String.IsEmpty(Window(Home).Property(kodyfin.movies.loaded))"/>
+          <param name="reset" value="6190"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9004"/>
@@ -127,8 +127,7 @@
           <param name="click" value="SetProperty(kodyfin.section,shows,home)"/>
           <param name="go" value="true"/>
           <param name="here" value="$PARAM[shows_here]"/>
-          <param name="load" value="SetProperty(kodyfin.shows.loaded,1,home)"/>
-          <param name="load_if" value="String.IsEmpty(Window(Home).Property(kodyfin.shows.loaded))"/>
+          <param name="reset" value="6290"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9005"/>
@@ -202,8 +201,7 @@
     <param name="click" default="noop"/>
     <param name="go" default="false"/>
     <param name="here" default="false"/>
-    <param name="load" default="noop"/>
-    <param name="load_if" default="false"/>
+    <param name="reset" default="9900"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
@@ -226,12 +224,12 @@
         <onclick>$PARAM[click]</onclick>
         <onclick condition="$PARAM[go] + Window.IsActive(home)">SetFocus(9900)</onclick>
         <onclick condition="$PARAM[go] + !Window.IsActive(home)">ActivateWindow(home)</onclick>
-        <!-- Moving along the rail opens each place at once, its rows starting to load. From a
-             page, Home opens with the focus kept here (kodyfin.railfocus, read by its 9900). -->
-        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + [$PARAM[load_if]]">$PARAM[load]</onfocus>
-        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + Window.IsActive(home)">$PARAM[click]</onfocus>
-        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">SetProperty(kodyfin.railfocus,$PARAM[id],home)</onfocus>
-        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">$PARAM[click]</onfocus>
+        <!-- Moving along the rail opens each place at once and from its start: Home's button
+             $PARAM[reset] opens it, puts it back at its first row and items, and gives the focus
+             back here (the place is then on show, so this does not run again). From a page,
+             Home opens and its 9900 sends the focus to that button (kodyfin.railfocus). -->
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + Window.IsActive(home)">SetFocus($PARAM[reset])</onfocus>
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">SetProperty(kodyfin.railfocus,$PARAM[reset],home)</onfocus>
         <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">ActivateWindow(home)</onfocus>
       </control>
     </definition>
