@@ -140,8 +140,9 @@ def continue_watching(resume, next_up, limit=20, hidden=None):
     return entries[:limit]
 
 
-# Novedades en series takes every series library but these (the user's choice, spec: Open decisions)
-LATEST_SHOWS_SKIP = ("Series infantiles", "Series Anime")
+# Novedades en series takes every series library but this one (the user's choice, spec: Open
+# decisions; Series Anime came back in on 29 November 2026: the household watches anime)
+LATEST_SHOWS_SKIP = ("Series infantiles",)
 
 
 def latest_shows_libraries(libraries):

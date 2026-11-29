@@ -494,6 +494,11 @@ class ServerIndex(object):
         return self.db.execute(columns + "WHERE grp IN (SELECT grp FROM items WHERE type = ? AND ({}))".format(
             " OR ".join(["instr(genres, ?) > 0"] * len(marks))), [item_type] + marks).fetchall()
 
+    def title_counts(self):
+        """{library id: how many titles it holds}, a film or series in two copies counting once:
+        what its grid counts (kodyfin.grid), for the Bibliotecas tiles."""
+        return dict(self.db.execute("SELECT library, COUNT(DISTINCT grp) FROM items GROUP BY library"))
+
     def raw_genres(self, item_type):
         """Every genre name the server gives films (item_type "Movie") or series, as it writes them."""
         found = set()

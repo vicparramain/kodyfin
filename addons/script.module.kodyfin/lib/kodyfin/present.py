@@ -230,8 +230,11 @@ def tone(item):
     return "{:02d}".format(zlib.crc32(key.encode("utf-8")) % TONES)
 
 
-def card(item, texts, image_url, next_up=False, dark_logos=()):
-    """Build the Card for one Jellyfin item: a movie, an episode or a series."""
+def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False):
+    """Build the Card for one Jellyfin item: a movie, an episode or a series.
+
+    is4k: another copy of the title is 4K (the server index says so, kodyfin.duplicates): the
+    card is 4K, its badge and its meta line alike, though this copy's own streams are not."""
     episode = item.get("Type") == "Episode"
     series = item.get("Type") == "Series"
     user = item.get("UserData") or {}
@@ -265,8 +268,11 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
     # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long.
     # Named as the genre tiles name them, in Spanish: TMDb leaves some series genres in English.
     meta.extend(genres.distinct(item.get("Genres"), 1 if episode else 2))
-    if quality(item):
-        meta.append(quality(item))
+    shown_quality = quality(item)
+    if is4k and not shown_quality.startswith("4K"):
+        shown_quality = "4K"  # the other copy's: its HDR is not known here
+    if shown_quality:
+        meta.append(shown_quality)
 
     art, landscape_kind = artwork(item, image_url, dark_logos)
     if landscape_kind == "thumb":
@@ -293,7 +299,7 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
         resume_ticks=(user.get("PlaybackPositionTicks") or 0) if in_progress else 0,
         # The server's own state: a series is watched once all its episodes are
         watched=bool(user.get("Played")),
-        is4k=quality(item).startswith("4K"),
+        is4k=shown_quality.startswith("4K"),
         art=art,
         tone=tone(item),
         title_size=title_size(title),
