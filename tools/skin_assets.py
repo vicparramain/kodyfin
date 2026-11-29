@@ -327,6 +327,12 @@ def build_textures():
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
     save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
          "scrims/player-bottom.png")
+    # The screensaver (mockups 40 and 41), full screen under the text: from the bottom .82, .38 at
+    # 26 %, clear from half the height; from the top .78, .35 at 26 %, clear from 48 %
+    save(gradient_strip([(0, 0), (0.50, 0), (0.74, 0.38), (1, 0.82)], 256, vertical=True),
+         "scrims/screensaver-bottom.png")
+    save(gradient_strip([(0, 0.78), (0.26, 0.35), (0.48, 0), (1, 0)], 256, vertical=True),
+         "scrims/screensaver-top.png")
 
     for name, shapes in ICONS.items():
         save(icon(32, shapes), f"icons/{name}.png")

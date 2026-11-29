@@ -12,6 +12,8 @@
   <include file="PersonIncludes.xml"/>
   <!-- The library grid's sort, filters and letters -->
   <include file="GridIncludes.xml"/>
+  <!-- The screensaver's layers, name and clock (screensaver-kodyfin.xml) -->
+  <include file="ScreensaverIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
