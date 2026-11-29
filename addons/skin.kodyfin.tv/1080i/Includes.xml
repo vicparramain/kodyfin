@@ -230,6 +230,53 @@
     </definition>
   </include>
 
+  <!-- Nuevo episodio and Nueva temporada (mockup 83): the badges' look in the accent, the line and
+       the text, on the chip's dark fill, in the chips' corner, bottom left. A series watched whole
+       never has one, and a started episode is no longer new, so it meets neither the watched mark
+       nor the progress bar. The plugin gives its text (property new) and its width (neww, one of
+       kodyfin.following.LABEL_WIDTHS: Kodi sizes no image to its text). -->
+  <include name="NewTag">
+    <param name="top"/>
+    <definition>
+      <control type="group">
+        <left>12</left>
+        <top>$PARAM[top]</top>
+        <visible>!String.IsEmpty(ListItem.Property(new))</visible>
+        <include content="NewTagWidth"><param name="w" value="112"/></include>
+        <include content="NewTagWidth"><param name="w" value="120"/></include>
+        <include content="NewTagWidth"><param name="w" value="148"/></include>
+        <include content="NewTagWidth"><param name="w" value="160"/></include>
+        <control type="label">
+          <left>8</left>
+          <width>160</width>
+          <height>27</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>badge</font>
+          <textcolor>accent</textcolor>
+          <label>$INFO[ListItem.Property(new)]</label>
+        </control>
+      </control>
+    </definition>
+  </include>
+  <include name="NewTagWidth">
+    <param name="w"/>
+    <definition>
+      <control type="image">
+        <width>$PARAM[w]</width>
+        <height>27</height>
+        <texture border="7" colordiffuse="chip">shapes/r5.png</texture>
+        <visible>String.IsEqual(ListItem.Property(neww),$PARAM[w])</visible>
+      </control>
+      <control type="image">
+        <width>$PARAM[w]</width>
+        <height>27</height>
+        <texture border="7" colordiffuse="accent">shapes/outline-r5.png</texture>
+        <visible>String.IsEqual(ListItem.Property(neww),$PARAM[w])</visible>
+      </control>
+    </definition>
+  </include>
+
   <include name="CardBody">
     <!-- Fallback tone, only when the server has no art: two masked layers would add up
          at the anti-aliased corners and show a light rim -->
@@ -300,6 +347,7 @@
       <visible>String.IsEqual(ListItem.Property(titlemode),logo) + String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
     <include content="WatchedMark"><param name="top" value="12"/></include>
+    <include content="NewTag"><param name="top" value="157"/></include>
     <control type="progress">
       <left>0</left>
       <top>192</top>
@@ -393,8 +441,10 @@
       </control>
     </control>
     <include>WatchedMark</include>
-    <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml) -->
+    <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml), or the
+         label of a series that got something new -->
     <include>PosterTag</include>
+    <include content="NewTag"><param name="top" value="319"/></include>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
@@ -850,6 +900,50 @@
         <aligny>center</aligny>
         <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
         <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== Próximamente (mockups 84 and 85): "Nuevo episodio el viernes 5", in Inter SemiBold after a
+       calendar, its episode quieter beside it ("T2 · E7"), one line of the body's (39 px) ===== -->
+  <include name="UpcomingLine">
+    <param name="top"/>
+    <param name="line"/>
+    <param name="reference"/>
+    <param name="visible"/>
+    <definition>
+      <control type="grouplist">
+        <left>96</left>
+        <top>$PARAM[top]</top>
+        <width>1100</width>
+        <height>39</height>
+        <orientation>horizontal</orientation>
+        <itemgap>12</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>$PARAM[visible]</visible>
+        <control type="image">
+          <top>7</top>
+          <width>24</width>
+          <height>24</height>
+          <texture colordiffuse="text">icons/calendar.png</texture>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>39</height>
+          <aligny>center</aligny>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <label>$PARAM[line]</label>
+        </control>
+        <control type="label">
+          <left>4</left>
+          <width>auto</width>
+          <height>39</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>meta</textcolor>
+          <label>$PARAM[reference]</label>
+        </control>
       </control>
     </definition>
   </include>

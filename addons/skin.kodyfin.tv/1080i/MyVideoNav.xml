@@ -322,6 +322,14 @@
           <include content="PageMeta">
             <param name="top" value="211"/>
           </include>
+          <!-- Próximamente (mockup 84): when the next episode comes, in the plot's first line; the
+               plot keeps one (the plugin cuts it so, and Leer más has the rest) -->
+          <include content="UpcomingLine">
+            <param name="top" value="258"/>
+            <param name="line" value="$INFO[Container.Property(kodyfin.upcoming)]"/>
+            <param name="reference" value="$INFO[Container.Property(kodyfin.upcomingref)]"/>
+            <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.upcoming))"/>
+          </include>
           <control type="textbox">
             <left>96</left>
             <top>258</top>
@@ -330,6 +338,7 @@
             <font>body</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.plot)]</label>
+            <animation effect="slide" end="0,39" time="0" condition="!String.IsEmpty(Container.Property(kodyfin.upcoming))">Conditional</animation>
           </control>
 
           <!-- The view Kodi needs: one listed item, the page's own (for the item menu and the
