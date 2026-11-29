@@ -65,6 +65,8 @@ ENDPOINTS = [
     # without a whole server index finds the person's titles with personIds.
     # Mi lista lists the favourite films and series of every library with isFavorite; the daily
     # rows read them too, and what the user liked (filters=Likes) for the taste profile.
+    # Dime qué te apetece (kodyfin.ai) asks for the runtimes of a short request's likeliest titles
+    # by ids, with no fields, images or user data.
     ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
