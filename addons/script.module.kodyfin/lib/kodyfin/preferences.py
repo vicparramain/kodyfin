@@ -17,7 +17,7 @@ Where a value lives:
 
 from collections import namedtuple
 
-from kodyfin import tracks
+from kodyfin import skipping, tracks
 
 # In the order of mockups 50 and 51
 SECTIONS = ("accounts", "playback", "home", "display", "kodi", "about")
@@ -42,8 +42,10 @@ SUBTITLES = ("forced", "foreign", "always", "none")
 _SUBTITLE_SETTINGS = {"forced": ("forced_only", False, False), "foreign": ("forced_only", False, True),
                       "always": ("default", False, False), "none": ("none", False, False)}
 
-# Saltar intro y resumen (the segments design is open: kept now, used by the service later)
-SKIPS = ("ask", "auto", "never")
+# Saltos (mockups 66 and 67): each row's choices, as kodyfin.skipping reads them from the
+# plugin's settings. ¿Sigues ahí? is the service's switch.
+SKIPS = {"skip_intro": skipping.INTRO_MODES, "skip_recap": skipping.RECAP_MODES,
+         "next_episode": skipping.COUNTDOWNS, "film_end": skipping.FILM_END}
 
 
 def kodi_language(key):
@@ -90,8 +92,10 @@ def subtitle_language(language, interface):
     return audio_choice(named)
 
 
+# skips: the Saltos choices' names, by "<setting>.<choice>" (skip_intro.binge...) and, for the
+# intro's default as its row says it, "skip_intro.binge.row"
 Texts = namedtuple("Texts", "languages original media_default interface forced none foreign always "
-                            "ask auto never all_libraries some_libraries minutes")
+                            "skips all_libraries some_libraries minutes")
 
 
 def language_name(key, texts):
@@ -115,8 +119,17 @@ def subtitle_label(choice, language_key, texts):
     return (texts.foreign if choice == "foreign" else texts.always).format(language=name)
 
 
-def skip_label(choice, texts):
-    return {"ask": texts.ask, "auto": texts.auto, "never": texts.never}.get(choice, texts.ask)
+def skip_choice(setting, stored):
+    """A Saltos row's value: the stored one, or the row's default when it is none of its choices."""
+    return stored if stored in SKIPS[setting] else skipping.DEFAULTS[setting]
+
+
+def skip_label(setting, choice, texts, row=False):
+    """How a Saltos choice reads in the select dialog ("Preguntar, y sola al ver seguidos"), or on
+    its row (row: "Preguntar · sola al ver seguidos", as mockup 66 shortens the intro's default)."""
+    choice = skip_choice(setting, choice)
+    key = "{}.{}".format(setting, choice)
+    return texts.skips.get(key + ".row" if row else key) or texts.skips.get(key) or choice
 
 
 # ----- Pantalla ----------------------------------------------------------------------------
