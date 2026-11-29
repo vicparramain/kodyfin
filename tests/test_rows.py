@@ -81,13 +81,15 @@ def test_hiding_one_card_leaves_the_others():
     assert [e.item["Id"] for e in entries] == ["m2"]
 
 
-def test_novedades_en_series_leaves_out_childrens_and_anime_libraries():
+def test_novedades_en_series_leaves_out_only_the_childrens_library():
     views = [{"Id": "1", "Name": "04.- Series", "CollectionType": "tvshows"},
              {"Id": "2", "Name": "07.- Series infantiles", "CollectionType": "tvshows"},
              {"Id": "3", "Name": "11.- Series Anime", "CollectionType": "tvshows"},
              {"Id": "4", "Name": "13.- Documental Series", "CollectionType": "tvshows"},
              {"Id": "5", "Name": "02.- Películas", "CollectionType": "movies"}]
-    assert [library.name for library in rows.latest_shows_libraries(rows.libraries(views))] == ["Series", "Documental Series"]
+    # Anime came back in (the household watches it); children's series stay out
+    assert [library.name for library in rows.latest_shows_libraries(rows.libraries(views))] == [
+        "Series", "Series Anime", "Documental Series"]
 
 
 def test_series_from_several_libraries_newest_episode_first():

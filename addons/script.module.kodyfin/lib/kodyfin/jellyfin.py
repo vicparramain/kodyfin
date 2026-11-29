@@ -289,6 +289,22 @@ class Client:
         else:
             self.send("DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)
 
+    # ----- Mi lista ------------------------------------------------------------------
+
+    def favourites(self, limit=400, fields=FIELDS):
+        """The films and series the user has as favourites (Mi lista), from every library, with
+        what a card needs and the user's data, the newest on the server first. Jellyfin keeps no
+        date for a favourite (kodyfin.mylist orders them)."""
+        return self.get("/Items", userId=self.user_id, recursive="true", isFavorite="true",
+                        includeItemTypes="Movie,Series", sortBy="DateCreated,SortName",
+                        sortOrder="Descending,Ascending", limit=limit, fields=fields, enableUserData="true",
+                        imageTypeLimit=1, enableTotalRecordCount="false").get("Items", [])
+
+    def set_favourite(self, item_id, favourite=True):
+        """Añadir a Mi lista / Quitar de Mi lista: the user's own data, as any client does, so
+        every Jellyfin app shows the same list."""
+        self.send("POST" if favourite else "DELETE", "/UserFavoriteItems/{}".format(item_id), userId=self.user_id)
+
     # ----- server index ---------------------------------------------------------------
 
     def library_page(self, parent_id, item_type, start=0, limit=500, since=None, only_4k=False):

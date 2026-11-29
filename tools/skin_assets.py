@@ -14,6 +14,8 @@ rows          1080i/Rows.xml: the hero's value for every row and Inicio's rows,
 player        the OSD's textures (media/osd): icons, pills, knob, bands
 search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
+mylist        Mi lista's hearts (page button, item menu, the empty list's), a full row's round
+              buttons and the empty list's glow
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
               headless Edge or Chrome (only when asked for: python tools/skin_assets.py tmdb)
 grid          the library grid's pills, letters and scrollbar (media/grid)
@@ -234,6 +236,17 @@ STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16
 # voice mode draws it larger (MIC_LARGE).
 MIC = [("rect", 9, 3, 6, 11, 3), ("arc", 12, 11, 6.5, 0, 180), ("line", [(12, 17.5), (12, 21)])]
 MIC_LARGE = 72
+
+
+def heart_outline(steps=24):
+    """Mi lista's heart (ICONS["heart"]) as one closed shape, to fill: from the bottom point up
+    the left side, round the left lobe, the notch, round the right lobe and down again."""
+    def lobe(cx, start, end):
+        return [(cx + 5.5 * math.cos(math.radians(angle)), 8.5 + 5.5 * math.sin(math.radians(angle)))
+                for angle in np.linspace(start, end, steps)]
+    return [(12, 21.23)] + lobe(7.05, 135, 315) + [(12, 5.67)] + lobe(16.95, 225, 405)
+
+
 # Buttons and menus (mockups 10, 13 to 15), 24 px: (strokes, stroke width, filled polygons)
 ACTION_ICONS = {
     "play": ([], 2, [[(7, 5), (7, 19), (18, 12)]]),
@@ -250,7 +263,35 @@ ACTION_ICONS = {
     "remove": ([("line", [(6.5, 6.5), (17.5, 17.5)]), ("line", [(17.5, 6.5), (6.5, 17.5)])], 2, []),
     # Leer más: lines of text, the last one shorter
     "more": ([("line", [(5, 7), (19, 7)]), ("line", [(5, 12), (19, 12)]), ("line", [(5, 17), (13, 17)])], 2, []),
+    # Mi lista (mockup 37): the heart empty while the title is not in it, full once it is
+    "heart": (ICONS["heart"], 2, []),
+    "heartfull": (ICONS["heart"], 2, [heart_outline()]),
 }
+# A page button's two textures (mockup 13): focused, white with a dark icon; at rest, the ground at
+# 40 % inside a 1.5 px line, the icon in the body colour
+PAGE_BUTTON_STATES = {True: "focus", False: "nofocus"}
+INK, BODY_INK, TEXT_INK = (0x0A, 0x0B, 0x0E), (0xC9, 0xCC, 0xD3), (0xF4, 0xF5, 0xF7)
+
+
+def page_button(glyph_spec, focused, ink=None):
+    """A page button's background (94x64, 9-slice border 60,16,26,16) with its icon inside the
+    left border, at 22,20. ink: the icon's colour at rest, when not the body colour."""
+    strokes, width, fills = glyph_spec
+    w, h = 94, 64
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    body = Image.new("RGBA", (w, h), (0xF4, 0xF5, 0xF7, 255) if focused else (10, 11, 14, 102))
+    base.paste(body, (0, 0), rounded_mask(w, h, 14))
+    if not focused:
+        outer = np.asarray(rounded_mask(w, h, 14), np.int16)
+        inner = np.asarray(rounded_mask(w, h, 12.5, inset=1.5), np.int16)
+        ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+        base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), (0x2E, 0x32, 0x3B, 255)),
+                                             Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
+    glyph = icon(24, strokes, width=width, fills=fills)
+    tinted = Image.new("RGBA", (24, 24), (INK if focused else ink or BODY_INK) + (255,))
+    tinted.putalpha(glyph.getchannel("A"))
+    base.alpha_composite(tinted, (22, 20))
+    return base
 
 
 # Genre tiles on Inicio: the mockup's 240x120 grown like the cards beside them (as wide)
@@ -350,24 +391,8 @@ def build_textures():
     # (border="60,16,26,16": icon at 22, label after it, 26 px right padding). As tall as the
     # button, so the icon is never stretched. Colours are baked in: icon and fill differ.
     for name in ("play", "restart", "trailer", "versions", "seen", "series", "more"):
-        strokes, width, fills = ACTION_ICONS[name]
-        for state, fill, line, ink in (("focus", (0xF4, 0xF5, 0xF7, 255), None, (0x0A, 0x0B, 0x0E)),
-                                       ("nofocus", (10, 11, 14, 102), (0x2E, 0x32, 0x3B), (0xC9, 0xCC, 0xD3))):
-            w, h = 94, 64
-            base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-            body = Image.new("RGBA", (w, h), fill)
-            base.paste(body, (0, 0), rounded_mask(w, h, 14))
-            if line:
-                outer = np.asarray(rounded_mask(w, h, 14), np.int16)
-                inner = np.asarray(rounded_mask(w, h, 12.5, inset=1.5), np.int16)
-                ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
-                base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), line + (255,)),
-                                                     Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
-            glyph = icon(24, strokes, width=width, fills=fills)
-            tinted = Image.new("RGBA", (24, 24), ink + (255,))
-            tinted.putalpha(glyph.getchannel("A"))
-            base.alpha_composite(tinted, (22, 20))
-            save(base, f"buttons/{name}-{state}.png")
+        for focused in (True, False):
+            save(page_button(ACTION_ICONS[name], focused), "buttons/{}-{}.png".format(name, PAGE_BUTTON_STATES[focused]))
 
     # Cast photos: 168 px circles with a 4 px focus ring outside them (9-slice, border = r + 6).
     save(white(rounded_mask(168, 168, 84)), "masks/circle.png")
@@ -1269,12 +1294,80 @@ def build_grid():
     print("grid textures written to", MEDIA / "grid")
 
 
+# ----- Mi lista (mockups 34, 36 and 37) ----------------------------------------------------
+
+# The empty list's heart (mockup 36): 72 px, a 1.2 line in the icon's 24 units
+EMPTY_HEART = 72
+# Its glow: radial-gradient(circle at 18% 0%, rgba(110,128,170,.14), transparent 38%), the circle
+# reaching 38 % of the way to the farthest corner
+MYLIST_GLOW = {"centre": (0.18 * 1920, 0.0), "share": 0.38, "color": (110, 128, 170), "alpha": 0.14}
+
+
+# A full row's round buttons (mockup 37): 64 px, the icon 26 px in the middle
+ROUND_BUTTON, ROUND_ICON = 64, 26
+PAGE_ICONS = ("play", "restart", "trailer", "versions", "seen", "series", "more", "heart", "heartfull")
+
+
+def round_button(glyph_spec, focused, ink=None):
+    """A round page button: white with a dark icon when focused; at rest the ground at 40 % inside
+    a 1.5 px line, the icon in the body colour (ink: another colour at rest)."""
+    strokes, width, fills = glyph_spec
+    size = ROUND_BUTTON
+    base = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    disc = rounded_mask(size, size, size / 2)
+    base.paste(Image.new("RGBA", (size, size), (0xF4, 0xF5, 0xF7, 255) if focused else (10, 11, 14, 102)),
+               (0, 0), disc)
+    if not focused:
+        inner = rounded_mask(size, size, size / 2 - 1.5, inset=1.5)
+        ring = Image.fromarray(np.clip(np.asarray(disc, np.int16) - np.asarray(inner, np.int16), 0, 255)
+                               .astype(np.uint8), "L")
+        base.alpha_composite(Image.composite(Image.new("RGBA", (size, size), (0x2E, 0x32, 0x3B, 255)),
+                                             Image.new("RGBA", (size, size), (0, 0, 0, 0)), ring))
+    glyph = icon(ROUND_ICON, strokes, width=width, fills=fills)
+    tinted = Image.new("RGBA", (ROUND_ICON, ROUND_ICON), (INK if focused else ink or BODY_INK) + (255,))
+    tinted.putalpha(glyph.getchannel("A"))
+    offset = (size - ROUND_ICON) // 2
+    base.alpha_composite(tinted, (offset, offset))
+    return base
+
+
+def build_mylist():
+    """Mi lista's textures: the hearts of the item pages' button and of the item menu (mockup 37),
+    the round buttons of a full row (mockup 37), the empty list's large heart and its glow
+    (mockup 36)."""
+    for name, ink in (("heart", None), ("heartfull", TEXT_INK)):  # in the list, the heart is white
+        strokes, width, fills = ACTION_ICONS[name]
+        save(icon(24, strokes, width=width, fills=fills), "icons/action-{}.png".format(name))
+        for focused in (True, False):
+            save(page_button(ACTION_ICONS[name], focused, ink),
+                 "buttons/{}-{}.png".format(name, PAGE_BUTTON_STATES[focused]))
+    for name in PAGE_ICONS:
+        for focused in (True, False):
+            save(round_button(ACTION_ICONS[name], focused, TEXT_INK if name == "heartfull" else None),
+                 "buttons/round-{}-{}.png".format(name, PAGE_BUTTON_STATES[focused]))
+    save(icon(EMPTY_HEART, ICONS["heart"], width=1.2), "icons/heart-large.png")
+    # A quarter of the screen's size, stretched by Kodi, as the person page's glow
+    w, h, scale = 480, 270, 4
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float64)
+    xs, ys = (xs + 0.5) * scale, (ys + 0.5) * scale
+    cx, cy = MYLIST_GLOW["centre"]
+    reach = MYLIST_GLOW["share"] * max(np.hypot(x - cx, y - cy) for x in (0, 1920) for y in (0, 1080))
+    alpha = np.clip(1 - np.hypot(xs - cx, ys - cy) / reach, 0, 1) * MYLIST_GLOW["alpha"]
+    rgba = np.zeros((h, w, 4), np.uint8)
+    rgba[..., :3] = MYLIST_GLOW["color"]
+    rgba[..., 3] = (alpha * 255).round().astype(np.uint8)
+    save(Image.fromarray(rgba, "RGBA"), "backgrounds/mylist.png")
+    print("Mi lista textures written to", MEDIA)
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
+                             "mylist"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
-         "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid}[step]()
+         "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
+         "mylist": build_mylist}[step]()
 
 
 if __name__ == "__main__":
