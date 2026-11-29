@@ -14,6 +14,9 @@ KODI_WIDER = 1.02  # Kodi sets text about 1 % wider than the fonts' advance widt
 HERO = ("inter-regular", 26, 860, 3)      # Inicio's hero
 MOVIE = ("inter-regular", 26, 860, 3)     # the movie page
 SERIES = ("inter-regular", 26, 860, 2)    # the series page
+# Under Próximamente's line, which takes the plot's first line (mockups 84 and 85)
+HERO_SHORT = ("inter-regular", 26, 860, 2)
+SERIES_SHORT = ("inter-regular", 26, 860, 1)
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
 PERSON = ("inter-regular", 26, 1060, 2)   # the bio on the person page
 INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)

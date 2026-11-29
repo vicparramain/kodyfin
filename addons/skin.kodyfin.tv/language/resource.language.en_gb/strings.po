@@ -966,4 +966,15 @@ msgstr ""
 
 msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
+
+msgctxt "#31570"
+msgid "Don't know what to watch?"
+msgstr ""
+
+msgctxt "#31571"
+msgid "picked from what you usually watch"
+msgstr ""
+
+msgctxt "#31572"
+msgid "Another"
 msgstr ""

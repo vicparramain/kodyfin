@@ -49,7 +49,8 @@ USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
 # catch-up's switch (the service's trakt_history) and Desconectar while connected, the app's
 # Client ID before
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
-ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
+# ¿No sabes qué ver? came last, so its switch has the next free id, first in the pane as on Inicio
+ROW_SWITCHES = dict(zip((2213,) + tuple(range(2201, 2210)), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
