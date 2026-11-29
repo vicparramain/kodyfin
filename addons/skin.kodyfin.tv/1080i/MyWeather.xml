@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's weather (the weather window, 12600), which kodyfin never shows. A phone remote's
+     Tiempo button (Kore, Yatse: JSON-RPC GUI.ActivateWindow) still opens it, wherever kodyfin is,
+     and with no file of ours Kodi shows an empty black screen. This file only gives it our ground:
+     a skin timer (kodiwindows, Timers.xml) sends it away at once, back to where the user was.
+     Leaving from its own <onload> closes Kodi (the window is torn down while it opens). -->
+<window>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls/>
+</window>
