@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="screensaver.kodyfin" name="kodyfin screensaver" version="0.1.0" provider-name="kodyfin">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="script.module.kodyfin" version="0.1.0"/>
+  </requires>
+  <extension point="xbmc.ui.screensaver" library="default.py"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">kodyfin's screensaver</summary>
+    <summary lang="es_ES">El salvapantallas de kodyfin</summary>
+    <description lang="en_GB">The backdrops of what there is to watch, each with its logo, the reason it shows (on your list, continue watching, this week's top 10, new) and the time, a new one every 20 seconds, crossfading. Text and clock swap between the bottom and the top, so nothing burns into an OLED screen. Its window lives in the kodyfin TV skin.</description>
+    <description lang="es_ES">Los fondos de lo que hay para ver, cada uno con su logo, por qué sale (en tu lista, seguir viendo, el top 10 de la semana, novedades) y la hora, uno nuevo cada 20 segundos, fundiéndose con el siguiente. Texto y hora cambian entre abajo y arriba, para que nada se quede marcado en una pantalla OLED. Su ventana es parte de kodyfin para la TV.</description>
+    <platform>all</platform>
+  </extension>
+</addon>
