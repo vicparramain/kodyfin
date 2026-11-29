@@ -299,6 +299,8 @@ class Skips(object):
         if HOME.getProperty(HOLD) and not self.held_at:
             self.held_at = now
         self.ahead(position)
+        if xbmc.getCondVisibility("Player.Paused"):
+            return None  # nothing comes due while paused: the loop keeps its half second
         return self.session.next_in(position)
 
     def match_length(self, player):
@@ -491,6 +493,16 @@ class Skips(object):
         values[NP + "skip"] = kind or ""
         values[NP + "skipleft"] = pages.clock(left) if kind else ""
         return values
+
+    def edges(self):
+        """The segment marks' edges in percent of the file, which the chapter ticks leave out."""
+        session = self.session
+        if not session or not session.length:
+            return ()
+        found = []
+        for mark in session.plan.marks.values():
+            found += [100.0 * mark.start / session.length, 100.0 * mark.end / session.length]
+        return tuple(round(edge, 2) for edge in found)
 
     def publish(self, position):
         """Write what changed. Compared with the property itself: the skin clears some of them at

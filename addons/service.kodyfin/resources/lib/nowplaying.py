@@ -376,10 +376,11 @@ class NowPlaying(object):
         presses that jump between them (only then: a long press makes Kodi wait for each key's
         release, and a held key would no longer seek on and on)."""
         label = xbmc.getInfoLabel("Player.Chapters")
-        if label == self.chapter_label:
+        edges = self.skips.edges()  # chapters of segments (Intro, Credits) are drawn as their bands
+        if (label, edges) == self.chapter_label:
             return
-        self.chapter_label = label
-        self.set("chapters", chapters.marks(label))
+        self.chapter_label = (label, edges)
+        self.set("chapters", chapters.marks(label, segments=edges))
         keys = len(chapters.starts(label)) >= 2
         if keys != self.chapter_keys:
             self.chapter_keys = keys
