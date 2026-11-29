@@ -51,7 +51,7 @@ Plugin and service share the code that does not need Kodi (Jellyfin and TMDb cli
 
 ## Screens and navigation
 
-One screen, Inicio, holds everything, as Netflix's Home does: the user dropped Pelis and Series as places on 29 November 2026, because switching between them added friction. The side rail keeps Buscar (top), Mi lista under it (a heart) and Ajustes (bottom). The item, person and player screens open from Inicio and Buscar. Labels below are the Spanish UI strings.
+One screen, Inicio, holds everything, as Netflix's Home does: the user dropped Pelis and Series as places on 29 November 2026, because switching between them added friction. Navigation is a bar at the top, as on Netflix and Google TV (mockups 42, 46, 48 and 49, option A, the user's choice on 29 November 2026, replacing the left rail): icon and label pills Buscar, Inicio, Mi lista and Ajustes at the top left, the clock at the top right. It fades out (200 ms) when the focus leaves the first row and comes back with it. Content starts at 96 px (5 % of the width, as Netflix) instead of 168. Up from the first row (or the buttons of a page, or Buscar's keyboard) reaches the bar; Down or Back returns; Left at a row's first title does nothing. The item, person and player screens open from Inicio and Buscar. Labels below are the Spanish UI strings.
 
 | Screen | What it shows | Data |
 |---|---|---|
@@ -133,7 +133,7 @@ The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Rec
 - **Variety:** at most two rows from the same source, and a title appears in one row only.
 - **Daily rotation:** seeded by the date, so Inicio changes every day but not on every visit.
 - **Computed once a day** by the service after its index sync and written to `discovery.json` next to the index (TMDb answers cached in `tmdb.json`); the plugin only reads it and drops cards watched since. First day about 75 s of light requests on the PC, then about 12 s a day. Both the sync and the rows wait until Kodi is idle (two minutes without a key, nothing playing) and pause as soon as someone uses it again; only the first build goes ahead at once.
-- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's and anime libraries (`rows.DISCOVERY_SKIP`) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
+- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's libraries (`rows.DISCOVERY_SKIP`; anime came back in on 29 November 2026) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
 - **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
 
 ## Buscar and the person page
@@ -251,7 +251,7 @@ Segment sources, tried in this order and cached per item:
 - **Row refresh:** on stop, bump a Home window property that every row path includes, so Kodi reloads Seguir viendo. The service waits 3 s first, so JellyCon has reported the new position.
 - **Back stops playback:** Back on the full-screen video stops it and returns, instead of Kodi's default of leaving the video playing behind the menus. The service installs a keymap for it (`userdata/keymaps/kodyfin.xml`); Back on the OSD still just closes the OSD.
 
-**Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. An Info button opens the same kind of panel with what the item page says: the plot, rating, year and runtime, and for an episode its title, season and air date, without stopping the video. Audio and subtitle choices are remembered per series and applied when the next episode starts. The same panel adjusts sync (the user's request, 29 November 2026): Retraso del audio and Retraso de los subtítulos, moved with Left and Right in Kodi's steps and shown in seconds ("+0,2 s"), with a way back to 0; they are remembered per series too, as Kodi forgets them for streams whose URL changes each time. Mockup first. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
+**One Audio y subtítulos button** (the user noticed the two pills opened the same panel; Netflix has one button): it opens the panel, whose Sincronización section holds the delays (mockup 56). **Audio, subtitles and cast in the player.** The OSD has one-press Audio, Subtítulos and Reparto buttons that show the current choice. Each opens a side panel built by our add-on: tracks come from Kodi's player stream API, and cast comes from the item's people or TMDb credits. Picking an actor opens their person page. An Info button opens the same kind of panel with what the item page says: the plot, rating, year and runtime, and for an episode its title, season and air date, without stopping the video. Audio and subtitle choices are remembered per series and applied when the next episode starts. The same panel adjusts sync (the user's request, 29 November 2026): Retraso del audio and Retraso de los subtítulos, moved with Left and Right in Kodi's steps and shown in seconds ("+0,2 s"), with a way back to 0; they are remembered per series too, as Kodi forgets them for streams whose URL changes each time. Mockup first. With direct play Kodi sees every embedded track; when the server transcodes, changing a track restarts the stream.
 
 **When a film ends** (the user's request, 29 November 2026, after Nuvio and Netflix):
 
@@ -261,7 +261,7 @@ Segment sources, tried in this order and cached per item:
 
 ## Visual system
 
-- **Screensaver:** our own (an add-on of its own, `screensaver.kodyfin`), in the visual system: the server's backdrops with each title's logo and the clock, changing slowly. Its movement is the exception to Motion's durations, as a screensaver drifts for seconds. Mockups 40 and 41. It starts after 5 minutes without a key, only outside playback (a paused video keeps Kodi's dim). Kodi's own screensaver sets in before Google TV's, so Kodi keeps its window while idle (to check on the TV: Android's screensaver and sleep take Kodi's window away, and the slowness after idle may come from that).
+- **Screensaver:** our own (an add-on of its own, `screensaver.kodyfin`), in the visual system: the server's backdrops with each title's logo and the clock, changing slowly. The images stay still: titles change with a crossfade of about two seconds, the one exception to Motion's durations (the user found a slow drift erratic, 29 November 2026). Mockups 40 and 41. It starts after 5 minutes without a key, only outside playback (a paused video keeps Kodi's dim). Kodi's own screensaver sets in before Google TV's, so Kodi keeps its window while idle (to check on the TV: Android's screensaver and sleep take Kodi's window away, and the slowness after idle may come from that).
 - **Resolution:** skins are laid out at 1920×1080, and Kodi draws them at its GUI size. A 4K interface is not possible on the Streamer: with Kodi's videoscreen.limitgui at Ilimitado and a restart, Kodi still gets a 1920×1080 surface from Google TV (measured 29 November 2026); video still plays at 4K.
 
 One dark look, with color used only where it means something, applied to every window Kodi can open. The values come from the mockups.
@@ -386,6 +386,16 @@ The user approved these, each with a mockup first where it shows something new:
 - **The saga's page:** a film of a collection gets a row with the whole saga in order, watched marks on.
 - **Direct play or converting** shown in the player's Info panel, offering another version when the server has to convert.
 - **A remote button for Kodi:** documented for the user (Button Mapper), no code.
+- **What Kodi does best, used** (approved the same day; fluidity first, so all are settings or small pieces):
+  - A larger video cache for 4K from a server reached over the internet (150–200 MB instead of 64 MB, Kodi's cache settings), for fewer stops.
+  - A short wait after the TV changes refresh rate (videoscreen.delayrefreshchange 1–2 s), so the first seconds of sound are not lost on the HDMI handshake.
+  - Dolby Vision and HDR10+ checked in direct play on the Streamer.
+  - The phone as remote and keyboard (Kore or Yatse, over the JSON-RPC Kodi already serves): Buscar accepts text sent from the phone, and the web server gets a strong password.
+  - Missing subtitles searched and downloaded from the player's subtitle panel (OpenSubtitles' Kodi add-on, a free account).
+  - Chapters: thin marks on the seek bar and a jump to the next or previous chapter when the file has them, with no chapter images (they often come out black).
+  - Declined: a cinema mode for smart lights (the household has none).
+
+- **Thumbnails while seeking (trickplay)** were declined: the friend's server makes none, and generating them on the Streamer would cost fluidity, which comes first (the user, 29 November 2026).
 
 Profiles were declined: the household shares one Jellyfin user, so there is no per-person Seguir viendo or Mi lista to keep apart.
 
