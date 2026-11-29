@@ -118,7 +118,9 @@ DISPLAY = (("videoplayer.adjustrefreshrate", 2), ("videoscreen.delayrefreshchang
 # the app, so those two stay off, and a DTS-HD track sends its DTS core (dtshdcorefallback, Kodi
 # 21 and 22). Kodi 22 turns E-AC3, DTS, TrueHD and DTS-HD on by default, 21 only AC3: every value
 # is set. The device (audiooutput.passthroughdevice) is Kodi's IEC packer when Kodi lists it (its
-# own recommendation), else Android's (RAW): passthrough_device().
+# own recommendation), else Android's (RAW): passthrough_device(). These are the formats Kodi may
+# pass; service.kodyfin passes only a multichannel track at 48 kHz and sets a format off while any
+# other track of it plays, then back on (kodyfin.passthrough): stereo AC3 at 44.1 kHz broke passed.
 PASSTHROUGH = (
     ("audiooutput.passthrough", True),
     ("audiooutput.ac3passthrough", True),
