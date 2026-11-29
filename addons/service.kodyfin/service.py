@@ -262,11 +262,26 @@ def index_loop():
             next_rows = time.monotonic() + ROWS_CHECK
 
 
+class Monitor(xbmc.Monitor):
+    """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks)."""
+
+    def __init__(self, now):
+        super().__init__()
+        self.now = now
+
+    def onNotification(self, sender, method, data):
+        try:
+            self.now.on_notification(sender, method, data)
+        except Exception:  # a bug here must not end the service
+            log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
+
+
 def main():
-    monitor = xbmc.Monitor()
     ensure_keymap()
     player = Player()
     now = NowPlaying(plugin_client)
+    now.clear()  # what a previous run published, after an update or a crash
+    monitor = Monitor(now)
     indexer = threading.Thread(target=index_loop, name="kodyfin-index")
     indexer.start()
     log("started")

@@ -29,7 +29,11 @@ PREFIX = "kodyfin.np."
 DESCRIBED = ("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
              "plot", "cast", "next", "nextticks")
 MARKS = ("segments", "mark", "credits") + tuple("markx{}".format(k) for k in range(segments.BITS))
-TRACKS = ("audio", "subtitles")
+# The pills' values, then the tracks panel's rows (mockup 09): a1 to a8 and s0 (off) to s15, each
+# with .detail and .on; acount and aon, scount and son: how many rows and which plays
+TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son")
+          + tuple("a{}{}".format(k, part) for k in range(1, tracks.AUDIO_ROWS + 1) for part in ("", ".detail", ".on"))
+          + tuple("s{}{}".format(k, part) for k in range(tracks.SUBTITLE_ROWS) for part in ("", ".detail", ".on")))
 RECHECK_TRACKS = 5.0  # seconds: JSON-RPC once in a while too, for a change the labels do not show
 
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
@@ -70,6 +74,11 @@ def track_words():
     return words
 
 
+def video_player():
+    """The id of Kodi's video player, None when no video plays."""
+    return next((p["playerid"] for p in rpc("Player.GetActivePlayers") or [] if p.get("type") == "video"), None)
+
+
 def rpc(method, params=None):
     reply = json.loads(xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
                                                          "params": params or {}})))
@@ -88,6 +97,8 @@ class NowPlaying(object):
         self.marked_for = 0  # the length the marks were worked out for
         self.tracks_seen = None
         self.tracks_checked = 0
+        self.audio_indexes = []  # Kodi's index of each audio row, a1 first
+        self.subtitle_indexes = []  # of each subtitle row, s0 (off, None) first
         self.texts = None
         self.words = None
 
@@ -180,19 +191,67 @@ class NowPlaying(object):
         if self.words is None:
             self.words = track_words()
         try:
-            video = next((p["playerid"] for p in rpc("Player.GetActivePlayers") or [] if p.get("type") == "video"),
-                         None)
+            video = video_player()
             if video is None:
                 return
             state = rpc("Player.GetProperties", {"playerid": video, "properties": [
-                "currentaudiostream", "currentsubtitle", "subtitleenabled"]}) or {}
+                "currentaudiostream", "audiostreams", "currentsubtitle", "subtitles", "subtitleenabled"]}) or {}
         except (ValueError, TypeError, KeyError) as error:
             log("tracks: " + str(error), xbmc.LOGWARNING)
             return
-        self.set("audio", tracks.audio_value(state.get("currentaudiostream") or None, self.words))
+        audio = state.get("currentaudiostream") or None
         subtitle = state.get("currentsubtitle") or None
-        self.set("subtitles", tracks.subtitle_value(subtitle if subtitle and subtitle.get("language") is not None
-                                                    else None, state.get("subtitleenabled"), self.words))
+        subtitle = subtitle if subtitle and subtitle.get("language") is not None else None
+        enabled = bool(state.get("subtitleenabled"))
+        self.set("audio", tracks.audio_value(audio, self.words))
+        self.set("subtitles", tracks.subtitle_value(subtitle, enabled, self.words))
+        self.show_rows("a", tracks.audio_rows(state.get("audiostreams"), audio, self.words), 1, tracks.AUDIO_ROWS)
+        self.show_rows("s", tracks.subtitle_rows(state.get("subtitles"), subtitle, enabled, self.words), 0,
+                       tracks.SUBTITLE_ROWS)
+
+    def show_rows(self, kind, rows, first, places):
+        """The panel's rows of one kind (a or s) from place `first` on, with their count and the
+        position of the one in use; the picks map positions back to Kodi's indexes."""
+        for offset in range(places):
+            row = rows[offset] if offset < len(rows) else None
+            key = "{}{}".format(kind, first + offset)
+            self.set(key, row.label if row else "")
+            self.set(key + ".detail", row.detail if row else "")
+            self.set(key + ".on", "1" if row and row.on else "")
+        self.set(kind + "count", str(len(rows)) if rows else "")
+        self.set(kind + "on", str(next((k for k, row in enumerate(rows) if row.on), 0)))
+        if kind == "a":
+            self.audio_indexes = [row.index for row in rows]
+        else:
+            self.subtitle_indexes = [row.index for row in rows]
+
+    def pick(self, kind, position):
+        """A row picked in the tracks panel (NotifyAll from the skin): audio rows count from 1,
+        subtitle rows from 0, which turns subtitles off."""
+        try:
+            video = video_player()
+            if video is None:
+                return
+            if kind == "audio" and 1 <= position <= len(self.audio_indexes):
+                rpc("Player.SetAudioStream", {"playerid": video, "stream": self.audio_indexes[position - 1]})
+            elif kind == "subtitles" and position == 0:
+                rpc("Player.SetSubtitle", {"playerid": video, "subtitle": "off"})
+            elif kind == "subtitles" and 0 < position < len(self.subtitle_indexes):
+                rpc("Player.SetSubtitle", {"playerid": video, "subtitle": self.subtitle_indexes[position],
+                                           "enable": True})
+            else:
+                return
+        except (ValueError, TypeError, KeyError) as error:
+            log("tracks: " + str(error), xbmc.LOGWARNING)
+        self.tracks_seen = None  # read them again on the next tick
+
+    def on_notification(self, sender, method, data):
+        """The skin's NotifyAll(service.kodyfin,audio.N) and NotifyAll(service.kodyfin,subtitles.N)."""
+        if sender != "service.kodyfin":
+            return
+        kind, _, position = method.replace("Other.", "", 1).partition(".")
+        if kind in ("audio", "subtitles") and position.isdigit():
+            self.pick(kind, int(position))
 
     # ----- properties ------------------------------------------------------------------
 
