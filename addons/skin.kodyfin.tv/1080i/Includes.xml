@@ -505,6 +505,42 @@
     </definition>
   </include>
 
+  <!-- ¿No sabes qué ver? (mockup 86, Rows.xml): Seguir viendo's card in a list one card wide that
+       never takes the focus; the button over it does (param button), so the card zooms and wears
+       the ring by that button's focus. The pick on show is the list's current item: Kodi draws it
+       with the focused layout whether the list has the focus or not. -->
+  <include name="PickLayouts">
+    <param name="button"/>
+    <definition>
+      <itemlayout width="376" height="240">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>CardBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="376" height="240">
+        <control type="group">
+          <animation effect="zoom" start="100" end="106" center="180,103" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[button]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>CardBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>360</width>
+            <height>206</height>
+            <texture border="20">shapes/ring-r14.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+            <visible>Control.HasFocus($PARAM[button])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
   <!-- Top 10 (mockup 03): the rank in large outlined digits (media/top10, 244x236 with the
        baseline at 228, drawn by tools/skin_assets.py) behind the left of a 240x360 poster.
        Layouts of 400x368: the rank from x 4, the poster at 140,4, 24 px to the next rank.
