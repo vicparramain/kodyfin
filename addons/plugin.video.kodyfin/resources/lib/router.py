@@ -390,7 +390,7 @@ def card_rows(api, row, params):
         elif row == "latest_shows":
             items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT, hidden=hidden)
         else:
-            items = api.similar(params["id"], SIMILAR + spare)
+            items = without_saga(params["id"], api.similar(params["id"], SIMILAR + spare))
             items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"], hidden=hidden)
     finally:
         if index:
@@ -408,6 +408,18 @@ def card_rows(api, row, params):
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
              card_item(c, menu.describe(item, localised), marks.of(item)), True)
             for item, c in zip(items, cards)]
+
+
+def without_saga(item_id, items):
+    """Más como esta less the films of the page's saga, which its own row shows right above (as
+    kodyfin.saga has kept it: no request here, so a first opening may still show them)."""
+    from kodyfin import saga
+    page = recall("item-" + item_id)
+    if not page or page.get("Type") != "Movie":
+        return items
+    found = saga.lookup(page, saga.Cache(SAGAS), None, datetime.date.today())
+    films = set(found.films) if found else set()
+    return [item for item in items if str((item.get("ProviderIds") or {}).get("Tmdb") or "") not in films]
 
 
 def one_copy_each(api, entries):
