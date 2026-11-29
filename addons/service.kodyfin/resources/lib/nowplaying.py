@@ -33,7 +33,7 @@ import xbmcvfs
 
 from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
                      watching)
-from resources.lib.choices import MEMORY, Choices
+from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.skips import Skips
 
 HOME = xbmcgui.Window(10000)
@@ -90,14 +90,6 @@ LANGUAGES_FROM = 32100
 
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin-service: " + message, level)
-
-
-def plugin_switch(key):
-    """One of the plugin's switches (Ajustes › Reproducción › Saltos), on unless turned off."""
-    try:
-        return xbmcaddon.Addon(PLUGIN).getSettingBool(key)
-    except (RuntimeError, TypeError):
-        return True
 
 
 def plugin_texts():
@@ -269,7 +261,7 @@ class NowPlaying(object):
         self.quality = ""
         self.sleep = False
         self.stopping = False
-        self.still_there_on = plugin_switch("still_there")
+        self.still_there_on = setting("still_there")
         self.state = {}
         self.tracks_seen = None
         self.chapter_label = None
