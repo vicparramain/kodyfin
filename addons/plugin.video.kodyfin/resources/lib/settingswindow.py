@@ -43,7 +43,8 @@ SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes
 SECTIONS = 100
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
-ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
+# ¿No sabes qué ver? came last, so its switch has the next free id, first in the pane as on Inicio
+ROW_SWITCHES = dict(zip((2213,) + tuple(range(2201, 2210)), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each

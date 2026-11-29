@@ -21,6 +21,8 @@ its cards in one request and without those watched since; empty until the servic
   ?row=recommended                 Recomendado para ti
   ?row=unwatched                   De tus géneros, sin ver
   ?row=saga                        Termina la saga
+  ?row=pick                        ¿No sabes qué ver?: today's picks as cards, one on show at a time
+                                   (Rows.xml); a card's caption names its kind and first genre
   ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
@@ -67,7 +69,7 @@ LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
-DAILY_ROW_NAMES = ("top10", "because", "recommended", "unwatched", "saga")
+DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -424,8 +426,9 @@ def daily_rows(api):
 def daily_row(api, row):
     """A poster row of the daily rows: its cards in one request, in the service's order, less
     those watched since it made them. Top 10 ranks its cards; the first card of Porque viste
-    carries the row's title, which names the film it follows."""
-    from kodyfin import discovery
+    carries the row's title, which names the film it follows. ¿No sabes qué ver? (pick) shows its
+    cards one at a time, landscape (Rows.xml)."""
+    from kodyfin import discovery, genres
     made = daily_rows(api) or {}
     ids = (made.get("rows") or {}).get(row) or []
     if not ids:
@@ -447,6 +450,8 @@ def daily_row(api, row):
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
+        if row == "pick":  # the caption under the card: "Película · Acción"
+            entry.setProperty("chip", localised.separator.join([card.chip] + genres.distinct(item.get("Genres"), 1)))
         listed.append((card_url(card), entry, True))
     return listed
 
@@ -1756,6 +1761,11 @@ def menu_texts():
     return localised
 
 
+# Buttons that stand for a list's item: ¿No sabes qué ver?'s card and Otra, for its list of picks
+# (Rows.xml: the list never takes the focus)
+STAND_INS = {"5052": "5050", "5051": "5050"}
+
+
 def focused_item():
     """Where the item menu reads its item: the focused list's, else the window's own.
 
@@ -1765,6 +1775,7 @@ def focused_item():
     of ours (its items have a kind) is read by its id.
     """
     control = xbmc.getInfoLabel("System.CurrentControlId")
+    control = STAND_INS.get(control, control)
     focused = "Container({}).ListItem".format(control)
     if control and xbmc.getInfoLabel(focused + ".Property(kind)"):
         return focused
