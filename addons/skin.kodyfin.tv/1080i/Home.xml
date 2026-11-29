@@ -164,6 +164,27 @@
           <textcolor>body</textcolor>
           <label>$VAR[HeroMeta]</label>
         </control>
+        <!-- A Top 10 title: its rank, outlined as in mockup 03 ("N.º 1 en tu servidor") -->
+        <control type="image">
+          <width>18</width>
+          <height>30</height>
+          <visible>String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+        </control>
+        <control type="button">
+          <top>1</top>
+          <width>auto</width>
+          <height>28</height>
+          <textoffsetx>10</textoffsetx>
+          <aligny>center</aligny>
+          <font>badgecaps</font>
+          <textcolor>text</textcolor>
+          <disabledcolor>text</disabledcolor>
+          <texturenofocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturenofocus>
+          <texturefocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturefocus>
+          <label>$INFO[Container(5300).ListItem.Property(rank),$LOCALIZE[31019] , $LOCALIZE[31023]]</label>
+          <enable>false</enable>
+          <visible>String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+        </control>
       </control>
       <control type="textbox">
         <left>168</left>
