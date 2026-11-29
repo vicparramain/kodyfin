@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Buscar (mockup 05): the Python window of plugin.video.kodyfin's script (the rail runs
-     RunScript(plugin.video.kodyfin,search); resources/lib/searchwindow.py), which fills the result
+<!-- Buscar (mockups 05 and 49): the Python window of plugin.video.kodyfin's script (the top bar's
+     Buscar runs RunScript(plugin.video.kodyfin,search); resources/lib/searchwindow.py), which fills the result
      rows and sets the window's properties kodyfin.search.*: query (as typed, cut
      to the field), count (the count line), busy (a search under way), none (no results for it)
      and digits (the 123 page on show).
@@ -11,7 +11,9 @@
        Top 10 while nothing is typed. They slide under the fixed count line as on Inicio: the row
        in focus sits at the top, and a row with nothing folds away.
      - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
-       result reaches Python, which opens its page. Back is Python's too, by where the focus is. -->
+       result reaches Python, which opens its page. Back is Python's too, by where the focus is.
+     - The top bar marks Buscar as the place on show, so the window's own BUSCAR over the query went
+       (mockup 49). Everything starts at 96: the keyboard, and the results at 688. -->
 <window>
   <defaultcontrol>400</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
@@ -49,7 +51,7 @@
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(840).NumItems,0)">Conditional</animation>
           <control type="label">
-            <left>760</left>
+            <left>688</left>
             <top>160</top>
             <width>1100</width>
             <height>40</height>
@@ -59,15 +61,18 @@
             <label>$LOCALIZE[31013]</label>
           </control>
           <control type="fixedlist" id="840">
-            <left>756</left>
+            <left>684</left>
             <top>220</top>
-            <width>1164</width>
+            <width>1236</width>
             <height>368</height>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>400</onleft>
+            <!-- Up from the first row with titles reaches the top bar, naming the row for the way back -->
+            <onup>SetProperty(kodyfin.search.barfrom,840)</onup>
+            <onup>9001</onup>
             <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(840).NumItems,0)">Conditional</animation>
             <include content="PosterLayouts"><param name="list" value="840"/></include>
           </control>
@@ -78,7 +83,7 @@
           <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(810).NumItems,0)">Conditional</animation>
           <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830)">Conditional</animation>
           <control type="label">
-            <left>760</left>
+            <left>688</left>
             <top>160</top>
             <width>1100</width>
             <height>40</height>
@@ -88,15 +93,17 @@
             <label>$LOCALIZE[31152]</label>
           </control>
           <control type="fixedlist" id="810">
-            <left>756</left>
+            <left>684</left>
             <top>220</top>
-            <width>1164</width>
+            <width>1236</width>
             <height>368</height>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>3</movement>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>400</onleft>
+            <onup>SetProperty(kodyfin.search.barfrom,810)</onup>
+            <onup>9001</onup>
             <!-- A row goes back to its first title as the focus leaves it, when a row there takes it -->
             <ondown condition="Integer.IsGreater(Container(820).NumItems,0) | Integer.IsGreater(Container(830).NumItems,0)">SetFocus(810,0,absolute)</ondown>
             <ondown>820</ondown>
@@ -112,7 +119,7 @@
             <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
             <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830)">Conditional</animation>
             <control type="label">
-              <left>760</left>
+              <left>688</left>
               <top>620</top>
               <width>1100</width>
               <height>40</height>
@@ -122,9 +129,9 @@
               <label>$LOCALIZE[31153]</label>
             </control>
             <control type="fixedlist" id="820">
-              <left>756</left>
+              <left>684</left>
               <top>680</top>
-              <width>1164</width>
+              <width>1236</width>
               <height>368</height>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
@@ -132,7 +139,9 @@
               <scrolltime tween="cubic" easing="out">240</scrolltime>
               <onleft>400</onleft>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(820,0,absolute)</onup>
-              <onup>810</onup>
+              <onup condition="Integer.IsEqual(Container(810).NumItems,0)">SetProperty(kodyfin.search.barfrom,820)</onup>
+              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">810</onup>
+              <onup>9001</onup>
               <ondown condition="Integer.IsGreater(Container(830).NumItems,0)">SetFocus(820,0,absolute)</ondown>
               <ondown>830</ondown>
               <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(820).NumItems,0)">Conditional</animation>
@@ -145,7 +154,7 @@
             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
             <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(830).NumItems,0)">Conditional</animation>
             <control type="label">
-              <left>760</left>
+              <left>688</left>
               <top>1080</top>
               <width>1100</width>
               <height>40</height>
@@ -156,9 +165,9 @@
             </control>
             <!-- A round photo, the name and the role (CastLayouts: the 168 px circle at 22,12) -->
             <control type="fixedlist" id="830">
-              <left>738</left>
+              <left>666</left>
               <top>1128</top>
-              <width>1182</width>
+              <width>1254</width>
               <height>264</height>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
@@ -166,7 +175,10 @@
               <scrolltime tween="cubic" easing="out">240</scrolltime>
               <onleft>400</onleft>
               <onup condition="Integer.IsGreater(Container(810).NumItems,0) | Integer.IsGreater(Container(820).NumItems,0)">SetFocus(830,0,absolute)</onup>
-              <onup>820</onup>
+              <onup condition="Integer.IsEqual(Container(810).NumItems,0) + Integer.IsEqual(Container(820).NumItems,0)">SetProperty(kodyfin.search.barfrom,830)</onup>
+              <onup condition="Integer.IsGreater(Container(820).NumItems,0)">820</onup>
+              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">810</onup>
+              <onup>9001</onup>
               <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(830).NumItems,0)">Conditional</animation>
               <include content="CastLayouts"><param name="list" value="830"/></include>
             </control>
@@ -177,7 +189,7 @@
       <!-- The count line, a fixed header over the rows: "5 películas · 2 series · 2 personas".
            While a search runs it gives way to the busy dots, both after 300 ms. -->
       <control type="label">
-        <left>760</left>
+        <left>688</left>
         <top>118</top>
         <width>1000</width>
         <height>26</height>
@@ -190,7 +202,7 @@
         <animation effect="fade" start="100" end="0" time="160" delay="300">Hidden</animation>
       </control>
       <control type="group">
-        <left>760</left>
+        <left>688</left>
         <top>123</top>
         <visible>!String.IsEmpty(Window.Property(kodyfin.search.busy))</visible>
         <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
@@ -198,7 +210,7 @@
         <include>BusyDots</include>
       </control>
       <control type="label">
-        <left>760</left>
+        <left>688</left>
         <top>160</top>
         <width>1100</width>
         <height>40</height>
@@ -211,19 +223,9 @@
       </control>
 
       <!-- ===================== Keyboard ===================== -->
-      <control type="label">
-        <left>168</left>
-        <top>117</top>
-        <width>496</width>
-        <height>24</height>
-        <aligny>center</aligny>
-        <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31150]</label>
-      </control>
       <!-- The query and its caret; Python cuts a long query at its start to fit the field -->
       <control type="grouplist">
-        <left>168</left>
+        <left>96</left>
         <top>151</top>
         <width>496</width>
         <height>76</height>
@@ -251,7 +253,7 @@
         </control>
       </control>
       <control type="image">
-        <left>168</left>
+        <left>96</left>
         <top>225</top>
         <width>496</width>
         <height>2</height>
@@ -259,23 +261,24 @@
       </control>
 
       <!-- Mic (Android: Kodi offers speech to text there only), Espacio and Borrar. Without the
-           mic, Espacio spans the first four columns. Down returns to the column Up came from. -->
+           mic, Espacio spans the first four columns. Down returns to the column Up came from, and
+           Up reaches the top bar, on Buscar. -->
       <include content="SearchKey">
         <param name="id" value="401"/>
-        <param name="left" value="168"/>
+        <param name="left" value="96"/>
         <param name="width" value="64"/>
         <param name="zoom" value="108"/>
         <param name="label" value=""/>
         <param name="visible" value="System.Platform.Android"/>
-        <param name="onleft" value="9001"/>
+        <param name="onleft" value="noop"/>
         <param name="onright" value="402"/>
         <param name="first" value="0"/>
         <param name="last" value="0"/>
       </include>
       <control type="group">
-        <left>186</left>
+        <left>114</left>
         <top>274</top>
-        <animation effect="zoom" start="100" end="108" center="200,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(401)">Conditional</animation>
+        <animation effect="zoom" start="100" end="108" center="128,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(401)">Conditional</animation>
         <visible>System.Platform.Android</visible>
         <control type="image">
           <width>28</width>
@@ -292,7 +295,7 @@
       </control>
       <include content="SearchKey">
         <param name="id" value="402"/>
-        <param name="left" value="240"/>
+        <param name="left" value="168"/>
         <param name="width" value="208"/>
         <param name="label" value="$LOCALIZE[31155]"/>
         <param name="visible" value="System.Platform.Android"/>
@@ -303,7 +306,7 @@
       </include>
       <include content="SearchKey">
         <param name="id" value="403"/>
-        <param name="left" value="456"/>
+        <param name="left" value="384"/>
         <param name="width" value="208"/>
         <param name="label" value="$LOCALIZE[31156]"/>
         <param name="visible" value="System.Platform.Android"/>
@@ -314,18 +317,18 @@
       </include>
       <include content="SearchKey">
         <param name="id" value="412"/>
-        <param name="left" value="168"/>
+        <param name="left" value="96"/>
         <param name="width" value="280"/>
         <param name="label" value="$LOCALIZE[31155]"/>
         <param name="visible" value="!System.Platform.Android"/>
-        <param name="onleft" value="9001"/>
+        <param name="onleft" value="noop"/>
         <param name="onright" value="413"/>
         <param name="first" value="0"/>
         <param name="last" value="3"/>
       </include>
       <include content="SearchKey">
         <param name="id" value="413"/>
-        <param name="left" value="456"/>
+        <param name="left" value="384"/>
         <param name="width" value="208"/>
         <param name="label" value="$LOCALIZE[31156]"/>
         <param name="visible" value="!System.Platform.Android"/>
@@ -336,16 +339,16 @@
       </include>
 
       <!-- The keys: 64 px, 8 apart, in layouts of 72 with the key at 4,4 so it can zoom to 1.08.
-           Left from the first column reaches the rail, Right from the last the first row with
+           Left from the first column does nothing, Right from the last reaches the first row with
            something; Up from the top row the key above, remembering the column. -->
       <control type="panel" id="400">
-        <left>164</left>
+        <left>92</left>
         <top>324</top>
         <width>504</width>
         <height>288</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
-        <onleft>9001</onleft>
+        <onleft>noop</onleft>
         <onright condition="Integer.IsGreater(Container(840).NumItems,0)">840</onright>
         <onright condition="Integer.IsGreater(Container(810).NumItems,0)">810</onright>
         <onright condition="Integer.IsGreater(Container(820).NumItems,0)">820</onright>
@@ -398,7 +401,7 @@
         </content>
       </control>
       <control type="label">
-        <left>168</left>
+        <left>96</left>
         <top>636</top>
         <width>600</width>
         <height>24</height>
@@ -409,21 +412,29 @@
       </control>
 
       <include>Clock</include>
+
+      <!-- ===================== The top bar: Buscar is the place on show =====================
+           The one bar (Includes.xml): OK on Buscar and Down go back to the keyboard, and Back on
+           the bar is this window's own (searchwindow.py: to Inicio from its start). It stays: the
+           keyboard never moves, and the rows slide under the count line. -->
+      <include content="TopBar">
+        <param name="search_here" value="true"/>
+        <param name="search_click" value="SetFocus(9900)"/>
+        <param name="back_if" value="false"/>
+      </include>
     </control>
 
-    <!-- ===================== Rail: Buscar is the current place =====================
-         The one rail (Includes.xml): OK on Buscar goes back to the keyboard, and Back on the rail
-         is this window's own (searchwindow.py: to Inicio from its start) -->
-    <include content="Rail">
-      <param name="search_if" value="true"/>
-      <param name="search_click" value="SetFocus(9900)"/>
-      <param name="back_if" value="false"/>
-    </include>
-
-    <!-- Right from the rail: back to the keyboard, at the key it left -->
+    <!-- Down from the top bar: back to the key or row it was reached from (kodyfin.search.barfrom: Up
+         from the keys over the panel or from the first row with titles, Back from the keyboard), at
+         the key or title it left; to the keyboard when that row has lost its titles meanwhile -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
-      <onfocus>SetFocus(400)</onfocus>
+      <onup>9001</onup>
+      <ondown>400</ondown>
+      <onleft>400</onleft>
+      <onright>400</onright>
+      <onfocus condition="!$EXP[SearchBarFromGone]">SetFocus($INFO[Window.Property(kodyfin.search.barfrom)])</onfocus>
+      <onfocus condition="$EXP[SearchBarFromGone]">SetFocus(400)</onfocus>
     </control>
   </controls>
 </window>
