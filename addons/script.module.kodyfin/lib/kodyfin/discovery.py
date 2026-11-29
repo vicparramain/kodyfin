@@ -42,6 +42,7 @@ SPARE = 6
 TOP_SPARE = 4
 
 YEAR = datetime.timedelta(days=365)  # the taste profile looks back this far
+EPOCH = datetime.datetime(1970, 1, 1)  # Trakt's dates come as epoch seconds (kodyfin.traktsync)
 HALF_LIFE = 120.0  # days: a play this old counts half
 OLDEST = 0.15  # the least a play counts, however old
 DROPPED_BEFORE = 20  # percent: a title left before this counts against its genres...
@@ -300,6 +301,37 @@ def history(catalog, movies, episodes, series, in_progress, now, rated=None, fav
             found.liked.discard(key)
         else:
             found.liked.add(key)
+    return found
+
+
+def add_trakt(found, catalog, ratings=(), watched=(), now=None):
+    """What Trakt adds once an account is connected (the service's traktservice.rows_data): each
+    rating of the last year weighs on its title's genres as the three buttons read it (Me encanta
+    as a film finished, Me gusta as one watched in part, No me gusta as one dropped, 5 nothing),
+    fading with its age as plays do; a title rated 6 or more is liked (Recomendado's seeds favour
+    it); and every title rated or watched on Trakt is begun, so no row offers it. ratings:
+    [{"kind", "tmdb", "rating", "at"}]; watched: [(kind, TMDb id)]. Titles the server lacks are
+    left out."""
+    from .serverindex import utcnow
+    from .trakt import choice_of
+    now = now or utcnow()
+    weights = {"love": FINISHED, "like": WATCHED_PART, "dislike": DROPPED}
+    for row in ratings or ():
+        key = catalog.by_tmdb.get((row.get("kind"), str(row.get("tmdb") or "")))
+        rating = row.get("rating")
+        if not key or not isinstance(rating, int):
+            continue
+        found.started.add(key)
+        if rating >= 6:
+            found.liked.add(key)
+        when = EPOCH + datetime.timedelta(seconds=row["at"]) if row.get("at") else None
+        weight = weights.get(choice_of(rating))
+        if weight and (not when or now - when <= YEAR):
+            found.signals.append((key, weight * recency(when, now)))
+    for kind, tmdb_id in watched or ():
+        key = catalog.by_tmdb.get((kind, str(tmdb_id)))
+        if key:
+            found.started.add(key)
     return found
 
 

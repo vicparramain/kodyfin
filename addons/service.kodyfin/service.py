@@ -52,6 +52,12 @@ its start (restore_screensaver).
 After the device wakes from sleep, Inicio has no control in focus (seen on the
 Streamer), so the first key would only bring the focus back: on System.OnWake the
 service puts it back on the row left, through Home's 9900 (focus_after_wake).
+
+Trakt (resources/lib/traktservice.py), once Ajustes connected an account: what JellyCon plays
+from the server is scrobbled as it plays (a thread of its own, which also sends the ratings the
+three buttons leave in the outbox), and the daily work reads Trakt's watched lists and ratings
+when they moved (the daily rows weigh them) and, with the trakt_history switch on, sends Trakt the
+plays Jellyfin has that it lacks. Only Jellyfin to Trakt, never the other way.
 """
 
 import json
@@ -67,6 +73,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import jellyfin, segmentsources, serverindex
+from resources.lib import traktservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -92,6 +99,9 @@ ROWS_CHECK = 3600  # ...which, with a new TMDb key or rows that could not be mad
 QUIET_FOR = 120  # seconds without a key, with nothing playing, before the daily work starts
 QUIET_CHECK = 30  # how often a waiting daily work looks again
 BUSY = 10  # a key pressed this many seconds ago pauses the daily work under way
+TRAKT_EVERY = 24 * 3600  # Trakt's lists and the catch-up: on start, then daily...
+TRAKT_RETRY = 3600  # ...within the hour when Trakt or Jellyfin failed
+LOOK_EVERY = 60  # the daily thread looks this often whether an account or the switch changed
 # After System.OnWake: from when, and until when (seconds), Inicio's focus is put back. Kodi took
 # 3.7 s to answer JSON-RPC after the wake key on the Streamer, so this counts from the notification.
 WAKE_FOCUS = (1.0, 8.0)
@@ -364,7 +374,8 @@ def make_rows(monitor, after_sync=False):
                                  tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
                                  logos=xbmcvfs.translatePath(LOGOS_PATH),
                                  pause=pause_for(monitor, gentle),
-                                 log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING))
+                                 log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
+                                 trakt=traktservice.rows_data())
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
         return
@@ -382,27 +393,65 @@ def make_rows(monitor, after_sync=False):
         summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds))
 
 
-def index_loop():
+def trakt_work(monitor, session, state):
+    """Trakt's lists, and the catch-up when the user turned it on, while Kodi is quiet. True when
+    it got to the end (or there is nothing to do: no account)."""
+    if not session.connected():
+        return True
+    if not quiet(monitor):
+        return False
+    try:
+        return traktservice.daily(session, state, plugin_client, pause_for(monitor, gentle=True))
+    except Exception:  # a bug must not end the daily work
+        log("trakt: " + traceback.format_exc(), xbmc.LOGERROR)
+        return False
+
+
+def trakt_moment():
+    """What starts Trakt's daily work at once when it changes: an account connected or gone, the
+    catch-up's switch turned on."""
+    try:
+        stamp = os.path.getmtime(os.path.join(traktservice.folder(), traktservice.trakt.ACCOUNT))
+    except OSError:
+        stamp = None
+    return stamp, traktservice.history_on()
+
+
+def index_loop(session=None, state=None):
     """The server index a day after its last complete sync (soon after start the first time), then
     once a day, within the hour again when a sync could not finish. The daily rows right after
     each complete sync, and otherwise whenever they are due (rows_wanted), checked soon after
-    start and then hourly."""
+    start and then hourly. Trakt's lists and catch-up soon after start, then daily, and at once
+    when an account is connected or the catch-up's switch is turned on; before the rows when
+    both are due, so the rows see Trakt's ratings."""
     monitor = xbmc.Monitor()  # one per thread
     now = time.monotonic()
-    next_sync, next_rows = now + first_wait(), now + INDEX_START
-    while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows) - time.monotonic())):
-        synced = False
+    next_sync, next_rows, next_trakt = now + first_wait(), now + INDEX_START, now + INDEX_START
+    moment = trakt_moment()
+    while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
+                                       - time.monotonic())):
+        if session and trakt_moment() != moment:
+            moment = trakt_moment()
+            next_trakt = min(next_trakt, time.monotonic())
+        if session and time.monotonic() >= next_trakt:
+            done = trakt_work(monitor, session, state)
+            next_trakt = time.monotonic() + (TRAKT_EVERY if done else TRAKT_RETRY)
+        if monitor.abortRequested():
+            break
+        synced = worked = False
         if time.monotonic() >= next_sync:
-            synced = sync_index(monitor)
+            synced = worked = sync_index(monitor)
             next_sync = time.monotonic() + (INDEX_EVERY if synced else INDEX_RETRY)
         if monitor.abortRequested():
             break
         if synced or time.monotonic() >= next_rows:
             make_rows(monitor, after_sync=synced)
             next_rows = time.monotonic() + ROWS_CHECK
+            worked = True
         if synced and not monitor.abortRequested():
             mark_copies(monitor)
-        if not monitor.abortRequested() and anime_wanted():
+        # Looked at with the rows (hourly), not on every minute's look for Trakt
+        if worked and not monitor.abortRequested() and anime_wanted():
             fetch_anime(monitor)
 
 
@@ -565,11 +614,16 @@ def main():
     def watched(item_id, credits):
         after_playback(item_id, credits)
 
-    now = NowPlaying(plugin_client, ensure_keymap, watched)
+    # Trakt: one session for the account, its state, and the thread that sends what plays
+    session = traktservice.Session(version=xbmcaddon.Addon().getAddonInfo("version"))
+    state = traktservice.State()
+    live = traktservice.Live(session, state)
+    live.start()
+    now = NowPlaying(plugin_client, ensure_keymap, watched, traktservice.Scrobbler(session, live))
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     monitor = Monitor(now)
-    indexer = threading.Thread(target=index_loop, name="kodyfin-index")
+    indexer = threading.Thread(target=index_loop, args=(session, state), name="kodyfin-index")
     indexer.start()
     log("started")
     while not monitor.abortRequested():
@@ -598,6 +652,7 @@ def main():
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
+    live.join(5)  # it looks every second; a stop being sent goes first
 
 
 if __name__ == "__main__":
