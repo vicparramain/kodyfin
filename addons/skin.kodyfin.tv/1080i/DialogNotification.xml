@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Notification toast, top right under the clock. Kodi's ids: 400 icon, 401 heading, 402 text. -->
+<!-- Notification toast, top right under the clock (lower while the OSD shows its own). Kodi's ids: 400 icon, 401 heading, 402 text. -->
 <window>
   <controls>
     <control type="group">
@@ -14,6 +14,8 @@
       <animation type="WindowClose" reversible="false">
         <effect type="fade" start="100" end="0" time="180"/>
       </animation>
+      <!-- Below the OSD's clock and end time, on its margin, while the OSD shows -->
+      <animation effect="slide" end="-24,64" time="200" tween="cubic" easing="out" condition="Window.IsVisible(videoosd)">Conditional</animation>
       <control type="image">
         <left>0</left>
         <top>0</top>
