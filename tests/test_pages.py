@@ -121,6 +121,15 @@ def test_cast_and_credits(movie, spanish):
     assert page.credits == "Dirección Mario Ibarra · Guion Lía Ferrer, Mario Ibarra"
 
 
+def test_cast_roles_in_spanish_or_not_at_all(movie, spanish):
+    # TMDb's English words for a show's own people (kodyfin.roles)
+    movie["People"] = [{"Id": "a", "Name": "Jordan Peele", "Role": "Self - Host", "Type": "Actor"},
+                       {"Id": "b", "Name": "Ana", "Role": "Self", "Type": "Actor"},
+                       {"Id": "c", "Name": "Tom", "Role": "Woody (voice)", "Type": "GuestStar"}]
+    assert [p.role for p in pages.movie_page(movie, spanish, fake_image_url).cast] == [
+        "Presentación", "", "como Woody (voz)"]
+
+
 def test_cast_from_recorded_movie(fixture, spanish):
     page = pages.movie_page(fixture("movie"), spanish, fake_image_url)
     recorded = [p for p in fixture("movie")["People"] if p["Type"] == "Actor"]

@@ -10,15 +10,18 @@ import math
 import re
 from collections import namedtuple
 
-from . import metrics
-from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, series_years,
+from . import genres, metrics, roles
+from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text, series_years,
                       title_size, tone)
 
 Button = namedtuple("Button", "kind label value")
 Person = namedtuple("Person", "id name role photo initials tone")
-# id: the media source; item_id: the copy (a film can sit in several libraries), None for one copy
-Version = namedtuple("Version", "id label height item_id", defaults=(None,))
-Season = namedtuple("Season", "id label count fresh number")
+# id: the media source; label: its resolution, for Elegir versión ('1080p'); item_id: the copy (a
+# film can sit in several libraries), None for one copy; quality: as the rest of kodyfin says it
+# ('HD', '4K HDR', present.quality), for the page's meta line and its Versión button
+Version = namedtuple("Version", "id label height item_id quality", defaults=(None, ""))
+# watched: the server's state, every episode watched (then it is never fresh)
+Season = namedtuple("Season", "id label count fresh number watched", defaults=(False,))
 Episode = namedtuple("Episode", "id number title meta plot aired percent seen resume_ticks thumb tone season_id")
 
 # A season counts as fresh (accent dot) while episodes it got in this many days are unwatched.
@@ -202,8 +205,8 @@ def cast(item, texts, image_url, limit=20):
             continue
         photo = (image_url(person["Id"], "Primary", person["PrimaryImageTag"], fillWidth=280)
                  if person.get("PrimaryImageTag") and person.get("Id") else "")
-        role = texts.role.format(role=person["Role"]) if person.get("Role") else ""
-        people.append(Person(person.get("Id"), person["Name"], role, photo, initials(person["Name"]), tone(person)))
+        people.append(Person(person.get("Id"), person["Name"], roles.line(person.get("Role"), texts), photo,
+                             initials(person["Name"]), tone(person)))
     return people[:limit]
 
 
