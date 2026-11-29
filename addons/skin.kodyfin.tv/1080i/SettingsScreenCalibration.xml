@@ -42,9 +42,11 @@
         <eventconfig type="right"/>
       </movingspeed>
     </control>
+    <!-- Kodi sizes it by the screen (about half its height, from about 274) and centres it: the
+         texts above end by 264 -->
     <control type="resize" id="11">
       <left>0</left>
-      <top>390</top>
+      <top>290</top>
       <width>500</width>
       <height>500</height>
       <texturefocus colordiffuse="accent">settings/calibrate-ratio.png</texturefocus>
@@ -76,7 +78,7 @@
     </control>
     <control type="label">
       <left>0</left>
-      <top>120</top>
+      <top>60</top>
       <width>1920</width>
       <height>52</height>
       <align>center</align>
@@ -87,7 +89,7 @@
     </control>
     <control type="label" id="2">
       <left>0</left>
-      <top>180</top>
+      <top>114</top>
       <width>1920</width>
       <height>32</height>
       <align>center</align>
@@ -95,11 +97,12 @@
       <font>metasmall</font>
       <textcolor>quiet</textcolor>
     </control>
+    <!-- What the focused one is, and on a second line how to move it -->
     <control type="label" id="3">
       <left>0</left>
-      <top>228</top>
+      <top>150</top>
       <width>1920</width>
-      <height>40</height>
+      <height>76</height>
       <align>center</align>
       <aligny>center</aligny>
       <font>body</font>
@@ -107,9 +110,9 @@
     </control>
     <control type="label" id="4">
       <left>0</left>
-      <top>276</top>
+      <top>228</top>
       <width>1920</width>
-      <height>40</height>
+      <height>36</height>
       <align>center</align>
       <aligny>center</aligny>
       <font>mono24</font>

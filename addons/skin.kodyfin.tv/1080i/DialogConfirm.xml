@@ -5,6 +5,9 @@
      under the text (Window(Home).Property(kodyfin.dialog.code)). -->
 <window>
   <defaultcontrol always="true">11</defaultcontrol>
+  <!-- Kodi focuses the skin's default after the button a script asks for (defaultbutton), so a
+       question whose yes undoes something (Cerrar sesión) asks for No through this property -->
+  <onload condition="String.IsEqual(Window(Home).Property(kodyfin.dialog.nofirst),true)">SetFocus(10)</onload>
   <controls>
     <control type="image">
       <left>0</left>
@@ -51,9 +54,10 @@
         <font>body24</font>
         <textcolor>body</textcolor>
       </control>
+      <!-- The code under two lines of text; the bar and the buttons move down to make room -->
       <control type="label">
         <left>40</left>
-        <top>156</top>
+        <top>172</top>
         <width>680</width>
         <height>52</height>
         <aligny>center</aligny>
@@ -71,11 +75,13 @@
         <height>6</height>
         <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
         <midtexture colordiffuse="accent">white.png</midtexture>
+        <animation effect="slide" end="0,32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))">Conditional</animation>
       </control>
       <control type="grouplist" id="9001">
         <left>40</left>
         <top>228</top>
         <animation effect="slide" end="0,24" time="0" condition="Control.IsVisible(20)">Conditional</animation>
+        <animation effect="slide" end="0,32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))">Conditional</animation>
         <width>680</width>
         <height>240</height>
         <orientation>vertical</orientation>
