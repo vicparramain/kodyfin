@@ -47,6 +47,30 @@ msgctxt "#31012"
 msgid "New shows"
 msgstr ""
 
+msgctxt "#31013"
+msgid "Top 10 on your server this week"
+msgstr ""
+
+msgctxt "#31014"
+msgid "Recommended for you"
+msgstr ""
+
+msgctxt "#31015"
+msgid "Browse by genre"
+msgstr ""
+
+msgctxt "#31016"
+msgid "From your genres, not seen yet"
+msgstr ""
+
+msgctxt "#31017"
+msgid "Finish the saga"
+msgstr ""
+
+msgctxt "#31018"
+msgid "by TMDb"
+msgstr ""
+
 # Player: season and episode letters, and the finish time
 msgctxt "#31020"
 msgid "S"
