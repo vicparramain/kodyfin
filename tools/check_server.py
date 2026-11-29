@@ -33,7 +33,7 @@ ENDPOINTS = [
      ["userId", "limit", "fields", "seriesId", "enableResumable", "enableRewatching", "nextUpDateCutoff"]),
     ("Novedades: latest per library", "get", "/Items/Latest",
      ["userId", "parentId", "limit", "includeItemTypes", "groupItems", "fields", "enableImageTypes"]),
-    ("Grids, search, index, Trakt catch-up", "get", "/Items",
+    ("Library rows and grids, search, index, Trakt catch-up", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
       "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",
@@ -62,9 +62,13 @@ ENDPOINTS = [
 
 # Enum values we depend on: schema name -> values
 ENUMS = {
-    "ItemSortBy": ["DateCreated", "SortName", "ProductionYear", "CommunityRating", "DatePlayed", "Random"],
+    # DateLastContentAdded: a series library sorted by its newest episodes (Series rows and grids)
+    "ItemSortBy": ["DateCreated", "DateLastContentAdded", "SortName", "ProductionYear", "CommunityRating",
+                   "DatePlayed", "Random"],
+    "SortOrder": ["Ascending", "Descending"],
     "ItemFields": ["ProviderIds", "Overview", "People", "Genres", "DateCreated", "MediaSources",
-                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded"],
+                   "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",
+                   "Width", "Height"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
     "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable"],
@@ -81,6 +85,7 @@ FIELDS = {
                     "RemoteTrailers", "OfficialRating", "PremiereDate", "EndDate", "Status", "SeasonId",
                     "SeasonName", "ParentLogoItemId", "ParentLogoImageTag", "ParentBackdropItemId",
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type"],
+    "BaseItemDtoQueryResult": ["Items", "TotalRecordCount", "StartIndex"],
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
                         "UnplayedItemCount"],
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],

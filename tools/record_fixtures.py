@@ -1,6 +1,6 @@
 """Record sanitised Jellyfin responses as test fixtures (tests/fixtures/*.json).
 
-Usage: python tools/record_fixtures.py
+Usage: python tools/record_fixtures.py [name ...]   (all fixtures by default)
 
 Real responses show someone's viewing history, so nothing identifying survives:
 ids, names, overviews, provider ids and image tags become stable fakes, dates
@@ -18,7 +18,8 @@ from kodyfin.jellyfin import FIELDS  # noqa: E402
 
 OUT = REPO / "tests" / "fixtures"
 KEEP = {"Type", "IndexNumber", "ParentIndexNumber", "ProductionYear", "CommunityRating", "RunTimeTicks",
-        "CollectionType", "MediaType", "IsFolder", "OfficialRating", "Genres", "Status", "ChildCount"}
+        "CollectionType", "MediaType", "IsFolder", "OfficialRating", "Genres", "Status", "ChildCount", "Width",
+        "Height"}
 # Dates say when someone added or watched something: every one becomes this, keeping the shape.
 FAKE_DATE = "2025-03-12T00:00:00.0000000Z"
 DATES = {"PremiereDate", "EndDate", "DateLastMediaAdded"}
@@ -101,6 +102,7 @@ def sanitise(item, fakes, keep_name=False):
 
 
 def main():
+    wanted = set(sys.argv[1:])
     server = Jellyfin()
     user = server.get("/Users/Me")["Id"]
     fakes = Fakes()
@@ -132,9 +134,19 @@ def main():
         "next_episode": server.get("/Shows/NextUp", userId=user, seriesId=series_id, limit=1, fields=FIELDS,
                                    enableResumable="true", enableUserData="true")["Items"][0],
     })
+    # Pelis and Series rows: the newest films of the 4K library, the series of the first
+    # series library with the newest episodes (as kodyfin.jellyfin.Client.library_items asks).
+    first_shows = next(view for view in views if view.get("CollectionType") == "tvshows")
+    for name, library, kind, sort in (("library_movies", k4, "Movie", "DateCreated,SortName"),
+                                      ("library_shows", first_shows, "Series", "DateLastContentAdded,SortName")):
+        responses[name] = server.get("/Items", userId=user, parentId=library["Id"], recursive="true",
+                                     includeItemTypes=kind, sortBy=sort, sortOrder="Descending,Ascending", limit=20,
+                                     fields=FIELDS, enableUserData="true", imageTypeLimit=1)["Items"]
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, items in responses.items():
+        if wanted and name not in wanted:
+            continue
         if isinstance(items, dict):
             items = sanitise(items, fakes)
         elif name != "views":
