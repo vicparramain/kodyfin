@@ -34,4 +34,20 @@
     <onstart>ClearProperty(kodyfin.listfocus,videos)</onstart>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.listfocus))</stop>
   </timer>
+  <!-- Kodi's own windows that kodyfin never shows, which a phone remote's buttons (Kore, Yatse:
+       GUI.ActivateWindow) open wherever kodyfin is: the music, pictures and weather windows
+       (MyMusicNav.xml, MyPics.xml and MyWeather.xml only give them our ground), and in the video
+       window Kodi's library, its sources and its root (Películas and Series: videos with
+       MovieTitles, TvShowTitles...). They leave at once, back to where the user was:
+       PreviousMenu leaves a media window whatever its path. The root's path is empty, as is that
+       of a video window that has listed nothing yet: only with items. Add-ons browsed from Kodi
+       (plugin://) keep the video window's plain list. It stops when none of that holds, as a
+       window it left may be the video window (Música opened over Mi lista goes back to it). -->
+  <timer>
+    <name>kodiwindows</name>
+    <description>Leave Kodi's own windows, opened from a phone</description>
+    <start>Window.IsActive(music) | Window.IsActive(pictures) | Window.IsActive(weather) | [Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</start>
+    <onstart>Action(PreviousMenu)</onstart>
+    <stop>!Window.IsActive(music) + !Window.IsActive(pictures) + !Window.IsActive(weather) + ![Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</stop>
+  </timer>
 </timers>
