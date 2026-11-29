@@ -14,7 +14,8 @@ class FakeServer(object):
         self.refuse = set(refuse)
 
     def items(self, ids, fields=None, image_types=None):
-        return [{"Id": item_id, "Type": "Movie", "ProviderIds": {"Tmdb": "1" + item_id},
+        return [{"Id": item_id, "Type": "Movie", "Name": "Matrix", "ProductionYear": 1999,
+                 "ProviderIds": {"Tmdb": str(603 + len(item_id))},
                  "UserData": dict(self.users[item_id])} for item_id in ids if item_id in self.users]
 
     def set_rating(self, item_id, likes):
@@ -73,7 +74,7 @@ def test_me_gusta_and_no_me_gusta_set_the_likes(paths):
     change = ratings.rate(server, "film", ratings.UP, path, mylist_path, now=100)
     assert server.calls == [("likes", "film", True)]
     assert (change.before, change.after, change.favourite, change.kind) == (ratings.NONE, ratings.UP, None, "Movie")
-    assert change.ids == {"Tmdb": "1film"}
+    assert change.ids == {"Tmdb": "607"} and change.item["Name"] == "Matrix"
     assert ratings.load(path) == {"film": {"r": "up", "t": 100, "f": 0}}
     server.calls = []
     change = ratings.rate(server, "film", ratings.DOWN, path, mylist_path, now=200)
@@ -167,7 +168,7 @@ def test_listeners_hear_of_each_rating_and_cannot_undo_it(paths):
                           listeners=[heard.append, failing])
     assert heard == [change]
     assert any("Trakt is down" in line for line in lines)
-    assert ratings.others(lambda key: "") == []  # the hook, empty until Trakt fills it
+    assert ratings.others() == []  # no Trakt folder: nobody else hears
 
 
 def test_the_record_and_what_the_daily_rows_read(paths):
@@ -181,3 +182,22 @@ def test_the_record_and_what_the_daily_rows_read(paths):
              {"Id": "kept-up", "UserData": {"Likes": True, "IsFavorite": True}}]
     found = ratings.states_of(items, {"kept-up": {"r": "up", "t": 1, "f": 0}})
     assert found == {"a": "down", "love": "love", "kept-up": "up"}
+
+
+def test_trakt_hears_of_each_rating(paths, tmp_path):
+    """The hook: each rating, or its removal, queued for the service while an account is connected
+    (kodyfin.trakt), with the item as the server gave it; nothing queued without an account."""
+    from kodyfin import trakt
+    path, mylist_path = paths
+    folder = str(tmp_path / "trakt")
+    server = FakeServer({"film": {}})
+    listeners = ratings.others(folder)
+    ratings.rate(server, "film", ratings.LOVE, path, mylist_path, listeners=listeners, now=100)
+    assert trakt.pending_ratings(folder) == []  # no account connected: nothing queued
+    trakt.write_account(folder, {"access_token": "t", "refresh_token": "r", "expires_at": 9999999999})
+    ratings.rate(server, "film", ratings.DOWN, path, mylist_path, listeners=listeners, now=200)
+    ratings.rate(server, "film", ratings.NONE, path, mylist_path, listeners=listeners, now=300)
+    jobs = [job for _, job in trakt.pending_ratings(folder)]
+    assert [(job["kind"], job["title"]["ids"], job["rating"]) for job in jobs] == [
+        ("movies", {"tmdb": 607}, 3), ("movies", {"tmdb": 607}, None)]
+    assert ratings.TRAKT_CHOICES == {"down": "dislike", "up": "like", "love": "love"}

@@ -16,7 +16,8 @@ Valorar all rate through rate(), the one function every caller uses.
   changing it, removes the favourite only then, and keeps one the user had saved in Mi lista
   before. And it tells Me gusta from Me encanta on a title that is a favourite anyway.
 - Other services hear of each rating once Jellyfin has it: rate()'s listeners, which others()
-  gives every caller. That is where Trakt goes.
+  gives every caller. Trakt is one: with an account connected, the rating is queued for the
+  service to send (kodyfin.trakt.queue_rating), as 3, 7 or 10, or its removal.
 
 Pure: the caller passes the Jellyfin client, the paths and a log; no Kodi imports.
 """
@@ -34,9 +35,11 @@ LIKE_FROM = 6.5  # Jellyfin's MinLikeValue: a Rating of 6.5 or more is a like
 
 # What one rating changed, for the listeners: the item rated, its type ("Movie", "Series"), its
 # ids at the other databases (Jellyfin's ProviderIds: Tmdb, Imdb, Tvdb), the rating before and
-# after (one of CHOICES, or NONE), and whether its favourite changed (True added, False removed,
-# None untouched). dry_run: nothing was sent.
-Change = namedtuple("Change", "item_id kind ids before after favourite dry_run")
+# after (one of CHOICES, or NONE), whether its favourite changed (True added, False removed, None
+# untouched), dry_run (nothing was sent) and the item as the server gave it (name, year, ids)
+Change = namedtuple("Change", "item_id kind ids before after favourite dry_run item")
+# The three buttons as Trakt's hook names them (kodyfin.trakt.queue_rating); NONE takes it back
+TRAKT_CHOICES = {DOWN: "dislike", UP: "like", LOVE: "love"}
 
 
 def likes_of(user):
@@ -176,12 +179,21 @@ def save_after(path, records, item_id, after, todo, done, love_added, now):
         save(path, final)
 
 
-def others(setting):
+def others(trakt_folder=None):
     """The services that hear of each rating besides Jellyfin, as rate()'s listeners: callables
-    taking the Change, called once Jellyfin has the rating (never in a dry run). setting(key)
-    reads the plugin's settings. This is the hook for Trakt: its sender goes here, so every
-    caller (the end-of-film panel, the series end, Valorar) reaches it. None yet."""
-    return []
+    taking the Change, called once Jellyfin has the rating (never in a dry run), so every caller
+    (the end panel, the series' end, Valorar) reaches them. trakt_folder: the Trakt account's
+    folder (kodyfin.trakt.FOLDER, translated): the rating, or its removal, is queued there for the
+    service to send while an account is connected, and nothing is queued without one; no request
+    is made here."""
+    listeners = []
+    if trakt_folder:
+        from . import trakt
+
+        def to_trakt(change):
+            trakt.queue_rating(trakt_folder, change.item, TRAKT_CHOICES.get(change.after))
+        listeners.append(to_trakt)
+    return listeners
 
 
 def rate(api, item_id, after, path, mylist_path, copies=(), dry_run=False, log=None, listeners=(), now=None):
@@ -220,7 +232,7 @@ def rate(api, item_id, after, path, mylist_path, copies=(), dry_run=False, log=N
             save_after(path, records, item_id, after, todo, done, love_added, now)
     favourite = next((bool(value) for what, _, value in done if what == "favourite"), None)
     change = Change(item_id, item.get("Type") or "", dict(item.get("ProviderIds") or {}), before, after, favourite,
-                    dry_run)
+                    dry_run, item)
     log("rated {} {}: {} -> {}{}".format(change.kind or "item", item_id, before or "none", after or "none",
                                           " (dry run)" if dry_run else ""))
     if not dry_run:
