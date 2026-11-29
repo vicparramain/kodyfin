@@ -212,11 +212,21 @@
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2118"/>
-              <param name="up" value="2117"/><param name="down" value="noop"/>
+              <param name="up" value="2117"/><param name="down" value="2119"/>
               <param name="label" value="$LOCALIZE[31547]"/>
               <param name="help" value="$LOCALIZE[31548]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.traktapp)]"/>
               <param name="visible" value="String.IsEmpty(Window.Property(kodyfin.set.traktstate))"/>
+            </include>
+            <!-- The setup wizard (script.kodyfin.setup): its steps as a menu, any of them again -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31610]"/><param name="visible" value="System.HasAddon(script.kodyfin.setup)"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2119"/>
+              <param name="up" value="2118"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31611]"/>
+              <param name="help" value="$LOCALIZE[31612]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.wizard)]"/>
+              <param name="visible" value="System.HasAddon(script.kodyfin.setup)"/>
             </include>
           </control>
         </control>

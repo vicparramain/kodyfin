@@ -1,0 +1,110 @@
+"""JellyCon signed in with the user's one Quick Connect approval (spec: JellyCon integration).
+
+JellyCon stays unmodified: the wizard writes only what JellyCon itself writes after a login (its
+address, user and session file, kodyfin.wizard) and the settings kodyfin wants of it
+(kodisettings.JELLYCON_SETTINGS). Its session is its own: JellyCon's client name and the device
+id it sends, so the server sees JellyCon, and kodyfin's token approves its code as a Jellyfin app
+would. On a device without JellyCon, its files are written first and JellyCon is installed after,
+so its service starts signed in instead of searching the network and asking in English.
+"""
+
+import os
+
+from kodyfin import jellyfin, kodisettings, wizard
+
+from . import kodi
+
+PROFILE = "special://profile/addon_data/plugin.video.jellycon/"
+KEPT, SIGNED, INSTALLED, FAILED = "kept", "signed", "installed", "failed"
+
+
+def profile(*parts):
+    return os.path.join(kodi.path(PROFILE), *parts)
+
+
+def client_id():
+    """JellyCon's client id: the one it made on its first run, or a new one written where it
+    looks (special://temp/jellycon_guid), which it then takes."""
+    guid = kodi.path(wizard.JELLYCON_GUID)
+    found = kodi.read_text(guid).strip()
+    if found:
+        return found
+    made = wizard.new_client_id()
+    kodi.write_text(guid, made)
+    return made
+
+
+def version():
+    addon = kodi.addon(wizard.JELLYCON)
+    return addon.getAddonInfo("version") if addon else wizard.JELLYCON_VERSION
+
+
+def current_settings():
+    addon = kodi.addon(wizard.JELLYCON)
+    if addon:
+        return {key: addon.getSetting(key) for key in wizard.JELLYCON_LOGIN}
+    return wizard.read_settings_file(kodi.read_text(profile("settings.xml")))
+
+
+def client(address, token, user_name):
+    return jellyfin.Client(address, token, "", wizard.jellycon_device_id(client_id(), user_name),
+                           device=wizard.JELLYCON_DEVICE, client=wizard.JELLYCON_CLIENT, version=version(), timeout=15)
+
+
+def session_works(address, token, user_name):
+    """Whether JellyCon's session still opens Jellyfin (a read of the user, as JellyCon's own)."""
+    try:
+        client(address, token, user_name).me()
+        return True
+    except jellyfin.JellyfinError as error:
+        # Only a refused token is a dead session; a moment without Jellyfin is not
+        return error.status not in (401, 403)
+
+
+def new_session(address, kodyfin_api, user_name):
+    """A session of JellyCon's own: its request, approved with kodyfin's login. Its token."""
+    theirs = client(address, "", user_name)
+    started = theirs.quick_connect_start()
+    if not kodyfin_api.quick_connect_authorize(started["Code"]):
+        raise jellyfin.JellyfinError("the request was not approved")
+    answer = theirs.authenticate_quick_connect(started["Secret"]) or {}
+    token = answer.get("AccessToken")
+    if not token:
+        raise jellyfin.JellyfinError("no token")
+    return token
+
+
+def write(address, user_name, user_id, token):
+    """JellyCon's address, user, session file, and the settings kodyfin wants of it."""
+    auth = profile(wizard.JELLYCON_AUTH)
+    kodi.write_text(auth, wizard.auth_file(kodi.read_text(auth), user_name, user_id, token))
+    values = list(wizard.jellycon_login_settings(address, user_name)) + list(kodisettings.JELLYCON_SETTINGS)
+    addon = kodi.addon(wizard.JELLYCON)
+    if addon:
+        for key, value in values:
+            addon.setSetting(key, value)
+    else:
+        settings = profile("settings.xml")
+        kodi.write_text(settings, wizard.merged_settings(kodi.read_text(settings), values))
+
+
+def sign_in(address, kodyfin_api, user_name, user_id, monitor):
+    """JellyCon signed in on this address as this user: its session kept when it still works,
+    else a new one; installed after its files when missing. KEPT, SIGNED, INSTALLED or FAILED."""
+    token = wizard.jellycon_session(current_settings(), kodi.read_text(profile(wizard.JELLYCON_AUTH)), address,
+                                    user_name)
+    outcome = KEPT
+    if not token or not session_works(address, token, user_name):
+        try:
+            token = new_session(address, kodyfin_api, user_name)
+        except (jellyfin.JellyfinError, KeyError, TypeError) as error:
+            kodi.log("JellyCon: {}".format(error))
+            return FAILED
+        outcome = SIGNED
+    write(address, user_name, user_id, token)
+    if not kodi.installed(wizard.JELLYCON):
+        if not kodi.install(wizard.JELLYCON, monitor):
+            kodi.log("JellyCon: not installed")
+            return FAILED
+        outcome = INSTALLED
+    return outcome
