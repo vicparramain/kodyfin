@@ -42,6 +42,18 @@ class Texts(object):
     directed = "Directed by {names}"
     written = "Written by {names}"
     role = "as {role}"
+    # Cast roles (kodyfin.roles): what someone does on a show, and a voice role's character
+    as_himself = "as himself"
+    as_herself = "as herself"
+    host = "Host"
+    cohost = "Co-host"
+    narrator = "Narrator"
+    voice = "Voice"
+    voiced = "{role} (voice)"
+    additional_voices = "Additional voices"
+    judge = "Judge"
+    contestant = "Contestant"
+    various = "Various characters"
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
     # Pelis and Series: a library's tile and row
