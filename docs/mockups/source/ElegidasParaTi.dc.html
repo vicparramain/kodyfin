@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegidas para ti en Inicio: la IA elige y dice por qué</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.poster{position:absolute; width:240px; height:360px; overflow:hidden; border-radius:12px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.chip{position:absolute; left:12px; bottom:12px; height:27px; padding:0 9px; box-sizing:border-box; border-radius:5px; background:rgba(10,11,14,0.72); font:600 15px/27px 'JetBrains Mono', monospace; color:#F4F5F7}
+.reason{position:absolute; width:240px; margin:0; font:400 19px/24px 'Inter', sans-serif; color:#A3A7B0}
+.reason.on{color:#F4F5F7}
+.rowtitle{position:absolute; left:96px; height:40px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/40px 'Inter', sans-serif; color:#F4F5F7}
+.rowtitle i{display:flex; align-items:center; gap:7px; font:500 17px/40px 'JetBrains Mono', monospace; font-style:normal; color:#8A8F99}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- The hero follows the focused pick, as on every row -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:linear-gradient(185deg, #0c1a2a 0%, #1d3a52 34%, #3d6b78 52%, #c9a27a 61%, #2a2320 66%, #0e0c0b 100%)">
+<div style="position:absolute; left:300px; top:470px; width:900px; height:140px; background:radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,214,170,0.35) 0%, rgba(255,214,170,0) 70%)"></div>
+</div>
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:860px; height:820px; background:linear-gradient(90deg, #0A0B0E 0%, rgba(10,11,14,0.82) 30%, rgba(10,11,14,0) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, rgba(10,11,14,0) 0%, rgba(10,11,14,0.86) 55%, #0A0B0E 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:#0A0B0E"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, rgba(10,11,14,0.7) 0%, rgba(10,11,14,0) 70%)"></div>
+<!-- The rows have risen: the top bar has faded out, the clock stays -->
+<p class="abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">21:58</p>
+
+<p class="abs" style="left:96px; top:120px; margin:0; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; letter-spacing:-0.01em; text-transform:uppercase; white-space:nowrap">Marea negra</p>
+<div class="abs" style="left:96px; top:217px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">7,6</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:#3A3F49"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">Serie · 2024 · 2 temporadas · Suspense · Crimen</span>
+</div>
+<p class="abs" style="left:96px; top:268px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Una inspectora vuelve al pueblo de pescadores donde creció para investigar un naufragio que nadie quiere recordar. Cada marea saca algo a la orilla.</p>
+
+<!-- Elegidas para ti: chosen once a day by the service, never on Home load. Each poster carries
+     why, in two lines at most under it; the focused one's reason in white. -->
+<div class="rowtitle" style="top:458px"><b>Elegidas para ti</b><i><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="{{spark}}" fill="#8A8F99"></path></svg>con Gemini</i></div>
+<sc-for list="{{picks}}" as="p">
+<div class="poster {{p.focus ? 'focus' : ''}}" style="left:{{p.x}}px; top:518px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle" style="bottom:{{p.series ? 52 : 22}}px">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.series}}" hint-placeholder-val="{{false}}"><span class="chip">SERIE</span></sc-if>
+</div>
+<p class="reason {{p.focus ? 'on' : ''}}" style="left:{{p.x}}px; top:{{p.focus ? 904 : 892}}px">{{p.reason}}</p>
+</sc-for>
+
+<!-- The next row peeks in -->
+<div class="rowtitle" style="top:996px"><b>Porque viste «Orilla Norte»</b></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const arts = [
+      'linear-gradient(185deg, #0c1a2a 0%, #1d3a52 40%, #3d6b78 60%, #c9a27a 75%, #0e0c0b 100%)',
+      'linear-gradient(170deg, #ddd0b4 0%, #8f7d5e 50%, #2b241a 100%)',
+      'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      'linear-gradient(180deg, #6d7c91 0%, #3b4657 50%, #161b24 100%)',
+      'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)'
+    ];
+    const picks = [
+      ['Marea negra', 'Porque os encantó Orilla Norte', true, false],
+      ['Casa Vela', 'Para pasar miedo un domingo', true, false],
+      ['Kilómetro 9', 'Si os gustó Hielo fino', false, true],
+      ['Órbita baja', 'Ciencia ficción para pensar un rato', false, false],
+      ['Doce lunas', 'Más misterio, como en Orilla Norte', true, false],
+      ['La risa del faro', 'Una comedia para reír juntos', false, false],
+      ['Noche de lobos', 'Suspense que no da tregua', false, true]
+    ].map((t, i) => ({ title: t[0], reason: t[1], series: t[2], is4k: t[3], art: arts[i], x: 96 + i * 264, focus: i === 0 }));
+    const spark = 'M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z';
+    return { picks: picks, spark: spark };
+  }
+}
+</script>
+</body>
+</html>

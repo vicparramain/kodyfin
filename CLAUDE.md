@@ -30,6 +30,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Kodi's settings kodyfin wants live in kodyfin.kodisettings, which the setup wizard (script.kodyfin.setup) applies; python tools/dev.py kodisettings applies them from the computer without the logins (show compares, restore puts back what each was). python tools/dev.py password makes the web server's password strong in Kodi and .env together, so the wizard keeps it.
 - Tests: pytest with sanitised API fixtures for prefix stripping, duplicate grouping, the Seguir viendo merge and recommendation scoring.
 - Small commits, one add-on per change when possible.
+- Gemini (kodyfin.ai): only the title, year, genres, type and rating of titles, and Buscar's request, ever go to Google; candidates as local numbers. python tools/check_gemini.py checks the API against its discovery document and the model (no quota spent); --live and tools/ai_try.py spend the user's free daily quota, shared with their own use: a handful of requests, never a loop. tools/ai_try.py keeps the server index and the household's titles outside the repo.
+- The Bash tool's heredocs can halve backslashes: a Python edit script holding regexes (a `\b` written as `\\b`) goes through the Write tool, or it may write a backspace into the file. Scan an edited file for control characters before committing.
 - Trakt: follow developer.trakt.tv's API document (tools/check_server.py checks it; the Apiary blueprint is deprecated). Never write to the user's Trakt account to test (scrobbles, history, ratings): tests use fake answers, the PC a fake Client ID or a device code that expires unused. The first sync, both ways, runs on the TV with the user's OK (Ajustes' Sincronizar lo visto con Trakt). Trakt's watched shows no longer carry their seasons: episodes come from /sync/watched/episodes (paged, by their own ids) and /sync/history (each play with its episode's ids and its show's); match episodes by their own ids, by numbers only where the numbering surely agrees.
 
 ## Skin notes (Kodi behaviour that cost time)
@@ -151,6 +153,11 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Kodi logs a script's arguments at debug level (CPythonInvoker "adding args"), JSON-RPC's ExecuteAddon included: a secret reaches the dev bridge in a one-shot file (dev.py's secret-settings), never as an argument, and the bridge never reads one back.
 - A strings.po entry ends at a blank line and needs its msgid and msgstr: merges have run entries together and dropped msgstr lines, and Kodi then loses the second string. tools/lint_skin.py checks the skin's; check other add-ons' after a merge.
 - ActivateWindow(systemsettings,<setting id>) opens Kodi's settings with that setting focused (input.peripherals): a safe way to reach a settings dialog in a test before pressing OK.
+
+- A textcolor takes a $VAR, but an include's $PARAM cannot reach inside one: colour a layout's text by its list's focus (Control.HasFocus($PARAM[list])) with two controls shown by turns (Elegidas para ti's reasons).
+- An include's images inside another include's definition (the sparkle in a key built from SearchKey) were not drawn on the PC, with no warning: place such a key's icon from the window itself, as the mic's is.
+- dev.py push of the skin while Buscar's Python window was open made the desktop Kodi 22 exit (its log ends at "skin loaded"): leave Buscar first.
+- Addons.ExecuteAddon on plugin.video.kodyfin opens its listing in the video window, not its script branches: run RunScript(plugin.video.kodyfin,settings,<section>) through the dev bridge's async command.
 
 ## Testing on the TV
 - The dev computer runs Windows without admin rights. Desktop Kodi 22 from the Microsoft Store (no admin needed) is for quick checks: python tools/dev.py --pc <command>, set up once with --pc setup. It runs in a 1600x900 window, so captures are compared after scaling. The Google TV Streamer is the final check (1080p pixels, the remote). It runs Kodi 22 RC2, sideloaded over the Play Store's 21.2 (so Play no longer updates it), and 32-bit Android: install the armeabi-v7a APK, not arm64.

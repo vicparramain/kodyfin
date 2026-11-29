@@ -20,6 +20,11 @@ The user's ratings (kodyfin.ratings) come from the server: what it lists as like
 favourites, what the user played, and the titles kodyfin's record says were rated, asked for
 again, as the server cannot list dislikes; the server's answer wins.
 
+The Summary also carries what the AI's daily pass will ask Gemini about (kodyfin.ai.daily_input:
+the history sample, the candidates the rows left, today's picks), worked out from what the rows
+read already, with no request: the service asks Gemini afterwards, and again within the day should
+that fail.
+
 No Kodi imports: the service passes the clients, the paths and the pause.
 """
 
@@ -29,7 +34,7 @@ import os
 import time
 from collections import namedtuple
 
-from . import discovery, following, jellyfin, present, ratings, rows, serverindex
+from . import ai, discovery, following, jellyfin, present, ratings, rows, serverindex
 from . import tmdb as tmdb_api
 
 PAGE = 500  # played items per request
@@ -45,8 +50,9 @@ KEEP = datetime.timedelta(days=7)
 POSTER_ROWS = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
-# complete: False when Kodi closed first or the index was not ready (nothing written).
-Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb")
+# complete: False when Kodi closed first or the index was not ready (nothing written); ai: the AI's
+# daily input (kodyfin.ai.daily_input), None when the rows were not made.
+Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb ai", defaults=(None,))
 
 
 class Stopped(Exception):
@@ -232,9 +238,9 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     cache = TmdbCache(tmdb_cache, now)
     tmdb = _Tmdb(client, cache, ask, log)
 
-    def summary(made, genres=0, complete=True):
+    def summary(made, genres=0, complete=True, ai_input=None):
         return Summary(made, genres, ask.requests, client.requests if client else 0,
-                       time.monotonic() - started, complete, tmdb.state)
+                       time.monotonic() - started, complete, tmdb.state, ai_input)
 
     try:
         views = ask(api.views)
@@ -347,6 +353,12 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         picker.take("pick", find_pick)
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
+        # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left
+        ai_input = ai.daily_input(catalog, found, profile, day, now, boosted, picker.taken, rest | novedades, rated,
+                                  (trakt or {}).get("ratings"),
+                                  list(zip(picker.rows["pick"], picker.ids("pick"))) if "pick" in picker.rows else (),
+                                  lambda key, strict: catalog.shown_copy(key, strict, hidden, skipped),
+                                  uhd=lambda key: catalog.is4k(key, hidden))
 
         # Explorar por género: one request for the backdrops every tile may show
         tiles = discovery.genre_tiles(catalog, profile, day)
@@ -396,7 +408,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             warm_logos(ask, api, ids + library_newest(ask, api, views, log), logos)
         except Stopped:
             pass  # the plugin measures what is left
-    return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]))
+    return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]), ai_input=ai_input)
 
 
 def follow(ask, api, tmdb, catalog, history, favourites, path, now, source):

@@ -499,8 +499,8 @@ msgid "About"
 msgstr "Acerca de"
 
 msgctxt "#31298"
-msgid "Who is signed in to Jellyfin, your TMDb key and your Trakt account."
-msgstr "Quién entra en Jellyfin, tu clave de TMDb y tu cuenta de Trakt."
+msgid "Who is signed in to Jellyfin, your TMDb and Gemini keys and your Trakt account."
+msgstr "Quién entra en Jellyfin, tus claves de TMDb y Gemini y tu cuenta de Trakt."
 
 msgctxt "#31299"
 msgid "What Inicio shows, and how it moves."
@@ -1109,3 +1109,79 @@ msgstr "SDR"
 msgctxt "#31657"
 msgid "Muted"
 msgstr "Silencio"
+
+msgctxt "#31670"
+msgid "Chosen for you"
+msgstr "Elegidas para ti"
+
+msgctxt "#31671"
+msgid "with Gemini"
+msgstr "con Gemini"
+
+msgctxt "#31672"
+msgid "Gemini key"
+msgstr "Clave de Gemini"
+
+msgctxt "#31673"
+msgid "Your own aistudio.google.com key: Google's AI chooses for you"
+msgstr "Tu clave de aistudio.google.com: la IA de Google elige para ti"
+
+msgctxt "#31674"
+msgid "Recommendations with AI"
+msgstr "Recomendaciones con IA"
+
+msgctxt "#31675"
+msgid "Chosen for you, why for the pick and Tell me what you feel like in Search"
+msgstr "Elegidas para ti, el porqué de ¿No sabes qué ver? y Dime qué te apetece en Buscar"
+
+msgctxt "#31676"
+msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
+msgstr "IA: Gemini, de Google, con lo que pides y título, año y géneros de lo visto y lo disponible. Puede equivocarse."
+
+msgctxt "#31677"
+msgid "Tell me what you feel like"
+msgstr "Dime qué te apetece"
+
+msgctxt "#31678"
+msgid "Tell me what you feel like…"
+msgstr "Dime qué te apetece…"
+
+msgctxt "#31679"
+msgid "Ask"
+msgstr "Preguntar"
+
+msgctxt "#31680"
+msgid "Write it in your own words, or say it with the mic. The AI will choose among what is available and tell you why."
+msgstr "Escríbelo con tus palabras, o dilo con el micro. La IA elegirá entre lo disponible y os dirá por qué."
+
+msgctxt "#31681"
+msgid "For example"
+msgstr "Por ejemplo"
+
+msgctxt "#31682"
+msgid "“something scary and short”"
+msgstr "«algo de miedo cortito»"
+
+msgctxt "#31683"
+msgid "“a series like Arcane”"
+msgstr "«una serie como Arcane»"
+
+msgctxt "#31684"
+msgid "“a film to watch with my mother”"
+msgstr "«una peli para ver con mi madre»"
+
+msgctxt "#31685"
+msgid "Gemini, Google's AI, gets what you ask for and the title, year and genres of what you have watched and of what is available. It can be wrong."
+msgstr "Gemini, la IA de Google, recibe lo que pides y el título, el año y los géneros de lo que habéis visto y de lo disponible. Puede equivocarse."
+
+msgctxt "#31686"
+msgid "Back returns to searching by title"
+msgstr "Atrás vuelve a buscar por título"
+
+msgctxt "#31687"
+msgid "It will choose among what is available and tell you why"
+msgstr "Elegirá entre lo disponible y os dirá por qué"
+
+msgctxt "#31688"
+msgid "To use the AI, add your Gemini key in Settings, Accounts."
+msgstr "Para usar la IA, pon tu clave de Gemini en Ajustes, Cuentas."

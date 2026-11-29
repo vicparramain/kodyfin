@@ -27,7 +27,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, preferences, rows, tmdb, tracks, trakt, wizard
+from kodyfin import ai, jellyfin, preferences, rows, tmdb, tracks, trakt, wizard
 from resources.lib import traktlogin
 
 PLUGIN = "plugin.video.kodyfin"
@@ -54,7 +54,10 @@ WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 # Client ID before
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
 # ¿No sabes qué ver? came last, so its switch has the next free id, first in the pane as on Inicio
-ROW_SWITCHES = dict(zip((2213,) + tuple(range(2201, 2210)), preferences.ROWS))
+ROW_SWITCHES = dict(zip((2213, 2201, 2214) + tuple(range(2202, 2210)), preferences.ROWS))
+# Gemini (mockups 100 to 104; kodyfin.ai): the key, as TMDb's, and the AI's switch (ai_on), shown with a key
+GEMINI_KEY, AI_SWITCH = 2120, 2121
+GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
@@ -289,6 +292,10 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.sign_out()
         elif control_id == TMDB_KEY:
             self.tmdb_key()
+        elif control_id == GEMINI_KEY:
+            self.gemini_key()
+        elif control_id == AI_SWITCH:
+            self.flip("ai_on")  # the service asks Gemini, or folds the row away, within a minute
         elif control_id == WIZARD:
             # Its window opens over Ajustes, which comes back as it closes
             xbmc.executebuiltin("RunScript({},menu)".format(SETUP))
@@ -429,6 +436,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         if signed_in and not name:
             self.fetch_name()
         self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
+        gemini = bool(addon.getSetting("gemini_key").strip())
+        self.set("gemini", string(KEY_SET) if gemini else string(NO_KEY))
+        self.set("geminikey", "true" if gemini else "")
+        self.set("aion", "true" if addon.getSettingBool("ai_on") else "")
         self.set("wizard", self.wizard_value())
         self.show_trakt(addon)
         # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
@@ -648,6 +659,21 @@ class SettingsWindow(xbmcgui.WindowXML):
             log("TMDb: {}".format(error), xbmc.LOGWARNING)
             message = KEY_UNCHECKED
         xbmcgui.Dialog().notification("TMDb", string(message), xbmcgui.NOTIFICATION_INFO, 4000, False)
+
+    def gemini_key(self):
+        """Clave de Gemini: typed hidden in Kodi's keyboard (text sent from the phone reaches it too),
+        checked with Google as it is saved (kodyfin.ai.check_key, which spends no quota)."""
+        string = self.addon.getLocalizedString
+        typed = xbmcgui.Dialog().input(string(GEMINI_HEADING), type=xbmcgui.INPUT_ALPHANUM,
+                                       option=xbmcgui.ALPHANUM_HIDE_INPUT)
+        key = (typed or "").strip()
+        if not key:
+            return
+        self.addon.setSetting("gemini_key", key)
+        verdict = ai.check_key(key, self.addon.getSetting("gemini_model"))
+        message = {"ok": GEMINI_SAVED, "refused": GEMINI_REFUSED}.get(verdict, GEMINI_UNCHECKED)
+        log("Gemini: the key is {}".format(verdict))
+        xbmcgui.Dialog().notification("Gemini", string(message), xbmcgui.NOTIFICATION_INFO, 4000, False)
 
     def sign_out(self):
         string = self.addon.getLocalizedString

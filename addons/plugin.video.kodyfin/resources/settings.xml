@@ -86,6 +86,36 @@
         </setting>
       </group>
     </category>
+    <!-- Gemini, Google's AI (kodyfin.ai): the user's own key from aistudio.google.com, for Elegidas para
+         ti, the reasons of ¿No sabes qué ver? and Dime qué te apetece in Buscar; service.kodyfin reads
+         it for the daily pass. Never committed: entered on the device (Ajustes, the setup wizard, or
+         tools/dev.py gemini while developing), shown as asterisks. The model: empty for
+         kodyfin.ai.DEFAULT_MODEL (Gemini 3.5 Flash-Lite), or another of the free tier's. -->
+    <category id="gemini" label="30570" help="">
+      <group id="1">
+        <setting id="gemini_key" type="string" label="30571" help="30572">
+          <level>0</level>
+          <default/>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string">
+            <heading>30571</heading>
+            <hidden>true</hidden>
+          </control>
+        </setting>
+        <setting id="gemini_model" type="string" label="30573" help="30574">
+          <level>2</level>
+          <default/>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string">
+            <heading>30573</heading>
+          </control>
+        </setting>
+      </group>
+    </category>
     <!-- Kept by Ajustes, our settings screen (resources/lib/settingswindow.py, kodyfin.preferences),
          so hidden here. user_name: the signed-in user, for Ajustes. hidden_libraries: the ids of
          the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows, mirrored to the
@@ -169,6 +199,19 @@
           <control type="edit" format="string">
             <heading>30260</heading>
           </control>
+        </setting>
+        <!-- Recomendaciones con IA (Cuentas): the AI's switch, on while there is a key -->
+        <setting id="ai_on" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
+        <setting id="row_chosen" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
         </setting>
         <setting id="row_pick" type="boolean" label="30260" help="">
           <level>0</level>

@@ -804,3 +804,71 @@ msgstr "Terminado"
 msgctxt "#30521"
 msgid "Not finished"
 msgstr "Sin terminar"
+
+msgctxt "#30570"
+msgid "Gemini"
+msgstr "Gemini"
+
+msgctxt "#30571"
+msgid "Gemini API key"
+msgstr "Clave de la API de Gemini"
+
+msgctxt "#30572"
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers Tell me what you feel like in Search."
+msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en ¿No sabes qué ver? y responde a Dime qué te apetece en Buscar."
+
+msgctxt "#30573"
+msgid "Gemini model"
+msgstr "Modelo de Gemini"
+
+msgctxt "#30574"
+msgid "Empty: Gemini 3.5 Flash-Lite, the fastest of the free tier."
+msgstr "Vacío: Gemini 3.5 Flash-Lite, el más rápido del nivel gratuito."
+
+msgctxt "#30575"
+msgid "Gemini key saved"
+msgstr "Clave de Gemini guardada"
+
+msgctxt "#30576"
+msgid "Google does not accept this key"
+msgstr "Google no acepta esta clave"
+
+msgctxt "#30577"
+msgid "Google did not answer; the key is saved"
+msgstr "Google no responde; la clave queda guardada"
+
+msgctxt "#30578"
+msgid "Nothing like that among what is available"
+msgstr "No encuentro nada así entre lo disponible"
+
+msgctxt "#30579"
+msgid "The AI cannot answer now: today's quota is spent. Try again later."
+msgstr "La IA no puede responder ahora: se ha gastado el cupo de hoy. Prueba más tarde."
+
+msgctxt "#30580"
+msgid "Google does not accept the Gemini key (Settings, Accounts)"
+msgstr "Google no acepta la clave de Gemini (Ajustes, Cuentas)"
+
+msgctxt "#30581"
+msgid "The AI did not answer. Try again."
+msgstr "La IA no ha respondido. Prueba otra vez."
+
+msgctxt "#30582"
+msgid "For “{request}”"
+msgstr "Para «{request}»"
+
+msgctxt "#30583"
+msgid "{count} titles · chosen by Gemini"
+msgstr "{count} títulos · elegidos por Gemini"
+
+msgctxt "#30584"
+msgid "1 title · chosen by Gemini"
+msgstr "1 título · elegido por Gemini"
+
+msgctxt "#30585"
+msgid "Ask the AI: “{text}”"
+msgstr "Pregúntale a la IA: «{text}»"
+
+msgctxt "#30586"
+msgid "Gemini's free tier is not offered here: turn billing on in Google AI Studio"
+msgstr "El nivel gratuito de Gemini no se ofrece aquí: activa la facturación en Google AI Studio"

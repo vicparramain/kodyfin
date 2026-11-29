@@ -27,6 +27,7 @@ body{margin:0}
 <sc-for list="{{items}}" as="b">
 <div class="tb-pill" style="background:{{b.bg}}; color:{{b.fg}}; font-weight:{{b.weight}}">
 <sc-if value="{{b.key === 'search'}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg></sc-if>
+<sc-if value="{{b.key === 'home'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"></path></svg></sc-if>
 <sc-if value="{{b.key === 'mylist'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{heart}}"></path></svg></sc-if>
 <sc-if value="{{b.key === 'settings'}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg></sc-if>
 <span>{{b.label}}</span>
@@ -64,11 +65,14 @@ class Component extends DCLogic {
     const heart = 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z';
     // B: the clock's digits end 72 px from the right edge and take about 110 px; the icons sit 28 px before it
     const bx = { search: 1526, mylist: 1590, settings: 1654 };
+    // inicio: the bar as built, with an Inicio pill after Buscar (the boards drawn before it leave it out)
+    const inicio = this.props.inicio === true || this.props.inicio === 'true';
     const items = [
       { key: 'search', label: 'Buscar' },
+      { key: 'home', label: 'Inicio' },
       { key: 'mylist', label: 'Mi lista' },
       { key: 'settings', label: 'Ajustes' }
-    ].map((b) => {
+    ].filter((b) => inicio || b.key !== 'home').map((b) => {
       const f = b.key === focus;
       const c = b.key === current;
       return Object.assign({}, b, {

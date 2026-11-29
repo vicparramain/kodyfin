@@ -212,17 +212,36 @@
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2118"/>
-              <param name="up" value="2117"/><param name="down" value="2119"/>
+              <param name="up" value="2117"/><param name="down" value="2120"/>
               <param name="label" value="$LOCALIZE[31547]"/>
               <param name="help" value="$LOCALIZE[31548]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.traktapp)]"/>
               <param name="visible" value="String.IsEmpty(Window.Property(kodyfin.set.traktstate))"/>
             </include>
+            <!-- Gemini, Google's AI (kodyfin.ai): the key, as TMDb's, and the switch for Elegidas para ti,
+                 the pick's reason and Dime qué te apetece, shown once there is a key. Its notice is in
+                 Acerca de. -->
+            <include content="AjustesGroupTitle"><param name="label" value="Gemini"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2120"/>
+              <param name="up" value="2118"/><param name="down" value="2121"/>
+              <param name="label" value="$LOCALIZE[31672]"/>
+              <param name="help" value="$LOCALIZE[31673]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.gemini)]"/>
+            </include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2121"/>
+              <param name="up" value="2120"/><param name="down" value="2119"/>
+              <param name="label" value="$LOCALIZE[31674]"/>
+              <param name="help" value="$LOCALIZE[31675]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.aion),true)"/>
+              <param name="visible" value="String.IsEqual(Window.Property(kodyfin.set.geminikey),true)"/>
+            </include>
             <!-- The setup wizard (script.kodyfin.setup): its steps as a menu, any of them again -->
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31610]"/><param name="visible" value="System.HasAddon(script.kodyfin.setup)"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2119"/>
-              <param name="up" value="2118"/><param name="down" value="noop"/>
+              <param name="up" value="2121"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31611]"/>
               <param name="help" value="$LOCALIZE[31612]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.wizard)]"/>
@@ -240,8 +259,9 @@
             <include>AjustesRows</include>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31306]"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2213"/><param name="up" value="noop"/><param name="down" value="2201"/><param name="label" value="$LOCALIZE[31570]"/><param name="row" value="pick"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2213"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
-            <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="up" value="2201"/><param name="down" value="2203"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2201"/><param name="up" value="2213"/><param name="down" value="2214"/><param name="label" value="$LOCALIZE[31013]"/><param name="row" value="top10"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2214"/><param name="up" value="2201"/><param name="down" value="2202"/><param name="label" value="$LOCALIZE[31670]"/><param name="row" value="chosen"/></include>
+            <include content="AjustesRowSwitch"><param name="id" value="2202"/><param name="up" value="2214"/><param name="down" value="2203"/><param name="label" value="$LOCALIZE[31307]"/><param name="row" value="because"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2203"/><param name="up" value="2202"/><param name="down" value="2204"/><param name="label" value="$LOCALIZE[31014]"/><param name="row" value="recommended"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2204"/><param name="up" value="2203"/><param name="down" value="2205"/><param name="label" value="$LOCALIZE[31011]"/><param name="row" value="latest_movies"/></include>
             <include content="AjustesRowSwitch"><param name="id" value="2205"/><param name="up" value="2204"/><param name="down" value="2206"/><param name="label" value="$LOCALIZE[31012]"/><param name="row" value="latest_shows"/></include>

@@ -7,7 +7,15 @@
 <includes>
   <!-- Where Down from the top bar has nothing to go back to (script-kodyfin-search.xml's 9900): no
        key or row named, or a row that has lost its titles since -->
-  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)]</expression>
+  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),860) + String.IsEmpty(Window.Property(kodyfin.search.bridge))]</expression>
+
+  <!-- Dime qué te apetece (mockups 102 to 104): the AI mode is on (searchwindow.py sets kodyfin.search.ai) -->
+  <expression name="SearchAi">String.IsEqual(Window.Property(kodyfin.search.ai),true)</expression>
+
+  <variable name="SearchAiIntro">
+    <value condition="String.IsEqual(Window.Property(kodyfin.search.aiok),true)">$LOCALIZE[31680]</value>
+    <value>$LOCALIZE[31688]</value>
+  </variable>
 
   <!-- Where the focus goes back to the keyboard: the key it left (kodyfin.search.key, which the
        window sets as each key takes the focus: Kodi runs no onfocus of an edit), else "a" -->
@@ -115,6 +123,9 @@
           <include content="SearchKeyLook"><param name="id" value="$PARAM[id]"/></include>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchAi] + Integer.IsGreater(Container(850).NumItems,0)">850</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchAi]">noop</onright>
+          <onright condition="$PARAM[results] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))">860</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
@@ -174,6 +185,9 @@
           </include>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchAi] + Integer.IsGreater(Container(850).NumItems,0)">850</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchAi]">noop</onright>
+          <onright condition="$PARAM[results] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))">860</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
@@ -193,6 +207,42 @@
           <param name="width" value="$PARAM[width]"/>
           <param name="label" value="$PARAM[label]"/>
         </include>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The sparkle (mockups 102 to 104) on a key: the ink while focused, the accent while the AI mode is on,
+       else the key's body colour. size, left and top: where it sits in the key's group. -->
+  <include name="SearchSpark">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="top"/>
+    <param name="size" default="28"/>
+    <param name="on" default="$EXP[SearchAi]"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[size]</width>
+        <height>$PARAM[size]</height>
+        <texture colordiffuse="ink">icons/spark.png</texture>
+        <visible>Control.HasFocus($PARAM[id])</visible>
+      </control>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[size]</width>
+        <height>$PARAM[size]</height>
+        <texture colordiffuse="accent">icons/spark.png</texture>
+        <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[on]]</visible>
+      </control>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[size]</width>
+        <height>$PARAM[size]</height>
+        <texture colordiffuse="body">icons/spark.png</texture>
+        <visible>!Control.HasFocus($PARAM[id]) + ![$PARAM[on]]</visible>
       </control>
     </definition>
   </include>

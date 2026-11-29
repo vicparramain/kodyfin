@@ -22,6 +22,8 @@
   <include file="SetupIncludes.xml"/>
   <!-- The rating: the end panel (Custom_1183_End.xml) and the pages' Valorar -->
   <include file="EndIncludes.xml"/>
+  <!-- The AI's picks: posters with their reasons (mockups 100 and 103) -->
+  <include file="AiIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
