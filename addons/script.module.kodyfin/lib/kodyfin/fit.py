@@ -17,7 +17,8 @@ SERIES = ("inter-regular", 26, 860, 2)    # the series page
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
 PERSON = ("inter-regular", 26, 1060, 2)   # the bio on the person page
 INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)
-LATEST = ("inter-regular", 26, 860, 1)    # Inicio's hero for a library or genre tile: "Lo último: …"
+# Inicio's hero for a library or genre tile: "Lo último: …", in its plot's box (two lines at most)
+LATEST = ("inter-regular", 26, 860)
 # A library tile's name (mockup 27): the display font in capitals, 312 px between its paddings
 TILE_NAME = ("archivo-expanded", 28, 312)
 
