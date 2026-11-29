@@ -1,11 +1,52 @@
-"""People: the word for what someone is known for. Pure: the caller passes the texts
-(localised by the plugin from its strings.po)."""
+"""People: the word for what someone is known for, and the person page (mockup 06) as plain data.
+
+Pure: the caller passes the texts (localised by the plugin from its strings.po), TMDb's answer
+for the person (tmdb.Client.person) and what the server has (serverindex.tmdb_titles).
+
+The page shows a person's films and series in two rows, those on the server and those not,
+one entry per title (cast and crew merged), the most popular first. Talk, news and reality
+shows, appearances as themselves, adult titles and titles not out yet are left out.
+"""
+
+import re
+import unicodedata
+from collections import namedtuple
 
 # TMDb's gender codes: 0 not set, 1 female, 2 male, 3 non-binary
 FEMALE, MALE = 1, 2
 # TMDb's departments we name, besides acting and directing -> Texts attribute
 DEPARTMENTS = {"Writing": "writing", "Production": "production", "Creator": "creator", "Sound": "sound",
                "Camera": "camera", "Editing": "editing"}
+
+# TMDb's series genres that are no fiction: talk, news and reality shows
+TALK, NEWS, REALITY = 10767, 10763, 10764
+LEFT_OUT_GENRES = frozenset((TALK, NEWS, REALITY))
+# Appearing as oneself, in TMDb's English words and the Spanish ones it may give ("Self - Host",
+# "Herself (archive footage)", "Él mismo"), compared without case or accents
+_SELF = re.compile(r"^(?:self|himself|herself|themselves|themself|yourself|el mismo|ella misma|si mismo|"
+                   r"si misma|ellos mismos|ellas mismas|el propio|la propia)(?![a-z])")
+# Crew "jobs" that are no work on the title
+THANKS = frozenset(("Thanks", "Special Thanks"))
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ROLE_LENGTH = 40  # the line about the focused title has room for this much of a role
+
+# The page's filters, Todo first (the default): every title, those on the server, films, series
+FILTERS = ("all", "server", "movies", "shows")
+ROW = 20  # titles a row shows, as every row
+
+# One title of a filmography. kind: "Movie" or "Series" (Jellyfin's types); tmdb: TMDb's id;
+# date: when it came out (YYYY-MM-DD); poster: TMDb's image path or ""; characters: the
+# roles played in it; departments: what else they did (TMDb's crew departments).
+Credit = namedtuple("Credit", "kind tmdb title year date poster popularity characters departments")
+# What a filter shows: the first ROW of each part and how many each holds in all
+Rows = namedtuple("Rows", "server missing server_total missing_total")
+
+# TMDb's answer, trimmed to what the page reads, so the copy kept for a week stays small
+_PERSON_KEYS = ("id", "name", "biography", "birthday", "place_of_birth", "known_for_department", "gender",
+                "profile_path")
+_CREDIT_KEYS = ("id", "title", "original_title", "name", "original_name", "character", "department", "job",
+                "release_date", "first_air_date", "poster_path", "popularity", "genre_ids", "adult")
+_EMPTY = (None, "", [], False)
 
 
 class Texts(object):
@@ -22,6 +63,8 @@ class Texts(object):
     sound = "Sound"
     camera = "Cinematography"
     editing = "Editing"
+    as_role = "as {role}"
+    separator = " · "
 
 
 def role(department, gender, texts):
@@ -34,3 +77,184 @@ def role(department, gender, texts):
                 else texts.directing)
     name = DEPARTMENTS.get(department)
     return getattr(texts, name) if name else ""
+
+
+# ----- the person ----------------------------------------------------------------------
+
+def trim(data):
+    """TMDb's answer for a person (tmdb.Client.person) with only what the page reads: the
+    person, their credits and the Spanish and English bios."""
+    kept = {key: data[key] for key in _PERSON_KEYS if data.get(key) not in _EMPTY}
+    for part in ("movie_credits", "tv_credits"):
+        block = data.get(part) or {}
+        kept[part] = {side: [{key: credit[key] for key in _CREDIT_KEYS if credit.get(key) not in _EMPTY}
+                             for credit in block.get(side) or []] for side in ("cast", "crew")}
+    kept["translations"] = {"translations": [
+        {"iso_639_1": entry.get("iso_639_1"), "iso_3166_1": entry.get("iso_3166_1"),
+         "data": {"biography": entry["data"]["biography"]}}
+        for entry in (data.get("translations") or {}).get("translations") or []
+        if entry.get("iso_639_1") in ("es", "en") and ((entry.get("data") or {}).get("biography") or "").strip()]}
+    return kept
+
+
+def biography(data):
+    """The bio in Spanish (Spain's before other Spanish), else in English (the United States'
+    first); "" when TMDb has neither."""
+    own = (data.get("biography") or "").strip()
+    if own:
+        return own
+    entries = (data.get("translations") or {}).get("translations") or []
+    for language, country in (("es", "ES"), ("en", "US")):
+        found = [entry for entry in entries if entry.get("iso_639_1") == language and _bio(entry)]
+        if found:
+            found.sort(key=lambda entry: entry.get("iso_3166_1") != country)
+            return _bio(found[0])
+    return ""
+
+
+def _bio(entry):
+    return ((entry.get("data") or {}).get("biography") or "").strip()
+
+
+def birthplace(text):
+    """'Sevilla, Andalucía, España' -> 'Sevilla': the town says enough on one line."""
+    return (text or "").split(",")[0].strip()
+
+
+def meta(data, texts):
+    """'Actriz · 1984 · Sevilla': what they are known for, the year they were born and where."""
+    year = (data.get("birthday") or "")[:4]
+    parts = [role(data.get("known_for_department") or "", data.get("gender") or 0, texts),
+             year if year.isdigit() else "", birthplace(data.get("place_of_birth"))]
+    return texts.separator.join(part for part in parts if part)
+
+
+def eyebrow(label, title, year=None):
+    """'REPARTO · ÁMBAR (2023)': where the page was opened from."""
+    return ("{} · {} ({})".format(label, title, year) if year else "{} · {}".format(label, title)).upper()
+
+
+# ----- the filmography -----------------------------------------------------------------
+
+def _plain(text):
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).casefold().strip()
+
+
+def is_self(character):
+    """An appearance as oneself: 'Self', 'Herself (archive footage)', 'Él mismo'..."""
+    return bool(_SELF.match(_plain(character)))
+
+
+def credits(data, today):
+    """One Credit per film or series in TMDb's answer, the most popular first (then the newest).
+
+    Cast and crew of the same title make one entry. Left out: adult titles, talk, news and
+    reality shows, appearances as themselves, thanks, and titles not out by today (no date, or a
+    later one). today: 'YYYY-MM-DD' (or a date).
+    """
+    today = today if isinstance(today, str) else today.isoformat()
+    found = {}
+    for part, kind, title_key, original_key, date_key in (
+            ("movie_credits", "Movie", "title", "original_title", "release_date"),
+            ("tv_credits", "Series", "name", "original_name", "first_air_date")):
+        block = data.get(part) or {}
+        for side in ("cast", "crew"):
+            for credit in block.get(side) or []:
+                if not credit.get("id") or credit.get("adult"):
+                    continue
+                if kind == "Series" and LEFT_OUT_GENRES.intersection(credit.get("genre_ids") or ()):
+                    continue
+                if side == "cast" and is_self(credit.get("character")):
+                    continue
+                if side == "crew" and credit.get("job") in THANKS:
+                    continue
+                date = (credit.get(date_key) or "")[:10]
+                if not _DATE.match(date) or date > today:
+                    continue
+                key = (kind, str(credit["id"]))
+                entry = found.get(key)
+                if entry is None:
+                    entry = found[key] = {"title": credit.get(title_key) or credit.get(original_key) or "",
+                                          "date": date, "poster": "", "popularity": 0, "characters": [],
+                                          "departments": []}
+                entry["poster"] = entry["poster"] or credit.get("poster_path") or ""
+                entry["popularity"] = max(entry["popularity"], credit.get("popularity") or 0)
+                if side == "cast":
+                    character = (credit.get("character") or "").strip()
+                    if character and character not in entry["characters"]:
+                        entry["characters"].append(character)
+                elif credit.get("department") and credit["department"] not in entry["departments"]:
+                    entry["departments"].append(credit["department"])
+    titles = [Credit(kind, tmdb_id, entry["title"], int(entry["date"][:4]), entry["date"], entry["poster"],
+                     entry["popularity"], tuple(entry["characters"]), tuple(entry["departments"]))
+              for (kind, tmdb_id), entry in found.items()]
+    titles.sort(key=lambda title: title.title)
+    titles.sort(key=lambda title: (title.popularity, title.date), reverse=True)
+    return titles
+
+
+def has_credit(data, kind, tmdb_id):
+    """Whether TMDb's answer for a person credits them with this film or series (kind "Movie"
+    or "Series"), in its cast or crew: how a Reparto row tells which of several namesakes it is."""
+    block = data.get("movie_credits" if kind == "Movie" else "tv_credits") or {}
+    return any(str(credit.get("id")) == str(tmdb_id) for side in ("cast", "crew") for credit in block.get(side) or [])
+
+
+def role_text(credit, texts):
+    """'como Lucía' for a role; else what they did, as their departments' words ('Dirección,
+    Guion'); "" when TMDb names neither. A long role is cut at a word, with an ellipsis."""
+    if credit.characters:
+        text = texts.as_role.format(role=" / ".join(credit.characters[:2]))
+        if len(text) <= ROLE_LENGTH:
+            return text
+        cut = text[:ROLE_LENGTH - 1]
+        if " " in cut[len(cut) // 2:]:  # at a word, unless that loses half of it
+            cut = cut[:cut.rfind(" ")]
+        return cut.rstrip(" /,;:.-") + "…"
+    words = []
+    for department in credit.departments:
+        name = "directing" if department == "Directing" else DEPARTMENTS.get(department)
+        word = getattr(texts, name) if name else ""
+        if word and word not in words:
+            words.append(word)
+    return ", ".join(words[:2])
+
+
+def line(credit, texts, kind_word=""):
+    """The line about the focused title: 'Ámbar · 2023 · como Lucía'. kind_word: said after
+    the title for a series ('Serie'), when given."""
+    parts = [credit.title, kind_word if credit.kind == "Series" else "", str(credit.year or ""),
+             role_text(credit, texts)]
+    return texts.separator.join(part for part in parts if part)
+
+
+# ----- filters and the two rows ---------------------------------------------------------
+
+def matches(credit, name, on_server):
+    """Whether a title belongs to the filter name (FILTERS)."""
+    if name == "server":
+        return on_server
+    if name == "movies":
+        return credit.kind == "Movie"
+    if name == "shows":
+        return credit.kind == "Series"
+    return True
+
+
+def rows(titles, server_keys, limit=ROW):
+    """What each filter shows: {filter: Rows}. server_keys: the (kind, TMDb id) of the titles
+    the server has. En el servidor leaves the second row empty."""
+    out = {}
+    for name in FILTERS:
+        chosen = [title for title in titles if matches(title, name, (title.kind, title.tmdb) in server_keys)]
+        server = [title for title in chosen if (title.kind, title.tmdb) in server_keys]
+        missing = [title for title in chosen if (title.kind, title.tmdb) not in server_keys]
+        out[name] = Rows(server[:limit], missing[:limit], len(server), len(missing))
+    return out
+
+
+def counts(titles, server_keys):
+    """Titles each filter finds: {"all": 34, "server": 12, "movies": 20, "shows": 14}."""
+    return {name: sum(1 for title in titles if matches(title, name, (title.kind, title.tmdb) in server_keys))
+            for name in FILTERS}
