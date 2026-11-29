@@ -12,6 +12,9 @@
     <value condition="String.IsEqual(Container.Property(kodyfin.sort),rating)">$LOCALIZE[31204]</value>
     <value>$LOCALIZE[31201]</value>
   </variable>
+  <!-- The focus below the grid's first row, on a poster or on the letters reached from one: the top
+       bar fades out and the grid rises into its room (MyVideoNav.xml) -->
+  <expression name="GridBarAway">[Control.HasFocus(52) | Control.HasFocus(9450)] + Integer.IsGreater(Container(52).CurrentItem,6)</expression>
   <!-- A pill's text: dark on the white pill of a filter that is on, light on the others -->
   <variable name="GridUnwatchedText"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>body</value></variable>
   <variable name="GridUnwatchedFocus"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>text</value></variable>
@@ -68,19 +71,20 @@
     </definition>
   </include>
 
-  <!-- Left from the first pill reaches the rail's Buscar, as from the grid's first column -->
+  <!-- Up from the pills reaches the top bar, on Inicio (a grid is no place of the bar); Left from
+       the first pill does nothing, as at the grid's first column -->
   <include name="GridPills">
     <definition>
       <control type="grouplist" id="8300">
-        <left>164</left>
+        <left>92</left>
         <top>112</top>
         <width>1600</width>
         <height>52</height>
         <orientation>horizontal</orientation>
         <itemgap>6</itemgap>
-        <onleft>9001</onleft>
+        <onleft>noop</onleft>
         <onright>noop</onright>
-        <onup>noop</onup>
+        <onup>9003</onup>
         <ondown condition="Integer.IsGreater(Container(52).NumItems,0)">52</ondown>
         <ondown condition="!Integer.IsGreater(Container(52).NumItems,0)">noop</ondown>
         <onback>9460</onback>
@@ -606,7 +610,7 @@
   <!-- A grid the filters leave empty -->
   <include name="GridEmpty">
     <control type="label">
-      <left>168</left>
+      <left>96</left>
       <top>240</top>
       <width>1500</width>
       <height>40</height>
