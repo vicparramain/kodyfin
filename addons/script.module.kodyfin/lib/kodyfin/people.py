@@ -12,6 +12,8 @@ import re
 import unicodedata
 from collections import namedtuple
 
+from . import roles
+
 # TMDb's gender codes: 0 not set, 1 female, 2 male, 3 non-binary
 FEMALE, MALE = 1, 2
 # TMDb's departments we name, besides acting and directing -> Texts attribute
@@ -49,8 +51,9 @@ _CREDIT_KEYS = ("id", "title", "original_title", "name", "original_name", "chara
 _EMPTY = (None, "", [], False)
 
 
-class Texts(object):
-    """Role words. English here; the plugin fills them from strings.po."""
+class Texts(roles.Texts):
+    """Role words, and the words for roles of roles.Texts. English here; the plugin fills them
+    from strings.po."""
     actress = "Actress"
     actor = "Actor"
     performer = "Performer"  # acting, when TMDb gives no gender or a non-binary one
@@ -202,16 +205,22 @@ def has_credit(data, kind, tmdb_id):
 
 
 def role_text(credit, texts):
-    """'como Lucía' for a role; else what they did, as their departments' words ('Dirección,
-    Guion'); "" when TMDb names neither. A long role is cut at a word, with an ellipsis."""
-    if credit.characters:
-        text = texts.as_role.format(role=" / ".join(credit.characters[:2]))
+    """'como Lucía' for a role (said as Reparto says it, kodyfin.roles: 'como Woody (voz)'), else
+    what they do on a show ('Narración'), else what they did, as their departments' words
+    ('Dirección, Guion'); "" when TMDb names none of it. A long role is cut at a word, with an
+    ellipsis."""
+    names = [name for name in (roles.character(raw, texts) for raw in credit.characters) if name]
+    if names:
+        text = texts.as_role.format(role=" / ".join(names[:2]))
         if len(text) <= ROLE_LENGTH:
             return text
         cut = text[:ROLE_LENGTH - 1]
         if " " in cut[len(cut) // 2:]:  # at a word, unless that loses half of it
             cut = cut[:cut.rfind(" ")]
         return cut.rstrip(" /,;:.-") + "…"
+    said = next((roles.line(raw, texts) for raw in credit.characters if roles.line(raw, texts)), "")
+    if said:
+        return said
     words = []
     for department in credit.departments:
         name = "directing" if department == "Directing" else DEPARTMENTS.get(department)

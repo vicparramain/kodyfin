@@ -463,16 +463,15 @@
 
   <!-- ===== Posters ===== -->
 
-  <!-- A chip at a poster's top left (ListItem.Property(tag): SERIE, NO DISPONIBLE), on a pill of
-       one of six widths the plugin picks for the text (tagw) -->
+  <!-- A chip at a poster's bottom left, 12 in and 14 up (ListItem.Property(tag): SERIE, NO
+       DISPONIBLE), on a pill of one of six widths the plugin picks for the text (tagw). Each corner
+       holds one thing (mockup 29): the watched mark has the top left. -->
   <include name="PosterTag">
-    <param name="left"/>
-    <param name="if" default="true"/>
     <definition>
       <control type="group">
-        <left>$PARAM[left]</left>
-        <top>12</top>
-        <visible>!String.IsEmpty(ListItem.Property(tag)) + $PARAM[if]</visible>
+        <left>12</left>
+        <top>319</top>
+        <visible>!String.IsEmpty(ListItem.Property(tag))</visible>
         <control type="image">
           <width>64</width>
           <height>27</height>
@@ -561,7 +560,7 @@
       <label>$INFO[ListItem.Label]</label>
       <visible>String.IsEqual(ListItem.Property(postertitle),true)</visible>
     </control>
-    <include content="PosterTag"><param name="left" value="12"/></include>
+    <include>PosterTag</include>
   </include>
 
   <!-- As PosterLayouts, with the dimmed body -->

@@ -8,6 +8,7 @@ class Spanish(people.Texts):
     director_female, director_male, directing = "Directora", "Director", "Dirección"
     writing, production, sound = "Guion", "Producción", "Sonido"
     as_role = "como {role}"
+    voiced, narrator, various = "{role} (voz)", "Narración", "Varios personajes"
 
 
 TODAY = "2026-11-29"
@@ -167,6 +168,16 @@ def test_the_role_line_says_the_part_or_else_the_work():
     assert len(people.role_text(unbroken, texts)) == people.ROLE_LENGTH
     both = titles["1"]._replace(characters=(), departments=("Directing", "Writing", "Sound"))
     assert people.role_text(both, texts) == "Dirección, Guion"
+
+
+def test_roles_read_as_in_reparto():
+    # TMDb's English notes and words, said as the item pages' Reparto says them (kodyfin.roles)
+    texts = Spanish()
+    title = people.credits(marta(), TODAY)[0]
+    assert people.role_text(title._replace(characters=("Woody Boyd (voice)",)), texts) == "como Woody Boyd (voz)"
+    assert people.role_text(title._replace(characters=("Waitress (uncredited)", "Ana")), texts) ==         "como Waitress / Ana"
+    assert people.role_text(title._replace(characters=("Narrator",), departments=("Writing",)), texts) ==         "Narración"
+    assert people.role_text(title._replace(characters=("Guest",), departments=("Writing",)), texts) == "Guion"
 
 
 def test_filters_split_the_titles_between_the_server_and_the_rest():

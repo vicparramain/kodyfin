@@ -35,57 +35,61 @@
         <param name="scrim_top" value="380"/>
         <param name="scrim_height" value="440"/>
       </include>
-      <include content="PageTitle">
-        <param name="top" value="106"/>
-        <param name="logo_top" value="72"/>
-        <param name="medium_top" value="134"/>
-        <param name="small_top" value="152"/>
-      </include>
-      <include content="PageMeta">
-        <param name="top" value="231"/>
-      </include>
-      <control type="textbox">
-        <left>168</left>
-        <top>278</top>
-        <width>860</width>
-        <height>120</height>
-        <font>body</font>
-        <textcolor>body</textcolor>
-        <label>$INFO[Container.Property(kodyfin.plot)]</label>
-      </control>
-      <control type="label">
-        <left>168</left>
-        <top>414</top>
-        <width>1100</width>
-        <height>21</height>
-        <aligny>center</aligny>
-        <font>metasmall</font>
-        <textcolor>meta</textcolor>
-        <label>$INFO[Container.Property(kodyfin.credits)]</label>
-      </control>
+      <!-- The hero's text fades as the page rises, so no line is left cut at the top -->
       <control type="group">
-        <left>168</left>
-        <top>452</top>
-        <!-- Kodi reads no number from a property: the page's listed item carries the resume point -->
-        <visible>Integer.IsGreater(Container(50).ListItem.PercentPlayed,0)</visible>
-        <control type="progress">
-          <left>0</left>
-          <top>7</top>
-          <width>280</width>
-          <height>6</height>
-          <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
-          <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
-          <info>Container(50).ListItem.PercentPlayed</info>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810)">Conditional</animation>
+        <include content="PageTitle">
+          <param name="top" value="106"/>
+          <param name="logo_top" value="72"/>
+          <param name="medium_top" value="134"/>
+          <param name="small_top" value="152"/>
+        </include>
+        <include content="PageMeta">
+          <param name="top" value="231"/>
+        </include>
+        <control type="textbox">
+          <left>168</left>
+          <top>278</top>
+          <width>860</width>
+          <height>120</height>
+          <font>body</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Container.Property(kodyfin.plot)]</label>
         </control>
         <control type="label">
-          <left>296</left>
-          <top>0</top>
-          <width>600</width>
+          <left>168</left>
+          <top>414</top>
+          <width>1100</width>
           <height>21</height>
           <aligny>center</aligny>
           <font>metasmall</font>
           <textcolor>meta</textcolor>
-          <label>$INFO[Container.Property(kodyfin.remaining)]</label>
+          <label>$INFO[Container.Property(kodyfin.credits)]</label>
+        </control>
+        <control type="group">
+          <left>168</left>
+          <top>452</top>
+          <!-- Kodi reads no number from a property: the page's listed item carries the resume point -->
+          <visible>Integer.IsGreater(Container(50).ListItem.PercentPlayed,0)</visible>
+          <control type="progress">
+            <left>0</left>
+            <top>7</top>
+            <width>280</width>
+            <height>6</height>
+            <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+            <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+            <info>Container(50).ListItem.PercentPlayed</info>
+          </control>
+          <control type="label">
+            <left>296</left>
+            <top>0</top>
+            <width>600</width>
+            <height>21</height>
+            <aligny>center</aligny>
+            <font>metasmall</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Container.Property(kodyfin.remaining)]</label>
+          </control>
         </control>
       </control>
 
@@ -221,204 +225,246 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-      <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801)">Conditional</animation>
+      <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
+           second step for Más como esta (nested, so going from one to the other only moves on) -->
+      <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801) | Control.HasFocus(811)">Conditional</animation>
+      <control type="group">
+        <animation effect="slide" end="0,-318" time="240" tween="cubic" easing="out" condition="Control.HasFocus(811)">Conditional</animation>
 
-      <include content="PageArt">
-        <param name="height" value="760"/>
-        <param name="scrim_top" value="300"/>
-        <param name="scrim_height" value="460"/>
-      </include>
-      <include content="PageTitle">
-        <param name="top" value="86"/>
-        <param name="logo_top" value="52"/>
-        <param name="medium_top" value="114"/>
-        <param name="small_top" value="132"/>
-      </include>
-      <include content="PageMeta">
-        <param name="top" value="211"/>
-      </include>
-      <control type="textbox">
-        <left>168</left>
-        <top>258</top>
-        <width>860</width>
-        <height>80</height>
-        <font>body</font>
-        <textcolor>body</textcolor>
-        <label>$INFO[Container.Property(kodyfin.plot)]</label>
-      </control>
-
-      <!-- The view Kodi needs: one listed item, the page's own (for the item menu and the
-           progress bar). Out of sight; focus goes on to the buttons. -->
-      <control type="list" id="51">
-        <left>-2000</left>
-        <top>0</top>
-        <width>10</width>
-        <height>10</height>
-        <viewtype label="31030">list</viewtype>
-        <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
-        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.back)) + String.IsEmpty(Window(videos).Property(kodyfin.tocast))">SetFocus(8100)</onfocus>
-        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + !String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801,$INFO[Window(videos).Property(kodyfin.castat)],absolute)</onfocus>
-        <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801)</onfocus>
-        <!-- Back from the person page is over: its relay (9903) leaves these for this view to read -->
-        <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
-        <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
-        <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
-        <itemlayout width="10" height="10"/>
-        <focusedlayout width="10" height="10"/>
-      </control>
-      <control type="grouplist" id="8100">
-        <left>168</left>
-        <top>366</top>
-        <width>1700</width>
-        <height>64</height>
-        <orientation>horizontal</orientation>
-        <itemgap>16</itemgap>
-        <onleft>9001</onleft>
-        <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
-        <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
-        <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/></include>
-        <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/></include>
-      </control>
-
-      <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
-           keeps the one that had focus, in the window, tagged with its series. -->
-      <control type="list" id="601">
-        <left>164</left>
-        <top>466</top>
-        <width>1700</width>
-        <height>52</height>
-        <orientation>horizontal</orientation>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onleft>9001</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
-        <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
-        <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
-        <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
-        <onup>SetFocus(8100)</onup>
-        <ondown>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</ondown>
-        <ondown>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</ondown>
-        <ondown>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</ondown>
-        <ondown condition="String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,$INFO[Container.Property(kodyfin.episodeindex)],absolute)</ondown>
-        <ondown condition="!String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,0,absolute)</ondown>
-        <onclick>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onclick>
-        <onclick>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onclick>
-        <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
-        <onclick>SetFocus(700,0,absolute)</onclick>
-        <include>SeasonTabLayouts</include>
-        <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=seasons&amp;id=]</content>
-      </control>
-
-      <!-- Episodes of the season on show: the focused tab while the tabs have focus.
-           Four whole cards fit and the edge cuts the fifth. Kodi lets a fixedlist's focus walk
-           from focusposition - movement to focusposition + movement, up to the cut slot, so
-           1 and 2 keep it between the first and the fourth: the first and last episodes
-           always show whole, with the one before the episode on show beside it. -->
-      <control type="fixedlist" id="700">
-        <left>164</left>
-        <top>542</top>
-        <width>1756</width>
-        <height>284</height>
-        <orientation>horizontal</orientation>
-        <focusposition>1</focusposition>
-        <movement>2</movement>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
-        <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
-        <ondown>801</ondown>
-        <onleft>9001</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
-        <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-        <itemlayout width="376" height="284">
-          <include>EpisodeBody</include>
-        </itemlayout>
-        <focusedlayout width="376" height="284">
-          <control type="group">
-            <include content="FocusZoom"><param name="center" value="180,103"/></include>
-            <include>EpisodeBody</include>
-            <control type="image">
-              <left>0</left>
-              <top>0</top>
-              <width>360</width>
-              <height>206</height>
-              <texture border="20">shapes/ring-r14.png</texture>
-              <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-              <visible>Control.HasFocus(700)</visible>
-            </control>
+        <include content="PageArt">
+          <param name="height" value="760"/>
+          <param name="scrim_top" value="300"/>
+          <param name="scrim_height" value="460"/>
+        </include>
+        <!-- Everything above Reparto fades while Más como esta has focus, so nothing is left cut at
+             the top -->
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(811)">Conditional</animation>
+          <include content="PageTitle">
+            <param name="top" value="86"/>
+            <param name="logo_top" value="52"/>
+            <param name="medium_top" value="114"/>
+            <param name="small_top" value="132"/>
+          </include>
+          <include content="PageMeta">
+            <param name="top" value="211"/>
+          </include>
+          <control type="textbox">
+            <left>168</left>
+            <top>258</top>
+            <width>860</width>
+            <height>80</height>
+            <font>body</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Container.Property(kodyfin.plot)]</label>
           </control>
-        </focusedlayout>
-        <content target="videos">$VAR[EpisodesPath]</content>
-      </control>
 
-      <!-- The episode on show: its plot and air date -->
-      <control type="textbox">
-        <left>168</left>
-        <top>838</top>
-        <width>1100</width>
-        <height>74</height>
-        <font>bodysmall</font>
-        <textcolor>body</textcolor>
-        <label>$INFO[Container(700).ListItem.Property(plot)]</label>
-      </control>
-      <control type="label">
-        <left>168</left>
-        <top>918</top>
-        <width>1100</width>
-        <height>24</height>
-        <font>caption</font>
-        <textcolor>quiet</textcolor>
-        <label>$INFO[Container(700).ListItem.Property(aired)]</label>
-      </control>
+          <!-- The view Kodi needs: one listed item, the page's own (for the item menu and the
+               progress bar). Out of sight; focus goes on to the buttons. -->
+          <control type="list" id="51">
+            <left>-2000</left>
+            <top>0</top>
+            <width>10</width>
+            <height>10</height>
+            <viewtype label="31030">list</viewtype>
+            <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
+            <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.back)) + String.IsEmpty(Window(videos).Property(kodyfin.tocast))">SetFocus(8100)</onfocus>
+            <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + !String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801,$INFO[Window(videos).Property(kodyfin.castat)],absolute)</onfocus>
+            <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.tocast)) + String.IsEmpty(Window(videos).Property(kodyfin.castat))">SetFocus(801)</onfocus>
+            <!-- Back from the person page is over: its relay (9903) leaves these for this view to read -->
+            <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
+            <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
+            <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
+            <itemlayout width="10" height="10"/>
+            <focusedlayout width="10" height="10"/>
+          </control>
+          <control type="grouplist" id="8100">
+            <left>168</left>
+            <top>366</top>
+            <width>1700</width>
+            <height>64</height>
+            <orientation>horizontal</orientation>
+            <itemgap>16</itemgap>
+            <onleft>9001</onleft>
+            <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
+            <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
+            <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/></include>
+          </control>
 
-      <!-- Reparto, below the fold: the page rises while it has focus -->
-      <control type="grouplist">
-        <left>168</left>
-        <top>986</top>
-        <width>1600</width>
-        <height>40</height>
-        <orientation>horizontal</orientation>
-        <itemgap>14</itemgap>
-        <visible>Integer.IsGreater(Container(801).NumItems,0)</visible>
-        <control type="label">
-          <width>auto</width>
+          <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
+               keeps the one that had focus, in the window, tagged with its series. -->
+          <control type="list" id="601">
+            <left>164</left>
+            <top>466</top>
+            <width>1700</width>
+            <height>52</height>
+            <orientation>horizontal</orientation>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onleft>9001</onleft>
+            <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+            <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
+            <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
+            <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
+            <onup>SetFocus(8100)</onup>
+            <ondown>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</ondown>
+            <ondown>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</ondown>
+            <ondown>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</ondown>
+            <ondown condition="String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,$INFO[Container.Property(kodyfin.episodeindex)],absolute)</ondown>
+            <ondown condition="!String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,0,absolute)</ondown>
+            <onclick>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onclick>
+            <onclick>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onclick>
+            <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
+            <onclick>SetFocus(700,0,absolute)</onclick>
+            <include>SeasonTabLayouts</include>
+            <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=seasons&amp;id=]</content>
+          </control>
+
+          <!-- Episodes of the season on show: the focused tab while the tabs have focus.
+               Four whole cards fit and the edge cuts the fifth. Kodi lets a fixedlist's focus walk
+               from focusposition - movement to focusposition + movement, up to the cut slot, so
+               1 and 2 keep it between the first and the fourth: the first and last episodes
+               always show whole, with the one before the episode on show beside it. -->
+          <control type="fixedlist" id="700">
+            <left>164</left>
+            <top>542</top>
+            <width>1756</width>
+            <height>284</height>
+            <orientation>horizontal</orientation>
+            <focusposition>1</focusposition>
+            <movement>2</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
+            <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
+            <ondown>801</ondown>
+            <onleft>9001</onleft>
+            <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+            <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+            <itemlayout width="376" height="284">
+              <include>EpisodeBody</include>
+            </itemlayout>
+            <focusedlayout width="376" height="284">
+              <control type="group">
+                <include content="FocusZoom"><param name="center" value="180,103"/></include>
+                <include>EpisodeBody</include>
+                <control type="image">
+                  <left>0</left>
+                  <top>0</top>
+                  <width>360</width>
+                  <height>206</height>
+                  <texture border="20">shapes/ring-r14.png</texture>
+                  <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+                  <visible>Control.HasFocus(700)</visible>
+                </control>
+              </control>
+            </focusedlayout>
+            <content target="videos">$VAR[EpisodesPath]</content>
+          </control>
+
+          <!-- The episode on show: its plot and air date -->
+          <control type="textbox">
+            <left>168</left>
+            <top>838</top>
+            <width>1100</width>
+            <height>74</height>
+            <font>bodysmall</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Container(700).ListItem.Property(plot)]</label>
+          </control>
+          <control type="label">
+            <left>168</left>
+            <top>918</top>
+            <width>1100</width>
+            <height>24</height>
+            <font>caption</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[Container(700).ListItem.Property(aired)]</label>
+          </control>
+        </control>
+
+        <!-- Reparto, below the fold: the page rises while it has focus -->
+        <control type="grouplist">
+          <left>168</left>
+          <top>986</top>
+          <width>1600</width>
           <height>40</height>
-          <aligny>center</aligny>
+          <orientation>horizontal</orientation>
+          <itemgap>14</itemgap>
+          <visible>Integer.IsGreater(Container(801).NumItems,0)</visible>
+          <control type="label">
+            <width>auto</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[31030]</label>
+          </control>
+          <control type="label">
+            <width>auto</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>metasmall</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[Container.Property(kodyfin.castcount)]</label>
+          </control>
+        </control>
+        <control type="list" id="801">
+          <left>146</left>
+          <top>1028</top>
+          <width>1774</width>
+          <height>264</height>
+          <orientation>horizontal</orientation>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onup>SetFocus(801,0,absolute)</onup>
+          <onup>700</onup>
+          <ondown condition="Integer.IsGreater(Container(811).NumItems,0)">SetFocus(801,0,absolute)</ondown>
+          <ondown>811</ondown>
+          <onleft>9001</onleft>
+          <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+          <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
+               view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
+               view the focus. -->
+          <onclick>SetProperty(kodyfin.back,1,videos)</onclick>
+          <onclick>SetFocus(50)</onclick>
+          <onclick>Container.Update($INFO[Container(801).ListItem.FileNameAndPath]&amp;ci=$INFO[Container(801).ListItem.Property(index)]&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
+          <onclick>ClearProperty(kodyfin.back,videos)</onclick>
+          <include content="CastLayouts"><param name="list" value="801"/></include>
+          <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
+        </control>
+
+        <!-- Más como esta, under Reparto as on the movie page (mockup 33) -->
+        <control type="label">
+          <left>168</left>
+          <top>1314</top>
+          <width>1000</width>
+          <height>40</height>
           <font>row</font>
           <textcolor>text</textcolor>
-          <label>$LOCALIZE[31030]</label>
+          <label>$LOCALIZE[31031]</label>
+          <visible>Integer.IsGreater(Container(811).NumItems,0)</visible>
         </control>
-        <control type="label">
-          <width>auto</width>
-          <height>40</height>
-          <aligny>center</aligny>
-          <font>metasmall</font>
-          <textcolor>quiet</textcolor>
-          <label>$INFO[Container.Property(kodyfin.castcount)]</label>
+        <control type="fixedlist" id="811">
+          <left>164</left>
+          <top>1376</top>
+          <width>1756</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <focusposition>0</focusposition>
+          <movement>5</movement>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onup>SetFocus(811,0,absolute)</onup>
+          <onup>801</onup>
+          <onleft>9001</onleft>
+          <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
+          <onclick>SetFocus(8100)</onclick>
+          <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>
+          <include content="PosterLayouts"><param name="list" value="811"/></include>
+          <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
         </control>
-      </control>
-      <control type="list" id="801">
-        <left>146</left>
-        <top>1028</top>
-        <width>1774</width>
-        <height>264</height>
-        <orientation>horizontal</orientation>
-        <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onup>SetFocus(801,0,absolute)</onup>
-        <onup>700</onup>
-        <onleft>9001</onleft>
-        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
-        <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
-             view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
-             view the focus. -->
-        <onclick>SetProperty(kodyfin.back,1,videos)</onclick>
-        <onclick>SetFocus(50)</onclick>
-        <onclick>Container.Update($INFO[Container(801).ListItem.FileNameAndPath]&amp;ci=$INFO[Container(801).ListItem.Property(index)]&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
-        <onclick>ClearProperty(kodyfin.back,videos)</onclick>
-        <include content="CastLayouts"><param name="list" value="801"/></include>
-        <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
     </control>
 
