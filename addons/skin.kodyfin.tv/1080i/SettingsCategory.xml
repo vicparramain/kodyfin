@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A section of Kodi's settings (mockup 53), the one window of every tile of the hub: its name
+     (2), its categories (3, from the template button 10) and the level (20) on the left, the
+     settings of the category in focus (5, from the templates 7 to 15) on the right, and the help
+     of the focused setting or category under them (6). Left and Right move between the two
+     columns; Back saves and returns to the hub. -->
+<window>
+  <defaultcontrol always="false">3</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <include>SettingsBackground</include>
+    <control type="group">
+      <include>SettingsOpen</include>
+      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/></include>
+      <control type="label" id="2">
+        <left>96</left>
+        <top>140</top>
+        <width>1300</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+      </control>
+
+      <control type="grouplist" id="3">
+        <left>96</left>
+        <top>212</top>
+        <width>440</width>
+        <height>688</height>
+        <itemgap>8</itemgap>
+        <orientation>vertical</orientation>
+        <usecontrolcoords>true</usecontrolcoords>
+        <onright>5</onright>
+        <ondown>20</ondown>
+      </control>
+      <include content="SettingsLevelButton">
+        <param name="left" value="96"/>
+        <param name="top" value="924"/>
+      </include>
+
+      <control type="image">
+        <left>576</left>
+        <top>212</top>
+        <width>1</width>
+        <height>776</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+
+      <control type="grouplist" id="5">
+        <left>616</left>
+        <top>212</top>
+        <width>1208</width>
+        <height>668</height>
+        <itemgap>8</itemgap>
+        <orientation>vertical</orientation>
+        <pagecontrol>60</pagecontrol>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onleft>3</onleft>
+      </control>
+      <include content="SettingsScrollbar">
+        <param name="left" value="1844"/>
+        <param name="top" value="212"/>
+        <param name="height" value="668"/>
+      </include>
+
+      <include content="SettingsHelp">
+        <param name="left" value="616"/>
+        <param name="top" value="900"/>
+        <param name="width" value="1208"/>
+        <param name="text_left" value="640"/>
+        <param name="text_top" value="918"/>
+        <param name="text_width" value="1160"/>
+        <param name="height" value="96"/>
+      </include>
+    </control>
+
+    <include>SettingTemplates</include>
+    <include content="SettingsCategoryButton"/>
+    <include>Clock</include>
+  </controls>
+</window>

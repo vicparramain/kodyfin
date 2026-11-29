@@ -436,3 +436,57 @@ msgstr "está en tu lista · OK la quita"
 msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr "no está en tu lista · OK la añade"
+
+# Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
+msgctxt "#31281"
+msgid "Kodi settings"
+msgstr "Ajustes de Kodi"
+
+msgctxt "#31282"
+msgid "Settings · Kodi"
+msgstr "Ajustes · Kodi"
+
+msgctxt "#31283"
+msgid "All of Kodi, in our look. Our own (accounts, playback, Inicio) is in Settings."
+msgstr "Todo lo de Kodi, con nuestro aspecto. Lo nuestro (cuentas, reproducción, Inicio) está en Ajustes."
+
+msgctxt "#31284"
+msgid "Video, music, language and subtitles"
+msgstr "Vídeo, música, idioma y subtítulos"
+
+msgctxt "#31285"
+msgid "Libraries, videos, music and pictures"
+msgstr "Bibliotecas, vídeos, música e imágenes"
+
+msgctxt "#31286"
+msgid "Skin, region and language, screensaver"
+msgstr "Skin, región e idioma, salvapantallas"
+
+msgctxt "#31287"
+msgid "Display, audio, input and power"
+msgstr "Pantalla, audio, entrada y energía"
+
+msgctxt "#31288"
+msgid "Remote control, UPnP, AirPlay"
+msgstr "Control remoto, UPnP, AirPlay"
+
+msgctxt "#31289"
+msgid "Installed, updates, repositories"
+msgstr "Instalados, actualizaciones, repositorios"
+
+msgctxt "#31290"
+msgid "User profiles and locks"
+msgstr "Perfiles de usuario y bloqueos"
+
+msgctxt "#31291"
+msgid "Sources and folders"
+msgstr "Fuentes y carpetas"
+
+msgctxt "#31292"
+msgid "Version, network and storage"
+msgstr "Versión, red y almacenamiento"
+
+msgctxt "#31293"
+msgid "Recent notices and errors"
+msgstr "Avisos y errores recientes"
+

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's settings hub (mockup 52), opened from Ajustes de Kodi: its sections as tiles, two rows
+     of five, PVR and Juegos left out (live TV was dropped). The names are Kodi's own strings, so
+     they match the heading of the section each tile opens. The top of the screen is the top
+     bar's (mockups 42 to 52); Back returns to Ajustes. -->
+<window>
+  <defaultcontrol always="false">101</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <include>SettingsBackground</include>
+    <control type="group">
+      <include>SettingsOpen</include>
+      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31282]"/></include>
+      <control type="label">
+        <left>96</left>
+        <top>140</top>
+        <width>1500</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[31281]</label>
+      </control>
+      <control type="label">
+        <left>96</left>
+        <top>194</top>
+        <width>1700</width>
+        <height>34</height>
+        <aligny>center</aligny>
+        <font>body22</font>
+        <textcolor>meta</textcolor>
+        <label>$LOCALIZE[31283]</label>
+      </control>
+
+      <!-- Tiles: 326x200, 24 apart; Left and Right along a row, Up and Down between them -->
+      <include content="SettingsTile">
+        <param name="id" value="101"/><param name="left" value="96"/><param name="top" value="266"/>
+        <param name="icon" value="player"/><param name="name" value="14200"/><param name="help" value="31284"/>
+        <param name="click" value="ActivateWindow(PlayerSettings)"/>
+        <param name="onleft" value="noop"/><param name="onright" value="102"/><param name="onup" value="noop"/><param name="ondown" value="106"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="102"/><param name="left" value="446"/><param name="top" value="266"/>
+        <param name="icon" value="media"/><param name="name" value="14211"/><param name="help" value="31285"/>
+        <param name="click" value="ActivateWindow(MediaSettings)"/>
+        <param name="onleft" value="101"/><param name="onright" value="103"/><param name="onup" value="noop"/><param name="ondown" value="107"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="103"/><param name="left" value="796"/><param name="top" value="266"/>
+        <param name="icon" value="interface"/><param name="name" value="14206"/><param name="help" value="31286"/>
+        <param name="click" value="ActivateWindow(InterfaceSettings)"/>
+        <param name="onleft" value="102"/><param name="onright" value="104"/><param name="onup" value="noop"/><param name="ondown" value="108"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="104"/><param name="left" value="1146"/><param name="top" value="266"/>
+        <param name="icon" value="system"/><param name="name" value="13000"/><param name="help" value="31287"/>
+        <param name="click" value="ActivateWindow(SystemSettings)"/>
+        <param name="onleft" value="103"/><param name="onright" value="105"/><param name="onup" value="noop"/><param name="ondown" value="109"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="105"/><param name="left" value="1496"/><param name="top" value="266"/>
+        <param name="icon" value="services"/><param name="name" value="14036"/><param name="help" value="31288"/>
+        <param name="click" value="ActivateWindow(ServiceSettings)"/>
+        <param name="onleft" value="104"/><param name="onright" value="noop"/><param name="onup" value="noop"/><param name="ondown" value="110"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="106"/><param name="left" value="96"/><param name="top" value="490"/>
+        <param name="icon" value="addons"/><param name="name" value="24001"/><param name="help" value="31289"/>
+        <param name="click" value="ActivateWindow(AddonBrowser)"/>
+        <param name="onleft" value="noop"/><param name="onright" value="107"/><param name="onup" value="101"/><param name="ondown" value="noop"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="107"/><param name="left" value="446"/><param name="top" value="490"/>
+        <param name="icon" value="profiles"/><param name="name" value="13200"/><param name="help" value="31290"/>
+        <param name="click" value="ActivateWindow(Profiles)"/>
+        <param name="onleft" value="106"/><param name="onright" value="108"/><param name="onup" value="102"/><param name="ondown" value="noop"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="108"/><param name="left" value="796"/><param name="top" value="490"/>
+        <param name="icon" value="files"/><param name="name" value="7"/><param name="help" value="31291"/>
+        <param name="click" value="ActivateWindow(FileManager)"/>
+        <param name="onleft" value="107"/><param name="onright" value="109"/><param name="onup" value="103"/><param name="ondown" value="noop"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="109"/><param name="left" value="1146"/><param name="top" value="490"/>
+        <param name="icon" value="info"/><param name="name" value="138"/><param name="help" value="31292"/>
+        <param name="click" value="ActivateWindow(SystemInfo)"/>
+        <param name="onleft" value="108"/><param name="onright" value="110"/><param name="onup" value="104"/><param name="ondown" value="noop"/>
+      </include>
+      <include content="SettingsTile">
+        <param name="id" value="110"/><param name="left" value="1496"/><param name="top" value="490"/>
+        <param name="icon" value="log"/><param name="name" value="10050"/><param name="help" value="31293"/>
+        <param name="click" value="ActivateWindow(EventLog)"/>
+        <param name="onleft" value="109"/><param name="onright" value="noop"/><param name="onup" value="105"/><param name="ondown" value="noop"/>
+      </include>
+    </control>
+    <include>Clock</include>
+  </controls>
+</window>

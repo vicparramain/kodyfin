@@ -435,3 +435,57 @@ msgstr ""
 msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr ""
+
+# Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
+msgctxt "#31281"
+msgid "Kodi settings"
+msgstr ""
+
+msgctxt "#31282"
+msgid "Settings · Kodi"
+msgstr ""
+
+msgctxt "#31283"
+msgid "All of Kodi, in our look. Our own (accounts, playback, Inicio) is in Settings."
+msgstr ""
+
+msgctxt "#31284"
+msgid "Video, music, language and subtitles"
+msgstr ""
+
+msgctxt "#31285"
+msgid "Libraries, videos, music and pictures"
+msgstr ""
+
+msgctxt "#31286"
+msgid "Skin, region and language, screensaver"
+msgstr ""
+
+msgctxt "#31287"
+msgid "Display, audio, input and power"
+msgstr ""
+
+msgctxt "#31288"
+msgid "Remote control, UPnP, AirPlay"
+msgstr ""
+
+msgctxt "#31289"
+msgid "Installed, updates, repositories"
+msgstr ""
+
+msgctxt "#31290"
+msgid "User profiles and locks"
+msgstr ""
+
+msgctxt "#31291"
+msgid "Sources and folders"
+msgstr ""
+
+msgctxt "#31292"
+msgid "Version, network and storage"
+msgstr ""
+
+msgctxt "#31293"
+msgid "Recent notices and errors"
+msgstr ""
+
