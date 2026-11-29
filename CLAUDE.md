@@ -3,7 +3,7 @@
 kodyfin is a Kodi front end for a friend's Jellyfin server: a TV skin (remote), later a touch skin (phone), a plugin, a playback service, a setup wizard and a Kodi repository. Full spec: docs/spec.md. Mockups: docs/mockups (PNG renders plus their canvas sources, with exact sizes and colors).
 
 ## Add-on ids
-script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, skin.kodyfin.touch, script.kodyfin.setup, repository.kodyfin
+script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, skin.kodyfin.touch, screensaver.kodyfin, script.kodyfin.setup, repository.kodyfin
 
 ## Hard rules
 - Never change or require anything on the Jellyfin server. Normal user token only.
@@ -87,6 +87,11 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - While Kodi stops a script, its GUI thread waits for it (Stop holds the lock the GUI thread takes every frame, up to 5 s and more), and a window on show can only be closed by that thread. A service stops when it updates, so a service must never own a window: Kodi froze for minutes with Buscar on screen. Buscar's window is a script of the plugin (RunScript), which Kodi stops only when it quits.
 - In Kodi's keyboard dialog the remote's Back (backspace) deletes a character, and its long press does nothing (VirtualKeyboard keymap): only Hecho and Cancelar close it.
 - An animation's explicit center is in its parent's coordinates: the window's for a control at the top, the layout's inside a list item.
+- A Conditional animation whose condition already holds when the window opens starts applied (its end state), and reversed it plays back over its whole time. So a fade 100 to 0 on "not on show" makes a layer that starts transparent and fades in and out on one condition, staying visible to Kodi: an image hidden by <visible> frees its texture and loads nothing, one at alpha 0 keeps loading (the screensaver preloads its backdrops so). With reversible="false" it snaps back the moment the condition goes false.
+- Kodi 22's image control keeps showing its old texture until the new one is ready, so both sit in memory meanwhile: set the path empty first to let the old one go.
+- A label without <aligny> puts its baseline at its top plus the font's ascent, which Kodi takes from the font's bounding box (Archivo Expanded 1.104 em, Inter 1.108, JetBrains Mono 1.02); aligny center centres that whole box (Archivo's is 1.52 em), lower than CSS sets the text.
+- A Python dialog's close() runs its WindowClose animation; Kodi removes it once the animation ends, even after the script dropped the object.
+- Kodi runs a Python screensaver (xbmc.ui.screensaver) as a script when the screensaver starts and only tells it the end (xbmc.Monitor.onScreensaverDeactivated); it kills one still running 15 s after the key. Any input over JSON-RPC (Input.*, ExecuteAction too) ends a screensaver first and Kodi drops it, so dev.py --pc shot takes the screenshot with the TakeScreenshot built-in while one runs.
 
 ## Testing on the TV
 - The dev computer runs Windows without admin rights. Desktop Kodi 22 from the Microsoft Store (no admin needed) is for quick checks: python tools/dev.py --pc <command>, set up once with --pc setup. It runs in a 1600x900 window, so captures are compared after scaling. The Google TV Streamer is the final check (1080p pixels, the remote). It runs Kodi 22 RC2, sideloaded over the Play Store's 21.2 (so Play no longer updates it), and 32-bit Android: install the armeabi-v7a APK, not arm64.
