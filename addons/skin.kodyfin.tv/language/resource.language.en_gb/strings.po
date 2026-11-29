@@ -198,6 +198,81 @@ msgctxt "#31125"
 msgid "Maximum bitrate"
 msgstr ""
 
+# The library grid (mockups 30 to 32): the pill that opens the sort panel, and the panel's heading
+msgctxt "#31200"
+msgid "Sort"
+msgstr ""
+
+# The four sorts
+msgctxt "#31201"
+msgid "Recently added"
+msgstr ""
+
+msgctxt "#31202"
+msgid "Title"
+msgstr ""
+
+msgctxt "#31203"
+msgid "Year"
+msgstr ""
+
+msgctxt "#31204"
+msgid "Rating"
+msgstr ""
+
+# What each sort does, beside its name in the panel
+msgctxt "#31205"
+msgid "newest first"
+msgstr ""
+
+msgctxt "#31206"
+msgid "A to Z"
+msgstr ""
+
+msgctxt "#31207"
+msgid "most recent first"
+msgstr ""
+
+msgctxt "#31208"
+msgid "TMDb, highest first"
+msgstr ""
+
+# The sort panel's line under its heading
+msgctxt "#31209"
+msgid "With Title, the jump by letter shows on the right."
+msgstr ""
+
+# The filters: unwatched only, the genre panel's pill and heading, all filters off
+msgctxt "#31210"
+msgid "Unwatched"
+msgstr ""
+
+msgctxt "#31211"
+msgid "Genre"
+msgstr ""
+
+msgctxt "#31212"
+msgid "Clear filters"
+msgstr ""
+
+# Foot of the grid's panels
+msgctxt "#31213"
+msgid "OK to choose · Back to close"
+msgstr ""
+
+# A genre grid: its films or its series
+msgctxt "#31214"
+msgid "Movies"
+msgstr ""
+
+msgctxt "#31215"
+msgid "Shows"
+msgstr ""
+
+# A grid the filters leave empty
+msgctxt "#31216"
+msgid "Nothing left with these filters."
+
 # Buscar (mockup 05)
 msgctxt "#31150"
 msgid "SEARCH"

@@ -52,8 +52,9 @@ def _give_back(key, connection):
 SEARCH_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
 
 # The server index needs little: Id, Name, Type, ProductionYear and CommunityRating come anyway.
-# Genres feed the genre grids and the daily rows.
-INDEX_FIELDS = "ProviderIds,DateCreated,Genres"
+# Genres feed the grids and the daily rows; DateLastMediaAdded tells when a series got its newest
+# episode, which the grids sort series by.
+INDEX_FIELDS = "ProviderIds,DateCreated,Genres,DateLastMediaAdded"
 
 
 class JellyfinError(Exception):
@@ -143,13 +144,33 @@ class Client:
                         includeItemTypes=item_type, fields=FIELDS, enableUserData="true", imageTypeLimit=1)
 
     def library_items(self, parent_id, item_type, start=0, limit=20, sort_by="DateCreated,SortName",
-                      sort_order="Descending,Ascending", fields=FIELDS, image_types=None, total=False):
-        """One page of a library's movies or series: (items, the library's total when asked for)."""
+                      sort_order="Descending,Ascending", fields=FIELDS, image_types=None, total=False,
+                      unplayed=False, only_4k=False, genres=()):
+        """One page of a library's movies or series: (items, the library's total when asked for).
+        unplayed, only_4k and genres (any of these names) filter on the server: the grid's Sin ver,
+        4K and Género while there is no server index (kodyfin.grid)."""
         result = self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
                           includeItemTypes=item_type, sortBy=sort_by, sortOrder=sort_order, startIndex=start,
                           limit=limit, fields=fields, enableUserData="true", imageTypeLimit=1,
-                          enableImageTypes=image_types, enableTotalRecordCount="true" if total else "false")
+                          enableImageTypes=image_types, enableTotalRecordCount="true" if total else "false",
+                          isPlayed="false" if unplayed else None, is4K="true" if only_4k else None,
+                          genres="|".join(genres) if genres else None)
         return result.get("Items", []), result.get("TotalRecordCount")
+
+    def played_ids(self, item_type, parent_id=None):
+        """The ids of the films (item_type "Movie") or series the user has watched, in one library
+        or in all: the grid's Sin ver. A series counts once all its episodes are watched, as the
+        server's isPlayed has it. Few fields and no images, in pages of 1000."""
+        found, start = [], 0
+        while True:
+            page = self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
+                            includeItemTypes=item_type, isPlayed="true", startIndex=start, limit=1000, fields="",
+                            enableImages="false", enableUserData="false",
+                            enableTotalRecordCount="false").get("Items", [])
+            found.extend(item["Id"] for item in page if item.get("Id"))
+            if len(page) < 1000:
+                return found
+            start += 1000
 
     def count(self, parent_id, item_type):
         """How many movies or series a library holds."""

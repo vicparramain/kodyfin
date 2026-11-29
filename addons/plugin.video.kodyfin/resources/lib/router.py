@@ -22,8 +22,9 @@ its cards in one request and without those watched since; empty until the servic
   ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
-  ?page=library&id=..&t=..         the library grid: every item, a page at a time
-  ?page=genre&name=..&kind=movies&t=..  a genre's grid across libraries, the library grid's look
+  ?page=library&id=..&t=..         the library grid: every item, a page at a time, with its sort,
+                                   filters and letter: &sort=..&unwatched=1&uhd=1&genre=..&at=..
+  ?page=genre&name=..&kind=movies|shows&t=..  a genre's grid across libraries, the same grid
   ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
                                    A Reparto person comes with person=<server id> and ci=<place in
                                    the row>, and without tmdb when the server has no TMDb id: then
@@ -36,7 +37,7 @@ Actions:
   ?action=version&id=..            pick a version, then play it
   ?action=menu                     the item menu for the focused item (long press of OK)
   ?action=watched&id=..&played=1|0
-  ?action=more&id=..               the grid of that library shows one page more
+  ?action=more&key=..              the grid on show shows one page more
 """
 
 import json
@@ -463,59 +464,6 @@ def genre_row(api):
                              "plot": plot, "plotlines": lines})
         listed.append((path, entry, True))
     return listed
-
-
-def genre_page(handle, api, params):
-    """A genre's grid: its films (or series) in every library kodyfin shows, one poster per
-    title, newest first, from the server index. It looks and pages like the library grid."""
-    from kodyfin import discovery, serverindex
-    name = params["name"]
-    kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
-    sort = params.get("sort") if params.get("sort") in rows.SORTS else "added"
-    key = "|".join(("genre:" + name, kind, sort, params.get("t", "")))
-    state = recall("grid") or {}
-    if state.get("key") != key or not 0 <= time.time() - state.get("time", 0) < GRID_TTL:
-        index = serverindex.open_ready(SERVER_INDEX, api)
-        if not index:
-            log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
-            return []
-        import sqlite3
-        try:
-            tiles = (daily_rows(api) or {}).get("genres") or []
-            names = next((tile.get("genres") for tile in tiles if tile.get("name") == name), None)
-            titles = index.genre_titles(rows.ITEM_TYPES[kind], names or discovery.server_names(name),
-                                        rows.hidden_ids(cached_views(api)))
-        except sqlite3.Error as error:
-            log("server index: {}".format(error), xbmc.LOGWARNING)
-            return []
-        finally:
-            index.close()
-        titles = discovery.sort_titles(titles, sort)
-        state = {"key": key, "time": time.time(), "ids": [title.id for title in titles],
-                 "4k": [title.id for title in titles if title.is4k], "next": 0, "items": [], "total": len(titles),
-                 "shown": GRID_PAGE}
-    wanted = state["shown"] - len(state["items"])
-    if wanted > 0 and state["next"] < len(state["ids"]):
-        chunk = state["ids"][state["next"]:state["next"] + wanted]
-        state["items"].extend(discovery.in_order(api.items(chunk, GRID_FIELDS, "Primary"), chunk))
-        state["next"] += len(chunk)
-        if state["next"] >= len(state["ids"]):
-            state["total"] = len(state["items"])  # what the server still has of them
-        remember("grid", state)
-
-    localised = texts()
-    # The library grid's own properties; libraryid names the genre for action=more
-    properties = {"page": "library", "title": name, "kind": kind, "genre": name,
-                  "libraryid": "genre:" + urllib.parse.quote(name, safe=""),
-                  "count": present.count_text(state["total"], localised), "total": str(state["total"]), "sort": sort}
-    for prop, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
-    xbmcplugin.setPluginCategory(handle, name)
-    badged = set(state["4k"])
-    cards = [present.card(item, localised, api.image_url) for item in state["items"][:state["shown"]]]
-    for card in cards:
-        card.is4k = card.is4k or card.item_id in badged
-    return [(card_url(c) + "&from=grid", grid_item(c), True) for c in cards]
 
 
 def cast_row(api, params):
@@ -1001,58 +949,260 @@ def library_row(api, params):
     return listed
 
 
-def grid_item(card):
-    """A poster of the grid: lighter than card_item, as a grid holds hundreds."""
+def grid_item(card, letter=""):
+    """A poster of the grid: lighter than card_item, as a grid holds hundreds. letter: where the
+    jump by letter files it, so the letters show the focused poster's."""
+    from kodyfin import grid
     item = xbmcgui.ListItem(card.title, offscreen=True)
     if card.art.get("poster"):
         item.setArt({"poster": card.art["poster"]})
     item.setProperties({"id": card.item_id, "kind": card.kind, "meta": card.meta, "rating": card.rating,
                         "tone": card.tone, "postertitle": "true" if card.poster_title else "",
-                        "is4k": "true" if card.is4k else "", "watched": "true" if card.watched else ""})
+                        "is4k": "true" if card.is4k else "", "watched": "true" if card.watched else "",
+                        "letter": letter, "letterindex": str(max(0, grid.LETTERS.find(letter)))})
     return item
 
 
-def library_page(handle, api, params):
-    """The library grid. It opens with one page; Down on its last row (action=more) asks for
-    the next, and Kodi refreshes the same path, which keeps the poster in focus. What the
-    server sent stays in the profile, so Back from an item page reads it from there."""
-    library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params["id"]), None)
-    if not library:
-        return []
-    sort = params.get("sort") if params.get("sort") in rows.SORTS else "added"
-    key = "|".join((library.id, sort, params.get("t", "")))
-    state = recall("grid") or {}
-    if state.get("key") != key or not 0 <= time.time() - state.get("time", 0) < GRID_TTL:
-        state = {"key": key, "time": time.time(), "items": [], "total": None, "shown": GRID_PAGE}
-    gap = rows.missing(len(state["items"]), state["shown"], state["total"])
-    if gap:
-        sort_by, sort_order = rows.sort_params(sort, library.kind)
-        page, total = api.library_items(library.id, rows.ITEM_TYPES[library.kind], start=gap[0], limit=gap[1],
-                                        sort_by=sort_by, sort_order=sort_order, fields=GRID_FIELDS,
-                                        image_types="Primary", total=state["total"] is None)
-        state["items"].extend(page)
-        if state["total"] is None:
-            state["total"] = total if total is not None else len(page)
-        remember("grid", state)
+# ----- the library grid and the genre grids: sort, filters and jump by letter (mockups 30 to 32) -----
+
+GRID_SORTS = os.path.join(PROFILE, "grid_sorts.json")  # each library's sort (kodyfin.grid)
+GRID_GENRES = 30  # rows of the Género panel after Todos (MyVideoNav.xml)
+COUNT_OF, ALL_GENRES, GENRE_HINT, GENRE_HINT_NONE, UNWATCHED_NAME, BOTH = 30200, 30201, 30202, 30203, 30204, 30205
+
+
+def grid_url(pairs):
+    return BASE + "?" + urllib.parse.urlencode(pairs)
+
+
+def grid_page(handle, api, params):
+    """The library grid (?page=library&id=..) and the genre grids (?page=genre&name=..&kind=..):
+    one poster per title, a bar of pills to sort and filter, and the jump by letter while sorted
+    by title (kodyfin.grid, MyVideoNav.xml).
+
+    The URL says what the grid shows (sort, unwatched, uhd, genre, at): each pill opens its own
+    URL, which Kodi keeps in its history, so Back from an item page comes back to it. The titles
+    come from the server index, worked out once per URL and kept in the profile with the posters
+    fetched so far: Down on the last row (action=more) asks for one page more and Kodi refreshes
+    the same path, which keeps the poster in focus. Without a whole index a library grid pages
+    the server as before, its filters applied there; a genre grid then shows nothing."""
+    from kodyfin import grid
+    genre_scope = params.get("page") == "genre"
+    if genre_scope:
+        name = params.get("name") or ""
+        kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
+        library, title, scope = None, name, "genre:{}|{}".format(name, kind)
+        base = [("page", "genre"), ("name", name), ("kind", kind)]
+    else:
+        library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params.get("id")), None)
+        if not library:
+            return []
+        name, kind, title, scope = "", library.kind, library.name, library.id
+        base = [("page", "library"), ("id", library.id)]
+    opened = params.get("t", "")
+    base.append(("t", opened))
+
+    state = grid.parse(params, grid.remembered_sorts(GRID_SORTS).get(scope))
+    if kind != "movies":
+        state = state._replace(uhd=False)  # no series is 4K
+    if params.get("sort") in grid.SORTS:
+        grid.remember_sort(GRID_SORTS, scope, state.sort)
+    key = "|".join((scope, opened, grid.key(state)))
+    cached = recall("grid") or {}
+    if cached.get("key") != key or not 0 <= time.time() - cached.get("time", 0) < GRID_TTL:
+        previous = cached if cached.get("opening") == scope + "|" + opened else {}
+        cached = grid_titles(api, library, name, kind, state, previous)
+        if cached is None:
+            if genre_scope:
+                log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
+                return []
+            cached = server_grid()
+        cached.update(key=key, time=time.time(), opening=scope + "|" + opened)
+    fill_grid(api, library, state, cached)
 
     localised = texts()
-    properties = {"page": "library", "title": library.name, "kind": library.kind, "libraryid": library.id,
-                  "count": present.count_text(state["total"], localised), "total": str(state["total"]),
-                  "sort": sort}
-    for name, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + name, value)
-    xbmcplugin.setPluginCategory(handle, library.name)
-    cards = [present.card(item, localised, api.image_url) for item in state["items"][:state["shown"]]]
-    # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
-    return [(card_url(c) + "&from=grid", grid_item(c), True) for c in cards]
+    total = present.count_text(cached["total"], localised)
+    count = string(COUNT_OF).format(count=present.count_text(cached["count"], localised), total=total) \
+        if state.filtered else total
+    properties = {
+        "page": "library", "title": title, "kind": kind, "libraryid": library.id if library else scope,
+        "count": count, "eyebrow": "{} · {}".format(title, count).upper(), "listed": str(cached["listed"]),
+        "sort": state.sort, "sortindex": str(grid.SORTS.index(state.sort)),
+        "unwatched": "1" if state.unwatched else "", "uhd": "1" if state.uhd else "", "genre": state.genre,
+        "filtered": "1" if state.filtered else "", "uhdfilter": "1" if kind == "movies" else "",
+        "moreurl": url(action="more", key=key),
+        "gridurl.unwatched": grid_url(base + grid.query(state, unwatched=not state.unwatched, at="")),
+        "gridurl.uhd": grid_url(base + grid.query(state, uhd=not state.uhd, at="")),
+        "gridurl.clear": grid_url(base + grid.query(state, unwatched=False, uhd=False, genre="", at="")),
+        # The skin adds the sort's name, or the letter
+        "gridurl.sort": grid_url(base + grid.query(state, sort="", at="") + [("sort", "")]),
+        "gridurl.at": grid_url(base + grid.query(state, at="") + [("at", "")]),
+    }
+    if cached.get("letters") is not None:  # the letters there are titles for; the others are dimmed
+        for letter in grid.LETTERS:
+            properties["lc." + (letter if letter != grid.OTHER else "0")] = \
+                "quiet" if letter in cached["letters"] else "separator"
+        properties["letters"] = "1"
+    if cached.get("genres") is not None:
+        properties.update(genre_panel(base, state, cached, localised))
+    if genre_scope:
+        # Películas or Series: the same genre among the other kind's titles, in its own sort
+        properties["genrepage"] = name
+        for other in rows.ITEM_TYPES:
+            choice = [("page", "genre"), ("name", name), ("kind", other), ("t", opened)]
+            properties["gridurl." + other] = grid_url(
+                base + grid.query(state, at="") if other == kind
+                else choice + grid.query(state, sort="", uhd=False, genre="", at=""))
+        properties["has" + kind] = "1"
+        if cached.get("other"):
+            properties["has" + ("shows" if kind == "movies" else "movies")] = "1"
+    for prop, value in properties.items():
+        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
+    xbmcplugin.setPluginCategory(handle, title)
+
+    badged = set(cached.get("4k") or ())
+    listed = []
+    for item in cached["items"][:cached["shown"]]:
+        card = present.card(item, localised, api.image_url)
+        card.is4k = card.is4k or card.item_id in badged
+        letter = grid.letter_of(grid.order_key(item.get("Name")))
+        # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
+        listed.append((card_url(card) + "&from=grid", grid_item(card, letter), True))
+    return listed
+
+
+def grid_titles(api, library, genre, kind, state, previous):
+    """What a grid's URL asks for, worked out from the server index: the titles in order from
+    its letter on, the counts, the letters there are titles for and the Género panel's rows.
+    previous: the state of the URL before, of the same grid, whose watched ids and posters serve
+    again. None without a whole index, or for a library the index does not have yet."""
+    import sqlite3
+
+    from kodyfin import genres, grid, serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return None
+    item_type = rows.ITEM_TYPES[kind]
+    other = False
+    try:
+        if library:
+            copies = index.grid_copies(item_type, library=library.id)
+            groups_4k = index.groups_4k({row[7] for row in copies}) if copies and kind == "movies" else ()
+        else:
+            copies = index.grid_copies(item_type, raw_genres=[raw for raw in index.raw_genres(item_type)
+                                                              if genres.name(raw) == genre])
+            groups_4k = ()
+            other_type = rows.ITEM_TYPES["shows" if kind == "movies" else "movies"]
+            other = any(genres.name(raw) == genre for raw in index.raw_genres(other_type))
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return None
+    finally:
+        index.close()
+    if library and not copies:
+        return None
+    found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)), genre=genre or None)
+    played = previous.get("played")
+    if state.unwatched and played is None:
+        try:
+            played = api.played_ids(item_type, library.id if library else None)
+        except jellyfin.JellyfinError as error:
+            log("grid: what was watched: {}".format(error), xbmc.LOGWARNING)
+    played = set(played or ())
+    left = grid.matching(found, state.unwatched, state.uhd, state.genre, played)
+    order = grid.ordered(left, state.sort)
+    letters = grid.first_positions(order) if state.sort == "title" else None
+    window = order[(letters or {}).get(state.at, 0):]
+    total, counts = grid.genre_counts(found, state.unwatched, state.uhd, played, skip=genre or None)
+    made = {"mode": "index", "ids": [title.id for title in window], "4k": [title.id for title in window if title.is4k],
+            "total": len(found), "count": len(left), "listed": len(window), "genres": counts, "genretotal": total,
+            "letters": "".join(sorted(letters)) if letters is not None else None, "other": other,
+            "items": [], "next": 0, "shown": GRID_PAGE,
+            # Posters fetched for the URL before serve again: a filter often keeps most of them
+            "reuse": {item["Id"]: item for item in previous.get("items") or () if item.get("Id")}}
+    if state.unwatched or previous.get("played") is not None:
+        made["played"] = sorted(played)
+    return made
+
+
+def server_grid():
+    """A library grid without a whole server index: the server's pages in the server's order,
+    with Sin ver, 4K and Género applied there. No letters, and no Género panel to pick from."""
+    return {"mode": "server", "items": [], "total": None, "count": None, "listed": 0, "shown": GRID_PAGE,
+            "letters": None, "genres": None}
+
+
+def fill_grid(api, library, state, cached):
+    """Fetch the posters the grid shows and does not have yet; keep the grid in the profile."""
+    from kodyfin import discovery
+    wanted = cached["shown"] - len(cached["items"])
+    if cached["mode"] == "index":
+        reuse = cached.pop("reuse", None) or {}
+        if wanted > 0 and cached["next"] < len(cached["ids"]):
+            chunk = cached["ids"][cached["next"]:cached["next"] + wanted]
+            found = {item_id: reuse[item_id] for item_id in chunk if item_id in reuse}
+            missing = [item_id for item_id in chunk if item_id not in found]
+            if missing:
+                found.update((item["Id"], item) for item in api.items(missing, GRID_FIELDS, "Primary"))
+            cached["items"].extend(discovery.in_order(list(found.values()), chunk))
+            cached["next"] += len(chunk)
+            if cached["next"] >= len(cached["ids"]):
+                cached["listed"] = len(cached["items"])  # what the server still has of them
+        elif not reuse:
+            return
+        remember("grid", cached)
+        return
+    first = cached["count"] is None
+    gap = rows.missing(len(cached["items"]), cached["shown"], cached["count"])
+    if not gap and not first:
+        return
+    sort_by, sort_order = rows.sort_params(state.sort, library.kind)
+    item_type = rows.ITEM_TYPES[library.kind]
+    page, count = api.library_items(library.id, item_type, start=len(cached["items"]),
+                                    limit=gap[1] if gap else GRID_PAGE, sort_by=sort_by, sort_order=sort_order,
+                                    fields=GRID_FIELDS, image_types="Primary", total=first,
+                                    unplayed=state.unwatched, only_4k=state.uhd,
+                                    genres=discovery.server_names(state.genre) if state.genre else ())
+    cached["items"].extend(page)
+    if first:
+        cached["count"] = count if count is not None else len(page)
+        cached["total"] = cached["count"]
+        if state.filtered:  # the library's own total, for "412 de 5.214"
+            cached["total"] = api.library_items(library.id, item_type, limit=0, fields="", image_types="",
+                                                total=True)[1] or cached["count"]
+    cached["listed"] = cached["count"]
+    remember("grid", cached)
+
+
+def genre_panel(base, state, cached, localised):
+    """The Género panel's rows as container properties (kodyfin.g0 to g30: name, .n its count,
+    .url what picking it opens), Todos first; the genre in use stays even with none left."""
+    from kodyfin import grid
+    counts = list(cached["genres"])[:GRID_GENRES]
+    if state.genre and state.genre not in [genre for genre, _ in counts]:
+        counts = counts[:GRID_GENRES - 1] + [(state.genre, 0)]
+        counts.sort(key=lambda pair: (grid.order_key(pair[0]), pair[0]))
+    others = ([string(UNWATCHED_NAME)] if state.unwatched else []) + (["4K"] if state.uhd else [])
+    if len(others) > 1:
+        hint = string(GENRE_HINT).format(filters=string(BOTH).format(first=others[0], second=others[1]))
+    else:
+        hint = string(GENRE_HINT).format(filters=others[0]) if others else string(GENRE_HINT_NONE)
+    shown = [("", string(ALL_GENRES), cached["genretotal"])] + [(genre, genre, count) for genre, count in counts]
+    properties = {"genres": "1" if counts else "", "genrehint": hint, "genreindex": "0"}
+    for number, (genre, label, count) in enumerate(shown):
+        properties["g{}".format(number)] = label
+        properties["g{}.n".format(number)] = present.count_text(count, localised)
+        properties["g{}.url".format(number)] = grid_url(base + grid.query(state, genre=genre, at=""))
+        if genre == state.genre:
+            properties["genreindex"] = str(number)
+    return properties
 
 
 def more(params):
-    """Down on the grid's last row: one page more, if the library (or genre) has it."""
+    """Down on the grid's last row: one page more, if the grid has it."""
     state = recall("grid")
-    if not state or not state.get("key", "").startswith(params.get("id", "") + "|"):
+    if not state or state.get("key") != params.get("key"):
         return
-    if state.get("total") is not None and state["shown"] >= state["total"]:
+    if state.get("listed") is not None and state["shown"] >= state["listed"]:
         return
     state["shown"] += GRID_PAGE
     remember("grid", state)
@@ -1493,11 +1643,8 @@ def run(argv):
         if api and params.get("page") == "item":
             listed = item_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
-        elif api and params.get("page") == "library":
-            listed = library_page(handle, api, params)
-            xbmcplugin.setContent(handle, "videos")
-        elif api and params.get("page") == "genre":
-            listed = genre_page(handle, api, params)
+        elif api and params.get("page") in ("library", "genre"):
+            listed = grid_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
         elif api and params.get("page") == "person":
             listed = person_page(handle, api, params)

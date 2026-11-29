@@ -518,19 +518,6 @@ def server_names(name):
     return [name] + [alias for canonical, aliases in GENRE_ALIASES.items() if canonical == name for alias in aliases]
 
 
-def sort_titles(titles, sort):
-    """A genre grid's titles (serverindex.Title) in the order asked for, as the library grid's
-    sorts (rows.SORTS): date added (newest first, the default), title, year or rating."""
-    titles = sorted(titles, key=lambda title: (duplicates.normal_title(title.title), title.id))
-    if sort == "title":
-        return titles
-    if sort == "year":
-        return sorted(titles, key=lambda title: title.year or 0, reverse=True)
-    if sort == "rating":
-        return sorted(titles, key=lambda title: -1 if title.rating is None else title.rating, reverse=True)
-    return sorted(titles, key=lambda title: title.added or "", reverse=True)
-
-
 def tile_art(tiles, backdrops, shown):
     """{tile name: (copy id, backdrop tag)}: each tile's first title with a backdrop that no
     tile before it took. backdrops: {copy id: tag}; shown(key): the copy a title shows."""
