@@ -8,17 +8,34 @@ Milestones 3 and 4:
   Window(Home).Property(kodyfin.refresh), so a new value reloads it. JellyCon
   reports the stop to Jellyfin by itself; we wait a moment so the server has
   the new position before the row asks again.
+- The server index (kodyfin.serverindex), which the plugin reads to merge
+  duplicates, syncs in a thread of its own a minute after Kodi starts and then
+  once a day, so it never holds Kodi up. It lives in the plugin's profile
+  folder and uses the plugin's login.
 """
 
 import os
+import sqlite3
+import threading
 import time
+import traceback
 
 import xbmc
+import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
+from kodyfin import jellyfin, serverindex
+
 HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
+
+PLUGIN = "plugin.video.kodyfin"
+INDEX_PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
+INDEX_START = 60  # seconds after start: Kodi's own start-up work comes first
+INDEX_EVERY = 24 * 3600
+INDEX_RETRY = 3600  # after a sync that could not finish: no login yet, server unreachable
+INDEX_GAP = 0.2  # seconds between two requests, so a sync never hogs the device
 
 # Android's Back key reaches Kodi as backspace; escape and browser_back cover keyboards.
 # The remote has no menu key: a long press of OK (return or enter) opens our item menu
@@ -56,8 +73,8 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 """.format(menu=ITEM_MENU_KEYS)
 
 
-def log(message):
-    xbmc.log("kodyfin-service: " + message, xbmc.LOGINFO)
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-service: " + message, level)
 
 
 def ensure_keymap():
@@ -91,10 +108,59 @@ class Player(xbmc.Player):
         self.schedule_refresh()
 
 
+def plugin_client():
+    """A Jellyfin client with the plugin's login, built as the plugin's router builds it, or None."""
+    try:
+        plugin = xbmcaddon.Addon(PLUGIN)
+    except RuntimeError:  # not installed
+        return None
+    settings = {key: plugin.getSetting(key) for key in ("server_url", "token", "user_id", "device_id")}
+    if not (settings["server_url"] and settings["token"] and settings["user_id"]):
+        return None
+    return jellyfin.Client(settings["server_url"], settings["token"], settings["user_id"],
+                           settings["device_id"] or "kodyfin", device="Kodi",
+                           version=plugin.getAddonInfo("version"))
+
+
+def sync_index(monitor):
+    """One sync of the server index. True when it got to the end."""
+    api = plugin_client()
+    if not api:
+        log("server index: no login yet")
+        return False
+    path = xbmcvfs.translatePath(INDEX_PATH)
+    started = time.monotonic()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with serverindex.ServerIndex(path) as index:
+            # The pause between requests is also where a closing Kodi stops the sync.
+            summary = index.sync(api, pause=lambda: monitor.waitForAbort(INDEX_GAP))
+    except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
+        log("server index: " + str(error), xbmc.LOGWARNING)
+        return False
+    except Exception:  # a bug must not end the daily syncs
+        log("server index: " + traceback.format_exc(), xbmc.LOGERROR)
+        return False
+    log("server index: {} libraries read whole, {} updated, {} items in {} requests, {:.0f} s{}".format(
+        len(summary.built), len(summary.updated), summary.items, summary.requests, time.monotonic() - started,
+        "" if summary.complete else ", stopped as Kodi closes"))
+    return summary.complete
+
+
+def index_loop():
+    """Shortly after start, then once a day; within the hour again when a sync could not finish."""
+    monitor = xbmc.Monitor()  # one per thread
+    wait = INDEX_START
+    while not monitor.waitForAbort(wait):
+        wait = INDEX_EVERY if sync_index(monitor) else INDEX_RETRY
+
+
 def main():
     monitor = xbmc.Monitor()
     ensure_keymap()
     player = Player()
+    indexer = threading.Thread(target=index_loop, name="kodyfin-index")
+    indexer.start()
     log("started")
     while not monitor.abortRequested():
         if player.refresh_at and time.monotonic() >= player.refresh_at:
@@ -103,6 +169,7 @@ def main():
             log("rows refreshed after playback")
         if monitor.waitForAbort(0.5):
             break
+    indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
 
 
 if __name__ == "__main__":
