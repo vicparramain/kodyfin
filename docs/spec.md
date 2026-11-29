@@ -378,6 +378,14 @@ The user approved these, each with a mockup first where it shows something new:
 - **The saga's page:** a film of a collection gets a row with the whole saga in order, watched marks on.
 - **Direct play or converting** shown in the player's Info panel, offering another version when the server has to convert.
 - **A remote button for Kodi:** documented for the user (Button Mapper), no code.
+- **What Kodi does best, used** (approved the same day; fluidity first, so all are settings or small pieces):
+  - A larger video cache for 4K from a server reached over the internet (150–200 MB instead of 64 MB, Kodi's cache settings), for fewer stops.
+  - A short wait after the TV changes refresh rate (videoscreen.delayrefreshchange 1–2 s), so the first seconds of sound are not lost on the HDMI handshake.
+  - Dolby Vision and HDR10+ checked in direct play on the Streamer.
+  - The phone as remote and keyboard (Kore or Yatse, over the JSON-RPC Kodi already serves): Buscar accepts text sent from the phone, and the web server gets a strong password.
+  - Missing subtitles searched and downloaded from the player's subtitle panel (OpenSubtitles' Kodi add-on, a free account).
+  - Chapters: thin marks on the seek bar and a jump to the next or previous chapter when the file has them, with no chapter images (they often come out black).
+  - Declined: a cinema mode for smart lights (the household has none).
 
 - **Thumbnails while seeking (trickplay)** were declined: the friend's server makes none, and generating them on the Streamer would cost fluidity, which comes first (the user, 29 November 2026).
 
