@@ -278,3 +278,15 @@ def test_nothing_is_kept_for_another_account_or_once_disconnected(connected, tmp
                                                   {"user": {"username": "another"}}))
     assert state.bind(trakt.read_account(folder)) and state.ledger.data() == {}
     assert not state.bind(None)
+
+
+def test_once_disconnected_nothing_is_written_again(connected, tmp_path):
+    service, session, state, fake, folder = connected
+    assert state.bind(session.account())
+    trakt.forget_account(folder)  # Desconectar, while work that began before goes on
+    state.ledger.add("movie:tmdb:1", 100)
+    state.save()
+    service.write_json(str(tmp_path / "trakt" / "watched.json"), {"movie:tmdb:1": 1})
+    assert not (tmp_path / "trakt" / "state.json").exists()
+    assert not (tmp_path / "trakt" / "watched.json").exists()
+    assert service.daily(session, state, lambda: FakeJellyfin(), lambda: False) and fake.calls == []  # nothing to do

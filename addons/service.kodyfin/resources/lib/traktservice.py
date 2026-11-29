@@ -87,6 +87,9 @@ def read_json(path):
 
 
 def write_json(path, data):
+    """A file of the trakt folder, written whole, and only while an account is connected there."""
+    if not still_connected(os.path.dirname(path)):
+        return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".tmp", "w", encoding="utf-8") as stored:
         json.dump(data, stored, separators=(",", ":"))
@@ -95,6 +98,13 @@ def write_json(path, data):
 
 class Unavailable(Exception):
     """No account works, or Trakt is left alone for a while after a failure."""
+
+
+def still_connected(path, owner=None):
+    """The account file is there (for that owner, its username): nothing is written to the trakt
+    folder once Desconectar emptied it, even by work that began before."""
+    account = trakt.read_account(path)
+    return bool(account) and (owner is None or owner in (account.get("username"), account.get("session")))
 
 
 # ----- the account and its client ---------------------------------------------------------------
@@ -234,7 +244,7 @@ class State(object):
 
     def save(self):
         with self.lock:
-            if not self.owner or not os.path.isdir(os.path.dirname(self.path)):
+            if not self.owner or not still_connected(os.path.dirname(self.path), self.owner):
                 return  # disconnected meanwhile: Desconectar took the folder's files away
             cutoff = time.time() - WAITING_DAYS * 86400
             self.waiting = [entry for entry in self.waiting if entry.get("at", 0) > cutoff]
@@ -418,9 +428,11 @@ def daily(session, state, plugin_client, pause):
         return True
 
     def ask(name, *args):
-        """A request to Trakt, after the pause."""
+        """A request to Trakt, after the pause; none once the account is gone."""
         if pause():
             raise Stopped()
+        if not still_connected(session.path):
+            raise Unavailable("disconnected meanwhile")
         return session.call(name, *args)
 
     def ask_jellyfin(call, *args):
