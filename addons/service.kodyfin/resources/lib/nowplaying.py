@@ -48,7 +48,11 @@ RESUME_WAIT = 45.0
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
 PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode_ref": 30005, "minutes": 30007,
                 "hours_minutes": 30008, "decimal": 30010, "aired": 30025, "date": 30026, "months": 30027,
-                "directed": 30028, "written": 30029, "role": 30030}
+                "directed": 30028, "written": 30029, "role": 30030,
+                # The Reparto panel's roles (kodyfin.roles), as the item pages say them
+                "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223, "narrator": 30224,
+                "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
+                "contestant": 30229, "various": 30230}
 # Our strings (resources/language): tracks.Words, then the names of tracks.LANGUAGES in its order
 WORD_IDS = {"off": 32000, "full": 32001, "forced_only": 32002, "forced": 32003, "deaf": 32004, "description": 32005,
             "original": 32006, "track": 32007, "mono": 32008}
