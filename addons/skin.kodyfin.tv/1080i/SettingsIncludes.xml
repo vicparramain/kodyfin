@@ -59,8 +59,8 @@
 
   <!-- ===== Ajustes (mockups 50 and 51, script-kodyfin-settings.xml) ===== -->
 
-  <!-- What opens Ajustes: the rail's Ajustes today, the top bar's pill tomorrow. The plugin's
-       script shows it, or brings back the one still open. -->
+  <!-- What opens Ajustes: the top bar's Ajustes (TopBar in Includes.xml). The plugin's script
+       shows it, or brings back the one still open. -->
   <variable name="AjustesAction">
     <value>RunScript(plugin.video.kodyfin,settings)</value>
   </variable>
