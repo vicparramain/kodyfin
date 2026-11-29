@@ -103,7 +103,7 @@ def test_other_addons_settings():
 
 
 def test_passwords():
-    for weak in ("", "kodi", "123456", "abcdef", "aaaaaaaaaaaaaaaaaaaa", "kodikodi1234", "Password12"):
+    for weak in ("", "kodi", "0000", "abcdef", "aaaaaaaaaaaaaaaaaaaa", "kodikodi1234", "Password12"):
         assert not kodisettings.strong(weak), weak
     for good in ("k7vq-m3xd-9ptr-w2hf", "Tr0ub4dor&3xy", "correct horse battery staple"):
         assert kodisettings.strong(good), good

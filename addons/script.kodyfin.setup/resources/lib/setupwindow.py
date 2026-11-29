@@ -706,7 +706,7 @@ def tmdb_step(ui):
         key = keyboard(string(32092))
         return {"key": key} if key else None
 
-    fields = [phoneform.Field("key", string(32092), hint="0123456789abcdef…")]
+    fields = [phoneform.Field("key", string(32092))]
     event, values = typed_entry(ui, "tmdb", string(32090), string(32091), fields, check, typed, optional=True,
                                 status=string(32096) if had else "")
     if event != "taken":

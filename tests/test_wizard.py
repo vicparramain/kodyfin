@@ -42,7 +42,7 @@ def test_position():
 
 
 def test_jellycons_device_id_is_the_one_it_sends():
-    client_id = "0123456789abcdef0123456789abcdef"
+    client_id = "f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3"
     device = wizard.jellycon_device_id(client_id, "Marta")
     assert device == client_id + "-" + hashlib.md5(b"Marta").hexdigest()
     assert wizard.jellycon_device_id(client_id, "Ñora").endswith(hashlib.md5("Ñora".encode("utf-8")).hexdigest())
