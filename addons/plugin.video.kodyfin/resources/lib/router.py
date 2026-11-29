@@ -7,6 +7,8 @@ Rows, for lists on Inicio and on the item pages:
   ?row=similar&id=..               Más como esta
   ?row=seasons&id=..               season tabs of a series page
   ?row=episodes&series=..&season=..
+Novedades and Más como esta show one card per film, 4K when any copy is, once the
+service has built the server index; until then they show what the server sends.
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
 Actions:
@@ -19,6 +21,7 @@ Actions:
 
 import json
 import os
+import sqlite3
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -28,16 +31,19 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import jellyfin, logo, pages, present, rows
+from kodyfin import duplicates, jellyfin, logo, pages, present, rows, serverindex
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
+SERVER_INDEX = os.path.join(PROFILE, serverindex.FILENAME)  # kept by service.kodyfin
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
 LIMIT = 20
+SIMILAR = 12
+SPARE = 6  # rows that merge duplicates ask for a few more, so they stay full
 HOME = xbmcgui.Window(10000)
 
 # present.Texts attribute -> string id in resources/language
@@ -183,19 +189,52 @@ def card_rows(api, row, params):
             listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         return listed
-    if row == "latest_movies":
-        movies = [library for library in rows.libraries(api.views()) if library.kind == "movies"]
-        items = api.latest(movies[0].id, LIMIT) if movies else []
-    elif row == "similar":
-        items = api.similar(params["id"], 12)
-    else:
+    if row not in ("latest_movies", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
         return []
+    index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
+    try:
+        spare = SPARE if index else 0
+        if row == "latest_movies":
+            movies = [library for library in rows.libraries(api.views()) if library.kind == "movies"]
+            items = api.latest(movies[0].id, LIMIT + spare) if movies else []
+            items, badged = merge_copies(index, items, LIMIT)
+        else:
+            items = api.similar(params["id"], SIMILAR + spare)
+            items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"])
+    finally:
+        if index:
+            index.close()
     # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
     dark = dark_logos(api, items) if row == "latest_movies" else ()
     cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
+    for card in cards:
+        card.is4k = card.is4k or card.item_id in badged
     return [(page_url(c.item_id), card_item(c), True) for c in cards]
+
+
+def merge_copies(index, items, limit, page_id=None):
+    """One card per film or series however many libraries hold it, where its first copy
+    stood, with the 4K badge when any copy is 4K. page_id: the page whose Más como esta
+    this is, whose own copies stay out. Without a whole server index the row stays as the
+    server sent it. Returns (items, ids of the cards to badge)."""
+    if not index:
+        return items[:limit], set()
+    try:
+        stored = index.keys([item.get("Id") for item in items] + [page_id])
+
+        def key(item):
+            return stored.get(item.get("Id")) or duplicates.group_key(item)
+        skip = set()
+        if page_id:
+            skip.add(stored.get(page_id) or duplicates.group_key(recall("item-" + page_id) or {"Id": page_id}))
+        kept = duplicates.drop_duplicates(items, key, index.groups_4k({key(item) for item in items}), skip)
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return items[:limit], set()
+    kept = kept[:limit]
+    return [item for item, _ in kept], {item["Id"] for item, flag in kept if flag}
 
 
 def cast_row(api, params):
