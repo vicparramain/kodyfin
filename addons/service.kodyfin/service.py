@@ -55,9 +55,11 @@ service puts it back on the row left, through Home's 9900 (focus_after_wake).
 
 Trakt (resources/lib/traktservice.py), once Ajustes connected an account: what JellyCon plays
 from the server is scrobbled as it plays (a thread of its own, which also sends the ratings the
-three buttons leave in the outbox), and the daily work reads Trakt's watched lists and ratings
-when they moved (the daily rows weigh them) and, with the trakt_history switch on, sends Trakt the
-plays Jellyfin has that it lacks. Only Jellyfin to Trakt, never the other way.
+three buttons leave in the outbox). Trakt's look, on start, after a wake and every few hours while
+Kodi is idle, reads its activities, then its watched lists and ratings when they moved (the daily
+rows weigh them); with the trakt_sync switch on (Sincronizar lo visto con Trakt), what Trakt has
+watched elsewhere is marked played in Jellyfin at Trakt's date, and the rows reload, then Jellyfin's
+plays that Trakt lacks go to Trakt.
 """
 
 import json
@@ -99,9 +101,10 @@ ROWS_CHECK = 3600  # ...which, with a new TMDb key or rows that could not be mad
 QUIET_FOR = 120  # seconds without a key, with nothing playing, before the daily work starts
 QUIET_CHECK = 30  # how often a waiting daily work looks again
 BUSY = 10  # a key pressed this many seconds ago pauses the daily work under way
-TRAKT_EVERY = 24 * 3600  # Trakt's lists and the catch-up: on start, then daily...
-TRAKT_RETRY = 3600  # ...within the hour when Trakt or Jellyfin failed
-LOOK_EVERY = 60  # the daily thread looks this often whether an account or the switch changed
+TRAKT_EVERY = 3 * 3600  # Trakt's look: on start, after a wake, then every few hours (its activities
+TRAKT_RETRY = 3600  # are one small request); within the hour when Trakt or Jellyfin failed
+LOOK_EVERY = 60  # the daily thread looks this often whether an account, the switch or a wake changed
+TRAKT_SOON = threading.Event()  # set on System.OnWake: Trakt's look comes at the next quiet moment
 # After System.OnWake: from when, and until when (seconds), Inicio's focus is put back. Kodi took
 # 3.7 s to answer JSON-RPC after the wake key on the Streamer, so this counts from the notification.
 WAKE_FOCUS = (1.0, 8.0)
@@ -394,17 +397,26 @@ def make_rows(monitor, after_sync=False):
 
 
 def trakt_work(monitor, session, state):
-    """Trakt's lists, and the catch-up when the user turned it on, while Kodi is quiet. True when
-    it got to the end (or there is nothing to do: no account)."""
+    """Trakt's look, and both ways of the sync when the user turned it on, while Kodi is quiet. True
+    when it got to the end (or there is nothing to do: no account). Marks from Trakt reload the
+    rows that show watched marks, as the service's own marks do."""
     if not session.connected():
         return True
     if not quiet(monitor):
         return False
     try:
-        return traktservice.daily(session, state, plugin_client, pause_for(monitor, gentle=True))
+        done, marked = traktservice.daily(session, state, plugin_client, pause_for(monitor, gentle=True),
+                                          xbmcvfs.translatePath(INDEX_PATH))
     except Exception:  # a bug must not end the daily work
         log("trakt: " + traceback.format_exc(), xbmc.LOGERROR)
         return False
+    if marked:
+        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
+        if xbmc.getCondVisibility("Window.IsActive(videos)"):
+            xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
+        log("trakt: {} items marked played, rows reloaded".format(marked))
+    return done
 
 
 def trakt_moment():
@@ -414,7 +426,7 @@ def trakt_moment():
         stamp = os.path.getmtime(os.path.join(traktservice.folder(), traktservice.trakt.ACCOUNT))
     except OSError:
         stamp = None
-    return stamp, traktservice.history_on()
+    return stamp, traktservice.sync_on()
 
 
 def index_loop(session=None, state=None):
@@ -430,8 +442,9 @@ def index_loop(session=None, state=None):
     moment = trakt_moment()
     while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
                                        - time.monotonic())):
-        if session and trakt_moment() != moment:
+        if session and (trakt_moment() != moment or TRAKT_SOON.is_set()):
             moment = trakt_moment()
+            TRAKT_SOON.clear()
             next_trakt = min(next_trakt, time.monotonic())
         if session and time.monotonic() >= next_trakt:
             done = trakt_work(monitor, session, state)
@@ -592,6 +605,7 @@ class Monitor(xbmc.Monitor):
     def onNotification(self, sender, method, data):
         if sender == "xbmc" and method == "System.OnWake":
             self.woke_at = time.monotonic()
+            TRAKT_SOON.set()  # what was watched elsewhere meanwhile, once Kodi is quiet
         try:
             self.now.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
