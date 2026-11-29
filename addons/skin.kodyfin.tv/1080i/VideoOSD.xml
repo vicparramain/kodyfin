@@ -57,8 +57,11 @@
              side panel. It rises 124 px from the button's own place as it shows. -->
         <control type="group">
           <visible>$EXP[OsdSkipShows]</visible>
+          <animation type="Visible" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+            <effect type="fade" start="0" end="100" time="200"/>
+            <effect type="slide" start="0,124" end="0,0" time="200" tween="cubic" easing="out"/>
+          </animation>
           <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-          <animation effect="slide" start="0,124" end="0,0" time="200" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Visible</animation>
           <animation effect="slide" start="0,124" end="0,0" time="200" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">WindowOpen</animation>
           <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
           <control type="grouplist" id="9111">
