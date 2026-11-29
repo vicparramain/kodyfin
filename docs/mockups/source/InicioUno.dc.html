@@ -53,11 +53,11 @@ body{margin:0}
 <div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:#0A0B0E"></div>
 <div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, rgba(10,11,14,0.7) 0%, rgba(10,11,14,0) 70%)"></div>
 
-<p class="clock">{{clock}}</p>
+<sc-if value="{{bar === 'rail'}}" hint-placeholder-val="{{true}}"><p class="clock">{{clock}}</p></sc-if>
 
 <!-- Hero: the focused title, or the focused library -->
-<p class="abs display" style="left:168px; top:{{hero.titleTop}}px; margin:0; font-size:{{hero.titleSize}}px; line-height:0.95; color:#F4F5F7">{{hero.title}}</p>
-<div class="meta">
+<p class="abs display" style="left:{{m}}px; top:{{hero.titleTop}}px; margin:0; font-size:{{hero.titleSize}}px; line-height:0.95; color:#F4F5F7">{{hero.title}}</p>
+<div class="meta" style="left:{{m}}px">
 <sc-if value="{{hero.rating}}" hint-placeholder-val="{{true}}">
 <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
 <span class="rating" style="margin-left:8px">{{hero.rating}}</span>
@@ -66,18 +66,18 @@ body{margin:0}
 </sc-if>
 <span class="metatext">{{hero.meta}}</span>
 </div>
-<p class="plot">{{hero.plot}}</p>
+<p class="plot" style="left:{{m}}px">{{hero.plot}}</p>
 <sc-if value="{{hero.pct}}" hint-placeholder-val="{{true}}">
-<div class="abs" style="left:168px; top:409px; width:280px; height:6px; border-radius:3px; overflow:hidden; background:rgba(244,245,247,0.2)"><div style="width:{{hero.pct}}%; height:6px; background:#5EE6B8"></div></div>
-<p class="abs" style="left:464px; top:402px; margin:0; font:500 21px/21px 'JetBrains Mono', monospace; color:#A3A7B0">{{hero.remaining}}</p>
+<div class="abs" style="left:{{m}}px; top:409px; width:280px; height:6px; border-radius:3px; overflow:hidden; background:rgba(244,245,247,0.2)"><div style="width:{{hero.pct}}%; height:6px; background:#5EE6B8"></div></div>
+<p class="abs" style="left:{{m + 296}}px; top:402px; margin:0; font:500 21px/21px 'JetBrains Mono', monospace; color:#A3A7B0">{{hero.remaining}}</p>
 </sc-if>
 <sc-if value="{{hero.hint}}" hint-placeholder-val="{{false}}">
-<p class="hint" style="top:{{hero.hintTop}}px">{{hero.hint}}</p>
+<p class="hint" style="left:{{m}}px; top:{{hero.hintTop}}px">{{hero.hint}}</p>
 </sc-if>
 
 <!-- Rows: the one in focus right under the hero, the next one peeking in -->
 <sc-for list="{{rows}}" as="r">
-<div class="rowtitle" style="top:{{r.top}}px; width:{{r.width}}px"><b>{{r.title}}</b><i>{{r.count}}</i><sc-if value="{{r.right}}" hint-placeholder-val="{{false}}"><span style="flex:1 1 auto"></span><span style="font:500 17px/40px 'JetBrains Mono', monospace; color:#8A8F99">{{r.right}}</span></sc-if></div>
+<div class="rowtitle" style="left:{{m}}px; top:{{r.top}}px; width:{{r.width}}px"><b>{{r.title}}</b><i>{{r.count}}</i><sc-if value="{{r.right}}" hint-placeholder-val="{{false}}"><span style="flex:1 1 auto"></span><span style="font:500 17px/40px 'JetBrains Mono', monospace; color:#8A8F99">{{r.right}}</span></sc-if></div>
 <sc-for list="{{r.items}}" as="it">
 
 <sc-if value="{{it.type === 'card'}}" hint-placeholder-val="{{true}}">
@@ -130,6 +130,7 @@ body{margin:0}
 </sc-for>
 </sc-for>
 
+<sc-if value="{{bar === 'rail'}}" hint-placeholder-val="{{true}}">
 <!-- Rail: Buscar at the top, level with the clock, Mi lista under it (one rail step, 78 px), and
      Ajustes at the bottom. Icons only. -->
 <sc-if value="{{railFocus === 'search'}}" hint-placeholder-val="{{false}}"><div class="railpill" style="top:36px; background:#F4F5F7"></div></sc-if>
@@ -138,13 +139,26 @@ body{margin:0}
 <svg role="img" aria-label="Mi lista" class="railicon" style="top:130px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{railFocus === 'mylist' ? '#0A0B0E' : '#8A8F99'}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
 <svg role="img" aria-label="Ajustes" class="railicon" style="top:996px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#8A8F99" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>
 
+</sc-if>
+
+<!-- Or the top bar (option A or B), a layer over the whole screen -->
+<sc-if value="{{bar !== 'rail'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="{{bar}}" focus="{{barFocus}}" away="{{barAway}}" m="{{m}}" clock="{{clock}}" hint-size="1920px,1080px"></dc-import></div>
+</sc-if>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["top","libraries","tiles","endcard"],"default":"top","section":"Estado"},"railFocus":{"editor":"enum","options":["none","search","mylist"],"default":"none","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["top","libraries","tiles","endcard"],"default":"top","section":"Estado"},"railFocus":{"editor":"enum","options":["none","search","mylist"],"default":"none","section":"Estado"},"bar":{"editor":"enum","options":["rail","a","b"],"default":"rail","section":"Estado"},"barFocus":{"editor":"enum","options":["none","search","mylist","settings"],"default":"none","section":"Estado"},"barAway":{"editor":"boolean","default":false,"section":"Estado"},"m":{"editor":"number","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'top';
     const railFocus = this.props.railFocus ?? 'none';
+    // The rail (boards 25 to 28) or the top bar (A or B, boards 42 on); without the rail the
+    // content starts at 96 px, 5 % of the width, as on Netflix and Google TV
+    const bar = this.props.bar ?? 'rail';
+    const barFocus = this.props.barFocus ?? 'none';
+    const barAway = this.props.barAway === true || this.props.barAway === 'true';
+    const m = Number(this.props.m ?? (bar === 'rail' ? 168 : 96));
     // Placeholder artwork: the skin shows the server's; these gradients only stand in for it
     const A = {
       coast: 'radial-gradient(circle at 72% 56%, rgba(255,196,128,0.6) 0%, rgba(255,196,128,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 28%, #8c5b74 46%, #e59a63 57%, #1f3d47 60%, #0b171b 100%)',
@@ -216,7 +230,7 @@ class Component extends DCLogic {
         { title: 'Ciervo', chip: 'Siguiente · T1 E3', remaining: '', pct: 0, art: A.forest },
         { title: 'Ruido Rosa', chip: 'T3 · E1', remaining: ' · quedan 41 min', pct: 12, art: A.pink },
         { title: 'Cobalto', chip: 'T1 · E7', remaining: ' · quedan 22 min', pct: 50, art: A.teal }
-      ].map((c) => Object.assign({ type: 'card' }, c)), 168, 508, 376, 0).map((c) => Object.assign(c, {
+      ].map((c) => Object.assign({ type: 'card' }, c)), m, 508, 376, 0).map((c) => Object.assign(c, {
         capTop: 718, capShift: c.focusClass ? 'translateY(7px)' : 'none'
       }));
       const top = [
@@ -225,8 +239,8 @@ class Component extends DCLogic {
         { title: 'Marea Viva', art: A.sea },
         { title: 'Doce Lunas', art: A.space, is4k: true },
         { title: 'Sal y Plomo', art: A.noir }
-      ].map((t, i) => Object.assign({ type: 'top10', rank: String(i + 1), x: 304 + i * 400, y: 838,
-        rankX: 168 + i * 400, rankY: 944, focusClass: '' }, t));
+      ].map((t, i) => Object.assign({ type: 'top10', rank: String(i + 1), x: m + 136 + i * 400, y: 838,
+        rankX: m + i * 400, rankY: 944, focusClass: '' }, t));
       rows = [
         { top: 458, width: 1300, title: 'Seguir viendo', count: '', items: cards },
         { top: 778, width: 1656, title: 'Top 10 de la semana', count: '', right: 'según TMDb', items: top }
@@ -246,7 +260,7 @@ class Component extends DCLogic {
         { title: 'Niebla Baja', art: A.mist },
         { title: 'Distancia', art: A.dune },
         { title: 'El Sexto Piso', art: A.neon, seen: true }
-      ].map((p) => Object.assign({ type: 'poster' }, p)), 168, 518, 264, 0);
+      ].map((p) => Object.assign({ type: 'poster' }, p)), m, 518, 264, 0);
       const shows = pos([
         { title: 'Orilla Norte', art: A.coast },
         { title: 'Cobalto', art: A.teal, seen: true },
@@ -255,7 +269,7 @@ class Component extends DCLogic {
         { title: 'Marea Viva', art: A.sea },
         { title: 'Doce Lunas', art: A.space, seen: true },
         { title: 'Cometa', art: A.coral }
-      ].map((p) => Object.assign({ type: 'poster' }, p)), 168, 978, 264, -1);
+      ].map((p) => Object.assign({ type: 'poster' }, p)), m, 978, 264, -1);
       rows = [
         { top: 458, width: 1300, title: 'Películas', count: '5.214', items: movies },
         { top: 918, width: 1300, title: 'Series', count: '2.947', items: shows }
@@ -274,7 +288,7 @@ class Component extends DCLogic {
         { title: 'Miniseries', count: '612', art: A.steel },
         { title: 'Películas 4K', count: '802', art: A.space },
         { title: 'Cine clásico', count: '677', art: A.sepia }
-      ].map((t) => Object.assign({ type: 'library' }, t)), 168, 508, 376, 0);
+      ].map((t) => Object.assign({ type: 'library' }, t)), m, 508, 376, 0);
       const movies = pos([
         { title: 'Kilómetro 9', art: A.golden, is4k: true },
         { title: 'Sal y Plomo', art: A.noir, seen: true },
@@ -283,7 +297,7 @@ class Component extends DCLogic {
         { title: 'Niebla Baja', art: A.mist },
         { title: 'Distancia', art: A.dune },
         { title: 'El Sexto Piso', art: A.neon }
-      ].map((p) => Object.assign({ type: 'poster' }, p)), 168, 784, 264, -1);
+      ].map((p) => Object.assign({ type: 'poster' }, p)), m, 784, 264, -1);
       rows = [
         { top: 458, width: 1300, title: 'Bibliotecas', count: '', items: libraries },
         { top: 724, width: 1300, title: 'Películas', count: '5.214', items: movies }
@@ -304,7 +318,7 @@ class Component extends DCLogic {
         { type: 'poster', title: 'Madrugada', art: A.plum, is4k: true },
         { type: 'poster', title: 'Fuego Lento', art: A.dune },
         { type: 'end', title: 'Ver todas', count: '5.214 películas', mosaic: [A.snow, A.space, A.golden, A.sea] }
-      ], 168, 518, 264, 5);
+      ], m, 518, 264, 5);
       const shows = pos([
         { title: 'Orilla Norte', art: A.coast },
         { title: 'Cobalto', art: A.teal, seen: true },
@@ -313,13 +327,18 @@ class Component extends DCLogic {
         { title: 'Marea Viva', art: A.sea },
         { title: 'Doce Lunas', art: A.space, seen: true },
         { title: 'Cometa', art: A.coral }
-      ].map((p) => Object.assign({ type: 'poster' }, p)), 168, 978, 264, -1);
+      ].map((p) => Object.assign({ type: 'poster' }, p)), m, 978, 264, -1);
       rows = [
         { top: 458, width: 1300, title: 'Películas', count: '5.214', items: movies },
         { top: 918, width: 1300, title: 'Series', count: '2.947', items: shows }
       ];
     }
-    return { view: view, railFocus: railFocus, hero: hero, rows: rows, clock: clock };
+    if (barFocus !== 'none') {
+      // The focus is up in the bar: no card has it
+      rows.forEach((r) => r.items.forEach((it) => { it.focusClass = ''; it.capShift = 'none'; }));
+    }
+    return { view: view, railFocus: railFocus, hero: hero, rows: rows, clock: clock,
+             bar: bar, barFocus: barFocus, barAway: barAway, m: m };
   }
 }
 </script>
