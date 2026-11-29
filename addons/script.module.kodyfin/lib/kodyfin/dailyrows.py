@@ -11,6 +11,10 @@ measures them on the TV.
 TMDb's answers are kept in a small file: the collection of a film for 90 days, recommendations
 and a collection's films for 7 (the spec's cache of TMDb data).
 
+The user's ratings (kodyfin.ratings) come from the server: what it lists as liked, the
+favourites, what the user played, and the titles kodyfin's record says were rated, asked for
+again, as the server cannot list dislikes; the server's answer wins.
+
 No Kodi imports: the service passes the clients, the paths and the pause.
 """
 
@@ -20,7 +24,7 @@ import os
 import time
 from collections import namedtuple
 
-from . import discovery, jellyfin, present, rows, serverindex
+from . import discovery, jellyfin, present, ratings, rows, serverindex
 from . import tmdb as tmdb_api
 
 PAGE = 500  # played items per request
@@ -30,6 +34,7 @@ SIMILAR = 40  # Porque viste asks for this many suggestions...
 BECAUSE_MINIMUM = 8  # ...and tries another source when fewer are left...
 BECAUSE_TRIES = 3  # ...this many times
 FILMS_A_DAY = 100  # films looked up at TMDb for their collection per day, the newest plays first
+FAVOURITES = 400  # favourites read for the taste profile, as Mi lista reads them (kodyfin.mylist.FETCH)
 KEEP_COLLECTION = datetime.timedelta(days=90)
 KEEP = datetime.timedelta(days=7)
 POSTER_ROWS = ("top10", "because", "recommended", "unwatched", "saga")
@@ -178,15 +183,27 @@ class _Tmdb(object):
         return found
 
 
+def user_ratings(ask, api, records, played):
+    """({item id: rating}, [favourite ids]) for the taste profile: what the server lists as liked,
+    the favourites, and the titles of kodyfin's record (kodyfin.ratings) asked for again, with
+    what the user played (played: items with their user data)."""
+    liked = ask(api.liked)
+    favourites = ask(api.favourites, FAVOURITES, "")
+    checked = [item for chunk in _chunks(sorted(records)) for item in ask(api.items, chunk, "", "")]
+    return (ratings.states_of(list(played) + liked + favourites + checked, records),
+            [item["Id"] for item in favourites if item.get("Id")])
+
+
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
-         tmdb_client=None, log=None, trakt=None):
+         tmdb_client=None, log=None, ratings_path=None, trakt=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
     no TMDb rows); tmdb_cache: the file of TMDb's answers; logos: the plugin's logos.json, where
-    the clear logos of the new cards get measured ahead of Inicio. now: naive UTC; day: the
-    local date that turns the rows. tmdb_client: for tests. trakt: {"ratings", "watched"} while a
-    Trakt account is connected (discovery.add_trakt), read once a day by the service.
+    the clear logos of the new cards get measured ahead of Inicio; ratings_path: the plugin's
+    record of what kodyfin rated (kodyfin.ratings.FILENAME). now: naive UTC; day: the local date
+    that turns the rows. tmdb_client: for tests. trakt: {"ratings", "watched"} while a Trakt
+    account is connected (discovery.add_trakt), read once a day by the service.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -212,11 +229,14 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         series_ids = sorted({item["SeriesId"] for item in episodes + in_progress
                              if item.get("Type") == "Episode" and item.get("SeriesId")})
         series = [item for chunk in _chunks(series_ids) for item in ask(api.items, chunk, "", "")]
-        found = discovery.history(catalog, movies, episodes, series + played_series, in_progress, now)
+        rated, favourites = user_ratings(ask, api, ratings.load(ratings_path) if ratings_path else {},
+                                         movies + played_series)
+        found = discovery.history(catalog, movies, episodes, series + played_series, in_progress, now, rated,
+                                  favourites)
         if trakt:
             discovery.add_trakt(found, catalog, trakt.get("ratings"), trakt.get("watched"), now)
         profile = discovery.taste(catalog, found.signals)
-        picker = discovery.Picker(catalog, hidden, skipped)
+        picker = discovery.Picker(catalog, hidden, skipped, found.disliked)
         # What Novedades en pelis and en series show stays out of the recommendation rows
         libraries = rows.libraries(views)
         novedades = set()
