@@ -4,7 +4,7 @@ import json
 import pytest
 
 from conftest import fake_image_url
-from kodyfin import menu, pages, rows
+from kodyfin import menu, pages, present, rows
 
 TICKS = 10000000
 
@@ -52,7 +52,7 @@ def hielo_fino(fixture):
 
 def test_the_mockup_menu_without_the_server(hielo_fino, texts):
     data = round_trip(hielo_fino, texts)
-    assert data == {"t": "Movie", "id": hielo_fino["Id"], "n": "Hielo fino", "e": "PELÍCULA · 2024 · 1 H 58 MIN",
+    assert data == {"t": "Movie", "id": hielo_fino["Id"], "n": "Hielo fino", "e": "PELÍCULA · 2024 · 1 h 58 min",
                     "p": 3912 * TICKS, "r": 7110 * TICKS, "y": "dQw4w9WgXcQ", "v": 2, "q": "4K HDR"}
     assert lines(data, texts) == [
         ("resume", "Reanudar desde 1:05:12", "play", "quedan 53 min"),
@@ -85,7 +85,7 @@ def test_every_recorded_row_item_opens_a_menu(fixture, texts):
 def test_a_seguir_viendo_episode(fixture, texts):
     episode = fixture("resume")[2]
     data = round_trip(episode, texts, in_continue=True)
-    assert data["n"] == "Series 1"
+    assert data["n"] == "Episode 1"  # the episode's own title (r30): the line above names its series
     assert data["e"] == "SERIES 1 · T1 E9"
     assert data["s"] == episode["SeriesId"] and data["c"] == 1
     assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "series", "seen", "remove"]
@@ -109,6 +109,19 @@ def test_a_watched_film_outside_seguir_viendo(fixture, texts):
     assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("unseen", "Marcar como no vista", "seen", "")]
 
 
+def test_a_film_watched_again_resumes(fixture, texts):
+    # The server keeps Played and the new position: the card shows the check and the bar
+    film = dict(fixture("similar")[0], RunTimeTicks=7110 * TICKS,
+                UserData={"PlaybackPositionTicks": 3912 * TICKS, "Played": True})
+    data = round_trip(film, texts)
+    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "unseen", "remove"]
+
+
+def test_an_episode_without_a_title_is_headed_by_its_series(fixture, texts):
+    episode = {key: value for key, value in fixture("resume")[2].items() if key != "Name"}
+    assert round_trip(episode, texts)["n"] == "Series 1"
+
+
 def test_versions_on_a_page_come_from_its_media_sources(fixture, texts):
     film = copy.deepcopy(fixture("movie"))  # the whole item, as a page has it
     assert "v" not in round_trip(film, texts)  # one version: nothing to choose
@@ -121,11 +134,13 @@ def test_versions_on_a_page_come_from_its_media_sources(fixture, texts):
 def test_versions_in_a_row_come_from_their_count(fixture, texts):
     film = dict(fixture("latest_movies")[1], MediaSourceCount=3)
     data = round_trip(film, texts)
-    assert data["v"] == 3 and data["q"] == pages.version_label(film)[0]
+    assert data["v"] == 3 and data["q"] == present.quality(film)  # as the page's Versión button says it
     # A row that skips the streams still has the item's size
     light = {key: value for key, value in film.items() if key != "MediaStreams"}
     light.update(Width=3840, Height=1600)
     assert round_trip(light, texts)["q"] == "4K"
+    light.update(Width=1920, Height=800)
+    assert round_trip(light, texts)["q"] == "HD"  # not 1080p: resolutions only in Elegir versión
 
 
 def test_a_series_page_knows_its_next_episode(fixture, texts):
@@ -180,6 +195,7 @@ def test_unreadable_descriptions_are_none(text):
 
 
 def test_eyebrow(fixture, texts):
-    assert menu.eyebrow(fixture("resume")[0], texts) == "PELÍCULA · 2004 · 1 H 34 MIN"
+    # Capitals, but a duration reads as everywhere else (r23)
+    assert menu.eyebrow(fixture("resume")[0], texts) == "PELÍCULA · 2004 · 1 h 34 min"
     assert menu.eyebrow(fixture("next_up")[0], texts) == "SERIES 6 · T1 E5"
     assert menu.eyebrow(fixture("series"), texts) == "SERIE · 2022"
