@@ -36,6 +36,14 @@ def test_episode_in_progress_matches_the_mockup(spanish):
     assert card.is4k
 
 
+def test_watched_again_shows_the_mark_and_the_bar(spanish):
+    # Mockup 29: a rewatch keeps the server's Played and has a resume point again
+    item = series_episode(UserData={"PlaybackPositionTicks": 35 * MINUTE, "PlayedPercentage": 67.6, "Played": True})
+    card = present.card(item, spanish, fake_image_url)
+    assert card.watched
+    assert (card.percent, card.remaining, card.resume_seconds) == (68, "quedan 17 min", 35 * 60)
+
+
 def test_next_up_chip_and_no_progress(spanish):
     item = series_episode(ParentIndexNumber=1, IndexNumber=3, UserData={})
     card = present.card(item, spanish, fake_image_url, next_up=True)
