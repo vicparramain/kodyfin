@@ -70,3 +70,16 @@ msgstr "enero febrero marzo abril mayo junio julio agosto septiembre octubre nov
 msgctxt "#33015"
 msgid "{weekday} {day} {month}"
 msgstr "{weekday}, {day} de {month}"
+
+# Its settings (resources/settings.xml)
+msgctxt "#33020"
+msgid "Screensaver"
+msgstr "Salvapantallas"
+
+msgctxt "#33021"
+msgid "Let the TV sleep after (minutes)"
+msgstr "Dejar que la TV se apague tras (minutos)"
+
+msgctxt "#33022"
+msgid "After this long the screensaver stops keeping the screen on, so the TV's own sleep takes over. 0 keeps it on until a key."
+msgstr "Pasado este tiempo, el salvapantallas deja de mantener la pantalla encendida y la TV se apaga como tenga configurado. Con 0 sigue hasta que se pulse una tecla."
