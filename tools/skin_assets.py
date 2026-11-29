@@ -689,6 +689,9 @@ def build_layouts():
 
 # The row in focus sits right under the hero; the next one peeks in.
 ROW_LABEL_TOP = 454
+# A row title's 40 px and its descenders: Inter's g reaches 42.5 px down at 32 px (Kodi sets the
+# baseline at the font's bounding box, 1.11 em, and a grouplist clips at its height)
+ROW_TITLE_ROOM = 48
 # The content's left margin since the top bar took the rail's place (mockup 47): 96, 5 % of the
 # width, as on Netflix and Google TV. A list sits 4 px further left (its layouts leave that room
 # for the focus ring) and runs to the right edge.
@@ -883,9 +886,10 @@ def inicio(lines):
         if kind in ROW_HINTS:
             # Where the ranking comes from (Top 10), how the pick is chosen or why (its reason, mockup
             # 101), who chose Elegidas para ti: beside the title, as at the row's right end it sat on
-            # the hero's art (design review)
+            # the hero's art (design review). A grouplist cuts what it holds at its edges: 48 px
+            # tall, so the title's descenders (the ¿ of ¿No sabes qué ver?, 2.5 px under 40) show
             out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
-                    '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
+                    '    <width>1600</width>', '    <height>{}</height>'.format(ROW_TITLE_ROOM), '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
                     '      <font>row</font>', '      <textcolor>text</textcolor>',
