@@ -24,8 +24,9 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=library&id=..&t=..         the library grid: every item, a page at a time
   ?page=genre&name=..&kind=movies&t=..  a genre's grid across libraries, the library grid's look
   ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
-                                   A Reparto person may come with person=<server id>, and without
-                                   tmdb when the server has no TMDb id: then name and match=<type>:<id>
+                                   A Reparto person comes with person=<server id> and ci=<place in
+                                   the row>, and without tmdb when the server has no TMDb id: then
+                                   with name and match=<type>:<id>
   ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
@@ -508,11 +509,13 @@ def cast_row(api, params):
     eyebrow = people.eyebrow(string(CAST_LABEL), title, year)
     title_tmdb = duplicates.provider_id(item, "Tmdb")
     listed = []
-    for person in cast:
+    for index, person in enumerate(cast):
         entry = xbmcgui.ListItem(person.name, person.role, offscreen=True)
         if person.photo:
             entry.setArt({"thumb": person.photo, "icon": person.photo})
-        entry.setProperties({"id": person.id, "kind": "person", "initials": person.initials, "tone": person.tone})
+        # index: the person page brings Back to this place in the row (ci)
+        entry.setProperties({"id": person.id, "kind": "person", "initials": person.initials, "tone": person.tone,
+                             "index": str(index)})
         link = {"page": "person"}
         tmdb_id = duplicates.provider_id({"ProviderIds": ids.get(person.id)}, "Tmdb")
         if tmdb_id:
@@ -535,9 +538,9 @@ TRAILER_TTL = 7 * 24 * 3600
 PHOTO_SIZE, POSTER_SIZE = "h632", "w342"  # TMDb's sizes for the 200x300 photo and the posters
 # What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
 PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
-# A poster's chip (SERIE, NO ESTÁ) is a label on a pill of one of these widths (PersonIncludes.xml):
+# A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
 # JetBrains Mono SemiBold 15 is 9 px a character, with 8 px each side
-TAG_WIDTHS = (64, 80, 96, 112)
+TAG_WIDTHS = (64, 80, 96, 112, 128, 144)
 
 
 def tmdb_client():
@@ -657,7 +660,7 @@ def person_page(handle, api, params):
     """The person page (mockup 06): photo, name, meta line and bio from TMDb, the filter pills
     with their counts, and two rows (?row=person) of the titles the server has and those it
     lacks. It lists one item, the person. Its rows read what this call keeps (recall
-    "person-<key>"), so a filter (chosen in the skin) needs no network."""
+    "person-<key>"): a filter (chosen in the skin) asks the server only for its posters."""
     import zlib
 
     from kodyfin import metrics, people, tmdb
@@ -675,22 +678,11 @@ def person_page(handle, api, params):
     shown = people.rows(titles, set(found))
     counts = people.counts(titles, set(found))
 
-    # The server's cards of every filter in one request, kept for the rows
-    ids = []
-    for part in shown.values():
-        for title in part.server:
-            if found[(title.kind, title.tmdb)].id not in ids:
-                ids.append(found[(title.kind, title.tmdb)].id)
-    items = {item["Id"]: item for item in api.items(ids, PERSON_FIELDS, "Primary")} if ids else {}
-
     def server_entry(title):
         copy = found[(title.kind, title.tmdb)]
-        item = items.get(copy.id) or {}
-        name, year = present.clean_title(item.get("Name"), item.get("ProductionYear"))
-        line = people.line(title._replace(title=name or title.title, year=year or title.year), words, localised.show)
-        return {"id": copy.id, "is4k": copy.is4k, "line": line}
+        return {"id": copy.id, "is4k": copy.is4k, "line": people.line(title, words, localised.show)}
 
-    state = {"key": key, "items": items, "rows": {
+    state = {"key": key, "rows": {
         name: {"server": [server_entry(title) for title in part.server],
                "missing": [{"kind": title.kind, "tmdb": title.tmdb, "title": title.title, "year": title.year,
                             "poster": title.poster, "line": people.line(title, words, localised.show)}
@@ -717,7 +709,10 @@ def person_page(handle, api, params):
         return present.count_text(value, localised)
     properties = {
         "page": "person", "personkey": key, "t": params.get("t", ""), "title": name, "name": name,
+        # The filter on show belongs to this opening of the page: Back keeps it, a new one starts on Todo
+        "filterkey": "{}|{}".format(key, params.get("t", "")),
         "eyebrow": params.get("from", ""), "meta": people.meta(data, words) if data else "",
+        "castindex": params.get("ci", ""),  # the Reparto place Back returns to (MyVideoNav.xml, 9903)
         "bio": bio, "biofull": bio_full, "biocut": "true" if cut else "",
         "photo": photo, "initials": pages.initials(name), "tone": present.tone({"Id": "person:" + key}),
         # The pills: Todo always, the others while they find something
@@ -727,6 +722,11 @@ def person_page(handle, api, params):
         "pillshows": string(SHOWS_PILL) if counts["shows"] else "",
         "pillmore": room(34) + string(READ_MORE) if cut else "",
     }
+    # Each pill's label when it is the filter on show (the togglebutton's altlabel): a no-break
+    # space longer, so switching state changes the label's width, which makes Kodi size the
+    # button's other textures again (PersonIncludes.xml)
+    for pill in ("pillall", "pillserver", "pillmovies", "pillshows"):
+        properties[pill + "on"] = properties[pill] + " " if properties[pill] else ""
     # Each row's count for each filter: shown in its heading (n), and for the skin's choices (c)
     for filter_name, part in shown.items():
         properties["n1" + filter_name] = count(part.server_total)
@@ -743,7 +743,9 @@ def person_page(handle, api, params):
 
 def person_row(api, params):
     """A row of the person page for one filter: part "server", the server's posters, which open
-    their page (from=person brings Back to them), or "missing", TMDb's, dimmed (OK: action=missing)."""
+    their page (from=person brings Back to them), or "missing", TMDb's, dimmed (OK: action=missing).
+    The server's posters come in one request, with the user's data: the row reloads when
+    something is watched (w), and its marks are the server's own."""
     from kodyfin import people, tmdb
     state = recall("person-" + params["key"]) or {}
     name = params.get("filter") if params.get("filter") in people.FILTERS else "all"
@@ -752,10 +754,12 @@ def person_row(api, params):
     localised = texts()
     listed = []
     if part == "server":
+        ids = [entry["id"] for entry in entries]
+        items = {item["Id"]: item for item in api.items(ids, PERSON_FIELDS, "Primary")} if ids else {}
         series_tag = localised.show.upper()
         for entry in entries:
-            item = (state.get("items") or {}).get(entry["id"])
-            if not item:
+            item = items.get(entry["id"])
+            if not item:  # gone from the server since the index saw it
                 continue
             card = present.card(item, localised, api.image_url)
             tag = series_tag if card.kind == "series" else ""
@@ -768,7 +772,7 @@ def person_row(api, params):
                 "is4k": "true" if entry["is4k"] or card.is4k else "",
                 "tag": tag, "tagw": str(tag_width(tag)) if tag else "",
                 # The shared poster layouts mark what the user has seen (a series: every episode)
-                "watched": "true" if (item.get("UserData") or {}).get("Played") else "",
+                "watched": "true" if card.watched else "",
                 "menu": menu.describe(item, localised)})
             # The filter in the path: a row that changes filter finds none of its old posters
             # among the new ones, so it stays at its first title (Kodi keeps a poster it finds)
