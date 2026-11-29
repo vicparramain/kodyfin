@@ -12,6 +12,10 @@ Milestones 3 and 4:
   duplicates, syncs in a thread of its own a minute after Kodi starts and then
   once a day, so it never holds Kodi up. It lives in the plugin's profile
   folder and uses the plugin's login.
+
+Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
+title, the Info panel's texts, the segment marks, the next episode and the tracks
+in use, as Window(Home) properties kodyfin.np.*.
 """
 
 import os
@@ -26,6 +30,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import jellyfin, serverindex
+from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
@@ -187,10 +192,15 @@ def main():
     monitor = xbmc.Monitor()
     ensure_keymap()
     player = Player()
+    now = NowPlaying(plugin_client)
     indexer = threading.Thread(target=index_loop, name="kodyfin-index")
     indexer.start()
     log("started")
     while not monitor.abortRequested():
+        try:
+            now.tick(player)
+        except Exception:  # a bug here must not stop the row refresh or the index
+            log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
         if player.refresh_at and time.monotonic() >= player.refresh_at:
             player.refresh_at = None
             xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
