@@ -20,6 +20,8 @@ Design references for the skins. Each PNG is a render of a board from the design
 | 14-series.png | Series page: Seguir con the next episode, seasons as tabs, episodes with captions under the cards, the focused episode's plot, Reparto below | source/Serie.dc.html |
 | 15-item-menu.png | Item menu (long press of OK) over Inicio, in the resume dialog's style: the item's actions, then Kodi's | source/MenuTitulo.dc.html |
 | 16-loading.png | Inicio while loading: one frame of the busy indicator where the hero goes, placeholder cards in the rows | source/Cargando.dc.html |
+| 18-live-guide.png | Directo: the guide by hour (Kodi's TV guide window). Guía and Canales on top, the focused programme above the grid, the categories (Kodi's channel groups), one row per channel with its logo, the now line | source/DirectoGuia.dc.html |
+| 19-live-channels.png | Directo: the channel list (Kodi's TV channels window). What each channel has on now and how far it has gone; the focused channel's programme on the right | source/DirectoCanales.dc.html |
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
