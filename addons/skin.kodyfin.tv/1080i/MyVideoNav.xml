@@ -125,6 +125,7 @@
         <orientation>horizontal</orientation>
         <itemgap>16</itemgap>
         <onleft>noop</onleft>
+        <onright>noop</onright>
         <onup>9003</onup>
         <ondown>800</ondown>
         <include content="PageButtonPlace"><param name="id" value="8010"/><param name="n" value="1"/></include>
@@ -186,6 +187,7 @@
         <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>810</ondown>
         <onleft>noop</onleft>
+        <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
              view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
@@ -221,6 +223,7 @@
         <onup>SetFocus(810,0,absolute)</onup>
         <onup>800</onup>
         <onleft>noop</onleft>
+        <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
@@ -294,6 +297,7 @@
             <orientation>horizontal</orientation>
             <itemgap>16</itemgap>
             <onleft>noop</onleft>
+            <onright>noop</onright>
             <onup>9003</onup>
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
@@ -318,6 +322,7 @@
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onleft>noop</onleft>
+            <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
             <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
@@ -354,6 +359,7 @@
             <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
             <ondown>801</ondown>
             <onleft>noop</onleft>
+            <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <itemlayout width="376" height="284">
@@ -436,6 +442,7 @@
           <ondown condition="Integer.IsGreater(Container(811).NumItems,0)">SetFocus(801,0,absolute)</ondown>
           <ondown>811</ondown>
           <onleft>noop</onleft>
+          <onright>noop</onright>
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
                view (kodyfin.back stops it passing the focus on) lets Kodi give the person page's
@@ -471,6 +478,7 @@
           <onup>SetFocus(811,0,absolute)</onup>
           <onup>801</onup>
           <onleft>noop</onleft>
+          <onright>noop</onright>
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8100)</onclick>
           <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>

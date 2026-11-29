@@ -170,6 +170,7 @@
             <orientation>horizontal</orientation>
             <itemgap>6</itemgap>
             <onleft>noop</onleft>
+            <onright>noop</onright>
             <onup>9003</onup>
             <ondown condition="$EXP[PersonRow1]">820</ondown>
             <ondown condition="!$EXP[PersonRow1] + $EXP[PersonRow2]">830</ondown>
@@ -306,6 +307,7 @@
           <ondown condition="$EXP[PersonRow2]">SetFocus(820,0,absolute)</ondown>
           <ondown condition="$EXP[PersonRow2]">830</ondown>
           <onleft>noop</onleft>
+          <onright>noop</onright>
           <!-- Navigation ids only: their conditions are read after the actions run (9904) -->
           <onback condition="Integer.IsGreater(Container(820).CurrentItem,1)">9904</onback>
           <onback condition="!Integer.IsGreater(Container(820).CurrentItem,1)">9903</onback>
@@ -376,6 +378,7 @@
             <onup condition="$EXP[PersonShows]">8204</onup>
             <onup>8201</onup>
             <onleft>noop</onleft>
+            <onright>noop</onright>
             <onback condition="$EXP[PersonRow1]">SetFocus(830,0,absolute)</onback>
             <onback condition="$EXP[PersonRow1]">9904</onback>
             <onback condition="!$EXP[PersonRow1] + Integer.IsGreater(Container(830).CurrentItem,1)">9905</onback>
