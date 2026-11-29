@@ -125,7 +125,7 @@ The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Rec
 - **Variety:** at most two rows from the same source, and a title appears in one row only.
 - **Daily rotation:** seeded by the date, so Inicio changes every day but not on every visit.
 - **Computed once a day** by the service after its index sync and written to `discovery.json` next to the index (TMDb answers cached in `tmdb.json`); the plugin only reads it and drops cards watched since. First day about 75 s of light requests on the PC, then about 12 s a day. Both the sync and the rows wait until Kodi is idle (two minutes without a key, nothing playing) and pause as soon as someone uses it again; only the first build goes ahead at once.
-- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's and anime libraries (`rows.DISCOVERY_SKIP`) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
+- **Library filter:** Jellyfin's own suggestions mix libraries, so children's titles can show up in adult rows. The children's libraries (`rows.DISCOVERY_SKIP`; anime came back in on 29 November 2026) feed no recommendation row unless the row would otherwise be empty; Top 10 ignores the filter.
 - **Trakt limits:** some Trakt methods are VIP only. If recommendations are limited on a free account, TMDb takes over without changing the row.
 
 ## Buscar and the person page
@@ -379,7 +379,7 @@ The user approved these, each with a mockup first where it shows something new:
 - **Direct play or converting** shown in the player's Info panel, offering another version when the server has to convert.
 - **A remote button for Kodi:** documented for the user (Button Mapper), no code.
 
-- **Thumbnails while seeking (trickplay),** as Netflix and Nuvio show: only if the server makes them (Jellyfin's trickplay images, /Videos/{itemId}/Trickplay, a library option of the server's admin). None of the 40 newest titles had any on 29 November 2026, and we never change the server, so it waits for the friend's choice; if they turn it on, the seek bar shows them.
+- **Thumbnails while seeking (trickplay)** were declined: the friend's server makes none, and generating them on the Streamer would cost fluidity, which comes first (the user, 29 November 2026).
 
 Profiles were declined: the household shares one Jellyfin user, so there is no per-person Seguir viendo or Mi lista to keep apart.
 

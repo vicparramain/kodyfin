@@ -38,8 +38,9 @@ def hidden_ids(views):
 
 # Libraries kept out of Inicio's recommendation rows (Porque viste, Recomendado para ti, De tus
 # géneros, Termina la saga) unless that leaves a row empty: Jellyfin's suggestions mix libraries,
-# so children's and anime titles would turn up among the rest (spec: Library filter).
-DISCOVERY_SKIP = ("Películas Infantil", "Series infantiles", "Películas Anime", "Series Anime")
+# so children's titles would turn up among the rest (spec: Library filter). Anime came back in on
+# 29 November 2026: the household watches it.
+DISCOVERY_SKIP = ("Películas Infantil", "Series infantiles")
 
 
 def discovery_skip_ids(views):
