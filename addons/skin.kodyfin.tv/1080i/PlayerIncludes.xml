@@ -436,18 +436,23 @@
        shows only while its list has focus. -->
   <include name="OsdTrackLayouts">
     <param name="list"/>
+    <param name="kind"/>
     <definition>
       <itemlayout width="544" height="70">
-        <include content="OsdTrackRow"><param name="focused" value="false"/></include>
+        <include content="OsdTrackRow"><param name="focused" value="false"/><param name="kind" value="$PARAM[kind]"/></include>
       </itemlayout>
       <focusedlayout width="544" height="70">
-        <include content="OsdTrackRow"><param name="focused" value="Control.HasFocus($PARAM[list])"/></include>
+        <include content="OsdTrackRow"><param name="focused" value="Control.HasFocus($PARAM[list])"/><param name="kind" value="$PARAM[kind]"/></include>
       </focusedlayout>
     </definition>
   </include>
 
+  <!-- The check: the row whose place is the one in use (kodyfin.np.aon or son). Read from the
+       property itself, not from the row, as Kodi refreshes a static row's values once a second
+       and a panel opened right after a pick would show the old row checked too. -->
   <include name="OsdTrackRow">
     <param name="focused"/>
+    <param name="kind"/>
     <definition>
       <control type="image">
         <width>544</width>
@@ -489,22 +494,24 @@
         <width>24</width>
         <height>24</height>
         <texture colordiffuse="accent">osd/icons/check.png</texture>
-        <visible>String.IsEqual(ListItem.Property(on),1)</visible>
+        <visible>String.IsEqual(ListItem.Property(place),Window(Home).Property(kodyfin.np.$PARAM[kind]on))</visible>
       </control>
     </definition>
   </include>
 
-  <!-- One row of the tracks panel: place n of kind a (audio) or s (subtitles) -->
+  <!-- One row of the tracks panel: property n of kind a (audio) or s (subtitles), at place (its
+       position in the list, from 0) -->
   <include name="OsdTrackItem">
     <param name="kind"/>
     <param name="n"/>
+    <param name="place"/>
     <param name="pick"/>
     <param name="back"/>
     <definition>
       <item>
         <label>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])]</label>
         <label2>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail)]</label2>
-        <property name="on">$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].on)]</property>
+        <property name="place">$NUMBER[$PARAM[place]]</property>
         <onclick>NotifyAll(service.kodyfin,$PARAM[pick])</onclick>
         <onclick>SetFocus($PARAM[back])</onclick>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n]))</visible>
@@ -533,16 +540,16 @@
         <onback>9201</onback>
         <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
         <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
-        <include content="OsdTrackLayouts"><param name="list" value="9311"/></include>
+        <include content="OsdTrackLayouts"><param name="list" value="9311"/><param name="kind" value="a"/></include>
         <content>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="1"/><param name="pick" value="audio.1"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="2"/><param name="pick" value="audio.2"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="3"/><param name="pick" value="audio.3"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="4"/><param name="pick" value="audio.4"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="5"/><param name="pick" value="audio.5"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="6"/><param name="pick" value="audio.6"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="7"/><param name="pick" value="audio.7"/><param name="back" value="9201"/></include>
-          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="8"/><param name="pick" value="audio.8"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="1"/><param name="place" value="0"/><param name="pick" value="audio.1"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="2"/><param name="place" value="1"/><param name="pick" value="audio.2"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="3"/><param name="place" value="2"/><param name="pick" value="audio.3"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="4"/><param name="place" value="3"/><param name="pick" value="audio.4"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="5"/><param name="place" value="4"/><param name="pick" value="audio.5"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="6"/><param name="place" value="5"/><param name="pick" value="audio.6"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="7"/><param name="place" value="6"/><param name="pick" value="audio.7"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="8"/><param name="place" value="7"/><param name="pick" value="audio.8"/><param name="back" value="9201"/></include>
         </content>
       </control>
       <!-- Subtitles under the audio rows: down a row for each audio row past the first, up to four -->
@@ -565,24 +572,24 @@
           <onback>9202</onback>
           <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
           <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
-          <include content="OsdTrackLayouts"><param name="list" value="9312"/></include>
+          <include content="OsdTrackLayouts"><param name="list" value="9312"/><param name="kind" value="s"/></include>
           <content>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="0"/><param name="pick" value="subtitles.0"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="1"/><param name="pick" value="subtitles.1"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="2"/><param name="pick" value="subtitles.2"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="3"/><param name="pick" value="subtitles.3"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="4"/><param name="pick" value="subtitles.4"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="5"/><param name="pick" value="subtitles.5"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="6"/><param name="pick" value="subtitles.6"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="7"/><param name="pick" value="subtitles.7"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="8"/><param name="pick" value="subtitles.8"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="9"/><param name="pick" value="subtitles.9"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="10"/><param name="pick" value="subtitles.10"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="11"/><param name="pick" value="subtitles.11"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="12"/><param name="pick" value="subtitles.12"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="13"/><param name="pick" value="subtitles.13"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="14"/><param name="pick" value="subtitles.14"/><param name="back" value="9202"/></include>
-            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="15"/><param name="pick" value="subtitles.15"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="0"/><param name="place" value="0"/><param name="pick" value="subtitles.0"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="1"/><param name="place" value="1"/><param name="pick" value="subtitles.1"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="2"/><param name="place" value="2"/><param name="pick" value="subtitles.2"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="3"/><param name="place" value="3"/><param name="pick" value="subtitles.3"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="4"/><param name="place" value="4"/><param name="pick" value="subtitles.4"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="5"/><param name="place" value="5"/><param name="pick" value="subtitles.5"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="6"/><param name="place" value="6"/><param name="pick" value="subtitles.6"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="7"/><param name="place" value="7"/><param name="pick" value="subtitles.7"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="8"/><param name="place" value="8"/><param name="pick" value="subtitles.8"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="9"/><param name="place" value="9"/><param name="pick" value="subtitles.9"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="10"/><param name="place" value="10"/><param name="pick" value="subtitles.10"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="11"/><param name="place" value="11"/><param name="pick" value="subtitles.11"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="12"/><param name="place" value="12"/><param name="pick" value="subtitles.12"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="13"/><param name="place" value="13"/><param name="pick" value="subtitles.13"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="14"/><param name="place" value="14"/><param name="pick" value="subtitles.14"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="15"/><param name="place" value="15"/><param name="pick" value="subtitles.15"/><param name="back" value="9202"/></include>
           </content>
         </control>
       </control>
