@@ -422,10 +422,10 @@
   <expression name="InicioAbove5700">[[Integer.IsGreater(Container(5000).NumItems,0) | Container(5000).IsUpdating] | [Integer.IsGreater(Container(5300).NumItems,0) | Container(5300).IsUpdating] | [Integer.IsGreater(Container(5400).NumItems,0) | Container(5400).IsUpdating] | [Integer.IsGreater(Container(5500).NumItems,0) | Container(5500).IsUpdating] | [Integer.IsGreater(Container(5100).NumItems,0) | Container(5100).IsUpdating] | [Integer.IsGreater(Container(5200).NumItems,0) | Container(5200).IsUpdating] | [Integer.IsGreater(Container(5600).NumItems,0) | Container(5600).IsUpdating]]</expression>
   <expression name="InicioBelow5700">[[Integer.IsGreater(Container(5800).NumItems,0) | Container(5800).IsUpdating]]</expression>
   <expression name="InicioAbove5800">[[Integer.IsGreater(Container(5000).NumItems,0) | Container(5000).IsUpdating] | [Integer.IsGreater(Container(5300).NumItems,0) | Container(5300).IsUpdating] | [Integer.IsGreater(Container(5400).NumItems,0) | Container(5400).IsUpdating] | [Integer.IsGreater(Container(5500).NumItems,0) | Container(5500).IsUpdating] | [Integer.IsGreater(Container(5100).NumItems,0) | Container(5100).IsUpdating] | [Integer.IsGreater(Container(5200).NumItems,0) | Container(5200).IsUpdating] | [Integer.IsGreater(Container(5600).NumItems,0) | Container(5600).IsUpdating] | [Integer.IsGreater(Container(5700).NumItems,0) | Container(5700).IsUpdating]]</expression>
-  <variable name="InicioRow5200"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),1)">plugin://plugin.video.kodyfin/?row=latest_shows</value></variable>
+  <variable name="InicioRow5200"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),1)">plugin://plugin.video.kodyfin/?row=latest_shows&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value></variable>
   <variable name="InicioRow5600"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),2)">plugin://plugin.video.kodyfin/?row=genres</value></variable>
-  <variable name="InicioRow5700"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),3)">plugin://plugin.video.kodyfin/?row=unwatched</value></variable>
-  <variable name="InicioRow5800"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),4)">plugin://plugin.video.kodyfin/?row=saga</value></variable>
+  <variable name="InicioRow5700"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),3)">plugin://plugin.video.kodyfin/?row=unwatched&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value></variable>
+  <variable name="InicioRow5800"><value condition="Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.reach),4)">plugin://plugin.video.kodyfin/?row=saga&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value></variable>
   <include name="InicioRows">
     <!-- The rows rise as the focus goes down: by the pitch of each row above the one in focus
          that holds something. Each row below sits in a group that rises by the pitch of the
@@ -525,7 +525,7 @@
             <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
             <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5300).NumItems,0)">Conditional</animation>
             <include content="Top10Layouts"><param name="list" value="5300"/></include>
-            <content target="videos">plugin://plugin.video.kodyfin/?row=top10</content>
+            <content target="videos">plugin://plugin.video.kodyfin/?row=top10&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</content>
           </control>
         </control>
         <control type="group">
@@ -567,7 +567,7 @@
               <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
               <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5400).NumItems,0)">Conditional</animation>
               <include content="PosterLayouts"><param name="list" value="5400"/></include>
-              <content target="videos">plugin://plugin.video.kodyfin/?row=because</content>
+              <content target="videos">plugin://plugin.video.kodyfin/?row=because&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</content>
             </control>
           </control>
           <control type="group">
@@ -610,7 +610,7 @@
                 <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                 <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5500).NumItems,0)">Conditional</animation>
                 <include content="PosterLayouts"><param name="list" value="5500"/></include>
-                <content target="videos">plugin://plugin.video.kodyfin/?row=recommended</content>
+                <content target="videos">plugin://plugin.video.kodyfin/?row=recommended&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</content>
               </control>
             </control>
             <control type="group">
@@ -654,7 +654,7 @@
                   <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
                   <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5100).NumItems,0)">Conditional</animation>
                   <include content="PosterLayouts"><param name="list" value="5100"/></include>
-                  <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies</content>
+                  <content target="videos">plugin://plugin.video.kodyfin/?row=latest_movies&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</content>
                 </control>
               </control>
               <control type="group">

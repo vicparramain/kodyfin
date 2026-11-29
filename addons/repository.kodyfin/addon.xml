@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Three sources in one repository, so installing kodyfin pulls in everything it needs:
-     ours (GitHub Pages), Jellyfin's official one (JellyCon) and SlyGuy's (live TV).
+<!-- Two sources in one repository, so installing kodyfin pulls in everything it needs:
+     ours (GitHub Pages) and Jellyfin's official one (JellyCon).
      Jellyfin's server answers only to Kodi's User-Agent: test its URLs as Kodi. -->
-<addon id="repository.kodyfin" name="kodyfin repository" version="0.1.1" provider-name="kodyfin">
+<addon id="repository.kodyfin" name="kodyfin repository" version="0.1.2" provider-name="kodyfin">
   <requires>
     <import addon="xbmc.addon" version="12.0.0"/>
   </requires>
@@ -17,15 +17,10 @@
       <checksum>https://repo.jellyfin.org/releases/client/kodi/addons.xml.md5</checksum>
       <datadir zip="true">https://repo.jellyfin.org/releases/client/kodi</datadir>
     </dir>
-    <dir>
-      <info compressed="false">https://slyguy.uk/.repo/repository.slyguy/addons.xml</info>
-      <checksum>https://slyguy.uk/.repo/repository.slyguy/addons.xml.md5</checksum>
-      <datadir zip="true">https://slyguy.uk/.repo/repository.slyguy/</datadir>
-    </dir>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">kodyfin add-ons, with JellyCon and live TV</summary>
-    <description lang="en_GB">Installs and updates kodyfin, and through it JellyCon (from Jellyfin's repository) and the Samsung TV Plus and Pluto TV add-ons (from SlyGuy's repository).</description>
+    <summary lang="en_GB">kodyfin add-ons, with JellyCon</summary>
+    <description lang="en_GB">Installs and updates kodyfin, and through it JellyCon (from Jellyfin's repository).</description>
     <platform>all</platform>
     <assets>
       <icon>resources/icon.png</icon>
