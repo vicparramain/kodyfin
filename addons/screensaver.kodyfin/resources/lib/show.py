@@ -7,7 +7,7 @@ screensaver.time minutes passed without a key. Over a paused video Kodi keeps it
 The script shows the skin's screensaver-kodyfin.xml as a dialog over the window on show, and
 drives it through window properties at the times kodyfin.screensaver.steps gives, sleeping TICK
 at a time in between: Kodi runs a window's and a monitor's callbacks in the thread that made them,
-while it waits.
+while it waits. Each backdrop stays still for 20 s and crossfades into the next.
 
 Kodi ends the screensaver on the first key and swallows that key, so nothing under it moves; it
 tells the monitor (onScreensaverDeactivated), and the dialog closes, fading out in 300 ms (its
@@ -16,7 +16,9 @@ sees the screensaver is no longer active, should that call be missed, and Kodi k
 screensaver script still running 15 s after the key.
 
 The titles come from what the plugin keeps for Inicio (kodyfin.screensaver), so the screensaver
-asks the server only for images, each backdrop some 17 s before it shows.
+asks the server only for images, each backdrop some 17 s before it shows. Images are asked for as
+Kodi keeps list items' art (image://...), so a logo Inicio's hero has shown comes from Kodi's
+cache, and Kodi's texture database tells how tall a logo is drawn before its text fades in.
 """
 
 import datetime
@@ -79,6 +81,9 @@ def titles(texts):
     if not server:
         return []
     client = jellyfin.Client(server, "", user, "kodyfin")  # only builds image addresses
+
+    def image_url(*args, **size):
+        return screensaver.kodi_image(client.image_url(*args, **size))
     rows = {source: screensaver.cached_items(read_json(PAGES + source + ".json")) for source in screensaver.SOURCES}
     # Top 10 as the service ranks it today, for this server and user
     made = discovery.read(xbmcvfs.translatePath(PROFILE + discovery.FILENAME), serverindex.fingerprint(client))
@@ -86,11 +91,35 @@ def titles(texts):
     measured = read_json(LOGOS)
     dark = {tag for tag, value in measured.items() if value is not None and value < logo.DARK} \
         if isinstance(measured, dict) else set()
-    shown = screensaver.slides(rows, texts, client.image_url, serverindex.utcnow(), dark_logos=dark,
+    shown = screensaver.slides(rows, texts, image_url, serverindex.utcnow(), dark_logos=dark,
                                top10_ids=((made or {}).get("rows") or {}).get("top10"))
     log("{} titles ({})".format(len(shown), ", ".join(
         "{} {}".format(source, sum(1 for s in shown if s.source == source)) for source in screensaver.SOURCES)))
     return screensaver.rotate(shown, random.randrange(len(shown))) if shown else []
+
+
+def logo_size(url):
+    """(width, height) of a picture Kodi has cached, from its texture database, else (0, 0)."""
+    request = {"jsonrpc": "2.0", "id": 1, "method": "Textures.GetTextures",
+               "params": {"filter": {"field": "url", "operator": "is", "value": url}, "properties": ["sizes"]}}
+    try:
+        textures = json.loads(xbmc.executeJSONRPC(json.dumps(request))).get("result", {}).get("textures") or []
+        sizes = [size for texture in textures for size in texture.get("sizes") or []]
+        best = max(sizes, key=lambda size: size.get("width", 0))
+        return best.get("width", 0), best.get("height", 0)
+    except (ValueError, AttributeError):  # nothing cached yet
+        return 0, 0
+
+
+def logo_heights(dialog, props):
+    """Before a place's text fades in: how tall its logo is drawn, now Kodi has loaded it (in the
+    17 s its text was out of sight), so the line over it or the plot under it follows."""
+    for key, value in props.items():
+        if key.endswith(".on") and value:
+            where = key[:-3]
+            url = dialog.getProperty(where + ".logo")
+            if url:
+                dialog.setProperty(where + ".logoh", screensaver.logo_height(*logo_size(url)))
 
 
 def timeline(begin, shown):
@@ -147,6 +176,7 @@ def run():
         while not monitor.woken and not monitor.abortRequested() and xbmc.getCondVisibility(ACTIVE):
             now = time.monotonic()
             while when <= now:
+                logo_heights(dialog, props)
                 dialog.set(props)
                 when, props = next(steps)
             date = screensaver.date_text(datetime.datetime.now(), texts)
