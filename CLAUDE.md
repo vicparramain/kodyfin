@@ -42,6 +42,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - In Kodi's video window, ListItem.* is always the view's item, whatever list has focus: read the focused list as Container($INFO[System.CurrentControlId]).ListItem (the item menu does).
 - Kodi loads the content of hidden lists too. ActivateWindow(window,path,return) with a path the window has seen keeps it where it was left: give each opening a unique parameter.
 - Masked artwork that Kodi crops (aspectratio scale) needs scalediffuse="false", or the mask stretches with the image.
+- Every image from the server or a list item needs background="true" (with a fadetime of 200): without it Kodi loads it on the drawing thread, downloading it if it is not cached, and the screen freezes up to a quarter of a second when a card comes into view (measured on the Streamer).
 - List labels scroll while focused unless <scroll>false</scroll>; buttons pulse while focused unless <pulseonselect>false</pulseonselect>.
 - Never wait for a builtin that runs Python (Container.Refresh, Container.Update, RunPlugin), as the dev bridge's builtin does: Kodi deadlocks. Use its async command.
 - Kodi 22 RC2 on Windows leaves the Dim screensaver's 20 % layer on after waking, in Estuary too, so a dark capture (max luma 51) is not the skin. dev.py --pc setup turns the PC's screensaver off and dev.py reload clears a stuck one. Check the TV before relying on Dim there.
