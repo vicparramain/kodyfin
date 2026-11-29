@@ -462,15 +462,15 @@
       </control>
     </control>
 
-    <!-- First focus: the buttons of the page on show, or the plain list; a grid the filters
-         left empty, its pills -->
+    <!-- First focus: the buttons of the page on show, or the plain list. The window still holds
+         the listing of its last visit here, not yet the one opening: so a grid gets its posters'
+         view whatever that listing held, and the new one fills it. -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library) + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library) + !Integer.IsGreater(Container(52).NumItems,0)">SetFocus(8300)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
     </control>
 
     <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
@@ -569,8 +569,7 @@
         <orientation>vertical</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
-        <!-- Kodi lists ".." in a folder with nothing in it: the grid hides while it is empty -->
-        <visible>String.IsEqual(Container.Property(kodyfin.page),library) + Integer.IsGreater(Container(52).NumItems,0)</visible>
+        <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
         <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
         <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
         <onup>8300</onup>
