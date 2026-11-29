@@ -27,12 +27,14 @@
       </group>
     </category>
     <!-- Trakt (resources/lib/traktservice.py): with an account connected in Ajustes, what plays is
-         scrobbled. This switch adds the catch-up, Jellyfin's plays that Trakt lacks (from the
-         phone too), off until the user turns it on: the first one sends the whole history Trakt
-         has not got, so it waits for their OK (Ajustes › Cuentas › Enviar lo visto en Jellyfin). -->
+         scrobbled. This switch syncs what was watched both ways: what Trakt has watched elsewhere
+         is marked played in Jellyfin at Trakt's date, and Jellyfin's plays that Trakt lacks (from
+         the phone too) go to Trakt. Off until the user turns it on: the first sync of each way moves
+         a whole history, so it waits for their OK (Ajustes › Cuentas › Sincronizar lo visto con
+         Trakt). -->
     <category id="trakt" label="32270" help="">
       <group id="1">
-        <setting id="trakt_history" type="boolean" label="32271" help="32272">
+        <setting id="trakt_sync" type="boolean" label="32271" help="32272">
           <level>0</level>
           <default>false</default>
           <control type="toggle"/>

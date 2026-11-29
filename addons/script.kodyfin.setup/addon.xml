@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- The setup wizard: installing it pulls in kodyfin as dependencies, from the sources the kodyfin
+     repository lists. In order: the Spanish language pack and the TV skin first, as Kodi offers to
+     switch to each as it installs it; then our add-ons, YouTube (trailers) and OpenSubtitles, from
+     Kodi's official repository. JellyCon is not one of them: the wizard installs it once it has
+     signed it in, as JellyCon's service, started signed out, searches the network and asks in
+     English (spec: Repo, build and setup). Its service opens the wizard once, on a new device. -->
+<addon id="script.kodyfin.setup" name="kodyfin setup" version="0.1.0" provider-name="kodyfin">
+  <requires>
+    <import addon="xbmc.python" version="3.0.0"/>
+    <import addon="resource.language.es_es" version="11.0.0"/>
+    <import addon="skin.kodyfin.tv" version="0.1.0"/>
+    <import addon="script.module.kodyfin" version="0.1.0"/>
+    <import addon="plugin.video.kodyfin" version="0.1.0"/>
+    <import addon="service.kodyfin" version="0.1.0"/>
+    <import addon="screensaver.kodyfin" version="0.1.0"/>
+    <import addon="plugin.video.youtube" version="7.0.0"/>
+    <import addon="service.subtitles.opensubtitles-com" version="1.0.0"/>
+  </requires>
+  <extension point="xbmc.python.script" library="default.py">
+    <provides>executable</provides>
+  </extension>
+  <extension point="xbmc.service" library="service.py" start="login"/>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en_GB">Sets kodyfin up: Jellyfin, your keys and Kodi</summary>
+    <summary lang="es_ES">Pone kodyfin en marcha: Jellyfin, tus claves y Kodi</summary>
+    <description lang="en_GB">Turns a new Kodi into kodyfin in a few steps with the remote: Spanish and kodyfin's look, one Quick Connect approval that signs in kodyfin and JellyCon, the TMDb key, Trakt and OpenSubtitles (typed with the remote or sent from a phone through a QR code), the Kodi settings kodyfin wants, and the phone as a remote. Ajustes runs any step again.</description>
+    <description lang="es_ES">Convierte un Kodi nuevo en kodyfin en unos pasos con el mando: el español y el aspecto de kodyfin, una sola aprobación de Quick Connect para kodyfin y JellyCon, la clave de TMDb, Trakt y OpenSubtitles (escritos con el mando o enviados desde el móvil con un código QR), los ajustes de Kodi que usa kodyfin y el móvil como mando. Ajustes repite cualquier paso.</description>
+    <platform>all</platform>
+    <assets>
+      <icon>resources/icon.png</icon>
+    </assets>
+  </extension>
+</addon>

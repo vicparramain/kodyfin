@@ -228,15 +228,15 @@ msgctxt "#32166"
 msgid "After three episodes in a row without a key, the next one does not start by itself"
 msgstr "Tras tres capítulos seguidos sin tocar el mando, el siguiente no empieza solo"
 
-# Trakt (resources/lib/traktservice.py): the catch-up's switch, which Ajustes shows in Cuentas
+# Trakt (resources/lib/traktservice.py): the sync's switch, both ways, which Ajustes shows in Cuentas
 msgctxt "#32270"
 msgid "Trakt"
 msgstr "Trakt"
 
 msgctxt "#32271"
-msgid "Send what Jellyfin has as watched"
-msgstr "Enviar lo visto en Jellyfin"
+msgid "Sync what you watch with Trakt"
+msgstr "Sincronizar lo visto con Trakt"
 
 msgctxt "#32272"
-msgid "From the phone and other apps too; what Trakt already has is never sent twice"
-msgstr "También lo visto en el móvil y otras apps; lo que Trakt ya tiene no se repite"
+msgid "What you watch here goes to Trakt, and what you watch elsewhere comes here"
+msgstr "Lo que ves aquí va a Trakt, y lo que ves en otras apps llega aquí"

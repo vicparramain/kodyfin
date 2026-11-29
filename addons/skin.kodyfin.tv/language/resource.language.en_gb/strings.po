@@ -272,6 +272,7 @@ msgstr ""
 # A grid the filters leave empty
 msgctxt "#31216"
 msgid "Nothing left with these filters."
+msgstr ""
 
 # Buscar (mockup 05)
 msgctxt "#31151"
@@ -925,6 +926,7 @@ msgstr ""
 
 msgctxt "#31516"
 msgid "you love it · OK to change it"
+msgstr ""
 
 # Trakt in Ajustes' Cuentas (mockups 80 to 82), and the notice Trakt's API Use Policy asks for in Acerca de
 
@@ -966,6 +968,33 @@ msgstr ""
 
 msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
+msgstr ""
+
+msgctxt "#31570"
+msgid "Don't know what to watch?"
+msgstr ""
+
+msgctxt "#31571"
+msgid "picked from what you usually watch"
+msgstr ""
+
+msgctxt "#31572"
+msgid "Another"
+msgstr ""
+
+# Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
+msgctxt "#31610"
+msgid "Setup"
+msgstr ""
+
+msgctxt "#31611"
+msgid "Setup wizard"
+msgstr ""
+
+msgctxt "#31612"
+msgid "Go through any step of the first setup again"
+msgstr ""
+
 # Buscar: the phone as keyboard (Kore, Yatse send their text to the key with the focus)
 msgctxt "#31630"
 msgid "Or type on your phone, with Kore or Yatse"

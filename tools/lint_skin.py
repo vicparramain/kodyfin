@@ -67,9 +67,14 @@ def main():
         found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', text)}
         if found != strings:
             problem(po, f"string ids differ from en_gb: {sorted(found ^ strings)}")
-        # Kodi reads an entry up to the next blank line: one run into the next loses the second
-        for joined in re.findall(r'msgstr "[^\n]*"\n(?:#[^\n]*\n)*msgctxt "#(\d+)"', text):
-            problem(po, f"string {joined} runs into the entry before it (no blank line between)")
+        # Kodi reads an entry up to the next blank line: one run into the next loses the second,
+        # and an entry without its msgstr is not gettext (a merge dropped three so)
+        for block in re.split(r"\n[ \t]*\n", text):
+            ids = re.findall(r'^msgctxt "#(\d+)"', block, re.M)
+            if len(ids) > 1:
+                problem(po, f"string {ids[1]} runs into the entry before it (no blank line between)")
+            elif ids and not (re.search(r'^msgid "', block, re.M) and re.search(r'^msgstr "', block, re.M)):
+                problem(po, f"string {ids[0]} lacks its msgid or msgstr")
 
     def color_ok(value):
         return not value or value in colors or re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", value) or "$" in value

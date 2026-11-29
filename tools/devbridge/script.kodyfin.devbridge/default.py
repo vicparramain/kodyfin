@@ -12,7 +12,9 @@ Commands (the params of Addons.ExecuteAddon):
   [id=<request>] register <addon_id>  register and enable an add-on the computer
                                       already copied into place (desktop Kodi)
   [id=<request>] setting <addon_id> <key> <value>   set a setting of a
-                                      kodyfin add-on (dev login)
+                                      kodyfin add-on (dev login), or one the setup
+                                      wizard sets of JellyCon's or YouTube's
+  [id=<request>] getsetting <addon_id> <key>   read one of the latter
   [id=<request>] secret-settings <addon_id>   set the settings the computer
                                       staged in a one-shot JSON file (values
                                       that must not reach the log as arguments)
@@ -83,17 +85,16 @@ def register(addon_id):
     return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"
 
 
-# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration, and the
-# OpenSubtitles.com account of the subtitle search). Nothing else outside kodyfin may be changed
-# from the computer.
+# Settings of other add-ons that the setup wizard manages (spec: JellyCon integration;
+# kodyfin.kodisettings). Nothing else outside kodyfin may be changed from the computer.
 WIZARD_SETTINGS = {
     "plugin.video.jellycon": {
         "background_interval", "random_movie_refresh_interval", "new_content_check_interval",
         "cacheImagesOnScreenSaver", "override_contextmenu", "promptPlayNextEpisodePercentage",
         "intro_skipper_action", "credit_skipper_action", "recap_skipper_action",
-        "commercial_skipper_action", "preview_skipper_action",
+        "commercial_skipper_action", "preview_skipper_action", "websocket_enabled",
     },
-    "service.subtitles.opensubtitles-com": {"OSuser", "OSpass"},
+    "plugin.video.youtube": {"kodion.setup_wizard", "kodion.setup_wizard.forced_runs"},
 }
 
 
@@ -104,15 +105,26 @@ def setting(addon_id, key, value):
     return f"set {addon_id} {key}"
 
 
+def get_setting(addon_id, key):
+    """One of the settings above, read (none is a secret): tools/dev.py kodisettings keeps what
+    they were, to put them back."""
+    if key not in WIZARD_SETTINGS.get(addon_id, ()):
+        raise ValueError(f"refusing {addon_id} {key!r}: only the setup wizard's settings")
+    return f"value {json.dumps(xbmcaddon.Addon(addon_id).getSetting(key))}"
+
+
 # Settings whose values must not travel as arguments: Kodi logs a script's arguments at debug
 # level (CPythonInvoker "adding args"), so the computer stages them in a one-shot JSON file
-# ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage.
+# ({key: value}), on the PC in Kodi's temp folder, on the TV in shared storage. The OpenSubtitles.com
+# account (kodyfin.kodisettings.OPENSUBTITLES), which the setup wizard asks for, is written only so,
+# and never read back (getsetting refuses it).
+SECRET_SETTINGS = {"service.subtitles.opensubtitles-com": {"OSuser", "OSpass"}}
 SECRET_FILES = ("special://temp/kodyfin-dev-settings.json", "/sdcard/kodyfin-dev/settings.json")
 
 
 def secret_settings(addon_id):
-    """The staged file's settings for addon_id, then the file goes. Only keys the wizard manages
-    (WIZARD_SETTINGS) or a kodyfin add-on's."""
+    """The staged file's settings for addon_id, then the file goes. Only the account above, keys
+    the wizard manages (WIZARD_SETTINGS) or a kodyfin add-on's."""
     path = next((p for p in (xbmcvfs.translatePath(f) for f in SECRET_FILES) if os.path.isfile(p)), None)
     if path is None:
         raise ValueError("no staged settings file")
@@ -127,7 +139,7 @@ def secret_settings(addon_id):
     if not isinstance(values, dict) or not values:
         raise ValueError("the staged settings file holds no settings")
     for key in values:
-        if key not in WIZARD_SETTINGS.get(addon_id, ()):
+        if key not in SECRET_SETTINGS.get(addon_id, ()) and key not in WIZARD_SETTINGS.get(addon_id, ()):
             check_id(addon_id)
     addon = xbmcaddon.Addon(addon_id)
     for key, value in values.items():
@@ -186,6 +198,8 @@ def run(command, rest):
         return register(rest[0])
     if command == "setting" and len(rest) == 3:
         return setting(*rest)
+    if command == "getsetting" and len(rest) == 2:
+        return get_setting(*rest)
     if command == "secret-settings" and len(rest) == 1:
         return secret_settings(rest[0])
     if command == "subtitle-file" and len(rest) == 1:
