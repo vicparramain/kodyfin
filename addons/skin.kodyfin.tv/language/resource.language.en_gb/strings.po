@@ -85,3 +85,32 @@ msgstr ""
 msgctxt "#31040"
 msgid "LIBRARY"
 msgstr ""
+
+# Player: the OSD's pills and the seek bar's segment labels
+msgctxt "#31100"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#31101"
+msgid "Subtitles"
+msgstr ""
+
+msgctxt "#31102"
+msgid "Info"
+msgstr ""
+
+msgctxt "#31103"
+msgid "Next episode"
+msgstr ""
+
+msgctxt "#31104"
+msgid "INTRO"
+msgstr ""
+
+msgctxt "#31105"
+msgid "RECAP"
+msgstr ""
+
+msgctxt "#31106"
+msgid "CREDITS"
+msgstr ""
