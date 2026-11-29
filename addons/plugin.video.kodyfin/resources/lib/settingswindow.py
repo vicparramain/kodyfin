@@ -45,7 +45,11 @@ PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
 ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
-AUDIO, SUBTITLES, REMEMBER, SKIP, NEXT_AUTO, STILL_THERE = 2301, 2302, 2303, 2305, 2306, 2307
+AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
+# Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
+# row the plugin's setting it shows (kodyfin.skipping reads them), and its value's property
+SKIP_ROWS = {2305: "skip_intro", 2308: "skip_recap", 2306: "next_episode", 2309: "film_end"}
+SKIP_PROPERTIES = {"skip_intro": "skip", "skip_recap": "recap", "next_episode": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
 SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
@@ -59,16 +63,24 @@ SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("h
 PREVIOUS_MENU, NAV_BACK = 10, 92
 
 # The plugin's strings (resources/language)
-(SETTINGS, KEY_SET, NO_KEY, ALL_LIBRARIES, SOME_LIBRARIES, SUBTITLES_FOREIGN, SUBTITLES_ALWAYS, SKIP_ASK,
- SKIP_AUTO, SKIP_NEVER, CLOCK_24, CLOCK_12, CLOCK_HIDDEN, MINT, BLUE, LAVENDER, AMBER, DIM, BLACK, COVERS,
+# (30267 to 30269 named the first draft's skip choices, before the skips' own from 30340)
+(SETTINGS, KEY_SET, NO_KEY, ALL_LIBRARIES, SOME_LIBRARIES, SUBTITLES_FOREIGN, SUBTITLES_ALWAYS, _, _, _,
+ CLOCK_24, CLOCK_12, CLOCK_HIDDEN, MINT, BLUE, LAVENDER, AMBER, DIM, BLACK, COVERS,
  QC_HEADING, QC_TEXT, QC_OFF, QC_UNREACHABLE, QC_EXPIRED, HELLO, SIGN_OUT_QUESTION, SIGNED_OUT, KEY_SAVED,
  KEY_REFUSED, KEY_UNCHECKED, NOT_SIGNED_IN) = range(30260, 30292)
+# The Saltos choices' names (kodyfin.preferences.skip_label's keys)
+SKIP_STRINGS = {"skip_intro.binge": 30340, "skip_intro.binge.row": 30341, "skip_intro.ask": 30342,
+                "skip_intro.auto": 30343, "skip_intro.off": 30344, "skip_recap.recent": 30345,
+                "skip_recap.ask": 30342, "skip_recap.auto": 30343, "skip_recap.off": 30344,
+                "next_episode.5": 30346, "next_episode.10": 30347, "next_episode.15": 30348,
+                "next_episode.off": 30349, "film_end.show": 30350, "film_end.hide": 30351}
 ADDRESS = 30101  # Dirección de Jellyfin
 TMDB_HEADING = 30111
 # The skin's strings
 USER_LABEL, SIGN_IN_LABEL, USER_HELP, SIGN_IN_HELP = 31311, 31312, 31313, 31323
-LIBRARIES_HEADING, AUDIO_LABEL, SKIP_LABEL, STARTS_AFTER, FORMAT_LABEL, ACCENT_LABEL = (31317, 31321, 31327, 31333,
-                                                                                       31335, 31337)
+LIBRARIES_HEADING, AUDIO_LABEL, STARTS_AFTER, FORMAT_LABEL, ACCENT_LABEL = 31317, 31321, 31333, 31335, 31337
+# The Saltos rows' names, the select dialog's heading
+SKIP_HEADINGS = {"skip_intro": 31327, "skip_recap": 31410, "next_episode": 31329, "film_end": 31412}
 # Kodi's strings
 FORCED_ONLY, MEDIA_DEFAULT, ORIGINAL, NONE, INTERFACE, SIGN_OUT_LABEL, CANCEL, MINUTES = (13207, 307, 308, 231,
                                                                                          309, 20126, 222, 14044)
@@ -163,8 +175,8 @@ def texts(addon):
     return preferences.Texts(
         languages=language_names(), original=kodi_string(ORIGINAL), media_default=kodi_string(MEDIA_DEFAULT),
         interface=kodi_string(INTERFACE), forced=kodi_string(FORCED_ONLY), none=kodi_string(NONE),
-        foreign=string(SUBTITLES_FOREIGN), always=string(SUBTITLES_ALWAYS), ask=string(SKIP_ASK),
-        auto=string(SKIP_AUTO), never=string(SKIP_NEVER), all_libraries=string(ALL_LIBRARIES),
+        foreign=string(SUBTITLES_FOREIGN), always=string(SUBTITLES_ALWAYS),
+        skips={key: string(string_id) for key, string_id in SKIP_STRINGS.items()}, all_libraries=string(ALL_LIBRARIES),
         some_libraries=string(SOME_LIBRARIES), minutes=kodi_string(MINUTES))
 
 
@@ -295,10 +307,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         elif control_id in SERVICE_SWITCHES:
             key = SERVICE_SWITCHES[control_id]
             set_service_bool(key, not service_bool(key))
-        elif control_id == SKIP:
-            self.pick_skip()
-        elif control_id == NEXT_AUTO:
-            self.flip("next_episode_auto")
+        elif control_id in SKIP_ROWS:
+            self.pick_skip(SKIP_ROWS[control_id])
         elif control_id == SCREENSAVER:
             self.pick_screensaver()
         elif control_id == DELAY:
@@ -422,8 +432,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
         self.set("remember", "true" if service_bool("remember_series") else "")
         self.set("stillthere", "true" if service_bool("still_there") else "")
-        self.set("skip", preferences.skip_label(addon.getSetting("skip_intro"), words))
-        self.set("nextauto", "true" if addon.getSettingBool("next_episode_auto") else "")
+        for setting, name in SKIP_PROPERTIES.items():
+            self.set(name, preferences.skip_label(setting, addon.getSetting(setting), words, row=True))
         # Pantalla
         mode = kodi_setting("screensaver.mode", "") or ""
         self.set("screensaverid", mode)
@@ -532,13 +542,15 @@ class SettingsWindow(xbmcgui.WindowXML):
         set_kodi_setting("subtitles.hidesameaudiolanguage", hide_same)
         set_service_bool("auto_subtitles", auto)
 
-    def pick_skip(self):
-        current = self.addon.getSetting("skip_intro") or "ask"
-        labels = [preferences.skip_label(choice, self.words) for choice in preferences.SKIPS]
-        chosen = self.choose(kodi_string(SKIP_LABEL), labels,
-                             preferences.SKIPS.index(current) if current in preferences.SKIPS else 0)
+    def pick_skip(self, setting):
+        """A Saltos row: its choices in our select dialog, the one in use checked. The service reads
+        the setting as each playback starts."""
+        choices = preferences.SKIPS[setting]
+        current = preferences.skip_choice(setting, self.addon.getSetting(setting))
+        labels = [preferences.skip_label(setting, choice, self.words) for choice in choices]
+        chosen = self.choose(kodi_string(SKIP_HEADINGS[setting]), labels, choices.index(current))
         if chosen is not None:
-            self.addon.setSetting("skip_intro", preferences.SKIPS[chosen])
+            self.addon.setSetting(setting, choices[chosen])
 
     def pick_screensaver(self):
         installed = [mode for mode in preferences.SCREENSAVERS
