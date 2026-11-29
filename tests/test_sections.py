@@ -1,19 +1,51 @@
-"""Pelis and Series: the libraries of a section, their rows and the library grid."""
+"""Inicio's Bibliotecas and library rows, and the library grid."""
 
 import pytest
 
 from conftest import fake_image_url
-from kodyfin import present, rows
+from kodyfin import fit, present, rows
 
 
-def test_sections_split_the_libraries_in_server_order(fixture):
-    movies = rows.libraries_of(fixture("views"), "movies")
-    shows = rows.libraries_of(fixture("views"), "shows")
-    # Estrenos cine is hidden (rows.HIDDEN_LIBRARIES): the user never watches its copies
-    assert [lib.name for lib in movies][:3] == ["Novedades Películas", "Películas", "Películas Infantil"]
-    assert [lib.name for lib in shows] == ["Series", "Miniseries", "Series infantiles", "Series Anime",
-                                           "Documental Series"]
-    assert rows.libraries_of(fixture("views"), "music") == []
+def test_bibliotecas_lists_every_library_in_server_order(fixture):
+    shown = rows.shown_libraries(fixture("views"))
+    # Movies and series together, as the server orders them; Estrenos cine is hidden
+    # (rows.HIDDEN_LIBRARIES): the user never watches its copies
+    assert [lib.name for lib in shown][:6] == ["Novedades Películas", "Películas", "Series", "Miniseries",
+                                               "Películas Infantil", "Series infantiles"]
+    assert "Estrenos cine" not in [lib.name for lib in shown] and len(shown) == 12
+    assert {lib.kind for lib in shown} == {"movies", "shows"}
+
+
+def test_each_library_but_novedades_gets_a_row(fixture):
+    shown = rows.shown_libraries(fixture("views"))
+    # Novedades en pelis already shows the first movie library's newest
+    assert rows.novedades_library(shown).name == "Novedades Películas"
+    assert [lib.name for lib in rows.library_rows(shown)] == [lib.name for lib in shown][1:]
+    assert rows.novedades_library([lib for lib in shown if lib.kind == "shows"]) is None
+    shows_only = [lib for lib in shown if lib.kind == "shows"]
+    assert rows.library_rows(shows_only) == shows_only
+
+
+def test_a_library_tile_names_its_newest_on_one_line(spanish):
+    spanish.latest, spanish.list_and = "Lo último: {titles}.", "y"
+    one_line = lambda text: fit.fits(text, *fit.LATEST)
+    assert present.latest_text(["Hielo Fino", "Doce Lunas", "Kilómetro 9", "Lince"], spanish, one_line) ==         "Lo último: Hielo Fino, Doce Lunas y Kilómetro 9."
+    assert present.latest_text(["Hielo Fino", "Doce Lunas"], spanish) == "Lo último: Hielo Fino y Doce Lunas."
+    assert present.latest_text(["", "Lince"], spanish) == "Lo último: Lince."
+    assert present.latest_text([], spanish) == ""
+    # Too long for one line: the last titles give way
+    long_titles = ["Las crónicas de Narnia: el león, la bruja y el armario", "El señor de los anillos: "
+                   "la comunidad del anillo", "Doce Lunas"]
+    text = present.latest_text(long_titles, spanish, one_line)
+    assert text == "Lo último: " + long_titles[0] + "." and one_line(text)
+
+
+def test_a_library_tile_name_takes_one_or_two_lines():
+    assert fit.tile_name("Películas") == ["PELÍCULAS"]
+    assert fit.tile_name("Películas 4K") == ["PELÍCULAS 4K"]
+    assert fit.tile_name("Documental Series") == ["DOCUMENTAL", "SERIES"]
+    lines = fit.tile_name("Una biblioteca con un nombre larguísimo que no cabe en dos líneas")
+    assert len(lines) == 2 and lines[1].endswith(fit.ELLIPSIS)
 
 
 def test_sort_params():
