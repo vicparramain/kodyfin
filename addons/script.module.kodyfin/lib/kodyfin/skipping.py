@@ -202,6 +202,9 @@ class Session(object):
                     self.windows[kind] = (position, min(position + BUTTON_FOR, mark.end))
             else:
                 self.handled.add(kind)
+        card = self.card_from()
+        if card is not None and position > card:  # resumed in the credits: the count starts here
+            self.count_from = position
         self._reached(position)
         return actions
 
@@ -224,7 +227,8 @@ class Session(object):
                 continue
             if previous < mark.start <= position:
                 self.handled.add(kind)
-                if self.automatic(kind):
+                # Not when it was passed whole (fast forward): a skip would go back
+                if position < mark.end and self.automatic(kind):
                     actions += self._skip(kind, now, by_itself=True)
                     return actions
         for kind, window in list(self.windows.items()):
@@ -397,6 +401,8 @@ class Session(object):
         too; after a jump made by itself, the undo, unless a button opens where it lands."""
         mark = self.plan.marks[kind]
         target = segments.landing(mark, self.length)
+        if target < self.position:  # past a probable mark's last second already: its end, never back
+            target = max(self.position, min(mark.end, self.length - 2.0))
         skipped = [(kind, by_itself)]
         self.handled.add(kind)
         self.windows[kind] = None
