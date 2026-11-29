@@ -18,7 +18,7 @@ def test_an_episode_as_in_mockups_07_and_17(spanish):
     assert found["id"] == "e6" and found["kind"] == "episode" and found["series"] == "s1"
     assert found["title"] == "Orilla Norte"
     assert found["line"] == "T2 · E6 · La niebla"
-    assert found["eyebrow"] == "Orilla Norte · T2 E6"
+    assert found["eyebrow"] == "ORILLA NORTE · T2 E6"
     assert found["heading"] == "La niebla"
     assert found["rating"] == "8,1"
     assert found["meta"] == "2025 · 52 min · Drama"
@@ -33,7 +33,7 @@ def test_an_episode_borrows_from_its_series_and_copes_with_gaps(spanish):
     found = playing.describe(episode, spanish, series={"CommunityRating": 7.3, "Genres": ["Drama"]})
     assert found["title"] == "Orilla Norte"  # a year in the name goes, as on the cards
     assert found["line"] == ""
-    assert found["eyebrow"] == "Orilla Norte"
+    assert found["eyebrow"] == "ORILLA NORTE"
     assert found["heading"] == "Orilla Norte"
     assert found["rating"] == "7,3"
     assert found["meta"] == "Drama"
@@ -50,7 +50,7 @@ def test_a_film(spanish, fixture):
     found = playing.describe(film, spanish)
     assert found["kind"] == "movie" and found["series"] == ""
     assert found["title"] == film["Name"]
-    assert found["eyebrow"] == "Película"
+    assert found["eyebrow"] == "PELÍCULA"
     assert found["heading"] == found["title"]
     assert found["line"] == "2026 · 1 h 47 min"
     assert found["meta"] == "2026 · 1 h 47 min · Drama"

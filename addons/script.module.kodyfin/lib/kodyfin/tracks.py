@@ -7,6 +7,9 @@ Kodi 21 has no localised language names of its own (VideoPlayer.AudioName and th
 Kodi 22's), so the names come from our strings.
 """
 
+import re
+from collections import namedtuple
+
 # Language key -> the ISO 639-2 (bibliographic and terminology) and 639-1 codes Kodi reports.
 LANGUAGES = {
     "spanish": ("spa", "es", "esl", "esp"),
@@ -113,16 +116,26 @@ def _name(stream, words):
             or words.track.format(number=(stream.get("index") or 0) + 1))
 
 
+# Words a track's own title repeats from what its row already says (language, channels, codec,
+# subtitle format and kind), in English and Spanish, as files name their tracks
+_REPEATS = {"ac3", "eac3", "e-ac3", "dd", "dd+", "ddp", "dolby", "digital", "plus", "dts", "dts-hd", "dts-x", "hd", "ma",
+            "hra", "truehd", "atmos", "aac", "he-aac", "mp3", "mp2", "flac", "opus", "vorbis", "pcm", "lpcm", "alac",
+            "stereo", "estéreo", "estereo", "mono", "surround", "ch", "channels", "canales",
+            "ass", "ssa", "srt", "subrip", "pgs", "sup", "vobsub", "webvtt", "vtt", "dvb", "dvd", "text", "texto",
+            "forced", "forzados", "forzado", "forzadas", "forzada", "full", "complete", "completos", "completo",
+            "completas", "sdh", "cc", "subs", "subtitles", "subtítulos", "subtitulos", "audio", "track", "pista"}
+_TOKENS = re.compile(r"[^\s()\[\]{}|/,;:·]+")
+_LAYOUT = re.compile(r"^\d(\.\d)?(ch)?$")
+
+
 def _own_title(stream, words, label):
-    """The track's own title ('Latino', 'Commentary') when it says more than its language."""
+    """What the track's own title says that its row does not ('Castellano', 'Commentary'):
+    'Castellano AC3 5.1' gives 'Castellano', 'Inglés EAC3 5.1' or 'Forzados ASS' nothing."""
     title = (stream.get("name") or "").strip()
-    if not title or title.lower() == label.lower():
-        return ""
-    known = {label.lower()}
-    key = language_key(stream.get("language"))
-    if key:
-        known.update({key, words.names.get(key, "").lower()})
-    return "" if title.lower() in known else title
+    known = set(_REPEATS) | {label.lower()} | set(LANGUAGES) | {name.lower() for name in words.names.values()}
+    kept = [token for token in _TOKENS.findall(title)
+            if token.lower() not in known and not _LAYOUT.match(token.lower())]
+    return " ".join(kept)
 
 
 def audio_value(stream, words):
@@ -154,8 +167,14 @@ def subtitle_value(stream, enabled, words):
     return "{} {}".format(name, words.forced) if stream.get("isforced") else name
 
 
+# Subtitle formats a track's title may name: Kodi 21 does not report them, and two tracks that
+# differ only in format (an ASS and an SRT copy) would read the same without it
+SUBTITLE_FORMATS = {"ass": "ASS", "ssa": "SSA", "srt": "SRT", "subrip": "SRT", "pgs": "PGS", "sup": "PGS",
+                    "vobsub": "VobSub", "webvtt": "WebVTT", "vtt": "WebVTT", "dvb": "DVB"}
+
+
 def subtitle_row(stream, words):
-    """(label, detail) of a subtitle track in the panel: ('Español', 'forced only')."""
+    """(label, detail) of a subtitle track in the panel: ('Español', 'forced only · SRT')."""
     label = _name(stream, words)
     if stream.get("isforced"):
         kind = words.forced_only
@@ -163,4 +182,30 @@ def subtitle_row(stream, words):
         kind = words.deaf
     else:
         kind = words.full
-    return label, words.separator.join(part for part in (_own_title(stream, words, label), kind) if part)
+    tokens = [token.lower() for token in _TOKENS.findall(stream.get("name") or "")]
+    found = next((SUBTITLE_FORMATS[token] for token in tokens if token in SUBTITLE_FORMATS), "")
+    return label, words.separator.join(part for part in (_own_title(stream, words, label), kind, found) if part)
+
+
+# The panel's rows (mockup 09): the skin has this many places for each list
+AUDIO_ROWS = 8
+SUBTITLE_ROWS = 16  # "Off" included
+
+
+Row = namedtuple("Row", "label detail on index")
+
+
+def audio_rows(streams, current, words):
+    """The audio tracks in Kodi's order as Rows: label, detail, whether it plays, Kodi's index."""
+    current = (current or {}).get("index")
+    return [Row(*audio_row(stream, words) + (stream.get("index") == current, stream.get("index")))
+            for stream in (streams or [])[:AUDIO_ROWS]]
+
+
+def subtitle_rows(streams, current, enabled, words):
+    """'Off' first, then the subtitle tracks in Kodi's order; index is None for 'Off'."""
+    current = (current or {}).get("index") if enabled else None
+    rows = [Row(words.off, "", current is None, None)]
+    rows += [Row(*subtitle_row(stream, words) + (stream.get("index") == current, stream.get("index")))
+             for stream in (streams or [])[:SUBTITLE_ROWS - 1]]
+    return rows
