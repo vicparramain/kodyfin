@@ -46,6 +46,11 @@ def _give_back(key, connection):
         _IDLE.setdefault(key, []).append(connection)
 
 
+# Buscar's rows show posters (Primary images only): Width and Height give the 4K badge,
+# RemoteTrailers and MediaSourceCount let the item menu open without the server, ProviderIds
+# group copies before the server index exists.
+SEARCH_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
+
 # The server index needs little: Id, Name, Type, ProductionYear and CommunityRating come anyway.
 # Genres feed the genre grids and the daily rows.
 INDEX_FIELDS = "ProviderIds,DateCreated,Genres"
@@ -166,6 +171,15 @@ class Client:
         """Everything about one item: people, trailers, versions (MediaSources), user data."""
         return self.get("/Items/{}".format(item_id), userId=self.user_id)
 
+    def search(self, term, item_type, limit=30):
+        """Buscar: the films ("Movie") or series ("Series") whose name or original title holds
+        term, in the server's order (the best matches first). Accents and case do not matter.
+        No total: with a search term the server's TotalRecordCount is not a real one (12.4.0)."""
+        return self.get("/Items", userId=self.user_id, searchTerm=term, includeItemTypes=item_type,
+                        recursive="true", limit=limit, fields=SEARCH_FIELDS, enableUserData="true",
+                        imageTypeLimit=1, enableImageTypes="Primary",
+                        enableTotalRecordCount="false").get("Items", [])
+
     def person(self, name):
         """The server's person of exactly that name, with ProviderIds (their TMDb id), or None
         when nobody on the server has it: how Buscar keeps only the people the server knows."""
@@ -175,6 +189,23 @@ class Client:
             if error.status == 404:
                 return None
             raise
+
+    def provider_ids(self, item_ids):
+        """{id: ProviderIds} of several items in one request, people too (a Reparto row's TMDb
+        ids), without images or user data."""
+        if not item_ids:
+            return {}
+        items = self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="ProviderIds",
+                         enableImages="false", enableUserData="false", enableTotalRecordCount="false").get("Items", [])
+        return {item["Id"]: item.get("ProviderIds") or {} for item in items if item.get("Id")}
+
+    def person_titles(self, person_id, limit=200):
+        """The films and series a person of the server worked on, from every library, with
+        ProviderIds and size (4K). Slow on this server (about 1.4 s): the person page asks only
+        while the server index is being built."""
+        return self.get("/Items", userId=self.user_id, personIds=person_id, recursive="true",
+                        includeItemTypes="Movie,Series", fields="ProviderIds,Width,Height", limit=limit,
+                        enableImages="false", enableUserData="false", enableTotalRecordCount="false").get("Items", [])
 
     def copies(self, item_ids):
         """Several items with their versions and the user's data in one request: the copies

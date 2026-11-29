@@ -1,9 +1,11 @@
 """TMDb client: the user's own key, Spanish first. Endpoints in tools/check_server.py.
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
-collection a film belongs to and that collection's films. Buscar finds people by name. The key is passed in: a v3 API key
-(sent as api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
-The language is Spanish; nothing the rows use is text, so they need no English fallback.
+collection a film belongs to and that collection's films. Buscar finds people by name; the
+person page reads a person with their credits (kodyfin.people makes it plain data), and a
+title the server lacks offers its trailer. The key is passed in: a v3 API key (sent as
+api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
+The language is Spanish; a bio or a trailer missing in Spanish is taken in English.
 
 No Kodi imports. One kept-alive connection, so a client is not for several threads at once:
 the service makes its calls one after another, and code that searches in threads gives each
@@ -15,9 +17,14 @@ import urllib.parse
 
 HOST = "api.themoviedb.org"
 LANGUAGE = "es-ES"
+FALLBACK_LANGUAGE = "en-US"
 # TMDb's media types -> Jellyfin's
 KINDS = {"movie": "Movie", "tv": "Series"}
 IMAGES = "https://image.tmdb.org/t/p/"
+# What the person page asks for with a person, in the same request
+PERSON_PARTS = "movie_credits,tv_credits,translations"
+# Videos that count as a trailer, the better kind first
+TRAILER_TYPES = ("Trailer", "Teaser")
 
 
 class TmdbError(Exception):
@@ -125,6 +132,35 @@ class Client(object):
                  "photo": result.get("profile_path") or "",
                  "popularity": result.get("popularity") or 0}
                 for result in data.get("results") or [] if result.get("id") and result.get("name")]
+
+    def person(self, person_id):
+        """A person with their film and series credits and their bio in other languages, in one
+        request: TMDb's answer as it comes (kodyfin.people reads it and trims it for keeping)."""
+        return self.get("/person/{}".format(person_id), append_to_response=PERSON_PARTS)
+
+    def trailer(self, kind, tmdb_id):
+        """The YouTube id of a film's or series' trailer (kind "Movie" or "Series"), or None:
+        in Spanish, else in English (a second request, only then); a trailer before a teaser."""
+        media = "movie" if kind == "Movie" else "tv"
+        languages = [self.language] + ([FALLBACK_LANGUAGE] if self.language != FALLBACK_LANGUAGE else [])
+        for language in languages:
+            found = pick_trailer(self.get("/{}/{}/videos".format(media, tmdb_id), language=language).get("results"))
+            if found:
+                return found
+        return None
+
+
+def pick_trailer(videos):
+    """The YouTube id of the best trailer among TMDb's videos: a trailer before a teaser, an
+    official one first, else in TMDb's order. None when none is on YouTube."""
+    best = None
+    for order, video in enumerate(videos or []):
+        if video.get("site") != "YouTube" or not video.get("key") or video.get("type") not in TRAILER_TYPES:
+            continue
+        rank = (TRAILER_TYPES.index(video["type"]), not video.get("official"), order)
+        if best is None or rank < best[0]:
+            best = (rank, video["key"])
+    return best[1] if best else None
 
 
 def image_url(path, size="w185"):

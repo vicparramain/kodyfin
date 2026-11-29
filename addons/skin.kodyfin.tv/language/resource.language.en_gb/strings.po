@@ -214,3 +214,111 @@ msgstr ""
 msgctxt "#31125"
 msgid "Maximum bitrate"
 msgstr ""
+
+# Buscar (mockup 05)
+msgctxt "#31150"
+msgid "SEARCH"
+msgstr ""
+
+msgctxt "#31151"
+msgid "Search titles, actors and directors"
+msgstr ""
+
+msgctxt "#31152"
+msgid "Movies"
+msgstr ""
+
+msgctxt "#31153"
+msgid "Shows"
+msgstr ""
+
+msgctxt "#31154"
+msgid "People"
+msgstr ""
+
+msgctxt "#31155"
+msgid "Space"
+msgstr ""
+
+msgctxt "#31156"
+msgid "Delete"
+msgstr ""
+
+# The keyboard dialog (every text input) and its voice mode
+msgctxt "#31157"
+msgid "Shift"
+msgstr ""
+
+msgctxt "#31158"
+msgid "Caps"
+msgstr ""
+
+msgctxt "#31159"
+msgid "Symbols"
+msgstr ""
+
+msgctxt "#31160"
+msgid "Done"
+msgstr ""
+
+msgctxt "#31161"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#31162"
+msgid "Clear"
+msgstr ""
+
+msgctxt "#31163"
+msgid "IP address"
+msgstr ""
+
+msgctxt "#31164"
+msgid "Speak now"
+msgstr ""
+
+msgctxt "#31165"
+msgid "Use the keyboard"
+msgstr ""
+
+msgctxt "#31166"
+msgid "Say a title, an actor or a director"
+msgstr ""
+
+msgctxt "#31167"
+msgid "Listen again"
+msgstr ""
+
+# The rail: Mi lista (Jellyfin favourites)
+msgctxt "#31168"
+msgid "My list"
+
+# Person page: the row of the titles on the server (the UI never says server)
+msgctxt "#31130"
+msgid "Available"
+msgstr ""
+
+# Person page: the row of the titles the server lacks
+msgctxt "#31131"
+msgid "Not available"
+msgstr ""
+
+# Person page: TMDb's credit for the filmography and the photo
+msgctxt "#31132"
+msgid "Filmography and photo: TMDB"
+msgstr ""
+
+# Acerca de: the line above the title, before the version number
+msgctxt "#31133"
+msgid "KODYFIN · VERSION"
+msgstr ""
+
+# Acerca de: the dialog's title
+msgctxt "#31134"
+msgid "About kodyfin"
+msgstr ""
+
+# Acerca de: TMDb's notice, which its terms of use require
+msgctxt "#31135"
+msgid "This product uses the TMDB API but is not endorsed or certified by TMDB."
+msgstr ""

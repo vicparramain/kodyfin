@@ -326,3 +326,51 @@ msgstr "Fotografía"
 msgctxt "#30091"
 msgid "Editing"
 msgstr "Montaje"
+
+# Buscar: the count line and an empty search
+msgctxt "#30150"
+msgid "{count} people"
+msgstr "{count} personas"
+
+msgctxt "#30151"
+msgid "1 person"
+msgstr "1 persona"
+
+msgctxt "#30152"
+msgid "No results for “{term}”"
+msgstr "Sin resultados para «{term}»"
+
+# Person page: the filter pill for every title, with how many
+msgctxt "#30120"
+msgid "All · {count}"
+msgstr "Todo · {count}"
+
+# Person page: the filter pill for the titles on the server (the UI says available), with how many
+msgctxt "#30121"
+msgid "Available · {count}"
+msgstr "Disponible · {count}"
+
+# Person page: the filter pill for films
+msgctxt "#30122"
+msgid "Movies"
+msgstr "Películas"
+
+# Person page: the filter pill for series
+msgctxt "#30123"
+msgid "Series"
+msgstr "Series"
+
+# Person page: the line above the name when it was opened from a cast row
+msgctxt "#30124"
+msgid "Cast"
+msgstr "Reparto"
+
+# Person page: the chip on a title not on the server (shown in capitals)
+msgctxt "#30125"
+msgid "Not available"
+msgstr "No disponible"
+
+# Dialog of a title not on the server, when it has no trailer
+msgctxt "#30126"
+msgid "Not available"
+msgstr "No disponible"
