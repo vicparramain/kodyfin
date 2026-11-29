@@ -173,7 +173,10 @@ TMDB_ENDPOINTS = [
     ("Termina la saga: a film's collection; Recomendado: with its recommendations appended",
      "/3/movie/{movie_id}", ["language", "append_to_response"]),
     ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
-    ("Termina la saga: a collection's films", "/3/collection/{collection_id}", ["language"]),
+    # The film page's saga row too, which takes the collection's name from the same answer
+    ("Termina la saga, a film's saga: a collection's name and films", "/3/collection/{collection_id}", ["language"]),
+    # Próximamente: when the next episode of a series the user follows airs (the daily work)
+    ("Proximamente: a series' next episode", "/3/tv/{series_id}", ["language"]),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -191,7 +194,11 @@ TMDB_FIELDS = {
     "/3/trending/all/{time_window}": ["total_pages", "results.id", "results.media_type"],
     "/3/movie/{movie_id}": ["belongs_to_collection.id"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
-    "/3/collection/{collection_id}": ["parts.id", "parts.release_date"],
+    "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
+    # The document declares next_episode_to_air with no shape (its example is null): it has
+    # last_episode_to_air's, whose fields are checked (and answered so, checked live 29 Nov 2026)
+    "/3/tv/{series_id}": ["next_episode_to_air", "last_episode_to_air.air_date", "last_episode_to_air.season_number",
+                          "last_episode_to_air.episode_number"],
     "/3/search/person": ["results.id", "results.name", "results.known_for_department", "results.gender",
                          "results.profile_path", "results.popularity"],
     "/3/person/{person_id}": ["id", "name", "biography", "birthday", "place_of_birth", "known_for_department",

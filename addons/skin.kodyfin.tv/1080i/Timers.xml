@@ -32,4 +32,14 @@
     <onstart>ClearProperty(kodyfin.listfocus,videos)</onstart>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.listfocus))</stop>
   </timer>
+  <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
+       on show, then put away (kodyfin.noticeoff: the text stays while it fades out), so it never
+       comes back. The plugin clears noticeoff with each new one. -->
+  <timer>
+    <name>notice</name>
+    <description>Put Inicio's notice away 8 s after it showed</description>
+    <start reset="true">Window.IsActive(home) + !String.IsEmpty(Window(Home).Property(kodyfin.notice)) + String.IsEmpty(Window(Home).Property(kodyfin.noticeoff))</start>
+    <stop>Integer.IsGreater(Skin.TimerElapsedSecs(notice),7)</stop>
+    <onstop>SetProperty(kodyfin.noticeoff,1,home)</onstop>
+  </timer>
 </timers>
