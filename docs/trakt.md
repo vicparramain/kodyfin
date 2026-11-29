@@ -29,7 +29,7 @@ Desde entonces, lo que ves en la tele se apunta en Trakt mientras lo ves, y lo q
 
 Ajustes › Cuentas › **Sincronizar lo visto con Trakt** está apagado al principio. Al encenderlo:
 
-- **De Trakt a kodyfin:** lo que viste en otras apps y Trakt tiene apuntado se marca como visto en Jellyfin, con la fecha de Trakt y en todas sus copias. Solo lo que seguro es lo mismo: las películas por sus ids, los capítulos por los suyos propios, y por temporada y número solo cuando la serie se numera igual en los dos sitios. Lo dudoso (el anime numerado de corrido, por ejemplo) se queda sin marcar: mejor que falte una marca a que sobre una equivocada. Nunca desmarca nada ni borra nada de Trakt.
+- **De Trakt a kodyfin:** lo que viste en otras apps y Trakt tiene apuntado se marca como visto en Jellyfin, con la fecha de Trakt y en todas sus copias. Solo lo que seguro es lo mismo: las películas por sus ids, los capítulos por los suyos propios, y por temporada y número solo cuando la serie se numera igual en los dos sitios. Lo dudoso (el anime numerado de corrido, por ejemplo) se queda sin marcar: mejor que falte una marca a que sobre una equivocada. Lo que viste fuera y aún no está en Jellyfin (un capítulo visto el día que salió) espera y se marca cuando llegue. Nunca desmarca nada ni borra nada de Trakt.
 - **De kodyfin a Trakt:** lo que Jellyfin tiene como visto y Trakt no, cada cosa con su fecha. Lo que Trakt ya tiene no se repite, aunque lo haya enviado otro aparato, y lo que vino de Trakt no vuelve.
 
 La primera vez se pasan los dos historiales, poco a poco y cuando nadie usa la tele. Después, al encender Kodi, al despertar la tele y cada tres horas, solo lo nuevo; así entra también lo que veáis en el móvil.
@@ -53,7 +53,7 @@ Ajustes › Cuentas › **Desconectar**. kodyfin deja de usar la cuenta, la quit
 kodyfin guarda en la tele, en la carpeta de datos del servicio (`service.kodyfin/trakt`), y en ningún otro sitio:
 
 - el acceso a tu cuenta (el *token*, que caduca a los 7 días y se renueva solo) y tu nombre de Trakt, para Ajustes;
-- qué le envió a Trakt o trajo de Trakt y cuándo, para no repetirlo ni devolverlo, y lo que Trakt tenía visto la última vez que lo miró, para saber qué es nuevo;
+- qué le envió a Trakt o trajo de Trakt y cuándo, para no repetirlo ni devolverlo, lo que Trakt tenía visto la última vez que lo miró, para saber qué es nuevo, y lo visto que aún espera a llegar a Jellyfin (solo ids y fechas);
 - tus valoraciones de Trakt y lo que Trakt tiene como visto, que lee una vez al día para las recomendaciones de Inicio;
 - las valoraciones que esperan a que haya conexión.
 
