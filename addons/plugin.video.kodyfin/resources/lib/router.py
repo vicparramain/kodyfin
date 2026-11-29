@@ -975,8 +975,9 @@ def rate_title(api, params):
     which from what it shows, and shows it at once: kodyfin.ratefor names the title and kodyfin.rate
     says the rating (Home properties, as the heart's kodyfin.favfor and kodyfin.fav); should the
     server say no, the skin goes back to what it showed before. kodyfin.ratings.rate does the rest,
-    for every copy of a film; Me encanta's favourite changes Mi lista as its heart does."""
-    from kodyfin import ratings
+    for every copy of a film; Me encanta's favourite changes Mi lista as its heart does. Trakt
+    hears of it too (kodyfin.ratings.others: queued for the service while an account is connected)."""
+    from kodyfin import ratings, trakt
     item_id, after = params.get("id", ""), params.get("rating", "")
     after = ratings.NONE if after == "none" else after
     if not item_id or after not in ratings.CHOICES + (ratings.NONE,):
@@ -986,7 +987,7 @@ def rate_title(api, params):
     try:
         change = ratings.rate(api, item_id, after, RATINGS, MYLIST, copies=group, dry_run=dry_run,
                               log=lambda message: log("rating: " + message),
-                              listeners=ratings.others(ADDON.getSetting))
+                              listeners=ratings.others(xbmcvfs.translatePath(trakt.FOLDER)))
     except jellyfin.JellyfinError:
         if HOME.getProperty("kodyfin.ratefor") == item_id:  # the skin showed it at once: back
             HOME.clearProperty("kodyfin.ratefor")
@@ -994,6 +995,8 @@ def rate_title(api, params):
         raise
     HOME.setProperty("kodyfin.ratefor", item_id)
     HOME.setProperty("kodyfin.rate", after or "none")
+    if after == ratings.DOWN:
+        drop_from_daily_rows(group or [item_id])
     if change.favourite is not None:  # Me encanta's favourite: Mi lista and the hearts follow
         on = "1" if change.favourite else "0"
         HOME.setProperty("kodyfin.mylist." + item_id, on)
@@ -1001,6 +1004,17 @@ def rate_title(api, params):
         HOME.setProperty("kodyfin.fav", on)
         if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
             xbmc.executebuiltin("Container.Refresh")
+
+
+def drop_from_daily_rows(copies):
+    """No me gusta: the title leaves today's recommendation rows now (Top 10, a ranking, keeps it),
+    and they load again (kodyfin.watched is in their paths); the daily work leaves it out from then
+    on (kodyfin.discovery)."""
+    from kodyfin import discovery
+    data = discovery.read(DAILY_ROWS)
+    if data and discovery.without_disliked(data, copies):
+        discovery.write(DAILY_ROWS, data)
+        HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
 
 
 END_STOP_WAIT = 4.0  # s the end panel's card waits at most for playback to stop
