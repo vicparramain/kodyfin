@@ -1,0 +1,236 @@
+"""Ajustes, our settings screen (mockups 50 and 51): its sections, every row's choices, how a
+stored value reads on screen, and the Quick Connect sign-in.
+
+Pure: no Kodi. The plugin's settingswindow.py is the window around it: it reads and writes the
+plugin's own settings, Kodi's settings over JSON-RPC and the skin's, and opens the dialogs.
+
+Where a value lives:
+  ours, in plugin.video.kodyfin's settings: the libraries Inicio leaves out, the rows of Inicio,
+    Menos animaciones (mirrored to the skin's kodyfin.lessmotion), the skips and the track memory;
+  Kodi's, as its own settings windows change them too: the audio and subtitle languages, the
+    screensaver and its delay, the 12 or 24-hour clock and the colour theme (the accent);
+  the skin's: a hidden clock (kodyfin.noclock).
+"""
+
+from collections import namedtuple
+
+from kodyfin import tracks
+
+SECTIONS = ("accounts", "home", "playback", "display", "kodi", "about")
+# Sections with rows of their own: Ajustes de Kodi opens Kodi's hub, Acerca de its dialog
+WITH_ROWS = ("accounts", "home", "playback", "display")
+
+# ----- Reproducción ----------------------------------------------------------------------
+
+# Preferred audio, Kodi's locale.audiolanguage: "original" (the film's own), "mediadefault"
+# (the file's default track) or a language by its English name, as Kodi lists them. Original
+# first: what most households pick, then the languages heard here, then the rest.
+AUDIO = ("original", "spanish", "english", "catalan", "basque", "galician", "french", "italian", "german",
+         "portuguese", "japanese", "korean", "mediadefault")
+AUDIO_SPECIAL = ("original", "mediadefault", "default")
+
+# Subtitles: what shows, as Kodi's locale.subtitlelanguage and subtitles.hidesameaudiolanguage
+# can say it. "default" is the interface's language, Spanish here.
+SUBTITLES = ("forced", "foreign", "always", "none")
+_SUBTITLE_SETTINGS = {"forced": ("forced_only", False), "foreign": ("default", True),
+                      "always": ("default", False), "none": ("none", False)}
+
+# Saltar intro y resumen (the segments design is open: kept now, used by the service later)
+SKIPS = ("ask", "auto", "never")
+
+
+def kodi_language(key):
+    """Kodi's value for a language of tracks.LANGUAGES: its English name ("spanish" -> "Spanish")."""
+    return key.capitalize()
+
+
+def audio_value(choice):
+    return choice if choice in AUDIO_SPECIAL else kodi_language(choice)
+
+
+def audio_choice(value):
+    """Our choice for Kodi's locale.audiolanguage value; a language we do not list keeps Kodi's name."""
+    value = value or "mediadefault"
+    if value in AUDIO_SPECIAL:
+        return value
+    key = value.lower()
+    return key if key in tracks.LANGUAGES else value
+
+
+def subtitle_settings(choice):
+    """(locale.subtitlelanguage, subtitles.hidesameaudiolanguage) for a choice of SUBTITLES."""
+    return _SUBTITLE_SETTINGS[choice]
+
+
+def subtitle_choice(language, hide_same):
+    """The choice that reads Kodi's two subtitle settings. A language other than the interface's
+    (set in Kodi's own window) reads as "always" or "foreign" too: subtitle_language names it."""
+    if language == "forced_only":
+        return "forced"
+    if language == "none":
+        return "none"
+    return "foreign" if hide_same else "always"
+
+
+def subtitle_language(language, interface):
+    """The language key the subtitles show in: the interface's for "default" (interface: Kodi's
+    English name of it, as xbmc.getLanguage gives it), else Kodi's value."""
+    named = interface if language in ("default", "original", "", None) else language
+    return audio_choice(named)
+
+
+Texts = namedtuple("Texts", "languages original media_default interface forced none foreign always "
+                            "ask auto never all_libraries some_libraries minutes")
+
+
+def language_name(key, texts):
+    """A language's name on screen: ours (tracks' names, localised), or Kodi's English name."""
+    if key == "original":
+        return texts.original
+    if key == "mediadefault":
+        return texts.media_default
+    if key == "default":
+        return texts.interface
+    return texts.languages.get(key) or key
+
+
+def subtitle_label(choice, language_key, texts):
+    """"Solo forzados", "Español si el audio es otro", "Español siempre" or "Ninguno"."""
+    if choice == "forced":
+        return texts.forced
+    if choice == "none":
+        return texts.none
+    name = language_name(language_key, texts)
+    return (texts.foreign if choice == "foreign" else texts.always).format(language=name)
+
+
+def skip_label(choice, texts):
+    return {"ask": texts.ask, "auto": texts.auto, "never": texts.never}.get(choice, texts.ask)
+
+
+# ----- Pantalla ----------------------------------------------------------------------------
+
+# Our screensaver first when it is installed, then Kodi's two; "" is none (Kodi's value)
+SCREENSAVERS = ("screensaver.kodyfin", "screensaver.xbmc.builtin.dim", "screensaver.xbmc.builtin.black", "")
+DELAYS = (1, 2, 3, 5, 10, 15, 20, 30, 60)  # minutes; Kodi takes 1 to 60
+CLOCKS = ("24", "12", "hidden")
+# Kodi's locale.use24hourclock: "regional" follows the region, which the Spanish language pack
+# sets to Canarias (12 horas); "24hours" and "12hours" force one (Kodi's LangInfo.cpp)
+CLOCK_VALUES = {"24": "24hours", "12": "12hours"}
+# The accent: Kodi's colour themes of the skin (colors/*.xml, lookandfeel.skincolors); the mint of
+# the mockups is the skin's default. Each with its colour, for the swatch beside its name.
+Accent = namedtuple("Accent", "key theme color")
+ACCENTS = (Accent("mint", "SKINDEFAULT", "FF5EE6B8"), Accent("blue", "Blue", "FF6CB6FF"),
+           Accent("lavender", "Lavender", "FFB49CFF"), Accent("amber", "Amber", "FFFFC15C"))
+
+
+def delay_choice(minutes):
+    """The listed delay nearest to Kodi's (it may hold any minute from 1 to 60)."""
+    try:
+        minutes = int(minutes)
+    except (TypeError, ValueError):
+        return 5
+    return min(DELAYS, key=lambda listed: (abs(listed - minutes), listed))
+
+
+def clock_choice(value, hidden, regional_is_24):
+    """Our choice for Kodi's locale.use24hourclock, the skin's hidden clock and the region's own
+    format (when the value is "regional")."""
+    if hidden:
+        return "hidden"
+    if value == CLOCK_VALUES["24"]:
+        return "24"
+    if value == CLOCK_VALUES["12"]:
+        return "12"
+    return "24" if regional_is_24 else "12"
+
+
+def accent_of(theme):
+    """The accent of Kodi's lookandfeel.skincolors value (with or without .xml); mint by default."""
+    name = (theme or "").rsplit(".xml", 1)[0]
+    return next((accent for accent in ACCENTS if accent.theme.lower() == name.lower()), ACCENTS[0])
+
+
+# ----- Inicio ------------------------------------------------------------------------------
+
+# Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo and Bibliotecas stay).
+# Laid out now; Inicio reads them once its generator settles (the top bar's change).
+ROWS = ("top10", "because", "recommended", "latest_movies", "latest_shows", "genres", "unwatched", "saga")
+
+
+def hidden_ids(stored):
+    """The library ids Inicio leaves out, from their stored text (ids joined by commas)."""
+    return [part for part in (stored or "").split(",") if part.strip()]
+
+
+def stored_ids(ids):
+    return ",".join(sorted(set(ids)))
+
+
+def libraries_label(shown, total, texts):
+    """"Todas" or "9 de 12"."""
+    if shown >= total:
+        return texts.all_libraries
+    return texts.some_libraries.format(shown=shown, total=total)
+
+
+# ----- Cuentas: Quick Connect -------------------------------------------------------------
+
+class SignInError(Exception):
+    """Why a sign-in stopped: "off" (Quick Connect disabled), "expired" or "unreachable"."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def sign_in(api, show_code, wait, cancelled, every=3.0, give_up=600.0, clock=None):
+    """Quick Connect, as tools/jellyfin_login.py: start a request, show its code, poll until it
+    is approved in a Jellyfin app, then log in with it. Returns Jellyfin's answer ({AccessToken,
+    User: {Id, Name}}), or None when cancelled.
+
+    api: a kodyfin.jellyfin.Client (its token may be empty). show_code(code) puts the code on
+    screen; wait(seconds) sleeps and returns True when Kodi is quitting; cancelled() is True once
+    the user closed the code's dialog. Raises SignInError.
+    """
+    from kodyfin import jellyfin
+    import time
+    clock = clock or time.monotonic
+    try:
+        if not api.quick_connect_enabled():
+            raise SignInError("off")
+        started = api.quick_connect_start()
+    except jellyfin.JellyfinError as error:
+        raise SignInError("unreachable") from error
+    show_code(started["Code"])
+    deadline = clock() + give_up
+    while True:
+        if wait(every) or cancelled():
+            return None
+        if clock() > deadline:
+            raise SignInError("expired")
+        try:
+            if api.quick_connect_state(started["Secret"]).get("Authenticated"):
+                break
+        except jellyfin.JellyfinError as error:
+            # Jellyfin forgets a request that waited too long: it answers 404 or 401 then
+            raise SignInError("expired" if error.status in (401, 404) else "unreachable") from error
+    try:
+        return api.authenticate_quick_connect(started["Secret"])
+    except jellyfin.JellyfinError as error:
+        raise SignInError("unreachable") from error
+
+
+def host_of(address):
+    """The address's host for the screen ("jellyfin.example.org"), without scheme or port."""
+    import urllib.parse
+    parts = urllib.parse.urlsplit(address if "//" in (address or "") else "//" + (address or ""))
+    return parts.hostname or ""
+
+
+def normal_address(text):
+    """A typed Jellyfin address with its scheme (https unless written) and no trailing slash."""
+    text = (text or "").strip().rstrip("/")
+    if text and "://" not in text:
+        text = "https://" + text
+    return text

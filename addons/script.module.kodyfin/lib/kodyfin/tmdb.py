@@ -72,9 +72,10 @@ class Client(object):
             return response.status, body
 
     def get(self, path, **params):
-        """GET /3{path}. The key never appears in an error."""
-        params = {name: value for name, value in params.items() if value is not None}
+        """GET /3{path}, in the client's language unless language=None. The key never appears in
+        an error."""
         params.setdefault("language", self.language)
+        params = {name: value for name, value in params.items() if value is not None}
         headers = {"Accept": "application/json", "User-Agent": "kodyfin"}
         if is_token(self.key):
             headers["Authorization"] = "Bearer " + self.key
@@ -89,6 +90,16 @@ class Client(object):
             return json.loads(body.decode("utf-8"))
         except ValueError as error:
             raise TmdbError("GET /3{}: {}".format(path, error)) from error
+
+    def check_key(self):
+        """True when TMDb takes the key (Ajustes asks as the key is typed), False when it refuses
+        it; TmdbError when TMDb cannot be reached."""
+        try:
+            return bool(self.get("/authentication", language=None).get("success"))
+        except TmdbError as error:
+            if "HTTP 401" in str(error):
+                return False
+            raise
 
     def trending(self, page=1):
         """This week's trending films and series in TMDb's order, which mixes both:
