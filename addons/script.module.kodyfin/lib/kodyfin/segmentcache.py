@@ -1,6 +1,7 @@
 """The segment sources' answers, kept beside the server index (segments.json in the plugin's
 profile) by item and file length: found 30 days, nothing found 3 days, a failure an hour, so a
-database that is down only means fewer marks for a while, and nothing is asked twice.
+database that is down only means fewer marks for a while, and nothing is asked twice. Each file
+of an item (its versions, which share its id) keeps its own, under "<item id>@<seconds>".
 
 Every source is kept the same way, the server's own (its media segments and the file's
 chapters, which come with the item) too: the next episode's marks are found while the one before
@@ -15,7 +16,7 @@ import time
 from . import segments
 
 FILENAME = "segments.json"
-VERSION = 1
+VERSION = 2
 KEEP = {"found": 30 * 86400, "none": 3 * 86400, "failed": 3600}
 SAME_FILE = 3.0  # s: answers for a file this close in length are the same file's
 MOST = 3000  # items kept, the newest
@@ -29,9 +30,17 @@ class Cache(object):
         self.clock = clock
         self.lock = threading.Lock()
         self.items = None
+        self.stamp = None  # the file's time when last read or written
+
+    def _stamp(self):
+        try:
+            return os.path.getmtime(self.path)
+        except OSError:
+            return None
 
     def _load(self):
-        if self.items is not None:
+        """The kept answers, read again when the file changed under us (the dev tools plant some)."""
+        if self.items is not None and self._stamp() == self.stamp:
             return
         try:
             with open(self.path, encoding="utf-8") as stored:
@@ -39,29 +48,40 @@ class Cache(object):
         except (OSError, ValueError):
             data = None
         ok = isinstance(data, dict) and data.get("version") == VERSION and isinstance(data.get("items"), dict)
-        self.items = data["items"] if ok else {}
+        self.items = data["items"] if ok else (self.items or {})
+        self.stamp = self._stamp()
 
     def _fresh(self, answer):
         return (isinstance(answer, dict) and answer.get("state") in KEEP
                 and self.clock() - (answer.get("at") or 0) < KEEP[answer["state"]])
 
+    def _key(self, item_id, length):
+        """The key this item's file of `length` seconds is kept under: one within 3 s of it, else
+        a new one."""
+        whole = int(round(length))
+        near = [key for key in ("{}@{}".format(item_id, whole + step) for step in range(-3, 4))
+                if key in self.items and abs((self.items[key].get("length") or 0) - length) <= SAME_FILE]
+        return min(near, key=lambda key: abs(self.items[key]["length"] - length)) if near else "{}@{}".format(
+            item_id, whole)
+
     def answers(self, item_id, length):
         """{source: (state, data)} still fresh for this item's file of `length` seconds."""
         with self.lock:
             self._load()
-            entry = self.items.get(item_id)
-            if not entry or abs((entry.get("length") or 0) - length) > SAME_FILE:
+            entry = self.items.get(self._key(item_id, length))
+            if not entry:
                 return {}
             return {source: (answer["state"], answer.get("data"))
                     for source, answer in (entry.get("answers") or {}).items() if self._fresh(answer)}
 
     def put(self, item_id, length, source, state, data=None, series=None):
-        """One source's answer for an item's file; another length starts the item afresh."""
+        """One source's answer for an item's file."""
         with self.lock:
             self._load()
-            entry = self.items.get(item_id)
-            if not entry or abs((entry.get("length") or 0) - length) > SAME_FILE:
-                entry = self.items[item_id] = {"length": round(length, 3), "answers": {}}
+            key = self._key(item_id, length)
+            entry = self.items.get(key)
+            if not entry:
+                entry = self.items[key] = {"length": round(length, 3), "answers": {}}
             if series:
                 entry["series"] = series
             entry["at"] = self.clock()
@@ -74,8 +94,8 @@ class Cache(object):
         with self.lock:
             self._load()
             others = [(entry.get("length") or 0, dict(entry.get("answers") or {}))
-                      for item_id, entry in self.items.items()
-                      if entry.get("series") == series_id and item_id != exclude]
+                      for key, entry in self.items.items()
+                      if entry.get("series") == series_id and key.partition("@")[0] != exclude]
         found = []
         for length, answers in others:
             fresh = {source: (answer.get("state"), answer.get("data")) for source, answer in answers.items()
@@ -89,23 +109,24 @@ class Cache(object):
         """Write what is kept, the expired answers and the oldest items left out."""
         with self.lock:
             self._load()
-            for item_id in list(self.items):
-                entry = self.items[item_id]
+            for key in list(self.items):
+                entry = self.items[key]
                 entry["answers"] = {source: answer for source, answer in (entry.get("answers") or {}).items()
                                     if self._fresh(answer)}
                 if not entry["answers"]:
-                    del self.items[item_id]
+                    del self.items[key]
             if len(self.items) > MOST:
                 newest = sorted(self.items, key=lambda key: self.items[key].get("at") or 0)[-MOST:]
                 self.items = {key: self.items[key] for key in newest}
             text = json.dumps({"version": VERSION, "items": self.items}, separators=(",", ":"))
-        try:
-            os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
-            with open(self.path + ".tmp", "w", encoding="utf-8") as stored:
-                stored.write(text)
-            os.replace(self.path + ".tmp", self.path)
-        except OSError:
-            pass
+            try:  # within the lock, so no look meanwhile takes the new file for someone else's
+                os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+                with open(self.path + ".tmp", "w", encoding="utf-8") as stored:
+                    stored.write(text)
+                os.replace(self.path + ".tmp", self.path)
+                self.stamp = self._stamp()
+            except OSError:
+                pass
 
 
 def plan_from(answers, length, series_distances=None):

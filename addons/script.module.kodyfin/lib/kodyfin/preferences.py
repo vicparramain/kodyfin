@@ -44,8 +44,8 @@ _SUBTITLE_SETTINGS = {"forced": ("forced_only", False, False), "foreign": ("forc
 
 # Saltos (mockups 66 and 67): each row's choices, as kodyfin.skipping reads them from the
 # plugin's settings. ¿Sigues ahí? is the service's switch.
-SKIPS = {"skip_intro": skipping.INTRO_MODES, "skip_recap": skipping.RECAP_MODES,
-         "next_episode": skipping.COUNTDOWNS, "film_end": skipping.FILM_END}
+SKIPS = {"intro_skip": skipping.INTRO_MODES, "recap_skip": skipping.RECAP_MODES,
+         "next_countdown": skipping.COUNTDOWNS, "film_end": skipping.FILM_END}
 
 
 def kodi_language(key):
@@ -92,8 +92,8 @@ def subtitle_language(language, interface):
     return audio_choice(named)
 
 
-# skips: the Saltos choices' names, by "<setting>.<choice>" (skip_intro.binge...) and, for the
-# intro's default as its row says it, "skip_intro.binge.row"
+# skips: the Saltos choices' names, by "<setting>.<choice>" (intro_skip.binge...) and, for the
+# intro's default as its row says it, "intro_skip.binge.row"
 Texts = namedtuple("Texts", "languages original media_default interface forced none foreign always "
                             "skips all_libraries some_libraries minutes")
 
