@@ -1086,7 +1086,7 @@ OSD_ICONS = {
     "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, []),
 }
 OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
-PILLS = ("audio", "subtitles", "cast", "info", "next")
+PILLS = ("subtitles", "cast", "info", "next")  # Audio y subtítulos wears the subtitles icon
 # Pill (mockup 07): 56 tall, round ends, the icon at 20 and the label at 56. 9-slice with
 # border="56,0,28,0": the left border holds the round end and the icon, so Kodi never stretches it.
 PILL_W, PILL_H, PILL_LEFT = 92, 56, 56
@@ -1166,6 +1166,16 @@ def build_player():
         layer.alpha_composite(face)
         save(layer, "osd/{}.png".format(name))
         save(Image.new("RGBA", (8, size), (0, 0, 0, 0)), "osd/clear{}.png".format(size))
+
+    # The seek bar's chapter ticks (mockup 65): 2x12 px, coloured by the skin; the ranges control
+    # takes the same texture, clear, as its background, so it neither scales nor shifts the tick
+    save(white(rounded_mask(2, 12, 1)), "osd/tick.png")
+    # A switch's track in the Audio y subtítulos panel (mockup 71): 56x32, round ends
+    save(white(rounded_mask(56, 32, 16)), "osd/switch.png")
+    # The pause screen (mockup 70): over the frame dimmed by half, the left darker where the text
+    # sits, rgba(5,6,8) .60 to .45 at 55 % and clear at 1300 px
+    save(gradient_strip([(0, 0.6), (0.55, 0.45), (1, 0)], 256, vertical=False, color=(5, 6, 8)),
+         "scrims/pause-left.png")
 
     # Top band (mockup 07): rgba(5,6,8,.78) fading out over 280 px
     save(gradient_strip([(0, 0.78), (1, 0)], 256, vertical=True, color=(5, 6, 8)), "osd/scrim-top.png")

@@ -32,6 +32,13 @@ Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
 in use, as Window(Home) properties kodyfin.np.*.
 
+The player's additions (resources/lib/nowplaying.py and choices.py): what a series
+was watched with (tracks and delays) comes back in its next episode, subtitles set
+themselves, the panel's delays and switches, ¿Sigues ahí? and Apagar al terminar
+este episodio, chapter ticks and jumps (the keymap holds the long presses only
+while a file with chapters plays), how JellyCon plays it, and the pause screen's
+plot and logo. Its switches are the add-on's settings (resources/settings.xml).
+
 screensaver.kodyfin sets Kodi's screensaver.mode aside after an hour, so the TV's own sleep takes
 over, and puts it back with the next key. Should Kodi end meanwhile, the service puts it back at
 its start (restore_screensaver).
@@ -98,7 +105,13 @@ ITEM_MENU_KEYS = """    <keyboard>
     </remote>""".format(MENU)
 # Up and Down during playback open the OSD, as OK does, instead of jumping 10 minutes; their
 # long presses do nothing (Kodi's cycle audio and subtitles), and a noop long press also spares
-# Kodi waiting to tell a long press from a short one.
+# Kodi waiting to tell a long press from a short one. While a file with chapters plays, a long
+# press of Left or Right jumps to the previous or next chapter (NowPlaying.show_chapters): a long
+# press that does something makes Kodi wait for each press's release, and a held key no longer
+# repeats, so the keymap has them only then.
+CHAPTER_KEYS = """
+      <left mod="longpress">NotifyAll(service.kodyfin,chapter.previous)</left>
+      <right mod="longpress">NotifyAll(service.kodyfin,chapter.next)</right>"""
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Written by service.kodyfin: Back during playback stops it, Up and Down open the OSD; a long press of OK opens our item menu. -->
 <keymap>
@@ -110,12 +123,12 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
       <up>OSD</up>
       <down>OSD</down>
       <up mod="longpress">noop</up>
-      <down mod="longpress">noop</down>
+      <down mod="longpress">noop</down>{chapters}
     </keyboard>
     <remote>
       <back>Stop</back>
       <up>OSD</up>
-      <down>OSD</down>
+      <down>OSD</down>{chapters}
     </remote>
   </FullscreenVideo>
   <Home>
@@ -125,7 +138,11 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 {menu}
   </Videos>
 </keymap>
-""".format(menu=ITEM_MENU_KEYS)
+"""
+
+
+def keymap_text(chapters=False):
+    return KEYMAP.format(menu=ITEM_MENU_KEYS, chapters=CHAPTER_KEYS if chapters else "")
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -193,20 +210,23 @@ def pause_for(monitor, gentle):
     return pause
 
 
-def ensure_keymap():
+def ensure_keymap(chapters=False):
+    """Our keymap, written when it differs; with chapters, the long presses that jump them."""
     folder = xbmcvfs.translatePath("special://profile/keymaps/")
     path = os.path.join(folder, "kodyfin.xml")
+    text = keymap_text(chapters)
     try:
         with open(path, encoding="utf-8") as current:
-            if current.read() == KEYMAP:
+            if current.read() == text:
                 return
     except OSError:
         pass
     os.makedirs(folder, exist_ok=True)
     with open(path, "w", encoding="utf-8") as keymap:
-        keymap.write(KEYMAP)
+        keymap.write(text)
     xbmc.executebuiltin("Action(reloadkeymaps)")
-    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item menu")
+    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item "
+        "menu" + (", a long press of Left or Right jumps a chapter" if chapters else ""))
 
 
 class Player(xbmc.Player):
@@ -482,7 +502,7 @@ def main():
     except Exception:  # Kodi's settings must not stop the service
         log("settings: " + traceback.format_exc(), xbmc.LOGERROR)
     player = Player()
-    now = NowPlaying(plugin_client)
+    now = NowPlaying(plugin_client, ensure_keymap)
     now.clear()  # what a previous run published, after an update or a crash
     monitor = Monitor(now)
     indexer = threading.Thread(target=index_loop, name="kodyfin-index")
