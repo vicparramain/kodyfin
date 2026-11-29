@@ -106,11 +106,11 @@ class NowPlaying(object):
         self.marked_for = 0  # the length the marks were worked out for
         self.tracks_seen = None
         self.tracks_checked = 0
+        self.recheck_at = 0  # a second read after a pick
         self.audio_indexes = []  # Kodi's index of each audio row, a1 first
         self.subtitle_indexes = []  # of each subtitle row, s0 (off, None) first
         self.texts = None
         self.words = None
-        self.published = {}  # what the properties hold, so unchanged ones are not written again
         self.resume_seen = None  # when the plugin's resume flag was first seen
 
     def tick(self, player):
@@ -230,8 +230,11 @@ class NowPlaying(object):
                 xbmc.getInfoLabel("VideoPlayer.AudioCodec"), xbmc.getInfoLabel("VideoPlayer.SubtitlesLanguage"),
                 xbmc.getCondVisibility("VideoPlayer.SubtitlesEnabled"))
         now = time.monotonic()
-        if seen == self.tracks_seen and now - self.tracks_checked < RECHECK_TRACKS:
+        due = self.recheck_at and now >= self.recheck_at
+        if seen == self.tracks_seen and now - self.tracks_checked < RECHECK_TRACKS and not due:
             return
+        if due:
+            self.recheck_at = 0
         self.tracks_seen, self.tracks_checked = seen, now
         if self.words is None:
             self.words = track_words()
@@ -256,15 +259,10 @@ class NowPlaying(object):
 
     def show_rows(self, kind, rows, first, places):
         """The panel's rows of one kind (a or s) from place `first` on, with their count and the
-        position of the one in use; the picks map positions back to Kodi's indexes."""
-        for offset in range(places):
-            row = rows[offset] if offset < len(rows) else None
-            key = "{}{}".format(kind, first + offset)
-            self.set(key, row.label if row else "")
-            self.set(key + ".detail", row.detail if row else "")
-            self.set(key + ".on", "1" if row and row.on else "")
-        self.set(kind + "count", str(len(rows)) if rows else "")
-        self.set(kind + "on", str(next((k for k, row in enumerate(rows) if row.on), 0)))
+        position of the one in use, emptied values first (tracks.panel_properties); the picks map
+        positions back to Kodi's indexes."""
+        for key, value in tracks.panel_properties(kind, rows, first, places):
+            self.set(key, value)
         if kind == "a":
             self.audio_indexes = [row.index for row in rows]
         else:
@@ -288,7 +286,10 @@ class NowPlaying(object):
                 return
         except (ValueError, TypeError, KeyError) as error:
             log("tracks: " + str(error), xbmc.LOGWARNING)
-        self.tracks_seen = None  # read them again on the next tick
+        # Read them again on the next tick, and once more a second later: Kodi applies the switch
+        # on its player's thread, so JSON-RPC can still give the old tracks at first
+        self.tracks_seen = None
+        self.recheck_at = time.monotonic() + 1.0
 
     def on_notification(self, sender, method, data):
         """The skin's NotifyAll(service.kodyfin,audio.N) and NotifyAll(service.kodyfin,subtitles.N)."""
@@ -301,10 +302,10 @@ class NowPlaying(object):
     # ----- properties ------------------------------------------------------------------
 
     def set(self, key, value):
-        """A property, written only when it changes: the loop sets some of them twice a second."""
-        if self.published.get(key, "") == value:
+        """A property, written only when it changes: the loop sets some of them twice a second.
+        It compares with the property itself, so whatever else wrote there is put right."""
+        if HOME.getProperty(PREFIX + key) == value:
             return
-        self.published[key] = value
         if value:
             HOME.setProperty(PREFIX + key, value)
         else:
@@ -313,7 +314,6 @@ class NowPlaying(object):
     def clear(self):
         for key in DESCRIBED + MARKS + TRACKS:
             HOME.clearProperty(PREFIX + key)
-        self.published = {}
         self.item_id = None
         self.segments = []
         self.marked_for = 0
