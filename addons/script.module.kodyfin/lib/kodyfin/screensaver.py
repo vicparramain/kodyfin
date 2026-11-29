@@ -17,11 +17,14 @@ them (router.keep_for_screensaver; trim() keeps what the screensaver needs), or 
 (Mi lista's films and series, cached_items). Top 10 is ranked as discovery.json, the service's
 daily rows, ranks it today (top10_order).
 
-The show: two image layers take turns. Slide n lives on layer B (drawn over A) when n is even and
-on A when odd, with its text and clock at the bottom when even and at the top when odd, so nothing
-stays in one place on an OLED. B fades in over A, or out to reveal A, so the crossfade never dips
-through the ground. Each layer is prepared (old image dropped, next one loading) while it is out of
-sight, so at most two images are in memory. Times are in seconds from a slide's start.
+The show: a still backdrop each PERIOD, and a crossfade to the next. Nothing moves: the user found
+a slow drift (scale and pan) erratic, and on the TV slow sub-pixel pans judder and keep the GPU
+busy. Two image layers take turns: slide n lives on layer B (drawn over A) when n is even and on A
+when odd, with its text and clock at the bottom when even and at the top when odd, so nothing stays
+in one place on an OLED. B fades in over A, or out to reveal A, so the crossfade never dips through
+the ground; the text and clock fade out as it starts and in at the other end as it ends. Each layer
+is prepared (old image dropped, next one loading) while it is out of sight, so at most two images
+are in memory. Times are in seconds from a slide's start.
 
 Pure: no Kodi, no network. The add-on applies the window properties these functions return.
 """
@@ -33,14 +36,14 @@ from . import duplicates, fit, present
 
 SOURCES = ("continue", "mylist", "top10", "latest_movies", "latest_shows")
 
-# The show
+# The show (the skin's animations have the same times)
 PERIOD = 20.0  # a slide's turn: from one start to the next
-FADE = 2.0  # the crossfade (the skin's layer animation)
-TEXT_IN = 1.7  # its text fades in rising 12 px once the image is in
-CLEAR = 2.5  # the next slide's layer, now out of sight, lets go of its old image...
-LOAD = 3.0  # ...and starts loading the next one, 17 s ahead
+FADE = 1.5  # the crossfade of the backdrops
+TEXT_FADE = 0.6  # the text and clock fade out as the crossfade starts...
+TEXT_IN = FADE - TEXT_FADE  # ...and the next ones fade in at the other end, done with it
+CLEAR = FADE + 0.5  # the next slide's layer, now out of sight, lets go of its old image...
+LOAD = CLEAR + 0.5  # ...and starts loading the next one, some 17 s ahead
 OPEN = 1.0  # the window fades in over the ground before the first slide comes up
-MOTIONS = 4  # drift variants in the skin: zoom centre and pan direction
 
 NEW = datetime.timedelta(days=7)  # "this week"
 
@@ -53,6 +56,10 @@ TITLE_SIZES = (84, 60, 44)
 TWO_LINES = "44x2"
 BACKDROP_WIDTH = 1920  # full screen, sized by the server
 LOGO_WIDTH = 900  # as Inicio's hero asks for it, so Kodi has it cached
+# The logo's box (800x150, kept to its shape) and the heights the skin moves the line or plot
+# for, so a wide logo, drawn less tall, keeps them as close as a tall one
+LOGO_BOX = (800, 150)
+LOGO_HEIGHTS = (50, 70, 90, 110, 130, 150)
 
 Slide = namedtuple("Slide", "key source line title size logo plot backdrop")
 
@@ -308,10 +315,10 @@ def place(index):
 
 
 def start(index):
-    """At a slide's start: its layer comes up drifting (B fades in over A, or fades out to show
-    A, which comes on beneath it at once), and the last slide's text fades out."""
+    """At a slide's start: its layer comes up (B fades in over A, or fades out to show A, which
+    comes on beneath it at once), and the last slide's text and clock fade out."""
     name = layer(index)
-    props = {"front": name, name + ".drift": str(index % MOTIONS + 1)}
+    props = {"front": name}
     if name == "a":
         props["a.on"] = "1"
     if index:
@@ -326,9 +333,9 @@ def text(index):
 
 def clear(index):
     """CLEAR after the start of slide index - 1: the layer of slide index is out of sight (B has
-    faded out, or covers A whole), so it stops drifting and lets go of its old image."""
+    faded out, or covers A whole), so it lets go of its old image."""
     name = layer(index)
-    props = {name + ".drift": "", name + ".image": ""}
+    props = {name + ".image": ""}
     if name == "a":
         props["a.on"] = ""
     return props
@@ -339,13 +346,33 @@ def load(index, shown):
     text of its place (faded out since that start) takes the next title. shown: the Slide, or
     None when there is nothing to show (the clock alone then moves)."""
     where = place(index)
-    values = {"image": "", "line": "", "title": "", "size": "", "logo": "", "plot": ""}
+    values = {"image": "", "line": "", "title": "", "size": "", "logo": "", "logoh": "", "plot": ""}
     if shown is not None:
         values.update(image=shown.backdrop, line=shown.line, title=shown.title, size=shown.size,
-                      logo=shown.logo, plot=shown.plot)
+                      logo=shown.logo, logoh=str(LOGO_HEIGHTS[-1]) if shown.logo else "", plot=shown.plot)
     props = {layer(index) + ".image": values.pop("image")}
     props.update({"{}.{}".format(where, key): value for key, value in values.items()})
     return props
+
+
+def logo_height(width, height):
+    """How tall a logo of that size is drawn in its box, to the nearest of LOGO_HEIGHTS, as the
+    window property <place>.logoh. A logo of unknown size counts as filling the box."""
+    box_width, box_height = LOGO_BOX
+    if not width or not height:
+        return str(box_height)
+    drawn = height * min(float(box_width) / width, float(box_height) / height)
+    return str(min(LOGO_HEIGHTS, key=lambda step: abs(step - drawn)))
+
+
+def kodi_image(url):
+    """url as Kodi keeps list items' art, image://<encoded url>/ (CURL::Encode: lowercase hex,
+    letters, digits and -._!() as they are): the same picture asked for so shares Kodi's cached
+    copy, here the logos Inicio's hero has shown."""
+    if not url:
+        return ""
+    safe = frozenset(b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._!()")
+    return "image://" + "".join(chr(b) if b in safe else "%{:02x}".format(b) for b in url.encode("utf-8")) + "/"
 
 
 def steps(index, upcoming):

@@ -238,26 +238,27 @@ def test_slides_take_turns_on_the_layers_and_places():
 
 def test_a_start_brings_up_its_layer_and_sends_the_last_text_away():
     # The first slide fades in over the ground, on B
-    assert screensaver.start(0) == {"front": "b", "b.drift": "1"}
+    assert screensaver.start(0) == {"front": "b"}
     # A comes on beneath B at once, then B fades out to show it
-    assert screensaver.start(1) == {"front": "a", "a.on": "1", "a.drift": "2", "bottom.on": ""}
-    assert screensaver.start(2) == {"front": "b", "b.drift": "3", "top.on": ""}
-    assert screensaver.start(4)["b.drift"] == "1"
+    assert screensaver.start(1) == {"front": "a", "a.on": "1", "bottom.on": ""}
+    assert screensaver.start(2) == {"front": "b", "top.on": ""}
     assert screensaver.text(1) == {"top.on": "1"}
 
 
 def test_a_layer_is_made_ready_out_of_sight():
     # After slide 0 started, A (hidden under B) lets go and loads slide 1
-    assert screensaver.clear(1) == {"a.on": "", "a.drift": "", "a.image": ""}
-    # After slide 1 started, B (faded out) stops drifting and loads slide 2
-    assert screensaver.clear(2) == {"b.drift": "", "b.image": ""}
+    assert screensaver.clear(1) == {"a.on": "", "a.image": ""}
+    # After slide 1 started, B (faded out) loads slide 2
+    assert screensaver.clear(2) == {"b.image": ""}
     shown = screensaver.Slide("k", "mylist", "EN TU LISTA", "Hielo Fino", "84", "", "Una guía…", "img://bd")
     assert screensaver.load(2, shown) == {
         "b.image": "img://bd", "bottom.line": "EN TU LISTA", "bottom.title": "Hielo Fino", "bottom.size": "84",
-        "bottom.logo": "", "bottom.plot": "Una guía…"}
+        "bottom.logo": "", "bottom.logoh": "", "bottom.plot": "Una guía…"}
+    # A logo counts as filling its box until its size is known
+    assert screensaver.load(2, shown._replace(logo="img://logo"))["bottom.logoh"] == "150"
     # Nothing to show: the clock alone moves
     assert screensaver.load(1, None) == {"a.image": "", "top.line": "", "top.title": "", "top.size": "",
-                                         "top.logo": "", "top.plot": ""}
+                                         "top.logo": "", "top.logoh": "", "top.plot": ""}
 
 
 def test_one_turn_in_order():
@@ -265,4 +266,22 @@ def test_one_turn_in_order():
     assert times == sorted(times) and times[-1] < screensaver.PERIOD
     # The next layer is touched only once this slide's crossfade is over
     assert screensaver.CLEAR > screensaver.FADE and screensaver.LOAD > screensaver.CLEAR
-    assert screensaver.TEXT_IN < screensaver.FADE
+    # The old text is gone before the new one comes, and both are done with the crossfade
+    assert screensaver.TEXT_FADE <= screensaver.TEXT_IN
+    assert screensaver.TEXT_IN + screensaver.TEXT_FADE == screensaver.FADE
+
+
+def test_a_wide_logo_is_drawn_less_tall():
+    # The 800x150 box: a logo of 900x203 (4.4:1) is drawn 800x180, so as tall as the box allows
+    assert screensaver.logo_height(900, 203) == "150"
+    assert screensaver.logo_height(900, 113) == "110"  # 8:1, drawn 800x100: the nearest step
+    assert screensaver.logo_height(900, 73) == "70"  # 12:1, drawn 65 px high
+    assert screensaver.logo_height(187, 300) == "150"  # a tall one fills the height
+    assert screensaver.logo_height(0, 0) == "150"  # not known yet
+
+
+def test_images_as_kodi_keeps_list_art():
+    url = "https://example.org/Items/abc/Images/Logo?tag=t1&quality=90&maxWidth=900"
+    assert screensaver.kodi_image(url) == ("image://https%3a%2f%2fexample.org%2fItems%2fabc%2fImages%2fLogo"
+                                          "%3ftag%3dt1%26quality%3d90%26maxWidth%3d900/")
+    assert screensaver.kodi_image("") == ""
