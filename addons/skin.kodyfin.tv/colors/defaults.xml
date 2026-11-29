@@ -66,4 +66,7 @@
   <color name="onart">FFDADDE3</color>
   <color name="bigclock">F0F4F5F7</color>
   <color name="artdim">29050608</color>
+  <!-- The next-episode card (mockup 63): the dialogs' surface at 96 %; the countdown's line while
+       paused is the accent at 45 % (a fade of the line) -->
+  <color name="card">F5121419</color>
 </colors>

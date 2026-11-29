@@ -1,0 +1,355 @@
+from kodyfin import segments, skipping
+from kodyfin.segments import Mark
+
+LENGTH = 3060.0  # 51:00, as mockups 60 to 65
+NEXT = skipping.Next("e7", 0, "El faro", "T2 · E7 · 49 min", "img://e7", 2, False)
+DEFAULT = skipping.settings({})
+
+
+def plan(*marks, length=LENGTH):
+    return segments.plan(list(marks), length)
+
+
+RECAP = Mark("recap", 0, 52, True, "chapters")
+INTRO = Mark("intro", 118, 208, True, "chapters")
+CREDITS = Mark("credits", 2952, 3060, True, "chapters")
+
+
+def session(*marks, settings=DEFAULT, episode=True, following=NEXT, binge=None, recent=False, resumed=False,
+            position=0.0, length=LENGTH):
+    facts = skipping.Facts(episode, following, binge, recent, resumed)
+    playing = skipping.Session(plan(*marks, length=length), settings, facts)
+    actions = playing.start(position, now=0.0)
+    return playing, actions
+
+
+def play(playing, start, end, step=0.5, now=0.0, **flags):
+    """Ticks from start to end as playback runs: every action returned."""
+    actions, position = [], start
+    while position <= end:
+        actions += playing.tick(position, now + position - start, **flags)
+        position += step
+    return actions
+
+
+def test_settings_fall_back_to_their_defaults():
+    assert DEFAULT == skipping.Settings("binge", "recent", 10)
+    assert skipping.settings({"intro_skip": "ask", "recap_skip": "off", "next_countdown": "off"}) == skipping.Settings(
+        "ask", "off", 0)
+    assert skipping.settings({"intro_skip": "sometimes", "next_countdown": "7"}) == DEFAULT
+
+
+def test_the_button_opens_itself_for_ten_seconds():
+    playing, actions = session(RECAP, INTRO, CREDITS)
+    assert actions == []  # no recap skip: the episode before was not just seen
+    values = playing.properties()
+    assert (values["skip.recap.from"], values["skip.recap.until"]) == ("0", "10")
+    assert (values["skip.intro.from"], values["skip.intro.until"]) == ("118", "128")
+    assert (values["skip.intro.start"], values["skip.intro.end"]) == ("118", "208")  # the OSD's, while it runs
+    assert values["seg.credits.start"] == "2952"
+    assert values["skip.undo"] == ""
+
+
+def test_a_seek_into_the_segment_opens_it_from_there_and_back_hides_it():
+    playing, _ = session(INTRO, CREDITS)
+    playing.pressed("back", "intro")
+    assert playing.properties()["skip.intro.from"] == ""
+    playing.seeked(150.0, now=5.0)
+    values = playing.properties()
+    assert (values["skip.intro.from"], values["skip.intro.until"]) == ("150", "160")
+    playing.seeked(205.0, now=6.0)  # near its end: only as long as it runs
+    assert playing.properties()["skip.intro.until"] == "208"
+    playing.seeked(1000.0, now=7.0)
+    assert playing.properties()["skip.intro.from"] == ""
+    playing.seeked(20.0, now=8.0)  # back before it: as it starts again
+    assert playing.properties()["skip.intro.from"] == "118"
+
+
+def test_saltar_intro_lands_on_the_end_and_starts_the_binge():
+    playing, _ = session(INTRO, CREDITS)
+    assert playing.pressed("skip", "intro", now=1.0) == [("seek", 208), ("binge", "chapters")]
+    assert playing.properties()["skip.intro.from"] == ""
+    probable = Mark("intro", 118, 208, False, "introdb")
+    playing, _ = session(probable, CREDITS)
+    assert playing.pressed("skip", "intro", now=1.0) == [("seek", 207), ("binge", "introdb")]
+    # Preguntar siempre: no binge
+    playing, _ = session(INTRO, settings=skipping.Settings("ask", "recent", 10))
+    assert playing.pressed("skip", "intro", now=1.0) == [("seek", 208)]
+
+
+def test_a_seek_back_into_the_intro_takes_the_binge_back():
+    playing, _ = session(INTRO, CREDITS)
+    playing.pressed("skip", "intro", now=100.0)
+    assert playing.seeked(190.0, now=110.0) == [("unbinge",)]
+    playing, _ = session(INTRO, CREDITS)
+    playing.pressed("skip", "intro", now=100.0)
+    assert playing.seeked(190.0, now=200.0) == []  # long after: a rewatch, not a change of mind
+
+
+def test_the_intro_skips_by_itself_in_a_binge():
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    assert playing.properties()["skip.intro.from"] == ""  # no button opens just before the jump
+    assert play(playing, 100.0, 125.0) == [("seek", 208)]
+    values = playing.properties()
+    assert (values["skip.undo"], values["skip.undo.from"], values["skip.undo.until"]) == ("intro", "208", "213")
+    # Ver la intro: back to its start, the binge over, no button for it
+    assert playing.pressed("undo", now=30.0) == [("seek", 118), ("unbinge",)]
+    values = playing.properties()
+    assert values["skip.undo"] == "" and values["skip.intro.from"] == "" and values["skip.intro.start"] == ""
+    assert play(playing, 118.0, 130.0) == []
+
+
+def test_a_binge_trusts_a_probable_mark_only_from_the_source_it_confirmed():
+    probable = Mark("intro", 118, 208, False, "introdb")
+    playing, _ = session(probable, CREDITS, binge="introdb")
+    assert play(playing, 110.0, 120.0) == [("seek", 207)]
+    playing, _ = session(probable, CREDITS, binge="aniskip")
+    assert play(playing, 110.0, 120.0) == []
+    assert playing.properties()["skip.intro.from"] == "118"  # the button instead
+
+
+def test_saltar_sola_and_no_avisar():
+    probable = Mark("intro", 118, 208, False, "introdb")
+    auto = skipping.Settings("auto", "auto", 10)
+    playing, _ = session(INTRO, settings=auto)
+    assert play(playing, 110.0, 120.0) == [("seek", 208)]
+    playing, _ = session(probable, settings=auto)
+    assert play(playing, 110.0, 120.0) == []  # only sure marks skip by themselves
+    off = skipping.Settings("off", "off", 10)
+    playing, _ = session(RECAP, INTRO, settings=off)
+    values = playing.properties()
+    assert values["skip.intro.start"] == "" and values["skip.recap.from"] == ""
+    assert values["seg.intro.start"] == "118"  # still marked on the bar
+    assert playing.pressed("skip", "intro") == []
+
+
+def test_the_recap_skips_by_itself_after_the_episode_before():
+    playing, actions = session(RECAP, INTRO, CREDITS, recent=True)
+    assert actions == [("seek", 52)]
+    assert playing.properties()["skip.undo"] == "recap"
+    # Resumed into it: the viewer chose where to be
+    playing, actions = session(RECAP, INTRO, CREDITS, recent=True, resumed=True, position=20.0)
+    assert actions == []
+    assert playing.properties()["skip.recap.from"] == "20"
+    # Preguntar siempre
+    playing, actions = session(RECAP, settings=skipping.Settings("binge", "ask", 10), recent=True)
+    assert actions == []
+
+
+def test_one_jump_over_a_recap_and_the_intro_after_it():
+    recap = Mark("recap", 0, 60, True, "theintrodb")
+    intro = Mark("intro", 60, 150, True, "theintrodb")
+    playing, actions = session(recap, intro, CREDITS, recent=True, binge="theintrodb")
+    assert actions == [("seek", 150)]
+    assert playing.properties()["skip.undo"] == "intro"
+    # The recap skipped and the intro asked: its button where the jump lands, no undo over it
+    playing, actions = session(recap, intro, CREDITS, recent=True)
+    assert actions == [("seek", 60)]
+    values = playing.properties()
+    assert values["skip.undo"] == ""
+    playing.seeked(60.0, now=1.0)
+    assert playing.properties()["skip.intro.from"] == "60"
+
+
+def test_a_preview_mid_file_gets_its_button():
+    preview = Mark("preview", 1200, 1230, True, "theintrodb")
+    playing, _ = session(preview, CREDITS)
+    assert playing.properties()["skip.preview.from"] == "1200"
+    assert playing.pressed("skip", "preview", now=1.0) == [("seek", 1230)]
+
+
+def test_a_glitch_to_zero_is_ignored():
+    playing, _ = session(RECAP, INTRO, CREDITS, recent=True, position=500.0, resumed=True)
+    assert playing.tick(500.0, 1.0) == []
+    assert playing.tick(0.0, 1.5) == []  # a frame stamped 0: not the recap starting again
+    assert playing.tick(501.0, 2.0) == []
+    assert playing.position == 501.0
+
+
+# ----- the next episode -----------------------------------------------------------------------------
+
+def test_the_card_counts_down_on_a_sure_credits_mark():
+    playing, _ = session(INTRO, CREDITS)
+    values = playing.properties()
+    assert (values["next.from"], values["next.until"]) == ("2952", "3061")
+    assert values["next.count"] == "10" and values["next.kind"] == "next"
+    assert [values["next.c{}".format(j)] for j in (0, 1, 10, 11)] == ["2952", "2953", "2962", ""]
+    assert [values["next.n{}".format(j)] for j in (0, 9, 10)] == ["10", "1", ""]
+    assert play(playing, 2950.0, 2961.5) == []
+    assert play(playing, 2962.0, 2963.0) == [("next",)]
+
+
+def test_a_pause_holds_the_countdown():
+    playing, _ = session(INTRO, CREDITS)
+    actions = []
+    for second in range(30):  # paused at 2955 for half a minute
+        actions += playing.tick(2955.0, float(second))
+    assert actions == []
+    assert play(playing, 2955.0, 2962.0, now=30.0) == [("next",)]
+
+
+def test_no_countdown_on_a_probable_mark_and_the_next_at_the_end():
+    probable = Mark("credits", 2952, 3060, False, "introdb")
+    playing, _ = session(INTRO, probable)
+    values = playing.properties()
+    assert values["next.from"] == "2952" and values["next.count"] == "" and values["next.c0"] == ""
+    assert play(playing, 2950.0, 3058.0) == []
+    assert play(playing, 3058.5, 3059.0) == [("next",)]  # 1.5 s before the end
+
+
+def test_no_countdown_earlier_than_five_minutes_before_the_end():
+    early = Mark("credits", 2600, 3060, True, "chapters")
+    playing, _ = session(INTRO, early)
+    assert playing.properties()["next.count"] == ""
+
+
+def test_without_credits_the_card_shows_for_the_last_twenty_seconds():
+    playing, _ = session(INTRO)
+    assert playing.properties()["next.from"] == "3040"
+    assert playing.properties()["next.count"] == ""
+
+
+def test_a_new_season_and_no_card_for_a_film_or_the_last_episode():
+    new_season = NEXT._replace(season=3, new_season=True)
+    playing, _ = session(CREDITS, following=new_season)
+    assert playing.properties()["next.kind"] == "season"
+    playing, _ = session(CREDITS, episode=False, following=None)
+    assert playing.properties()["next.from"] == ""
+    assert play(playing, 3050.0, 3060.0) == []
+    playing, _ = session(CREDITS, following=None)
+    assert playing.properties()["next.from"] == ""
+
+
+def test_ver_creditos_hides_the_card_and_the_next_starts_at_the_end():
+    playing, _ = session(INTRO, CREDITS)
+    play(playing, 2950.0, 2955.0)
+    playing.pressed("hide")
+    values = playing.properties()
+    assert values["next.from"] == "" and values["next.c0"] == ""
+    assert play(playing, 2955.5, 3058.0) == []
+    assert play(playing, 3058.5, 3059.0) == [("next",)]
+
+
+def test_ver_ahora():
+    playing, _ = session(INTRO, CREDITS)
+    assert playing.pressed("now") == [("next",)]
+    assert playing.pressed("now") == []
+    assert play(playing, 2950.0, 3059.0) == []  # asked once
+
+
+def test_seeks_and_the_card():
+    playing, _ = session(INTRO, CREDITS)
+    play(playing, 2950.0, 2955.0)
+    playing.pressed("hide")
+    playing.seeked(2000.0, now=10.0)  # back before the credits: the card comes again with them
+    assert playing.properties()["next.from"] == "2952"
+    playing.seeked(3000.0, now=11.0)  # into the credits: the countdown counts from there
+    values = playing.properties()
+    assert values["next.c0"] == "3000" and values["next.c10"] == "3010"
+    assert play(playing, 3000.0, 3009.5, now=11.0) == []
+    assert play(playing, 3010.0, 3010.0, now=21.0) == [("next",)]
+
+
+def test_sigues_ahi_asks_instead_and_nothing_follows():
+    playing, _ = session(INTRO, CREDITS)
+    assert play(playing, 2950.0, 3060.0, still=True) == []
+    values = playing.properties()
+    assert values["next.kind"] == "still" and values["next.count"] == ""
+    # Seguir viendo plays the next one
+    assert playing.pressed("now") == [("next",)]
+
+
+def test_apagar_al_terminar_shows_nothing_and_nothing_follows():
+    playing, _ = session(INTRO, CREDITS)
+    assert play(playing, 2950.0, 3060.0, sleep=True) == []
+    assert playing.properties()["next.from"] == ""
+
+
+def test_sin_cuenta_atras_plays_nothing_by_itself():
+    playing, _ = session(INTRO, CREDITS, settings=skipping.Settings("binge", "recent", 0))
+    values = playing.properties()
+    assert values["next.from"] == "2952" and values["next.count"] == ""
+    assert play(playing, 2950.0, 3060.0) == []
+
+
+def test_a_scene_after_the_credits_is_never_covered():
+    pieces = [Mark("credits", 2900, 2980, True, "theintrodb"), Mark("credits", 3030, 3060, True, "theintrodb")]
+    playing, _ = session(INTRO, *pieces)
+    values = playing.properties()
+    assert values["next.from"] == "3030"  # after the scene, with the credits that follow it
+    assert values["seg.credits.end"] == "2980"
+    scene_to_the_end = Mark("credits", 2900, 2980, True, "chapters")
+    playing, _ = session(INTRO, scene_to_the_end)
+    assert playing.properties()["next.from"] == ""
+    assert play(playing, 3058.5, 3059.0) == [("next",)]  # the next one still follows it
+
+
+def test_watched_once_past_a_sure_credits_mark():
+    playing, _ = session(INTRO, CREDITS)
+    play(playing, 2900.0, 2951.5)
+    assert not playing.credits_reached
+    play(playing, 2952.0, 2953.0)
+    assert playing.credits_reached
+    probable, _ = session(INTRO, Mark("credits", 2952, 3060, False, "introdb"))
+    play(probable, 2950.0, 3000.0)
+    assert not probable.credits_reached
+
+
+def test_when_to_look_again():
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    assert playing.next_in(100.0) == 18.0  # the intro skips by itself at 118
+    playing, _ = session(INTRO, CREDITS)
+    assert playing.next_in(100.0) == 2862.0  # the countdown's end, 2962
+    assert playing.next_in(2965.0) is None  # nothing ahead: what is due happens at this look
+
+
+# ----- memory ----------------------------------------------------------------------------------------
+
+def test_the_binge_lasts_a_sitting():
+    memory = skipping.Memory()
+    memory.arm("s1", "aniskip", now=1000.0)
+    assert memory.binge("s1", now=1000.0 + 5 * 3600) == "aniskip"
+    assert memory.binge("s1", now=1000.0 + 7 * 3600) is None
+    memory.arm("s1", "aniskip", now=1000.0)
+    memory.disarm("s1")
+    assert memory.binge("s1", now=1001.0) is None
+
+
+def test_the_episode_before_ended_recently():
+    memory = skipping.Memory()
+    memory.ended("s1", "e7", now=1000.0)
+    assert memory.recent("s1", "e7", now=1000.0 + 11 * 3600)
+    assert not memory.recent("s1", "e8", now=1001.0)  # another episode
+    assert not memory.recent("s1", "e7", now=1000.0 + 13 * 3600)
+    assert memory.trimmed(now=1000.0 + 13 * 3600) == {}
+    memory.arm("s2", "chapters", now=1000.0)
+    assert set(memory.trimmed(now=1001.0)) == {"s1", "s2"}
+
+
+def test_back_on_the_undo_lets_it_go():
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    play(playing, 100.0, 125.0)
+    assert playing.properties()["skip.undo"] == "intro"
+    assert playing.pressed("dismiss") == []
+    assert playing.properties()["skip.undo"] == ""
+    assert playing.pressed("undo") == []
+
+
+def test_never_a_jump_back():
+    # Fast forward over a whole intro in a binge: it was passed, nothing to skip
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    playing.tick(100.0, 0.0)
+    playing.tick(150.0, 0.5)  # out of line: ignored once
+    assert playing.tick(250.0, 1.0) == []  # still out of line: taken as where playback is, past the intro
+    # Saltar intro in a probable intro's last second goes to its end, not back
+    probable = Mark("intro", 118, 208, False, "introdb")
+    playing, _ = session(probable, CREDITS)
+    playing.seeked(207.5, now=0.0)
+    assert playing.pressed("skip", "intro", now=1.0)[0] == ("seek", 208)
+
+
+def test_resumed_in_the_credits_counts_from_there():
+    playing, _ = session(INTRO, CREDITS, resumed=True, position=3000.0)
+    values = playing.properties()
+    assert values["next.c0"] == "3000" and values["next.c10"] == "3010"
+    assert playing.tick(3000.5, 0.5) == []

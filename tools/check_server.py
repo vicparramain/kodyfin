@@ -15,7 +15,9 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
 5. The segment databases behind Saltar intro and the next episode (SEGMENT_APIS):
    TheIntroDB, IntroDB and AniSkip, each against its own published API document
    (TheIntroDB's is YAML: needs PyYAML, else skipped), then one live call each
-   with the documents' own public examples, to tell an outage from a change.
+   with the documents' own public examples, to tell an outage from a change; and
+   Fribb's anime list, which maps a series' TVDb or TMDb season to the MyAnimeList
+   id AniSkip asks by: the fields kodyfin.segmentsources.anime_rows reads.
 
 Read-only: it only sends GET requests. Secrets are never printed, nor request URLs.
 """
@@ -64,9 +66,11 @@ ENDPOINTS = [
     ("Item detail", "get", "/Items/{itemId}", ["userId"]),
     ("Porque viste: similar", "get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"]),
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
-    # The player's Siguiente episodio: from the episode on (startItemId), seasons included
+    # The player's Siguiente episodio: from the episode on (startItemId), seasons included, with the
+    # ids and chapters the skips need and the episode's own image for the next-episode card
     ("Episodes, up next", "get", "/Shows/{seriesId}/Episodes",
-     ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes"]),
+     ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
+      "imageTypeLimit"]),
     ("Genre tiles", "get", "/Genres", ["userId", "parentId", "includeItemTypes"]),
     ("People on the server", "get", "/Persons", ["searchTerm", "userId", "limit"]),
     # Buscar's Personas: each person TMDb finds is kept only when the server knows them by name
@@ -123,7 +127,11 @@ FIELDS = {
                     "ParentBackdropImageTags", "ParentThumbItemId", "ParentThumbImageTag", "Type",
                     "MediaSourceCount",
                     # A series' newest episode: the index's date added for series (the grids' sort)
-                    "DateLastMediaAdded"],
+                    "DateLastMediaAdded",
+                    # The skips: an anime series numbered in absolute order maps to AniSkip so
+                    "DisplayOrder"],
+    # The skips: chapter names in the file (Intro, Credits...) are segment marks
+    "ChapterInfo": ["StartPositionTicks", "Name"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
     # IsFavorite and Rating: the user's favourites and ratings weigh on Recomendado para ti
     "UserItemDataDto": ["PlaybackPositionTicks", "PlayedPercentage", "Played", "LastPlayedDate",
@@ -202,8 +210,9 @@ SEGMENT_APIS = [
         ("Intro, recap, credits and preview of a film or episode", "/media",
          ["tvdb_id", "tmdb_id", "imdb_id", "season", "episode", "tvdb_episode_id", "duration_ms", "details"],
          ["tvdb_id", "season", "episode", "group_duration_ms", "intro.start_ms", "intro.end_ms",
-          "intro.confidence", "intro.submission_count", "recap.start_ms", "recap.end_ms", "credits.start_ms",
-          "credits.end_ms", "preview.start_ms", "preview.end_ms"]),
+          "intro.confidence", "intro.submission_count", "recap.start_ms", "recap.end_ms",
+          "recap.submission_count", "credits.start_ms", "credits.end_ms", "credits.submission_count",
+          "preview.start_ms", "preview.end_ms", "preview.submission_count"]),
     ], "https://api.theintrodb.org/v4/media?tvdb_id=71663&season=1&episode=1"),
     ("IntroDB", "https://api.introdb.app/openapi.json", "json", [
         ("Intro, recap and outro of an episode; a film's credits and post-credits scene", "/segments",
@@ -455,6 +464,34 @@ def check_segment_apis():
     return problems
 
 
+FRIBB = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json"
+# What kodyfin.segmentsources.anime_rows reads of each entry
+FRIBB_FIELDS = ("type", "mal_id", "tvdb_id", "themoviedb_id", "season", "episode_offset")
+
+
+def check_anime_list():
+    """Fribb's anime-list-mini.json (1.2 MB compressed, as the service fetches it weekly): the fields
+    the map reads, and how many rows it keeps."""
+    import gzip
+    from kodyfin import segmentsources
+    try:
+        request = urllib.request.Request(FRIBB, headers={"User-Agent": "kodyfin-dev", "Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            body = response.read()
+            if response.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+        entries = json.loads(body.decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        print(f"  WARN    Fribb's anime list not read ({error})")
+        return 1
+    rows = segmentsources.anime_rows(entries)
+    seen = {field for entry in entries for field in entry if field in FRIBB_FIELDS}
+    missing = [field for field in FRIBB_FIELDS if field not in seen]
+    print(f"  {'WARN' if missing or not rows else 'ok':7} Fribb's anime list: {len(entries)} entries, {len(rows)} kept"
+          + (f"  (no {', '.join(missing)})" if missing else ""))
+    return 1 if missing or not rows else 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
@@ -496,6 +533,7 @@ def main():
 
     print("\n5. Segment databases")
     problems += check_segment_apis()
+    problems += check_anime_list()
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)

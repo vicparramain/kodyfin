@@ -1,0 +1,14 @@
+{
+  "imdb_id": "tt0000001",
+  "media_type": "tv",
+  "is_movie": false,
+  "season": 1,
+  "episode": 2,
+  "intro": {"start_sec": 120.996, "end_sec": 211.002, "start_ms": 120996, "end_ms": 211002, "confidence": 1, "submission_count": 1, "updated_at": "2026-01-01T00:00:00.000Z"},
+  "recap": null,
+  "outro": {"start_sec": 1332.998, "end_sec": 1423.005, "start_ms": 1332998, "end_ms": 1423005, "confidence": 1, "submission_count": 1, "updated_at": "2026-01-01T00:00:00.000Z"},
+  "post_credits": null,
+  "no_intro": false,
+  "no_recap": false,
+  "no_outro": false
+}

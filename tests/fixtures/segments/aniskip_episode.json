@@ -1,0 +1,10 @@
+{
+  "found": true,
+  "results": [
+    {"interval": {"startTime": 121.5, "endTime": 208.5}, "skipType": "op", "skipId": "00000000-0000-0000-0000-000000000001", "episodeLength": 1477.163},
+    {"interval": {"startTime": 1334.45, "endTime": 1477.163}, "skipType": "ed", "skipId": "00000000-0000-0000-0000-000000000002", "episodeLength": 1477.163},
+    {"interval": {"startTime": 1300.0, "endTime": 1390.0}, "skipType": "mixed-ed", "skipId": "00000000-0000-0000-0000-000000000003", "episodeLength": 1477.163}
+  ],
+  "message": "Successfully found skip times",
+  "statusCode": 200
+}

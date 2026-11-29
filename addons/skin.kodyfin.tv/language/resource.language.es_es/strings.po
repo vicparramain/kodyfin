@@ -615,16 +615,16 @@ msgid "What you choose in an episode holds for the next ones"
 msgstr "Lo que elijas en un capítulo vale para los siguientes"
 
 msgctxt "#31327"
-msgid "Skip intro and recap"
-msgstr "Saltar intro y resumen"
+msgid "Intro"
+msgstr "Intro"
 
 msgctxt "#31328"
-msgid "When an episode starts"
-msgstr "Al empezar un capítulo"
+msgid "When the episode starts"
+msgstr "Al empezar el capítulo"
 
 msgctxt "#31329"
-msgid "Next episode automatically"
-msgstr "Siguiente capítulo automático"
+msgid "Next episode"
+msgstr "Siguiente episodio"
 
 msgctxt "#31330"
 msgid "In the credits, with a countdown"
@@ -764,3 +764,95 @@ msgstr "Elegir otra versión"
 msgctxt "#31389"
 msgid "more"
 msgstr "más"
+
+# Ajustes › Reproducción › Saltos (mockup 66): the rows after Intro
+msgctxt "#31410"
+msgid "Recap"
+msgstr "Resumen"
+
+msgctxt "#31411"
+msgid "What happened in earlier episodes"
+msgstr "Lo que pasó en capítulos anteriores"
+
+msgctxt "#31412"
+msgid "When a film ends"
+msgstr "Al acabar una película"
+
+msgctxt "#31413"
+msgid "More like this and your rating, over the credits"
+msgstr "Más como esta y tu valoración, en los créditos"
+
+# The player: a skip made by itself, and its way back (mockup 62)
+msgctxt "#31414"
+msgid "Intro skipped"
+msgstr "Intro saltada"
+
+msgctxt "#31415"
+msgid "Recap skipped"
+msgstr "Resumen saltado"
+
+msgctxt "#31416"
+msgid "Preview skipped"
+msgstr "Avance saltado"
+
+msgctxt "#31417"
+msgid "Watch the intro"
+msgstr "Ver la intro"
+
+msgctxt "#31418"
+msgid "Watch the recap"
+msgstr "Ver el resumen"
+
+msgctxt "#31419"
+msgid "Watch the preview"
+msgstr "Ver el avance"
+
+# The seek bar's label over a preview mid-file (mockup 65)
+msgctxt "#31420"
+msgid "PREVIEW"
+msgstr "AVANCE"
+
+# The player: the next-episode card (mockups 63 and 64). Its eyebrow, in capitals: SIGUIENTE EPISODIO EN 7 S, EMPIEZA LA TEMPORADA 3 EN 7 S, SIGUIENTE EPISODIO · EN PAUSA
+# Followed by the season's number
+msgctxt "#31421"
+msgid "Starting season"
+msgstr "Empieza la temporada"
+
+# The countdown: "in 7 s"
+msgctxt "#31422"
+msgid "in"
+msgstr "en"
+
+msgctxt "#31423"
+msgid "paused"
+msgstr "en pausa"
+
+# ¿Sigues ahí? (kodyfin.watching: three in a row)
+msgctxt "#31424"
+msgid "3 episodes in a row"
+msgstr "Llevas 3 capítulos seguidos"
+
+msgctxt "#31425"
+msgid "Are you still watching?"
+msgstr "¿Sigues ahí?"
+
+msgctxt "#31426"
+msgid "The next one won't start by itself"
+msgstr "El siguiente no empezará solo"
+
+msgctxt "#31427"
+msgid "Watch credits"
+msgstr "Ver créditos"
+
+msgctxt "#31428"
+msgid "Keep watching"
+msgstr "Seguir viendo"
+
+msgctxt "#31429"
+msgid "Exit"
+msgstr "Salir"
+
+# Acerca de: the segment databases behind the skips, credited
+msgctxt "#31430"
+msgid "Skips: TheIntroDB, IntroDB and AniSkip"
+msgstr "Saltos: TheIntroDB, IntroDB y AniSkip"
