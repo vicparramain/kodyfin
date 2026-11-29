@@ -26,6 +26,8 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           defaults back. Prints what they are after
   jellycon                turn JellyCon's own segment skipper and play-next prompt off, as the
                           setup wizard will: kodyfin's skips and next-episode card would fight them
+  trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
+                          in .env), never printed; the account itself is connected in Ajustes
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -515,6 +517,16 @@ def cmd_jellycon():
         print(bridge("setting", JELLYCON, key, value))
 
 
+def cmd_trakt():
+    """The Trakt app's Client ID from .env into the plugin's setting, as Ajustes' ID de la app would
+    keep it (the bridge logs the setting's name, never its value). Connecting the account stays a
+    step on screen: Ajustes › Cuentas › Conectar Trakt."""
+    client_id = read_env().get("TRAKT_CLIENT_ID", "").strip()
+    if not client_id:
+        sys.exit("TRAKT_CLIENT_ID is empty in .env (docs/trakt.md says where to find it)")
+    print(bridge("setting", PLUGIN, "trakt_client_id", client_id))
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -534,7 +546,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon,
+    "jellycon": cmd_jellycon, "trakt": cmd_trakt,
 }
 
 
