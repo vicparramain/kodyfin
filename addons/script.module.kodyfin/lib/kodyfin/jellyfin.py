@@ -81,20 +81,25 @@ class Client:
         self.timeout = timeout
 
     def _authorization(self):
-        return ('MediaBrowser Client="{}", Device="{}", DeviceId="{}", Version="{}", Token="{}"'
-                .format(self.client, self.device, self.device_id, self.version, self.token))
+        header = ('MediaBrowser Client="{}", Device="{}", DeviceId="{}", Version="{}"'
+                  .format(self.client, self.device, self.device_id, self.version))
+        # A client that has not signed in yet (Quick Connect) sends no token at all
+        return header + (', Token="{}"'.format(self.token) if self.token else "")
 
     def get(self, path, **params):
         return self.send("GET", path, **params)
 
-    def _request(self, method, target, headers):
+    def _request(self, method, target, headers, body=None):
         """Body bytes of one request over a kept-alive connection. A kept connection the server
         has closed meanwhile fails at once; the request then goes once more on a new one."""
         import http.client
         for attempt in (0, 1):
             connection, reused = _take(self._key, self.timeout, fresh=attempt > 0)
             try:
-                connection.request(method, target, headers=headers)
+                if body is None:
+                    connection.request(method, target, headers=headers)
+                else:
+                    connection.request(method, target, body=body, headers=headers)
                 response = connection.getresponse()
                 body = response.read()
             except (http.client.HTTPException, OSError) as error:
@@ -111,15 +116,46 @@ class Client:
                                     response.status)
             return body
 
-    def send(self, method, path, **params):
+    def send(self, method, path, json_body=None, **params):
+        """A request; json_body goes as the request's JSON body."""
         params = {key: value for key, value in params.items() if value is not None}
         target = self._prefix + path + ("?" + urllib.parse.urlencode(params) if params else "")
-        body = self._request(method, target, {"Authorization": self._authorization(), "Accept": "application/json"})
+        headers = {"Authorization": self._authorization(), "Accept": "application/json"}
+        payload = None
+        if json_body is not None:
+            payload = json.dumps(json_body).encode("utf-8")
+            headers["Content-Type"] = "application/json"
+        body = self._request(method, target, headers, payload)
         try:
             text = body.decode("utf-8")
             return json.loads(text) if text.strip() else None
         except ValueError as error:
             raise JellyfinError("{} {}: {}".format(method, path, error)) from error
+
+    # ----- the account (Ajustes, Cuentas) ----------------------------------------------
+
+    def me(self):
+        """The signed-in user: {Id, Name, ...}."""
+        return self.get("/Users/Me")
+
+    def quick_connect_enabled(self):
+        return bool(self.get("/QuickConnect/Enabled"))
+
+    def quick_connect_start(self):
+        """A new Quick Connect request: {Secret, Code}; the code is typed in a Jellyfin app."""
+        return self.send("POST", "/QuickConnect/Initiate")
+
+    def quick_connect_state(self, secret):
+        """{Authenticated: true} once someone signed in approved the request."""
+        return self.get("/QuickConnect/Connect", secret=secret)
+
+    def authenticate_quick_connect(self, secret):
+        """Log in with an approved request: {AccessToken, User: {Id, Name}}."""
+        return self.send("POST", "/Users/AuthenticateWithQuickConnect", json_body={"Secret": secret})
+
+    def logout(self):
+        """End this session on the server: its token stops working."""
+        return self.send("POST", "/Sessions/Logout")
 
     # ----- rows ------------------------------------------------------------------
 

@@ -17,6 +17,8 @@ search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
 mylist        Mi lista's hearts (page button, item menu, the empty list's), a full row's round
               buttons and the empty list's glow
+settings      Ajustes and Kodi's settings windows (media/settings): section and tile icons,
+              rows, switches, slider, the context menu's panel and the glow
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
               headless Edge or Chrome (only when asked for: python tools/skin_assets.py tmdb)
 grid          the library grid's pills, letters and scrollbar (media/grid)
@@ -26,6 +28,7 @@ changing a value here; the output is deterministic.
 """
 
 import math
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -717,7 +720,9 @@ INICIO = (
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None, HIDE_ROW("unwatched")),
     Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None, HIDE_ROW("saga")),
-    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]", PLUGIN_ROW + "libraries", None, HIDE_ROW("libraries")),
+    # kodyfin.libraries: Ajustes changes it when the libraries Inicio shows change
+    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]",
+        PLUGIN_ROW + "libraries&shown=$INFO[Window(Home).Property(kodyfin.libraries)]", None, HIDE_ROW("libraries")),
 ) + tuple(Row(LIBRARY_BASE + j, "posters", "$INFO[{}]".format(library_tile(j, "Label")),
               "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + WATCHED,
               "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")), None)
@@ -1463,14 +1468,330 @@ def build_mylist():
     print("Mi lista textures written to", MEDIA)
 
 
+# ----- Ajustes and Kodi's settings windows (mockups 50 to 55) ------------------------------
+
+_SVG_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def _svg_arc_points(start, end, rx, ry, rotation, large, sweep, steps):
+    """Points of an SVG elliptical arc from start to end (SVG 1.1, F.6.5), start excluded."""
+    (x1, y1), (x2, y2) = start, end
+    if rx == 0 or ry == 0 or start == end:
+        return [end]
+    phi = math.radians(rotation)
+    cos, sin = math.cos(phi), math.sin(phi)
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    xp, yp = cos * dx + sin * dy, -sin * dx + cos * dy
+    rx, ry = abs(rx), abs(ry)
+    scale = xp * xp / (rx * rx) + yp * yp / (ry * ry)
+    if scale > 1:
+        rx, ry = rx * math.sqrt(scale), ry * math.sqrt(scale)
+    num = rx * rx * ry * ry - rx * rx * yp * yp - ry * ry * xp * xp
+    den = rx * rx * yp * yp + ry * ry * xp * xp
+    coef = (-1 if large == sweep else 1) * math.sqrt(max(0.0, num / den)) if den else 0.0
+    cxp, cyp = coef * rx * yp / ry, -coef * ry * xp / rx
+    cx, cy = cos * cxp - sin * cyp + (x1 + x2) / 2, sin * cxp + cos * cyp + (y1 + y2) / 2
+
+    def angle(ux, uy, vx, vy):
+        return math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)
+
+    theta = angle(1, 0, (xp - cxp) / rx, (yp - cyp) / ry)
+    delta = angle((xp - cxp) / rx, (yp - cyp) / ry, (-xp - cxp) / rx, (-yp - cyp) / ry)
+    if not sweep and delta > 0:
+        delta -= 2 * math.pi
+    elif sweep and delta < 0:
+        delta += 2 * math.pi
+    count = max(2, int(steps * abs(delta) / (math.pi / 2)))
+    points = []
+    for k in range(1, count + 1):
+        t = theta + delta * k / count
+        points.append((cos * rx * math.cos(t) - sin * ry * math.sin(t) + cx,
+                       sin * rx * math.cos(t) + cos * ry * math.sin(t) + cy))
+    return points
+
+
+def svg_polylines(d, steps=10):
+    """The subpaths of an SVG path in its own units, as polylines: M, L, H, V, C, S, Q and A,
+    absolute or relative, and Z. The mockups draw their icons with such paths."""
+    tokens = _SVG_TOKEN.findall(d)
+    lines, current, x, y, start = [], [], 0.0, 0.0, (0.0, 0.0)
+    command, last_control, i = None, None, 0
+
+    def number():
+        nonlocal i
+        value = float(tokens[i])
+        i += 1
+        return value
+
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            command = tokens[i]
+            i += 1
+            if command in "Zz":
+                if current:
+                    current.append(start)
+                    lines.append(current)
+                current, (x, y), last_control = [], start, None
+                continue
+        relative = command.islower()
+        kind = command.upper()
+        ox, oy = (x, y) if relative else (0.0, 0.0)
+        if kind == "M":
+            if len(current) > 1:
+                lines.append(current)
+            x, y = ox + number(), oy + number()
+            current, start = [(x, y)], (x, y)
+            command = "l" if relative else "L"  # pairs after a move are lines
+            last_control = None
+        elif kind == "L":
+            x, y = ox + number(), oy + number()
+            current.append((x, y))
+            last_control = None
+        elif kind == "H":
+            x = (x if relative else 0.0) + number()
+            current.append((x, y))
+            last_control = None
+        elif kind == "V":
+            y = (y if relative else 0.0) + number()
+            current.append((x, y))
+            last_control = None
+        elif kind in "CS":
+            if kind == "C":
+                c1 = (ox + number(), oy + number())
+            else:  # the reflection of the last curve's second control point
+                c1 = (2 * x - last_control[0], 2 * y - last_control[1]) if last_control else (x, y)
+            c2 = (ox + number(), oy + number())
+            end = (ox + number(), oy + number())
+            current.extend(bezier((x, y), c1, c2, end, steps)[1:])
+            last_control, (x, y) = c2, end
+        elif kind == "Q":
+            q = (ox + number(), oy + number())
+            end = (ox + number(), oy + number())
+            c1 = (x + 2 / 3 * (q[0] - x), y + 2 / 3 * (q[1] - y))
+            c2 = (end[0] + 2 / 3 * (q[0] - end[0]), end[1] + 2 / 3 * (q[1] - end[1]))
+            current.extend(bezier((x, y), c1, c2, end, steps)[1:])
+            last_control, (x, y) = None, end
+        elif kind == "A":
+            rx, ry, rotation, large, sweep = number(), number(), number(), number(), number()
+            end = (ox + number(), oy + number())
+            current.extend(_svg_arc_points((x, y), end, rx, ry, rotation, bool(large), bool(sweep), steps))
+            last_control, (x, y) = None, end
+        else:
+            raise ValueError("unsupported SVG path command " + command)
+    if current:
+        lines.append(current)
+    return lines
+
+
+def path_icon(size, d, width):
+    """An icon from an SVG path of the mockups (24 units), white, round caps and joins."""
+    return icon(size, [("line", points) for points in svg_polylines(d)], width=width)
+
+
+def tinted(glyph, color):
+    image = Image.new("RGBA", glyph.size, color + (255,))
+    image.putalpha(glyph.getchannel("A"))
+    return image
+
+
+def outlined(w, h, r, fill, line, line_color):
+    """A rounded box filled with one colour inside a 1.5 px line of another (None: no fill)."""
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if fill:
+        base.paste(Image.new("RGBA", (w, h), fill), (0, 0), rounded_mask(w, h, r))
+    if line:
+        outer = np.asarray(rounded_mask(w, h, r), np.int16)
+        inner = np.asarray(rounded_mask(w, h, r - line, inset=line), np.int16)
+        ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+        base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), line_color + (255,)),
+                                             Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
+    return base
+
+
+# Ajustes' sections (mockup 50, 26 px, a 1.8 line) and the external mark of Ajustes de Kodi
+SECTION_ICONS = {
+    "account": "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z",
+    "play": "M6 4l14 8-14 8z",
+    "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
+    "screen": "M3 5h18v12H3zM8 21h8M12 17v4",
+    "kodi": "M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1",
+    "about": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
+}
+# Kodi's settings hub (mockup 52): its tiles' icons, 34 px with a 1.7 line
+TILE_ICONS = {
+    "player": "M6 4l14 8-14 8z",
+    "media": "M3 5h18v14H3zM3 10h18M8 5v5M16 5v5",
+    "interface": "M3 4h18v12H3zM8 20h8M12 16v4",
+    "system": "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1"
+              "a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3"
+              "l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1"
+              "a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9"
+              "a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1"
+              "a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1"
+              "a1.7 1.7 0 0 0-1.5 1Z",
+    "services": "M5 12a7 7 0 0 1 14 0M8.5 12a3.5 3.5 0 0 1 7 0M12 12v8",
+    "addons": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7",
+    "profiles": "M16 19a4 4 0 0 0-8 0M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 19a3 3 0 0 0-3-3M17 10a2.5 2.5 0 1 0 0-5",
+    "files": "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
+    "info": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
+    "log": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
+}
+# Kodi's own items that name one of its default icons (DefaultAddonsRepo.png...), which we do not
+# ship: the add-on browser's first page. The rows draw these instead (KodiItemIcon), as the tiles.
+KODI_ICONS = {
+    "updated": "M20 12a8 8 0 0 0-14.3-4.9L4 9M4 4v5h5M4 12a8 8 0 0 0 14.3 4.9L20 15M20 20v-5h-5",
+    "repo": "M4 8v12h16V8M3 4h18v4H3zM10 12h4",
+    "zip": "M14 3H6v18h12V7zM14 3v4h4M10 7h2M10 10h2M10 13h2M10 16h2",
+    "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4",
+}
+CHEVRON = "M9 6l6 6-6 6"
+CHEVRON_LEFT = "M15 6l-6 6 6 6"
+EXTERNAL = "M7 17L17 7M9 7h8v8"
+LEVEL = "M4 18h4M4 12h10M4 6h16"
+CHECK = "M5 12.5l4.5 4.5L19 7.5"
+# A setting's row (mockups 51 and 53): 64 tall, radius 14, the ground's white at 4 % at rest and
+# white with focus. A row that opens a list carries the chevron inside its right border, 20 px
+# with its tip 10 px from the edge, so Kodi's value (label2), which ends 32 px in (the rows'
+# textoffsetx), keeps 17 px clear of it.
+ROW_W, ROW_H, ROW_BORDER = 128, 64, "16,16,28,16"
+ROW_REST, ROW_FOCUS = (0xF4, 0xF5, 0xF7, 10), (0xF4, 0xF5, 0xF7, 255)
+# Switch (mockup 51): 56x32, a 24 px knob 4 px in. Kodi puts a radiobutton's image 8 px from the
+# right edge, so the image carries 16 px of nothing on its right and the switch ends 24 px in.
+SWITCH_W, SWITCH_H, SWITCH_PAD = 56, 32, 16
+# The settings screens' glow: radial-gradient(circle at 10% 0%, rgba(110,128,170,.14), transparent 40%)
+SETTINGS_GLOW = {"centre": (0.10 * 1920, 0.0), "share": 0.40, "color": (110, 128, 170), "alpha": 0.14}
+
+
+def switch(on, focused):
+    """A switch's image. On: a white track with the knob cut out, tinted with the accent by the
+    skin, so the row shows through the knob (dark at rest, white on the focused row). Off: the
+    mockup's colours, baked."""
+    w, h = SWITCH_W + SWITCH_PAD, SWITCH_H
+    image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    track = rounded_mask(SWITCH_W, SWITCH_H, SWITCH_H / 2)
+    knob_x = 28 if on else 4
+    knob = Image.new("L", (SWITCH_W * SS, SWITCH_H * SS), 0)
+    ImageDraw.Draw(knob).ellipse([knob_x * SS, 4 * SS, (knob_x + 24) * SS - 1, 28 * SS - 1], fill=255)
+    knob = downsample(knob, (SWITCH_W, SWITCH_H))
+    if on:
+        alpha = np.clip(np.asarray(track, np.int16) - np.asarray(knob, np.int16), 0, 255).astype(np.uint8)
+        part = Image.new("RGBA", (SWITCH_W, SWITCH_H), (255, 255, 255, 0))
+        part.putalpha(Image.fromarray(alpha, "L"))
+        image.paste(part, (0, 0))
+        return image
+    track_color = (10, 11, 14, 46) if focused else (0xF4, 0xF5, 0xF7, 46)
+    knob_color = (0xF4, 0xF5, 0xF7, 255) if focused else (10, 11, 14, 255)
+    layer = Image.new("RGBA", (SWITCH_W, SWITCH_H), (0, 0, 0, 0))
+    layer.paste(Image.new("RGBA", (SWITCH_W, SWITCH_H), track_color), (0, 0), track)
+    layer.alpha_composite(Image.composite(Image.new("RGBA", (SWITCH_W, SWITCH_H), knob_color),
+                                          Image.new("RGBA", (SWITCH_W, SWITCH_H), (0, 0, 0, 0)), knob))
+    image.paste(layer, (0, 0))
+    return image
+
+
+def settings_row(focused):
+    """A row that opens something: its fill and the chevron in its right border (ROW_BORDER)."""
+    image = Image.new("RGBA", (ROW_W, ROW_H), (0, 0, 0, 0))
+    image.paste(Image.new("RGBA", (ROW_W, ROW_H), ROW_FOCUS if focused else ROW_REST), (0, 0),
+                rounded_mask(ROW_W, ROW_H, 14))
+    glyph = tinted(path_icon(20, CHEVRON, 2.2), INK if focused else BODY_INK)
+    image.alpha_composite(glyph, (ROW_W - 22, (ROW_H - 20) // 2))
+    return image
+
+
+def level_button(focused):
+    """Kodi's Nivel button (mockup 53): an outline at rest, white with focus, the level icon at 22
+    inside the left border (border 60,16,16,16), so Kodi's label starts after it."""
+    w, h = 112, 64
+    if focused:
+        image = outlined(w, h, 14, ROW_FOCUS, None, None)
+    else:
+        image = outlined(w, h, 14, None, 1.5, (0x2E, 0x32, 0x3B))
+    image.alpha_composite(tinted(path_icon(22, LEVEL, 1.8), INK if focused else BODY_INK), (22, 21))
+    return image
+
+
+def build_settings():
+    """Ajustes (mockups 50 and 51) and Kodi's settings windows in our look (52 to 55): the icons
+    of the sections and of the hub's tiles, the rows, switches, slider, spin arrows and Nivel
+    button of Kodi's settings, the context menu's panel and the screens' glow (media/settings)."""
+    for name, d in SECTION_ICONS.items():
+        save(path_icon(26, d, 1.8), "settings/section-{}.png".format(name))
+    for name, d in TILE_ICONS.items():
+        save(path_icon(34, d, 1.7), "settings/tile-{}.png".format(name))
+    for name, d in KODI_ICONS.items():
+        save(path_icon(34, d, 1.7), "settings/kodi-{}.png".format(name))
+    save(path_icon(28, TILE_ICONS["files"], 1.8), "settings/folder.png")
+    save(path_icon(20, EXTERNAL, 2), "settings/external.png")
+    save(path_icon(20, CHEVRON, 2.2), "settings/chevron.png")
+    save(path_icon(24, CHEVRON_LEFT, 2.2), "settings/spin-left.png")
+    save(path_icon(24, CHEVRON, 2.2), "settings/spin-right.png")
+    save(path_icon(24, CHECK, 2.4), "settings/check.png")
+    for focused in (False, True):
+        suffix = "-focus" if focused else ""
+        save(settings_row(focused), "settings/row-more{}.png".format(suffix))
+        save(level_button(focused), "settings/level{}.png".format(suffix))
+    # A colour setting's swatch (colorbutton 15): 32 px, radius 8, 24 px of nothing on its right,
+    # as Kodi puts it at the row's right edge
+    swatch = Image.new("L", (56, 32), 0)
+    swatch.paste(rounded_mask(32, 32, 8), (0, 0))
+    save(white(swatch), "settings/swatch.png")
+    save(switch(True, False), "settings/switch-on.png")
+    save(switch(False, False), "settings/switch-off.png")
+    save(switch(False, True), "settings/switch-off-focus.png")
+    # Slider (mockup 53): a 6 px track inside a strip as tall as the 20 px nib, as Kodi scales the
+    # nib by the bar's height; the skin colours both
+    bar = Image.new("L", (64, 20), 0)
+    bar.paste(rounded_mask(64, 6, 3), (0, 7))
+    save(white(bar), "settings/slider-bar.png")
+    save(white(rounded_mask(20, 20, 10)), "settings/slider-nib.png")
+    # The context menu's panel (Kodi resizes it to its buttons): fill and line baked, as one image
+    save(outlined(96, 96, 20, (0x12, 0x14, 0x19, 255), 1.5, (0x23, 0x26, 0x2D)), "settings/dialog.png")
+    # Kodi's screen calibration (SettingsScreenCalibration.xml): the corners to move (128 px, a 4 px
+    # bracket and its arrow), the circle that shows the pixel ratio, the subtitles' line (40 px
+    # of nothing above and below it, as Kodi expects) and the reset mark
+    big = 128 * SS
+    corner = Image.new("L", (big, big), 0)
+    draw = ImageDraw.Draw(corner)
+    line = 4 * SS
+    draw.rectangle([0, 0, 72 * SS, line], fill=255)
+    draw.rectangle([0, 0, line, 72 * SS], fill=255)
+    draw.line([(18 * SS, 18 * SS), (64 * SS, 64 * SS)], fill=255, width=3 * SS)
+    draw.line([(18 * SS, 18 * SS), (40 * SS, 18 * SS)], fill=255, width=3 * SS)
+    draw.line([(18 * SS, 18 * SS), (18 * SS, 40 * SS)], fill=255, width=3 * SS)
+    corner = downsample(corner, (128, 128))
+    save(white(corner), "settings/calibrate-topleft.png")
+    save(white(corner.transpose(Image.ROTATE_180)), "settings/calibrate-bottomright.png")
+    ring = Image.new("L", (500 * 2, 500 * 2), 0)
+    ImageDraw.Draw(ring).ellipse([4, 4, 996, 996], outline=255, width=8)
+    save(white(ring.resize((500, 500), Image.LANCZOS)), "settings/calibrate-ratio.png")
+    bar = Image.new("L", (380, 90), 0)
+    bar.paste(rounded_mask(380, 10, 5), (0, 40))
+    save(white(bar), "settings/calibrate-subtitles.png")
+    strokes, width, fills = ACTION_ICONS["restart"]
+    save(icon(100, strokes, width=width, fills=fills), "settings/calibrate-reset.png")
+    # The glow at a quarter of the screen's size, stretched by Kodi, as Mi lista's
+    w, h, scale = 480, 270, 4
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float64)
+    xs, ys = (xs + 0.5) * scale, (ys + 0.5) * scale
+    cx, cy = SETTINGS_GLOW["centre"]
+    reach = SETTINGS_GLOW["share"] * max(np.hypot(x - cx, y - cy) for x in (0, 1920) for y in (0, 1080))
+    alpha = np.clip(1 - np.hypot(xs - cx, ys - cy) / reach, 0, 1) * SETTINGS_GLOW["alpha"]
+    rgba = np.zeros((h, w, 4), np.uint8)
+    rgba[..., :3] = SETTINGS_GLOW["color"]
+    rgba[..., 3] = (alpha * 255).round().astype(np.uint8)
+    save(Image.fromarray(rgba, "RGBA"), "backgrounds/settings.png")
+    print("settings textures written to", MEDIA / "settings")
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist"]
+                             "mylist", "settings"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings}[step]()
 
 
 if __name__ == "__main__":
