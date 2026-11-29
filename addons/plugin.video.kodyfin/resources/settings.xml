@@ -68,6 +68,24 @@
         </setting>
       </group>
     </category>
+    <!-- Trakt: the Client ID of the user's own Trakt app (docs/trakt.md), a Development app, to
+         which Trakt issues no secret. Entered on the device (Ajustes › Cuentas › ID de la app, typed
+         or sent from the phone; tools/dev.py trakt while developing), never committed, though it is
+         not a secret. The account itself lives in service.kodyfin's profile (kodyfin.trakt.FOLDER). -->
+    <category id="trakt" label="30455" help="">
+      <group id="1">
+        <setting id="trakt_client_id" type="string" label="30447" help="">
+          <level>0</level>
+          <default/>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <control type="edit" format="string">
+            <heading>30447</heading>
+          </control>
+        </setting>
+      </group>
+    </category>
     <!-- Kept by Ajustes, our settings screen (resources/lib/settingswindow.py, kodyfin.preferences),
          so hidden here. user_name: the signed-in user, for Ajustes. hidden_libraries: the ids of
          the libraries Inicio leaves out (joined by commas). row_*: Inicio's rows, mirrored to the

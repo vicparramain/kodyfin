@@ -499,7 +499,7 @@ msgid "About"
 msgstr ""
 
 msgctxt "#31298"
-msgid "Who is signed in to Jellyfin, and your TMDb key."
+msgid "Who is signed in to Jellyfin, your TMDb key and your Trakt account."
 msgstr ""
 
 msgctxt "#31299"
@@ -856,6 +856,47 @@ msgstr ""
 msgctxt "#31430"
 msgid "Skips: TheIntroDB, IntroDB and AniSkip"
 msgstr ""
+
+# Trakt in Ajustes' Cuentas (mockups 80 to 82), and the notice Trakt's API Use Policy asks for in Acerca de
+
+msgctxt "#31540"
+msgid "Trakt account"
+msgstr ""
+
+msgctxt "#31541"
+msgid "Connect Trakt"
+msgstr ""
+
+msgctxt "#31542"
+msgid "What you watch and your ratings go to Trakt"
+msgstr ""
+
+msgctxt "#31543"
+msgid "With a code you type on your phone, no password"
+msgstr ""
+
+msgctxt "#31544"
+msgid "Trakt no longer accepts the connection: OK to connect again"
+msgstr ""
+
+msgctxt "#31545"
+msgid "Disconnect"
+msgstr ""
+
+msgctxt "#31546"
+msgid "kodyfin stops writing to Trakt; what is there stays"
+msgstr ""
+
+msgctxt "#31547"
+msgid "App ID"
+msgstr ""
+
+msgctxt "#31548"
+msgid "The Client ID of your app at developer.trakt.tv"
+msgstr ""
+
+msgctxt "#31549"
+msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
 
 msgctxt "#31570"
 msgid "Don't know what to watch?"
