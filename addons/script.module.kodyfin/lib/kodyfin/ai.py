@@ -1,0 +1,971 @@
+"""AI recommendations with Google's Gemini API (spec: AI recommendations).
+
+Three things ask Gemini, each through Client.generate() and a JSON schema for its answer:
+- Elegidas para ti, a daily row of Inicio: from the daily scoring's best unwatched titles,
+  Gemini picks about 15 and writes a short reason for each ("Porque os encantó Arcane");
+- in the same request, a reason for each of today's ¿No sabes qué ver? picks;
+- Dime qué te apetece, Buscar's AI mode: up to 20 available titles for what the user typed or
+  said, each with its reason.
+
+What is sent is what the user approved, and nothing else: the title, year, genres and type
+(film or series) of about 50 titles the household finished or rated lately, with the rating
+where there is one (Me encanta, Me gusta, No me gusta, or Trakt's), the same fields of the
+candidates, and for Dime qué te apetece the request itself. Never the server's address, user
+names, tokens, ids or file details: candidates go as local numbers (1..N), mapped back here,
+and whatever number Gemini gives outside the list is dropped, as only what is on the server
+may show. Logs name counts, tokens and times, never a title or a request.
+
+The key travels in the x-goog-api-key header, never in a URL. The model is a setting
+(DEFAULT_MODEL). 429 and 503 are retried with back-off within the caller's time budget.
+
+Pure: no Kodi imports. The service calls daily() once a day, the plugin ask() from Buscar.
+"""
+
+import datetime
+import json
+import os
+import random
+import re
+import time
+import unicodedata
+from collections import namedtuple
+
+from . import discovery, present
+
+HOST = "generativelanguage.googleapis.com"
+API = "/v1beta"
+# The fastest model of the free tier (aistudio.google.com/docs/models, 29 November 2026): Gemini 3.5
+# Flash-Lite, stable, which thinks minimally by default. The setting may name another.
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+# What thinking to ask of a model: the Flash-Lite models think minimally anyway and are left to their
+# default; the larger ones think more by default, which costs seconds (thinkingLevel, Gemini 3 on;
+# earlier models refuse the field)
+THINKING = {"gemini-3.8-flash": "LOW", "gemini-3.6-flash": "MINIMAL", "gemini-4-hydrogen": "LOW",
+            "gemini-3-flash-preview": "LOW"}
+
+FILENAME = "ai.json"  # in the plugin's profile, next to discovery.json: written by the service
+VERSION = 1
+
+HISTORY = 50  # titles of what the household watched or rated, sent with every request
+HISTORY_RATED = 20  # of which the rated ones, the most recent first, are sure to go
+CANDIDATES = 60  # Elegidas para ti chooses among these...
+CHOSEN = 15  # ...about this many
+SERIES_SHARE = 0.3  # at least this share of the candidates are series, when there are
+PER_GENRE = 8  # at most this many candidates led by one genre
+ASK_CANDIDATES = 150  # Dime qué te apetece: titles sent with a request
+# A short one: its runtime, which the index lacks, is asked of the server for this many of the likeliest
+# (Client.items), and a film of up to SHORT_FILM minutes or a series of episodes up to SHORT_EPISODE kept.
+# The runtime stays here: Gemini is sent the request, and only titles that are short.
+SHORT_POOL = 300
+SHORT_CHUNK = 100  # ids a request, the requests at once
+SHORT_FILM = 100
+SHORT_EPISODE = 30
+ASK_HISTORY = 30  # and of the history, only the most recent
+ASK_LIMIT = 20  # titles it answers at most
+REQUEST_LIMIT = 200  # characters of a request
+REASON_LIMIT = 70  # characters a reason keeps at most; the plugin cuts it to its lines
+GENRES_SENT = 3  # genres per title
+
+# The ratings a title may carry in the history, as the three buttons name them (kodyfin.ratings)
+RATING_WORDS = {"love": "Me encanta", "up": "Me gusta", "down": "No me gusta"}
+KIND_WORDS = {"Movie": "película", "Series": "serie"}
+
+# Words a reason may not hold: the UI never says "servidor" (the user's rule), and the rest give
+# away how the list was made
+BANNED = re.compile(r"servidor|cat[aá]logo|candidat|\blista\b|\bn[uú]mero\b", re.I)
+
+# Time budgets, in seconds: the daily pass can wait for a busy Gemini; Buscar cannot
+DAILY_BUDGET = 60.0
+ASK_BUDGET = 12.0
+DAILY_TIMEOUT = 45
+ASK_TIMEOUT = 10
+BACKOFF = (1.0, 3.0, 8.0)  # waits between tries after a 503 or a 500, while the budget lasts
+
+# Why Gemini gave nothing
+KEY, QUOTA, BUSY, REGION, BLOCKED, ANSWER, NETWORK, MODEL, REQUEST = (
+    "key", "quota", "busy", "region", "blocked", "answer", "network", "model", "request")
+
+
+class AiError(Exception):
+    """Gemini gave no answer. kind: KEY (the key is refused: wrong, expired or not allowed), QUOTA
+    (429: the free tier's limit; retry_after in seconds when Google says, daily when it is the day's
+    quota), BUSY (500, 503, 504 after the tries), REGION (the free tier is not offered where the
+    request comes from), BLOCKED (Google blocked the prompt or the answer), ANSWER (not the JSON
+    asked for), NETWORK, MODEL (no such model) or REQUEST (Google refused the request: a bug here).
+    The message never holds the key."""
+
+    def __init__(self, kind, message, status=None, retry_after=None, daily=False):
+        super().__init__(message)
+        self.kind, self.status, self.retry_after, self.daily = kind, status, retry_after, daily
+
+
+# data: the parsed JSON; usage: {"prompt", "output", "thoughts", "total"} tokens; seconds: from the
+# first try to the answer, waits included; tries: how many requests it took; model: Google's version
+Answer = namedtuple("Answer", "data usage seconds tries model")
+
+
+def key_mark(key):
+    """A short mark of the key the picks were made with, so a new key makes them again."""
+    return discovery.key_mark((key or "").strip())
+
+
+def thinking_for(model):
+    return THINKING.get(model)
+
+
+class Client(object):
+    """Gemini's REST API with the user's own key. transport(method, target, headers, body) ->
+    (status, headers, body bytes), for tests; HTTPS by default. One kept-alive connection, so a
+    client is not for several threads at once. sleep and clock: for tests."""
+
+    def __init__(self, key, model=None, timeout=DAILY_TIMEOUT, transport=None, sleep=None, clock=None):
+        self.key = (key or "").strip()
+        self.model = (model or "").strip() or DEFAULT_MODEL
+        self.timeout = timeout
+        self.transport = transport or self._https
+        self.sleep = sleep or time.sleep
+        self.clock = clock or time.monotonic
+        self._connection = None
+        self.requests = 0
+
+    def close(self):
+        if self._connection:
+            self._connection.close()
+            self._connection = None
+
+    def _https(self, method, target, headers, body):
+        import http.client
+        for attempt in (0, 1):
+            reused = self._connection is not None
+            if not reused:
+                self._connection = http.client.HTTPSConnection(HOST, timeout=self.timeout)
+            try:
+                self._connection.request(method, target, body=body, headers=headers)
+                response = self._connection.getresponse()
+                data = response.read()
+            except (http.client.HTTPException, OSError) as error:
+                self.close()
+                if reused and attempt == 0:
+                    continue  # the kept connection had closed meanwhile: once more on a new one
+                raise AiError(NETWORK, "{} {}: {}".format(method, target.split("?")[0], error)) from error
+            if response.will_close:
+                self.close()
+            return response.status, {name.lower(): value for name, value in response.getheaders()}, data
+
+    def call(self, method, path, body=None):
+        """One request to API + path; the answer's JSON, or AiError by Google's error."""
+        headers = {"x-goog-api-key": self.key, "Accept": "application/json", "User-Agent": "kodyfin"}
+        data = None
+        if body is not None:
+            data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            headers["Content-Type"] = "application/json; charset=utf-8"
+        self.requests += 1
+        status, answer_headers, raw = self.transport(method, API + path, headers, data)
+        try:
+            answer = json.loads(raw.decode("utf-8")) if raw else {}
+        except ValueError:
+            answer = None
+        if status >= 400:
+            raise error_of(status, answer if isinstance(answer, dict) else {}, answer_headers, path)
+        if not isinstance(answer, dict):
+            raise AiError(ANSWER, "{} {}: not JSON".format(method, path))
+        return answer
+
+    def model_info(self):
+        """The model as Google describes it: name, version, token limits, supported methods."""
+        return self.call("GET", "/models/{}".format(self.model))
+
+    def models(self):
+        """Every model the key may use: [{"name", "supportedGenerationMethods", ...}]."""
+        found, token = [], None
+        while True:
+            answer = self.call("GET", "/models?pageSize=100" + ("&pageToken=" + token if token else ""))
+            found.extend(answer.get("models") or [])
+            token = answer.get("nextPageToken")
+            if not token:
+                return found
+
+    def check_key(self):
+        """True when Google takes the key for the model (Ajustes asks as the key is typed), False when
+        it refuses it; AiError for anything else (no network, another region, no such model). Reading
+        the model's description spends no quota."""
+        try:
+            self.model_info()
+            return True
+        except AiError as error:
+            if error.kind == KEY:
+                return False
+            raise
+
+    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET):
+        """Ask the model with its answer as JSON of the schema. Returns an Answer; AiError when there
+        is none. A 503 or 500 is tried again after BACKOFF's waits, and a per-minute 429 after the
+        wait Google names, while the budget (seconds) lasts."""
+        config = {"responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
+                  "maxOutputTokens": max_output}
+        level = thinking_for(self.model)
+        if level:
+            config["thinkingConfig"] = {"thinkingLevel": level}
+        # store: false keeps the request out of the project's logs, should the user turn billing on
+        body = {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": config, "store": False}
+        started = self.clock()
+        tries = 0
+        while True:
+            tries += 1
+            try:
+                answer = self.call("POST", "/models/{}:generateContent".format(self.model), body)
+                break
+            except AiError as error:
+                left = budget - (self.clock() - started)
+                if error.kind in (BUSY, NETWORK) and tries <= len(BACKOFF):
+                    wait = BACKOFF[tries - 1] * (0.8 + 0.4 * random.random())
+                elif error.kind == QUOTA and not error.daily and error.retry_after is not None and tries == 1:
+                    wait = error.retry_after + 0.5
+                else:
+                    raise
+                if wait > left:
+                    raise
+                self.sleep(wait)
+        seconds = self.clock() - started
+        return Answer(parse_answer(answer), usage_of(answer), seconds, tries, answer.get("modelVersion") or self.model)
+
+
+def _duration(text):
+    """Google's "17s" or "0.5s" as seconds, or None."""
+    match = re.match(r"^\s*(\d+(?:\.\d+)?)s\s*$", str(text or ""))
+    return float(match.group(1)) if match else None
+
+
+def error_of(status, answer, headers=None, path=""):
+    """The AiError for an error answer of Google's API (google.rpc.Status in "error")."""
+    error = (answer or {}).get("error") or {}
+    state = error.get("status") or ""
+    message = error.get("message") or ""
+    details = error.get("details") or []
+    reasons = {detail.get("reason") for detail in details if isinstance(detail, dict)}
+    where = "{}: HTTP {} {}".format(path.split("?")[0], status, state).strip()
+    if status == 429:
+        retry = None
+        daily = False
+        for detail in details:
+            if not isinstance(detail, dict):
+                continue
+            if str(detail.get("@type", "")).endswith("RetryInfo"):
+                retry = _duration(detail.get("retryDelay"))
+            for violation in detail.get("violations") or []:
+                if "PerDay" in str(violation.get("quotaId") or "") + str(violation.get("quotaMetric") or ""):
+                    daily = True
+        if retry is None:
+            retry = _duration(((headers or {}).get("retry-after") or "") + "s")
+        quota = [violation.get("quotaId") for detail in details if isinstance(detail, dict)
+                 for violation in detail.get("violations") or [] if violation.get("quotaId")]
+        return AiError(QUOTA, where + (" " + ", ".join(quota) if quota else ""), status, retry, daily)
+    if status in (500, 502, 503, 504):
+        return AiError(BUSY, where, status)
+    if status in (401, 403) or reasons & {"API_KEY_INVALID", "API_KEY_SERVICE_BLOCKED", "API_KEY_EXPIRED"} \
+            or "api key" in message.lower():
+        return AiError(KEY, where, status)
+    if state == "FAILED_PRECONDITION" or "location is not supported" in message.lower() \
+            or "not available in your country" in message.lower():
+        return AiError(REGION, where, status)
+    if status == 404:
+        return AiError(MODEL, where, status)
+    return AiError(REQUEST, where + (": " + message[:200] if message else ""), status)
+
+
+def parse_answer(answer):
+    """The JSON the model wrote, from a generateContent answer. AiError BLOCKED when Google blocked
+    the prompt or the answer, ANSWER when it is not whole JSON."""
+    feedback = (answer.get("promptFeedback") or {}).get("blockReason")
+    if feedback:
+        raise AiError(BLOCKED, "prompt blocked: {}".format(feedback))
+    candidates = answer.get("candidates") or []
+    if not candidates:
+        raise AiError(ANSWER, "no candidates")
+    first = candidates[0]
+    reason = first.get("finishReason") or ""
+    parts = ((first.get("content") or {}).get("parts")) or []
+    text = "".join(part.get("text") or "" for part in parts if not part.get("thought"))
+    if reason not in ("STOP", "MAX_TOKENS", "") and not text:
+        raise AiError(BLOCKED, "answer stopped: {}".format(reason))
+    try:
+        data = json.loads(text)
+    except ValueError as error:
+        raise AiError(ANSWER, "not JSON ({}, {} characters)".format(reason or "no reason", len(text))) from error
+    if not isinstance(data, dict):
+        raise AiError(ANSWER, "not an object")
+    return data
+
+
+def usage_of(answer):
+    usage = answer.get("usageMetadata") or {}
+    return {"prompt": usage.get("promptTokenCount") or 0, "output": usage.get("candidatesTokenCount") or 0,
+            "thoughts": usage.get("thoughtsTokenCount") or 0, "total": usage.get("totalTokenCount") or 0}
+
+
+def check_key(key, model=None, timeout=10):
+    """For Ajustes and the setup wizard: "ok" when Google takes the key, "refused" when it does not,
+    "unreachable" when Google cannot be reached or answers with something else (another region, no
+    such model). Spends no quota."""
+    client = Client(key, model, timeout=timeout)
+    try:
+        return "ok" if client.check_key() else "refused"
+    except AiError:
+        return "unreachable"
+    finally:
+        client.close()
+
+
+# ----- what is sent ---------------------------------------------------------------------
+
+def plain(text):
+    """'¡Vámonos, Peña!' -> 'vamonos pena': no case, accents or punctuation."""
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return " ".join(re.sub(r"[\W_]+", " ", stripped.casefold()).split())
+
+
+def title_entry(title, copy_id=None, first=()):
+    """What may be said of a title: its name without a year in it, its year, its type and its first
+    genres in Spanish (kodyfin.discovery's names), those in first before the rest."""
+    name, year = present.clean_title(title.name, title.year)
+    genres = [name_ for name_ in title.genres if name_ in first] + [name_ for name_ in title.genres
+                                                                     if name_ not in first]
+    entry = {"title": " ".join((name or "").split()), "year": year or None, "kind": title.kind,
+             "genres": genres[:GENRES_SENT], "key": title.key}
+    if copy_id:
+        entry["id"] = copy_id
+    return entry
+
+
+def line(entry, number=None, rating=None):
+    """One title as the prompt names it: "12. Hielo fino (2024) · película · Drama, Suspense"."""
+    parts = [entry["title"] + (" ({})".format(entry["year"]) if entry.get("year") else ""),
+             KIND_WORDS.get(entry.get("kind"), "película")]
+    if entry.get("genres"):
+        parts.append(", ".join(entry["genres"]))
+    if rating:
+        parts.append(rating)
+    return ("{}. ".format(number) if number is not None else "- ") + " · ".join(parts)
+
+
+def rating_word(entry):
+    """The rating a history entry carries, as the prompt says it: Me encanta, Me gusta, No me gusta,
+    or Trakt's out of 10 when kodyfin's buttons said nothing."""
+    if entry.get("rating") in RATING_WORDS:
+        return RATING_WORDS[entry["rating"]]
+    if isinstance(entry.get("trakt"), int):
+        return "Trakt {}/10".format(entry["trakt"])
+    return None
+
+
+def history_sample(catalog, found, rated=None, trakt=None, count=HISTORY, rated_count=HISTORY_RATED):
+    """What Gemini is told of the household's taste: the titles they finished or rated, the most
+    recent first, the rated ones (kodyfin's three buttons, else Trakt's) sure to go. found:
+    discovery.History; rated: {item id: "love", "up" or "down"} (kodyfin.ratings.states_of);
+    trakt: [{"kind", "tmdb", "rating", "at"}] while an account is connected. Titles the index
+    does not know are left out."""
+    said, scored, when = {}, {}, {}
+    for item_id, rating in (rated or {}).items():
+        key = catalog.group_of.get(item_id)
+        if key and rating in RATING_WORDS:
+            said.setdefault(key, rating)
+    for row in trakt or ():
+        key = catalog.by_tmdb.get((row.get("kind"), str(row.get("tmdb") or "")))
+        if key and isinstance(row.get("rating"), int):
+            scored.setdefault(key, row["rating"])
+            if row.get("at"):
+                when.setdefault(key, discovery.EPOCH + datetime.timedelta(seconds=row["at"]))
+    for key, moment in found.finished.items():
+        if moment and (key not in when or moment > when[key]):
+            when[key] = moment
+    oldest = datetime.datetime.min
+
+    def recent(keys):
+        return sorted(keys, key=lambda key: (when.get(key) or oldest, key), reverse=True)
+
+    rated_keys = recent(set(said) | set(scored))[:rated_count]
+    rest = [key for key in recent(found.finished) if key not in rated_keys]
+    chosen = recent(rated_keys + rest[:max(0, count - len(rated_keys))])
+    sample = []
+    for key in chosen:
+        entry = title_entry(catalog.titles[key])
+        entry.pop("key")
+        if key in said:
+            entry["rating"] = said[key]
+        elif key in scored:
+            entry["trakt"] = scored[key]
+        sample.append(entry)
+    return sample
+
+
+def _score(catalog, profile, found, day, boosted, taken, skip, allow):
+    """[(score, key)], the best first: De tus géneros' scoring (kodyfin.discovery.unwatched) of the
+    titles never begun, well rated and matching the user's genres, by taste match, rating,
+    freshness, TMDb's favour and the day's own turn."""
+    year = day.year
+    scored = []
+    for key, title in catalog.titles.items():
+        rating = discovery.credible(title.rating)
+        if (key in taken or key in skip or key in found.started or key in found.disliked or not title.visible
+                or not allow(title) or rating is None or rating < discovery.MIN_RATING or not title.genres):
+            continue
+        fit = discovery.match(profile, title.genres)
+        if fit < discovery.MIN_MATCH:
+            continue
+        fresh = max(0.0, min(1.0, 1.0 - (year - (title.year or year - 30)) / 30.0))
+        score = (2.0 * fit + discovery.quality(title.rating) + 0.5 * fresh + (0.6 if key in boosted else 0.0)
+                 + 0.35 * discovery._jitter(day, key))
+        scored.append((score, key))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    return scored
+
+
+def varied(catalog, profile, scored, count, per_genre=PER_GENRE, series_share=SERIES_SHARE):
+    """count keys of scored ([(score, key)], best first), at most per_genre led by one genre and,
+    when there are enough, a series_share of series, so Gemini has films and series to choose from.
+    Should the limits leave room, the best of the rest fill it."""
+    series_wanted = min(int(count * series_share),
+                        sum(1 for _, key in scored if catalog.titles[key].kind == "Series"))
+    keys, led, series = [], {}, 0
+    for _, key in scored:
+        if len(keys) >= count:
+            break
+        is_series = catalog.titles[key].kind == "Series"
+        if not is_series and count - len(keys) <= series_wanted - series:
+            continue  # the room left is the series'
+        lead = discovery.lead_genre(profile, catalog.titles[key].genres)
+        if led.get(lead, 0) >= per_genre:
+            continue
+        led[lead] = led.get(lead, 0) + 1
+        keys.append(key)
+        series += is_series
+    if len(keys) < count:
+        chosen = set(keys)
+        keys += [key for _, key in scored if key not in chosen][:count - len(keys)]
+    return keys
+
+
+def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=(), rated=None, trakt=None,
+                picks=(), shown=None, count=CANDIDATES):
+    """What the daily pass knows before it asks (the service keeps it in ai.json, so a retry needs no
+    new rows): the history sample, the candidates for Elegidas para ti (the best of the daily scoring
+    the other rows left, never begun, never disliked, in a library the recommendation rows take, else
+    any shown), today's ¿No sabes qué ver? picks (keys), and for Buscar's AI mode what to leave out
+    (begun or disliked) and the taste profile. shown(key, strict): the copy a card shows."""
+    shown = shown or (lambda key, strict: catalog.shown_copy(key, strict))
+    taken, skip = set(taken), set(skip)
+    strict = True
+    scored = _score(catalog, profile, found, day, boosted, taken, skip, discovery.eligible)
+    if len(scored) < CHOSEN:
+        strict = False
+        scored = _score(catalog, profile, found, day, boosted, taken, skip, discovery.visible)
+    keys = varied(catalog, profile, scored, count)
+    return {
+        "day": day.isoformat(),
+        "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "history": history_sample(catalog, found, rated, trakt),
+        "candidates": [title_entry(catalog.titles[key], shown(key, strict)) for key in keys],
+        "picks": [title_entry(catalog.titles[key], shown(key, True)) for key in picks if key in catalog.titles],
+        "started": sorted(found.started),
+        "disliked": sorted(found.disliked),
+        "profile": {name: round(weight, 3) for name, weight in profile.items()},
+    }
+
+
+# ----- the prompts ------------------------------------------------------------------------
+
+SYSTEM = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele.
+Reglas:
+1. Elige solo entre los títulos numerados que te damos, por su número. No nombres ningún título que no esté en lo que te damos.
+2. Escribe en español de España y habla a la pareja en plural («os», «vuestro»).
+3. Cada motivo es una frase corta y natural, como las de Netflix: de 15 a 45 caracteres, sin punto final.
+4. Basa cada motivo solo en los datos que te damos: el título, el año, los géneros y el tipo de cada uno, lo que la pareja ha visto o valorado y lo que pide. No cuentes el argumento ni des spoilers. No menciones actores, directores, creadores, premios, críticas ni cuánto dura, ni digas que es una obra maestra o una joya: no te lo hemos dado.
+5. Si un motivo nombra algo que vieron, que sea un título de lo que han visto, escrito igual, y nunca el título que recomiendas. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no lo valoraron, «visteis». No digas cómo lo vivieron.
+6. Siempre que comparta géneros con algo que vieron, une el título a eso: «Porque os encantó …», «Si os gustó …», «Más misterio, como en …», con el título que vieron. Si no, di con tus palabras qué les va a dar. Nunca te limites a nombrar géneros, el tipo o el año: «Drama de 2021» o «Acción y drama en una película» no valen. No repitas ningún motivo.
+7. No uses las palabras «servidor», «catálogo», «candidato» ni «lista»."""
+
+HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente primero:"
+NO_HISTORY = "Aún no han visto ni valorado nada."
+CANDIDATES_HEADING = "Disponibles y sin ver:"
+PICKS_HEADING = "Hoy, en «¿No sabes qué ver?»:"
+
+DAILY_TASK = """Tareas:
+- «Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno.
+- «¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}."""
+DAILY_TASK_NO_PICKS = """Tarea: «Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno."""
+
+ASK_TASK = """Les apetece: «{request}»
+
+Tarea: elige hasta {limit} títulos de los numerados que encajen con lo que les apetece, el que mejor encaje primero, y escribe para cada uno un motivo que lo una a lo que piden o a lo que han visto. Si ninguno encaja, no elijas ninguno."""
+
+
+def _picked(maximum, count):
+    """The schema of a list of picks: [{"n": 1..maximum, "motivo": text}], count at most."""
+    return {"type": "array", "maxItems": count,
+            "items": {"type": "object",
+                      "properties": {"n": {"type": "integer", "minimum": 1, "maximum": max(1, maximum)},
+                                     "motivo": {"type": "string"}},
+                      "required": ["n", "motivo"]}}
+
+
+def history_block(history, count=HISTORY):
+    lines = [line(entry, rating=rating_word(entry)) for entry in (history or [])[:count]]
+    return HISTORY_HEADING + "\n" + ("\n".join(lines) if lines else NO_HISTORY)
+
+
+def daily_prompt(data, chosen=CHOSEN):
+    """(system, prompt, schema) of the daily request: data is daily_input()'s. Candidates are
+    numbered 1..N and the picks after them, N+1..N+M."""
+    candidates, picks = data.get("candidates") or [], data.get("picks") or []
+    numbered = [line(entry, number) for number, entry in enumerate(candidates, 1)]
+    parts = [history_block(data.get("history")), CANDIDATES_HEADING + "\n" + "\n".join(numbered)]
+    schema = {"type": "object", "properties": {"elegidas": _picked(len(candidates), chosen + 3)},
+              "required": ["elegidas"]}
+    if picks:
+        first = len(candidates) + 1
+        parts.append(PICKS_HEADING + "\n" + "\n".join(line(entry, number)
+                                                    for number, entry in enumerate(picks, first)))
+        parts.append(DAILY_TASK.format(chosen=min(chosen, len(candidates)), last=len(candidates), first_pick=first,
+                                       last_pick=first + len(picks) - 1))
+        schema["properties"]["motivos"] = _picked(first + len(picks) - 1, len(picks))
+        schema["properties"]["motivos"]["items"]["properties"]["n"]["minimum"] = first
+        schema["required"].append("motivos")
+    else:
+        parts.append(DAILY_TASK_NO_PICKS.format(chosen=min(chosen, len(candidates)), last=len(candidates)))
+    return SYSTEM, "\n\n".join(parts), schema
+
+
+def clean_reason(text):
+    """A reason as it may show: one line, no quotes around it nor a full stop after it, at most
+    REASON_LIMIT characters; "" when it has a banned word or nothing left."""
+    text = " ".join(str(text or "").split()).strip(" \"'«»“”")
+    if text.endswith(".") and not text.endswith("..."):
+        text = text[:-1].rstrip()
+    if not text or BANNED.search(text):
+        return ""
+    if len(text) > REASON_LIMIT:
+        text = text[:REASON_LIMIT].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    return text[:1].upper() + text[1:]
+
+
+# A reason that says the household watched something must name a title of the history
+WATCHED_WORDS = re.compile(r"\b(visteis|vistes|habeis visto|os gusto|os encanto|tras ver|despues de ver|"
+                           r"como os gusto|igual que)\b")
+
+
+def plausible(reason, entry, seen):
+    """Whether a reason may show: it does not name the title it recommends, and a reason that speaks
+    of something watched names a title of the history (seen: their plain names). The model was told
+    both; this catches the times it forgets."""
+    text = plain(reason)
+    own = plain(entry.get("title"))
+    if len(own) >= 4 and re.search(r"\b" + re.escape(own) + r"\b", text):
+        return False
+    if WATCHED_WORDS.search(text):
+        return any(name and re.search(r"\b" + re.escape(name) + r"\b", text) for name in seen)
+    return True
+
+
+def seen_names(history):
+    """The plain names of the history's titles, for plausible()."""
+    return [plain(entry.get("title")) for entry in history or () if len(plain(entry.get("title"))) >= 2]
+
+
+SAME_TITLE = 2  # reasons that may name the same title the household watched
+
+
+def varied_reasons(pairs, seen):
+    """[(entry, reason)] with some reasons made "": one naming a title the household watched once it
+    has been named SAME_TITLE times (as Netflix's "Porque viste" repeats, but a whole row of it reads
+    as a fault), and one naming none that was said before. The model was told not to repeat itself."""
+    said, named, kept = set(), {}, []
+    for entry, reason in pairs:
+        text = plain(reason)
+        names = [name for name in seen if re.search(r"\b" + re.escape(name) + r"\b", text)] if reason else []
+        if names:
+            if any(named.get(name, 0) >= SAME_TITLE for name in names):
+                reason = ""
+            else:
+                for name in names:
+                    named[name] = named.get(name, 0) + 1
+        elif text in said:
+            reason = ""
+        said.add(text)
+        kept.append((entry, reason))
+    return kept
+
+
+def numbered(picks, first, entries, seen=None):
+    """[(entry, reason)] of the model's picks ([{"n", "motivo"}]) whose number names one of entries
+    (numbered from first), each once and in the model's order; anything else is dropped. With seen
+    (seen_names of the history), a reason that is not plausible() becomes ""."""
+    kept, taken = [], set()
+    for pick in picks or ():
+        if not isinstance(pick, dict):
+            continue
+        number = pick.get("n")
+        if isinstance(number, float) and number.is_integer():
+            number = int(number)
+        if not isinstance(number, int) or isinstance(number, bool):
+            continue
+        place = number - first
+        if place < 0 or place >= len(entries) or place in taken:
+            continue
+        taken.add(place)
+        reason = clean_reason(pick.get("motivo"))
+        if reason and seen is not None and not plausible(reason, entries[place], seen):
+            reason = ""
+        kept.append((entries[place], reason))
+    return kept
+
+
+def daily_result(answer, data, chosen=CHOSEN):
+    """What the daily answer gives the plugin: {"chosen": [{"id", "reason"}], "reasons": {pick's
+    copy id: reason}}. A pick without a reason is left out of Elegidas para ti."""
+    candidates, picks = data.get("candidates") or [], data.get("picks") or []
+    seen = seen_names(data.get("history"))
+    kept = [{"id": entry["id"], "reason": reason}
+            for entry, reason in varied_reasons(numbered(answer.get("elegidas"), 1, candidates, seen), seen)
+            if reason]
+    reasons = {entry["id"]: reason
+               for entry, reason in numbered(answer.get("motivos"), len(candidates) + 1, picks, seen) if reason}
+    return {"chosen": kept[:chosen + 3], "reasons": reasons}
+
+
+def daily(client, data, budget=DAILY_BUDGET):
+    """The daily request: (result, answer) of daily_result and the Answer (usage, seconds)."""
+    system, prompt, schema = daily_prompt(data)
+    answer = client.generate(system, prompt, schema, max_output=2048, budget=budget)
+    return daily_result(answer.data, data), answer
+
+
+# ----- Dime qué te apetece --------------------------------------------------------------
+
+# What a request may say, in the household's words: (words, genres). Words match whole, without
+# accents or case, and a word ending in "*" matches as a start ("miedo*" matches miedosa).
+GENRE_WORDS = (
+    (("miedo", "terror", "susto*", "asust*", "horror", "escalofri*", "zombi*", "fantasma*"), ("Terror",)),
+    (("reir", "risa*", "comedia*", "divertid*", "gracios*", "humor"), ("Comedia",)),
+    (("romantic*", "romance", "amor", "enamora*"), ("Romance",)),
+    (("accion", "tiros", "peleas", "explosiones"), ("Acción",)),
+    (("aventura*",), ("Aventura",)),
+    (("ciencia ficcion", "sci fi", "scifi", "espacio", "espacial", "futur*", "extraterrestre*", "alien*",
+      "robot*"), ("Ciencia ficción",)),
+    (("fantasia", "fantastic*", "magia", "magic*", "dragon*", "hechic*"), ("Fantasía",)),
+    (("misterio*", "intriga", "detective*", "enigma*"), ("Misterio",)),
+    (("suspense", "thriller", "tension", "angustia"), ("Suspense",)),
+    (("crimen*", "policiac*", "policia*", "mafia*", "gangster*", "atraco*"), ("Crimen",)),
+    (("drama*", "llorar", "emotiv*", "emocionante*", "lagrima*"), ("Drama",)),
+    (("documental*",), ("Documental",)),
+    (("animacion", "dibujos", "animad*", "anime"), ("Animación",)),
+    (("familia*", "familiar*", "ninos", "ninas", "crios", "infantil*", "peques"), ("Familia",)),
+    (("guerra*", "belic*", "soldado*"), ("Bélica",)),
+    (("historic*", "historia real", "epoca"), ("Historia",)),
+    (("musica*", "musical*", "canciones", "conciertos"), ("Música",)),
+    (("western*", "vaquer*", "oeste"), ("Western",)),
+)
+SERIES_WORDS = ("serie", "series", "miniserie*", "temporada*", "capitulo*", "episodio*")
+MOVIE_WORDS = ("peli", "pelis", "pelicula*", "film*", "largometraje*", "peliculon*")
+SHORT_WORDS = ("corta", "corto", "cortita", "cortito", "cortitas", "cortitos", "rapida", "rapidita",
+               "breve", "poco tiempo")
+DECADES = {"cincuenta": 1950, "sesenta": 1960, "setenta": 1970, "ochenta": 1980, "noventa": 1990}
+OLD_WORDS = ("clasic*", "antigu*", "de siempre")
+NEW_WORDS = ("reciente*", "nueva*", "nuevo*", "actual*", "estreno*", "de este ano", "ultim*")
+
+KIDS_WORDS = ("ninos", "ninas", "nino", "nina", "crios", "infantil*", "peques", "pequenos", "chavales")
+
+# A request's wish: kinds ("Movie", "Series" or both), genres wanted, like: the key of a title
+# named after "como" (its genres count as wanted), years: (from, to) or None, short: a short one
+# wanted (Gemini is told; the index has no runtimes), kids: for children, so the children's
+# libraries come in (rows.DISCOVERY_SKIP), which otherwise stay out, as in the recommendation rows
+Wish = namedtuple("Wish", "kinds genres like years short kids")
+
+
+def _has(text, words):
+    for word in words:
+        if word.endswith("*"):
+            if re.search(r"\b" + re.escape(word[:-1]), text):
+                return True
+        elif re.search(r"\b" + re.escape(word) + r"\b", text):
+            return True
+    return False
+
+
+def read_wish(request, titles=None, today=None):
+    """What a request says it wants, read locally to narrow the candidates (nothing is sent but the
+    request itself). titles: {plain title: key} to find "como <title>"; today: for "reciente"."""
+    text = plain(request)
+    year = (today or datetime.date.today()).year
+    series, movies = _has(text, SERIES_WORDS), _has(text, MOVIE_WORDS)
+    kinds = ("Series",) if series and not movies else ("Movie",) if movies and not series else ("Movie", "Series")
+    wanted = []
+    for words, names in GENRE_WORDS:
+        if _has(text, words):
+            wanted.extend(name for name in names if name not in wanted)
+    like = None
+    match = re.search(r"\b(?:como|parecid[oa]s? a|del estilo de|tipo)\s+(.+)$", text)
+    if match and titles:
+        words = match.group(1).split()
+        for end in range(len(words), 0, -1):  # the longest run of words that names a title
+            key = titles.get(" ".join(words[:end]))
+            if key:
+                like = key
+                break
+    years = None
+    decade = re.search(r"\b(?:los|anos|decada de los)\s+(?:anos\s+)?(50|60|70|80|90|cincuenta|sesenta|setenta|"
+                       r"ochenta|noventa)\b", text)
+    era = re.search(r"\b(sesenter|setenter|ochenter|noventer)\w*", text)
+    if decade:
+        value = decade.group(1)
+        start = DECADES.get(value) or 1900 + int(value)
+        years = (start, start + 9)
+    elif era:
+        start = {"sesenter": 1960, "setenter": 1970, "ochenter": 1980, "noventer": 1990}[era.group(1)]
+        years = (start, start + 9)
+    elif _has(text, OLD_WORDS):
+        years = (1900, year - 30)
+    elif _has(text, NEW_WORDS):
+        years = (year - 3, year + 1)
+    return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS))
+
+
+class Pool(object):
+    """The titles Dime qué te apetece may offer: every title of the server index in a library
+    kodyfin shows, but those begun or disliked (the daily pass's record). catalog: a
+    discovery.Catalog; started and disliked: title keys; profile: the taste profile."""
+
+    def __init__(self, catalog, started=(), disliked=(), profile=None, hidden=(), skipped=()):
+        self.catalog, self.profile = catalog, profile or {}
+        self.hidden, self.skipped = set(hidden), set(skipped)
+        left_out = set(started) | set(disliked)
+        self.keys = [key for key, title in catalog.titles.items() if title.visible and key not in left_out]
+        self.names = {}
+        for key, title in catalog.titles.items():
+            name = plain(present.clean_title(title.name, title.year)[0])
+            if name and (name not in self.names or title.visible):
+                self.names[name] = key
+
+    def wish(self, request, today=None):
+        return read_wish(request, self.names, today)
+
+    def candidates(self, wish, count=ASK_CANDIDATES):
+        """The keys to send for a wish, the likeliest first: of its kinds and years, sharing its
+        genres (or the liked title's) when it names any, ranked by how many they share, their
+        rating, the household's taste and freshness; varied by genre when it names none."""
+        titles = self.catalog.titles
+        wanted = {name: 1.0 for name in wish.genres}
+        like = titles.get(wish.like) if wish.like else None
+        if like:
+            for name in like.genres:
+                wanted[name] = max(wanted.get(name, 0.0), 0.8)
+        kinds = wish.kinds
+        if like and len(kinds) == 2:
+            kinds = (like.kind,)
+        scored = self._scored(wish, wanted, kinds, wish.kids)
+        if not scored and not wish.kids:
+            scored = self._scored(wish, wanted, kinds, True)
+        if wanted:
+            return [key for _, key in scored[:count]]
+        return varied(self.catalog, self.profile, scored, count, per_genre=max(PER_GENRE, count // 8),
+                      series_share=SERIES_SHARE if len(kinds) == 2 else 0.0)
+
+    def _scored(self, wish, wanted, kinds, kids):
+        """[(score, key)], the best first, of the titles a wish may get; kids: the children's
+        libraries too."""
+        titles = self.catalog.titles
+        this_year = datetime.date.today().year
+        scored = []
+        for key in self.keys:
+            title = titles[key]
+            if key == wish.like or title.kind not in kinds or not (kids or title.eligible):
+                continue
+            if wish.years and not (title.year and wish.years[0] <= title.year <= wish.years[1]):
+                continue
+            overlap = sum(wanted.get(name, 0.0) for name in title.genres)
+            if wanted and not overlap:
+                continue
+            if wish.genres and not set(wish.genres) & set(title.genres):
+                continue
+            rating = discovery.credible(title.rating) or 0.0
+            quality = max(0.0, min(1.0, (rating - 5.0) / 3.5))
+            fresh = max(0.0, min(1.0, 1.0 - (this_year - (title.year or this_year - 30)) / 40.0))
+            taste = discovery.match(self.profile, title.genres) if self.profile else 0.0
+            score = 1.5 * overlap + 1.2 * quality + 0.6 * taste + 0.3 * fresh
+            scored.append((score, key))
+        scored.sort(key=lambda pair: (-pair[0], pair[1]))
+        return scored
+
+    def short_only(self, keys, runtimes, count=ASK_CANDIDATES):
+        """The keys of a short wish whose copy shown runs short: runtimes is {copy id: RunTimeTicks},
+        as the server gives them for the shown copies (Client.items). A title the server gave no
+        runtime for is left out."""
+        kept = []
+        for key in keys:
+            ticks = runtimes.get(self.catalog.shown_copy(key, False, self.hidden, self.skipped))
+            if not ticks:
+                continue
+            limit = SHORT_EPISODE if self.catalog.titles[key].kind == "Series" else SHORT_FILM
+            if ticks / 600000000.0 <= limit:
+                kept.append(key)
+            if len(kept) >= count:
+                break
+        return kept
+
+    def shown(self, keys):
+        """The copy each key's card shows, for asking the server about them."""
+        return [self.catalog.shown_copy(key, False, self.hidden, self.skipped) for key in keys]
+
+    def short(self, keys, api):
+        """short_only() with the runtimes asked of the server (jellyfin.Client.runtimes), the
+        requests at once."""
+        from . import jobs
+        copies = self.shown(keys)
+        chunks = [copies[start:start + SHORT_CHUNK] for start in range(0, len(copies), SHORT_CHUNK)]
+        runtimes = {}
+        for found in jobs.each(api.runtimes, chunks, at_once=len(chunks) or 1):
+            runtimes.update(found)
+        return self.short_only(keys, runtimes)
+
+    def entries(self, keys, wish=None):
+        """What is sent of each title, the genres the wish names first."""
+        first = set(wish.genres) if wish else ()
+        if wish and wish.like and wish.like in self.catalog.titles:
+            first = set(first) | set(self.catalog.titles[wish.like].genres)
+        return [title_entry(self.catalog.titles[key], self.catalog.shown_copy(key, False, self.hidden, self.skipped),
+                            first) for key in keys]
+
+
+def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
+    """(system, prompt, schema) of a Dime qué te apetece request."""
+    request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
+    numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
+    parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
+             ASK_TASK.format(request=request, limit=min(limit, len(candidates)))]
+    schema = {"type": "object", "properties": {"titulos": _picked(len(candidates), limit)}, "required": ["titulos"]}
+    return SYSTEM, "\n\n".join(parts), schema
+
+
+def ask(client, request, history, candidates, budget=ASK_BUDGET):
+    """Dime qué te apetece: ([{"id", "reason", "entry"}], Answer). candidates: Pool.entries()."""
+    if not candidates:
+        return [], None
+    system, prompt, schema = ask_prompt(request, history, candidates)
+    answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
+    seen = seen_names(history)
+    found = [{"id": entry["id"], "reason": reason, "entry": entry}
+             for entry, reason in varied_reasons(numbered(answer.data.get("titulos"), 1, candidates, seen), seen)]
+    return found[:ASK_LIMIT], answer
+
+
+# ----- the cache: written by the service, read by the plugin -----------------------------
+
+def write(path, data):
+    """Write ai.json whole or not at all: the plugin may read it at any moment."""
+    discovery.write(path, data)
+
+
+def read(path, source=None):
+    """ai.json, or None: none yet, unreadable, of another layout or (with source,
+    serverindex.fingerprint) of another server or user."""
+    try:
+        with open(path, encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("version") != VERSION:
+        return None
+    if source is not None and data.get("source") != source:
+        return None
+    return data
+
+
+def chosen(data):
+    """Elegidas para ti: [(copy id, reason)] of today's answer, empty without one."""
+    if not data or data.get("state") != "ok":
+        return []
+    return [(pick["id"], pick.get("reason") or "") for pick in data.get("chosen") or [] if pick.get("id")]
+
+
+def reason_for(data, item_id):
+    """The reason line of a ¿No sabes qué ver? pick, or ""."""
+    if not data or data.get("state") != "ok":
+        return ""
+    return (data.get("reasons") or {}).get(item_id) or ""
+
+
+def without_disliked(data, copies):
+    """Today's picks once a title is rated No me gusta (copies: the ids of all its copies): it leaves
+    Elegidas para ti and loses its reason. Returns whether anything changed."""
+    copies = set(copies)
+    picks = data.get("chosen") or []
+    kept = [pick for pick in picks if pick.get("id") not in copies]
+    reasons = data.get("reasons") or {}
+    changed = len(kept) != len(picks) or any(item_id in reasons for item_id in copies)
+    data["chosen"] = kept
+    data["reasons"] = {item_id: reason for item_id, reason in reasons.items() if item_id not in copies}
+    return changed
+
+
+# ----- the daily pass's bookkeeping (service.kodyfin) -------------------------------------
+
+RETRY = datetime.timedelta(hours=1)  # after a failure, the hourly look tries again...
+TRIES_A_DAY = 6  # ...this many times a day at most
+OK, PENDING, NO_KEY, OFF = "ok", "pending", "nokey", "off"
+
+
+def fresh_record(source, data, now):
+    """ai.json for a new day's input: nothing asked yet."""
+    return {"version": VERSION, "source": source, "day": data["day"], "made": data["made"], "input": data,
+            "state": PENDING, "tries": 0, "tried": "", "retry": "", "model": "", "key": "", "chosen": [],
+            "reasons": {}, "usage": {}, "seconds": 0}
+
+
+def due(record, key, model, on, now):
+    """Whether the daily pass should ask Gemini now for this record (ai.json): there is a key and the
+    switch is on; today's answer is missing (pending, or a failure whose wait is over, a few times a
+    day at most) or was made with another key or model."""
+    if not record or not on or not (key or "").strip():
+        return False
+    if record.get("state") == OK:
+        return record.get("key") != key_mark(key) or record.get("model") != (model or DEFAULT_MODEL)
+    if record.get("state") in (PENDING, NO_KEY, OFF):
+        return True
+    if record.get("key") != key_mark(key) or record.get("model") != (model or DEFAULT_MODEL):
+        return True  # a new key or model may get past what failed
+    if (record.get("tries") or 0) >= TRIES_A_DAY:
+        return False
+    retry = _parse(record.get("retry"))
+    return not retry or now >= retry
+
+
+def _parse(value):
+    match = re.match(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})", value or "")
+    return datetime.datetime(*(int(part) for part in match.groups())) if match else None
+
+
+def _stamp(moment):
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def settle(record, key, model, now, result=None, answer=None, error=None, on=True):
+    """record (ai.json) after a try: its answer (result and Answer), or the AiError that stopped it,
+    or no key or the switch off. Returns the record."""
+    record["tried"] = _stamp(now)
+    record["key"] = key_mark(key)
+    record["model"] = model or DEFAULT_MODEL
+    if not on or not (key or "").strip():
+        record.update(state=OFF if not on else NO_KEY, chosen=[], reasons={})
+        return record
+    record["tries"] = (record.get("tries") or 0) + 1
+    if error is not None:
+        wait = RETRY
+        if error.kind == QUOTA and error.retry_after:
+            wait = max(RETRY, datetime.timedelta(seconds=error.retry_after))
+        record.update(state=error.kind, chosen=[], reasons={}, retry=_stamp(now + wait))
+        return record
+    record.update(state=OK, chosen=result["chosen"], reasons=result["reasons"], retry="",
+                  usage=answer.usage if answer else {}, seconds=round(answer.seconds, 2) if answer else 0)
+    return record

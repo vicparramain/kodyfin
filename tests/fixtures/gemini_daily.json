@@ -1,0 +1,30 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\"elegidas\": [{\"n\": 2, \"motivo\": \"Porque os encant\\u00F3 Orilla Norte\"}, {\"n\": 6, \"motivo\": \"Para pasar miedo juntos\"}, {\"n\": 4, \"motivo\": \"Si os gust\\u00F3 Hielo fino\"}, {\"n\": 9, \"motivo\": \"Porque os encant\\u00F3 Orilla Norte\"}, {\"n\": 10, \"motivo\": \"Para pasar miedo juntos\"}, {\"n\": 5, \"motivo\": \"Porque os encant\\u00F3 Orilla Norte\"}, {\"n\": 8, \"motivo\": \"Porque os encant\\u00F3 Orilla Norte\"}, {\"n\": 1, \"motivo\": \"Si os gust\\u00F3 Hielo fino\"}, {\"n\": 3, \"motivo\": \"Si os gust\\u00F3 Ruta 66 al norte\"}, {\"n\": 7, \"motivo\": \"Para ver ciencia ficci\\u00F3n\"}], \"motivos\": [{\"n\": 11, \"motivo\": \"M\\u00E1s misterio, como en Orilla Norte\"}, {\"n\": 12, \"motivo\": \"Si os gust\\u00F3 Ruta 66 al norte\"}]}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 895,
+  "candidatesTokenCount": 295,
+  "totalTokenCount": 1190,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 895
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "modelVersion": "gemini-3.5-flash-lite",
+ "responseId": "recorded"
+}
