@@ -283,7 +283,7 @@ class Ui(object):
     def progress(self, percent):
         try:
             self.window.getControl(PROGRESS).setPercent(max(0.0, min(100.0, percent)))
-        except (RuntimeError, TypeError):
+        except (RuntimeError, TypeError, AttributeError):
             pass
 
     # ----- waiting -----------------------------------------------------------------------------
@@ -293,9 +293,20 @@ class Ui(object):
         step of the menu, ("phone", values), ("done", None) once until() holds, ("timeout", None),
         or ("quit", None) when Kodi quits or the window went away. tick() runs between looks."""
         started = time.monotonic()
+        away_since = None
         while True:
             if self.monitor.abortRequested():
                 return "quit", None
+            # Inicio over the window for a while (a Home key, another add-on's ActivateWindow): the
+            # wizard ends there, as Ajustes and Buscar do
+            if self.window_id and xbmcgui.getCurrentWindowId() == 10000:
+                away_since = away_since or time.monotonic()
+                if time.monotonic() - away_since > 2:
+                    self.window = None
+                    HOME.clearProperty("kodyfin.setup.window")
+                    return "quit", None
+            else:
+                away_since = None
             if self.focus_due and time.monotonic() >= self.focus_due[1]:
                 try:
                     self.window.setFocusId(self.focus_due[0])
@@ -703,6 +714,22 @@ def trakt_step(ui):
     running, then connected, cancelled, noapp or failed:<reason>. Connected, the catch-up of what
     Jellyfin has as watched (the service's trakt_history, off until the user says yes)."""
     trakt = trakt_module()
+    settings = plugin()
+    if not settings.getSetting("trakt_client_id").strip():
+        # The app's Client ID first, on our screen: 32 or more characters are best pasted from the
+        # phone (the plugin's own keyboard would ask otherwise)
+        def check(values):
+            return bool(values.get("client_id")), string(32083)
+
+        def typed():
+            text = keyboard(string(32105))
+            return {"client_id": text} if text else None
+
+        fields = [phoneform.Field("client_id", string(32105))]
+        event, values = typed_entry(ui, "trakt", string(32103), string(32104), fields, check, typed, optional=True)
+        if event != "taken":
+            return event, ""
+        settings.setSetting("trakt_client_id", values["client_id"].strip())
     status = ""
     account = trakt.read_account(kodi.path(trakt.FOLDER))
     if account and not account.get("lost"):
