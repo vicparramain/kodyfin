@@ -28,6 +28,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Test fixtures come from python tools/record_fixtures.py, which strips anything identifying; never commit raw server responses.
 - Tests: pytest with sanitised API fixtures for prefix stripping, duplicate grouping, the Seguir viendo merge and recommendation scoring.
 - Small commits, one add-on per change when possible.
+- Trakt: follow developer.trakt.tv's API document (tools/check_server.py checks it; the Apiary blueprint is deprecated). Never write to the user's Trakt account to test (scrobbles, history, ratings): tests use fake answers, the PC a fake Client ID or a device code that expires unused. The first history catch-up runs on the TV with the user's OK (Ajustes' Enviar lo visto en Jellyfin).
 
 ## Skin notes (Kodi behaviour that cost time)
 - Each list item is clipped to its layout box, zoomed with it. Leave a margin in itemlayout/focusedlayout for the focus ring and shift the list to compensate.
@@ -123,6 +124,9 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Kodi caches a picture under the address it was asked for: list items' art as image://<url, CURL::Encode'd: lowercase hex, letters, digits and -._!() kept>/. The same picture asked for as a plain URL is downloaded and cached again, so the screensaver asks as list art does (kodyfin.screensaver.kodi_image); Textures.GetTextures (filter url is) tells a cached picture's size, with no request.
 - Kodi runs a Python screensaver (xbmc.ui.screensaver) as a script when the screensaver starts and only tells it the end (xbmc.Monitor.onScreensaverDeactivated); it kills one still running 15 s after the key. Any input over JSON-RPC (Input.*, ExecuteAction too) ends a screensaver first and Kodi drops it, so dev.py --pc shot takes the screenshot with the TakeScreenshot built-in while one runs.
 - While a screensaver is set (screensaver.mode not empty, Kodi's Dim included), Kodi keeps the OS screensaver off: on Android FLAG_KEEP_SCREEN_ON (CheckOSScreenSaverInhibitionSetting), so Google TV never sleeps while Kodi is in front. Kodi has no DPMS on Android: only emptying screensaver.mode lets the screen go, and Kodi's own screensaver stays active until a key meanwhile (screensaver.kodyfin gives way so after an hour).
+- In a Python window, InfoLabels read the dialog on top, a closing one too: Container(100).ListItem.* comes back empty while a dialog shows or fades out. Ajustes' check for a reloaded skin waits until no dialog is on top (xbmcgui.getCurrentWindowDialogId() 9999), or a closing code dialog reopened Ajustes on its sections.
+- Kodi's progress dialog (DialogConfirm.xml) has no Sí (11) to focus, so nothing had the focus: its onload focuses Cancelar (10) while Window.IsVisible(progressdialog).
+- An xbmcaddon.Addon() keeps the settings it read: a setting another script changed meanwhile (the dev bridge, the setup wizard) needs a fresh Addon() (Trakt's Client ID in traktlogin.connect).
 
 ## Testing on the TV
 - The dev computer runs Windows without admin rights. Desktop Kodi 22 from the Microsoft Store (no admin needed) is for quick checks: python tools/dev.py --pc <command>, set up once with --pc setup. It runs in a 1600x900 window, so captures are compared after scaling. The Google TV Streamer is the final check (1080p pixels, the remote). It runs Kodi 22 RC2, sideloaded over the Play Store's 21.2 (so Play no longer updates it), and 32-bit Android: install the armeabi-v7a APK, not arm64.

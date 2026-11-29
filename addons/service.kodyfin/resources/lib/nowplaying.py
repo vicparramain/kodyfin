@@ -17,6 +17,8 @@
 - Chapters: the seek bar's ticks, and while a file with chapters plays the keymap holds a long
   press of Left or Right for a jump to the previous or next one.
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
+- Trakt (traktservice.Scrobbler): each tick tells it what plays, only when the file streams from
+  the plugin's server and JellyCon names the item; the look-up gives what Trakt knows it by.
 - Everything clears when playback stops.
 """
 
@@ -31,10 +33,11 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
+from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks, trakt,
                      watching)
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.skips import Skips
+from resources.lib.traktservice import from_server
 
 HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
@@ -155,11 +158,15 @@ def read_json(path):
 class NowPlaying(object):
     """Call tick() from the service's loop; client() gives a Jellyfin client or None,
     keymap(chapters) writes the keymap with or without the chapter keys, and watched(item_id,
-    credits) marks an item watched once it is over (service.py's after_playback)."""
+    credits) marks an item watched once it is over (service.py's after_playback). scrobbler:
+    Trakt's side of what plays (traktservice.Scrobbler), or None."""
 
-    def __init__(self, client, keymap, watched):
+    def __init__(self, client, keymap, watched, scrobbler=None):
         self.client = client
         self.keymap = keymap
+        self.scrobbler = scrobbler
+        self.server_file = False  # the file streams from the plugin's server (Trakt hears of it)
+        self.trakt_ref = None  # what Trakt knows the item by (trakt.media), from the look-up
         self.item_id = None  # JellyCon's id we describe, or look up
         self.last_item_id = None  # what played last, for the service once playback stops
         self.found = None  # (item id, properties) from the look-up thread
@@ -223,7 +230,21 @@ class NowPlaying(object):
         self.show_quality()
         self.watch_end(player)
         self.show_session()
+        self.scrobble(player)
         return hint
+
+    def scrobble(self, player):
+        """Trakt hears of what JellyCon plays from the server, nothing else (the scrobbler drops
+        it all while no account is connected)."""
+        if not self.scrobbler:
+            return
+        key = self.item_id if self.server_file and self.item_id else None
+        try:
+            position, total = player.getTime(), player.getTotalTime()
+        except RuntimeError:
+            return
+        self.scrobbler.tick(key, self.trakt_ref if key else None, xbmc.getCondVisibility("Player.Paused"),
+                            position, total)
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -249,6 +270,7 @@ class NowPlaying(object):
     def begin(self, playing_file, player):
         """A new file plays (JellyCon's item, the next episode, or any other video)."""
         self.file = playing_file
+        self.server_file = bool(self.scrobbler) and from_server(playing_file)
         if self.texts is None:
             self.texts = plugin_texts()
         self.choices.decimal = self.texts.decimal
@@ -308,6 +330,7 @@ class NowPlaying(object):
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
+            values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
         except jellyfin.JellyfinError as error:
@@ -367,6 +390,7 @@ class NowPlaying(object):
         self.kind = values.get("kind") or None
         self.next_id = values.get("next") or None
         self.series = values.get("series") or None
+        self.trakt_ref = values.get("_trakt")
         self.choices.item(self.kind, self.series)
         self.streak.next_known(self.next_id)
 
@@ -584,12 +608,16 @@ class NowPlaying(object):
         for key in DESCRIBED + MARKS:
             HOME.clearProperty(PREFIX + key)
         self.item_id = None
+        self.trakt_ref = None
         self.chapter_label = None
         with self.lock:
             self.found = None
 
     def clear(self):
         """Playback stopped: everything goes, but the episodes in a row and the last item's next."""
+        if self.scrobbler:
+            self.scrobbler.stop()
+        self.server_file = False
         self.skips.stop()
         Skips.clear_properties()
         self.forget_item()

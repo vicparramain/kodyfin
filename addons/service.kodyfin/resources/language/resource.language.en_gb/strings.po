@@ -227,3 +227,16 @@ msgstr ""
 msgctxt "#32166"
 msgid "After three episodes in a row without a key, the next one does not start by itself"
 msgstr ""
+
+# Trakt (resources/lib/traktservice.py): the catch-up's switch, which Ajustes shows in Cuentas
+msgctxt "#32270"
+msgid "Trakt"
+msgstr ""
+
+msgctxt "#32271"
+msgid "Send what Jellyfin has as watched"
+msgstr ""
+
+msgctxt "#32272"
+msgid "From the phone and other apps too; what Trakt already has is never sent twice"
+msgstr ""
