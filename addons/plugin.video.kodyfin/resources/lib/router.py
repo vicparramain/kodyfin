@@ -21,10 +21,8 @@ Actions:
 
 import json
 import os
-import sqlite3
 import time
 import urllib.parse
-from concurrent.futures import ThreadPoolExecutor
 
 import xbmc
 import xbmcaddon
@@ -32,13 +30,14 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import duplicates, fit, jellyfin, logo, pages, present, rows, serverindex
+# Only what most calls use; the rest loads where it is needed (each import costs on the TV)
+from kodyfin import fit, jellyfin, jobs, pages, present, rows
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
-SERVER_INDEX = os.path.join(PROFILE, serverindex.FILENAME)  # kept by service.kodyfin
+SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -127,6 +126,7 @@ def dark_logos(api, items):
             measured = json.load(cached)
     except (OSError, ValueError):
         measured = {}
+    from kodyfin import logo
     todo = {ref[1]: ref for ref in map(present.logo_ref, items) if all(ref) and ref[1] not in measured}
     if todo:
         def measure(ref):
@@ -135,10 +135,9 @@ def dark_logos(api, items):
                 return ref[1], logo.luminance(api.fetch(address)), True
             except jellyfin.JellyfinError:
                 return ref[1], None, False  # try again next time
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            for tag, value, done in pool.map(measure, todo.values()):
-                if done:
-                    measured[tag] = value
+        for tag, value, done in jobs.each(measure, todo.values(), at_once=6):
+            if done:
+                measured[tag] = value
         os.makedirs(PROFILE, exist_ok=True)
         with open(LOGO_CACHE, "w", encoding="utf-8") as cache:
             json.dump(measured, cache)
@@ -195,9 +194,8 @@ def card_item(card):
 def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            resume, next_up = pool.submit(api.resume, LIMIT), pool.submit(api.next_up, LIMIT)
-            entries = rows.continue_watching(resume.result(), next_up.result(), LIMIT, hidden=load_hidden())
+        resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT)
+        entries = rows.continue_watching(resume.result(), next_up.result(), LIMIT, hidden=load_hidden())
         # Episodes carry no genres; their series do, fetched together in one call
         genres = api.genres_of([e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"
                                 and e.item.get("SeriesId") and not e.item.get("Genres")])
@@ -215,6 +213,7 @@ def card_rows(api, row, params):
     if row not in ("latest_movies", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
         return []
+    from kodyfin import serverindex
     index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
     try:
         spare = SPARE if index else 0
@@ -243,6 +242,9 @@ def merge_copies(index, items, limit, page_id=None):
     stood, with the 4K badge when any copy is 4K. page_id: the page whose Más como esta
     this is, whose own copies stay out. Without a whole server index the row stays as the
     server sent it. Returns (items, ids of the cards to badge)."""
+    import sqlite3
+
+    from kodyfin import duplicates
     if not index:
         return items[:limit], set()
     try:
@@ -332,27 +334,23 @@ BUTTON_ACTIONS = {
 
 
 def item_page(handle, api, params):
-    pool = ThreadPoolExecutor(max_workers=3)
-    try:
-        page, item, episode_index = build_page(pool, api, params)
-    finally:
-        pool.shutdown(wait=False)
+    page, item, episode_index = build_page(api, params)
     return list_page(handle, api, page, item, episode_index)
 
 
-def build_page(pool, api, params):
+def build_page(api, params):
     """A series' seasons and next episode go out with the item when the link says "series",
     else as soon as the item says so; the page waits once for all of them."""
     early = {}
     if params.get("kind") == "series":
-        early = {"id": params["id"], "seasons": pool.submit(api.seasons, params["id"]),
-                 "next": pool.submit(api.next_episode, params["id"])}
+        early = {"id": params["id"], "seasons": jobs.Job(api.seasons, params["id"]),
+                 "next": jobs.Job(api.next_episode, params["id"])}
     item = api.item(params["id"])
     if item.get("Type") == "Episode" and item.get("SeriesId"):
         item = api.item(item["SeriesId"])
     if item.get("Type") == "Series" and early.get("id") != item["Id"]:
-        early = {"id": item["Id"], "seasons": pool.submit(api.seasons, item["Id"]),
-                 "next": pool.submit(api.next_episode, item["Id"])}
+        early = {"id": item["Id"], "seasons": jobs.Job(api.seasons, item["Id"]),
+                 "next": jobs.Job(api.next_episode, item["Id"])}
     dark = dark_logos(api, [item])
     remember("item-" + item["Id"], item)
     if item.get("Type") == "Series":

@@ -1,11 +1,11 @@
 """Jellyfin client. Documented routes only: add a route to tools/check_server.py first."""
 
-import http.client
 import json
 import threading
-import urllib.error
 import urllib.parse
-import urllib.request
+
+# http.client (with ssl) and urllib.request load only when a request goes out: together they
+# took 0.2 to 0.6 s of a plugin call on the TV, and some calls never use the network.
 
 # Fields every row asks for. MediaStreams carries resolution and HDR.
 FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated"
@@ -26,6 +26,7 @@ def _take(key, timeout):
         idle = _IDLE.get(key)
         if idle:
             return idle.pop(), True
+    import http.client
     scheme, host, port = key
     kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
     return kind(host, port, timeout=timeout), False
@@ -67,6 +68,7 @@ class Client:
     def _request(self, method, target, headers):
         """Body bytes of one request over a kept-alive connection. A kept connection the server
         has closed meanwhile fails at once; the request then goes once more on a new one."""
+        import http.client
         for attempt in (0, 1):
             connection, reused = _take(self._key, self.timeout)
             try:
@@ -185,11 +187,12 @@ class Client:
         if (parts.scheme, parts.hostname, parts.port) == self._key:
             return self._request("GET", parts.path + ("?" + parts.query if parts.query else ""),
                                  {"User-Agent": self.client})
-        request = urllib.request.Request(url, headers={"User-Agent": self.client})
+        from urllib import error as url_error, request as url_request  # another host: rare
+        request = url_request.Request(url, headers={"User-Agent": self.client})
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with url_request.urlopen(request, timeout=self.timeout) as response:
                 return response.read()
-        except (urllib.error.URLError, OSError) as error:
+        except (url_error.URLError, OSError) as error:
             raise JellyfinError("GET {}: {}".format(url.split("?")[0], error)) from error
 
     def image_url(self, item_id, kind, tag, index=None, **size):
