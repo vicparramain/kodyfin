@@ -109,8 +109,8 @@ def version(rows):
         part = rows.get(kind) or {}
         badged = set(part.get("4k") or ())
         for item in part.get("items") or ():
-            parts.append("{}:{}:{}:{}".format(kind, item.get("Id"), int(bool((item.get("UserData") or {}).get("Played"))),
-                                              int(item.get("Id") in badged)))
+            played = bool((item.get("UserData") or {}).get("Played"))
+            parts.append("{}:{}:{}:{}".format(kind, item.get("Id"), int(played), int(item.get("Id") in badged)))
     return "{:08x}".format(zlib.crc32("|".join(parts).encode("utf-8")))
 
 
