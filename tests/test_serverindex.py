@@ -359,6 +359,20 @@ def test_the_copies_of_a_library_or_of_a_genre_for_the_grids(server, path):
             ("uhd", True, "2025-06-01T00:00:00.0000000Z", 7.2)]
 
 
+def test_a_library_counts_titles_as_its_grid_does(server, path):
+    server.library("k4", "08.- Películas 4K")
+    server.add("pelis", "hd", ProviderIds={"Tmdb": "1"})
+    server.add("pelis", "hd-again", ProviderIds={"Tmdb": "1"})  # two copies in one library: one card
+    server.add("pelis", "other", ProviderIds={"Tmdb": "2"})
+    server.add("k4", "uhd", is4k=True, ProviderIds={"Tmdb": "1"})
+    server.add("series", "show")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        counts = index.title_counts()
+        assert counts == {"pelis": 2, "k4": 1, "series": 1}
+        assert counts["pelis"] == len(grid.titles(index.grid_copies("Movie", library="pelis")))
+
+
 def test_a_series_is_as_new_as_its_newest_episode(server, path):
     """The grids sort series by date added as the server does: by their newest episode."""
     server.add("series", "old", DateCreated="2020-01-01T00:00:00.0000000Z",
