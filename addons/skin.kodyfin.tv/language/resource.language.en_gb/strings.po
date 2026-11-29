@@ -214,3 +214,19 @@ msgstr ""
 msgctxt "#31125"
 msgid "Maximum bitrate"
 msgstr ""
+
+# Person page: the row of the titles on the server (the UI never says server)
+msgctxt "#31130"
+msgid "Available"
+msgstr ""
+
+# Person page: the row of the titles the server lacks
+msgctxt "#31131"
+msgid "Not available"
+msgstr ""
+
+# Person page: TMDb's credit for the filmography and the photo
+msgctxt "#31132"
+msgid "Filmography and photo: TMDB"
+msgstr ""
+

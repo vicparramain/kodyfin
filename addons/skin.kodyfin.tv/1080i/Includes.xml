@@ -6,6 +6,8 @@
   <include file="Rows.xml"/>
   <!-- The player: OSD and seek bar -->
   <include file="PlayerIncludes.xml"/>
+  <!-- The person page (mockup 06) and its posters -->
+  <include file="PersonIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -431,6 +433,10 @@
       </control>
     </control>
     <include>WatchedMark</include>
+    <!-- A chip at the top left, such as SERIE on the person page (PersonIncludes.xml), right of the
+         watched mark (28 px) when the title has one -->
+    <include content="PosterTag"><param name="left" value="12"/><param name="if" value="!String.IsEqual(ListItem.Property(watched),true)"/></include>
+    <include content="PosterTag"><param name="left" value="48"/><param name="if" value="String.IsEqual(ListItem.Property(watched),true)"/></include>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
@@ -1274,7 +1280,7 @@
         <!-- Leer más needs no Python: it opens the page's PlotPanel -->
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
       </control>
     </definition>

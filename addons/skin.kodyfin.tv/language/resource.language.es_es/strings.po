@@ -213,3 +213,19 @@ msgstr "Cerrar"
 msgctxt "#31125"
 msgid "Maximum bitrate"
 msgstr "Velocidad máxima"
+
+# Person page: the row of the titles on the server (the UI never says server)
+msgctxt "#31130"
+msgid "Available"
+msgstr "Disponible"
+
+# Person page: the row of the titles the server lacks
+msgctxt "#31131"
+msgid "Not available"
+msgstr "No disponible"
+
+# Person page: TMDb's credit for the filmography and the photo
+msgctxt "#31132"
+msgid "Filmography and photo: TMDB"
+msgstr "Filmografía y foto: TMDB"
+
