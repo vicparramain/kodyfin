@@ -92,8 +92,8 @@
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
         <include content="RailButton">
           <param name="id" value="9001"/>
-          <!-- Buscar: service.kodyfin opens its window, or brings back the one still open -->
-          <param name="click" value="NotifyAll(service.kodyfin,search)"/>
+          <!-- Buscar: the plugin's script opens its window, or brings back the one still open -->
+          <param name="click" value="RunScript(plugin.video.kodyfin,search)"/>
           <param name="top" value="383"/>
           <param name="label" value="31001"/>
           <param name="font" value="$PARAM[search_font]"/>

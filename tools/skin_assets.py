@@ -209,6 +209,10 @@ ICONS = {
     "settings": [("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                  ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)]),
                  ("circle", 15, 7, 2), ("circle", 9, 12, 2), ("circle", 17, 17, 2)],
+    # Mi lista: Feather's heart, its two lobes as arcs of r 5.5 around (7.05, 8.5) and (16.95, 8.5)
+    "heart": [("arc", 7.05, 8.5, 5.5, 135, 315), ("arc", 16.95, 8.5, 5.5, 225, 405),
+              ("line", [(13.06, 4.61), (12, 5.67), (10.94, 4.61)]),
+              ("line", [(3.16, 12.39), (12, 21.23), (20.84, 12.39)])],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
@@ -380,8 +384,9 @@ SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "a
 
 
 def build_search():
-    """Buscar's mic icon, the keyboard dialog's large one and the glow behind the results."""
+    """Buscar's mic icon, the keyboard dialog's large one, the rail's heart and the glow."""
     save(icon(28, MIC), "icons/mic.png")
+    save(icon(32, ICONS["heart"]), "icons/heart.png")  # the rail's Mi lista (also made by textures)
     save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
     size = SEARCH_GLOW["size"]
     ys, xs = np.mgrid[0:size, 0:size] + 0.5

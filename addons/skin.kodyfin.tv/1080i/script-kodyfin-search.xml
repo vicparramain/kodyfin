@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Buscar (mockup 05): a Python window of service.kodyfin (resources/lib/searchwindow.py), which
-     fills the result rows and sets the window's properties kodyfin.search.*: query (as typed, cut
+<!-- Buscar (mockup 05): the Python window of plugin.video.kodyfin's script (the rail runs
+     RunScript(plugin.video.kodyfin,search); resources/lib/searchwindow.py), which fills the result
+     rows and sets the window's properties kodyfin.search.*: query (as typed, cut
      to the field), count (the count line), busy (a search under way), none (no results for it)
      and digits (the 123 page on show).
      - Our keyboard: a 7x4 panel of static keys (label: letters, label2: the 123 page) in the
@@ -410,7 +411,8 @@
       <include>Clock</include>
     </control>
 
-    <!-- ===================== Rail: Buscar is the current place ===================== -->
+    <!-- ===================== Rail: Buscar is the current place =====================
+         Buscar, Mi lista (a heart, its screen comes later) and Ajustes, from RailButton and RailIcon -->
     <control type="image">
       <left>18</left>
       <top>383</top>
@@ -425,14 +427,22 @@
         <param name="id" value="9001"/>
         <param name="top" value="383"/>
         <param name="label" value="31001"/>
-        <param name="down" value="9005"/>
+        <param name="down" value="9002"/>
         <param name="click" value="SetFocus(9900)"/>
+      </include>
+      <!-- Mi lista: OK does nothing until its screen exists -->
+      <include content="RailButton">
+        <param name="id" value="9002"/>
+        <param name="top" value="461"/>
+        <param name="label" value="31168"/>
+        <param name="up" value="9001"/>
+        <param name="down" value="9005"/>
       </include>
       <include content="RailButton">
         <param name="id" value="9005"/>
         <param name="top" value="968"/>
         <param name="label" value="31005"/>
-        <param name="up" value="9001"/>
+        <param name="up" value="9002"/>
       </include>
     </control>
     <include content="RailIcon">
@@ -440,6 +450,11 @@
       <param name="top" value="399"/>
       <param name="icon" value="search"/>
       <param name="color" value="text"/>
+    </include>
+    <include content="RailIcon">
+      <param name="id" value="9002"/>
+      <param name="top" value="477"/>
+      <param name="icon" value="heart"/>
     </include>
     <include content="RailIcon">
       <param name="id" value="9005"/>
