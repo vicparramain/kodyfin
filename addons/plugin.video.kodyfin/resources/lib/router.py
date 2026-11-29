@@ -306,7 +306,7 @@ def card_rows(api, row, params):
         elif row == "latest_shows":
             items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT, hidden=hidden)
         else:
-            items = api.similar(params["id"], SIMILAR + spare)
+            items = without_disliked(index, api.similar(params["id"], SIMILAR + spare))
             items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"], hidden=hidden)
     finally:
         if index:
@@ -323,6 +323,23 @@ def card_rows(api, row, params):
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
              card_item(c, menu.describe(item, localised)), True)
             for item, c in zip(items, cards)]
+
+
+def without_disliked(index, items):
+    """Más como esta without the titles rated No me gusta (kodyfin's record of ratings), any copy
+    of them, as no row that recommends offers one."""
+    from kodyfin import ratings
+    disliked = [item_id for item_id, entry in ratings.load(RATINGS).items() if entry.get("r") == ratings.DOWN]
+    if not disliked:
+        return items
+    import sqlite3
+    try:
+        stored = index.keys(disliked + [item.get("Id") for item in items]) if index else {}
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        stored = {}
+    banned = set(disliked) | {stored[item_id] for item_id in disliked if item_id in stored}
+    return [item for item in items if item.get("Id") not in banned and stored.get(item.get("Id")) not in banned]
 
 
 def one_copy_each(api, entries):
