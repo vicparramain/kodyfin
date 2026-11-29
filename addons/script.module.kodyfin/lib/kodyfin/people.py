@@ -244,7 +244,7 @@ def matches(credit, name, on_server):
 
 def rows(titles, server_keys, limit=ROW):
     """What each filter shows: {filter: Rows}. server_keys: the (kind, TMDb id) of the titles
-    the server has. En el servidor leaves the second row empty."""
+    the server has. The "server" filter (Disponible) leaves the second row empty."""
     out = {}
     for name in FILTERS:
         chosen = [title for title in titles if matches(title, name, (title.kind, title.tmdb) in server_keys)]

@@ -1027,7 +1027,7 @@ def build_player():
 
 # Filter pills: 44 px tall with radius 22, in a 52 px Kodi button that leaves 4 px around the
 # pill for the focus ring. The left border holds what comes before the label: the pill's
-# padding, then the accent dot (En el servidor) or the Leer más icon.
+# padding, then the accent dot (Disponible) or the Leer más icon.
 PILL_BOX, PILL_INSET, PILL_R = 52, 4, 22
 PERSON_PILLS = {"plain": 28, "dot": 44, "more": 58}  # kind -> left border (the label's start)
 
