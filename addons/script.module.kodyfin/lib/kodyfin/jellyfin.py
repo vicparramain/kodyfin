@@ -153,6 +153,16 @@ class Client:
         """Log in with an approved request: {AccessToken, User: {Id, Name}}."""
         return self.send("POST", "/Users/AuthenticateWithQuickConnect", json_body={"Secret": secret})
 
+    def quick_connect_authorize(self, code):
+        """Approve another app's request with this login, as a Jellyfin app approves a code: the
+        setup wizard signs JellyCon in so (True when the server took it)."""
+        return bool(self.send("POST", "/QuickConnect/Authorize", code=code))
+
+    def public_info(self):
+        """What a Jellyfin says to anyone: {ServerName, Version, Id}; the setup wizard checks a typed
+        address with it."""
+        return self.get("/System/Info/Public")
+
     def logout(self):
         """End this session on the server: its token stops working."""
         return self.send("POST", "/Sessions/Logout")

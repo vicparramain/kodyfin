@@ -80,3 +80,14 @@ def test_a_jellycon_session_already_there_is_kept():
     assert wizard.jellycon_session(dict(settings, save_user_to_settings="false"), auth,
                                    "https://jf.example.org", "Marta") is None
     assert wizard.jellycon_session(settings, "", "https://jf.example.org", "Marta") is None
+
+
+def test_a_settings_file_merges_with_what_was_there():
+    old_style = '<settings><setting id="server_address" value="http://old" /><setting id="log_debug" value="true" /></settings>'
+    assert wizard.read_settings_file(old_style) == {"server_address": "http://old", "log_debug": "true"}
+    new_style = '<settings version="4"><setting id="username" default="true" /><setting id="hide_watched">false</setting></settings>'
+    assert wizard.read_settings_file(new_style) == {"username": "", "hide_watched": "false"}
+    assert wizard.read_settings_file("") == {} and wizard.read_settings_file("<broken") == {}
+    merged = wizard.merged_settings(old_style, [("server_address", "https://jf.example.org"), ("username", "Marta")])
+    assert wizard.read_settings_file(merged) == {"server_address": "https://jf.example.org", "log_debug": "true",
+                                                "username": "Marta"}
