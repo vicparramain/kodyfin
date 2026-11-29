@@ -699,7 +699,7 @@ def person_page(handle, api, params):
         person = server_person(api, params)
         tag = (person.get("ImageTags") or {}).get("Primary")
         photo = api.image_url(person["Id"], "Primary", tag, fillWidth=300) if tag else ""
-    # Room before a pill's label (the pills' font, Inter 21): the accent dot of En el servidor
+    # Room before a pill's label (the pills' font, Inter 21): the accent dot of Disponible
     # (10 px and a 10 px gap), the icon of Leer más (24 px and a 10 px gap)
     def room(pixels):
         return " " * max(1, int(round(pixels / metrics.text_width(" ", "inter-semibold", 21))))

@@ -241,7 +241,7 @@
           </control>
         </control>
 
-        <!-- En el servidor, with its count, and the line about the title in focus on the right -->
+        <!-- Disponible (the server's titles), with its count, and the line about the title in focus -->
         <control type="group">
           <visible>$EXP[PersonRow1]</visible>
           <control type="grouplist">
@@ -314,7 +314,7 @@
           <content target="videos">$VAR[PersonServerPath]</content>
         </control>
 
-        <!-- No está en el servidor: it takes the first row's place when that one folds -->
+        <!-- No disponible: it takes the first row's place when that one folds -->
         <control type="group">
           <animation effect="slide" end="0,-455" time="0" condition="!$EXP[PersonRow1]">Conditional</animation>
           <control type="group">
@@ -356,7 +356,7 @@
               <visible>Control.HasFocus(830)</visible>
             </control>
           </control>
-          <!-- TMDb's posters, dimmed, with the NO ESTÁ chip. OK opens a small dialog (Ver tráiler) -->
+          <!-- TMDb's posters, dimmed, with the NO DISPONIBLE chip. OK opens a small dialog (Ver tráiler) -->
           <control type="list" id="830">
             <left>164</left>
             <top>947</top>
@@ -524,7 +524,7 @@
   </include>
 
   <!-- A title not on the server: TMDb's poster dimmed and cooled (Kodi draws no greyscale), the
-       name over its tone when there is none, and the NO ESTÁ chip. It is never marked watched. -->
+       name over its tone when there is none, and the NO DISPONIBLE chip. It is never marked watched. -->
   <include name="MissingPosterBody">
     <control type="image">
       <left>0</left>
