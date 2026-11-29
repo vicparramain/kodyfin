@@ -974,10 +974,6 @@ msgctxt "#31570"
 msgid "Don't know what to watch?"
 msgstr ""
 
-msgctxt "#31571"
-msgid "picked from what you usually watch"
-msgstr ""
-
 msgctxt "#31572"
 msgid "Another"
 msgstr ""
@@ -1185,4 +1181,20 @@ msgstr ""
 
 msgctxt "#31688"
 msgid "To use the AI, add your Gemini key in Settings, Accounts."
+msgstr ""
+
+msgctxt "#31710"
+msgid "today"
+msgstr ""
+
+msgctxt "#31711"
+msgid "of"
+msgstr ""
+
+msgctxt "#31712"
+msgid "Picked from what you usually watch"
+msgstr ""
+
+msgctxt "#31713"
+msgid "View details"
 msgstr ""

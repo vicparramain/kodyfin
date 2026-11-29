@@ -93,3 +93,20 @@ def test_a_file_written_meanwhile_is_read_again(tmp_path):
     other.save()
     os.utime(path, (1, 1))  # another time than the one the first cache wrote
     assert set(first.answers("ep2", 1440.0)) == {"aniskip"}
+
+
+def test_where_a_title_in_seguir_viendo_has_its_credits(tmp_path):
+    cache = segmentcache.Cache(str(tmp_path / "segments.json"))
+    cache.put("ep1", 1440.0, "aniskip", "found", aniskip(1348.0, 1440.0), series="s1")
+    cache.put("ep3", 1441.0, "aniskip", "found", aniskip(1350.0, 1441.0), series="s1")
+
+    def item(item_id, seconds, series=None):
+        return dict({"Id": item_id, "RunTimeTicks": int(seconds * 10 ** 7)},
+                    **({"Type": "Episode", "SeriesId": series} if series else {"Type": "Movie"}))
+    # Its own marks, found for the file the server describes (within a few seconds of it)
+    assert round(segmentcache.credits_start(cache, item("ep1", 1441.0, "s1"))) == 1348
+    # An episode with nothing of its own: where its series' other episodes have theirs
+    assert round(segmentcache.credits_start(cache, item("ep2", 1442.0, "s1"))) == 1350
+    # Nothing known, or no length
+    assert segmentcache.credits_start(cache, item("film", 5700.0)) is None
+    assert segmentcache.credits_start(cache, {"Id": "ep1", "Type": "Episode", "SeriesId": "s1"}) is None

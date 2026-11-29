@@ -7,7 +7,9 @@ Milestones 3 and 4:
 - Seguir viendo refreshes after playback stops. The skin's row path carries
   Window(Home).Property(kodyfin.refresh), so a new value reloads it. JellyCon
   reports the stop to Jellyfin by itself; we wait a moment so the server has
-  the new position before the row asks again.
+  the new position, mark what reached its credits, and only then the row asks
+  again, so it shows the new order at once; the focus then goes back to its
+  first card, where what was just watched now is (rows_after_playback).
 - The server index (kodyfin.serverindex), which the plugin reads to merge
   duplicates, syncs in a thread of its own a minute after Kodi starts and then
   once a day, so it never holds Kodi up. It lives in the plugin's profile
@@ -592,6 +594,47 @@ def after_playback(item_id, credits=False):
     log("watched: rows reloaded{}".format(", {} other copies marked".format(len(others)) if others else ""))
 
 
+def rows_after_playback(item_id, credits, stopped):
+    """Playback stopped (at the monotonic moment stopped): what played is marked first (after_playback),
+    then Seguir viendo reloads, so it lists the new state at once: a series whose episode reached its
+    credits shows its next one, a film watched to its credits is gone. Then the focus goes back to the
+    row's first card, where what was just watched now is, as on Netflix: only on Inicio, with the focus
+    still on the row and no key since the stop. Its own thread."""
+    monitor = xbmc.Monitor()  # one per thread
+    if item_id:
+        try:
+            after_playback(item_id, credits)
+        except Exception:  # a bug there must not keep the row from reloading
+            log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
+    started = time.monotonic()
+    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
+    log("rows refreshed after playback")
+    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000)"):
+        return
+    if row_reloaded(monitor, started) is None:
+        return
+    untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - stopped
+    if (untouched and not xbmc.Player().isPlaying()
+            and xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000) + " + NOTHING_OVER)
+            and not xbmc.getCondVisibility("Integer.IsEqual(Container(5000).CurrentItem,1)")):
+        xbmc.executebuiltin("SetFocus(5000,0,absolute)")
+        log("after playback: the focus on Seguir viendo's first card")
+
+
+def row_reloaded(monitor, started):
+    """Waits while Seguir viendo (Home's 5000) loads again, from the moment its path changed (started,
+    monotonic), FRESH_RELOAD at most: whether it was seen loading (a quick load may never show), or None
+    when Kodi is quitting."""
+    seen, loading = False, True
+    while loading and time.monotonic() - started < FRESH_RELOAD:
+        if monitor.waitForAbort(0.2):
+            return None
+        updating = xbmc.getCondVisibility("Window.IsActive(home) + Container(5000).IsUpdating")
+        seen = seen or updating
+        loading = updating or (not seen and time.monotonic() - started < 3)
+    return seen
+
+
 def note_watched(api, episode):
     """An episode just played: its series (every copy) was watched now, in the ledger of the series
     the user watches (kodyfin.following), so its Nuevo episodio label goes. The daily work makes the
@@ -682,13 +725,9 @@ def fresh_inicio():
     else:
         xbmc.executebuiltin("SetProperty(kodyfin.homefocus,{},home)".format(INICIO_FROM_START))
         xbmc.executebuiltin("ActivateWindow(home)")
-    seen, loading = False, True
-    while loading and time.monotonic() - started < FRESH_RELOAD:
-        if monitor.waitForAbort(0.2):
-            return
-        updating = xbmc.getCondVisibility("Window.IsActive(home) + Container(5000).IsUpdating")
-        seen = seen or updating
-        loading = updating or (not seen and time.monotonic() - started < 3)
+    seen = row_reloaded(monitor, started)
+    if seen is None:
+        return
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
     if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
@@ -778,15 +817,13 @@ def main():
         except Exception:  # a bug here must not stop the row refresh or the index
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
         if player.refresh_at and time.monotonic() >= player.refresh_at:
-            player.refresh_at = None
-            xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
-            log("rows refreshed after playback")
-            if now.last_item_id:
-                credits = now.skips.credits_item == now.last_item_id
-                threading.Thread(target=after_playback, args=(now.last_item_id, credits), name="kodyfin-watched",
-                                 daemon=True).start()
-                now.last_item_id = None
-                now.skips.credits_item = None
+            stopped, player.refresh_at = player.refresh_at - REFRESH_DELAY, None
+            played = now.last_item_id
+            credits = bool(played) and now.skips.credits_item == played
+            now.last_item_id = None
+            now.skips.credits_item = None
+            threading.Thread(target=rows_after_playback, args=(played, credits, stopped), name="kodyfin-watched",
+                             daemon=True).start()
         try:
             monitor.fresh.tick(time.time(), xbmc.getGlobalIdleTime())
             if monitor.fresh.due:

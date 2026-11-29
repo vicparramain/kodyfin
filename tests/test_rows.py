@@ -32,7 +32,7 @@ def episode(item_id, series, played=0.0, ticks=0):
             "UserData": {"PlayedPercentage": played, "PlaybackPositionTicks": ticks}}
 
 
-def test_in_progress_first_then_next_up_one_per_series():
+def test_one_card_per_series_the_episode_in_progress_before_its_next_one():
     resume = [episode("e1", "A", 40), {"Id": "m1", "Type": "Movie"}, episode("e2", "A", 10)]
     next_up = [episode("n1", "A"), episode("n2", "B")]
     entries = rows.continue_watching(resume, next_up)
@@ -44,12 +44,206 @@ def test_continue_watching_limit():
     assert len(rows.continue_watching([], next_up, limit=20)) == 20
 
 
-def test_recorded_rows_have_one_card_per_series(fixture):
-    entries = rows.continue_watching(fixture("resume"), fixture("next_up"))
+# ----- Seguir viendo as Netflix's Continue Watching: the most recent activity first ----------
+
+MINUTE = 60 * 10 ** 7  # ticks
+
+
+def at(hour, minute=0, day=29):
+    return "2026-11-{:02d}T{:02d}:{:02d}:00.0000000Z".format(day, hour, minute)
+
+
+def film(item_id, when, minutes=10, played=False, length=95):
+    return {"Id": item_id, "Type": "Movie", "RunTimeTicks": length * MINUTE,
+            "UserData": {"Played": played, "PlaybackPositionTicks": minutes * MINUTE, "LastPlayedDate": when}}
+
+
+def show(item_id, series, number, when=None, minutes=0, played=False, season=1, length=45):
+    user = {"Played": played, "PlaybackPositionTicks": minutes * MINUTE}
+    if when:
+        user["LastPlayedDate"] = when
+    return {"Id": item_id, "Type": "Episode", "SeriesId": series, "ParentIndexNumber": season, "IndexNumber": number,
+            "RunTimeTicks": length * MINUTE, "UserData": user}
+
+
+def ids(entries):
+    return [(e.item["Id"], e.next_up) for e in entries]
+
+
+def test_a_series_whose_episode_just_ended_comes_first():
+    # Tonight: S1E4 ended at 21:53, after a film and an episode left earlier; S1E5 never began
+    resume = [film("talk", at(13, 47)), show("re5", "re", 5, at(21, 23), minutes=27)]
+    next_up = [show("inst5", "inst", 5), show("bru3", "bru", 3)]
+    played = [show("inst4", "inst", 4, at(21, 53), played=True), show("bru2", "bru", 2, at(9), played=True)]
+    entries = rows.continue_watching(resume, next_up, played=played)
+    assert ids(entries) == [("inst5", True), ("re5", False), ("talk", False), ("bru3", True)]
+
+
+def test_an_episode_begun_for_a_few_seconds_counts_as_activity():
+    # The next-episode card started S1E5 by itself and it was stopped at once: the server dates it
+    resume = [film("smile", at(14, 12))]
+    next_up = [show("inst5", "inst", 5, at(21, 53))]
+    assert ids(rows.continue_watching(resume, next_up)) == [("inst5", True), ("smile", False)]
+
+
+def test_plays_elsewhere_count_by_their_date():
+    # Marked watched by the Trakt import, at the date it was watched elsewhere: older than the film
+    resume = [film("smile", at(14, 12))]
+    next_up = [show("x2", "x", 2)]
+    played = [show("x1", "x", 1, at(20, day=20), played=True)]
+    assert ids(rows.continue_watching(resume, next_up, played=played)) == [("smile", False), ("x2", True)]
+
+
+def test_ties_keep_the_servers_orders_in_progress_first():
+    same = at(20)
+    resume = [film("m1", same), film("m2", same)]
+    next_up = [show("a2", "a", 2, same), show("b2", "b", 2, same)]
+    assert ids(rows.continue_watching(resume, next_up)) == [("m1", False), ("m2", False), ("a2", True),
+                                                             ("b2", True)]
+
+
+def test_a_next_episode_the_window_misses_stays_in_the_servers_order():
+    # Next Up ranks series by their last play: one without a date sits just before the next dated one
+    resume = [film("new", at(22)), film("mid", at(12)), film("old", at(8))]
+    next_up = [show("a5", "a", 5, at(20)), show("b2", "b", 2), show("c7", "c", 7, at(10))]
+    entries = rows.continue_watching(resume, next_up)
+    assert ids(entries) == [("new", False), ("a5", True), ("mid", False), ("b2", True), ("c7", True),
+                            ("old", False)]
+    # None dated after it either: the end of the row
+    assert ids(rows.continue_watching([film("old", at(8))], [show("b2", "b", 2)])) == [("old", False), ("b2", True)]
+
+
+def test_a_film_watched_to_its_credits_leaves_the_row():
+    # Marked watched at the credits, yet JellyCon's stop left its position, under the server's 90 %
+    ended = film("ended", at(21), minutes=88, played=True, length=95)
+    other = film("other", at(20))
+    assert ids(rows.continue_watching([ended, other], [], credits={"ended": 87 * 60})) == [("other", False)]
+    # No credits mark: past 90 % of its length
+    late = film("late", at(21), minutes=86, played=True, length=95)
+    assert ids(rows.continue_watching([late, other], [])) == [("other", False)]
+
+
+def test_a_rewatch_in_progress_stays_with_its_progress():
+    # Háblame: watched before, 81 of 95 minutes now, before its credits
+    again = film("talk", at(13, 47), minutes=81, played=True, length=95)
+    assert ids(rows.continue_watching([again], [], credits={"talk": 90 * 60})) == [("talk", False)]
+    assert ids(rows.continue_watching([again], [])) == [("talk", False)]
+    # Not watched before, it stays wherever it was left, the credits too: the server has it in progress
+    left = film("left", at(13), minutes=92, played=False, length=95)
+    assert ids(rows.continue_watching([left], [], credits={"left": 90 * 60})) == [("left", False)]
+
+
+def test_an_episode_watched_to_its_credits_moves_its_series_on():
+    ended = show("e4", "s", 4, at(21, 53), minutes=56, played=True, length=59)
+    entries = rows.continue_watching([ended, film("m", at(20))], [show("e5", "s", 5)], credits={"e4": 55 * 60})
+    # Its next episode, dated by the one that ended, at the front with no progress
+    assert ids(entries) == [("e5", True), ("m", False)]
+    assert entries[0].item["UserData"]["PlaybackPositionTicks"] == 0
+
+
+def test_after_a_seasons_last_episode_its_next_season_and_after_the_last_none():
+    played = [show("s1e10", "s", 10, at(21), played=True)]
+    assert ids(rows.continue_watching([], [show("s2e1", "s", 1, season=2)], played=played)) == [("s2e1", True)]
+    # The last episode on the server: Next Up has nothing for the series, and it leaves the row
+    assert rows.continue_watching([], [], played=played) == []
+
+
+def arrived(item, when):
+    return dict(item, DateCreated=when)
+
+
+def test_a_new_episode_of_a_series_caught_up_on_comes_back_at_the_front():
+    # All of it watched on the 20th; S1E9 came today at 18:00, after the evening's films had begun
+    played = [show("e8", "s", 8, at(22, day=20), played=True)]
+    resume = [film("new", at(20)), film("old", at(15))]
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=played)
+    assert ids(entries) == [("new", False), ("e9", True), ("old", False)]
+    # A next episode that was there before the last play is no news: the series keeps its last play
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(10, day=1))], played=played)
+    assert ids(entries) == [("new", False), ("old", False), ("e9", True)]
+
+
+def test_an_arrival_for_a_series_the_window_misses():
+    # A full window reaching back to the 25th: the series' last play was before it, the episode after
+    window = [show("w{}".format(n), "other", n, at(12, day=25 + n % 3), played=True) for n in range(3)]
+    resume = [film("new", at(20)), film("old", at(15))]
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=window, window=3)
+    assert ids(entries) == [("new", False), ("e9", True), ("old", False)]
+    # The window not full: every play is in it, and the series had none
+    entries = rows.continue_watching(resume, [arrived(show("e9", "s", 9), at(18))], played=window, window=4)
+    assert ids(entries) == [("new", False), ("old", False), ("e9", True)]
+    # A first episode never begun is not a series caught up on, however new
+    entries = rows.continue_watching(resume, [arrived(show("e1", "s", 1), at(18))], played=window, window=3)
+    assert ids(entries) == [("new", False), ("old", False), ("e1", True)]
+
+
+def test_an_arrival_brings_back_no_series_abandoned_past_the_cutoff():
+    since = rows.moment("2025-11-29T00:00:00Z")
+    played = [show("e8", "s", 8, "2025-01-10T21:00:00.0000000Z", played=True)]
+    entries = rows.continue_watching([film("m", at(20))], [arrived(show("e9", "s", 9), at(18))], played=played,
+                                     since=since)
+    assert ids(entries) == [("m", False)]
+
+
+def test_an_episode_left_behind_gives_way_to_its_series_next_one():
+    # S1E3 left on the 20th; S1E4 watched whole on the 25th: the series goes on from S1E5
+    left = show("e3", "s", 3, at(21, day=20), minutes=12)
+    played = [show("e4", "s", 4, at(22, day=25), played=True)]
+    entries = rows.continue_watching([left], [show("e5", "s", 5)], played=played)
+    assert ids(entries) == [("e5", True)]
+    # An earlier episode seen again since does not: S1E3 is still where the series is
+    played = [show("e1", "s", 1, at(22, day=25), played=True)]
+    assert ids(rows.continue_watching([left], [show("e5", "s", 5)], played=played)) == [("e3", False)]
+    # A series with nothing after the later episode keeps the one in progress
+    later = [show("e4", "s", 4, at(22, day=25), played=True)]
+    assert ids(rows.continue_watching([left], [], played=later)) == [("e3", False)]
+
+
+def test_titles_untouched_for_a_long_time_are_let_go():
+    since = rows.moment("2025-11-29T00:00:00Z")
+    old_film = film("old", "2025-06-01T10:00:00.0000000Z")
+    old_series = show("o2", "o", 2, "2025-05-01T10:00:00.0000000Z")
+    undated = show("u2", "u", 2)  # the server's own cutoff already let its series through
+    entries = rows.continue_watching([old_film, film("new", at(20))], [old_series, undated], since=since)
+    assert ids(entries) == [("new", False), ("u2", True)]
+
+
+def test_moments_sort_as_the_dates_do():
+    assert rows.moment("2026-11-16T21:31:19.434186Z") == "2026-11-16T21:31:19.4341860"
+    assert rows.moment("2026-11-16T21:31:19.4341860Z") == rows.moment("2026-11-16T21:31:19.434186Z")
+    assert rows.moment("2026-11-16T21:31:19Z") < rows.moment("2026-11-16T21:31:19.0000001Z")
+    assert rows.moment("2026-11-16") == "2026-11-16T00:00:00.0000000"
+    assert rows.moment(None) == rows.moment("") == ""
+
+
+def test_finished_takes_the_credits_mark_else_ninety_percent():
+    assert rows.finished(film("f", at(20), minutes=80, played=True, length=95), credits_at=80 * 60)
+    assert not rows.finished(film("f", at(20), minutes=80, played=True, length=95))
+    assert rows.finished(film("f", at(20), minutes=86, played=True, length=95))
+    assert not rows.finished(film("f", at(20), minutes=0, played=True, length=95))  # watched, nothing begun
+    assert not rows.finished(film("f", at(20), minutes=94, played=False, length=95))
+
+
+def test_recorded_rows_have_one_card_per_series_the_latest_activity_first(fixture):
+    recorded = fixture("seguir_viendo")
+    resume, next_up, played = recorded["resume"], recorded["next_up"], recorded["played"]
+    entries = rows.continue_watching(resume, next_up, played=played)
     series = [e.item["SeriesId"] for e in entries if e.item.get("Type") == "Episode"]
     assert len(series) == len(set(series))
-    flags = [e.next_up for e in entries]
-    assert flags == sorted(flags), "in-progress items must come before next-up episodes"
+    # Each card's activity, worked out on its own: a film's last play, a series' latest of any episode
+    dates = {}
+    for item in played + resume + next_up:
+        key = item.get("SeriesId") if item.get("Type") == "Episode" else item["Id"]
+        dates[key] = max(dates.get(key, ""), rows.last_played(item))
+    shown = [dates[e.item.get("SeriesId") if e.item.get("Type") == "Episode" else e.item["Id"]] for e in entries]
+    dated = [when for when in shown if when]
+    assert dated == sorted(dated, reverse=True) and shown[:len(dated)] == dated
+    # As recorded on 29 November 2026: the series whose episode had just ended came right after the
+    # film begun last, before a series and the films left earlier that evening
+    assert [e.next_up for e in entries[:3]] == [False, True, False]
+    # Every film in progress is there, the rewatch too (Played, before its credits)
+    assert {e.item["Id"] for e in entries} >= {item["Id"] for item in resume if item["Type"] == "Movie"}
+    assert any(e.item["UserData"].get("Played") for e in entries)
 
 
 def _movie(item_id, ticks):
@@ -73,6 +267,17 @@ def test_hidden_cards_stay_out_until_something_changes():
     # More of the film watched, or the series moved on: the cards come back.
     moved = rows.continue_watching([_movie("m1", 800)], [_episode("e4", "s2")], hidden=hidden)
     assert [(e.item["Id"], e.next_up) for e in moved] == [("m1", False), ("e4", True)]
+
+
+def test_a_hidden_card_comes_back_with_new_activity_in_its_place():
+    left = show("e3", "s", 3, at(21, day=20), minutes=12)
+    other = film("m", at(20))
+    hidden = dict([rows.hide_key(left)])
+    assert ids(rows.continue_watching([left, other], [show("e5", "s", 5)], hidden=hidden)) == [("m", False)]
+    # A later episode watched since: the series is back with its next one, at the front
+    played = [show("e4", "s", 4, at(22), played=True)]
+    entries = rows.continue_watching([left, other], [show("e5", "s", 5)], hidden=hidden, played=played)
+    assert ids(entries) == [("e5", True), ("m", False)]
 
 
 def test_hiding_one_card_leaves_the_others():
