@@ -69,17 +69,19 @@ HOME = xbmcgui.Window(10000)
 
 # present.Texts attribute -> string id in resources/language
 TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 30004, "episode_ref": 30005,
-            "episode_title": 30006, "minutes": 30007, "hours_minutes": 30008, "remaining": 30009, "decimal": 30010,
+            "episode_title": 30006, "minutes": 30007, "hours_minutes": 30008, "hours": 30231, "remaining": 30009,
+            "decimal": 30010,
             "play": 30012, "resume_from": 30013, "from_start": 30014, "trailer": 30015, "version": 30016,
             "continue_with": 30017, "watch_episode": 30018, "season": 30019, "specials": 30020, "seasons": 30021,
             "one_season": 30022, "episode_label": 30023, "seen": 30024, "aired": 30025, "date": 30026,
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
             "mark_seen": 30044, "mark_unseen": 30046, "view_all": 30060, "movies_count": 30061,
-            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
-            # Cast roles (kodyfin.roles)
-            "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223, "narrator": 30224,
-            "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228, "contestant": 30229,
-            "various": 30230}
+            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065}
+# kodyfin.roles.Texts: cast roles, on the item pages and the person page
+ROLE_TEXT_IDS = {"role": 30030, "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223,
+                 "narrator": 30224, "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
+                 "contestant": 30229, "various": 30230}
+TEXT_IDS.update(ROLE_TEXT_IDS)
 # The menus' own texts
 NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011, 30040, 30041, 30042, 30043
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
@@ -111,7 +113,8 @@ def texts():
 # kodyfin.people.Texts: what someone is known for, and a role ("como Lucía")
 PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "director_female": 30083,
                    "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
-                   "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091, "as_role": 30030}
+                   "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091, "as_role": 30030,
+                   **ROLE_TEXT_IDS}
 # The person page's own texts
 ALL_COUNT, SERVER_COUNT, MOVIES_PILL, SHOWS_PILL, CAST_LABEL, NOT_HERE, NOT_ON_SERVER = range(30120, 30127)
 
