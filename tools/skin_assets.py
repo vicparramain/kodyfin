@@ -389,8 +389,16 @@ def build_textures():
     # boards' name, and its line or plot then sat over bright art at 2:1 contrast
     save(gradient_strip([(0, 0), (0.45, 0), (0.70, 0.50), (1, 0.85)], 256, vertical=True),
          "scrims/screensaver-bottom.png")
-    save(gradient_strip([(0, 0.85), (0.30, 0.50), (0.55, 0), (1, 0)], 256, vertical=True),
-         "scrims/screensaver-top.png")
+    # Behind its clock, top right (drawn 1400x600): softer than the text's, the ground at .65 out to
+    # .45 of the ellipse from the corner (all of the time and the date), then a long smooth fall to
+    # clear, so over a bright sky it reads as shade rather than a patch
+    ys, xs = np.mgrid[0:129, 0:300] + 0.5
+    distance = np.hypot((300 - xs) / 300.0, ys / 129.0)
+    fall = np.clip((distance - 0.45) / 0.55, 0, 1)
+    alpha = (0.65 * (1 - fall * fall * (3 - 2 * fall)) * 255).round().astype(np.uint8)
+    clock = Image.new("RGBA", (300, 129), (10, 11, 14, 0))
+    clock.putalpha(Image.fromarray(alpha, "L"))
+    save(clock, "scrims/screensaver-clock.png")
 
     build_bar()
     for name, (strokes, width, fills) in ACTION_ICONS.items():
