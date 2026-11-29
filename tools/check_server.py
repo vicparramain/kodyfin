@@ -86,6 +86,8 @@ ENDPOINTS = [
     ("Quick Connect: poll", "get", "/QuickConnect/Connect", ["secret"]),
     ("Quick Connect: log in", "post", "/Users/AuthenticateWithQuickConnect", []),
     ("Password log in (fallback)", "post", "/Users/AuthenticateByName", []),
+    # Ajustes, Cuentas: Cerrar sesión ends kodyfin's session on the server
+    ("Cerrar sesion", "post", "/Sessions/Logout", []),
 ]
 
 # Enum values we depend on: schema name -> values
@@ -136,7 +138,7 @@ FIELDS = {
 # The key goes as api_key, or a v4 token as a bearer header (the document shows the latter).
 TMDB_OPENAPI = "https://developer.themoviedb.org/openapi/tmdb-api.json"
 TMDB_ENDPOINTS = [
-    ("Key check (this tool only)", "/3/authentication", []),
+    ("Key check (Ajustes, as the key is typed, and this tool)", "/3/authentication", []),
     # page is answered, as on TMDb's other lists, though the document leaves it out here
     ("Top 10: trending this week", "/3/trending/all/{time_window}", ["language", "page"]),
     ("Termina la saga: a film's collection; Recomendado: with its recommendations appended",

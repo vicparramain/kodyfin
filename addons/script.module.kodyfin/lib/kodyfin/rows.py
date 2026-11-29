@@ -48,9 +48,12 @@ def discovery_skip_ids(views):
     return {library.id for library in libraries(views) if library.name in DISCOVERY_SKIP}
 
 
-def shown_libraries(views):
-    """Inicio's Bibliotecas: every movie and series library in server order, but the hidden ones."""
-    return [library for library in libraries(views) if library.name not in HIDDEN_LIBRARIES]
+def shown_libraries(views, left_out=()):
+    """Inicio's Bibliotecas: every movie and series library in server order, but the hidden ones
+    and those the user left out of Inicio in Ajustes (left_out: their ids)."""
+    left_out = set(left_out)
+    return [library for library in libraries(views)
+            if library.name not in HIDDEN_LIBRARIES and library.id not in left_out]
 
 
 def novedades_library(libraries):
