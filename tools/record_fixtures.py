@@ -159,7 +159,7 @@ def main():
         "next_episode": server.get("/Shows/NextUp", userId=user, seriesId=series_id, limit=1, fields=FIELDS,
                                    enableResumable="true", enableUserData="true")["Items"][0],
     })
-    # Pelis and Series rows: the newest films of the 4K library, the series of the first
+    # Library rows: the newest films of the 4K library, the series of the first
     # series library with the newest episodes (as kodyfin.jellyfin.Client.library_items asks).
     first_shows = next(view for view in views if view.get("CollectionType") == "tvshows")
     for name, library, kind, sort in (("library_movies", k4, "Movie", "DateCreated,SortName"),

@@ -1,4 +1,4 @@
-"""Which items make up the rows of Inicio, Pelis and Series. Pure functions: no Kodi, no network."""
+"""Which items make up the rows of Inicio. Pure functions: no Kodi, no network."""
 
 import re
 from collections import namedtuple
@@ -47,13 +47,24 @@ def discovery_skip_ids(views):
     return {library.id for library in libraries(views) if library.name in DISCOVERY_SKIP}
 
 
-def libraries_of(views, kind):
-    """The libraries of one section, Pelis ("movies") or Series ("shows"), in server order,
-    without the hidden ones."""
-    return [library for library in libraries(views) if library.kind == kind and library.name not in HIDDEN_LIBRARIES]
+def shown_libraries(views):
+    """Inicio's Bibliotecas: every movie and series library in server order, but the hidden ones."""
+    return [library for library in libraries(views) if library.name not in HIDDEN_LIBRARIES]
 
 
-# ----- Pelis and Series: library rows and grids ------------------------------------------
+def novedades_library(libraries):
+    """The library Novedades en pelis shows: the first movie library ("Novedades Películas")."""
+    return next((library for library in libraries if library.kind == "movies"), None)
+
+
+def library_rows(libraries):
+    """The libraries with a row of their own on Inicio, after Bibliotecas: all of them but the
+    one Novedades en pelis already shows, whose row would repeat it."""
+    novedades = novedades_library(libraries)
+    return [library for library in libraries if library != novedades]
+
+
+# ----- Inicio's library rows and the grids ------------------------------------------------
 
 # What a library lists: its movies, or its series (not their seasons or episodes).
 ITEM_TYPES = {"movies": "Movie", "shows": "Series"}
