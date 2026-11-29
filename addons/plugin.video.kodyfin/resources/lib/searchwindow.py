@@ -240,6 +240,12 @@ class SearchWindow(xbmcgui.WindowXML):
             elif action_id == CONTEXT_MENU and focus in KEYBOARD and xbmc.getCondVisibility("System.Platform.Android"):
                 self.listen()
 
+    def onFocus(self, control_id):
+        """The key the keyboard left, which the rows' Left and the top bar's Down go back to (the
+        skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control."""
+        if control_id in KEYBOARD:
+            self.set("key", str(control_id))
+
     def onClick(self, control_id):
         if control_id in KEYBOARD:  # only a text from the phone makes a key click
             self.phone(control_id)
