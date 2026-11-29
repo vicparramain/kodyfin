@@ -95,9 +95,9 @@ def card_values(item, texts, image_url, is4k=False, dark_logos=()):
 
 def properties(head, cards):
     """{key: text} for Window(Home).Property(kodyfin.end.<key>), every key always present ('' when
-    off). head: the panel's own values (id, key, kind, rated, title, line, ended, fav, cards:
-    see describe()); cards: [{suffix: text}] in order, at most CARDS."""
-    values = {key: head.get(key, "") for key in ("id", "key", "kind", "rated", "title", "line", "ended", "fav")}
+    off). head: the panel's own values (id, kind, rated, title, line, ended, fav: see describe());
+    cards: [{suffix: text}] in order, at most CARDS; cards says how many."""
+    values = {key: head.get(key, "") for key in ("id", "kind", "rated", "title", "line", "ended", "fav")}
     values["cards"] = str(len(cards[:CARDS])) if cards else ""
     for place in range(1, CARDS + 1):
         card = cards[place - 1] if place <= len(cards) else {}
@@ -111,10 +111,11 @@ def keys():
     return list(properties({}, []))
 
 
-def describe(item, texts, rated, key, series=None, episode=None):
+def describe(item, texts, rated, series=None, episode=None):
     """The panel's own values: for a film (item), or for a series' last episode (series, and the
-    episode that ends it). rated: the rating shown (kodyfin.ratings); key: what the skin matches
-    a rating against (the title's group in the server index, else its id)."""
+    episode that ends it): id (the title rated: the film, or the series), kind (movie or series),
+    rated (the rating shown, kodyfin.ratings), title, line ("T3 E6"), ended (the series has ended:
+    Has terminado, else Estás al día) and fav (a favourite already: no note about Mi lista)."""
     if series is not None:
         title, _ = present.clean_title(series.get("Name"), None)
         season, number = (episode or {}).get("ParentIndexNumber"), (episode or {}).get("IndexNumber")
@@ -124,8 +125,8 @@ def describe(item, texts, rated, key, series=None, episode=None):
     else:
         title, _ = present.clean_title(item.get("Name"), item.get("ProductionYear"))
         line, rated_item, kind, ended = "", item, "movie", ""
-    return {"id": rated_item.get("Id") or "", "key": key or rated_item.get("Id") or "", "kind": kind,
-            "rated": rated or "", "title": title, "line": line, "ended": ended,
+    return {"id": rated_item.get("Id") or "", "kind": kind, "rated": rated or "", "title": title, "line": line,
+            "ended": ended,
             "fav": "1" if (rated_item.get("UserData") or {}).get("IsFavorite") else ""}
 
 
