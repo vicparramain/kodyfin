@@ -49,6 +49,7 @@ Actions:
   ?action=more&key=..              the grid on show shows one page more
 """
 
+import datetime
 import json
 import os
 import time
@@ -61,7 +62,7 @@ import xbmcplugin
 import xbmcvfs
 
 # Only what most calls use; the rest loads where it is needed (each import costs on the TV)
-from kodyfin import fit, jellyfin, jobs, menu, pages, present, rows
+from kodyfin import fit, following, jellyfin, jobs, menu, pages, present, rows
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -101,6 +102,14 @@ SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
 READ_MORE = 30058
 BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
+# kodyfin.following: the series the user watches, kept by service.kodyfin (Nuevo episodio, Nueva
+# temporada, Próximamente), and the episodes Inicio's notice has named, in the page cache
+FOLLOWING = os.path.join(PROFILE, "following.json")
+NOTIFIED = os.path.join(PROFILE, "pages", "notified.json")
+NEW_EPISODE, NEW_SEASON = 30482, 30483
+FOLLOWING_TEXT_IDS = {"episode": 30484, "season": 30485, "today": 30486, "tomorrow": 30487, "weekday": 30488,
+                      "date": 30489, "date_year": 30490, "weekdays": 30491, "months": 30492, "reference": 30493,
+                      "one": 30494, "one_season": 30495, "two": 30496, "more": 30497}
 MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
 LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
@@ -231,10 +240,82 @@ def keep_for_screensaver(row, items):
     remember(row, {"items": [screensaver.trim(item) for item in items]})
 
 
+# ----- the series the user watches (kodyfin.following) ----------------------------------------
+
+def following_texts():
+    words = following.Texts()
+    for name, string_id in FOLLOWING_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    return words
+
+
+class Marks(object):
+    """What a row's cards say of the series the user watches: Nuevo episodio or Nueva temporada
+    (mockup 83) and when the next episode comes (Próximamente, mockups 84 and 85), from the service's
+    ledger and what the row already has, with no request."""
+
+    def __init__(self, api):
+        from kodyfin import serverindex
+        self.ledger = following.load(FOLLOWING, serverindex.fingerprint(api))
+        self.now = serverindex.utcnow()
+        self.today = datetime.date.today()
+        self.words = following_texts() if self.ledger else None
+        self.labels = {"episode": string(NEW_EPISODE), "season": string(NEW_SEASON)}
+
+    def kind(self, item, next_up=False):
+        """"episode", "season" or "" for a card: a series, or Seguir viendo's next episode (an
+        episode started is no longer new)."""
+        if not self.ledger:
+            return ""
+        if item.get("Type") == "Episode":
+            if not next_up:
+                return ""
+            return following.label(self.ledger.get(item.get("SeriesId")), item.get("DateCreated"), self.now,
+                                   season=item.get("ParentIndexNumber") or 0)
+        if item.get("Type") != "Series":
+            return ""
+        user = item.get("UserData") or {}
+        return following.label(self.ledger.get(item.get("Id")), item.get("DateLastMediaAdded"), self.now,
+                               unplayed=user.get("UnplayedItemCount"), played=bool(user.get("Played")))
+
+    def of(self, item, next_up=False):
+        """(label text, (Próximamente's line, its episode)) for card_item."""
+        kind = self.kind(item, next_up)
+        coming = ("", "")
+        if self.ledger and item.get("Type") == "Series":
+            coming = following.upcoming(self.ledger.get(item.get("Id")), self.today, self.words)
+        return self.labels.get(kind, ""), coming
+
+
+def announce(cards, marks):
+    """Inicio's notice (mockup 83): one line under the clock naming what arrived in Seguir viendo
+    since its series was watched, each episode once (NOTIFIED). The skin shows it for a few seconds
+    (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the row."""
+    if not marks.ledger:
+        return
+    notified = following.load_notified(NOTIFIED)
+    found = following.arrivals(cards, set(notified))
+    if not found:
+        return
+    line = following.notice(found, marks.words)
+    following.save_notified(NOTIFIED, notified + [card[0] for card in found])
+    # Not waited for, and no window touched from here: Kodi runs them on its own loop. Quotes keep the
+    # commas of a title in the value. Timers.xml puts it away (noticeoff) 8 s after it shows.
+    xbmc.executebuiltin("ClearProperty(kodyfin.noticeoff,home)")
+    xbmc.executebuiltin('SetProperty(kodyfin.notice,"{}",home)'.format(line.replace('"', "\u201d")
+                                                                          .replace("\\", "/")))
+
+
 # ----- rows -----------------------------------------------------------------------
 
-def card_item(card, menu_text=""):
-    """menu_text: what the item menu needs (menu.describe), so it opens without the server."""
+def card_item(card, menu_text="", marks=None):
+    """menu_text: what the item menu needs (menu.describe), so it opens without the server. marks:
+    (label, (line, reference)) of a series the user watches (Marks): Nuevo episodio or Nueva
+    temporada on the card, and when its next episode comes in the hero, whose plot then keeps two
+    lines."""
+    label, (coming, reference) = marks or ("", ("", ""))
     item = xbmcgui.ListItem(card.title, offscreen=True)
     item.setArt(card.art)
     item.setProperties({
@@ -242,8 +323,11 @@ def card_item(card, menu_text=""):
         "chip": card.chip,
         "meta": card.meta,
         "rating": card.rating,
-        # Inicio's hero shows three lines, cut with an ellipsis; the info tag keeps the whole plot
-        "plot": fit.clamp(card.plot, *fit.HERO)[0],
+        # Inicio's hero shows three lines, cut with an ellipsis (two under Próximamente's line); the
+        # info tag keeps the whole plot
+        "plot": fit.clamp(card.plot, *(fit.HERO_SHORT if coming else fit.HERO))[0],
+        "new": label, "neww": str(following.label_width(label)) if label else "",
+        "upcoming": coming, "upcomingref": reference,
         "remaining": card.remaining,
         "percent": str(card.percent),
         "titlemode": card.title_mode,
@@ -279,12 +363,17 @@ def card_rows(api, row, params):
                 entry.item["Genres"] = genres.get(entry.item.get("SeriesId"), [])
         keep_for_screensaver(row, [entry.item for entry in entries])
         dark = dark_logos(api, [entry.item for entry in entries])
-        listed = []
+        marks = Marks(api)
+        listed, labelled = [], []
         for entry in entries:
             card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
-            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True))
+            kind = marks.kind(entry.item, entry.next_up)
+            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
+                                    (marks.labels.get(kind, ""), ("", "")))
             listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
+            labelled.append((card.item_id, card.title, kind))
+        announce(labelled, marks)
         return listed
     if row not in ("latest_movies", "latest_shows", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
@@ -315,8 +404,9 @@ def card_rows(api, row, params):
     # A card 4K through another copy says so, badge and meta line alike
     cards = [present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
              for item in items]
+    marks = Marks(api)
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
-             card_item(c, menu.describe(item, localised)), True)
+             card_item(c, menu.describe(item, localised), marks.of(item)), True)
             for item, c in zip(items, cards)]
 
 
@@ -379,7 +469,7 @@ def latest_shows(api, limit):
     (rows.latest_shows_libraries), asked for together and mixed, newest episode first."""
     sort_by, sort_order = rows.sort_params("added", "shows")
     asked = [jobs.Job(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0, limit, sort_by, sort_order,
-                      jellyfin.FIELDS + ",DateLastMediaAdded")
+                      jellyfin.FIELDS)
              for library in rows.latest_shows_libraries(rows.libraries(cached_views(api)))]
     return rows.newest_first([item for job in asked for item in job.result()[0]])
 
@@ -442,10 +532,11 @@ def daily_row(api, row):
     dark = dark_logos(api, items)  # the service measured them already, as a rule
     badged = set(made.get("4k") or ())
     title = (made.get("because") or {}).get("title")
+    marks = Marks(api)
     listed = []
     for position, item in enumerate(items):
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        entry = card_item(card, menu.describe(item, localised))
+        entry = card_item(card, menu.describe(item, localised), marks.of(item))
         if top:
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
@@ -964,11 +1055,13 @@ def mylist_row(api, params):
     part = (state.get("rows") or {}).get(kind) or {}
     badged, dark = set(part.get("4k") or ()), set(state.get("dark") or ())
     localised = texts()
+    marks = Marks(api)
     listed = []
     for item in part.get("items") or ():
         # A card 4K through another copy says so, badge and meta line alike
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised)), True))
+        listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised), marks.of(item)),
+                       True))
     return listed
 
 
@@ -1158,10 +1251,11 @@ def library_row(api, params):
             index.close()
     dark = dark_logos(api, items)  # the hero shows their clear logos
     localised = texts()
+    marks = Marks(api)
     listed = []
     for item in items:
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        listed.append((card_url(card), card_item(card, menu.describe(item, localised)), True))
+        listed.append((card_url(card), card_item(card, menu.describe(item, localised), marks.of(item)), True))
     return listed
 
 
@@ -1498,7 +1592,13 @@ def build_page(api, params):
 
 
 def list_page(handle, api, page, item, episode_index):
-    plot, cut = fit.clamp(page.plot, *(fit.SERIES if page.kind == "series" else fit.MOVIE))
+    coming, reference = ("", "")
+    if page.kind == "series":  # Próximamente (mockup 84): in the plot's first line
+        marks = Marks(api)
+        if marks.ledger:
+            coming, reference = following.upcoming(marks.ledger.get(page.item_id), marks.today, marks.words)
+    box = (fit.SERIES_SHORT if coming else fit.SERIES) if page.kind == "series" else fit.MOVIE
+    plot, cut = fit.clamp(page.plot, *box)
     buttons = list(page.buttons) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
 
     properties = {
@@ -1513,6 +1613,7 @@ def list_page(handle, api, page, item, episode_index):
         "castcount": str(len(page.cast)),
         # Mi lista's heart, full while the title is in it (any copy of a film)
         "inlist": "true" if page.in_list else "",
+        "upcoming": coming, "upcomingref": reference,
     }
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
