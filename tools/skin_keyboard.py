@@ -82,7 +82,7 @@ def button(control_id, left, top, width, label, nav, extra=(), visible=None, fon
              '        <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>',
              '        <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>',
              '        <animation effect="zoom" start="100" end="{}" center="auto" time="160" tween="cubic" '
-             'easing="out" condition="Control.HasFocus({})">Conditional</animation>'.format(
+             'easing="out" condition="Control.HasFocus({}) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>'.format(
                  108 if width == KEY else 104, control_id)]
     for direction in ("up", "down", "left", "right"):
         target = nav.get(direction)
@@ -119,7 +119,7 @@ def arrow(control_id, left, top, flip):
                   '        <texture colordiffuse="{}"{}>icons/arrow-right.png</texture>'.format(
                       colour, ' flipx="true"' if flip else ""),
                   '        <animation effect="zoom" start="100" end="108" center="{},{}" time="160" tween="cubic" '
-                  'easing="out" condition="Control.HasFocus({})">Conditional</animation>'.format(
+                  'easing="out" condition="Control.HasFocus({}) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>'.format(
                       left + KEY // 2, top + KEY // 2, control_id),
                   "        <visible>{}Control.HasFocus({})</visible>".format("" if focused else "!", control_id),
                   "      </control>"]

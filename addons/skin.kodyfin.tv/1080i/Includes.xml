@@ -1349,7 +1349,7 @@
         <control type="group">
           <left>360</left>
           <top>190</top>
-          <animation effect="zoom" start="96" end="100" center="960,540" time="200" tween="cubic" easing="out">Visible</animation>
+          <animation effect="zoom" start="96" end="100" center="960,540" time="200" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Visible</animation>
           <control type="image">
             <width>1200</width>
             <height>700</height>
@@ -1650,7 +1650,7 @@
           <width>188</width>
           <height>188</height>
           <texture>shapes/ring-r84.png</texture>
-          <animation effect="zoom" start="100" end="106" center="106,96" time="160" tween="cubic" easing="out">Focus</animation>
+          <animation effect="zoom" start="100" end="106" center="106,96" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
       </focusedlayout>
