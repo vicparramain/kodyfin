@@ -10,15 +10,18 @@ import math
 import re
 from collections import namedtuple
 
-from . import metrics
-from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, series_years,
+from . import genres, metrics, roles
+from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text, series_years,
                       title_size, tone)
 
 Button = namedtuple("Button", "kind label value")
 Person = namedtuple("Person", "id name role photo initials tone")
-# id: the media source; item_id: the copy (a film can sit in several libraries), None for one copy
-Version = namedtuple("Version", "id label height item_id", defaults=(None,))
-Season = namedtuple("Season", "id label count fresh number")
+# id: the media source; label: its resolution, for Elegir versión ('1080p'); item_id: the copy (a
+# film can sit in several libraries), None for one copy; quality: as the rest of kodyfin says it
+# ('HD', '4K HDR', present.quality), for the page's meta line and its Versión button
+Version = namedtuple("Version", "id label height item_id quality", defaults=(None, ""))
+# watched: the server's state, every episode watched (then it is never fresh)
+Season = namedtuple("Season", "id label count fresh number watched", defaults=(False,))
 Episode = namedtuple("Episode", "id number title meta plot aired percent seen resume_ticks thumb tone season_id")
 
 # A season counts as fresh (accent dot) while episodes it got in this many days are unwatched.
@@ -56,12 +59,14 @@ def button_text(label, value=""):
     return text
 
 
-def tab_width(label, count, fresh=False):
-    """Season tab (mockup 14): 20 padding, [dot 10, gap 10], label, 10 gap, count, 20 padding.
+def tab_width(label, count, fresh=False, watched=False):
+    """Season tab (mockups 14 and 29): 20 padding, [watched mark 22, gap 10], [dot 10, gap 10],
+    label, 10 gap, count, 20 padding.
 
     Measured at the skin's sizes (Inter 21, JetBrains Mono 19), larger than the mockup's.
     """
-    width = (20 + (20 if fresh else 0) + metrics.text_width(label, "inter-semibold", 21) * KODI_WIDER + 10
+    width = (20 + (32 if watched else 0) + (20 if fresh else 0)
+             + metrics.text_width(label, "inter-semibold", 21) * KODI_WIDER + 10
              + metrics.text_width(str(count), "jetbrainsmono-medium", 19) * KODI_WIDER + 20)
     return _fit(width, TAB_WIDTHS)
 
@@ -136,7 +141,8 @@ def versions_of(copies, library_of=None):
         for source in copy.get("MediaSources") or []:
             label, rank = version_label(source)
             found.append((rank, source.get("Bitrate") or 0, -order,
-                          Version(source.get("Id"), label, rank, copy.get("Id"))))
+                          Version(source.get("Id"), label, rank, copy.get("Id"),
+                                  quality({"MediaStreams": source.get("MediaStreams")}))))
     found.sort(key=lambda entry: entry[:3], reverse=True)
     out = [entry[3] for entry in found]
     labels = [version.label for version in out]
@@ -149,12 +155,14 @@ def versions_of(copies, library_of=None):
 
 def progress(copies):
     """(ticks, copy): where the latest unfinished play of any copy was left, or (0, None).
-    Copies are separate items on the server, each with its own resume point."""
+    Copies are separate items on the server, each with its own resume point. A watched copy
+    with a resume point is being watched again: the server keeps a position only for a play
+    left halfway (finishing one, or marking it watched, sets it back to 0)."""
     best = None
     for copy in copies:
         user = copy.get("UserData") or {}
         ticks = user.get("PlaybackPositionTicks") or 0
-        if ticks and not user.get("Played"):
+        if ticks:
             moment = user.get("LastPlayedDate") or ""
             if best is None or moment > best[0]:
                 best = (moment, ticks, copy)
@@ -202,8 +210,8 @@ def cast(item, texts, image_url, limit=20):
             continue
         photo = (image_url(person["Id"], "Primary", person["PrimaryImageTag"], fillWidth=280)
                  if person.get("PrimaryImageTag") and person.get("Id") else "")
-        role = texts.role.format(role=person["Role"]) if person.get("Role") else ""
-        people.append(Person(person.get("Id"), person["Name"], role, photo, initials(person["Name"]), tone(person)))
+        people.append(Person(person.get("Id"), person["Name"], roles.line(person.get("Role"), texts), photo,
+                             initials(person["Name"]), tone(person)))
     return people[:limit]
 
 
@@ -260,9 +268,11 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
         meta.append(str(hero["year"]))
     if runtime:
         meta.append(duration_text(runtime, texts))
-    meta.extend((item.get("Genres") or [])[:2])
-    if len(found) == 1 and found[0].label:
-        meta.append(found[0].label)  # one version: its quality says enough
+    # Named as Inicio names them: genres in Spanish, quality as HD or 4K (resolutions such as
+    # 1080p only where a version is picked)
+    meta.extend(genres.distinct(item.get("Genres"), 2))
+    if len(found) == 1 and found[0].quality:
+        meta.append(found[0].quality)  # one version: its quality says enough
 
     if in_progress:
         buttons = [Button("resume", texts.resume_from.format(time=clock(position)), ""),
@@ -272,7 +282,7 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
     if hero["trailer"]:
         buttons.append(Button("trailer", texts.trailer, ""))
     if len(found) > 1:
-        buttons.append(Button("version", texts.version, found[0].label))
+        buttons.append(Button("version", texts.version, found[0].quality))
     played = any((copy.get("UserData") or {}).get("Played") for copy in copies)
     buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
 
@@ -299,7 +309,7 @@ def season_list(seasons, texts, now=None):
         recent = bool(added) and (now - datetime.datetime(*(int(p) for p in added.groups()))).days <= FRESH_DAYS
         out.append(Season(season["Id"], texts.specials if number == 0 else texts.season.format(number=number),
                           season.get("ChildCount") or 0, recent and (user.get("UnplayedItemCount") or 0) > 0,
-                          number))
+                          number, bool(user.get("Played"))))
     return sorted(out, key=lambda s: (s.number == 0, s.number if s.number is not None else 9999))
 
 
@@ -313,7 +323,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         meta.append(series_years(item))
     if regular:
         meta.append(texts.one_season if len(regular) == 1 else texts.seasons.format(count=len(regular)))
-    meta.extend((item.get("Genres") or [])[:2])
+    meta.extend(genres.distinct(item.get("Genres"), 2))  # in Spanish, as Inicio names them
 
     buttons = []
     next_ticks = 0
@@ -365,7 +375,8 @@ def episodes(items, texts, image_url):
         runtime = seconds(item.get("RunTimeTicks"))
         position = seconds(user.get("PlaybackPositionTicks"))
         seen = bool(user.get("Played"))
-        in_progress = position > 0 and not seen
+        # Watched and with a resume point: watched again, so the card shows the check and the bar
+        in_progress = position > 0
         number = item.get("IndexNumber")
         name = item.get("Name") or ""
         title = texts.episode_label.format(episode=number, title=name) if number is not None else name
