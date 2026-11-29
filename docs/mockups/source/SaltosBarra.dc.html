@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Las marcas de la barra de progreso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.mono{font-family:'JetBrains Mono', monospace}
+.caption{position:absolute; left:96px; margin:0; width:1728px; font:500 19px/26px 'JetBrains Mono', monospace; color:#A3A7B0}
+.caption b{font-weight:600; color:#F4F5F7}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:linear-gradient(180deg, #0A0B0E 0%, #0d1014 100%)"></div>
+
+<p class="abs mono" style="left:96px; top:48px; margin:0; font-weight:500; font-size:16px; letter-spacing:0.14em; color:#8A8F99">BARRA DE PROGRESO</p>
+<p class="abs" style="left:96px; top:74px; margin:0; font:600 40px/50px 'Inter', sans-serif">Lo que se puede saltar, marcado en la barra</p>
+<p class="abs" style="left:96px; top:132px; margin:0; width:1728px; font:400 24px/34px 'Inter', sans-serif; color:#C9CCD3">Resumen, intro y créditos (con el avance que los sigue), en un blanco más claro que la pista; lo visto, en verde encima. Un solo nombre al principio: el del tramo en curso o el siguiente. CRÉDITOS, al final.</p>
+
+<sc-for list="{{bars}}" as="b">
+<div class="abs" style="left:0; top:{{b.y}}px; width:1920px; height:150px">
+<!-- labels -->
+<sc-if value="{{b.label}}" hint-placeholder-val="{{true}}">
+<span class="abs mono" style="left:{{96 + b.label.x}}px; top:0; height:24px; display:flex; align-items:center; font-weight:{{b.label.here ? 600 : 500}}; font-size:17px; color:{{b.label.here ? '#F4F5F7' : '#A3A7B0'}}">{{b.label.text}}</span>
+</sc-if>
+<sc-if value="{{b.end}}" hint-placeholder-val="{{true}}">
+<span class="abs mono" style="right:96px; top:0; height:24px; display:flex; align-items:center; font-weight:500; font-size:17px; color:#A3A7B0">{{b.end}}</span>
+</sc-if>
+<!-- track, marks, chapter ticks, progress -->
+<div class="abs" style="left:96px; top:36px; width:1728px; height:6px; border-radius:3px; background:rgba(244,245,247,0.22)">
+<sc-for list="{{b.marks}}" as="m"><span style="position:absolute; left:{{m.x}}px; top:0; width:{{m.w}}px; height:6px; border-radius:{{m.r}}; background:rgba(244,245,247,0.6)"></span></sc-for>
+<sc-for list="{{b.ticks}}" as="t"><span style="position:absolute; left:{{t - 1}}px; top:-3px; width:2px; height:12px; border-radius:1px; background:rgba(244,245,247,0.55)"></span></sc-for>
+<span style="position:absolute; left:0; top:0; width:{{b.played}}px; height:6px; border-radius:3px 0 0 3px; background:#5EE6B8"></span>
+</div>
+<sc-if value="{{b.target}}" hint-placeholder-val="{{false}}">
+<span class="abs" style="left:{{96 + b.target - 9}}px; top:30px; width:18px; height:18px; border-radius:9px; background:#F4F5F7; box-shadow:0 0 0 4px rgba(244,245,247,0.28), 0 2px 8px rgba(0,0,0,0.5)"></span>
+</sc-if>
+<sc-if value="{{!b.target}}" hint-placeholder-val="{{true}}">
+<span class="abs" style="left:{{96 + b.played - 9}}px; top:30px; width:18px; height:18px; border-radius:9px; background:#F4F5F7; box-shadow:0 2px 8px rgba(0,0,0,0.5)"></span>
+</sc-if>
+<p class="abs mono" style="left:96px; top:56px; margin:0; height:32px; display:flex; align-items:center; gap:12px; font-weight:500; font-size:24px; color:#E6E8EC">{{b.time}}<sc-if value="{{b.where}}" hint-placeholder-val="{{true}}"><span style="color:#A3A7B0">· {{b.where}}</span></sc-if></p>
+<p class="abs mono" style="right:96px; top:56px; margin:0; height:32px; display:flex; align-items:center; font-weight:500; font-size:24px; color:#A3A7B0">{{b.left}}</p>
+<p class="caption" style="top:100px"><b>{{b.name}}</b> · {{b.note}}</p>
+</div>
+</sc-for>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const W = 1728;
+    const clock = (s) => {
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
+    };
+    const bar = (spec) => {
+      const px = (s) => Math.round(s * W / spec.total);
+      const marks = spec.segs.map((s, i) => ({
+        x: px(s[0]), w: Math.max(4, px(s[1]) - px(s[0])),
+        r: (s[0] === 0 ? '3px ' : '0 ') + (s[1] >= spec.total ? '3px 3px ' : '0 0 ') + (s[0] === 0 ? '3px' : '0')
+      }));
+      const label = spec.label ? { text: spec.label[0], x: px(spec.label[1]), here: spec.label[2] } : null;
+      return {
+        y: spec.y, name: spec.name, note: spec.note, marks: marks, label: label, end: spec.end,
+        ticks: (spec.ticks || []).map(px), played: px(spec.at), target: spec.target ? px(spec.target) : 0,
+        time: clock(spec.target || spec.at), where: spec.where || '', left: '−' + clock(spec.total - spec.at)
+      };
+    };
+    const bars = [
+      bar({ y: 236, name: 'Capítulo', note: 'resumen, intro y créditos; antes de la intro, su nombre la anuncia', total: 3060, at: 60,
+            segs: [[0, 52], [118, 208], [2952, 3060]], label: ['INTRO', 118, false], end: 'CRÉDITOS' }),
+      bar({ y: 392, name: 'Dentro de la intro', note: 'su nombre, más claro, y la hora dice dónde estás; el botón Saltar intro va encima', total: 3060, at: 161,
+            segs: [[0, 52], [118, 208], [2952, 3060]], label: ['INTRO', 118, true], end: 'CRÉDITOS', where: 'Intro' }),
+      bar({ y: 548, name: 'Al buscar', note: 'izquierda o derecha: la bolita va a donde caerá el salto; si cae en un tramo, lo dice', total: 1440, at: 52, target: 112,
+            segs: [[92, 182], [1325, 1440]], label: ['INTRO', 92, true], end: 'CRÉDITOS', where: 'Intro' }),
+      bar({ y: 704, name: 'Película con escena tras los créditos', note: 'los créditos se cortan donde está la escena: el panel del final no la tapa', total: 7380, at: 5110,
+            segs: [[6900, 7200], [7262, 7380]], label: null, end: 'CRÉDITOS', ticks: [610, 1530, 2420, 3380, 4310, 5200, 6120] }),
+      bar({ y: 860, name: 'Con capítulos del archivo', note: 'marcas finas en cada capítulo; Intro, Resumen o Créditos no cuentan como capítulo', total: 2700, at: 900,
+            segs: [[40, 130], [2580, 2700]], label: ['INTRO', 40, false], end: 'CRÉDITOS', ticks: [610, 1180, 1720, 2210] })
+    ];
+    return { bars: bars };
+  }
+}
+</script>
+</body>
+</html>

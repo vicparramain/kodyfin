@@ -12,6 +12,10 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
 4. Every TMDb endpoint we use (TMDB_ENDPOINTS), against TMDb's public API
    document, and with TMDB_API_KEY set one live call: the key, and this week's
    trending titles (counts only).
+5. The segment databases behind Saltar intro and the next episode (SEGMENT_APIS):
+   TheIntroDB, IntroDB and AniSkip, each against its own published API document
+   (TheIntroDB's is YAML: needs PyYAML, else skipped), then one live call each
+   with the documents' own public examples, to tell an outage from a change.
 
 Read-only: it only sends GET requests. Secrets are never printed, nor request URLs.
 """
@@ -185,6 +189,35 @@ TMDB_FIELDS = {
                                  "results.official"],
 }
 
+# Segment databases (service.kodyfin's skips and next episode), each checked against the API
+# document it publishes: (name, document URL, format, endpoints, live probe). An endpoint is
+# (purpose, path in the document, query parameters we send, response fields we read; dotted:
+# inside a list or object, through $ref and oneOf). The probe uses the document's own example.
+SEGMENT_APIS = [
+    ("TheIntroDB", "https://theintrodb.org/openapi.yaml", "yaml", [
+        # TVDb is its identity: the series' TVDb id (else TMDb, else IMDb), season and episode, the
+        # episode's own TVDb id to pin it, and the file's length to pick the release version
+        ("Intro, recap, credits and preview of a film or episode", "/media",
+         ["tvdb_id", "tmdb_id", "imdb_id", "season", "episode", "tvdb_episode_id", "duration_ms", "details"],
+         ["tvdb_id", "season", "episode", "group_duration_ms", "intro.start_ms", "intro.end_ms",
+          "intro.confidence", "intro.submission_count", "recap.start_ms", "recap.end_ms", "credits.start_ms",
+          "credits.end_ms", "preview.start_ms", "preview.end_ms"]),
+    ], "https://api.theintrodb.org/v4/media?tvdb_id=71663&season=1&episode=1"),
+    ("IntroDB", "https://api.introdb.app/openapi.json", "json", [
+        ("Intro, recap and outro of an episode; a film's credits and post-credits scene", "/segments",
+         ["imdb_id", "season", "episode", "is_movie"],
+         ["intro.start_ms", "intro.end_ms", "intro.confidence", "intro.submission_count", "recap.start_ms",
+          "recap.end_ms", "outro.start_ms", "outro.end_ms", "post_credits.start_ms", "post_credits.end_ms"]),
+    ], "https://api.introdb.app/segments?imdb_id=tt0903747&season=1&episode=1"),
+    ("AniSkip", "https://api.aniskip.com/openapi.json", "json", [
+        # Anime only: the MyAnimeList id and episode, mapped from TVDb or TMDb (Fribb's anime-lists)
+        ("Opening, ending and recap of an anime episode", "/v2/skip-times/{animeId}/{episodeNumber}",
+         ["types", "episodeLength"],
+         ["found", "results.interval.startTime", "results.interval.endTime", "results.skipType",
+          "results.episodeLength"]),
+    ], "https://api.aniskip.com/v2/skip-times/21/1?types=op&types=ed&episodeLength=0"),
+]
+
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document
 JELLYCON_LEGACY = [
     "/Users/{id}/Items",
@@ -329,6 +362,97 @@ def check_tmdb_live(key):
     return 0 if paged else 1
 
 
+def _resolve(schema, spec):
+    """The schema a local $ref points to (followed until there is none)."""
+    for _ in range(20):
+        if not isinstance(schema, dict) or "$ref" not in schema:
+            break
+        node = spec
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node.get(part) if isinstance(node, dict) else None
+        schema = node
+    return schema if isinstance(schema, dict) else {}
+
+
+def _field_in(schema, parts, spec):
+    """Whether a response schema declares a dotted field (parts), through $ref, oneOf, anyOf,
+    allOf and lists: ['intro', 'start_ms'] is start_ms inside intro, a list of objects."""
+    schema = _resolve(schema, spec)
+    branches = [schema] + [_resolve(s, spec) for key in ("oneOf", "anyOf", "allOf") for s in schema.get(key) or []]
+    for branch in branches:
+        if branch.get("type") == "array":
+            if _field_in(branch.get("items") or {}, parts, spec):
+                return True
+            continue
+        if not parts:
+            return True
+        child = (branch.get("properties") or {}).get(parts[0])
+        if child is not None and _field_in(child, parts[1:], spec):
+            return True
+    return False
+
+
+def load_document(url, kind):
+    request = urllib.request.Request(url, headers={"User-Agent": "kodyfin-dev"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        text = response.read().decode("utf-8")
+    if kind == "yaml":
+        import yaml  # PyYAML, for TheIntroDB's document only; the add-ons never need it
+        return yaml.safe_load(text)
+    return json.loads(text)
+
+
+def probe_segment_api(name, url):
+    """One live call with the document's own example: 200 or 404 (nothing submitted) means it
+    answers; anything else is an outage, which playback must never wait for."""
+    request = urllib.request.Request(url, headers={"User-Agent": "kodyfin-dev", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            code = response.status
+    except urllib.error.HTTPError as error:
+        code = error.code
+    except (urllib.error.URLError, OSError) as error:
+        print(f"  WARN    {name} does not answer ({error})")
+        return 1
+    answers = code in (200, 404)
+    print(f"  {'ok' if answers else 'WARN':7} {name} answers: HTTP {code}" + ("" if answers else ", an outage"))
+    return 0 if answers else 1
+
+
+def check_segment_apis():
+    problems = 0
+    for name, url, kind, endpoints, probe in SEGMENT_APIS:
+        try:
+            spec = load_document(url, kind)
+        except ImportError:
+            print(f"  skipped {name}: its API document is YAML (pip install pyyaml)")
+            continue
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            problems += 1
+            print(f"  WARN    {name}: API document not read ({error})")
+            continue
+        paths = spec.get("paths", {})
+        print(f"  {name} API document {spec.get('info', {}).get('version')}, {len(paths)} paths")
+        for purpose, path, params, fields in endpoints:
+            operation = (paths.get(path) or {}).get("get")
+            if not operation:
+                problems += 1
+                print(f"  MISSING GET  {path:44} {purpose}")
+                continue
+            declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+            notes = [f"no {p}" for p in params if p not in declared]
+            responses = operation.get("responses") or {}
+            try:
+                schema = (responses.get("200") or responses.get(200))["content"]["application/json"]["schema"]
+            except (KeyError, TypeError):
+                schema = {}
+            notes += [f"no field {f}" for f in fields if not _field_in(schema, f.split("."), spec)]
+            problems += bool(notes)
+            print(f"  {'WARN' if notes else 'ok':7} GET  {path:44} {purpose}" + (f"  ({', '.join(notes)})" if notes else ""))
+        problems += probe_segment_api(name, probe)
+    return problems
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
@@ -367,6 +491,9 @@ def main():
         problems += check_tmdb_live(key)
     else:
         print("  Live call skipped: no TMDB_API_KEY in .env.")
+
+    print("\n5. Segment databases")
+    problems += check_segment_apis()
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)

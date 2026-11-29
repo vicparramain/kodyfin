@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes de los saltos: intro, resumen, siguiente episodio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.sec{position:absolute; left:96px; width:440px; height:64px; box-sizing:border-box; padding:0 22px; display:flex; align-items:center; gap:18px; border-radius:14px; white-space:nowrap; font-size:24px; line-height:1}
+.group{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.row{position:absolute; left:616px; width:1120px; height:72px; box-sizing:border-box; padding:0 24px; display:flex; align-items:center; gap:24px; border-radius:14px}
+.row .txt{flex:1 1 auto; display:flex; flex-direction:column; gap:6px}
+.switch{position:relative; width:56px; height:32px; border-radius:16px}
+.knob{position:absolute; top:4px; width:24px; height:24px; border-radius:12px}
+.opt{position:absolute; left:1328px; width:544px; box-sizing:border-box; padding:18px 20px; border-radius:14px; display:flex; align-items:flex-start; gap:16px}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 10% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 40%)"></div>
+
+<p class="abs" style="left:96px; top:128px; margin:0; font:600 36px/46px 'Inter', sans-serif">Ajustes</p>
+<sc-for list="{{sections}}" as="x">
+<div class="sec" style="top:{{x.y}}px; background:{{x.bg}}; color:{{x.fg}}; font-weight:{{x.weight}}">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg>
+<span>{{x.label}}</span>
+</div>
+</sc-for>
+<div class="abs" style="left:576px; top:212px; width:1px; height:770px; background:#1F2228"></div>
+
+<p class="abs" style="left:640px; top:206px; margin:0; font:600 32px/40px 'Inter', sans-serif">Reproducción</p>
+<p class="abs" style="left:640px; top:252px; margin:0; font:400 22px/30px 'Inter', sans-serif; color:#A3A7B0">Cómo empieza y suena lo que ves. Vale para todas las películas y series.</p>
+<sc-for list="{{groups}}" as="g"><p class="group" style="left:640px; top:{{g.y}}px">{{g.label}}</p></sc-for>
+<sc-for list="{{rows}}" as="r">
+<div class="row" style="top:{{r.y}}px; background:{{r.bg}}">
+<div class="txt"><span style="font:600 24px/1 'Inter', sans-serif; color:{{r.fg}}">{{r.label}}</span><span style="font:400 19px/1 'Inter', sans-serif; color:{{r.sub}}">{{r.help}}</span></div>
+<sc-if value="{{r.kind === 'value'}}" hint-placeholder-val="{{true}}">
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:{{r.val}}">{{r.value}}</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{r.val}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</sc-if>
+<sc-if value="{{r.kind === 'switch'}}" hint-placeholder-val="{{false}}">
+<div class="switch" style="background:{{r.on ? '#5EE6B8' : 'rgba(244,245,247,0.18)'}}"><span class="knob" style="left:{{r.on ? 28 : 4}}px; background:#0A0B0E"></span></div>
+</sc-if>
+</div>
+</sc-for>
+
+<!-- The option's panel, as the player's and the grid's side panels: a dim, then the panel -->
+<sc-if value="{{panel}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" class="fill" style="background:rgba(5,6,8,0.5)"></div>
+<aside aria-label="Intro" class="abs" style="left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
+<p class="abs" style="left:1328px; top:56px; margin:0; height:26px; display:flex; align-items:center; font:500 19px/1 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">AJUSTES · SALTOS</p>
+<p class="abs" style="left:1328px; top:86px; margin:0; height:48px; display:flex; align-items:center; font:600 36px/1 'Inter', sans-serif">Intro</p>
+<sc-for list="{{options}}" as="o">
+<div class="opt" style="top:{{o.y}}px; height:{{o.h}}px; background:{{o.bg}}">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:8px">
+<b style="font:600 24px/30px 'Inter', sans-serif; color:{{o.fg}}">{{o.label}}</b>
+<span style="font:400 19px/26px 'Inter', sans-serif; color:{{o.sub}}">{{o.help}}</span>
+</span>
+<sc-if value="{{o.checked}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{o.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin-top:4px; flex:0 0 24px"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</div>
+</sc-for>
+<p class="abs" style="left:1328px; top:{{noteTop}}px; margin:0; width:544px; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3">Si una intro se salta sola, «Ver la intro» la trae de vuelta durante 5 s. Con una marca dudosa nunca se salta sola: sale el botón.</p>
+<p class="abs" style="left:1328px; top:{{noteTop + 112}}px; margin:0; width:544px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Marcas del propio archivo, TheIntroDB, IntroDB y AniSkip</p>
+</sc-if>
+<p class="abs" style="left:96px; top:1012px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">{{hint}}</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"panel":{"editor":"boolean","default":true,"section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const panel = this.props.panel !== false && this.props.panel !== 'false';
+    const icons = {
+      account: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z',
+      play: 'M6 4l14 8-14 8z',
+      home: 'M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5',
+      screen: 'M3 5h18v12H3zM8 21h8M12 17v4',
+      kodi: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1',
+      about: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01'
+    };
+    const sections = [
+      ['Cuentas', icons.account], ['Reproducción', icons.play], ['Inicio', icons.home],
+      ['Pantalla', icons.screen], ['Ajustes de Kodi', icons.kodi], ['Acerca de', icons.about]
+    ].map((x, i) => ({
+      label: x[0], icon: x[1], y: 212 + i * 72,
+      bg: i === 1 ? 'rgba(244,245,247,0.10)' : 'transparent',
+      fg: i === 1 ? '#F4F5F7' : '#A3A7B0', weight: i === 1 ? 600 : 500
+    }));
+    const plan = [
+      ['g', 'IDIOMAS'],
+      ['value', 'Audio', 'Si la película o el capítulo lo tiene', 'Español'],
+      ['value', 'Subtítulos', 'Cuándo salen y en qué idioma', 'Español · solo forzados'],
+      ['g', 'SALTOS'],
+      ['value', 'Intro', 'Al empezar el capítulo', 'Preguntar · sola al ver seguidos'],
+      ['value', 'Resumen', 'Lo que pasó en capítulos anteriores', 'Solo si acabas de ver el anterior'],
+      ['value', 'Siguiente episodio', 'En los créditos, con cuenta atrás', 'En 10 s'],
+      ['value', 'Al acabar una película', 'Más como esta y tu valoración, en los créditos', 'Mostrar'],
+      ['switch', '¿Sigues ahí?', 'Tras 3 capítulos seguidos sin tocar el mando', true]
+    ];
+    let y = 312;
+    const groups = [], rows = [];
+    plan.forEach((p) => {
+      if (p[0] === 'g') { groups.push({ label: p[1], y: y + 10 }); y += 44; return; }
+      const here = p[1] === 'Intro';
+      rows.push({ kind: p[0], label: p[1], help: p[2], value: p[3], on: p[3] === true, y: y,
+        bg: here ? (panel ? 'rgba(244,245,247,0.10)' : '#F4F5F7') : 'rgba(244,245,247,0.04)',
+        fg: here && !panel ? '#0A0B0E' : '#F4F5F7', sub: here && !panel ? '#4A4F59' : '#A3A7B0',
+        val: here && !panel ? '#0A0B0E' : '#C9CCD3' });
+      y += 80;
+    });
+    const choices = [
+      ['Preguntar, y sola al ver seguidos', 'Si la saltas en un capítulo, en los siguientes de esa serie se salta sola', true],
+      ['Preguntar siempre', 'Sale el botón y tú decides cada vez, como en Netflix', false],
+      ['Saltar sola', 'Siempre que la marca sea segura', false],
+      ['No avisar', 'Ni botón ni salto', false]
+    ];
+    let oy = 168;
+    const options = choices.map((c, i) => {
+      const h = c[1].length > 46 ? 124 : 98;
+      const o = { label: c[0], help: c[1], checked: c[2], y: oy, h: h,
+        bg: i === 0 ? '#F4F5F7' : 'rgba(244,245,247,0.04)',
+        fg: i === 0 ? '#0A0B0E' : '#F4F5F7', sub: i === 0 ? '#4A4F59' : '#A3A7B0',
+        check: i === 0 ? '#0A0B0E' : '#5EE6B8' };
+      oy += h + 8;
+      return o;
+    });
+    return { sections: sections, groups: groups, rows: rows, options: options, noteTop: oy + 24, panel: panel,
+      hint: panel ? 'OK elige y cierra · Atrás cierra sin cambiar' : 'OK abre las opciones · Arriba y abajo, los ajustes · Atrás o Izquierda, las secciones' };
+  }
+}
+</script>
+</body>
+</html>
