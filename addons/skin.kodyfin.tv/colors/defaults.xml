@@ -22,7 +22,8 @@
   <color name="ink">FF0A0B0E</color>
   <color name="inksub">FF4A4F59</color>
   <color name="white">FFFFFFFF</color>
-  <!-- Accent: progress, availability, "new" only -->
+  <!-- Accent: progress, availability, "new" only. Mint by default; colors/Blue.xml, Lavender.xml
+       and Amber.xml change it (Ajustes, Color de acento; kodyfin.preferences.ACCENTS) -->
   <color name="accent">FF5EE6B8</color>
   <!-- Translucent layers -->
   <color name="selected">1AF4F5F7</color>

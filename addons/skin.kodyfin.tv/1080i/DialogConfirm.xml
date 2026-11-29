@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Yes/no dialog in the style of mockup 10. Kodi's ids: 1 heading, 9 text,
-     10 No, 11 Yes, 12 custom (hidden by Kodi when unused). -->
+<!-- Kodi's yes/no, OK and progress dialogs, in the style of mockup 10. Kodi's ids: 1 heading,
+     9 text, 10 No (Cancelar while in progress), 11 Yes, 12 custom (hidden by Kodi when unused),
+     20 the progress bar. A code to type elsewhere, as Quick Connect's in Ajustes, shows large
+     under the text (Window(Home).Property(kodyfin.dialog.code)). -->
 <window>
   <defaultcontrol always="true">11</defaultcontrol>
   <controls>
@@ -49,9 +51,31 @@
         <font>body24</font>
         <textcolor>body</textcolor>
       </control>
+      <control type="label">
+        <left>40</left>
+        <top>156</top>
+        <width>680</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>clock</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.dialog.code)]</label>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</visible>
+      </control>
+      <!-- Kodi shows it for a progress dialog; a 9-slice fill would draw its ends at 0 %, so the
+           fill is square and as tall as its track -->
+      <control type="progress" id="20">
+        <left>40</left>
+        <top>220</top>
+        <width>680</width>
+        <height>6</height>
+        <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+        <midtexture colordiffuse="accent">white.png</midtexture>
+      </control>
       <control type="grouplist" id="9001">
         <left>40</left>
         <top>228</top>
+        <animation effect="slide" end="0,24" time="0" condition="Control.IsVisible(20)">Conditional</animation>
         <width>680</width>
         <height>240</height>
         <orientation>vertical</orientation>

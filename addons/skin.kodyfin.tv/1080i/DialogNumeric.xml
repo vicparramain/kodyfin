@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's numeric dialog: numbers, times, dates, IP addresses and codes, in the style of the
+     keyboard dialog (mockup 05's keys in mockup 10's dialog). Kodi's ids: 1 heading, 4 the value
+     (the block being typed highlighted), 10 to 19 the digits, 20 and 22 back and forward along
+     the blocks, 21 Hecho, 23 Retroceso. The remote has no digits, so the keys are a pad:
+     1 2 3 / 4 5 6 / 7 8 9 / ‹ 0 ›, then Retroceso and Hecho. -->
+<window>
+  <defaultcontrol always="true">21</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="group">
+      <left>668</left>
+      <top>211</top>
+      <control type="image">
+        <width>584</width>
+        <height>658</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>584</width>
+        <height>658</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <control type="label" id="1">
+        <left>40</left>
+        <top>36</top>
+        <width>504</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>title34</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="image">
+        <left>40</left>
+        <top>110</top>
+        <width>504</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="surface">shapes/r14.png</texture>
+      </control>
+      <control type="label" id="4">
+        <left>40</left>
+        <top>110</top>
+        <width>504</width>
+        <height>72</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>clock</font>
+        <textcolor>text</textcolor>
+        <disabledcolor>quiet</disabledcolor>
+      </control>
+
+      <include content="NumericKey"><param name="id" value="11"/><param name="left" value="40"/><param name="top" value="206"/><param name="label" value="$LOCALIZE[12311]"/>
+        <param name="up" value="noop"/><param name="down" value="14"/><param name="left_to" value="noop"/><param name="right" value="12"/></include>
+      <include content="NumericKey"><param name="id" value="12"/><param name="left" value="212"/><param name="top" value="206"/><param name="label" value="$LOCALIZE[12312]"/>
+        <param name="up" value="noop"/><param name="down" value="15"/><param name="left_to" value="11"/><param name="right" value="13"/></include>
+      <include content="NumericKey"><param name="id" value="13"/><param name="left" value="384"/><param name="top" value="206"/><param name="label" value="$LOCALIZE[12313]"/>
+        <param name="up" value="noop"/><param name="down" value="16"/><param name="left_to" value="12"/><param name="right" value="noop"/></include>
+      <include content="NumericKey"><param name="id" value="14"/><param name="left" value="40"/><param name="top" value="290"/><param name="label" value="$LOCALIZE[12314]"/>
+        <param name="up" value="11"/><param name="down" value="17"/><param name="left_to" value="noop"/><param name="right" value="15"/></include>
+      <include content="NumericKey"><param name="id" value="15"/><param name="left" value="212"/><param name="top" value="290"/><param name="label" value="$LOCALIZE[12315]"/>
+        <param name="up" value="12"/><param name="down" value="18"/><param name="left_to" value="14"/><param name="right" value="16"/></include>
+      <include content="NumericKey"><param name="id" value="16"/><param name="left" value="384"/><param name="top" value="290"/><param name="label" value="$LOCALIZE[12316]"/>
+        <param name="up" value="13"/><param name="down" value="19"/><param name="left_to" value="15"/><param name="right" value="noop"/></include>
+      <include content="NumericKey"><param name="id" value="17"/><param name="left" value="40"/><param name="top" value="374"/><param name="label" value="$LOCALIZE[12317]"/>
+        <param name="up" value="14"/><param name="down" value="20"/><param name="left_to" value="noop"/><param name="right" value="18"/></include>
+      <include content="NumericKey"><param name="id" value="18"/><param name="left" value="212"/><param name="top" value="374"/><param name="label" value="$LOCALIZE[12318]"/>
+        <param name="up" value="15"/><param name="down" value="10"/><param name="left_to" value="17"/><param name="right" value="19"/></include>
+      <include content="NumericKey"><param name="id" value="19"/><param name="left" value="384"/><param name="top" value="374"/><param name="label" value="$LOCALIZE[12319]"/>
+        <param name="up" value="16"/><param name="down" value="22"/><param name="left_to" value="18"/><param name="right" value="noop"/></include>
+      <include content="NumericKey"><param name="id" value="20"/><param name="left" value="40"/><param name="top" value="458"/><param name="label" value="‹"/>
+        <param name="up" value="17"/><param name="down" value="23"/><param name="left_to" value="noop"/><param name="right" value="10"/></include>
+      <include content="NumericKey"><param name="id" value="10"/><param name="left" value="212"/><param name="top" value="458"/><param name="label" value="$LOCALIZE[12310]"/>
+        <param name="up" value="18"/><param name="down" value="21"/><param name="left_to" value="20"/><param name="right" value="22"/></include>
+      <include content="NumericKey"><param name="id" value="22"/><param name="left" value="384"/><param name="top" value="458"/><param name="label" value="›"/>
+        <param name="up" value="19"/><param name="down" value="21"/><param name="left_to" value="10"/><param name="right" value="noop"/></include>
+
+      <include content="NumericButton"><param name="id" value="23"/><param name="left" value="40"/><param name="label" value="$LOCALIZE[20181]"/>
+        <param name="up" value="20"/><param name="left_to" value="noop"/><param name="right" value="21"/></include>
+      <include content="NumericButton"><param name="id" value="21"/><param name="left" value="298"/><param name="label" value="$LOCALIZE[20177]"/>
+        <param name="up" value="10"/><param name="left_to" value="23"/><param name="right" value="noop"/></include>
+    </control>
+  </controls>
+</window>
