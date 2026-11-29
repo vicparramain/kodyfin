@@ -17,6 +17,9 @@
 - Chapters: the seek bar's ticks, and while a file with chapters plays the keymap holds a long
   press of Left or Right for a jump to the previous or next one.
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
+- For Kodi's subtitle search (Buscar subtítulos, OpenSubtitles.com's add-on): the item's ids,
+  year and original title in the playing item's video tag (Player.updateInfoTag, Kodi 20 on), as
+  JellyCon gives Kodi the title and episode only and the add-on finds by them.
 - Everything clears when playback stops.
 """
 
@@ -212,6 +215,7 @@ class NowPlaying(object):
             found, self.found = self.found, None
         if found and found[0] == self.item_id:
             self.publish(found[1])
+            self.tell_kodi(found[2], player)
         hint = None
         try:
             hint = self.skips.tick(player, self.item_id, self.asking(), self.sleep)
@@ -306,6 +310,7 @@ class NowPlaying(object):
                                  name="kodyfin-skips", daemon=True).start()
                 values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
+            search = playing.search_ids(item, series.result() if series_id else None)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
@@ -317,8 +322,45 @@ class NowPlaying(object):
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
             return
         with self.lock:
-            self.found = (item_id, values)
+            self.found = (item_id, values, search)
         log("now playing: described in {:.2f} s".format(time.monotonic() - started))
+
+    def tell_kodi(self, search, player):
+        """The item's ids, year and original title in the video tag of what plays, for Kodi's
+        subtitle search: OpenSubtitles' add-on finds by IMDb or TMDb id (an episode by its show's,
+        with the season and number), else by title, and JellyCon gives Kodi the title and the
+        episode only. Kodi's updateInfoTag (Kodi 20 on) replaces the whole tag of the item playing,
+        when the path matches, so the new one starts from what Kodi has."""
+        if not search or not (search["ids"] or search["year"] or search["original"]):
+            return
+        if not hasattr(player, "updateInfoTag"):
+            return
+        try:
+            playing_file = player.getPlayingFile()
+            current = player.getVideoInfoTag()
+            entry = xbmcgui.ListItem(path=playing_file, offscreen=True)
+            tag = entry.getVideoInfoTag()
+            tag.setTitle(current.getTitle())
+            tag.setMediaType(current.getMediaType())
+            tag.setPlot(current.getPlot())
+            tag.setPlotOutline(current.getPlotOutline())  # JellyCon's "jellyfin_id:..."
+            tag.setTvShowTitle(current.getTVShowTitle())
+            tag.setFilenameAndPath(current.getFilenameAndPath())
+            if current.getSeason() > -1:
+                tag.setSeason(current.getSeason())
+            if current.getEpisode() > -1:
+                tag.setEpisode(current.getEpisode())
+            if search["original"]:
+                tag.setOriginalTitle(search["original"])
+            if search["year"]:
+                tag.setYear(search["year"])
+            if search["ids"]:
+                tag.setUniqueIDs(search["ids"], "imdb" if "imdb" in search["ids"] else next(iter(search["ids"])))
+                if "imdb" in search["ids"]:
+                    tag.setIMDBNumber(search["ids"]["imdb"])
+            player.updateInfoTag(entry)
+        except (RuntimeError, TypeError, AttributeError) as error:
+            log("subtitle search ids: " + str(error), xbmc.LOGWARNING)
 
     def pause_logo(self, api, item):
         """The pause screen's clear logo, unless it is too dark for our ground: measured once from a
