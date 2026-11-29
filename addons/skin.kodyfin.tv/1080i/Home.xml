@@ -24,7 +24,7 @@
         <top>0</top>
         <width>1400</width>
         <height>820</height>
-        <texture>$VAR[HeroTone]</texture>
+        <texture background="true">$VAR[HeroTone]</texture>
         <aspectratio>stretch</aspectratio>
         <fadetime>300</fadetime>
       </control>

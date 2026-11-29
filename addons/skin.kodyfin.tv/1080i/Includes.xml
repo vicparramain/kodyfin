@@ -278,8 +278,9 @@
       <top>0</top>
       <width>352</width>
       <height>198</height>
-      <texture diffuse="masks/card.png">$INFO[ListItem.Art(landscape)]</texture>
+      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(landscape)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <fadetime>200</fadetime>
     </control>
     <control type="image">
       <left>0</left>
@@ -305,7 +306,8 @@
       <top>16</top>
       <width>200</width>
       <height>56</height>
-      <texture>$INFO[ListItem.Art(clearlogo)]</texture>
+      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <fadetime>200</fadetime>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
     </control>
@@ -350,8 +352,9 @@
       <top>0</top>
       <width>240</width>
       <height>360</height>
-      <texture diffuse="masks/poster.png">$INFO[ListItem.Art(poster)]</texture>
+      <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <fadetime>200</fadetime>
     </control>
     <control type="image">
       <left>0</left>
@@ -576,7 +579,7 @@
         <top>0</top>
         <width>1400</width>
         <height>$PARAM[height]</height>
-        <texture>$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
+        <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
       </control>
       <control type="image">
