@@ -856,3 +856,8 @@ msgstr ""
 msgctxt "#31430"
 msgid "Skips: TheIntroDB, IntroDB and AniSkip"
 msgstr ""
+
+# Buscar: the phone as keyboard (Kore, Yatse send their text to the key with the focus)
+msgctxt "#31630"
+msgid "Or type on your phone, with Kore or Yatse"
+msgstr ""
