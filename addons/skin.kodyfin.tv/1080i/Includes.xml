@@ -1352,8 +1352,9 @@
             <ondown>$PARAM[id]</ondown>
             <onleft>$PARAM[id]</onleft>
             <onright>$PARAM[id]</onright>
-            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_series])</onback>
-            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_movie])</onback>
+            <!-- Control ids, not SetFocus: after a builtin the window would take Back too and leave the page -->
+            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_series]</onback>
+            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_movie]</onback>
           </control>
           <control type="label">
             <left>56</left>
