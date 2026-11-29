@@ -22,6 +22,10 @@ Design references for the skins. Each PNG is a render of a board from the design
 | 16-loading.png | Inicio while loading: one frame of the busy indicator where the hero goes, placeholder cards in the rows | source/Cargando.dc.html |
 | 18-live-guide.png | Directo: the guide by hour (Kodi's TV guide window). Guía and Canales on top, the focused programme above the grid, the categories (Kodi's channel groups), one row per channel with its logo, the now line | source/DirectoGuia.dc.html |
 | 19-live-channels.png | Directo: the channel list (Kodi's TV channels window). What each channel has on now and how far it has gone; the focused channel's programme on the right | source/DirectoCanales.dc.html |
+| 20-live-player.png | Live player OSD (OK in full screen): the channel's logo, the programme, when it ends, its progress from start to end, what comes next; Canales, Guía, Info, Audio and Subtítulos | source/ReproductorDirecto.dc.html |
+| 21-live-zap.png | Changing channel (Up or Down in full screen): the next channel's banner while the one on screen keeps playing; it tunes when the presses stop | source/ReproductorDirectoCambio.dc.html |
+| 22-live-channel-panel.png | Left in full screen: the channel list over the video, the channel on screen marked | source/ReproductorDirectoCanales.dc.html |
+| 23-live-info-panel.png | Right in full screen, or Info: the programme's details and what comes next on this channel | source/ReproductorDirectoInfo.dc.html |
 
 Boards from 12 on extend the original set with the same visual system. They are rendered with headless Edge or Chrome: `--headless=new --window-size=1920,1080 --virtual-time-budget=10000 --screenshot=<png> <file:// URL of the board>`.
 
@@ -29,3 +33,4 @@ Boards from 12 on extend the original set with the same visual system. They are 
 - Titles, people and artwork are invented placeholders. Real data comes from the server and TMDb.
 - The UI text is Spanish because that is what the user sees (resource.language.es_es). Source strings in code stay English.
 - Exact sizes, positions and colors are in the sources. To view one live, run `python -m http.server` inside `source/` and open it in a browser. `support.js` is a small stand-in for the design canvas runtime.
+- Boards 18 on use the skin's real text sizes (Font.xml roles) rather than the older boards' smaller ones. Boards 21 to 24 import another board (ReproductorDirecto with a `state`, DirectoGuia with a `focus`), so render them from the http:// URL with `python -m http.server` running in `source/`.
