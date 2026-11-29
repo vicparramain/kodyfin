@@ -2,6 +2,8 @@
 
 Design references for the skins. Each PNG is a render of a board from the design canvas at its real size: 1920×1080 for the TV, and 892×412 rendered at 2x for the phone.
 
+Live TV was dropped on 29 November 2026 (the household never watches it): boards 12 and 18 to 24 stay for reference only and are not built.
+
 | PNG | Screen | Source |
 |---|---|---|
 | 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
