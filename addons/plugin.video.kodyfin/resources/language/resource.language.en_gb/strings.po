@@ -227,3 +227,29 @@ msgstr ""
 msgctxt "#30104"
 msgid "Device"
 msgstr ""
+
+# Pelis and Series: a library's tile (Ver las 802) and what it holds
+msgctxt "#30060"
+msgid "View all {count}"
+msgstr ""
+
+msgctxt "#30061"
+msgid "{count} movies"
+msgstr ""
+
+msgctxt "#30062"
+msgid "1 movie"
+msgstr ""
+
+msgctxt "#30063"
+msgid "{count} shows"
+msgstr ""
+
+msgctxt "#30064"
+msgid "1 show"
+msgstr ""
+
+# Thousands separator in counts (6,690)
+msgctxt "#30065"
+msgid ","
+msgstr ""
