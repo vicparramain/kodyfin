@@ -9,7 +9,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-# Rail
+# The top bar (mockups 42 and 43): its places
 msgctxt "#31001"
 msgid "Search"
 msgstr ""
@@ -274,10 +274,6 @@ msgctxt "#31216"
 msgid "Nothing left with these filters."
 
 # Buscar (mockup 05)
-msgctxt "#31150"
-msgid "SEARCH"
-msgstr ""
-
 msgctxt "#31151"
 msgid "Search titles, actors and directors"
 msgstr ""
@@ -347,9 +343,10 @@ msgctxt "#31167"
 msgid "Listen again"
 msgstr ""
 
-# The rail: Mi lista (Jellyfin favourites)
+# The top bar: Mi lista (Jellyfin favourites)
 msgctxt "#31168"
 msgid "My list"
+msgstr ""
 
 # Person page: the row of the titles on the server (the UI never says server)
 msgctxt "#31130"
@@ -389,11 +386,6 @@ msgstr ""
 # Inicio's hero for a library or genre tile: what OK opens (mockup 27)
 msgctxt "#31181"
 msgid "OK to see them all, sorted and filtered"
-msgstr ""
-
-# Mi lista: the line over its hero (in capitals), before the count
-msgctxt "#31240"
-msgid "MY LIST"
 msgstr ""
 
 # Mi lista: the row of films
@@ -687,3 +679,7 @@ msgctxt "#31342"
 msgid "Open Settings"
 msgstr ""
 
+# The top bar: Inicio, from its start
+msgctxt "#31350"
+msgid "Home"
+msgstr ""

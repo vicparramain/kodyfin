@@ -43,8 +43,15 @@
         <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
         <onclick>$VAR[AjustesAction]</onclick>
+        <onup>9005</onup>
       </control>
     </control>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 10 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="10"/>
+    </include>
   </controls>
 </window>

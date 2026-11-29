@@ -27,5 +27,11 @@
       <control type="label" id="13"><visible>false</visible></control>
     </control>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 20 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="20"/>
+    </include>
   </controls>
 </window>

@@ -9,7 +9,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-# Rail
+# The top bar (mockups 42 and 43): its places
 msgctxt "#31001"
 msgid "Search"
 msgstr "Buscar"
@@ -274,10 +274,6 @@ msgid "Nothing left with these filters."
 msgstr "Ningún título con estos filtros."
 
 # Buscar (mockup 05)
-msgctxt "#31150"
-msgid "SEARCH"
-msgstr "BUSCAR"
-
 msgctxt "#31151"
 msgid "Search titles, actors and directors"
 msgstr "Busca en títulos, actores y directores"
@@ -347,7 +343,7 @@ msgctxt "#31167"
 msgid "Listen again"
 msgstr "Volver a escuchar"
 
-# The rail: Mi lista (Jellyfin favourites)
+# The top bar: Mi lista (Jellyfin favourites)
 msgctxt "#31168"
 msgid "My list"
 msgstr "Mi lista"
@@ -391,11 +387,6 @@ msgstr "Bibliotecas"
 msgctxt "#31181"
 msgid "OK to see them all, sorted and filtered"
 msgstr "OK para verlas todas, con orden y filtros"
-
-# Mi lista: the line over its hero (in capitals), before the count
-msgctxt "#31240"
-msgid "MY LIST"
-msgstr "MI LISTA"
 
 # Mi lista: the row of films
 msgctxt "#31241"
@@ -688,3 +679,7 @@ msgctxt "#31342"
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
 
+# The top bar: Inicio, from its start
+msgctxt "#31350"
+msgid "Home"
+msgstr "Inicio"

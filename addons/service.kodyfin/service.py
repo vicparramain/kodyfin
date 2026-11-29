@@ -32,6 +32,10 @@ Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
 in use, as Window(Home) properties kodyfin.np.*.
 
+screensaver.kodyfin sets Kodi's screensaver.mode aside after an hour, so the TV's own sleep takes
+over, and puts it back with the next key. Should Kodi end meanwhile, the service puts it back at
+its start (restore_screensaver).
+
 After the device wakes from sleep, Inicio has no control in focus (seen on the
 Streamer), so the first key would only bring the focus back: on System.OnWake the
 service puts it back on the row left, through Home's 9900 (focus_after_wake).
@@ -61,6 +65,9 @@ INDEX_PATH = PROFILE + serverindex.FILENAME
 ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
+# What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
+# (kodyfin.screensaver.AWAY)
+SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
 INDEX_START = 60  # seconds after start: Kodi's own start-up work comes first
 INDEX_EVERY = 24 * 3600
 INDEX_RETRY = 3600  # after a sync that could not finish: no login yet, server unreachable
@@ -138,6 +145,26 @@ def ensure_settings():
         if current != value:
             json_rpc("Settings.SetSettingValue", setting=setting, value=value)
             log("Kodi setting {} set to {}".format(setting, value))
+
+
+def restore_screensaver():
+    """Kodi's screensaver.mode, put back if screensaver.kodyfin set it aside and Kodi ended before
+    a key brought it back."""
+    from kodyfin import screensaver
+    path = xbmcvfs.translatePath(SCREENSAVER_AWAY)
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as stored:
+            marker = json.load(stored)
+    except (OSError, ValueError):
+        marker = None
+    current = (json_rpc("Settings.GetSettingValue", setting="screensaver.mode") or {}).get("value")
+    mode = screensaver.mode_to_restore(marker, current)
+    if mode:
+        json_rpc("Settings.SetSettingValue", setting="screensaver.mode", value=mode)
+        log("screensaver.mode put back to {}".format(mode))
+    os.remove(path)
 
 
 def quiet(monitor):
@@ -451,6 +478,7 @@ def main():
     ensure_keymap()
     try:
         ensure_settings()
+        restore_screensaver()
     except Exception:  # Kodi's settings must not stop the service
         log("settings: " + traceback.format_exc(), xbmc.LOGERROR)
     player = Player()

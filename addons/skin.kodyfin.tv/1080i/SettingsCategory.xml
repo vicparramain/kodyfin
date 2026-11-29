@@ -32,6 +32,7 @@
         <usecontrolcoords>true</usecontrolcoords>
         <onright>5</onright>
         <ondown>20</ondown>
+        <onup>9005</onup>
       </control>
       <include content="SettingsLevelButton">
         <param name="left" value="96"/>
@@ -77,5 +78,11 @@
     <include>SettingTemplates</include>
     <include content="SettingsCategoryButton"/>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 3 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="3"/>
+    </include>
   </controls>
 </window>

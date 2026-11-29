@@ -33,6 +33,7 @@
         <height>496</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
+        <onup>9005</onup>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),accounts)">210</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),home)">220</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),playback)">230</onright>
@@ -70,7 +71,6 @@
             <height>64</height>
             <texture border="16" colordiffuse="text">shapes/r14.png</texture>
             <visible>Control.HasFocus(100)</visible>
-            <animation effect="fade" start="0" end="100" time="160">Visible</animation>
           </control>
           <control type="image">
             <width>440</width>
@@ -345,5 +345,12 @@
       </control>
     </control>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 100 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="100"/>
+        <param name="back_if" value="false"/>
+    </include>
   </controls>
 </window>

@@ -37,31 +37,31 @@
         <param name="id" value="101"/><param name="left" value="96"/><param name="top" value="266"/>
         <param name="icon" value="player"/><param name="name" value="14200"/><param name="help" value="31284"/>
         <param name="click" value="ActivateWindow(PlayerSettings)"/>
-        <param name="onleft" value="noop"/><param name="onright" value="102"/><param name="onup" value="noop"/><param name="ondown" value="106"/>
+        <param name="onleft" value="noop"/><param name="onright" value="102"/><param name="onup" value="9005"/><param name="ondown" value="106"/>
       </include>
       <include content="SettingsTile">
         <param name="id" value="102"/><param name="left" value="446"/><param name="top" value="266"/>
         <param name="icon" value="media"/><param name="name" value="14211"/><param name="help" value="31285"/>
         <param name="click" value="ActivateWindow(MediaSettings)"/>
-        <param name="onleft" value="101"/><param name="onright" value="103"/><param name="onup" value="noop"/><param name="ondown" value="107"/>
+        <param name="onleft" value="101"/><param name="onright" value="103"/><param name="onup" value="9005"/><param name="ondown" value="107"/>
       </include>
       <include content="SettingsTile">
         <param name="id" value="103"/><param name="left" value="796"/><param name="top" value="266"/>
         <param name="icon" value="interface"/><param name="name" value="14206"/><param name="help" value="31286"/>
         <param name="click" value="ActivateWindow(InterfaceSettings)"/>
-        <param name="onleft" value="102"/><param name="onright" value="104"/><param name="onup" value="noop"/><param name="ondown" value="108"/>
+        <param name="onleft" value="102"/><param name="onright" value="104"/><param name="onup" value="9005"/><param name="ondown" value="108"/>
       </include>
       <include content="SettingsTile">
         <param name="id" value="104"/><param name="left" value="1146"/><param name="top" value="266"/>
         <param name="icon" value="system"/><param name="name" value="13000"/><param name="help" value="31287"/>
         <param name="click" value="ActivateWindow(SystemSettings)"/>
-        <param name="onleft" value="103"/><param name="onright" value="105"/><param name="onup" value="noop"/><param name="ondown" value="109"/>
+        <param name="onleft" value="103"/><param name="onright" value="105"/><param name="onup" value="9005"/><param name="ondown" value="109"/>
       </include>
       <include content="SettingsTile">
         <param name="id" value="105"/><param name="left" value="1496"/><param name="top" value="266"/>
         <param name="icon" value="services"/><param name="name" value="14036"/><param name="help" value="31288"/>
         <param name="click" value="ActivateWindow(ServiceSettings)"/>
-        <param name="onleft" value="104"/><param name="onright" value="noop"/><param name="onup" value="noop"/><param name="ondown" value="110"/>
+        <param name="onleft" value="104"/><param name="onright" value="noop"/><param name="onup" value="9005"/><param name="ondown" value="110"/>
       </include>
       <include content="SettingsTile">
         <param name="id" value="106"/><param name="left" value="96"/><param name="top" value="490"/>
@@ -95,5 +95,11 @@
       </include>
     </control>
     <include>Clock</include>
+    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
+         Ajustes; Down and Back return to 101 -->
+    <include content="TopBar">
+        <param name="settings_here" value="true"/>
+        <param name="down" value="101"/>
+    </include>
   </controls>
 </window>

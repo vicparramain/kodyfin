@@ -56,4 +56,9 @@
   <color name="lettercurrent">1FF4F5F7</color>
   <!-- Mi lista with nothing saved (mockup 36): its large heart -->
   <color name="emptyheart">FF5A606B</color>
+  <!-- The screensaver (mockups 40 and 41): text over a full-screen backdrop (its line, plot
+       and date), the time at 94 %, and the 16 % dim over the backdrop -->
+  <color name="onart">FFDADDE3</color>
+  <color name="bigclock">F0F4F5F7</color>
+  <color name="artdim">29050608</color>
 </colors>
