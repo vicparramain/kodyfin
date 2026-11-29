@@ -851,3 +851,8 @@ msgstr "Seguir viendo"
 msgctxt "#31429"
 msgid "Exit"
 msgstr "Salir"
+
+# Acerca de: the segment databases behind the skips, credited
+msgctxt "#31430"
+msgid "Skips: TheIntroDB, IntroDB and AniSkip"
+msgstr "Saltos: TheIntroDB, IntroDB y AniSkip"
