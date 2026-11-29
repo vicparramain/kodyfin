@@ -25,6 +25,8 @@ left out when empty:
   c   1 on a Seguir viendo card, which offers Quitar de Seguir viendo
   x   a series' next episode, {"id", "l": label, "p": ticks, "v": value}, or null when
       there is none. Absent when the lister did not know it: the menu asks the server then.
+  f   1 when a film or series is in Mi lista (the server's favourite) as it was listed. An
+      episode's line is about its series, which the plugin looks up in kodyfin.mylist's record.
 """
 
 import json
@@ -53,6 +55,8 @@ class Texts(_CardTexts):
     season_unseen = "Mark season {number} as unwatched"
     specials_seen = "Mark the specials as watched"
     specials_unseen = "Mark the specials as unwatched"
+    list_add = "Add to My list"
+    list_remove = "Remove from My list"
 
 
 def eyebrow(item, texts):
@@ -130,6 +134,9 @@ def facts(item, texts, in_continue=False, page=None):
     video = pages.trailer(item)
     if video:
         data["y"] = video
+    # In Mi lista: a page knows it of every copy of its film; a row of the copy it lists
+    if (getattr(page, "in_list", None) if page is not None else user.get("IsFavorite")) and not episode:
+        data["f"] = 1
     if kind == "Series":
         if page is not None:
             data["x"] = _next_episode(page)
@@ -169,12 +176,26 @@ def complete(data):
     return data.get("t") != "Series" or "x" in data
 
 
-def options(data, texts, series_on_show=""):
+def list_target(data):
+    """What the item menu's Mi lista line adds or removes: the film or series itself, an
+    episode's series (Mi lista holds films and series), or None (a season, an episode without
+    its series)."""
+    kind = data.get("t")
+    if kind in ("Movie", "Series"):
+        return data.get("id")
+    if kind == "Episode":
+        return data.get("s")
+    return None
+
+
+def options(data, texts, series_on_show="", listed=None):
     """The menu's lines for a description, in order: [Option(kind, label, icon, value)].
 
     kind says what picking it does: resume, restart, play, next, trailer, version, series,
-    seen, unseen or remove. series_on_show: the series whose page is on screen, where
-    Ir a la serie would go nowhere.
+    list, unlist, seen, unseen or remove. series_on_show: the series whose page is on screen,
+    where Ir a la serie would go nowhere. listed: whether the Mi lista line's title (list_target)
+    is in Mi lista, when the caller knows better than the description (a change since it was
+    listed, an episode's series); by default the description's f.
     """
     kind = data.get("t")
     played = bool(data.get("w"))
@@ -207,6 +228,12 @@ def options(data, texts, series_on_show=""):
         out.append(Option("version", texts.choose_version, "versions", data.get("q") or ""))
     if kind == "Episode" and data.get("s") and data["s"] != series_on_show:
         out.append(Option("series", texts.go_to_series, "series", ""))
+    # Mi lista (mockup 37): an empty heart adds, a full one removes; an episode's is its series'
+    if list_target(data):
+        if listed is None:
+            listed = bool(data.get("f"))
+        out.append(Option("unlist", texts.list_remove, "heartfull", "") if listed
+                   else Option("list", texts.list_add, "heart", ""))
     female = kind in ("Movie", "Series")  # la película, la serie; el capítulo
     if played:
         out.append(Option("unseen", texts.mark_unseen if female else texts.mark_unseen_episode, "seen", ""))

@@ -45,6 +45,7 @@ class Texts(roles.Texts):
     # (role, "as {role}", and the other words for cast roles come from roles.Texts)
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
+    my_list = "My list"  # the item pages' heart (Mi lista)
     # Library and genre tiles: what they hold, and the newest of it
     thousands = ","
     movies_count = "{count} movies"
