@@ -59,6 +59,20 @@ def test_movie_texts(spanish):
     assert card.meta == "Película · 2024 · 1 h 58 min · 4K"
 
 
+def test_a_card_4k_through_another_copy_says_so_in_its_meta_line(spanish):
+    item = {"Id": "m", "Type": "Movie", "Name": "Hielo Fino", "ProductionYear": 2024, "RunTimeTicks": 118 * MINUTE,
+            "MediaStreams": video(1920, 800, "HDR10"), "UserData": {}, "ImageTags": {"Primary": "p"}}
+    assert present.card(item, spanish, fake_image_url).meta.endswith("· HD HDR")
+    card = present.card(item, spanish, fake_image_url, is4k=True)
+    assert card.is4k and card.meta == "Película · 2024 · 1 h 58 min · 4K"
+    # A copy that is 4K itself keeps its own label, HDR included
+    item["MediaStreams"] = video(3840, 2160, "HDR10")
+    assert present.card(item, spanish, fake_image_url, is4k=True).meta.endswith("· 4K HDR")
+    # Without streams or size (some rows skip them) the other copy still tells
+    del item["MediaStreams"]
+    assert present.card(item, spanish, fake_image_url, is4k=True).meta.endswith("· 4K")
+
+
 def test_episode_uses_series_art_and_thumb_hides_the_title(spanish):
     card = present.card(series_episode(), spanish, fake_image_url)
     assert card.art["poster"] == "img://series/Primary"
