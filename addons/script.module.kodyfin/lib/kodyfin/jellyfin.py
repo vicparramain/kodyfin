@@ -229,9 +229,13 @@ class Client:
                          enableUserData="false").get("Items", [])
         return items[0] if items else {}
 
-    def set_played(self, item_id, played=True):
-        """Marcar como vista / no vista: the user's own data, as any client does."""
-        self.send("POST" if played else "DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)
+    def set_played(self, item_id, played=True, date=None):
+        """Marcar como vista / no vista: the user's own data, as any client does. date: when it
+        was watched (ISO, UTC), for a copy of something watched before; now by default."""
+        if played:
+            self.send("POST", "/UserPlayedItems/{}".format(item_id), userId=self.user_id, datePlayed=date)
+        else:
+            self.send("DELETE", "/UserPlayedItems/{}".format(item_id), userId=self.user_id)
 
     # ----- server index ---------------------------------------------------------------
 

@@ -264,6 +264,9 @@ def test_lookups_after_a_sync(server, path):
         assert index.default_version("hd") == "uhd"
         assert index.default_version("solo") == "solo"
         assert index.group_ids("unknown") == ["unknown"] and index.default_version("unknown") == "unknown"
+        # Watched in 4K: the HD copy follows; a film alone or unknown brings nothing
+        assert index.unwatched_copies(["uhd", "solo", "unknown"]) == [("hd", "uhd")]
+        assert index.unwatched_copies(["uhd", "hd"]) == []
 
 
 def test_recorded_rows_after_a_sync(fixture, path):
