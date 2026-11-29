@@ -1,0 +1,413 @@
+"""The AI picks (kodyfin.ai): the Gemini client, what is sent, the answers read back, Dime qué te
+apetece's local pre-filter and the daily pass's bookkeeping. Titles are invented; the recorded
+answer (fixtures/gemini_daily.json) is Gemini's own to tools/check_gemini.py --live, whose input
+holds invented titles only."""
+
+import datetime
+import json
+
+import pytest
+
+from kodyfin import ai, serverindex
+from kodyfin.discovery import Catalog, History
+
+from conftest import FIXTURES
+
+NOW = datetime.datetime(2026, 11, 29, 10, 0, 0)
+TODAY = datetime.date(2026, 11, 29)
+KEY = "AQ.made-up-key-for-the-tests-only-not-a-real-one-xx"  # made up, in the newer keys' shape
+
+# The input of tools/check_gemini.py --live, which the recorded answer replies to
+LIVE_INPUT = {
+    "history": [
+        {"title": "Orilla Norte", "year": 2023, "kind": "Series", "genres": ["Drama", "Misterio"], "rating": "love"},
+        {"title": "Hielo fino", "year": 2024, "kind": "Movie", "genres": ["Suspense", "Drama"], "rating": "up"},
+        {"title": "El faro de las ánimas", "year": 2021, "kind": "Movie", "genres": ["Terror"]},
+        {"title": "Cuatro vientos", "year": 2022, "kind": "Series", "genres": ["Comedia"], "rating": "down"},
+        {"title": "Ruta 66 al norte", "year": 2020, "kind": "Movie", "genres": ["Aventura", "Comedia"], "trakt": 8}],
+    "candidates": [
+        {"id": "c1", "title": "Kilómetro 9", "year": 2025, "kind": "Movie", "genres": ["Acción", "Drama"]},
+        {"id": "c2", "title": "Doce lunas", "year": 2022, "kind": "Series", "genres": ["Misterio", "Drama"]},
+        {"id": "c3", "title": "La risa del faro", "year": 2019, "kind": "Movie", "genres": ["Comedia"]},
+        {"id": "c4", "title": "Marea negra", "year": 2024, "kind": "Series", "genres": ["Suspense", "Crimen"]},
+        {"id": "c5", "title": "Los años de ceniza", "year": 2018, "kind": "Movie", "genres": ["Drama", "Historia"]},
+        {"id": "c6", "title": "Casa Vela", "year": 2026, "kind": "Series", "genres": ["Terror", "Misterio"]},
+        {"id": "c7", "title": "Órbita baja", "year": 2023, "kind": "Movie", "genres": ["Ciencia ficción"]},
+        {"id": "c8", "title": "El último invierno", "year": 2021, "kind": "Movie", "genres": ["Drama", "Romance"]},
+        {"id": "c9", "title": "Sal y cobre", "year": 2025, "kind": "Series", "genres": ["Drama", "Crimen"]},
+        {"id": "c10", "title": "Noche de lobos", "year": 2020, "kind": "Movie", "genres": ["Terror", "Suspense"]}],
+    "picks": [
+        {"id": "p1", "title": "La casa del acantilado", "year": 2024, "kind": "Movie", "genres": ["Misterio", "Drama"]},
+        {"id": "p2", "title": "Siete puertas", "year": 2023, "kind": "Series", "genres": ["Fantasía", "Aventura"]}],
+}
+
+
+def recorded():
+    return json.loads((FIXTURES / "gemini_daily.json").read_text(encoding="utf-8"))
+
+
+def answer_of(data, usage=None):
+    """A generateContent answer in Google's shape, the model's text being data as JSON."""
+    return {"candidates": [{"content": {"parts": [{"text": json.dumps(data, ensure_ascii=False)}], "role": "model"},
+                            "finishReason": "STOP", "index": 0}],
+            "usageMetadata": usage or {"promptTokenCount": 900, "candidatesTokenCount": 250, "totalTokenCount": 1150},
+            "modelVersion": "gemini-3.5-flash-lite"}
+
+
+def quota_error(delay="21s", per_day=False):
+    quota = "GenerateRequestsPerDayPerProjectPerModel-FreeTier" if per_day else \
+        "GenerateRequestsPerMinutePerProjectPerModel-FreeTier"
+    return {"error": {"code": 429, "message": "You exceeded your current quota.", "status": "RESOURCE_EXHAUSTED",
+                      "details": [{"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                                   "violations": [{"quotaMetric": "generativelanguage.googleapis.com/generate_requests",
+                                                   "quotaId": quota}]},
+                                  {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}}
+
+
+class Transport(object):
+    """Answers in turn ((status, body) or a callable raising), logging every request."""
+
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), []
+
+    def __call__(self, method, target, headers, body):
+        self.calls.append((method, target, headers, json.loads(body.decode("utf-8")) if body else None))
+        status, answer = self.answers.pop(0)
+        return status, {}, json.dumps(answer).encode("utf-8")
+
+
+class Clock(object):
+    def __init__(self):
+        self.now, self.slept = 0.0, []
+
+    def __call__(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.slept.append(seconds)
+        self.now += seconds
+
+
+def client(*answers, model=None):
+    transport, clock = Transport(*answers), Clock()
+    return ai.Client(KEY, model, transport=transport, sleep=clock.sleep, clock=clock), transport, clock
+
+
+# ----- the client ---------------------------------------------------------------------------
+
+def test_the_key_goes_in_its_header_never_in_the_url():
+    gemini, transport, _ = client((200, answer_of({"elegidas": [], "motivos": []})))
+    ai.daily(gemini, LIVE_INPUT)
+    method, target, headers, body = transport.calls[0]
+    assert method == "POST" and target == "/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    assert headers["x-goog-api-key"] == KEY and KEY not in target
+    assert body["generationConfig"]["responseFormat"]["text"]["mimeType"] == "APPLICATION_JSON"
+    assert body["generationConfig"]["responseFormat"]["text"]["schema"]["required"] == ["elegidas", "motivos"]
+    assert body["store"] is False and "thinkingConfig" not in body["generationConfig"]
+    assert body["systemInstruction"]["parts"][0]["text"] == ai.SYSTEM
+
+
+def test_a_larger_model_is_asked_to_think_little():
+    gemini, transport, _ = client((200, answer_of({"titulos": []})), model="gemini-3.8-flash")
+    ai.ask(gemini, "algo de miedo", [], LIVE_INPUT["candidates"])
+    assert transport.calls[0][3]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "LOW"}
+    assert transport.calls[0][1].endswith("/models/gemini-3.8-flash:generateContent")
+
+
+def test_the_recorded_answer_reads_back_to_the_ids_sent():
+    gemini, _, _ = client((200, recorded()))
+    result, answer = ai.daily(gemini, LIVE_INPUT)
+    assert answer.usage["prompt"] > 0 and answer.tries == 1
+    ids = [pick["id"] for pick in result["chosen"]]
+    assert ids and set(ids) <= {entry["id"] for entry in LIVE_INPUT["candidates"]}
+    assert len(ids) == len(set(ids))
+    assert all(pick["reason"] and len(pick["reason"]) <= ai.REASON_LIMIT for pick in result["chosen"])
+    assert set(result["reasons"]) == {"p1", "p2"}
+    # The model said "Porque os encantó Orilla Norte" four times: twice is kept, as Netflix's "Porque
+    # viste" repeats, and a generic reason said again goes
+    reasons = [pick["reason"] for pick in result["chosen"]]
+    assert reasons.count("Porque os encantó Orilla Norte") == 2
+    assert all(reasons.count(reason) == 1 for reason in reasons if "Orilla" not in reason and "Hielo" not in reason)
+
+
+def test_a_per_minute_quota_waits_as_google_says_once():
+    gemini, transport, clock = client((429, quota_error("3s")), (200, answer_of({"titulos": [{"n": 1, "motivo": "x y z"}]})))
+    found, answer = ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert clock.slept == [3.5] and answer.tries == 2 and len(transport.calls) == 2
+    assert found[0]["id"] == "c1"
+
+
+def test_the_days_quota_or_a_long_wait_is_not_waited_for():
+    gemini, _, clock = client((429, quota_error("40000s", per_day=True)))
+    with pytest.raises(ai.AiError) as caught:
+        ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert caught.value.kind == ai.QUOTA and caught.value.daily and caught.value.retry_after == 40000
+    assert clock.slept == []
+    gemini, _, clock = client((429, quota_error("30s")))
+    with pytest.raises(ai.AiError):
+        ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"], budget=ai.ASK_BUDGET)
+    assert clock.slept == []  # 30 s is past Buscar's budget
+
+
+def test_a_busy_gemini_is_tried_again_while_the_budget_lasts():
+    busy = (503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "The model is overloaded."}})
+    gemini, _, clock = client(busy, busy, (200, answer_of({"elegidas": [{"n": 1, "motivo": "Para pasar miedo"}]})))
+    result, answer = ai.daily(gemini, dict(LIVE_INPUT, picks=[]))
+    assert answer.tries == 3 and len(clock.slept) == 2 and result["chosen"][0]["id"] == "c1"
+    gemini, _, clock = client(busy, busy, busy, busy)
+    with pytest.raises(ai.AiError) as caught:
+        ai.daily(gemini, LIVE_INPUT, budget=5.0)
+    assert caught.value.kind == ai.BUSY and sum(clock.slept) <= 5.0
+
+
+@pytest.mark.parametrize("status, error, kind", [
+    (400, {"status": "INVALID_ARGUMENT", "message": "API key not valid. Please pass a valid API key.",
+           "details": [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": "API_KEY_INVALID"}]}, ai.KEY),
+    (403, {"status": "PERMISSION_DENIED", "message": "Your API key was reported as leaked."}, ai.KEY),
+    (400, {"status": "FAILED_PRECONDITION", "message": "Gemini API free tier is not available in your country."},
+     ai.REGION),
+    (404, {"status": "NOT_FOUND", "message": "models/gemini-9 is not found"}, ai.MODEL),
+    (400, {"status": "INVALID_ARGUMENT", "message": "Invalid JSON payload received."}, ai.REQUEST),
+])
+def test_googles_errors_say_why(status, error, kind):
+    gemini, _, clock = client((status, {"error": dict(error, code=status)}))
+    with pytest.raises(ai.AiError) as caught:
+        ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert caught.value.kind == kind and clock.slept == []
+    assert KEY not in str(caught.value)
+
+
+def test_a_blocked_or_broken_answer_is_no_answer():
+    blocked = {"promptFeedback": {"blockReason": "SAFETY"}}
+    gemini, _, _ = client((200, blocked))
+    with pytest.raises(ai.AiError) as caught:
+        ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert caught.value.kind == ai.BLOCKED
+    cut = {"candidates": [{"content": {"parts": [{"text": '{"titulos": [{"n": 1, "moti'}]}, "finishReason": "MAX_TOKENS"}]}
+    gemini, _, _ = client((200, cut))
+    with pytest.raises(ai.AiError) as caught:
+        ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert caught.value.kind == ai.ANSWER
+
+
+def test_the_keys_check_reads_the_models_description():
+    gemini, transport, _ = client((200, {"name": "models/gemini-3.5-flash-lite"}))
+    assert gemini.check_key() is True
+    assert transport.calls[0][:2] == ("GET", "/v1beta/models/gemini-3.5-flash-lite")
+    gemini, _, _ = client((400, {"error": {"code": 400, "status": "INVALID_ARGUMENT", "message": "API key not valid.",
+                                           "details": [{"reason": "API_KEY_INVALID"}]}}))
+    assert gemini.check_key() is False
+    gemini, _, _ = client((503, {"error": {"code": 503, "status": "UNAVAILABLE"}}))
+    with pytest.raises(ai.AiError):
+        gemini.check_key()
+
+
+# ----- what Gemini is told -------------------------------------------------------------------
+
+def copy(item_id, library="pelis", kind="Movie", tmdb=None, genres=("Drama",), rating=7.5, year=2020, name=None):
+    tmdb = tmdb or item_id
+    return (item_id, library, kind, name or "Title " + item_id, year, tmdb, "2025-01-01T00:00:00.0000000Z", 0,
+            "{}:tmdb:{}".format(kind, tmdb), serverindex.genre_text(genres), rating)
+
+
+def history(finished=(), started=(), disliked=(), when=NOW):
+    found = History()
+    for key in finished:
+        found.finished[key] = when
+        found.started.add(key)
+    found.started.update(started)
+    found.disliked.update(disliked)
+    return found
+
+
+def test_the_history_sample_holds_the_rated_and_the_latest():
+    rows = [copy("m{}".format(n), name="Seen {}".format(n)) for n in range(70)] + [
+        copy("r1", name="Loved"), copy("r2", name="Disliked"), copy("t1", kind="Series", name="On Trakt")]
+    catalog = Catalog(rows)
+    found = History()
+    for n in range(70):
+        found.finished["Movie:tmdb:m{}".format(n)] = NOW - datetime.timedelta(days=n)
+    found.finished["Movie:tmdb:r1"] = NOW - datetime.timedelta(days=300)
+    sample = ai.history_sample(catalog, found, rated={"r1": "love", "r2": "down"},
+                               trakt=[{"kind": "Series", "tmdb": "t1", "rating": 8, "at": 1764000000}])
+    names = [entry["title"] for entry in sample]
+    assert len(sample) == ai.HISTORY
+    assert {"Loved", "Disliked", "On Trakt"} <= set(names)  # the rated go, however old
+    assert "Seen 0" in names and "Seen 69" not in names
+    loved = next(entry for entry in sample if entry["title"] == "Loved")
+    assert ai.rating_word(loved) == "Me encanta"
+    assert ai.rating_word(next(entry for entry in sample if entry["title"] == "On Trakt")) == "Trakt 8/10"
+    # Only what the user approved is kept to be sent: no ids, no keys
+    assert all(set(entry) <= {"title", "year", "kind", "genres", "rating", "trakt"} for entry in sample)
+
+
+def test_the_candidates_are_the_best_left_never_begun_nor_disliked():
+    rows = [copy("f{}".format(n), genres=("Terror",), rating=8.0 - n * 0.01) for n in range(40)]
+    rows += [copy("s{}".format(n), kind="Series", genres=("Terror",), rating=7.0) for n in range(30)]
+    rows += [copy("seen", genres=("Terror",)), copy("bad", genres=("Terror",), rating=9.0),
+             copy("kid", library="infantil", genres=("Terror",), rating=9.0)]
+    catalog = Catalog(rows, (), {"infantil"})
+    found = history(finished=["Movie:tmdb:seen"], disliked=["Movie:tmdb:bad"])
+    data = ai.daily_input(catalog, found, {"Terror": 1.0}, TODAY, NOW, taken={"Movie:tmdb:f0"},
+                          picks=["Movie:tmdb:f1"])
+    ids = [entry["id"] for entry in data["candidates"]]
+    assert len(ids) == ai.CANDIDATES
+    assert not {"f0", "seen", "bad", "kid"} & set(ids)
+    assert sum(1 for entry in data["candidates"] if entry["kind"] == "Series") >= int(ai.CANDIDATES * ai.SERIES_SHARE)
+    assert data["picks"][0]["id"] == "f1"
+    assert "Movie:tmdb:seen" in data["started"] and data["disliked"] == ["Movie:tmdb:bad"]
+
+
+def test_the_prompt_numbers_titles_and_holds_no_id():
+    system, prompt, schema = ai.daily_prompt(LIVE_INPUT)
+    assert "1. Kilómetro 9 (2025) · película · Acción, Drama" in prompt
+    assert "11. La casa del acantilado (2024) · película · Misterio, Drama" in prompt
+    assert "- Orilla Norte (2023) · serie · Drama, Misterio · Me encanta" in prompt
+    assert "- Ruta 66 al norte (2020) · película · Aventura, Comedia · Trakt 8/10" in prompt
+    for entry in LIVE_INPUT["candidates"] + LIVE_INPUT["picks"]:
+        assert '"{}"'.format(entry["id"]) not in prompt and " {} ".format(entry["id"]) not in prompt
+    chosen = schema["properties"]["elegidas"]["items"]["properties"]["n"]
+    reasons = schema["properties"]["motivos"]["items"]["properties"]["n"]
+    assert (chosen["minimum"], chosen["maximum"]) == (1, 10) and (reasons["minimum"], reasons["maximum"]) == (11, 12)
+    assert "servidor" in system  # only to forbid it
+
+
+def test_numbers_outside_the_list_and_repeats_are_dropped():
+    answer = {"elegidas": [{"n": 3, "motivo": "Para reír juntos."}, {"n": 99, "motivo": "Inventada"},
+                           {"n": 3, "motivo": "Otra vez"}, {"n": 0, "motivo": "Cero"}, {"n": "2", "motivo": "Texto"},
+                           {"n": 2.0, "motivo": "«Más misterio, como en Orilla Norte»"},
+                           {"n": 4, "motivo": "Lo mejor de vuestro servidor"},
+                           {"n": 5, "motivo": "Como visteis Los años de ceniza, os gustará"},
+                           {"n": 6, "motivo": "Porque visteis Mar de fondo"},
+                           {"n": 9, "motivo": "Porque os gustó Hielo fino"}],
+              "motivos": [{"n": 1, "motivo": "No es un pick"}, {"n": 12, "motivo": "Fantasía para el finde"}]}
+    result = ai.daily_result(answer, LIVE_INPUT)
+    assert result["chosen"] == [{"id": "c3", "reason": "Para reír juntos"},
+                                {"id": "c2", "reason": "Más misterio, como en Orilla Norte"},
+                                {"id": "c9", "reason": "Porque os gustó Hielo fino"}]
+    assert result["reasons"] == {"p2": "Fantasía para el finde"}
+
+
+@pytest.mark.parametrize("reason, kept", [
+    ("Terror para no dormir", "Terror para no dormir"),
+    ("  un plan de sofá y manta.  ", "Un plan de sofá y manta"),
+    ("Imprescindible en el catálogo", ""),
+    ("El número uno de la lista", ""),
+    ("Una " + "historia muy larga " * 6, None),
+])
+def test_reasons_are_cleaned(reason, kept):
+    cleaned = ai.clean_reason(reason)
+    if kept is None:
+        assert len(cleaned) <= ai.REASON_LIMIT and cleaned.endswith("…")
+    else:
+        assert cleaned == kept
+
+
+# ----- Dime qué te apetece -------------------------------------------------------------------
+
+@pytest.mark.parametrize("request_, kinds, genres, years, short, kids", [
+    ("algo de miedo cortito", ("Movie", "Series"), ("Terror",), None, True, False),
+    ("una serie para reír", ("Series",), ("Comedia",), None, False, False),
+    ("una peli de los 80", ("Movie",), (), (1980, 1989), False, False),
+    ("algo ochentero de aventuras", ("Movie", "Series"), ("Aventura",), (1980, 1989), False, False),
+    ("una película para ver con los niños", ("Movie",), ("Familia",), None, False, True),
+    ("algo clásico de vaqueros", ("Movie", "Series"), ("Western",), (1900, 1996), False, False),
+    ("una peli para ver con mi madre", ("Movie",), (), None, False, False),
+])
+def test_a_request_is_read_locally(request_, kinds, genres, years, short, kids):
+    wish = ai.read_wish(request_, today=TODAY)
+    assert (wish.kinds, wish.genres, wish.years, wish.short, wish.kids) == (kinds, genres, years, short, kids)
+
+
+def pool_catalog():
+    rows = [copy("arcane", kind="Series", genres=("Animación", "Ciencia ficción", "Acción"), name="Arcane", year=2021),
+            copy("a2", kind="Series", genres=("Animación", "Acción"), name="Fuego azul"),
+            copy("a3", kind="Movie", genres=("Animación", "Acción"), name="Fuego azul: la película"),
+            copy("h1", genres=("Terror",), name="Noche de lobos", rating=7.9),
+            copy("h2", genres=("Drama", "Misterio", "Suspense", "Terror"), name="La casa vacía", rating=7.0),
+            copy("h3", kind="Series", genres=("Terror",), name="Casa Vela", rating=7.2),
+            copy("kid", library="infantil", genres=("Familia", "Animación"), name="Pelusa y Rayo"),
+            copy("fam", genres=("Familia", "Comedia"), name="La tía de Cádiz"),
+            copy("seen", genres=("Terror",), name="Ya vista"), copy("old", genres=("Western",), year=1962)]
+    return Catalog(rows, (), {"infantil"})
+
+
+def test_the_pool_offers_what_the_wish_names():
+    pool = ai.Pool(pool_catalog(), started={"Movie:tmdb:seen"})
+    scary = pool.candidates(pool.wish("algo de miedo", TODAY))
+    assert scary[0] == "Movie:tmdb:h1" and "Movie:tmdb:seen" not in scary
+    assert set(scary) == {"Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"}
+    # The genre named goes first in what is sent, so Gemini sees why it is there
+    entry = next(entry for entry in pool.entries(scary, pool.wish("algo de miedo", TODAY)) if entry["id"] == "h2")
+    assert entry["genres"] == ["Terror", "Drama", "Misterio"] and set(entry) == {"title", "year", "kind", "genres",
+                                                                                  "key", "id"}
+    like = pool.wish("una serie como Arcane", TODAY)
+    assert like.like == "Series:tmdb:arcane"
+    assert pool.candidates(like)[0] == "Series:tmdb:a2" and "Series:tmdb:arcane" not in pool.candidates(like)
+    assert pool.candidates(pool.wish("algo del oeste antiguo", TODAY)) == ["Movie:tmdb:old"]
+
+
+def test_the_childrens_libraries_come_in_only_when_asked_for():
+    pool = ai.Pool(pool_catalog())
+    family = pool.candidates(pool.wish("una peli familiar", TODAY))
+    assert "Movie:tmdb:fam" in family and "Movie:tmdb:kid" not in family
+    assert "Movie:tmdb:kid" in pool.candidates(pool.wish("algo para los niños", TODAY))
+
+
+def test_a_short_wish_keeps_the_short_ones():
+    pool = ai.Pool(pool_catalog())
+    keys = ["Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3", "Movie:tmdb:fam"]
+    minutes = {"h1": 95, "h2": 128, "h3": 42, "fam": None}
+    runtimes = {item_id: value * 600000000 for item_id, value in minutes.items() if value}
+    assert pool.short_only(keys, runtimes) == ["Movie:tmdb:h1"]  # a 42-minute episode is no short series
+
+
+def test_an_ask_reads_back_its_titles():
+    candidates = ai.Pool(pool_catalog()).entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
+    gemini, transport, _ = client((200, answer_of({"titulos": [{"n": 2, "motivo": "Si os gustó Arcane"},
+                                                               {"n": 1, "motivo": "Para pasar miedo juntos"},
+                                                               {"n": 7, "motivo": "Fuera"}]})))
+    history_ = [{"title": "Arcane", "year": 2021, "kind": "Series", "genres": ["Animación"], "rating": "up"}]
+    found, _ = ai.ask(gemini, "algo de «miedo»", history_, candidates)
+    assert [(pick["id"], pick["reason"]) for pick in found] == [("h3", "Si os gustó Arcane"),
+                                                                ("h1", "Para pasar miedo juntos")]
+    prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
+    assert 'Les apetece: «algo de "miedo"»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
+    assert transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]["properties"]["titulos"][
+        "maxItems"] == ai.ASK_LIMIT
+
+
+# ----- the cache and the daily pass -----------------------------------------------------------
+
+def test_the_cache_is_whole_and_of_its_server(tmp_path):
+    path = str(tmp_path / ai.FILENAME)
+    record = ai.fresh_record("server-a", {"day": "2026-11-29", "made": "2026-11-29T10:00:00Z"}, NOW)
+    ai.write(path, record)
+    assert ai.read(path, "server-a")["state"] == ai.PENDING
+    assert ai.read(path, "server-b") is None
+    assert ai.chosen(record) == [] and ai.reason_for(record, "p1") == ""
+    ai.settle(record, KEY, None, NOW, {"chosen": [{"id": "c1", "reason": "Uno"}], "reasons": {"p1": "Dos"}})
+    assert ai.chosen(record) == [("c1", "Uno")] and ai.reason_for(record, "p1") == "Dos"
+    assert ai.without_disliked(record, ["c1", "c1-copy"]) and ai.chosen(record) == []
+    assert not ai.without_disliked(record, ["zz"])
+
+
+def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_changed():
+    record = ai.fresh_record("s", {"day": "2026-11-29", "made": "2026-11-29T10:00:00Z"}, NOW)
+    assert ai.due(record, KEY, None, True, NOW)
+    assert not ai.due(record, "", None, True, NOW) and not ai.due(record, KEY, None, False, NOW)
+    ai.settle(record, KEY, None, NOW, error=ai.AiError(ai.BUSY, "503"))
+    assert record["state"] == ai.BUSY and record["retry"] == "2026-11-29T11:00:00Z"
+    assert not ai.due(record, KEY, None, True, NOW + datetime.timedelta(minutes=30))
+    assert ai.due(record, KEY, None, True, NOW + datetime.timedelta(hours=1))
+    assert ai.due(record, "another-key", None, True, NOW)
+    ai.settle(record, KEY, None, NOW, error=ai.AiError(ai.QUOTA, "429", retry_after=4 * 3600, daily=True))
+    assert record["retry"] == "2026-11-29T14:00:00Z" and record["tries"] == 2
+    for _ in range(ai.TRIES_A_DAY):
+        ai.settle(record, KEY, None, NOW, error=ai.AiError(ai.BUSY, "503"))
+    assert not ai.due(record, KEY, None, True, NOW + datetime.timedelta(days=1))
+    ai.settle(record, KEY, None, NOW, {"chosen": [], "reasons": {}})
+    assert record["state"] == ai.OK and not ai.due(record, KEY, None, True, NOW)
+    assert ai.due(record, KEY, "gemini-3.8-flash", True, NOW)
+    ai.settle(record, KEY, None, NOW, on=False)
+    assert record["state"] == ai.OFF and ai.due(record, KEY, None, True, NOW)
