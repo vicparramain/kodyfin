@@ -129,3 +129,12 @@ def test_quality_from_the_items_own_size_when_rows_skip_the_streams():
     assert present.quality({"Width": 3840, "Height": 1600}) == "4K"
     assert present.quality({"Width": 1920, "Height": 800}) == "HD"
     assert present.quality({}) == ""
+
+
+def test_the_meta_line_names_genres_in_spanish_once_each():
+    texts = present.Texts()
+    series = {"Id": "s", "Type": "Series", "Name": "Una serie", "ProductionYear": 2026,
+              "Genres": ["Sci-Fi & Fantasy", "Ciencia ficción", "Action & Adventure", "Drama"]}
+    card = present.card(series, texts, lambda *args, **kwargs: "")
+    assert "Ciencia ficción · Acción" in card.meta
+    assert "Sci-Fi" not in card.meta
