@@ -1,11 +1,13 @@
 """TMDb client: the user's own key, Spanish first. Endpoints in tools/check_server.py.
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
-collection a film belongs to and that collection's films. The key is passed in: a v3 API key
+collection a film belongs to and that collection's films. Buscar finds people by name. The key is passed in: a v3 API key
 (sent as api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
 The language is Spanish; nothing the rows use is text, so they need no English fallback.
 
-No Kodi imports. One kept-alive connection: the service makes its calls one after another.
+No Kodi imports. One kept-alive connection, so a client is not for several threads at once:
+the service makes its calls one after another, and code that searches in threads gives each
+thread its own client.
 """
 
 import json
@@ -15,6 +17,7 @@ HOST = "api.themoviedb.org"
 LANGUAGE = "es-ES"
 # TMDb's media types -> Jellyfin's
 KINDS = {"movie": "Movie", "tv": "Series"}
+IMAGES = "https://image.tmdb.org/t/p/"
 
 
 class TmdbError(Exception):
@@ -108,6 +111,25 @@ class Client(object):
         parts = self.get("/collection/{}".format(collection_id)).get("parts") or []
         found = [(str(part["id"]), part.get("release_date") or "") for part in parts if part.get("id")]
         return sorted(found, key=lambda part: (not part[1], part[1]))
+
+
+    def search_people(self, query, page=1):
+        """People whose name matches, in TMDb's order (the most popular first):
+        [{"id", "name", "department", "gender", "photo", "popularity"}]. department is what they
+        are known for ("Acting", "Directing"...), gender TMDb's code (0 unknown, 1 female,
+        2 male, 3 non-binary), photo the profile image's path or ""."""
+        data = self.get("/search/person", query=query, include_adult="false", page=page if page > 1 else None)
+        return [{"id": str(result["id"]), "name": result["name"],
+                 "department": result.get("known_for_department") or "",
+                 "gender": result.get("gender") or 0,
+                 "photo": result.get("profile_path") or "",
+                 "popularity": result.get("popularity") or 0}
+                for result in data.get("results") or [] if result.get("id") and result.get("name")]
+
+
+def image_url(path, size="w185"):
+    """A TMDb image by its path ("/abc.jpg"), at one of TMDb's sizes (w185, w342, h632...)."""
+    return IMAGES + size + path if path else ""
 
 
 def _results(page, media):

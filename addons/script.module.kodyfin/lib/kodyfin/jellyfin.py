@@ -52,7 +52,11 @@ INDEX_FIELDS = "ProviderIds,DateCreated,Genres"
 
 
 class JellyfinError(Exception):
-    """The server could not be reached or answered with an error."""
+    """The server could not be reached or answered with an error (status: its HTTP status)."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
 
 
 class Client:
@@ -97,7 +101,8 @@ class Client:
             else:
                 _give_back(self._key, connection)
             if response.status >= 400:
-                raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status))
+                raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status),
+                                    response.status)
             return body
 
     def send(self, method, path, **params):
@@ -160,6 +165,16 @@ class Client:
     def item(self, item_id):
         """Everything about one item: people, trailers, versions (MediaSources), user data."""
         return self.get("/Items/{}".format(item_id), userId=self.user_id)
+
+    def person(self, name):
+        """The server's person of exactly that name, with ProviderIds (their TMDb id), or None
+        when nobody on the server has it: how Buscar keeps only the people the server knows."""
+        try:
+            return self.get("/Persons/{}".format(urllib.parse.quote(name, safe="")), userId=self.user_id)
+        except JellyfinError as error:
+            if error.status == 404:
+                return None
+            raise
 
     def copies(self, item_ids):
         """Several items with their versions and the user's data in one request: the copies
