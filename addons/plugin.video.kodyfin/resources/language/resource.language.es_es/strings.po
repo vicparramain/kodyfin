@@ -205,6 +205,10 @@ msgctxt "#30058"
 msgid "Read more"
 msgstr "Leer más"
 
+msgctxt "#30070"
+msgid "Because you watched “{title}”"
+msgstr "Porque viste «{title}»"
+
 msgctxt "#30100"
 msgid "Server"
 msgstr "Servidor"
@@ -224,6 +228,18 @@ msgstr "Token"
 msgctxt "#30104"
 msgid "Device"
 msgstr "Dispositivo"
+
+msgctxt "#30110"
+msgid "TMDb"
+msgstr "TMDb"
+
+msgctxt "#30111"
+msgid "TMDb API key"
+msgstr "Clave de la API de TMDb"
+
+msgctxt "#30112"
+msgid "Your own key from themoviedb.org (API key or read access token). It fills the rows that come from TMDb: the Top 10, the recommendations and the sagas."
+msgstr "Tu propia clave de themoviedb.org (clave de la API o token de lectura). Con ella se llenan las filas que vienen de TMDb: el Top 10, las recomendaciones y las sagas."
 
 # Pelis and Series: a library's tile (Ver las 802) and what it holds
 msgctxt "#30060"

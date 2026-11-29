@@ -1,0 +1,89 @@
+"""The TMDb client, with a fake transport and made-up answers in TMDb's shape."""
+
+import json
+import urllib.parse
+
+import pytest
+
+from kodyfin import tmdb
+
+KEY = "aaaabbbbccccddddeeeeffff00001111"  # made up: a v3 key's shape
+TOKEN = "eyJhbGciOiJIUzI1NiJ9." + "a" * 80 + ".signature"  # made up: a v4 token's shape
+
+
+class FakeTransport(object):
+    """Answers by path; logs (path, query, headers) of every request."""
+
+    def __init__(self, answers):
+        self.answers = answers
+        self.calls = []
+
+    def __call__(self, target, headers):
+        path, _, query = target.partition("?")
+        self.calls.append((path, dict(urllib.parse.parse_qsl(query)), headers))
+        answer = self.answers.get(path)
+        if isinstance(answer, int):
+            return answer, b'{"status_message": "no"}'
+        return 200, json.dumps(answer or {}).encode("utf-8")
+
+
+def client(answers, key=KEY):
+    transport = FakeTransport(answers)
+    return tmdb.Client(key, transport=transport), transport
+
+
+def test_a_v3_key_goes_in_the_query_and_spanish_comes_first():
+    api, transport = client({"/3/trending/all/week": {"results": []}})
+    api.trending()
+    path, query, headers = transport.calls[0]
+    assert path == "/3/trending/all/week"
+    assert query == {"api_key": KEY, "language": "es-ES"}  # page 1 needs no page
+    assert "Authorization" not in headers
+
+
+def test_a_v4_token_goes_in_the_header():
+    api, transport = client({"/3/trending/all/week": {"results": []}}, key=TOKEN)
+    api.trending(page=2)
+    _, query, headers = transport.calls[0]
+    assert headers["Authorization"] == "Bearer " + TOKEN
+    assert "api_key" not in query and query["page"] == "2"
+    assert tmdb.is_token(TOKEN) and not tmdb.is_token(KEY)
+
+
+def test_trending_keeps_films_and_series_in_tmdb_order():
+    api, _ = client({"/3/trending/all/week": {"total_pages": 500, "results": [
+        {"id": 11, "media_type": "movie"}, {"id": 22, "media_type": "person"}, {"id": 33, "media_type": "tv"},
+        {"id": 44}]}})
+    assert api.trending() == ([("Movie", "11"), ("Series", "33")], 500)
+
+
+def test_a_film_with_its_collection_and_recommendations_in_one_request():
+    api, transport = client({"/3/movie/603": {
+        "id": 603, "belongs_to_collection": {"id": 2344, "name": "Collection"},
+        "recommendations": {"results": [{"id": 604, "media_type": "movie"}, {"id": 605}]}}})
+    assert api.movie("603", recommendations=True) == ("2344", [("Movie", "604"), ("Movie", "605")])
+    assert transport.calls[0][1]["append_to_response"] == "recommendations"
+    api, transport = client({"/3/movie/7": {"id": 7, "belongs_to_collection": None}})
+    assert api.movie("7") == (None, [])
+    assert "append_to_response" not in transport.calls[0][1]
+
+
+def test_series_recommendations():
+    api, transport = client({"/3/tv/1399/recommendations": {"results": [{"id": 1, "media_type": "tv"}, {"id": 2}]}})
+    assert api.recommendations("Series", "1399") == [("Series", "1"), ("Series", "2")]
+    assert transport.calls[0][0] == "/3/tv/1399/recommendations"
+
+
+def test_a_collection_in_release_order_unreleased_last():
+    api, _ = client({"/3/collection/10": {"parts": [
+        {"id": 3, "release_date": "2005-05-19"}, {"id": 9, "release_date": ""}, {"id": 1, "release_date": "1977-05-25"},
+        {"id": 2, "release_date": "1980-05-20"}]}})
+    assert api.collection("10") == [("1", "1977-05-25"), ("2", "1980-05-20"), ("3", "2005-05-19"), ("9", "")]
+
+
+def test_errors_never_show_the_key():
+    api, _ = client({"/3/trending/all/week": 401})
+    with pytest.raises(tmdb.TmdbError) as error:
+        api.trending()
+    assert "401" in str(error.value) and KEY not in str(error.value)
+    assert api.requests == 1

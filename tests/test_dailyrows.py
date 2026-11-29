@@ -1,0 +1,251 @@
+"""The daily rows from end to end: a server and TMDb in memory, the cache file the plugin reads."""
+
+import datetime
+import json
+
+import pytest
+
+from kodyfin import dailyrows, discovery, rows, serverindex, tmdb
+
+NOW = datetime.datetime(2026, 11, 29, 10, 0, 0)
+TODAY = datetime.date(2026, 11, 29)
+DAY = datetime.timedelta(days=1)
+
+
+class FakeIndex(object):
+    def __init__(self):
+        self.rows = []
+
+    def add(self, item_id, library, kind="Movie", tmdb_id=None, genres=("Terror",), rating=7.2, year=2022,
+            added="2025-01-01T00:00:00.0000000Z", is4k=False):
+        tmdb_id = tmdb_id or item_id
+        self.rows.append((item_id, library, kind, "Title " + item_id, year, tmdb_id, added, int(is4k),
+                          "{}:tmdb:{}".format(kind, tmdb_id), serverindex.genre_text(genres), rating))
+
+    def catalog(self):
+        return iter(self.rows)
+
+
+class FakeApi(object):
+    """The Jellyfin calls dailyrows makes, answered from memory, each one logged."""
+
+    base = "fake-server"
+    user_id = "user-1"
+
+    def __init__(self, views):
+        self._views = views
+        self.played_items = {"Movie": [], "Series": [], "Episode": []}
+        self.progress = []
+        self.by_id = {}
+        self.suggestions = {}
+        self.calls = []
+
+    def views(self):
+        self.calls.append("views")
+        return self._views
+
+    def played(self, item_type, start=0, limit=500, since=None):
+        self.calls.append("played " + item_type)
+        return self.played_items[item_type][start:start + limit]
+
+    def in_progress(self, limit=100):
+        self.calls.append("in progress")
+        return self.progress
+
+    def items(self, item_ids, fields=None, image_types=None):
+        self.calls.append("items " + str(image_types))
+        return [self.by_id.get(item_id, {"Id": item_id}) for item_id in item_ids]
+
+    def similar(self, item_id, limit=12, fields=None):
+        self.calls.append("similar")
+        return self.suggestions.get(item_id, [])
+
+    def library_items(self, parent_id, item_type, start=0, limit=20, sort_by=None, sort_order=None, fields=None,
+                      image_types=None, total=False):
+        self.calls.append("library " + item_type)
+        return [], None
+
+    def image_url(self, item_id, kind, tag, index=None, **size):
+        return "img://{}/{}/{}".format(item_id, kind, tag)
+
+    def fetch(self, address):
+        self.calls.append("fetch")
+        return b"not a png"
+
+
+class FakeTmdb(object):
+    """TMDb's answers for the daily rows; fails at its first call with fail=True."""
+
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.trend = []
+        self.collections = {}  # film -> collection
+        self.parts = {}
+        self.recs = {}  # (kind, id) -> [(kind, id)]
+        self.requests = 0
+        self.calls = []
+
+    def _call(self, name):
+        self.requests += 1
+        self.calls.append(name)
+        if self.fail:
+            raise tmdb.TmdbError("GET /3/trending/all/week: HTTP 401")
+
+    def trending(self, page=1):
+        self._call("trending")
+        return self.trend[(page - 1) * 20:page * 20], max(1, (len(self.trend) + 19) // 20)
+
+    def movie(self, movie_id, recommendations=False):
+        self._call("movie " + movie_id)
+        return self.collections.get(movie_id), self.recs.get(("Movie", movie_id), []) if recommendations else []
+
+    def recommendations(self, kind, tmdb_id):
+        self._call("recommendations")
+        return self.recs.get((kind, tmdb_id), [])
+
+    def collection(self, collection_id):
+        self._call("collection " + collection_id)
+        return self.parts.get(collection_id, [])
+
+    def close(self):
+        pass
+
+
+def played(item_id, days_ago=1, kind="Movie"):
+    return {"Id": item_id, "Type": kind,
+            "UserData": {"Played": True, "LastPlayedDate": serverindex.stamp(NOW - days_ago * DAY)}}
+
+
+@pytest.fixture
+def world(fixture):
+    """A server of a few libraries: what the user watched and what is left, plus TMDb's view of it."""
+    views = fixture("views")
+    lib = {library.name: library.id for library in rows.libraries(views)}
+    index, api, trend = FakeIndex(), FakeApi(views), FakeTmdb()
+    pelis, series, kids = lib["Películas"], lib["Series"], lib["Películas Infantil"]
+    for n in range(1, 30):
+        index.add("f{:02d}".format(n), pelis, genres=("Terror",) if n % 2 else ("Ciencia ficción",))
+    # The best rated of them, in HD and in 4K
+    index.add("f00", pelis, genres=("Ciencia ficción",), rating=8.4)
+    index.add("f00k4", lib["Películas 4K"], tmdb_id="f00", genres=("Ciencia ficción",), rating=8.4, is4k=True)
+    for n in range(10):
+        index.add("k{}".format(n), kids, genres=("Animación", "Familia"), rating=7.5)
+    for n in range(5):
+        index.add("sh{}".format(n), series, kind="Series", genres=("Sci-Fi & Fantasy",), rating=8.0)
+    index.add("cam", lib["Estrenos cine"], tmdb_id="cam", genres=("Terror",))
+    index.add("saga1", pelis, tmdb_id="501")
+    index.add("saga2", pelis, tmdb_id="502")
+    index.add("saga3", pelis, tmdb_id="503")
+    # Watched: three films (one of a saga), part of a series
+    api.played_items["Movie"] = [played("f01"), played("f03", 3), played("saga1", 2)]
+    api.played_items["Episode"] = [{"Id": "e{}".format(n), "Type": "Episode", "SeriesId": "sh0",
+                                    "UserData": {"Played": True, "LastPlayedDate": serverindex.stamp(NOW - DAY)}}
+                                   for n in range(4)]
+    api.by_id["sh0"] = {"Id": "sh0", "UserData": {"PlayedPercentage": 40}}
+    api.suggestions["f01"] = [{"Id": "f05"}, {"Id": "f07"}, {"Id": "k1"}, {"Id": "cam"}, {"Id": "f03"},
+                              {"Id": "f09"}, {"Id": "f11"}, {"Id": "f13"}, {"Id": "f15"}, {"Id": "f17"},
+                              {"Id": "f19"}]
+    api.by_id.update({"f{:02d}".format(n): {"Id": "f{:02d}".format(n), "BackdropImageTags": ["bd{}".format(n)],
+                                            "ImageTags": {"Logo": "logo{}".format(n)}} for n in range(30)})
+    trend.trend = [("Movie", "cam"), ("Movie", "f20"), ("Series", "sh1"), ("Movie", "f01"), ("Movie", "k2"),
+                   ("Movie", "unknown")]
+    trend.collections = {"501": "C1"}
+    trend.parts = {"C1": [("501", "2001-01-01"), ("502", "2003-01-01"), ("503", "2005-01-01")]}
+    trend.recs = {("Movie", "f01"): [("Movie", "f21"), ("Movie", "503"), ("Movie", "f23")],
+                  ("Movie", "f03"): [("Movie", "f23"), ("Movie", "k3")],
+                  ("Movie", "501"): [("Movie", "502"), ("Movie", "f25")],
+                  ("Series", "sh0"): [("Series", "sh2")]}
+    return index, api, trend, lib
+
+
+def make(world, tmp_path, tmdb_client="world", **extra):
+    index, api, trend, _ = world
+    messages = []
+    summary = dailyrows.make(api, index, str(tmp_path / discovery.FILENAME), tmdb_key="k" if tmdb_client else "",
+                             tmdb_cache=str(tmp_path / "tmdb.json"), logos=str(tmp_path / "logos.json"), now=NOW,
+                             day=TODAY, tmdb_client=trend if tmdb_client == "world" else tmdb_client,
+                             log=messages.append, **extra)
+    return summary, discovery.read(str(tmp_path / discovery.FILENAME)), messages
+
+
+def test_the_rows_of_the_day(world, tmp_path):
+    summary, cache, messages = make(world, tmp_path)
+    assert summary.complete and messages == []
+    assert cache["source"] == serverindex.fingerprint(world[1]) and cache["day"] == "2026-11-29"
+    found = cache["rows"]
+    # Top 10 in TMDb's order: what the server shows and the user has not finished, children's titles too
+    assert found["top10"] == ["f20", "sh1", "k2"]
+    assert found["saga"] == ["saga2"]  # the next film; the third waits for it
+    assert found["because"][:3] == ["f05", "f07", "f09"]  # no children's, hidden or watched titles
+    assert cache["because"] == {"title": "Title f01", "id": "f01"}
+    # Two seeds recommend f23: first. 503 comes after 502, so it is not offered out of order.
+    assert found["recommended"][:2] == ["f23", "f21"]
+    assert "503" not in found["recommended"] and "saga3" not in found["recommended"]
+    every = [item_id for row in found.values() for item_id in row]
+    assert len(every) == len(set(every))  # each title in one row
+    for row in ("because", "recommended", "unwatched", "saga"):
+        assert not {item_id for item_id in found[row] if item_id.startswith("k")}  # the library filter
+    assert not {"cam", "f01", "f03", "saga1", "sh0"} & set(every)  # hidden, watched, begun
+    assert all(len(row) <= discovery.LIMIT + discovery.SPARE for row in found.values())
+    # De tus géneros: the user's genres; the 4K copy shows for the title it has
+    assert found["unwatched"] and "f00k4" in found["unwatched"] and "f00k4" in cache["4k"]
+    tiles = {tile["name"]: tile for tile in cache["genres"]}
+    # The user's favourites first: three films of Terror, part of a series of science fiction
+    assert list(tiles)[:2] == ["Terror", "Ciencia ficción"]
+    # 15 films and the saga's 3; the copy of Estrenos cine does not count
+    assert tiles["Terror"]["backdrop"].startswith("bd") and tiles["Terror"]["count"] == 18
+    assert tiles["Ciencia ficción"]["genres"] == ["Ciencia ficción"]  # for films; series have their own names
+    assert summary.rows["top10"] == 3 and summary.genres == len(cache["genres"])
+
+
+def test_the_clear_logos_of_the_new_cards_are_measured_ahead(world, tmp_path):
+    make(world, tmp_path)
+    measured = json.loads((tmp_path / "logos.json").read_text(encoding="utf-8"))
+    assert "logo5" in measured and measured["logo5"] is None  # unreadable here: not dark
+    fetched = world[1].calls.count("fetch")
+    make(world, tmp_path)
+    assert world[1].calls.count("fetch") == fetched  # measured once
+
+
+def test_without_a_tmdb_key_the_other_rows_are_made_all_the_same(world, tmp_path):
+    summary, cache, messages = make(world, tmp_path, tmdb_client=None)
+    assert messages == [] and summary.tmdb == "no key" and summary.tmdb_requests == 0
+    assert cache["rows"]["top10"] == cache["rows"]["recommended"] == cache["rows"]["saga"] == []
+    assert cache["rows"]["because"] and cache["rows"]["unwatched"] and cache["genres"]
+    assert cache["tmdb"] == ""
+    assert not (tmp_path / "tmdb.json").read_text(encoding="utf-8").strip("{}")
+
+
+def test_a_failing_tmdb_leaves_its_rows_empty_for_the_day(world, tmp_path):
+    failing = FakeTmdb(fail=True)
+    summary, cache, messages = make(world, tmp_path, tmdb_client=failing)
+    assert len(messages) == 1 and "401" in messages[0] and failing.requests == 1
+    assert cache["rows"]["top10"] == [] and cache["rows"]["because"]
+    assert cache["tmdb"] == discovery.key_mark("k")  # the same key: not made again before tomorrow
+
+
+def test_tmdb_answers_are_kept(world, tmp_path):
+    trend = world[2]
+    make(world, tmp_path)
+    first = list(trend.calls)
+    assert "movie 501" in first and "collection C1" in first
+    trend.calls = []
+    make(world, tmp_path)
+    assert trend.calls == ["trending"]  # films' collections, collections and recommendations kept
+
+
+def test_closing_kodi_stops_the_work_and_writes_nothing(world, tmp_path):
+    asked = []
+
+    def pause():
+        asked.append(1)
+        return len(asked) > 3
+    summary, cache, _ = make(world, tmp_path, pause=pause)
+    assert not summary.complete and cache is None
+
+
+def test_the_filter_gives_way_when_it_would_leave_a_row_empty(world, tmp_path):
+    index, api, trend, lib = world
+    api.suggestions["f01"] = [{"Id": "k1"}, {"Id": "k4"}]  # only children's films are like it
+    _, cache, _ = make(world, tmp_path)
+    assert cache["rows"]["because"] == ["k1", "k4"]

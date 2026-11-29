@@ -11,9 +11,18 @@ Rows, for lists on Inicio, Pelis, Series and the item pages:
   ?row=episodes&series=..&season=..
 Novedades and Más como esta show one card per film, 4K when any copy is, once the
 service has built the server index; until then they show what the server sends.
+The daily rows of Inicio, made by the service once a day (kodyfin.dailyrows), each with
+its cards in one request and without those watched since; empty until the service made them:
+  ?row=top10                       Top 10 en tu servidor: property rank "1".."10"
+  ?row=because                     Porque viste: the first item has property rowtitle
+  ?row=recommended                 Recomendado para ti
+  ?row=unwatched                   De tus géneros, sin ver
+  ?row=saga                        Termina la saga
+  ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
   ?page=library&id=..&t=..         the library grid: every item, a page at a time
+  ?page=genre&name=..&kind=movies&t=..  a genre's grid across libraries, the library grid's look
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
@@ -42,6 +51,8 @@ PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
+DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
+DAILY_ROW_NAMES = ("top10", "because", "recommended", "unwatched", "saga")
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -64,6 +75,7 @@ NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
 SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
 READ_MORE = 30058
+BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
@@ -345,6 +357,117 @@ def merge_copies(index, items, limit, page_id=None, hidden=()):
     return [item for item, _ in kept], {item["Id"] for item, flag in kept if flag}
 
 
+# ----- Inicio's daily rows (made by service.kodyfin) ---------------------------------------
+
+def daily_rows(api):
+    """What the service made today for this server and user (kodyfin.discovery), or None."""
+    from kodyfin import discovery, serverindex
+    return discovery.read(DAILY_ROWS, serverindex.fingerprint(api))
+
+
+def daily_row(api, row):
+    """A poster row of the daily rows: its cards in one request, in the service's order, less
+    those watched since it made them. Top 10 ranks its cards; the first card of Porque viste
+    carries the row's title, which names the film it follows."""
+    from kodyfin import discovery
+    made = daily_rows(api) or {}
+    ids = (made.get("rows") or {}).get(row) or []
+    if not ids:
+        return []
+    top = row == "top10"
+    items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids), finished_only=top)
+    items = items[:discovery.TOP if top else LIMIT]
+    localised = texts()
+    dark = dark_logos(api, items)  # the service measured them already, as a rule
+    badged = set(made.get("4k") or ())
+    title = (made.get("because") or {}).get("title")
+    listed = []
+    for position, item in enumerate(items):
+        card = present.card(item, localised, api.image_url, dark_logos=dark)
+        card.is4k = card.is4k or card.item_id in badged
+        entry = card_item(card, menu.describe(item, localised))
+        if top:
+            entry.setProperty("rank", str(position + 1))
+        if row == "because" and position == 0 and title:
+            entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
+        listed.append((card_url(card), entry, True))
+    return listed
+
+
+def genre_row(api):
+    """Explorar por género: a tile per genre, its backdrop from a well-rated film of it. Its
+    property path opens the genre's grid; no request goes to the server."""
+    localised = texts()
+    listed = []
+    for tile in (daily_rows(api) or {}).get("genres") or []:
+        name, count = tile["name"], tile.get("count") or 0
+        path = url(page="genre", name=name, kind="movies")
+        entry = xbmcgui.ListItem(name, offscreen=True)
+        if tile.get("id") and tile.get("backdrop"):
+            landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=480)
+            entry.setArt({"landscape": landscape, "thumb": landscape,
+                          "fanart": api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=1280)})
+        entry.setProperties({"kind": "genre", "name": name, "path": path,
+                             "tone": tile.get("tone") or present.tone({"Id": "genre:" + name}),
+                             "titlesize": present.title_size(name), "count": present.count_text(count, localised),
+                             "meta": present.library_meta("movies", count, localised)})
+        listed.append((path, entry, True))
+    return listed
+
+
+def genre_page(handle, api, params):
+    """A genre's grid: its films (or series) in every library kodyfin shows, one poster per
+    title, newest first, from the server index. It looks and pages like the library grid."""
+    from kodyfin import discovery, serverindex
+    name = params["name"]
+    kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
+    sort = params.get("sort") if params.get("sort") in rows.SORTS else "added"
+    key = "|".join(("genre:" + name, kind, sort, params.get("t", "")))
+    state = recall("grid") or {}
+    if state.get("key") != key or not 0 <= time.time() - state.get("time", 0) < GRID_TTL:
+        index = serverindex.open_ready(SERVER_INDEX, api)
+        if not index:
+            log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
+            return []
+        import sqlite3
+        try:
+            tiles = (daily_rows(api) or {}).get("genres") or []
+            names = next((tile.get("genres") for tile in tiles if tile.get("name") == name), None)
+            titles = index.genre_titles(rows.ITEM_TYPES[kind], names or discovery.server_names(name),
+                                        rows.hidden_ids(cached_views(api)))
+        except sqlite3.Error as error:
+            log("server index: {}".format(error), xbmc.LOGWARNING)
+            return []
+        finally:
+            index.close()
+        titles = discovery.sort_titles(titles, sort)
+        state = {"key": key, "time": time.time(), "ids": [title.id for title in titles],
+                 "4k": [title.id for title in titles if title.is4k], "next": 0, "items": [], "total": len(titles),
+                 "shown": GRID_PAGE}
+    wanted = state["shown"] - len(state["items"])
+    if wanted > 0 and state["next"] < len(state["ids"]):
+        chunk = state["ids"][state["next"]:state["next"] + wanted]
+        state["items"].extend(discovery.in_order(api.items(chunk, GRID_FIELDS, "Primary"), chunk))
+        state["next"] += len(chunk)
+        if state["next"] >= len(state["ids"]):
+            state["total"] = len(state["items"])  # what the server still has of them
+        remember("grid", state)
+
+    localised = texts()
+    # The library grid's own properties; libraryid names the genre for action=more
+    properties = {"page": "library", "title": name, "kind": kind, "genre": name,
+                  "libraryid": "genre:" + urllib.parse.quote(name, safe=""),
+                  "count": present.count_text(state["total"], localised), "total": str(state["total"]), "sort": sort}
+    for prop, value in properties.items():
+        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
+    xbmcplugin.setPluginCategory(handle, name)
+    badged = set(state["4k"])
+    cards = [present.card(item, localised, api.image_url) for item in state["items"][:state["shown"]]]
+    for card in cards:
+        card.is4k = card.is4k or card.item_id in badged
+    return [(card_url(c) + "&from=grid", grid_item(c), True) for c in cards]
+
+
 def cast_row(api, params):
     item = recall("item-" + params["id"]) or api.item(params["id"])
     listed = []
@@ -514,7 +637,7 @@ def library_page(handle, api, params):
 
 
 def more(params):
-    """Down on the grid's last row: one page more, if the library has it."""
+    """Down on the grid's last row: one page more, if the library (or genre) has it."""
     state = recall("grid")
     if not state or not state.get("key", "").startswith(params.get("id", "") + "|"):
         return
@@ -934,7 +1057,8 @@ def run(argv):
     # id; those first calls come without one and get an empty row.
     needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "libraries": "kind",
              "library": "id"}
-    missing = needs.get(params.get("row")) or ("id" if params.get("page") else None)
+    page_needs = {"genre": "name"}
+    missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
     try:
@@ -943,6 +1067,9 @@ def run(argv):
             xbmcplugin.setContent(handle, "videos")
         elif api and params.get("page") == "library":
             listed = library_page(handle, api, params)
+            xbmcplugin.setContent(handle, "videos")
+        elif api and params.get("page") == "genre":
+            listed = genre_page(handle, api, params)
             xbmcplugin.setContent(handle, "videos")
         elif api and params.get("row"):
             row = params["row"]
@@ -956,6 +1083,10 @@ def run(argv):
                 listed = libraries_row(api, params)
             elif row == "library":
                 listed = library_row(api, params)
+            elif row in DAILY_ROW_NAMES:
+                listed = daily_row(api, row)
+            elif row == "genres":
+                listed = genre_row(api)
             else:
                 listed = card_rows(api, row, params)
             xbmcplugin.setContent(handle, "videos")
