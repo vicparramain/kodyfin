@@ -50,6 +50,7 @@
     <font><name>title48</name><filename>Inter-SemiBold.ttf</filename><size>48</size></font>
     <font><name>bodytight</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.02</linespacing></font>
     <font><name>mono32</name><filename>JetBrainsMono-Medium.ttf</filename><size>32</size></font>
+    <font><name>wordmark</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>34</size></font>
 
     <font><name>title34</name><filename>Inter-SemiBold.ttf</filename><size>34</size></font>
     <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
