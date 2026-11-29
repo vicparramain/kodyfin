@@ -973,10 +973,6 @@ msgctxt "#31570"
 msgid "Don't know what to watch?"
 msgstr "¿No sabes qué ver?"
 
-msgctxt "#31571"
-msgid "picked from what you usually watch"
-msgstr "elegida por lo que sueles ver"
-
 msgctxt "#31572"
 msgid "Another"
 msgstr "Otra"
@@ -1185,3 +1181,19 @@ msgstr "Elegirá entre lo disponible y os dirá por qué"
 msgctxt "#31688"
 msgid "To use the AI, add your Gemini key in Settings, Accounts."
 msgstr "Para usar la IA, pon tu clave de Gemini en Ajustes, Cuentas."
+
+msgctxt "#31710"
+msgid "today"
+msgstr "hoy"
+
+msgctxt "#31711"
+msgid "of"
+msgstr "de"
+
+msgctxt "#31712"
+msgid "Picked from what you usually watch"
+msgstr "Elegida por lo que sueles ver"
+
+msgctxt "#31713"
+msgid "View details"
+msgstr "Ver ficha"
