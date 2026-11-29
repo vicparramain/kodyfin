@@ -164,7 +164,7 @@
           <textcolor>body</textcolor>
           <label>$VAR[HeroMeta]</label>
         </control>
-        <!-- A Top 10 title: its rank, outlined as in mockup 03 ("N.º 1 en tu servidor") -->
+        <!-- A Top 10 title: its rank, outlined as in mockup 03 ("N.º 1 de la semana") -->
         <control type="image">
           <width>18</width>
           <height>30</height>
@@ -310,6 +310,13 @@
     <control type="button" id="5090">
       <visible allowhiddenfocus="true">false</visible>
       <include>InicioReset</include>
+      <onfocus>SetFocus(9002)</onfocus>
+    </control>
+    <!-- Back from Pelis or Series: Inicio from its start too, the focus on its first row -->
+    <control type="button" id="5091">
+      <visible allowhiddenfocus="true">false</visible>
+      <include>InicioReset</include>
+      <onfocus>SetFocus(9900)</onfocus>
     </control>
     <control type="button" id="6190">
       <visible allowhiddenfocus="true">false</visible>
