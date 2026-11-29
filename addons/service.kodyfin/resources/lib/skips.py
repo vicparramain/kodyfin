@@ -450,7 +450,10 @@ class Skips(object):
                 self.mark_watched(self.item_id)
             else:  # the service marks it as the rows refresh (service.py's after_playback)
                 self.credits_item = self.item_id
-        if not switched:
+        # Between the two files Kodi may report nothing playing: the cover stays while the next
+        # episode is on its way (watch_switch takes it off)
+        on_its_way = self.switch and time.monotonic() - self.switch[0] < SWITCH_WAIT
+        if not switched and not on_its_way:
             self.switch = None
             HOME.clearProperty(SWITCHING)
         HOME.clearProperty(JUMPED)

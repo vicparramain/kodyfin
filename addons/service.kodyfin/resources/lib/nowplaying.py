@@ -197,6 +197,7 @@ class NowPlaying(object):
         if not player.isPlayingVideo():
             if self.file or self.item_id or self.tracks_seen:
                 self.clear()
+            self.skips.watch_switch(player)  # a next episode that never came: its cover goes in time
             return None
         try:
             playing_file = player.getPlayingFile()
