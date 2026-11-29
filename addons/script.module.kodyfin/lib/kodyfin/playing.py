@@ -6,6 +6,8 @@ episode has none), and the texts localised from the plugin's strings.po. It publ
 result as Window(Home) properties kodyfin.np.<key> (PlayerIncludes.xml reads them).
 """
 
+import re
+
 from . import fit, genres, pages
 from .present import clean_title, duration_text, rating_text
 
@@ -174,6 +176,57 @@ def episode_line(episode, texts):
     season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
     parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
     return texts.separator.join(parts + ([episode["Name"]] if episode.get("Name") else []))
+
+
+# ----- Buscar subtítulos (Kodi's subtitle search with OpenSubtitles.com's add-on) -----------
+
+VIDEO_EXTENSIONS = ("mkv", "mp4", "m4v", "avi", "ts", "m2ts", "mov", "wmv", "webm", "mpg", "mpeg", "iso")
+# Words a release name can end with after a hyphen that are not a release group
+NOT_GROUPS = {"dl", "rip", "hd", "sd", "uhd", "web", "webrip", "bluray", "hdtv", "remux", "x264", "x265", "h264",
+              "h265", "hevc", "avc", "aac", "ac3", "eac3", "dts", "ddp", "dd", "atmos", "hdr", "sdr", "dv", "10bit",
+              "8bit", "proper", "repack", "internal", "multi", "dual", "subs", "spa", "esp", "eng", "lat", "cast"}
+
+
+def source_name(item, source_id=None):
+    """The file name of the version playing (the server's path, else the version's name), without
+    its folders and its extension; "" when the server says nothing."""
+    sources = item.get("MediaSources") or []
+    chosen = next((source for source in sources if source_id and source.get("Id") == source_id), None)
+    chosen = chosen or (sources[0] if sources else {})
+    name = re.split(r"[\\/]", chosen.get("Path") or chosen.get("Name") or "")[-1]
+    stem, dot, extension = name.rpartition(".")
+    return stem if dot and extension.lower() in VIDEO_EXTENSIONS else name
+
+
+def release_marker(name):
+    """What a subtitle made for the same release names too: the release group as file names write
+    it, "-NTb" at the end of a scene name, or "[SubsPlease]" at the start of an anime one. "" when
+    the name has none. Kodi compares it with each result's release (String.Contains, any case)."""
+    name = re.sub(r"\s*\[[^\]]*\]\s*$", "", (name or "").strip())  # an indexer's tag at the end
+    leading = re.match(r"^(\[[^\]]{2,30}\])", name)
+    if leading and not re.fullmatch(r"\[[0-9a-fA-F]{8}\]", leading.group(1)):
+        return leading.group(1)
+    trailing = re.search(r"-([A-Za-z0-9]{3,20})$", name)
+    if trailing and not trailing.group(1).isdigit() and trailing.group(1).lower() not in NOT_GROUPS:
+        return "-" + trailing.group(1)
+    return ""
+
+
+def search_ids(item, series=None):
+    """What Kodi's subtitle search needs beyond JellyCon's title and episode, for the playing item's
+    video tag: {"original": a film's original title, "year", "ids": {"imdb", "tmdb", "tvdb"}}. An
+    episode gives its series' ids (OpenSubtitles' add-on finds an episode by its show's id with the
+    season and number); a film its own."""
+    episode = item.get("Type") == "Episode"
+    providers = ((series or {}).get("ProviderIds") if episode else item.get("ProviderIds")) or {}
+    ids = {}
+    for key, name in (("imdb", "Imdb"), ("tmdb", "Tmdb"), ("tvdb", "Tvdb")):
+        value = providers.get(name) or providers.get(name.lower()) or providers.get(name.upper())
+        if value:
+            ids[key] = str(value)
+    year = (series or {}).get("ProductionYear") if episode else item.get("ProductionYear")
+    original = "" if episode else (item.get("OriginalTitle") or "")
+    return {"original": original, "year": int(year) if year else 0, "ids": ids}
 
 
 def _year(stamp):

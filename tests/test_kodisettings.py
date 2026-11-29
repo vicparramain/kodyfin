@@ -23,3 +23,11 @@ def test_a_setting_comes_after_the_one_it_depends_on():
     values = dict(kodisettings.SUBTITLES)
     assert values["locale.subtitlelanguage"] == "forced_only"
     assert values["subtitles.backgroundtype"] == 3
+
+
+def test_the_subtitle_search_starts_with_opensubtitles_and_spanish():
+    search = dict(kodisettings.SUBTITLE_SEARCH)
+    assert search["subtitles.movie"] == search["subtitles.tv"] == kodisettings.SUBTITLE_SERVICE
+    assert kodisettings.SUBTITLE_SERVICE == "service.subtitles.opensubtitles-com"
+    assert search["subtitles.languages"][0] == "Spanish"
+
