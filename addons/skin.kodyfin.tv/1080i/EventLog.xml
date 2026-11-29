@@ -9,6 +9,9 @@
   <menucontrol>9100</menucontrol>
   <controls>
     <include>SettingsBackground</include>
+    <!-- The clock under the content: its corner scrim is for artwork, and would shade the
+         rows that reach the top right -->
+    <include>Clock</include>
     <control type="group">
       <include>SettingsOpen</include>
       <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/></include>
@@ -69,7 +72,6 @@
         <param name="height" value="776"/>
       </include>
     </control>
-    <include>Clock</include>
     <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
          Ajustes; Down and Back return to 50 -->
     <include content="TopBar">

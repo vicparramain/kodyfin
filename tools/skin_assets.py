@@ -1636,6 +1636,14 @@ TILE_ICONS = {
     "info": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
     "log": "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
 }
+# Kodi's own items that name one of its default icons (DefaultAddonsRepo.png...), which we do not
+# ship: the add-on browser's first page. The rows draw these instead (KodiItemIcon), as the tiles.
+KODI_ICONS = {
+    "updated": "M20 12a8 8 0 0 0-14.3-4.9L4 9M4 4v5h5M4 12a8 8 0 0 0 14.3 4.9L20 15M20 20v-5h-5",
+    "repo": "M4 8v12h16V8M3 4h18v4H3zM10 12h4",
+    "zip": "M14 3H6v18h12V7zM14 3v4h4M10 7h2M10 10h2M10 13h2M10 16h2",
+    "search": "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4",
+}
 CHEVRON = "M9 6l6 6-6 6"
 CHEVRON_LEFT = "M15 6l-6 6 6 6"
 EXTERNAL = "M7 17L17 7M9 7h8v8"
@@ -1643,7 +1651,8 @@ LEVEL = "M4 18h4M4 12h10M4 6h16"
 CHECK = "M5 12.5l4.5 4.5L19 7.5"
 # A setting's row (mockups 51 and 53): 64 tall, radius 14, the ground's white at 4 % at rest and
 # white with focus. A row that opens a list carries the chevron inside its right border, 20 px
-# with its tip 12 px from the edge, so Kodi's value (label2), which ends 24 px in, keeps clear.
+# with its tip 10 px from the edge, so Kodi's value (label2), which ends 32 px in (the rows'
+# textoffsetx), keeps 17 px clear of it.
 ROW_W, ROW_H, ROW_BORDER = 128, 64, "16,16,28,16"
 ROW_REST, ROW_FOCUS = (0xF4, 0xF5, 0xF7, 10), (0xF4, 0xF5, 0xF7, 255)
 # Switch (mockup 51): 56x32, a 24 px knob 4 px in. Kodi puts a radiobutton's image 8 px from the
@@ -1686,7 +1695,7 @@ def settings_row(focused):
     image.paste(Image.new("RGBA", (ROW_W, ROW_H), ROW_FOCUS if focused else ROW_REST), (0, 0),
                 rounded_mask(ROW_W, ROW_H, 14))
     glyph = tinted(path_icon(20, CHEVRON, 2.2), INK if focused else BODY_INK)
-    image.alpha_composite(glyph, (ROW_W - 24, (ROW_H - 20) // 2))
+    image.alpha_composite(glyph, (ROW_W - 22, (ROW_H - 20) // 2))
     return image
 
 
@@ -1710,6 +1719,8 @@ def build_settings():
         save(path_icon(26, d, 1.8), "settings/section-{}.png".format(name))
     for name, d in TILE_ICONS.items():
         save(path_icon(34, d, 1.7), "settings/tile-{}.png".format(name))
+    for name, d in KODI_ICONS.items():
+        save(path_icon(34, d, 1.7), "settings/kodi-{}.png".format(name))
     save(path_icon(28, TILE_ICONS["files"], 1.8), "settings/folder.png")
     save(path_icon(20, EXTERNAL, 2), "settings/external.png")
     save(path_icon(20, CHEVRON, 2.2), "settings/chevron.png")

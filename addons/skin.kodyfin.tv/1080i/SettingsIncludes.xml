@@ -518,7 +518,7 @@
     <control type="label" id="14">
       <description>A group's title, as the boards' IDIOMAS (mono, capitals, quiet)</description>
       <height>48</height>
-      <textoffsetx>24</textoffsetx>
+      <textoffsetx>32</textoffsetx>
       <textoffsety>18</textoffsety>
       <font>eyebrow</font>
       <textcolor>quiet</textcolor>
@@ -535,9 +535,11 @@
     </control>
   </include>
 
+  <!-- A button has one text offset for its label and its value (label2): 32 rather than the
+       boards' 24 keeps the value clear of the chevron in the texture's right border -->
   <include name="SettingRowCommon">
     <height>64</height>
-    <textoffsetx>24</textoffsetx>
+    <textoffsetx>32</textoffsetx>
     <aligny>center</aligny>
     <font>label</font>
     <textcolor>text</textcolor>
@@ -968,10 +970,43 @@
         <height>48</height>
         <aspectratio>keep</aspectratio>
         <texture background="true">$INFO[ListItem.Icon]</texture>
+        <visible>!String.StartsWith(ListItem.Icon,Default) + !String.IsEmpty(ListItem.Icon)</visible>
+      </control>
+      <!-- Kodi's own items name its default icons, which we do not ship, or none (a profile):
+           ours, as the hub's -->
+      <control type="image">
+        <left>23</left>
+        <top>19</top>
+        <width>34</width>
+        <height>34</height>
+        <aspectratio>keep</aspectratio>
+        <texture colordiffuse="body">$VAR[KodiItemIcon]</texture>
+        <visible>[String.StartsWith(ListItem.Icon,Default) | String.IsEmpty(ListItem.Icon)] + ![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="image">
+        <left>23</left>
+        <top>19</top>
+        <width>34</width>
+        <height>34</height>
+        <aspectratio>keep</aspectratio>
+        <texture colordiffuse="ink">$VAR[KodiItemIcon]</texture>
+        <visible>[String.StartsWith(ListItem.Icon,Default) | String.IsEmpty(ListItem.Icon)] + $PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
       </control>
       <include content="AddonRowText"><param name="ink" value="$PARAM[focused] + Control.HasFocus($PARAM[list])"/></include>
     </definition>
   </include>
+
+  <variable name="KodiItemIcon">
+    <value condition="Window.IsActive(Profiles)">settings/tile-profiles.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsRecentlyUpdated.png)">settings/kodi-updated.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsRepo.png) | String.IsEqual(ListItem.Icon,DefaultAddonRepository.png)">settings/kodi-repo.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsZip.png)">settings/kodi-zip.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsSearch.png)">settings/kodi-search.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultFolder) | String.StartsWith(ListItem.Icon,DefaultHardDisk) | String.StartsWith(ListItem.Icon,DefaultNetwork)">settings/tile-files.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultUser)">settings/tile-profiles.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultIcon)">settings/tile-info.png</value>
+    <value>settings/tile-addons.png</value>
+  </variable>
 
   <include name="AddonRowText">
     <param name="ink"/>
