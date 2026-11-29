@@ -34,7 +34,7 @@ INTRO_MODES = ("binge", "ask", "auto", "off")  # Preguntar, y sola al ver seguid
 RECAP_MODES = ("recent", "ask", "auto", "off")  # Solo si acabas de ver el anterior (default) ...
 COUNTDOWNS = ("5", "10", "15", "off")  # En 5, 10 (default) or 15 s; Sin cuenta atrás: no autoplay
 FILM_END = ("show", "hide")  # Al acabar una película: Más como esta and the rating (not built yet)
-DEFAULTS = {"skip_intro": "binge", "skip_recap": "recent", "next_episode": "10", "film_end": "show",
+DEFAULTS = {"intro_skip": "binge", "recap_skip": "recent", "next_countdown": "10", "film_end": "show",
             "still_there": True}
 
 BUTTON_FOR = 10.0  # s of playback the button stays
@@ -62,10 +62,12 @@ Facts = namedtuple("Facts", "episode next binge recent resumed")
 def settings(values):
     """Settings from the plugin's stored values ({key: text}), each back to its default when
     unknown: the skin and the service never meet a value they cannot read."""
-    intro = values.get("skip_intro") if values.get("skip_intro") in INTRO_MODES else DEFAULTS["skip_intro"]
-    recap = values.get("skip_recap") if values.get("skip_recap") in RECAP_MODES else DEFAULTS["skip_recap"]
-    countdown = values.get("next_episode") if values.get("next_episode") in COUNTDOWNS else DEFAULTS["next_episode"]
-    return Settings(intro, recap, 0 if countdown == "off" else int(countdown))
+    def value(key, choices):
+        return values.get(key) if values.get(key) in choices else DEFAULTS[key]
+
+    countdown = value("next_countdown", COUNTDOWNS)
+    return Settings(value("intro_skip", INTRO_MODES), value("recap_skip", RECAP_MODES),
+                    0 if countdown == "off" else int(countdown))
 
 
 def _secs(value):
@@ -333,7 +335,10 @@ class Session(object):
         for kind in segments.BUTTONS:
             mark = self.offered(kind)
             on = bool(mark) and kind not in self.watched
-            window = self.windows.get(kind) if on and kind not in self.dismissed else None
+            # A segment that will skip by itself as playback reaches it opens no button: the skin,
+            # rounding Player.Time, would open it half a second before the jump
+            ahead = kind not in self.handled and self.automatic(kind)
+            window = self.windows.get(kind) if on and kind not in self.dismissed and not ahead else None
             values["skip.{}.start".format(kind)] = _secs(mark.start) if on else ""
             values["skip.{}.end".format(kind)] = _secs(mark.end) if on else ""
             values["skip.{}.from".format(kind)] = _secs(window[0]) if window else ""

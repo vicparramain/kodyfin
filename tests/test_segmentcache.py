@@ -29,13 +29,14 @@ def test_answers_keep_by_what_they_found(tmp_path):
     assert cache.answers("ep1", 1477.0) == {}
 
 
-def test_another_file_starts_afresh(tmp_path):
+def test_each_file_of_an_item_keeps_its_own(tmp_path):
     cache = segmentcache.Cache(str(tmp_path / "segments.json"))
     cache.put("ep1", 1477.0, "introdb", "none")
+    assert set(cache.answers("ep1", 1479.4)) == {"introdb"}  # the same file, measured otherwise
     assert cache.answers("ep1", 1490.0) == {}  # another version of the episode
     cache.put("ep1", 1490.0, "aniskip", "none")
     assert set(cache.answers("ep1", 1490.0)) == {"aniskip"}
-    assert cache.answers("ep1", 1477.0) == {}
+    assert set(cache.answers("ep1", 1477.0)) == {"introdb"}
 
 
 def test_saved_and_read_again(tmp_path):
@@ -79,3 +80,16 @@ def test_plan_from_every_source():
     }
     plan = segmentcache.plan_from(answers, 1477.0)
     assert [plan.marks[kind].source for kind in ("recap", "intro", "credits")] == ["introdb", "chapters", "chapters"]
+
+
+def test_a_file_written_meanwhile_is_read_again(tmp_path):
+    import os
+    path = str(tmp_path / "segments.json")
+    first = segmentcache.Cache(path)
+    first.put("ep1", 1477.0, "introdb", "none")
+    first.save()
+    other = segmentcache.Cache(path)
+    other.put("ep2", 1440.0, "aniskip", "none")
+    other.save()
+    os.utime(path, (1, 1))  # another time than the one the first cache wrote
+    assert set(first.answers("ep2", 1440.0)) == {"aniskip"}

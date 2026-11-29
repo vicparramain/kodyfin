@@ -34,9 +34,9 @@ def play(playing, start, end, step=0.5, now=0.0, **flags):
 
 def test_settings_fall_back_to_their_defaults():
     assert DEFAULT == skipping.Settings("binge", "recent", 10)
-    assert skipping.settings({"skip_intro": "ask", "skip_recap": "off", "next_episode": "off"}) == skipping.Settings(
+    assert skipping.settings({"intro_skip": "ask", "recap_skip": "off", "next_countdown": "off"}) == skipping.Settings(
         "ask", "off", 0)
-    assert skipping.settings({"skip_intro": "sometimes", "next_episode": "7"}) == DEFAULT
+    assert skipping.settings({"intro_skip": "sometimes", "next_countdown": "7"}) == DEFAULT
 
 
 def test_the_button_opens_itself_for_ten_seconds():
@@ -88,6 +88,7 @@ def test_a_seek_back_into_the_intro_takes_the_binge_back():
 
 def test_the_intro_skips_by_itself_in_a_binge():
     playing, _ = session(INTRO, CREDITS, binge="chapters")
+    assert playing.properties()["skip.intro.from"] == ""  # no button opens just before the jump
     assert play(playing, 100.0, 125.0) == [("seek", 208)]
     values = playing.properties()
     assert (values["skip.undo"], values["skip.undo.from"], values["skip.undo.until"]) == ("intro", "208", "213")
