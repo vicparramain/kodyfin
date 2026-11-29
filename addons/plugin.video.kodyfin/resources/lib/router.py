@@ -214,6 +214,7 @@ def card_item(card, menu_text=""):
         "titlesize": card.title_size,
         "postertitle": "true" if card.poster_title else "",
         "is4k": "true" if card.is4k else "",
+        "watched": "true" if card.watched else "",
         "kind": card.kind,
         "menu": menu_text,
     })
@@ -530,7 +531,7 @@ def episode_row(api, params):
             entry.setArt({"thumb": episode.thumb, "landscape": episode.thumb})
         entry.setProperties({"id": episode.id, "kind": "episode", "plot": fit.clamp(episode.plot, *fit.EPISODE)[0],
                              "plotfull": episode.plot, "aired": episode.aired,
-                             "percent": str(episode.percent), "seen": "true" if episode.seen else "",
+                             "percent": str(episode.percent), "watched": "true" if episode.seen else "",
                              "tone": episode.tone, "menu": menu.describe(item, localised)})
         tag = entry.getVideoInfoTag()
         tag.setMediaType("episode")
@@ -615,7 +616,7 @@ def grid_item(card):
         item.setArt({"poster": card.art["poster"]})
     item.setProperties({"id": card.item_id, "kind": card.kind, "meta": card.meta, "rating": card.rating,
                         "tone": card.tone, "postertitle": "true" if card.poster_title else "",
-                        "is4k": "true" if card.is4k else ""})
+                        "is4k": "true" if card.is4k else "", "watched": "true" if card.watched else ""})
     return item
 
 
@@ -932,8 +933,9 @@ def seen_menu(api, params):
 
 
 def refresh_after_change():
-    """Rows on Inicio and the page on screen show the new state."""
+    """Rows on Inicio (their watched marks too) and the page on screen show the new state."""
     HOME.setProperty("kodyfin.refresh", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
+    HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
     if xbmc.getCondVisibility("Window.IsActive(videos)"):
         xbmc.executebuiltin("Container.Refresh")
 

@@ -174,6 +174,30 @@ def icon(size, strokes, width=1.8, fills=()):
     return white(downsample(mask, (size, size)))
 
 
+# The watched mark (posters, cards, grid cells, episodes): a white check in a dark circle with
+# the 4K badge's fill and outline, baked at its size so Kodi never scales it.
+WATCHED_SIZE = 28
+
+
+def watched_badge(size, line=1.5):
+    big = size * SS
+
+    def disc(inset):
+        mask = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(mask).ellipse([inset * SS, inset * SS, big - 1 - inset * SS, big - 1 - inset * SS], fill=255)
+        return np.asarray(downsample(mask, (size, size)), np.float32) / 255
+
+    outer, inner = disc(0), disc(line)
+    fill = Image.new("RGBA", (size, size), (10, 11, 14, 0))
+    fill.putalpha(Image.fromarray((outer * 0.45 * 255).round().astype(np.uint8), "L"))
+    ring = Image.new("RGBA", (size, size), (244, 245, 247, 0))
+    ring.putalpha(Image.fromarray((np.clip(outer - inner, 0, 1) * 0.85 * 255).round().astype(np.uint8), "L"))
+    check = icon(size, [("line", [(7.5, 12.5), (10.5, 15.5), (16.5, 9)])], width=2.2)
+    ink = Image.new("RGBA", (size, size), (244, 245, 247, 0))
+    ink.putalpha(check.getchannel("A"))
+    return Image.alpha_composite(Image.alpha_composite(fill, ring), ink)
+
+
 ICONS = {
     "search": [("circle", 11, 11, 6.5), ("line", [(16, 16), (20.5, 20.5)])],
     "home": [("line", [(3.5, 10.5), (12, 4), (20.5, 10.5)]), ("line", [(5.5, 9.5), (5.5, 20), (18.5, 20), (18.5, 9.5)]),
@@ -281,6 +305,7 @@ def build_textures():
     for name, (strokes, width, fills) in ACTION_ICONS.items():
         save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
     save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
+    save(watched_badge(WATCHED_SIZE), "badges/watched.png")
     save(icon(22, [], fills=[STAR]), "icons/star.png")
 
     # Page buttons (mockup 13): Kodi sizes a button to its label, but a button has no icon, so
@@ -565,16 +590,19 @@ ROW_LABEL_TOP, ROW_LIST_TOP, ROW_PITCH = 454, 514, 460
 # loads once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the
 # furthest row reached), so a few load at start. One with nothing folds away, and Up and
 # Down pass over it: Kodi follows an unfocusable control's own navigation.
+# Rows of posters reload when something is watched (the service and the item menu set
+# kodyfin.watched): their marks change, and the daily rows leave out what was watched since.
+WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
 INICIO = (
     (5000, "cards", "$LOCALIZE[31010]", "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]"),
-    (5300, "top10", "$LOCALIZE[31013]", "top10"),
-    (5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", "because"),
-    (5500, "posters", "$LOCALIZE[31014]", "recommended"),
-    (5100, "posters", "$LOCALIZE[31011]", "latest_movies"),
-    (5200, "posters", "$LOCALIZE[31012]", "latest_shows"),
+    (5300, "top10", "$LOCALIZE[31013]", "top10" + WATCHED),
+    (5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", "because" + WATCHED),
+    (5500, "posters", "$LOCALIZE[31014]", "recommended" + WATCHED),
+    (5100, "posters", "$LOCALIZE[31011]", "latest_movies" + WATCHED),
+    (5200, "posters", "$LOCALIZE[31012]", "latest_shows" + WATCHED),
     (5600, "genres", "$LOCALIZE[31015]", "genres"),
-    (5700, "posters", "$LOCALIZE[31016]", "unwatched"),
-    (5800, "posters", "$LOCALIZE[31017]", "saga"),
+    (5700, "posters", "$LOCALIZE[31016]", "unwatched" + WATCHED),
+    (5800, "posters", "$LOCALIZE[31017]", "saga" + WATCHED),
 )
 # Per kind: the list's top under the row's title, its height, the row's pitch (title to next
 # title), its movement (one below the whole items that fit, see Home.xml) and its layouts

@@ -100,6 +100,7 @@ class NowPlaying(object):
     def __init__(self, client):
         self.client = client
         self.item_id = None  # JellyCon's id we describe, or look up
+        self.last_item_id = None  # what played last, for the service once playback stops
         self.found = None  # (item id, properties, segments) from the look-up thread
         self.lock = threading.Lock()
         self.segments = []
@@ -156,6 +157,7 @@ class NowPlaying(object):
     def start(self, item_id):
         self.clear()
         self.item_id = item_id
+        self.last_item_id = item_id
         threading.Thread(target=self.look_up, args=(item_id,), name="kodyfin-nowplaying", daemon=True).start()
 
     def look_up(self, item_id):

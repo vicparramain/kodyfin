@@ -413,6 +413,18 @@ class ServerIndex(object):
         """The ids of every copy of the item, itself included, the default one first."""
         return [member.id for member in self.members(item_id)] or [item_id]
 
+    def unwatched_copies(self, watched_ids):
+        """The other copies of what was watched, so a film watched in one library counts as
+        watched in all of them (one card, one state): [(copy, the watched id it follows)] for
+        every copy in their groups that is not among them, each once, in the order found."""
+        watched = set(watched_ids)
+        found = {}
+        for item_id in watched_ids:
+            for copy in self.group_ids(item_id):
+                if copy not in watched and copy not in found:
+                    found[copy] = item_id
+        return list(found.items())
+
     def default_version(self, item_id):
         """The copy to play when the user picks none: the highest resolution, else this one."""
         return duplicates.default_version(self.members(item_id), preferred=item_id)

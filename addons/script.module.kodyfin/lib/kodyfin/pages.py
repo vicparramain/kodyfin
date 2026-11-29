@@ -370,9 +370,8 @@ def episodes(items, texts, image_url):
         name = item.get("Name") or ""
         title = texts.episode_label.format(episode=number, title=name) if number is not None else name
         meta = [duration_text(runtime, texts)] if runtime else []
-        if seen:
-            meta.append(texts.seen)
-        elif in_progress and runtime > position:
+        # Watched shows as the check on the card, as everywhere, not as a word here
+        if in_progress and runtime > position:
             meta.append(texts.remaining.format(time=duration_text(runtime - position, texts)))
         aired = date_text(item.get("PremiereDate"), texts)
         out.append(Episode(item["Id"], number, title, texts.separator.join(meta), item.get("Overview") or "",
