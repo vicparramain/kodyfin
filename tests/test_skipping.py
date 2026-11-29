@@ -333,3 +333,23 @@ def test_back_on_the_undo_lets_it_go():
     assert playing.pressed("dismiss") == []
     assert playing.properties()["skip.undo"] == ""
     assert playing.pressed("undo") == []
+
+
+def test_never_a_jump_back():
+    # Fast forward over a whole intro in a binge: it was passed, nothing to skip
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    playing.tick(100.0, 0.0)
+    playing.tick(150.0, 0.5)  # out of line: ignored once
+    assert playing.tick(250.0, 1.0) == []  # still out of line: taken as where playback is, past the intro
+    # Saltar intro in a probable intro's last second goes to its end, not back
+    probable = Mark("intro", 118, 208, False, "introdb")
+    playing, _ = session(probable, CREDITS)
+    playing.seeked(207.5, now=0.0)
+    assert playing.pressed("skip", "intro", now=1.0)[0] == ("seek", 208)
+
+
+def test_resumed_in_the_credits_counts_from_there():
+    playing, _ = session(INTRO, CREDITS, resumed=True, position=3000.0)
+    values = playing.properties()
+    assert values["next.c0"] == "3000" and values["next.c10"] == "3010"
+    assert playing.tick(3000.5, 0.5) == []
