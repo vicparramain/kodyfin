@@ -285,3 +285,32 @@ def test_images_as_kodi_keeps_list_art():
     assert screensaver.kodi_image(url) == ("image://https%3a%2f%2fexample.org%2fItems%2fabc%2fImages%2fLogo"
                                           "%3ftag%3dt1%26quality%3d90%26maxWidth%3d900/")
     assert screensaver.kodi_image("") == ""
+
+
+# ----- giving way, and Mi lista without its page -------------------------------------------
+
+def test_the_mode_set_aside_comes_back():
+    assert screensaver.mode_to_restore({"mode": "screensaver.kodyfin"}, "") == "screensaver.kodyfin"
+    # Someone chose another screensaver meanwhile, or nothing was set aside
+    assert screensaver.mode_to_restore({"mode": "screensaver.kodyfin"}, "screensaver.xbmc.builtin.dim") is None
+    assert screensaver.mode_to_restore(None, "") is None
+    assert screensaver.mode_to_restore({"mode": ""}, "") is None
+
+
+def test_a_listing_of_favourites_makes_mi_listas_rows():
+    listing = [movie("m1", name="Ámbar"), series("s1", name="Faro"), movie("m2", name="Bruma"),
+               episode("e1"), movie("m3", name="Cierzo")]
+    # kodyfin added m3 last, m2 before it; m1 and s1 came from another app (0), in the server's order
+    records = {"m1": 0, "s1": 0, "m2": 100.0, "m3": 200.0}
+    page = screensaver.mylist_rows(listing, records)
+    assert [i["Id"] for i in page["rows"]["movies"]["items"]] == ["m3", "m2", "m1"]
+    assert [i["Id"] for i in page["rows"]["shows"]["items"]] == ["s1"]
+    assert "MediaStreams" not in page["rows"]["movies"]["items"][0]  # trimmed
+    # The rows take turns, as Mi lista's own page cache
+    assert [i["Id"] for i in screensaver.cached_items(page)] == ["m3", "s1", "m2", "m1"]
+
+
+def test_a_title_taken_out_of_mi_lista_leaves_the_screensaver():
+    cached = [movie("m1"), movie("m2"), series("s1")]
+    assert [i["Id"] for i in screensaver.still_listed(cached, {"m1": 0, "s1": 5.0})] == ["m1", "s1"]
+    assert [i["Id"] for i in screensaver.still_listed(cached, {})] == ["m1", "m2", "s1"]
