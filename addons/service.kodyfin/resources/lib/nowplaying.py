@@ -4,14 +4,22 @@
   once it has told the server that playback started, and clears it on stop. For each new id,
   one look-up in a thread of its own: the item with its people; for an episode its series and
   the episodes from it on (Siguiente episodio, seasons included); and the item's media
-  segments. The loop then publishes the result (kodyfin.playing, kodyfin.segments).
+  segments. The loop then publishes the result (kodyfin.playing, kodyfin.segments), with the
+  pause screen's plot and logo and how many other versions there are.
 - The audio and subtitle tracks in use, for any video: Kodi's labels are read on each tick,
   which is cheap, and when they change JSON-RPC gives the streams with their flags (Python's
-  player API only has their names).
+  player API only has their names). As each file starts, what its series was watched with comes
+  back, or subtitles set themselves (choices.py); the panel's picks, delays and switches.
+- Around the episode (kodyfin.watching): ¿Sigues ahí? for the next-episode card and Apagar al
+  terminar este episodio, both stopping playback at the end.
+- Chapters: the seek bar's ticks, and while a file with chapters plays the keymap holds a long
+  press of Left or Right for a jump to the previous or next one.
+- How JellyCon plays it, for the Info panel: directly or converted by the server.
 - Everything clears when playback stops.
 """
 
 import json
+import os
 import threading
 import time
 import traceback
@@ -19,25 +27,44 @@ import traceback
 import xbmc
 import xbmcaddon
 import xbmcgui
+import xbmcvfs
 
-from kodyfin import jellyfin, jobs, pages, playing, present, segments, tracks
+from kodyfin import (chapters, jellyfin, jobs, logo, pages, playing, present, rows, segments, serverindex,
+                     trackmemory, tracks, watching)
+from resources.lib.choices import MEMORY, Choices, setting
 
 HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
+# JellyCon's JSON about what it plays, written before playback starts: item_id, playback_type...
+JELLYCON_NOW = "plugin.video.jellycon-now_playing"
 PLUGIN = "plugin.video.kodyfin"
+PLUGIN_PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
+INDEX_PATH = PLUGIN_PROFILE + serverindex.FILENAME
+VIEWS_PATH = PLUGIN_PROFILE + "pages/views.json"  # the plugin's copy of the user's libraries
+LOGOS_PATH = PLUGIN_PROFILE + "logos.json"  # clear logos measured once (the plugin's dark_logos)
 PREFIX = "kodyfin.np."
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
-              "plot", "plotlines", "cast", "next", "nextticks", "nextline", "pcount")
+              "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline", "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
                      for part in ("", ".role", ".photo", ".initials", ".tone")))
-# The seek bar's marks, and the segment playing for JellyCon's skip button (SkipDialog.xml)
-MARKS = ("segments", "mark", "credits", "skip", "skipleft") + tuple("markx{}".format(k) for k in range(segments.BITS))
-# The pills' values, then the tracks panel's rows (mockup 09): a1 to a8 and s0 (off) to s15, each
-# with .detail and .on; acount and aon, scount and son: how many rows and which plays
-TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son")
+# The seek bar's marks and chapter ticks, and the segment playing for JellyCon's skip button
+MARKS = (("segments", "mark", "credits", "skip", "skipleft", "chapters")
+         + tuple("markx{}".format(k) for k in range(segments.BITS)))
+# The tracks' values, then the panel's rows (mockup 71): a1 to a8 and s0 (off) to s23, each with
+# .detail and .on; acount and aon, scount and son: how many rows and which plays; afocus and
+# sfocus: the id of the row in use, which the Audio y subtítulos button focuses
+TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son", "afocus", "sfocus")
           + tuple("a{}{}".format(k, part) for k in range(1, tracks.AUDIO_ROWS + 1) for part in ("", ".detail", ".on"))
           + tuple("s{}{}".format(k, part) for k in range(tracks.SUBTITLE_ROWS) for part in ("", ".detail", ".on")))
+# The panel's delays and switches, how it plays, and what stops at the end
+SESSION = ("adelay", "adelayon", "sdelay", "sdelayon", "rememberable", "remember", "sleep", "stillthere",
+           "method", "quality")
+# The panel's rows are buttons: an audio row is AUDIO_ROW + its place (1 to 8), a subtitle row
+# SUBTITLE_ROW + its place (0, off, to 23) (PlayerIncludes.xml)
+AUDIO_ROW = 9350
+SUBTITLE_ROW = 9360
 RECHECK_TRACKS = 5.0  # seconds: JSON-RPC once in a while too, for a change the labels do not show
+NO_STREAMS = 10.0  # seconds after which a file that lists no streams is set up as it is
 # The plugin's play action sets this to where a resume goes (seconds); the skin covers the video
 # meanwhile, as JellyCon starts at 0, pauses and seeks. It clears once playback runs near there
 # (JellyCon lands 15 s before), or after a while whatever happens.
@@ -87,6 +114,12 @@ def track_words():
     return words
 
 
+def kodi_language():
+    """Kodi's own language as a key of kodyfin.tracks.LANGUAGES: the household's ('spanish')."""
+    return (tracks.language_key(xbmc.getLanguage(xbmc.ISO_639_1))
+            or tracks.language_key(xbmc.getLanguage(xbmc.ISO_639_2)))
+
+
 def video_player():
     """The id of Kodi's video player, None when no video plays."""
     return next((p["playerid"] for p in rpc("Player.GetActivePlayers") or [] if p.get("type") == "video"), None)
@@ -98,11 +131,32 @@ def rpc(method, params=None):
     return reply.get("result")
 
 
-class NowPlaying(object):
-    """Call tick() from the service's loop; client() gives a Jellyfin client or None."""
+def jellycon_now(playing_file):
+    """JellyCon's JSON about what it plays, when the file playing is that item's ({} otherwise:
+    the property outlives JellyCon's playback)."""
+    try:
+        data = json.loads(HOME.getProperty(JELLYCON_NOW) or "{}")
+    except ValueError:
+        return {}
+    item_id = data.get("item_id") if isinstance(data, dict) else None
+    return data if item_id and item_id in (playing_file or "") else {}
 
-    def __init__(self, client):
+
+def read_json(path):
+    try:
+        with open(xbmcvfs.translatePath(path), encoding="utf-8") as stored:
+            return json.load(stored)
+    except (OSError, ValueError):
+        return None
+
+
+class NowPlaying(object):
+    """Call tick() from the service's loop; client() gives a Jellyfin client or None, and
+    keymap(chapters) writes the keymap with or without the chapter keys."""
+
+    def __init__(self, client, keymap):
         self.client = client
+        self.keymap = keymap
         self.item_id = None  # JellyCon's id we describe, or look up
         self.last_item_id = None  # what played last, for the service once playback stops
         self.found = None  # (item id, properties, segments) from the look-up thread
@@ -114,16 +168,36 @@ class NowPlaying(object):
         self.recheck_at = 0  # a second read after a pick
         self.audio_indexes = []  # Kodi's index of each audio row, a1 first
         self.subtitle_indexes = []  # of each subtitle row, s0 (off, None) first
+        self.state = {}  # Kodi's streams as JSON-RPC last gave them
         self.texts = None
         self.words = None
         self.resume_seen = None  # when the plugin's resume flag was first seen
+        self.file = None  # the file playing, whose start sets up the playback
+        self.kind = None  # what the item described is: "episode" or "movie"
+        self.next_id = None  # the episode after it
+        self.series = None
+        self.streak = watching.Streak()  # outlives each playback: episodes in a row
+        self.choices = Choices(rpc, trackmemory.Memory(xbmcvfs.translatePath(MEMORY)), kodi_language(), log)
+        self.sleep = False
+        self.stopping = False
+        self.still_there_on = True
+        self.method = ""
+        self.quality = ""
+        self.chapter_label = None
+        self.chapter_keys = False
 
     def tick(self, player):
         self.watch_resume(player)
         if not player.isPlayingVideo():
-            if self.item_id or self.tracks_seen:
+            if self.file or self.item_id or self.tracks_seen:
                 self.clear()
             return
+        try:
+            playing_file = player.getPlayingFile()
+        except RuntimeError:
+            return
+        if playing_file != self.file:
+            self.begin(playing_file)
         playing_id = HOME.getProperty(JELLYCON_ID)
         if playing_id and playing_id != self.item_id:
             self.start(playing_id)
@@ -136,6 +210,10 @@ class NowPlaying(object):
         self.mark(player)
         self.show_segment(player)
         self.show_tracks()
+        self.show_chapters()
+        self.show_quality()
+        self.watch_end(player)
+        self.show_session()
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -156,12 +234,35 @@ class NowPlaying(object):
             HOME.clearProperty(RESUMING)
             self.resume_seen = None
 
+    # ----- a file ----------------------------------------------------------------------
+
+    def begin(self, playing_file):
+        """A new file plays (JellyCon's item, the next episode, or any other video)."""
+        self.file = playing_file
+        if self.texts is None:
+            self.texts = plugin_texts()
+        self.choices.decimal = self.texts.decimal
+        now = jellycon_now(playing_file)
+        self.choices.reset(jellycon=bool(now))
+        # The episode the last one said came next: its series is known before any look-up
+        if now and self.next_id and now.get("item_id") == self.next_id and self.series:
+            self.choices.item("episode", self.series)
+        self.method = playing.method(now.get("playback_type")) if now else ""
+        self.quality = ""
+        self.sleep = False
+        self.stopping = False
+        self.still_there_on = setting("still_there")
+        self.state = {}
+        self.tracks_seen = None
+        self.chapter_label = None
+
     # ----- the item --------------------------------------------------------------------
 
     def start(self, item_id):
-        self.clear()
+        self.forget_item()
         self.item_id = item_id
         self.last_item_id = item_id
+        self.streak.started(item_id, time.monotonic(), xbmc.getGlobalIdleTime())
         threading.Thread(target=self.look_up, args=(item_id,), name="kodyfin-nowplaying", daemon=True).start()
 
     def look_up(self, item_id):
@@ -185,6 +286,9 @@ class NowPlaying(object):
                 values, next_id, ticks, next_line = playing.describe(item, self.texts), None, 0, ""
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             values.update(playing.cast_rows(item, self.texts, api.image_url))
+            values["logo"] = self.pause_logo(api, item)
+            others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
+            values["versions"] = str(others) if others else ""
             marks = found_segments.result()
         except jellyfin.JellyfinError as error:
             log("now playing: " + str(error), xbmc.LOGWARNING)
@@ -196,9 +300,55 @@ class NowPlaying(object):
             self.found = (item_id, values, marks)
         log("now playing: described in {:.2f} s, {} segments".format(time.monotonic() - started, len(marks)))
 
+    def pause_logo(self, api, item):
+        """The pause screen's clear logo, unless it is too dark for our ground: measured once from a
+        small PNG and kept with the plugin's measures (logos.json)."""
+        owner, tag = present.logo_ref(item)
+        if not owner or not tag:
+            return ""
+        measured = read_json(LOGOS_PATH)
+        measured = measured if isinstance(measured, dict) else {}
+        if tag not in measured:
+            try:
+                png = api.fetch(api.image_url(owner, "Logo", tag, maxWidth=80, format="Png"))
+            except jellyfin.JellyfinError:
+                return ""
+            measured[tag] = logo.luminance(png)
+            path = xbmcvfs.translatePath(LOGOS_PATH)
+            try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path + ".tmp", "w", encoding="utf-8") as stored:
+                    json.dump(measured, stored)
+                os.replace(path + ".tmp", path)
+            except OSError:
+                pass
+        value = measured.get(tag)
+        dark = {tag} if value is not None and value < logo.DARK else set()
+        return playing.logo_url(item, api.image_url, dark)
+
+    def other_copies(self, item_id):
+        """The film's copies in the other libraries kodyfin shows (the server index's group)."""
+        index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH))
+        if not index:
+            return 0
+        try:
+            members = index.members(item_id)
+        except Exception:  # sqlite3.Error: a broken index must not stop the description
+            return 0
+        finally:
+            index.close()
+        views = read_json(VIEWS_PATH)
+        hidden = rows.hidden_ids(views) if isinstance(views, list) else set()
+        return len([member for member in members if member.id != item_id and member.library not in hidden])
+
     def publish(self, values):
         for key in DESCRIBED:
             self.set(key, values.get(key, ""))
+        self.kind = values.get("kind") or None
+        self.next_id = values.get("next") or None
+        self.series = values.get("series") or None
+        self.choices.item(self.kind, self.series)
+        self.streak.next_known(self.next_id)
 
     def mark(self, player):
         """The segment marks for the length Kodi plays, worked out again if that changes."""
@@ -229,6 +379,68 @@ class NowPlaying(object):
         self.set("skip", kind or "")
         self.set("skipleft", pages.clock(left) if kind else "")
 
+    # ----- chapters ----------------------------------------------------------------------
+
+    def show_chapters(self):
+        """The file's chapters as the seek bar's ticks; with two or more, the keymap gets the long
+        presses that jump between them (only then: a long press makes Kodi wait for each key's
+        release, and a held key would no longer seek on and on)."""
+        label = xbmc.getInfoLabel("Player.Chapters")
+        if label == self.chapter_label:
+            return
+        self.chapter_label = label
+        self.set("chapters", chapters.marks(label))
+        keys = len(chapters.starts(label)) >= 2
+        if keys != self.chapter_keys:
+            self.chapter_keys = keys
+            self.keymap(chapters=keys)
+
+    def jump_chapter(self, forward):
+        """A long press of Right or Left in full screen (the keymap's NotifyAll). Kodi's own action
+        takes a 10-minute step where no chapter is left that way, so it goes only where one is."""
+        try:
+            chapter = int(xbmc.getInfoLabel("Player.Chapter") or 0)
+            count = int(xbmc.getInfoLabel("Player.ChapterCount") or 0)
+        except ValueError:
+            return
+        if chapters.jump(chapter, count, forward):
+            xbmc.executebuiltin("Action(ChapterOrBigStepForward)" if forward else "Action(ChapterOrBigStepBack)")
+
+    # ----- how it plays, and the end --------------------------------------------------------
+
+    def show_quality(self):
+        """The picture Kodi gets, for the Info panel's line: '4K HDR', '1080p'... once it knows."""
+        if not self.quality:
+            self.quality = playing.quality_text(xbmc.getInfoLabel("VideoPlayer.VideoResolution"),
+                                                xbmc.getInfoLabel("VideoPlayer.HdrType"))
+
+    def asking(self):
+        """¿Sigues ahí?: the episode on show is the third in a row with no key, and one follows."""
+        return bool(self.still_there_on and self.kind == "episode" and self.next_id
+                    and self.streak.asking(time.monotonic(), xbmc.getGlobalIdleTime()))
+
+    def watch_end(self, player):
+        """Apagar al terminar, or ¿Sigues ahí? unanswered: playback stops at the episode's end, so
+        nothing plays next and Kodi stays idle (the TV then sleeps by itself)."""
+        if self.stopping or self.kind != "episode" or not (self.sleep or self.asking()):
+            return
+        try:
+            position, total = player.getTime(), player.getTotalTime()
+        except RuntimeError:
+            return
+        if watching.at_end(position, total):
+            self.stopping = True
+            log("playback stops at the end of the episode ({})".format(
+                "Apagar al terminar" if self.sleep else "¿Sigues ahí?"))
+            player.stop()
+
+    def show_session(self):
+        values = self.choices.properties()
+        values.update(sleep="1" if self.sleep else "", stillthere="1" if self.asking() else "",
+                      method=self.method, quality=self.quality)
+        for key, value in values.items():
+            self.set(key, value)
+
     # ----- tracks ----------------------------------------------------------------------
 
     def show_tracks(self):
@@ -237,7 +449,8 @@ class NowPlaying(object):
                 xbmc.getCondVisibility("VideoPlayer.SubtitlesEnabled"))
         now = time.monotonic()
         due = self.recheck_at and now >= self.recheck_at
-        if seen == self.tracks_seen and now - self.tracks_checked < RECHECK_TRACKS and not due:
+        if (seen == self.tracks_seen and now - self.tracks_checked < RECHECK_TRACKS and not due
+                and not self.choices.due()):
             return
         if due:
             self.recheck_at = 0
@@ -250,9 +463,19 @@ class NowPlaying(object):
                 return
             state = rpc("Player.GetProperties", {"playerid": video, "properties": [
                 "currentaudiostream", "audiostreams", "currentsubtitle", "subtitles", "subtitleenabled"]}) or {}
-        except (ValueError, TypeError, KeyError) as error:
+            # How the file starts, once Kodi lists its streams (and a JellyCon item is known); a
+            # video that never lists any is left as it is
+            if self.choices.due():
+                if state.get("audiostreams") or state.get("subtitles"):
+                    if self.choices.apply(state, video):
+                        self.tracks_seen = None
+                        self.recheck_at = now + 1.0
+                elif now - self.choices.since > NO_STREAMS:
+                    self.choices.applied = True
+        except (ValueError, TypeError, KeyError, StopIteration) as error:
             log("tracks: " + str(error), xbmc.LOGWARNING)
             return
+        self.state = state
         audio = state.get("currentaudiostream") or None
         subtitle = state.get("currentsubtitle") or None
         subtitle = subtitle if subtitle and subtitle.get("language") is not None else None
@@ -260,34 +483,46 @@ class NowPlaying(object):
         self.set("audio", tracks.audio_value(audio, self.words))
         self.set("subtitles", tracks.subtitle_value(subtitle, enabled, self.words))
         self.show_rows("a", tracks.audio_rows(state.get("audiostreams"), audio, self.words), 1, tracks.AUDIO_ROWS)
-        self.show_rows("s", tracks.subtitle_rows(state.get("subtitles"), subtitle, enabled, self.words), 0,
+        first = (self.choices.language, tracks.language_key((audio or {}).get("language")))
+        self.show_rows("s", tracks.subtitle_rows(state.get("subtitles"), subtitle, enabled, self.words, first), 0,
                        tracks.SUBTITLE_ROWS)
 
-    def show_rows(self, kind, rows, first, places):
+    def show_rows(self, kind, rows_found, first, places):
         """The panel's rows of one kind (a or s) from place `first` on, with their count and the
         position of the one in use, emptied values first (tracks.panel_properties); the picks map
-        positions back to Kodi's indexes."""
-        for key, value in tracks.panel_properties(kind, rows, first, places):
+        positions back to Kodi's indexes. The row in use is where the panel opens (afocus)."""
+        values = tracks.panel_properties(kind, rows_found, first, places)
+        for key, value in values:
             self.set(key, value)
+        position = dict(values).get(kind + "on", "")
+        base = AUDIO_ROW if kind == "a" else SUBTITLE_ROW
+        self.set(kind + "focus", str(base + first + int(position)) if position else "")
         if kind == "a":
-            self.audio_indexes = [row.index for row in rows]
+            self.audio_indexes = [row.index for row in rows_found]
         else:
-            self.subtitle_indexes = [row.index for row in rows]
+            self.subtitle_indexes = [row.index for row in rows_found]
 
     def pick(self, kind, position):
         """A row picked in the tracks panel (NotifyAll from the skin): audio rows count from 1,
-        subtitle rows from 0, which turns subtitles off."""
+        subtitle rows from 0, which turns subtitles off. Kept for the series (choices.py)."""
         try:
             video = video_player()
             if video is None:
                 return
             if kind == "audio" and 1 <= position <= len(self.audio_indexes):
-                rpc("Player.SetAudioStream", {"playerid": video, "stream": self.audio_indexes[position - 1]})
+                index = self.audio_indexes[position - 1]
+                rpc("Player.SetAudioStream", {"playerid": video, "stream": index})
+                stream = next((s for s in self.state.get("audiostreams") or [] if s.get("index") == index), None)
+                if stream:
+                    self.choices.picked_audio(stream, self.state, video)
             elif kind == "subtitles" and position == 0:
                 rpc("Player.SetSubtitle", {"playerid": video, "subtitle": "off"})
+                self.choices.picked_subtitles_track(None, False)
             elif kind == "subtitles" and 0 < position < len(self.subtitle_indexes):
-                rpc("Player.SetSubtitle", {"playerid": video, "subtitle": self.subtitle_indexes[position],
-                                           "enable": True})
+                index = self.subtitle_indexes[position]
+                rpc("Player.SetSubtitle", {"playerid": video, "subtitle": index, "enable": True})
+                stream = next((s for s in self.state.get("subtitles") or [] if s.get("index") == index), None)
+                self.choices.picked_subtitles_track(stream, True)
             else:
                 return
         except (ValueError, TypeError, KeyError) as error:
@@ -298,12 +533,29 @@ class NowPlaying(object):
         self.recheck_at = time.monotonic() + 1.0
 
     def on_notification(self, sender, method, data):
-        """The skin's NotifyAll(service.kodyfin,audio.N) and NotifyAll(service.kodyfin,subtitles.N)."""
+        """The skin's NotifyAll(service.kodyfin,...): audio.N and subtitles.N (a row picked),
+        delay.audio.up/down/zero and delay.subtitles.up/down/zero, remember and sleep (the
+        switches); the keymap's chapter.next and chapter.previous."""
         if sender != "service.kodyfin":
             return
-        kind, _, position = method.replace("Other.", "", 1).partition(".")
-        if kind in ("audio", "subtitles") and position.isdigit():
-            self.pick(kind, int(position))
+        name = method.replace("Other.", "", 1)
+        kind, _, rest = name.partition(".")
+        if kind in ("audio", "subtitles") and rest.isdigit():
+            self.pick(kind, int(rest))
+        elif kind == "delay":
+            which, _, how = rest.partition(".")
+            video = video_player() if which in ("audio", "subtitles") and how in ("up", "down", "zero") else None
+            if video is not None:
+                self.choices.step(which, how, video)
+        elif name == "remember":
+            self.choices.toggle_remember(self.state)
+        elif name == "sleep":
+            self.sleep = not self.sleep and self.kind == "episode"
+        elif kind == "chapter":
+            self.jump_chapter(rest == "next")
+        else:
+            return
+        self.show_session()
 
     # ----- properties ------------------------------------------------------------------
 
@@ -317,12 +569,30 @@ class NowPlaying(object):
         else:
             HOME.clearProperty(PREFIX + key)
 
-    def clear(self):
-        for key in DESCRIBED + MARKS + TRACKS:
+    def forget_item(self):
+        """What was said of the last item (its description and marks), as another one starts."""
+        for key in DESCRIBED + MARKS:
             HOME.clearProperty(PREFIX + key)
         self.item_id = None
         self.segments = []
         self.marked_for = 0
-        self.tracks_seen = None
+        self.chapter_label = None
         with self.lock:
             self.found = None
+
+    def clear(self):
+        """Playback stopped: everything goes, but the episodes in a row and the last item's next."""
+        self.forget_item()
+        for key in TRACKS + SESSION:
+            HOME.clearProperty(PREFIX + key)
+        self.tracks_seen = None
+        self.state = {}
+        self.file = None
+        self.kind = None
+        self.sleep = False
+        self.stopping = False
+        self.method = ""
+        self.quality = ""
+        if self.chapter_keys:
+            self.chapter_keys = False
+            self.keymap(chapters=False)

@@ -7,7 +7,7 @@
   <extension point="xbmc.service" library="service.py" start="login"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">kodyfin playback service</summary>
-    <description lang="en_GB">Refreshes kodyfin's rows when playback stops, keeps the index of the server's films and series, with which the rows merge duplicates, and tells the player's OSD what plays: its texts, segment marks, next episode and tracks. Later it also skips segments, scrobbles to Trakt and remembers audio and subtitle choices.</description>
+    <description lang="en_GB">Refreshes kodyfin's rows when playback stops, keeps the index of the server's films and series, with which the rows merge duplicates, and tells the player's OSD what plays: its texts, segment marks, chapters, next episode and tracks. It remembers each series' audio, subtitles and delays, sets subtitles by itself, and stops at the end of an episode when asked or after three in a row without a key. Later it also skips segments and scrobbles to Trakt.</description>
     <platform>all</platform>
   </extension>
 </addon>

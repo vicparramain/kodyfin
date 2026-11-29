@@ -1565,7 +1565,8 @@ def open_page(item_id, kind=""):
 
 
 def version(api, params):
-    """Elegir versión: every version of every copy of the film, from where any copy was left."""
+    """Elegir versión: every version of every copy of the film, from where any copy was left; from
+    the player's Info panel (at: seconds), from where playback is, without asking."""
     group, libraries = copy_group(api, params["id"])
     item = api.item(params["id"])
     copies = in_group_order(api.copies(group), group) if group else [item]
@@ -1576,8 +1577,11 @@ def version(api, params):
                  eyebrow=menu.eyebrow(item, texts()))
     if choice is None:
         return
-    ticks, _ = pages.progress(copies)
-    play({"id": found[choice].item_id or item["Id"], "ticks": ticks, "source": found[choice].id, "ask": "1"})
+    if params.get("at"):
+        ticks, question = int(float(params["at"]) * pages.TICKS_PER_SECOND), "0"
+    else:
+        ticks, question = pages.progress(copies)[0], "1"
+    play({"id": found[choice].item_id or item["Id"], "ticks": ticks, "source": found[choice].id, "ask": question})
 
 
 def load_hidden():

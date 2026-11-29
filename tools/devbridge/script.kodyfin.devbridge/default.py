@@ -13,6 +13,12 @@ Commands (the params of Addons.ExecuteAddon):
                                       already copied into place (desktop Kodi)
   [id=<request>] setting <addon_id> <key> <value>   set a setting of a
                                       kodyfin add-on (dev login)
+  [id=<request>] font <file>          copy one of the TV skin's fonts to Kodi's fonts
+                                      folder (special://home/media/Fonts/), where Kodi
+                                      takes subtitle fonts from
+  [id=<request>] property <key> [<value>]   set (or with no value clear) a Home window
+                                      property of kodyfin's or JellyCon's, whatever commas
+                                      the value holds (a test stand-in for what plays)
   [id=<request>] builtin <command>    run a Kodi built-in, e.g. ReloadSkin()
   [id=<request>] async <command>      start a built-in without waiting, e.g. one
                                       that opens a dialog the computer answers
@@ -30,6 +36,7 @@ import sys
 
 import xbmc
 import xbmcaddon
+import xbmcgui
 import xbmcvfs
 
 STAGING = "/sdcard/kodyfin-dev/addons"
@@ -87,6 +94,38 @@ def setting(addon_id, key, value):
     return f"set {addon_id} {key}"
 
 
+FONTS = "special://home/media/Fonts/"
+SKIN_FONTS = "special://home/addons/skin.kodyfin.tv/fonts/"
+
+
+def font(name):
+    """One of the TV skin's fonts, copied where Kodi takes subtitle fonts from (the setup wizard
+    will do the same: kodyfin.kodisettings). Only a font file of that skin."""
+    if not re.fullmatch(r"[A-Za-z0-9-]+\.ttf", name):
+        raise ValueError(f"refusing {name!r}: a font file name only")
+    source = xbmcvfs.translatePath(SKIN_FONTS + name)
+    if not os.path.isfile(source):
+        raise ValueError(f"the skin has no {name}")
+    folder = xbmcvfs.translatePath(FONTS)
+    os.makedirs(folder, exist_ok=True)
+    shutil.copyfile(source, os.path.join(folder, name))
+    return f"copied {name} to {FONTS}"
+
+
+PROPERTY_PREFIXES = ("kodyfin.", "plugin.video.jellycon-")
+
+
+def home_property(key, value=None):
+    if not key.startswith(PROPERTY_PREFIXES):
+        raise ValueError(f"refusing {key!r}: kodyfin's or JellyCon's properties only")
+    home = xbmcgui.Window(10000)
+    if value is None:
+        home.clearProperty(key)
+        return f"cleared {key}"
+    home.setProperty(key, value)
+    return f"set {key}"
+
+
 def run(command, rest):
     if command == "install" and len(rest) == 1:
         return install(rest[0])
@@ -94,6 +133,10 @@ def run(command, rest):
         return register(rest[0])
     if command == "setting" and len(rest) == 3:
         return setting(*rest)
+    if command == "font" and len(rest) == 1:
+        return font(rest[0])
+    if command == "property" and len(rest) in (1, 2):
+        return home_property(*rest)
     if command == "builtin" and rest:
         builtin = " ".join(rest)
         xbmc.executebuiltin(builtin, True)

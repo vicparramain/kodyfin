@@ -164,7 +164,18 @@ def subtitle_value(stream, enabled, words):
     if not stream or not enabled:
         return words.off
     name = _name(stream, words)
-    return "{} {}".format(name, words.forced) if stream.get("isforced") else name
+    return "{} {}".format(name, words.forced) if is_forced(stream) else name
+
+
+# Titles that call a track forced when its flag does not: many files only name it so
+_FORCED_WORDS = {"forced", "forzados", "forzado", "forzadas", "forzada", "forcés", "forcé", "erzwungen"}
+
+
+def is_forced(stream):
+    """A forced subtitle track (only what is not in the audio's language): by its flag or its title."""
+    if (stream or {}).get("isforced"):
+        return True
+    return any(token.lower() in _FORCED_WORDS for token in _TOKENS.findall((stream or {}).get("name") or ""))
 
 
 # Subtitle formats a track's title may name: Kodi 21 does not report them, and two tracks that
@@ -176,7 +187,7 @@ SUBTITLE_FORMATS = {"ass": "ASS", "ssa": "SSA", "srt": "SRT", "subrip": "SRT", "
 def subtitle_row(stream, words):
     """(label, detail) of a subtitle track in the panel: ('Español', 'forced only · SRT')."""
     label = _name(stream, words)
-    if stream.get("isforced"):
+    if is_forced(stream):
         kind = words.forced_only
     elif stream.get("isimpaired"):
         kind = words.deaf
@@ -187,9 +198,10 @@ def subtitle_row(stream, words):
     return label, words.separator.join(part for part in (_own_title(stream, words, label), kind, found) if part)
 
 
-# The panel's rows (mockup 09): the skin has this many places for each list
+# The panel's rows (mockups 09 and 60): the skin has this many places for each kind. Some files
+# carry thirty subtitle tracks; the household's own languages come first (subtitle_rows).
 AUDIO_ROWS = 8
-SUBTITLE_ROWS = 16  # "Off" included
+SUBTITLE_ROWS = 24  # "Off" included
 
 
 Row = namedtuple("Row", "label detail on index")
@@ -202,13 +214,70 @@ def audio_rows(streams, current, words):
             for stream in (streams or [])[:AUDIO_ROWS]]
 
 
-def subtitle_rows(streams, current, enabled, words):
-    """'Off' first, then the subtitle tracks in Kodi's order; index is None for 'Off'."""
+def subtitle_rows(streams, current, enabled, words, first=()):
+    """'Off' first, then the subtitle tracks; index is None for 'Off'. Tracks in the languages
+    of `first` (keys of LANGUAGES: the household's, then the audio's) come before the rest, each
+    group in Kodi's order, so a file with thirty tracks still shows them within the places."""
     current = (current or {}).get("index") if enabled else None
+    order = {key: rank for rank, key in reversed(list(enumerate(key for key in first if key)))}
+    streams = sorted(streams or [], key=lambda stream: order.get(language_key(stream.get("language")), len(order)))
     rows = [Row(words.off, "", current is None, None)]
     rows += [Row(*subtitle_row(stream, words) + (stream.get("index") == current, stream.get("index")))
-             for stream in (streams or [])[:SUBTITLE_ROWS - 1]]
+             for stream in streams[:SUBTITLE_ROWS - 1]]
     return rows
+
+
+def auto_subtitles(audio, subtitles, language):
+    """The subtitles that set themselves (spec: Experience additions), as (enable, index):
+    in `language` (a key of LANGUAGES, the household's) when the audio is in another one, and
+    the forced ones always: with audio in `language`, its forced track if it has one, else none.
+    None leaves Kodi's choice: the audio's language is unknown, or nothing is in `language`.
+
+    audio: Kodi's current audio stream; subtitles: its subtitle streams (JSON-RPC)."""
+    spoken = language_key((audio or {}).get("language"))
+    if not spoken or not language:
+        return None
+    mine = [stream for stream in subtitles or [] if language_key(stream.get("language")) == language]
+    if spoken == language:
+        forced = [stream for stream in mine if is_forced(stream)]
+        return (True, forced[0].get("index")) if forced else (False, None)
+    full = [stream for stream in mine if not is_forced(stream)]
+    if not full:
+        return None
+    # The plain track before one for the deaf, the file's default first among equals
+    full.sort(key=lambda stream: (bool(stream.get("isimpaired")), not stream.get("isdefault")))
+    return True, full[0].get("index")
+
+
+# Delays as Kodi steps them (its AudioDelayPlus and SubtitleDelayPlus actions), within its range
+AUDIO_STEP = 0.025
+SUBTITLE_STEP = 0.1
+DELAY_RANGE = 10.0
+
+
+def step_delay(seconds, step, steps):
+    """The delay `steps` steps of `step` away, on the step grid and within ±DELAY_RANGE."""
+    count = round((seconds or 0.0) / step) + steps
+    limit = round(DELAY_RANGE / step)
+    return round(max(-limit, min(limit, count)) * step, 3)
+
+
+def parse_delay(label):
+    """Kodi's Player.AudioDelay or Player.SubtitleDelay ('-0.075 s', '0.000 s') in seconds; None if
+    it is not a number."""
+    try:
+        return round(float((label or "").replace("s", "").strip().replace(",", ".")), 3)
+    except ValueError:
+        return None
+
+
+def delay_text(seconds, decimal=","):
+    """'+0,2 s', '−0,075 s' or '0 s' (mockup 56): the sign always, no trailing zeros."""
+    seconds = round(seconds or 0.0, 3)
+    if not seconds:
+        return "0 s"
+    number = "{:.3f}".format(abs(seconds)).rstrip("0").rstrip(".")
+    return "{}{} s".format("+" if seconds > 0 else "−", number.replace(".", decimal))
 
 
 def panel_properties(kind, rows, first, places):

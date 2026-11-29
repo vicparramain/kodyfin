@@ -61,6 +61,7 @@ def describe(item, texts, series=None):
 
     actors = [person for person in item.get("People") or [] if person.get("Type") in ("Actor", "GuestStar")]
     plot = fit.clamp(item.get("Overview") or "", *fit.INFO)[0]
+    pause_plot = fit.clamp(item.get("Overview") or series.get("Overview") or "", *fit.PAUSE)[0]
     return {
         "id": item.get("Id") or "",
         "kind": "episode" if episode else "movie",
@@ -76,8 +77,54 @@ def describe(item, texts, series=None):
         "facts": facts,
         "plot": plot,
         "plotlines": str(len(fit.wrap(plot, *fit.INFO[:3]))) if plot else "",
+        "pauseplot": pause_plot,
         "cast": str(len(actors)) if actors else "",
     }
+
+
+def logo_url(item, image_url, dark=()):
+    """The clear logo for the pause screen (an episode's is its series'), resized by the server,
+    or '' when there is none or it is too dark for our ground (dark: logo tags measured so)."""
+    from .present import logo_ref
+    owner, tag = logo_ref(item)
+    if not owner or not tag or tag in dark:
+        return ""
+    return image_url(owner, "Logo", tag, maxWidth=640)
+
+
+# How JellyCon plays the item (its now_playing window property's playback_type)
+DIRECT = ("DirectPlay", "DirectStream")
+CONVERTING = ("Transcode",)
+
+
+def method(playback_type):
+    """'direct' or 'convert' for the Info panel's line, '' when JellyCon does not say."""
+    if playback_type in DIRECT:
+        return "direct"
+    if playback_type in CONVERTING:
+        return "convert"
+    return ""
+
+
+def quality_text(resolution, hdr=""):
+    """'4K HDR', '1080p', '720p' or 'SD' from Kodi's VideoPlayer.VideoResolution ('4K', '1080',
+    '720', '576', '480', 'SD') and VideoPlayer.HdrType ('hdr10', 'dolbyvision', 'hlg' or '')."""
+    resolution = (resolution or "").strip().upper()
+    if not resolution:
+        return ""
+    if resolution in ("4K", "2160", "8K", "4320"):
+        text = "4K"
+    elif resolution.isdigit() and int(resolution) >= 720:
+        text = resolution + "p"
+    else:
+        text = "SD"
+    return text + " HDR" if (hdr or "").strip() else text
+
+
+def other_versions(item, copies=0):
+    """How many other versions there are of what plays: its own other files (MediaSources) and its
+    copies in other libraries the server index knows."""
+    return max(0, len(item.get("MediaSources") or []) - 1) + max(0, copies)
 
 
 CAST_ROWS = 20  # the Reparto panel's places
