@@ -40,4 +40,9 @@
   <color name="osdbutton">1AF4F5F7</color>
   <color name="osdbuttonstrong">29F4F5F7</color>
   <color name="clear">00FFFFFF</color>
+  <!-- The player's side panels (mockups 08, 09 and 17): the dim over the OSD, the panel's edge
+       and its rows at rest -->
+  <color name="paneldim">80050608</color>
+  <color name="panelline">FF1F2228</color>
+  <color name="panelrow">0AF4F5F7</color>
 </colors>

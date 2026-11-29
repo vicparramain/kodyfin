@@ -4,10 +4,12 @@
      Focus as on Netflix: the OSD opens (OK, Up or Down in full screen, service.kodyfin's keymap)
      on the seek bar, 9100. There OK plays or pauses and Left and Right seek 10 s a press, the
      presses adding up until Kodi's seek delay ends; the knob and the time show where it will
-     land. Down goes to the row (Pausa first), Up comes back to the bar. The OSD closes 5 s after
-     the last key press (Timers.xml) or on Back. -->
+     land. Down goes to the row (Pausa first), Up comes back to the bar; Up on the bar reaches
+     JellyCon's Saltar intro or play-next card when one shows, under the OSD. The OSD closes 5 s
+     after the last key press (Timers.xml), not while a side panel is open, or on Back. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
+  <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>
@@ -33,7 +35,7 @@
         <onclick>PlayerControl(Play)</onclick>
         <onleft>Action(StepBack)</onleft>
         <onright>Action(StepForward)</onright>
-        <onup>noop</onup>
+        <onup condition="Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)">Dialog.Close(videoosd)</onup>
         <ondown>9102</ondown>
       </control>
 
@@ -86,8 +88,9 @@
         <param name="icon" value="forward"/>
       </include>
 
-      <!-- Pills, right-aligned. Their panels come with the panels' step; Siguiente episodio
-           plays the next episode the service found, from where it was left. -->
+      <!-- Pills, right-aligned. Audio and Subtitulos open the tracks panel on the row in use,
+           Reparto the cast panel, Info the Info panel; Siguiente episodio plays the next episode
+           the service found, from where it was left. -->
       <control type="grouplist" id="9200">
         <left>336</left>
         <top>980</top>
@@ -104,22 +107,26 @@
           <param name="id" value="9201"/>
           <param name="icon" value="audio"/>
           <param name="label" value="$VAR[OsdAudioLabel]"/>
+          <param name="click" value="SetFocus(9311,$INFO[Window(Home).Property(kodyfin.np.aon)],absolute)"/>
         </include>
         <include content="OsdPill">
           <param name="id" value="9202"/>
           <param name="icon" value="subtitles"/>
           <param name="label" value="$VAR[OsdSubtitlesLabel]"/>
+          <param name="click" value="SetFocus(9312,$INFO[Window(Home).Property(kodyfin.np.son)],absolute)"/>
         </include>
         <include content="OsdPill">
           <param name="id" value="9203"/>
           <param name="icon" value="cast"/>
           <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31030]"/>
+          <param name="click" value="SetFocus(9321,0,absolute)"/>
           <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.cast))"/>
         </include>
         <include content="OsdPill">
           <param name="id" value="9204"/>
           <param name="icon" value="info"/>
           <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31102]"/>
+          <param name="click" value="SetFocus(9331)"/>
           <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.id))"/>
         </include>
         <include content="OsdPill">
@@ -130,6 +137,11 @@
           <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.next))"/>
         </include>
       </control>
+
+      <!-- Side panels, over the rest -->
+      <include>OsdTracksPanel</include>
+      <include>OsdCastPanel</include>
+      <include>OsdInfoPanel</include>
     </control>
   </controls>
 </window>

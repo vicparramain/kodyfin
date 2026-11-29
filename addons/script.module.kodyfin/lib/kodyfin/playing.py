@@ -16,10 +16,11 @@ def describe(item, texts, series=None):
     """{key: text} for the properties kodyfin.np.<key>:
 
     id, kind (movie or episode), series (the series id of an episode), title and line (the
-    OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels': 'Orilla Norte ·
-    T2 E6' or 'Película'), heading, rating ('8,1'), meta ('2025 · 52 min · Drama'), age and agew
-    (the badge and its width), facts (air date and direction, or a film's credits), plot (cut to
-    the Info panel with an ellipsis) and cast (how many actors, '' for none).
+    OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels', in capitals as
+    the menus' eyebrows: 'ORILLA NORTE · T2 E6' or 'PELÍCULA'), heading, rating ('8,1'), meta
+    ('2025 · 52 min · Drama'), age and agew (the badge and its width), facts (air date and
+    direction, or a film's credits), plot (cut to the Info panel with an ellipsis) and plotlines
+    (the lines it takes there), and cast (how many actors, '' for none).
     """
     series = series or {}
     episode = item.get("Type") == "Episode"
@@ -31,14 +32,14 @@ def describe(item, texts, series=None):
     if runtime:
         meta.append(duration_text(runtime, texts))
     # Named as the genre tiles and the hero name them: TMDb leaves some series genres in English
-    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1 if episode else 2))
+    # One genre: the Info panel's row also holds the rating and the age within its 544 px
+    meta.extend(genres.distinct(item.get("Genres") or series.get("Genres"), 1))
 
     if episode:
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
         season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
         numbered = season is not None and number is not None
-        line = texts.separator.join(
-            ([texts.season_episode.format(season=season, episode=number)] if numbered else []) + ([name] if name else []))
+        line = episode_line(item, texts)
         eyebrow = texts.separator.join(
             [title] + ([texts.episode_ref.format(season=season, episode=number)] if numbered else []))
         heading = name or title
@@ -59,36 +60,73 @@ def describe(item, texts, series=None):
         age = pages.age_text(item.get("OfficialRating"))
 
     actors = [person for person in item.get("People") or [] if person.get("Type") in ("Actor", "GuestStar")]
+    plot = fit.clamp(item.get("Overview") or "", *fit.INFO)[0]
     return {
         "id": item.get("Id") or "",
         "kind": "episode" if episode else "movie",
         "series": (item.get("SeriesId") or "") if episode else "",
         "title": title or name,
         "line": line,
-        "eyebrow": eyebrow,
+        "eyebrow": eyebrow.upper(),
         "heading": heading,
         "rating": rating_text(rating, texts),
         "meta": texts.separator.join(meta),
         "age": age,
         "agew": str(pages.age_width(age)) if age else "",
         "facts": facts,
-        "plot": fit.clamp(item.get("Overview") or "", *fit.INFO)[0],
+        "plot": plot,
+        "plotlines": str(len(fit.wrap(plot, *fit.INFO[:3]))) if plot else "",
         "cast": str(len(actors)) if actors else "",
     }
 
 
-def next_episode(episodes, current_id):
-    """(id, ticks) of the episode after current_id in the series' order (seasons included), from
-    where it was left if it was started and not finished; (None, 0) at the end of the series.
+CAST_ROWS = 20  # the Reparto panel's places
+
+
+def cast_rows(item, texts, image_url):
+    """{key: text} for the Reparto panel (mockup 08): p1 to p20, each with .role ('como Inés'),
+    .photo (resized by the server), .initials and .tone for one without a photo, and pcount."""
+    people = pages.cast(item, texts, image_url, limit=CAST_ROWS)
+    rows = {"pcount": str(len(people)) if people else ""}
+    for place in range(1, CAST_ROWS + 1):
+        person = people[place - 1] if place <= len(people) else None
+        key = "p{}".format(place)
+        rows[key] = person.name if person else ""
+        rows[key + ".role"] = person.role if person else ""
+        rows[key + ".photo"] = person.photo if person else ""
+        rows[key + ".initials"] = person.initials if person else ""
+        rows[key + ".tone"] = person.tone if person else ""
+    return rows
+
+
+def following(episodes, current_id):
+    """The episode after current_id in the series' order (seasons included), or None at the end.
 
     episodes: /Shows/{series}/Episodes from current_id on (startItemId), at least two."""
     ids = [episode.get("Id") for episode in episodes or []]
     if current_id not in ids or ids.index(current_id) + 1 >= len(ids):
+        return None
+    return episodes[ids.index(current_id) + 1]
+
+
+def next_episode(episodes, current_id):
+    """(id, ticks) of the following episode, from where it was left if it was started and not
+    finished; (None, 0) at the end of the series."""
+    episode = following(episodes, current_id)
+    if not episode:
         return None, 0
-    following = episodes[ids.index(current_id) + 1]
-    user = following.get("UserData") or {}
+    user = episode.get("UserData") or {}
     ticks = user.get("PlaybackPositionTicks") or 0
-    return following.get("Id"), (ticks if ticks and not user.get("Played") else 0)
+    return episode.get("Id"), (ticks if ticks and not user.get("Played") else 0)
+
+
+def episode_line(episode, texts):
+    """'T1 · E4 · Título': an episode as the OSD's line and the play-next card name it."""
+    if not episode:
+        return ""
+    season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
+    parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
+    return texts.separator.join(parts + ([episode["Name"]] if episode.get("Name") else []))
 
 
 def _year(stamp):

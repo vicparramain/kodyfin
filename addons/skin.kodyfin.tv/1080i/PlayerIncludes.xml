@@ -333,4 +333,740 @@
     <value>&#x2003;&#x2002;$LOCALIZE[31101]$INFO[Window(Home).Property(kodyfin.np.subtitles),&#x2002;[COLOR meta],[/COLOR]]</value>
   </variable>
 
+
+  <!-- ===== Side panels (mockups 08, 09 and 17) =====
+       Each panel is a group that shows while something in it has focus (allowhiddenfocus lets
+       a pill send the focus in); Back or a pick sends the focus back to its pill. Back names the
+       pill's id: a SetFocus there would run and then let the OSD close too. Over the OSD, a dim
+       fades in and the panel slides in from the right, 260 ms. While a panel has focus,
+       Window(Home).Property(kodyfin.osdpanel) is set, so JellyCon's dialogs, drawn over the OSD,
+       step aside. -->
+
+  <include name="OsdPanelDim">
+    <param name="group"/>
+    <definition>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>1080</height>
+        <texture colordiffuse="paneldim">white.png</texture>
+        <visible>ControlGroup($PARAM[group]).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="260">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdPanelSlide">
+    <animation effect="slide" start="640,0" end="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+    <animation effect="slide" start="0,0" end="640,0" time="200" tween="cubic" easing="in">Hidden</animation>
+  </include>
+
+  <!-- The panel itself: its shadow, the surface with its edge, the eyebrow and the heading -->
+  <include name="OsdPanelFrame">
+    <param name="heading"/>
+    <definition>
+      <control type="image">
+        <left>1150</left>
+        <top>0</top>
+        <width>130</width>
+        <height>1080</height>
+        <texture>osd/panel-shadow.png</texture>
+      </control>
+      <control type="image">
+        <left>1280</left>
+        <top>0</top>
+        <width>640</width>
+        <height>1080</height>
+        <texture colordiffuse="panel">white.png</texture>
+      </control>
+      <control type="image">
+        <left>1280</left>
+        <top>0</top>
+        <width>1</width>
+        <height>1080</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>56</top>
+        <width>544</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.np.eyebrow)]</label>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>86</top>
+        <width>544</width>
+        <height>48</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[heading]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A section's name over its rows: AUDIO, SUBTITULOS -->
+  <include name="OsdPanelSection">
+    <param name="top"/>
+    <param name="label"/>
+    <definition>
+      <control type="label">
+        <left>1328</left>
+        <top>$PARAM[top]</top>
+        <width>544</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Tracks panel (mockup 09). The service publishes the rows (kodyfin.np.a1 to a8, and s0, off,
+       to s15, each with .detail and .on); a pick tells it the row with NotifyAll and the service
+       switches the stream through JSON-RPC. A row: 544x64 with 6 between, the track's name and
+       its detail in a quieter colour, the check of the one in use. The white of the focused row
+       shows only while its list has focus. -->
+  <include name="OsdTrackLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="544" height="70">
+        <include content="OsdTrackRow"><param name="focused" value="false"/></include>
+      </itemlayout>
+      <focusedlayout width="544" height="70">
+        <include content="OsdTrackRow"><param name="focused" value="Control.HasFocus($PARAM[list])"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <include name="OsdTrackRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>64</height>
+        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR meta],[/COLOR]]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <width>464</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>[B]$INFO[ListItem.Label][/B]$INFO[ListItem.Label2,&#x2002;[COLOR inksub],[/COLOR]]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>500</left>
+        <top>20</top>
+        <width>24</width>
+        <height>24</height>
+        <texture colordiffuse="accent">osd/icons/check.png</texture>
+        <visible>String.IsEqual(ListItem.Property(on),1)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- One row of the tracks panel: place n of kind a (audio) or s (subtitles) -->
+  <include name="OsdTrackItem">
+    <param name="kind"/>
+    <param name="n"/>
+    <param name="pick"/>
+    <param name="back"/>
+    <definition>
+      <item>
+        <label>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])]</label>
+        <label2>$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail)]</label2>
+        <property name="on">$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].on)]</property>
+        <onclick>NotifyAll(service.kodyfin,$PARAM[pick])</onclick>
+        <onclick>SetFocus($PARAM[back])</onclick>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n]))</visible>
+      </item>
+    </definition>
+  </include>
+
+  <include name="OsdTracksPanel">
+    <include content="OsdPanelDim"><param name="group" value="9310"/></include>
+    <control type="group" id="9310">
+      <visible allowhiddenfocus="true">ControlGroup(9310).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31110]"/></include>
+      <include content="OsdPanelSection"><param name="top" value="158"/><param name="label" value="$LOCALIZE[31111]"/></include>
+      <control type="list" id="9311">
+        <left>1328</left>
+        <top>188</top>
+        <width>544</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup>noop</onup>
+        <ondown>9312</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>9201</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <include content="OsdTrackLayouts"><param name="list" value="9311"/></include>
+        <content>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="1"/><param name="pick" value="audio.1"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="2"/><param name="pick" value="audio.2"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="3"/><param name="pick" value="audio.3"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="4"/><param name="pick" value="audio.4"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="5"/><param name="pick" value="audio.5"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="6"/><param name="pick" value="audio.6"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="7"/><param name="pick" value="audio.7"/><param name="back" value="9201"/></include>
+          <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="8"/><param name="pick" value="audio.8"/><param name="back" value="9201"/></include>
+        </content>
+      </control>
+      <!-- Subtitles under the audio rows: down a row for each audio row past the first, up to four -->
+      <control type="group">
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1)">Conditional</animation>
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),2)">Conditional</animation>
+        <animation effect="slide" end="0,70" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.acount)) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),1) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),2) + !String.IsEqual(Window(Home).Property(kodyfin.np.acount),3)">Conditional</animation>
+        <include content="OsdPanelSection"><param name="top" value="280"/><param name="label" value="$LOCALIZE[31112]"/></include>
+        <control type="list" id="9312">
+          <left>1328</left>
+          <top>310</top>
+          <width>544</width>
+          <height>490</height>
+          <orientation>vertical</orientation>
+          <scrolltime tween="cubic" easing="out">200</scrolltime>
+          <onup>9311</onup>
+          <ondown>noop</ondown>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onback>9202</onback>
+          <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+          <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+          <include content="OsdTrackLayouts"><param name="list" value="9312"/></include>
+          <content>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="0"/><param name="pick" value="subtitles.0"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="1"/><param name="pick" value="subtitles.1"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="2"/><param name="pick" value="subtitles.2"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="3"/><param name="pick" value="subtitles.3"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="4"/><param name="pick" value="subtitles.4"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="5"/><param name="pick" value="subtitles.5"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="6"/><param name="pick" value="subtitles.6"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="7"/><param name="pick" value="subtitles.7"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="8"/><param name="pick" value="subtitles.8"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="9"/><param name="pick" value="subtitles.9"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="10"/><param name="pick" value="subtitles.10"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="11"/><param name="pick" value="subtitles.11"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="12"/><param name="pick" value="subtitles.12"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="13"/><param name="pick" value="subtitles.13"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="14"/><param name="pick" value="subtitles.14"/><param name="back" value="9202"/></include>
+            <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="15"/><param name="pick" value="subtitles.15"/><param name="back" value="9202"/></include>
+          </content>
+        </control>
+      </control>
+    </control>
+  </include>
+
+
+  <!-- Reparto panel (mockup 08): the playing item's people as the service publishes them
+       (kodyfin.np.p1 to p20 with .role, .photo, .initials and .tone). A row: 544x88 with 8
+       between, the photo in a 64 px circle (else the person's tone and initials), the name and
+       the role. OK does nothing yet: the person page comes with Buscar and TMDb. -->
+  <include name="OsdCastLayouts">
+    <itemlayout width="544" height="96">
+      <include content="OsdCastRow"><param name="focused" value="false"/></include>
+    </itemlayout>
+    <focusedlayout width="544" height="96">
+      <include content="OsdCastRow"><param name="focused" value="Control.HasFocus(9321)"/></include>
+    </focusedlayout>
+  </include>
+
+  <include name="OsdCastRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>88</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="image">
+        <width>544</width>
+        <height>88</height>
+        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>16</left>
+        <top>12</top>
+        <width>64</width>
+        <height>64</height>
+        <texture diffuse="masks/circle.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+        <aspectratio>stretch</aspectratio>
+        <visible>String.IsEmpty(ListItem.Property(photo))</visible>
+      </control>
+      <control type="label">
+        <left>16</left>
+        <top>12</top>
+        <width>64</width>
+        <height>64</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>display22</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[ListItem.Property(initials)]</label>
+        <visible>String.IsEmpty(ListItem.Property(photo))</visible>
+      </control>
+      <control type="image">
+        <left>16</left>
+        <top>12</top>
+        <width>64</width>
+        <height>64</height>
+        <texture diffuse="masks/circle.png" background="true">$INFO[ListItem.Property(photo)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>14</top>
+        <width>424</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>14</top>
+        <width>424</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>48</top>
+        <width>424</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>caption</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>![$PARAM[focused]]</visible>
+      </control>
+      <control type="label">
+        <left>100</left>
+        <top>48</top>
+        <width>424</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>caption</font>
+        <textcolor>inksub</textcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <include name="OsdCastItem">
+    <param name="n"/>
+    <definition>
+      <item>
+        <label>$INFO[Window(Home).Property(kodyfin.np.p$PARAM[n])]</label>
+        <label2>$INFO[Window(Home).Property(kodyfin.np.p$PARAM[n].role)]</label2>
+        <property name="photo">$INFO[Window(Home).Property(kodyfin.np.p$PARAM[n].photo)]</property>
+        <property name="initials">$INFO[Window(Home).Property(kodyfin.np.p$PARAM[n].initials)]</property>
+        <property name="tone">$INFO[Window(Home).Property(kodyfin.np.p$PARAM[n].tone)]</property>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.p$PARAM[n]))</visible>
+      </item>
+    </definition>
+  </include>
+
+  <include name="OsdCastPanel">
+    <include content="OsdPanelDim"><param name="group" value="9320"/></include>
+    <control type="group" id="9320">
+      <visible allowhiddenfocus="true">ControlGroup(9320).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31030]"/></include>
+      <control type="list" id="9321">
+        <left>1328</left>
+        <top>158</top>
+        <width>544</width>
+        <height>768</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>9203</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <include>OsdCastLayouts</include>
+        <content>
+          <include content="OsdCastItem"><param name="n" value="1"/></include>
+          <include content="OsdCastItem"><param name="n" value="2"/></include>
+          <include content="OsdCastItem"><param name="n" value="3"/></include>
+          <include content="OsdCastItem"><param name="n" value="4"/></include>
+          <include content="OsdCastItem"><param name="n" value="5"/></include>
+          <include content="OsdCastItem"><param name="n" value="6"/></include>
+          <include content="OsdCastItem"><param name="n" value="7"/></include>
+          <include content="OsdCastItem"><param name="n" value="8"/></include>
+          <include content="OsdCastItem"><param name="n" value="9"/></include>
+          <include content="OsdCastItem"><param name="n" value="10"/></include>
+          <include content="OsdCastItem"><param name="n" value="11"/></include>
+          <include content="OsdCastItem"><param name="n" value="12"/></include>
+          <include content="OsdCastItem"><param name="n" value="13"/></include>
+          <include content="OsdCastItem"><param name="n" value="14"/></include>
+          <include content="OsdCastItem"><param name="n" value="15"/></include>
+          <include content="OsdCastItem"><param name="n" value="16"/></include>
+          <include content="OsdCastItem"><param name="n" value="17"/></include>
+          <include content="OsdCastItem"><param name="n" value="18"/></include>
+          <include content="OsdCastItem"><param name="n" value="19"/></include>
+          <include content="OsdCastItem"><param name="n" value="20"/></include>
+        </content>
+      </control>
+      <!-- Under the rows: up a row for each of the eight places left empty -->
+      <control type="label">
+        <left>1328</left>
+        <top>946</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+        <animation effect="slide" end="0,-672" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),1)">Conditional</animation>
+        <animation effect="slide" end="0,-576" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),2)">Conditional</animation>
+        <animation effect="slide" end="0,-480" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),3)">Conditional</animation>
+        <animation effect="slide" end="0,-384" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),4)">Conditional</animation>
+        <animation effect="slide" end="0,-288" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),5)">Conditional</animation>
+        <animation effect="slide" end="0,-192" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),6)">Conditional</animation>
+        <animation effect="slide" end="0,-96" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),7)">Conditional</animation>
+      </control>
+    </control>
+  </include>
+
+
+  <!-- Info panel (mockup 17, as the user approved it): what the item page says about what plays,
+       without stopping it. The service publishes the texts (kodyfin.np.heading, rating, meta, age,
+       facts, plot cut to the box by kodyfin.fit.INFO: Inter 24, 544 px, 14 lines, and plotlines).
+       Nothing in it moves, so an invisible button holds the focus: OK or Back return to the pill. -->
+  <include name="OsdInfoPanel">
+    <include content="OsdPanelDim"><param name="group" value="9330"/></include>
+    <control type="group" id="9330">
+      <visible allowhiddenfocus="true">ControlGroup(9330).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame"><param name="heading" value="$INFO[Window(Home).Property(kodyfin.np.heading)]"/></include>
+      <control type="button" id="9331">
+        <left>1328</left>
+        <top>56</top>
+        <width>544</width>
+        <height>8</height>
+        <label/>
+        <texturefocus/>
+        <texturenofocus/>
+        <pulseonselect>false</pulseonselect>
+        <onclick>SetFocus(9204)</onclick>
+        <onback>9204</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+      </control>
+      <!-- Rating, meta line and age, in one row as on the item page -->
+      <control type="grouplist">
+        <left>1328</left>
+        <top>150</top>
+        <width>544</width>
+        <height>30</height>
+        <orientation>horizontal</orientation>
+        <itemgap>0</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="image">
+          <top>4</top>
+          <width>22</width>
+          <height>22</height>
+          <texture colordiffuse="text">icons/star.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="image">
+          <width>8</width>
+          <height>30</height>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>rating24</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.np.rating)]</label>
+        </control>
+        <control type="image">
+          <width>8</width>
+          <height>30</height>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>TMDb</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="image">
+          <width>16</width>
+          <height>30</height>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="image">
+          <top>5</top>
+          <width>1</width>
+          <height>20</height>
+          <texture colordiffuse="separator">white.png</texture>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="image">
+          <width>16</width>
+          <height>30</height>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.np.meta)]</label>
+        </control>
+        <control type="image">
+          <width>16</width>
+          <height>30</height>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.age))</visible>
+        </control>
+        <control type="group">
+          <width>40</width>
+          <height>30</height>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.agew),40)</visible>
+          <control type="image">
+            <top>2</top>
+            <width>40</width>
+            <height>26</height>
+            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          </control>
+          <control type="label">
+            <width>40</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <width>48</width>
+          <height>30</height>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.agew),48)</visible>
+          <control type="image">
+            <top>2</top>
+            <width>48</width>
+            <height>26</height>
+            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          </control>
+          <control type="label">
+            <width>48</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <width>56</width>
+          <height>30</height>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.agew),56)</visible>
+          <control type="image">
+            <top>2</top>
+            <width>56</width>
+            <height>26</height>
+            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          </control>
+          <control type="label">
+            <width>56</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <width>64</width>
+          <height>30</height>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.agew),64)</visible>
+          <control type="image">
+            <top>2</top>
+            <width>64</width>
+            <height>26</height>
+            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          </control>
+          <control type="label">
+            <width>64</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <width>72</width>
+          <height>30</height>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.np.agew),72)</visible>
+          <control type="image">
+            <top>2</top>
+            <width>72</width>
+            <height>26</height>
+            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          </control>
+          <control type="label">
+            <width>72</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
+          </control>
+        </control>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>190</top>
+        <width>544</width>
+        <height>26</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.np.facts)]</label>
+      </control>
+      <control type="textbox">
+        <left>1328</left>
+        <top>238</top>
+        <width>544</width>
+        <height>504</height>
+        <font>bodysmall</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.np.plot)]</label>
+      </control>
+      <!-- Under the plot: up a line for each of the 14 it leaves empty -->
+      <control type="label">
+        <left>1328</left>
+        <top>770</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+        <animation effect="slide" end="0,-468" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),1)">Conditional</animation>
+        <animation effect="slide" end="0,-432" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),2)">Conditional</animation>
+        <animation effect="slide" end="0,-396" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),3)">Conditional</animation>
+        <animation effect="slide" end="0,-360" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),4)">Conditional</animation>
+        <animation effect="slide" end="0,-324" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),5)">Conditional</animation>
+        <animation effect="slide" end="0,-288" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),6)">Conditional</animation>
+        <animation effect="slide" end="0,-252" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),7)">Conditional</animation>
+        <animation effect="slide" end="0,-216" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),8)">Conditional</animation>
+        <animation effect="slide" end="0,-180" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),9)">Conditional</animation>
+        <animation effect="slide" end="0,-144" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),10)">Conditional</animation>
+        <animation effect="slide" end="0,-108" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),11)">Conditional</animation>
+        <animation effect="slide" end="0,-72" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),12)">Conditional</animation>
+        <animation effect="slide" end="0,-36" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.plotlines),13)">Conditional</animation>
+        <animation effect="slide" end="0,-532" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.np.plotlines))">Conditional</animation>
+      </control>
+    </control>
+  </include>
+
+
+  <!-- ===== JellyCon's dialogs over the player (SkipDialog.xml, PlayNextDialog.xml) ===== -->
+
+  <!-- Kodi gives the keys to the dialog opened last, whatever is drawn on top: when one of these
+       opens over the OSD, the OSD opens again so it keeps the keys (its focus back on the bar) -->
+  <include name="OsdOnTop">
+    <onload condition="Window.IsActive(videoosd)">SetProperty(osdwasopen,1)</onload>
+    <onload condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onload>
+    <onload condition="!String.IsEmpty(Window.Property(osdwasopen))">ActivateWindow(videoosd)</onload>
+    <onload>ClearProperty(osdwasopen)</onload>
+  </include>
+
+  <variable name="SkipLabel">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),intro)">&#x2003;&#x2002;$LOCALIZE[31114]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),recap)">&#x2003;&#x2002;$LOCALIZE[31115]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),outro)">&#x2003;&#x2002;$LOCALIZE[31116]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),preview)">&#x2003;&#x2002;$LOCALIZE[31117]</value>
+    <value>&#x2003;&#x2002;$LOCALIZE[31113]</value>
+  </variable>
+  <variable name="SkipNote">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),intro)">$LOCALIZE[31118] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),recap)">$LOCALIZE[31119] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),outro)">$LOCALIZE[31120] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),preview)">$LOCALIZE[31121] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+  </variable>
+
+
+  <!-- DialogButton's look for a button written out in full (JellyCon's delete question labels its own) -->
+  <include name="DialogButtonLook">
+    <pulseonselect>false</pulseonselect>
+    <width>680</width>
+    <height>72</height>
+    <font>button22</font>
+    <textcolor>body</textcolor>
+    <focusedcolor>ink</focusedcolor>
+    <textoffsetx>24</textoffsetx>
+    <aligny>center</aligny>
+    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+    <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+  </include>
+
 </includes>
