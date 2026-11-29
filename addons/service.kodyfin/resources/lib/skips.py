@@ -45,7 +45,7 @@ HOLD = "kodyfin.skip.hold"  # the button keeps open through a seek it made (Left
 JUMP_QUIET = 1.5  # s without busy dots after a jump: a spinner after a skip reads as a fault
 OWN_SEEK = 5.0  # s within which Kodi's report of our own seek is ours
 HOLD_FOR = 3.0  # s the button's hold lasts at most
-SWITCH_WAIT = 45.0  # s the cover waits at most for the next episode
+SWITCH_WAIT = 20.0  # s the cover waits at most for the next episode (the old one stays paused under it)
 RESUME_NEAR = 30  # s: JellyCon lands 15 s before a resume point
 WATCHED_AFTER = 3.0  # s: JellyCon reports the stop first, then the episode is marked watched
 ENDED = 0.9  # an episode played this far, or to its credits, ended (the recap rule)
@@ -83,7 +83,7 @@ def plugin_settings():
         plugin = xbmcaddon.Addon(PLUGIN)
     except RuntimeError:
         return skipping.settings({})
-    return skipping.settings({key: plugin.getSetting(key) for key in ("skip_intro", "skip_recap", "next_episode")})
+    return skipping.settings({key: plugin.getSetting(key) for key in ("intro_skip", "recap_skip", "next_countdown")})
 
 
 def length_of(item):
@@ -131,6 +131,8 @@ class Skips(object):
         self.held_at = None
         self.resumed = False
         self.started_at = None
+        self.item = None  # Jellyfin's item, for a look-up again with the length Kodi plays
+        self.relooked = False
 
     # ----- looking up -------------------------------------------------------------------------------
 
@@ -253,6 +255,7 @@ class Skips(object):
             self.following, self.series_item = found.following, found.series
             return
         self.item_id = found.item_id
+        self.item = item
         self.kind = "episode" if item.get("Type") == "Episode" else "movie"
         self.series = item.get("SeriesId") if self.kind == "episode" else None
         self.following = found.following
@@ -285,6 +288,7 @@ class Skips(object):
         except RuntimeError:
             return None
         now = time.monotonic()
+        self.match_length(player)
         self.carry_out(self.session.tick(position, now, still=still, sleep=sleep), player)
         if self.jumped_at and now - self.jumped_at > JUMP_QUIET:
             self.jumped_at = None
@@ -296,6 +300,28 @@ class Skips(object):
             self.held_at = now
         self.ahead(position)
         return self.session.next_in(position)
+
+    def match_length(self, player):
+        """The plan is for the file's length: the server's runtime stands in until Kodi knows the
+        file's (or for the episode prepared ahead). Should Kodi's differ by more than 3 s (another
+        version, a conversion), the item is looked up again with it, once: the sources' releases
+        and the cache go by it."""
+        if self.relooked or not self.item:
+            return
+        try:
+            total = player.getTotalTime()
+        except RuntimeError:
+            return
+        if not total or abs(total - self.session.length) <= segmentcache.SAME_FILE:
+            return
+        self.relooked = True
+        api = self.client()
+        if api:
+            log("{}: the file plays {:.0f} s, the plan was for {:.0f} s".format(self.item_id[:8], total,
+                                                                             self.session.length))
+            threading.Thread(target=self.look_up, args=(api, self.item, self.series_item, self.following,
+                                                        self.texts, total),
+                             name="kodyfin-skips-length", daemon=True).start()
 
     def ahead(self, position):
         """Past the middle of an episode, the next one is looked up (once)."""
@@ -365,7 +391,10 @@ class Skips(object):
 
     def start_next(self, player):
         """The next episode, through the plugin's play action, which hands it to JellyCon. The ground
-        and busy dots cover the video until it plays (kodyfin.switching), so Inicio never shows."""
+        and busy dots cover the video until it plays (kodyfin.switching), and the one ending pauses
+        under them: its credits stop, and it cannot end before the next one opens, which would show
+        Inicio between the two. Kodi starts the next file playing whatever the last one was (Kodi 22,
+        checked on the PC), and stays in full screen from one to the other."""
         upcoming = self.session.facts.next if self.session else None
         if not upcoming:
             return
@@ -379,6 +408,8 @@ class Skips(object):
         except RuntimeError:
             playing_file = None
         HOME.setProperty(SWITCHING, "1")
+        if not xbmc.getCondVisibility("Player.Paused"):
+            player.pause()  # a toggle
         self.switch = (time.monotonic(), playing_file, pages.seconds(upcoming.ticks))
         log("next episode {}".format(upcoming.id[:8]))
         xbmc.executebuiltin(PLAY.format(PLUGIN, upcoming.id, upcoming.ticks))
