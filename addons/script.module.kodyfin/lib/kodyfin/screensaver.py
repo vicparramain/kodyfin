@@ -20,11 +20,17 @@ daily rows, ranks it today (top10_order).
 The show: a still backdrop each PERIOD, and a crossfade to the next. Nothing moves: the user found
 a slow drift (scale and pan) erratic, and on the TV slow sub-pixel pans judder and keep the GPU
 busy. Two image layers take turns: slide n lives on layer B (drawn over A) when n is even and on A
-when odd, with its text and clock at the bottom when even and at the top when odd, so nothing stays
-in one place on an OLED. B fades in over A, or out to reveal A, so the crossfade never dips through
-the ground; the text and clock fade out as it starts and in at the other end as it ends. Each layer
-is prepared (old image dropped, next one loading) while it is out of sight, so at most two images
-are in memory. Times are in seconds from a slide's start.
+when odd. B fades in over A, or out to reveal A, so the crossfade never dips through the ground.
+Each layer is prepared (old image dropped, next one loading) while it is out of sight, so at most
+two images are in memory. Times are in seconds from a slide's start.
+
+Everything stays in its place (the user's choice, 29 November 2026): the text bottom left, the time
+and date top right. The text fades out as the crossfade starts and the next title's fades in, in
+the same place, as it ends; two text places take turns (even and odd slides), so a logo loads out
+of sight. The clock never fades. Its burn-in guard: each CLOCK_EVERY slides it takes the next of
+CLOCK_SPOTS spots a few pixels apart (the skin holds them, 2 px steps round where it shows first),
+and only under a crossfade: two copies take turns, the new one fading in fully over or under the
+old before the old fades out, so the glyphs never dim and only their edges cross for a moment.
 
 Giving way: while a screensaver is set, Kodi keeps the screen on (on Android FLAG_KEEP_SCREEN_ON,
 through its OS screensaver inhibitor: CApplicationPowerHandling::CheckOSScreenSaverInhibitionSetting),
@@ -49,11 +55,14 @@ SOURCES = ("continue", "mylist", "top10", "latest_movies", "latest_shows")
 # The show (the skin's animations have the same times)
 PERIOD = 20.0  # a slide's turn: from one start to the next
 FADE = 1.5  # the crossfade of the backdrops
-TEXT_FADE = 0.6  # the text and clock fade out as the crossfade starts...
-TEXT_IN = FADE - TEXT_FADE  # ...and the next ones fade in at the other end, done with it
+TEXT_FADE = 0.6  # the text fades out as the crossfade starts...
+TEXT_IN = FADE - TEXT_FADE  # ...and the next title's fades in, in the same place, done with it
 CLEAR = FADE + 0.5  # the next slide's layer, now out of sight, lets go of its old image...
 LOAD = CLEAR + 0.5  # ...and starts loading the next one, some 17 s ahead
 OPEN = 1.0  # the window fades in over the ground before the first slide comes up
+CLOCK_EVERY = 6  # slides between two spots of the clock: two minutes
+CLOCK_SPOTS = 9  # spots it takes in turn (screensaver-kodyfin.xml: 0 where it shows first)
+CLOCK_FADE = FADE / 2  # the new copy fades in, then the old one out, both under the crossfade
 
 NEW = datetime.timedelta(days=7)  # "this week"
 
@@ -353,13 +362,36 @@ def layer(index):
 
 
 def place(index):
-    """Where slide index puts its text and clock: 'bottom' for even slides, 'top' for odd ones."""
-    return "bottom" if index % 2 == 0 else "top"
+    """The text place of slide index, 'even' or 'odd': both bottom left, taking turns so the next
+    title's logo loads while the other one shows."""
+    return "even" if index % 2 == 0 else "odd"
+
+
+def clock_copy(turn):
+    """'clock0' or 'clock1': the copy of the clock that shows the turn-th spot."""
+    return "clock{}".format(turn % 2)
+
+
+def clock_opening():
+    """As the window opens: the first copy on its first spot, the other out of sight on the next."""
+    return {"clock0.on": "1", "clock0.spot": "0", "clock1.on": "", "clock1.spot": str(1 % CLOCK_SPOTS)}
+
+
+def clock(index):
+    """[(seconds from slide index's start, properties)]: on a slide that moves the clock, the copy
+    on the new spot fades in, then the old one out, both under the crossfade; once it is out of
+    sight the old copy takes the spot after, for the next move. Nothing on other slides."""
+    if not index or index % CLOCK_EVERY:
+        return []
+    turn = index // CLOCK_EVERY
+    new, old = clock_copy(turn), clock_copy(turn + 1)
+    return [(0.0, {new + ".on": "1"}), (CLOCK_FADE, {old + ".on": ""}),
+            (CLEAR, {old + ".spot": str((turn + 1) % CLOCK_SPOTS)})]
 
 
 def start(index):
     """At a slide's start: its layer comes up (B fades in over A, or fades out to show A, which
-    comes on beneath it at once), and the last slide's text and clock fade out."""
+    comes on beneath it at once), and the last slide's text fades out."""
     name = layer(index)
     props = {"front": name}
     if name == "a":
@@ -370,7 +402,7 @@ def start(index):
 
 
 def text(index):
-    """TEXT_IN after the start: the slide's text and clock fade in."""
+    """TEXT_IN after the start: the slide's text fades in."""
     return {place(index) + ".on": "1"}
 
 
@@ -387,7 +419,7 @@ def clear(index):
 def load(index, shown):
     """LOAD after the start of slide index - 1: the next image starts loading, hidden, and the
     text of its place (faded out since that start) takes the next title. shown: the Slide, or
-    None when there is nothing to show (the clock alone then moves)."""
+    None when there is nothing to show (the clock alone then stays)."""
     where = place(index)
     values = {"image": "", "line": "", "title": "", "size": "", "logo": "", "logoh": "", "plot": ""}
     if shown is not None:
@@ -419,7 +451,9 @@ def kodi_image(url):
 
 
 def steps(index, upcoming):
-    """[(seconds from slide index's start, properties)] for one turn: its start, its text, and
-    the layer of the next slide made ready with upcoming (a Slide or None)."""
-    return [(0.0, start(index)), (TEXT_IN, text(index)), (CLEAR, clear(index + 1)),
-            (LOAD, load(index + 1, upcoming))]
+    """[(seconds from slide index's start, properties)] for one turn, in order: its start, its
+    text, the clock's move when it has one, and the layer of the next slide made ready with
+    upcoming (a Slide or None)."""
+    turn = [(0.0, start(index)), (TEXT_IN, text(index)), (CLEAR, clear(index + 1)),
+            (LOAD, load(index + 1, upcoming))] + clock(index)
+    return sorted(turn, key=lambda step: step[0])
