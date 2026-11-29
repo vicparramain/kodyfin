@@ -11,12 +11,13 @@ TICK = 2  # px: each mark, centred on its chapter's start
 
 def starts(label):
     """The chapters' starts in percent, in order, from Kodi's Player.Chapters ([] if none or
-    unreadable)."""
+    unreadable). Each end is the next one's start: Kodi leaves the last chapter's pair out (a file
+    of six chapters gave five pairs, Kodi 22), so the ends name it."""
     try:
         values = [float(part) for part in (label or "").split(",") if part.strip()]
     except ValueError:
         return []
-    return sorted({round(values[k], 3) for k in range(0, len(values) - 1, 2) if 0 <= values[k] <= 100})
+    return sorted({round(value, 3) for value in values if 0 <= value < 100})
 
 
 def marks(label, bar=BAR, tick=TICK):

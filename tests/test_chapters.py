@@ -6,6 +6,9 @@ def test_marks_where_chapters_start():
     label = "0.00000,8.48214,8.48214,18.75000,18.75000,100.00000"
     assert chapters.starts(label) == [0.0, 8.482, 18.75]
     assert chapters.marks(label) == "8.424,8.540,18.692,18.808"
+    # Kodi left the last chapter's pair out (six chapters, five pairs): its start is the last end
+    kodi = "0.00000,15.00000,15.00000,30.00000,30.00000,53.33333,53.33333,71.66666,71.66666,86.66666"
+    assert chapters.starts(kodi) == [0.0, 15.0, 30.0, 53.333, 71.667, 86.667]
     # Numbers only, as std::stof reads them
     assert all(float(part) >= 0 for part in chapters.marks(label).split(","))
 
