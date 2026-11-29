@@ -347,15 +347,15 @@ msgid "What you watch, your ratings and your history, in step with Trakt. You ap
 msgstr ""
 
 msgctxt "#32192"
-msgid "Send what Jellyfin has as watched?"
+msgid "Sync what you watch with Trakt?"
 msgstr ""
 
 msgctxt "#32193"
-msgid "What you watched on the phone and in other apps goes to Trakt too; what Trakt already has is never sent twice. Ajustes can change it."
+msgid "What you watch here goes to Trakt, and what you watch elsewhere is marked watched here, with Trakt's date; nothing is sent twice. The first time moves both histories. Ajustes can change it."
 msgstr ""
 
 msgctxt "#32194"
-msgid "Yes, send it"
+msgid "Yes, sync it"
 msgstr ""
 
 msgctxt "#32195"

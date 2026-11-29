@@ -719,8 +719,8 @@ def trakt_step(ui):
     """Trakt (spec: Playback service, Trakt): the plugin's own device login, RunScript(
     plugin.video.kodyfin,trakt), which asks for the Client ID of the user's Trakt app the first
     time and shows the code in our dialog; its result in Window(Home).Property(kodyfin.trakt.login):
-    running, then connected, cancelled, noapp or failed:<reason>. Connected, the catch-up of what
-    Jellyfin has as watched (the service's trakt_history, off until the user says yes)."""
+    running, then connected, cancelled, noapp or failed:<reason>. Connected, the sync of what is
+    watched, both ways (the service's trakt_sync, off until the user says yes)."""
     trakt = trakt_module()
     settings = plugin()
     if not settings.getSetting("trakt_client_id").strip():
@@ -775,7 +775,8 @@ def trakt_step(ui):
             status = string(32197)
     account = trakt.read_account(kodi.path(trakt.FOLDER)) or {}
     note = string(32106).format(name=trakt.name_of(account)) if trakt.name_of(account) else string(32068)
-    # Sending the history is the user's choice, asked once here (Ajustes' switch changes it later)
+    # Syncing what is watched, both ways, is the user's choice, asked once here (Ajustes' switch
+    # changes it later): the first sync moves both histories
     ui.screen("message", ui.eyebrow("trakt", True), string(32192), string(32193), status=note,
               buttons=[("history", string(32194), "next"), ("nohistory", string(32195), "next")], hint=string(32003))
     event, choice = ui.wait()
@@ -783,7 +784,7 @@ def trakt_step(ui):
         return event, note
     service = kodi.addon(SERVICE)
     if service is not None and event == "button":
-        service.setSettingBool("trakt_history", choice == "history")
+        service.setSettingBool("trakt_sync", choice == "history")
     return "next", note
 
 

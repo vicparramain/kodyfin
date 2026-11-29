@@ -427,6 +427,28 @@ def test_a_persons_titles_are_found_by_type_and_tmdb_id(server, path):
         assert "items_tmdb" in plan
 
 
+def test_trakt_finds_every_copy_by_any_of_its_ids_and_when_the_newest_arrived(server, path):
+    """Trakt to Jellyfin: the copies of a film or series that share one of Trakt's ids, and the
+    latest arrival among them, which moves when a series gets an episode."""
+    server.library("k4", "08.- Películas 4K")
+    server.add("pelis", "hd", ProviderIds={"Tmdb": "603", "Imdb": "tt0133093"},
+               DateCreated="2025-01-01T00:00:00.0000000Z")
+    server.add("k4", "uhd", ProviderIds={"Imdb": "tt0133093"}, DateCreated="2025-06-01T00:00:00.0000000Z")
+    server.add("series", "show", ProviderIds={"Tvdb": "81189", "Tmdb": "603"},
+               DateLastMediaAdded="2026-10-30T00:00:00.0000000Z")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        assert sorted(index.by_ids("Movie", {"tmdb": "603", "imdb": "TT0133093"})) == ["hd", "uhd"]
+        assert index.by_ids("Series", {"tvdb": 81189}) == ["show"]
+        assert index.by_ids("Movie", {"tvdb": "81189"}) == [] and index.by_ids("Movie", {}) == []
+        assert index.newest(["hd", "uhd"]) == "2025-06-01T00:00:00.0000000Z"
+        assert index.newest(["show"]) == "2026-10-30T00:00:00.0000000Z" and index.newest([]) == ""
+    server.change("series", "show", START + DAY, DateLastMediaAdded="2026-11-01T12:00:00.0000000Z")
+    sync(path, server, START + DAY)
+    with ServerIndex(path) as index:
+        assert index.newest(["show"]) == "2026-11-01T12:00:00.0000000Z"
+
+
 def test_an_index_of_the_previous_release_gets_the_tmdb_index_and_keeps_its_rows(server, path):
     server.add("pelis", "m1", ProviderIds={"Tmdb": "7"})
     sync(path, server, START)

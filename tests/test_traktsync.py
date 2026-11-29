@@ -19,6 +19,8 @@ def played(item_id, when, base=FILM, **extra):
 
 
 def episode(item_id, season, number, when, **extra):
+    """A played episode, with its own TVDb id as Jellyfin gives one (made up from its numbers)."""
+    extra.setdefault("ProviderIds", {"Tvdb": str(5000 + 100 * season + number)})
     return played(item_id, when, base={"Type": "Episode", "SeriesId": "s1", "ParentIndexNumber": season,
                                        "IndexNumber": number, "Name": "Episode"}, **extra)
 
@@ -107,6 +109,7 @@ WATCHED_SHOWS = [{"plays": 2, "last_watched_at": "2026-11-20T21:00:00.000Z", "re
 
 
 def test_trakts_watched_lists_say_when_each_title_was_last_watched_under_every_id():
+    # Trakt's watched shows came with their seasons once; such a list still reads so
     watched = traktsync.Watched.from_trakt(WATCHED_MOVIES, WATCHED_SHOWS)
     assert watched.latest(["movie:imdb:tt9000001"]) == T0
     assert watched.latest(["episode:tvdb:800001:1:2"]) == traktsync.epoch("2026-11-20T21:00:00Z")
@@ -137,6 +140,7 @@ def test_jellyfins_plays_are_one_per_title_at_its_newest_date_whatever_the_copie
     assert [(play.key, play.when) for play in found] == [
         ("episode:tmdb:700001:1:1", T0), ("episode:tmdb:700001:1:2", T0 + 3600), ("movie:tmdb:900001", T0 + 2 * DAY)]
     assert found[2].keys == ["movie:tmdb:900001", "movie:imdb:tt9000001"]
+    assert found[0].keys[-1] == "ep:tvdb:5101"
 
 
 def test_an_episode_without_its_series_ids_is_left_out():
@@ -147,7 +151,9 @@ def test_an_episode_without_its_series_ids_is_left_out():
 def test_only_what_trakt_lacks_is_sent_whoever_sent_the_rest():
     found, _ = traktsync.plays([played("m1", T0), episode("e1", 1, 1, T0), episode("e2", 1, 2, T0),
                                 episode("e3", 1, 3, T0 + 5 * DAY)], {"s1": SERIES})
-    watched = traktsync.Watched.from_trakt(WATCHED_MOVIES, WATCHED_SHOWS)
+    watched = traktsync.Watched.from_trakt(WATCHED_MOVIES, [], [
+        {"last_watched_at": "2026-11-19T21:00:00.000Z", "episode": {"ids": {"trakt": 1, "tvdb": 5101}}},
+        {"last_watched_at": "2026-11-20T21:00:00.000Z", "episode": {"ids": {"trakt": 2, "tvdb": 5102}}}])
     ledger = traktsync.Ledger()
     ledger.add("episode:tmdb:700001:1:3", T0 + 5 * DAY - 3600, T0 + 5 * DAY + 600)  # this device scrobbled it
     # The film: Trakt saw it at this very time. 1x01: Trakt's play (a day later) is newer. 1x03: in the ledger.
@@ -163,17 +169,14 @@ def test_a_second_kodi_sends_nothing_the_first_one_sent():
     # The TV's catch-up: Trakt had nothing
     sent = traktsync.due(found, traktsync.Ledger(), traktsync.Watched())
     assert len(sent) == 3
-    # What Trakt then lists as watched, read by the computer's Kodi, whose own ledger is empty
-    movies = [{"last_watched_at": trakt.stamp(play.when), "movie": play.ref["movie"]}
-              for play in sent if "movie" in play.ref]
-    shows = [{"show": SERIES_REF["show"], "seasons": [{"number": 1, "episodes": [
-        {"number": play.ref["episode"]["number"], "last_watched_at": trakt.stamp(play.when)}
-        for play in sent if "episode" in play.ref]}]}]
-    after = traktsync.Watched.from_trakt(movies, shows)
+    # What Trakt then lists as watched, read by the computer's Kodi, whose own ledger is empty: its
+    # films, and its episodes by their own ids, which the TV sent
+    body = trakt.history_body([(play.ref, play.when) for play in sent])
+    movies = [{"last_watched_at": movie["watched_at"], "movie": movie} for movie in body["movies"]]
+    episodes = [{"last_watched_at": episode["watched_at"], "episode": {"ids": dict(episode["ids"], trakt=n)}}
+                for n, episode in enumerate(body["episodes"])]
+    after = traktsync.Watched.from_trakt(movies, [], episodes)
     assert traktsync.due(found, traktsync.Ledger(), after) == []
-
-
-SERIES_REF = trakt.media(episode("e0", 1, 1, T0), SERIES)
 
 
 def test_the_catch_up_goes_in_small_batches_from_a_day_before_the_last_one_began():
@@ -181,7 +184,7 @@ def test_the_catch_up_goes_in_small_batches_from_a_day_before_the_last_one_began
     assert [len(batch) for batch in traktsync.batches(found)] == [50, 50, 20]
     assert traktsync.since(T0) == "2026-11-17T11:06:40Z"
     body = trakt.history_body([(play.ref, play.when) for play in traktsync.batches(found)[0]])
-    assert len(body["shows"]) == 1 and len(body["shows"][0]["seasons"][0]["episodes"]) == 50
+    assert len(body["episodes"]) == 50 and "shows" not in body
 
 
 def test_trakts_ratings_kept_small_for_the_taste_profile():
@@ -206,3 +209,9 @@ def test_only_a_stream_from_the_server_counts_as_a_server_item():
     assert not traktsync.same_server("smb://nas/films/abc.mkv", server)
     assert not traktsync.same_server("https://other.example.org/Videos/abc/stream", server)
     assert not traktsync.same_server("https://media.example.org/Videos/abc/stream", "")
+
+
+def test_an_episode_without_ids_of_its_own_is_left_to_its_scrobble():
+    bare = dict(episode("e9", 1, 9, T0), ProviderIds={})
+    found, left = traktsync.plays([bare, episode("e1", 1, 1, T0, ProviderIds={"Tvdb": "5001"})], {"s1": SERIES})
+    assert left == 1 and [play.ref["episode"]["ids"] for play in found] == [{"tvdb": 5001}]
