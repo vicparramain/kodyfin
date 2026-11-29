@@ -71,6 +71,15 @@ msgctxt "#31018"
 msgid "by TMDb"
 msgstr "según TMDb"
 
+# Top 10 under the hero: "No. 1 on your server"
+msgctxt "#31019"
+msgid "No."
+msgstr "N.º"
+
+msgctxt "#31023"
+msgid "on your server"
+msgstr "en tu servidor"
+
 # Player: season and episode letters, and the finish time
 msgctxt "#31020"
 msgid "S"
