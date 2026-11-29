@@ -436,3 +436,8 @@ msgstr ""
 msgctxt "#30230"
 msgid "Various characters"
 msgstr ""
+
+# A duration of whole hours (1 h)
+msgctxt "#30231"
+msgid "{hours} h"
+msgstr ""

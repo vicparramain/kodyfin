@@ -429,3 +429,8 @@ msgstr "Concursante"
 msgctxt "#30230"
 msgid "Various characters"
 msgstr "Varios personajes"
+
+# A duration of whole hours (1 h)
+msgctxt "#30231"
+msgid "{hours} h"
+msgstr "{hours} h"
