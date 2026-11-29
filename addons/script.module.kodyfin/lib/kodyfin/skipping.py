@@ -27,7 +27,7 @@ acts where Python must: the seeks, the next episode, the binge memory.
 
 from collections import namedtuple
 
-from . import segments
+from . import present, segments
 
 # Ajustes › Reproducción › Saltos (mockups 66 and 67), kept in the plugin's settings
 INTRO_MODES = ("binge", "ask", "auto", "off")  # Preguntar, y sola al ver seguidos (default) ...
@@ -70,6 +70,35 @@ def settings(values):
 
 def _secs(value):
     return str(int(round(value)))
+
+
+CARD_IMAGE = {"fillWidth": 288, "fillHeight": 162}  # the card's 288x162 picture, sized by the server
+
+
+def next_of(episode, current, texts, image_url):
+    """The card's Next for `episode`, which follows `current` (Jellyfin's episodes, as
+    /Shows/{id}/Episodes gives them), or None: where to resume it (only if started and not
+    finished), its title, "T2 · E7 · 49 min", its own picture (else its series' thumb) and whether
+    it starts a season."""
+    if not episode or not episode.get("Id"):
+        return None
+    user = episode.get("UserData") or {}
+    ticks = user.get("PlaybackPositionTicks") or 0
+    season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
+    parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
+    runtime = (episode.get("RunTimeTicks") or 0) / float(segments.TICKS_PER_SECOND)
+    if runtime:
+        parts.append(present.duration_text(runtime, texts))
+    tags = episode.get("ImageTags") or {}
+    if tags.get("Primary"):
+        image = image_url(episode["Id"], "Primary", tags["Primary"], **CARD_IMAGE)
+    elif episode.get("ParentThumbItemId") and episode.get("ParentThumbImageTag"):
+        image = image_url(episode["ParentThumbItemId"], "Thumb", episode["ParentThumbImageTag"], **CARD_IMAGE)
+    else:
+        image = ""
+    before = (current or {}).get("ParentIndexNumber")
+    return Next(episode["Id"], ticks if ticks and not user.get("Played") else 0, episode.get("Name") or "",
+                texts.separator.join(parts), image, season, season is not None and before is not None and season != before)
 
 
 class Session(object):
