@@ -373,6 +373,13 @@ def build_textures():
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
     save(gradient_strip([(0, 0), (0.55, 0.82), (1, 0.92)], 256, vertical=True, color=(5, 6, 8)),
          "scrims/player-bottom.png")
+    # The screensaver (mockups 40 and 41), full screen under the text. A little stronger than the
+    # boards' (.82, .38 at 26 %, clear from 50 %): a real logo makes the text block taller than the
+    # boards' name, and its line or plot then sat over bright art at 2:1 contrast
+    save(gradient_strip([(0, 0), (0.45, 0), (0.70, 0.50), (1, 0.85)], 256, vertical=True),
+         "scrims/screensaver-bottom.png")
+    save(gradient_strip([(0, 0.85), (0.30, 0.50), (0.55, 0), (1, 0)], 256, vertical=True),
+         "scrims/screensaver-top.png")
 
     build_bar()
     for name, (strokes, width, fills) in ACTION_ICONS.items():

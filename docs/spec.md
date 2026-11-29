@@ -27,7 +27,7 @@ flowchart TB
   service["Our service<br/>skips intros, recaps and credits<br/>Trakt scrobble and history catch-up<br/>refreshes rows after playback"]
   tmdb["TMDb API<br/>cast, filmography, logos"]
   jellyfin["Friend's Jellyfin server<br/>normal user, read only<br/>no plugins, no admin access"]
-  segdb["Segment DBs<br/>TheIntroDB, AniSkip"]
+  segdb["Segment DBs<br/>TheIntroDB, IntroDB, AniSkip"]
   trakt["Trakt<br/>one app connection"]
   skins -- "rows, search, people" --> plugin
   service -- "skip button, up next" --> skins
@@ -124,7 +124,7 @@ Every row here shows only what is on the server and not yet watched, so every ca
 | De tus géneros, sin ver | Server index scored by your taste profile | Well rated, never watched |
 | Termina la saga | Collections you started (TMDb collections: the server has none visible to the user) | The next film in order |
 
-The user has no Trakt account, so TMDb (the user's own key) feeds Top 10 and Recomendado para ti; Trakt may come back later as an extra source. A row with nothing folds away, and Up and Down pass over it. Rows load as the focus comes near: the first five at once, then each one four rows ahead of the furthest reached.
+The user does have a Trakt account and likes it for keeping things in sync (said on 29 November 2026, correcting an earlier note). TMDb (the user's own key) still feeds Top 10 and Recomendado para ti; Trakt comes back for scrobbling, watched history and the ratings, alongside Jellyfin. A free Trakt account allows one connected app, and Nuvio holds it today, so kodyfin takes it over when the user stops using Nuvio, or with Trakt VIP.
 
 **Scoring**
 
@@ -192,7 +192,7 @@ All data comes from the Jellyfin API with a normal user token, plus TMDb. A loca
 | Seguir viendo | Resume items + next up | Merge, in-progress first, one card per series |
 | Novedades | Latest items per library | Pelis: the "Novedades Películas" library. Series: latest episodes, grouped by series |
 | Grids and search | Items query | Paged with start index and limit; `ProviderIds` always requested |
-| Segments | Media segments endpoint | Usually empty on this server; see the playback service |
+| Segments | Media segments endpoint | Empty on this server (none in 134 items sampled); TheIntroDB, IntroDB, AniSkip and chapter names stand in (Skips and the next episode) |
 | Images | Item images, resized by the server | Posters about 300 px wide, backdrops about 1280 px |
 | Cast, people, logos | TMDb API, user's own key | Spanish first, English fallback; cache 7 days |
 
@@ -222,7 +222,7 @@ JellyCon plays, streams and reports progress, and its code stays untouched. We c
 | Resume | Our plugin asks with its own dialog (mockup 10) and always passes `auto_resume`. Without it JellyCon opens its own dialog, whose "Resume from" text is hardcoded in English |
 | What is playing | Home window properties `currently_playing_id` (item id) and `now_playing` (JSON) |
 | No double prompts | JellyCon has its own segment skipper (media segments, set to Ask by default) and a play-next prompt when an episode stops past 90 %. The setup wizard turns both off: the five `*_skipper_action` settings to 2 (Do nothing) and `promptPlayNextEpisodePercentage` to 100 |
-| No background work | JellyCon's service feeds widgets for skins that use them: every 20 s library values and a background image, every 5 minutes random lists, bulk image caching while the screensaver runs, and a monitor for Kodi's context menu. kodyfin uses none of it, and on the Streamer that work came back as stutters every few seconds, so the wizard sets `background_interval` and `random_movie_refresh_interval` to 0 and `cacheImagesOnScreenSaver` and `override_contextmenu` to false |
+| No background work | JellyCon's service feeds widgets for skins that use them: every 20 s library values and a background image, every 5 minutes random lists, bulk image caching while the screensaver runs (every item of the server and its images, as soon as our screensaver starts), and a monitor for Kodi's context menu. kodyfin uses none of it, and on the Streamer that work came back as stutters every few seconds, so the wizard sets `background_interval` and `random_movie_refresh_interval` to 0 and `cacheImagesOnScreenSaver` and `override_contextmenu` to false |
 | Its dialogs | The skin ships its own ActionMenu, BitrateDialog, PictureViewer, PlayNextDialog, ResumeDialog, SafeDeleteDialog and SkipDialog, matched by file name |
 | Login | Our add-ons log in with their own Quick Connect session. JellyCon keeps its own, and saves it to a file only when "save user" is on, so we never read it |
 
@@ -234,17 +234,7 @@ Dropped on 29 November 2026: the household never watches live TV. The plan to br
 
 The service runs inside Kodi and does three jobs during playback: skip segments, scrobble to Trakt and refresh rows. It finds the playing item through JellyCon's `currently_playing_id` window property, so JellyCon stays untouched.
 
-Segment sources, tried in this order and cached per item:
-
-| Order | Source | Looked up by | Covers |
-|---|---|---|---|
-| 1 | Jellyfin media segments | Item id | Whatever the server has, likely nothing today |
-| 2 | TheIntroDB API | TMDb id, season and episode, runtime | Intro, recap, credits, preview |
-| 3 | AniSkip API | MyAnimeList id and episode, mapped from TMDb or TVDb | Anime opening and ending |
-| 4 | Chapter names in the file | Chapter titles | Intro, Opening, Recap, Credits |
-
-- **Skip UI:** a skinned dialog with one button ("Saltar intro", "Saltar resumen", "Saltar créditos"). It appears at the segment start and hides after 8 s or at the segment end. Each type has a setting: button, auto-skip or ignore.
-- **Up next:** when the credits start on an episode that has a next one, show a "Siguiente episodio" card with a countdown instead of the credits button.
+- **Skips and the next episode:** Saltar intro and Saltar resumen, the next-episode card with its countdown, and the marks on the seek bar, from five sources weighed by trust (Skips and the next episode, below).
 - **Trakt scrobble:** our own Trakt API app with device-code login. Start, pause and stop are sent with progress and the ids from `ProviderIds`.
 - **Trakt catch-up:** on Kodi start, send to Trakt history every item that Jellyfin marks as played since the last sync, with its played date. A local ledger stops anything being sent twice. This covers what you watch on the phone too.
 - **One Trakt app only:** free Trakt accounts allow one connected third-party app, so this add-on must be it. Disconnect Nuvio and the rest.
@@ -255,13 +245,91 @@ Segment sources, tried in this order and cached per item:
 
 **When a film ends** (the user's request, 29 November 2026, after Nuvio and Netflix):
 
-- **Recommendations over the credits.** When a film's credits start (the server's Outro segment or TheIntroDB's credits, else the last minutes), a panel rises over them with related titles from the server: its similar items and TMDb's recommendations that the server has, watched ones left out. OK opens its page; Back keeps the credits. Episodes keep the up-next card instead.
+- **Recommendations over the credits.** When a film's credits start (a sure credits mark, else the last 60 s: Skips and the next episode), a panel rises over them with related titles from the server: its similar items and TMDb's recommendations that the server has, watched ones left out. OK opens its page; Back keeps the credits. It steps aside while a scene after the credits plays. Episodes keep the next-episode card instead.
 - **No me gusta, Me gusta, Me encanta.** The same panel, and the end of the last episode of a series, ask for a rating with three buttons, as Netflix does. It goes to Jellyfin as the user's own data (likes, and a favourite for Me encanta), so it needs no account, and the recommendation rows read it. Trakt can take it too if the user ever opens an account. The item page gets the same three buttons (Netflix's Valorar).
 - Mockups first, with the playback service milestone.
 
+### Skips and the next episode
+
+Proposed on 29 November 2026, for the user's approval (Open decisions), after measuring what the household watches and studying Netflix, Prime Video, Disney+, Max, Plex, Infuse, Crunchyroll and Nuvio (Arc and upstream). Mockups 60 to 67. JellyCon's own skipper and play-next stay off (JellyCon integration).
+
+**What the sources know.** A read-only sample on 29 November 2026: 74 episodes of the 26 series in Seguir viendo, Next Up and the last watched; 92 episodes of 23 Japanese anime from Series Anime (this account has played none yet: Fribb's list tells anime from the library's western animation, 170 of its 400 series); 30 films.
+
+| Source | Series | Anime | Films | How exact |
+|---|---|---|---|---|
+| Jellyfin media segments | 0 % | 0 % | 0 % | The server has none |
+| Chapter names in the file | Credits 24 %, intro 9 %, recap 9 % | Intro 25 %, credits 15 % | 0 % | Exact when a release keeps the service's own marks (Intro, Skip Intro, Credits, Recap, OP, ED, NEP); some are wrong: a 2 s intro, one Intro chapter to the end, Credits two minutes before the story ends |
+| IntroDB (introdb.app, by IMDb id) | Intro 38 %, credits 41 %, recap 22 % | Intro 72 %, credits 71 % | Credits 10 % | Mostly one submission each, from any release. Against service chapters: intro start within 2 s 54 %, within 5 s 67 %; recaps 10 s early where a release opens with a logo; credits 1 s to 2 min apart; junk such as an 8-minute recap or 5 s of credits |
+| AniSkip (MyAnimeList id via Fribb's list) | | Mapped 95 %; opening 61 %, ending 49 % | | Several releases per episode: 45 % of answers match our file's length within 2 s, 29 % differ by over 30 s; with the length matched, 32 % have an opening. Wrong mappings give another episode's times |
+| TheIntroDB (by TVDb id) | Not measured | Not measured | Not measured | Its API answered HTTP 500 to every request for the whole study (an outage). The one source that matches the release, by the file's length |
+
+Per series, some intro mark for 13 of the 26 series and 22 of the 23 anime; a sure intro mark (below) for 8 % of the series' episodes and 53 % of the anime's.
+
+**Trust.** A mark is *sure* when it comes from the server's segments; from chapters in a file with three or more of them; from TheIntroDB with the release matched (its group's length within 3 s of the file) and two or more submissions; from AniSkip with the episode length within 3 s; or from two sources within 2 s of each other. Any other mark is *probable*. Marks that cannot be right are dropped: an intro under 10 s or over 3 min, a recap over 4 min, credits under 10 s, anything past the file's end or another release's length beyond it, an intro in the last 40 %. Only sure marks act by themselves (a skip, a countdown); probable ones offer the button or the card.
+
+**Saltar intro and Saltar resumen** (mockups 60 to 62):
+
+- The button shows when the segment starts, bottom right 96 px from the edges as on Netflix, with "Intro · termina en 1:08" beside it, and takes the focus: OK jumps, Back hides it for this segment, Left and Right seek 10 s (it stays while still inside), Up and Down open the controls. It stays for 10 s of playback, as on Max (Nuvio's users found less too short), then fades; a seek into the segment shows it again. While paused it waits.
+- With the controls or the seek bar on screen it rises 124 px over the bar (200 ms) and keeps the focus for as long as the segment runs, so OK, OK still skips after it faded; Down reaches the bar.
+- The jump lands 1 s before a probable mark's end (Max: "the last second of the intro") and on a sure mark's end. Kodi's seek is frame-accurate, unlike Nuvio's next-keyframe seek that lands seconds late on the Streamer. No busy dots for 1.5 s after our own jump: a spinner after a skip reads as a fault.
+- Defaults. Intro: *Preguntar, y sola al ver seguidos*: once Saltar intro is pressed in a series (and the jump is not undone), that series' intros skip by themselves for the next six hours, with a sure mark or one from the source just confirmed. Resumen: skipped by itself when the series' previous episode ended under 12 hours ago (the recap of what you just saw), else the button. Each can be set to Preguntar siempre, Saltar sola or No avisar. No setting per series: the binge rule gives each series its own behaviour.
+- After a skip made by itself: "Intro saltada" with Ver la intro, focused, for 5 s; OK goes back to the segment's start and ends the binge rule for that series.
+- Openings and endings sung over the story (AniSkip's mixed-op and mixed-ed) get no button: skipping them skips the story. A preview after the credits counts as credits; anywhere else it gets Saltar avance, like an intro.
+
+**The next episode** (mockups 63 and 64):
+
+- A card at the start of the credits, bottom right (800 × 208, the dialog's surface): the next episode's image, SIGUIENTE EPISODIO EN 7 S, its title, "T2 · E7 · 49 min", Ver ahora (focused) and Ver créditos. OK plays it now; Back or Ver créditos hides the card and the credits run on. It rises over the bar with the controls, which keep the keys; Up from the bar returns to it.
+- The countdown is 10 s of playback (Netflix about 5 s, Max 15 s, Plex 15 s on TV): in the eyebrow, and an accent line growing along the card's foot in ten 1-second steps. A pause holds it; a seek back before the credits hides the card until they come again. It runs only on a sure credits mark and never earlier than 5 minutes before the end; otherwise the card has no countdown and the next episode starts when this one ends. With no credits mark at all the card shows for the last 20 s, without a countdown.
+- A new season says EMPIEZA LA TEMPORADA 3. After three episodes in a row without a key (Netflix: three episodes and 90 minutes on TV), ¿Sigues ahí? replaces the countdown with Seguir viendo and Salir, and playback stops at the end. The series' last episode gets the rating (mockup 39); the last one available of a running series gets the rating and Más como esta, with "El 8 llega el 6 dic." from Próximamente. Apagar al terminar este episodio shows nothing and stops.
+- Stopping at the credits counts as watched: the server only marks a stop past 90 %, which a long ending can miss (Nuvio has this open), so after a sure credits mark the service marks it, as Marcar como visto does.
+- A scene after the credits (IntroDB's post-credits scene, TheIntroDB's credits in two pieces, or over 20 s of picture after the credits end) is never covered: the next-episode card waits for it to end, and the film panel (mockup 38) steps aside while it plays.
+
+**Marks on the seek bar** (mockup 65). Recap, intro and credits, with the preview that follows them, are a lighter band on the track (60 % white on 22 %), the played part in the accent over them, for sure and probable marks alike. One label at the bar's start, the segment playing (brighter) or the next one ahead, as two would overlap; CRÉDITOS at the end. While seeking, the time names where the jump lands ("1:52 · Intro"). The file's chapters, an approved addition, are 2 px ticks; chapters named Intro, Recap or Credits are segments, not ticks. A film's credits mark has a gap where a scene after them plays.
+
+**Ajustes** (mockups 66 and 67): Reproducción, group Saltos: Intro, Resumen, Siguiente episodio (En 5 s, En 10 s, En 15 s or Sin cuenta atrás), Al acabar una película (Mostrar or No mostrar) and ¿Sigues ahí?. Each value opens a side panel in the grid panels' style; OK picks and closes, Back closes. Acerca de credits the sources: TheIntroDB asks for it, IntroDB and AniSkip appreciate it.
+
+**How it works**
+
+- *Sources, in this order for each kind of mark:* the server's media segments; chapter names; TheIntroDB `/v4/media` by the series' TVDb id (else TMDb, else IMDb), season and episode, the episode's own TVDb id (which pins it whatever the numbering) and the file's length (`duration_ms`, which picks the release); IntroDB `/segments` by IMDb id, season and episode (`is_movie` for films); AniSkip `/v2/skip-times/{malId}/{episode}` for anime, mapped through Fribb's anime-lists (TVDb or TMDb season and episode offset to a MyAnimeList id), only where the mapping names the season or the server numbers episodes in absolute order, and with `episodeLength` matched afterwards; and for credits alone, the distance from the end that the series' other episodes agree on within 5 s (probable). The surest mark of each kind wins; two that agree make it sure.
+- *Requests:* in the look-up thread the service already starts for each item, all at once, with 3 s timeouts; playback never waits for them. The next episode's marks are fetched once the current one passes its middle, so its intro is known before it starts. Answers are kept in the plugin's profile beside the server index, by item and file length: found 30 days, nothing found 3 days, failures 1 hour. Fribb's list (1.2 MB compressed) is fetched weekly in the daily idle work and kept as its 7,500 TVDb and TMDb rows. TheIntroDB's terms allow this use (client-side, non-commercial, caching for a personal library, no bulk collection); a source that fails, as TheIntroDB did, only means fewer marks.
+- *No Python on the timeline:* the service publishes each item's plan once (each kind's start, end and trust, the next episode) as Window(Home) properties. Two custom skin dialogs, the skip button and the next-episode card, open and close themselves by comparing `Player.Time(secs)` with those properties every frame (`Integer.IsGreaterOrEqual` takes an infolabel on both sides). Kodi gives keys only to modal dialogs, and a custom dialog with a `<visible>` condition is modeless unless its root says `modality="modal"` (Kodi's `CGUIWindowManager::HandleAction`, `ApplicationSkinHandling.cpp`), so both say so. With the OSD open, the OSD draws its own Saltar intro over the bar and takes the focus on it while a segment runs; the card stays a dialog, and `OsdOnTop` gives the OSD back the keys as it already does for JellyCon's dialogs. Nothing on screen depends on the service's 0.5 s tick, and no window is held by the service, which froze Kodi with Buscar.
+- *The service's part:* the 10 s window's start after a seek into a segment, the skip itself (`xbmc.Player().seekTime`, which Kodi runs with `accurate`: from the keyframe before, decoded to the exact frame), the timer for a skip made by itself, Back on a dialog, the binge memory, the countdown's seconds (one property a second, only while the card counts), the switch to the next episode through our play action with the ground and busy dots covering it, and the watched mark. It reacts to Kodi's seek, pause, resume, start and end events rather than polling faster, ignores a position that jumps without a seek (a frame stamped 0 flashed Nuvio's button), and keys every decision to JellyCon's playing id, so a reading from the episode that just ended cannot advance twice (another Nuvio bug).
+- *Kodi 21:* if its conditions lack an infolabel on both sides or `Player.Time(secs)`, the service sets the dialogs' visibility itself on its tick, at most 0.5 s late.
+- *JellyCon:* the wizard sets its five `*_skipper_action` to 2 and `promptPlayNextEpisodePercentage` to 100 (JellyCon integration); until the wizard exists, by hand on the TV and the PC, as the dev bridge refuses other add-ons' settings. SkipDialog.xml and PlayNextDialog.xml stay in our look for whenever JellyCon shows them.
+- *Build steps* (milestone 8): the rules in `kodyfin.segments` (kinds, trust, plausibility, merging, landing, the windows, the countdown) with the three clients and Fribb's table, tested with pytest on sanitised answers; the service's part; the two dialogs, the OSD's own button, the rising, the bar's labels and seek target, the chapter ticks and the busy dots held back; Ajustes and Acerca de; JellyCon's switches in the wizard; then the TV checks below and the user's verdict on the defaults.
+
+**Against Nuvio Arc**, the user's benchmark for skips (1.2.0-arc.4 and upstream NuvioTV, read 29 November 2026):
+
+| | Nuvio Arc | kodyfin |
+|---|---|---|
+| Sources | Chapters, IntroDB, AniSkip (via Simkl), Anime-Skip (needs a client id), the media server's markers | Server segments, chapters, TheIntroDB, IntroDB, AniSkip (via Fribb's list) |
+| The right release | Not checked: AniSkip asked with length 0, IntroDB has none | TheIntroDB by the file's length; AniSkip within 3 s; IntroDB checked against the file's end |
+| Trust | The first source with a mark wins, and auto-skip trusts it | Sure or probable; only sure marks act alone |
+| Button | Bottom left, 10 s with a draining strip, focused | Bottom right as Netflix, 10 s of playback, focused, time left beside it; over the bar with the controls |
+| Landing | Next keyframe: seconds late on this very Streamer (issue 3902) | Frame-accurate, 1 s early on a probable mark |
+| Auto-skip | Per kind, at once, silent, then a spinner (1851, open) | Per kind, plus *sola al ver seguidos* (asked in 4485, open), "Intro saltada · Ver la intro", no spinner |
+| Next episode | At the outro when it ends near the end, else at 99 %; autoplay off by default; 3 s countdown once a source is found | At a sure credits mark, 10 s of playback, held by a pause; else no countdown and the next at the end |
+| Early credits marks | A Credits chapter before the last scene fired the card and auto-next (4853, open) | Chapters are sure only in full chapter sets; no countdown earlier than 5 min before the end |
+| Watched at the credits | Not marked when leaving at the outro (4482, open) | Marked after a sure credits mark |
+| Timeline | Chapter ticks; segments asked for (2067, open) | Segments with their label, chapter ticks, the seek target named |
+| Fixed there, avoided here | Auto-hide tied to Android's animation scale; the button flashing at a glitch to 0; partial results hiding complete ones; an Anime-Skip intro with no end skipping the whole episode; wrong anime seasons | Skin animations and playback time; jumps without a seek ignored; merged per kind; open-ended marks dropped; exact mappings only |
+
+**Risks, and what the TV must confirm:**
+
+- The two modal dialogs open and close by themselves over full-screen video, with OK, Back, Left, Right, Up and Down as designed, under and over the OSD, the seek bar and the pause screen.
+- Precise seeks on the Streamer: time to resume after a jump in 1080p and 4K direct play and in a converted stream (which restarts the conversion), with the busy dots hidden.
+- Episode to episode through JellyCon: no Inicio between them, no resume question, progress and the watched mark right, Seguir viendo updated.
+- The button within a second of the mark, the countdown's line smooth, and the service's CPU while playing (top over adb).
+- A source down for hours (TheIntroDB during this study), wrong community marks and anime numbering are the data risks: covered by the cache, trust levels, the plausibility rules, Ver la intro and exact mappings only.
+
 ## Visual system
 
-- **Screensaver:** our own (an add-on of its own, `screensaver.kodyfin`), in the visual system: the server's backdrops with each title's logo and the clock, changing slowly. The images stay still: titles change with a crossfade of about two seconds, the one exception to Motion's durations (the user found a slow drift erratic, 29 November 2026). Mockups 40 and 41. It starts after 5 minutes without a key, only outside playback (a paused video keeps Kodi's dim). Kodi's own screensaver sets in before Google TV's, so Kodi keeps its window while idle (to check on the TV: Android's screensaver and sleep take Kodi's window away, and the slowness after idle may come from that).
+- **Screensaver:** our own, `screensaver.kodyfin` (mockups 40 and 41): a Python screensaver whose window lives in the TV skin (`screensaver-kodyfin.xml`), in the visual system. It starts after 5 minutes without a key, only outside playback: Kodi starts none while a video plays and keeps its own dim over a paused one (`screensaver.usedimonpause`). The setup wizard sets `screensaver.mode` to `screensaver.kodyfin` and `screensaver.time` to 5; until it exists, `tools/dev.py screensaver on` does. Kodi's own screensaver sets in before Google TV's, so Kodi keeps its window while idle (to check on the TV: Android's screensaver and sleep take Kodi's window away, and the slowness after idle may come from that).
+  - *What it shows:* the titles of Seguir viendo, Mi lista, Top 10 and Novedades, one from each in turn, each title once with the line of the first that has it: "SEGUIR VIENDO · T2 E5 · QUEDAN 17 MIN" (the next episode without the time), "EN TU LISTA", "N.º 2 DE LA SEMANA", "NUEVA ESTA SEMANA" ("NUEVOS EPISODIOS ESTA SEMANA" for a series with new episodes, "NOVEDADES EN PELIS" or "EN SERIES" once older than a week). Each shows its backdrop full screen (1920 px wide, sized by the server) dimmed 16 % under a scrim a little stronger than the boards' (from the text's edge .85, .50 at 30 %, clear from 55 %: with a real logo the text block is taller than the boards' name, and over bright art its line or plot fell to 2:1 contrast), its clear logo (a dark one gives way to the name, as on the hero; the line over a wide logo, or the plot under it, follows the height it is drawn at, which Kodi's texture database tells) or its name in the display font at 84, 60 or 44 px (in two lines when even 44 does not fit one), one line of plot cut with an ellipsis, and the time and date ("domingo, 29 de noviembre": Kodi's own month and day names are capitalised). Titles without a backdrop stay out, and each start begins at another title. With nothing cached, the clock alone moves.
+  - *Few requests:* images, and once a day at most Mi lista. The titles come from what the plugin keeps for Inicio, its page cache (`kodyfin.screensaver`): Seguir viendo, Novedades en pelis and en series as the rows last listed them (trimmed to what a slide needs), and Top 10 (`top10.json`) ranked as `discovery.json` ranks it today. Mi lista comes from its page's cache when that listed it within a day, else the screensaver lists the favourites itself (one light request, 5 s at most, kept a day in its own `mylist.json`), so its titles show without Mi lista having been opened; titles the heart took out since stay out (kodyfin's record). Each backdrop starts loading 17 s before it shows, out of sight, and at most two are in memory.
+  - *Motion: none but fades,* the one exception to Motion's durations. Each backdrop stays still for 20 s and crossfades into the next in 1.5 s; two layers take turns, the upper one fading in over the lower or out to show it, so a crossfade never dips through the ground. The text and clock fade out in 0.6 s as the crossfade starts and fade in at the other end of the screen as it ends, bottom for one title and top for the next, so nothing burns into an OLED. The window fades in over 1 s, and the first backdrop after it. The user turned down a slow drift (scale 1 to 1.08 and a 40 px pan, as mockup 40's notes had it) on 29 November 2026: it looked erratic, and on the TV slow sub-pixel pans judder and keep the GPU busy.
+  - *Waking:* Kodi ends the screensaver on the first key and swallows that key, so nothing under it moves or opens; the dialog closes over the window it covered, fading out in 300 ms.
+  - *Giving way:* with a screensaver set, Kodi keeps the screen on (on Android FLAG_KEEP_SCREEN_ON, through its OS screensaver inhibitor), and as Kodi has no DPMS on Android, only an empty `screensaver.mode` lets it go. So after an hour (screensaver.kodyfin's `give_way` setting, in minutes, 0 for never; Ajustes may offer it) the screensaver sets the mode aside (its profile's `away.json`), and Google TV's own screensaver and sleep take over, by its energy settings; Kodi's screensaver, and the show, stay on until a key. That key puts the mode back; should Kodi end first (stopped while the TV slept), service.kodyfin puts it back at its start. Checked on the PC (a minute instead of the hour). To check on the TV: how soon after the hour Google TV's ambient mode or sleep sets in (its Energía settings decide), that waking the TV with the remote brings Kodi back on Inicio with the mode back (`tools/dev.py screensaver` shows it), and that a Kodi stopped while the TV sleeps (`adb shell am force-stop org.xbmc.kodi`) has it back at its next start.
 - **Resolution:** skins are laid out at 1920×1080, and Kodi draws them at its GUI size. A 4K interface is not possible on the Streamer: with Kodi's videoscreen.limitgui at Ilimitado and a restart, Kodi still gets a 1920×1080 surface from Google TV (measured 29 November 2026); video still plays at 4K.
 
 One dark look, with color used only where it means something, applied to every window Kodi can open. The values come from the mockups.
@@ -303,7 +371,7 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Section change | Content fades and slides 24 px | 200 ms |
 | Dialogs | Fade in, scaling from 0.96 | 180 ms |
 | Side panels | Slide in from the right | 260 ms, ease out |
-| Skip button, up next | Rise 16 px and fade in, countdown on the button | 220 ms |
+| Skip button, next-episode card | Rise 16 px and fade in; with the controls or the seek bar, up 124 px over the bar. The countdown's line grows in ten 1-second linear steps, the one other exception to the durations, as it is a clock | 220 ms; 200 ms; 1 s a step |
 | OSD | Fades in and out | 180 ms |
 | Leer más | The whole plot fades in over the page; Back closes it | 200 ms |
 | Busy indicator | Three dots, each fading up and back in turn; shown only after 300 ms | 240 ms per dot |
@@ -337,6 +405,7 @@ kodyfin/
     service.kodyfin/          segments, Trakt, track memory, daily rows, row refresh
     skin.kodyfin.tv/          TV skin
     skin.kodyfin.touch/       phone skin (phase 2)
+    screensaver.kodyfin/      our screensaver; its window lives in the TV skin
     script.kodyfin.setup/     setup wizard
     repository.kodyfin/       points Kodi at the published repository
   tests/                      pytest with sanitised API fixtures
@@ -426,7 +495,14 @@ Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
 - [x] Login: our own Quick Connect session; JellyCon keeps its own (see JellyCon integration).
 - [x] Novedades en series: every series library but Series infantiles (Series, Miniseries, Series Anime and Documental Series), the series with the newest episode first. Series Anime came back in on 29 November 2026: the household watches anime.
 - [x] Estrenos cine is never shown: its copies are poor and the user never watches them. No row in Pelis, no card for a film only there, and a film it shares with another library plays and lists the other copy (rows.HIDDEN_LIBRARIES; the server index still reads it for duplicates).
-- Default behaviour per segment type: button or auto-skip for intro, recap and credits.
+- Skips and the next episode (proposed 29 November 2026, mockups 60 to 67), each with the recommendation first:
+  - Intro: *Preguntar, y sola al ver seguidos* (the series skips by itself once you skipped it), or Netflix's *Preguntar siempre*.
+  - Resumen: skipped by itself right after the previous episode, else the button; or always the button.
+  - Countdown to the next episode: 10 s of playback, or Netflix's 5 s, or Max's 15 s.
+  - A probable credits mark: the card without a countdown, the next episode at the end; or the countdown anyway.
+  - The button bottom right as on Netflix, rising over the bar with the controls; or always over the bar, as in mockup 07.
+  - IntroDB as a source beside TheIntroDB and AniSkip (it covers 38 to 72 % of what was sampled); Anime-Skip left out (it needs a client id per user).
+  - No setting per series (the binge rule covers it); or a Saltar intro switch per series in the item menu.
 - [x] Person page default filter: Todo.
 
 ## CLAUDE.md for the repo root
@@ -440,6 +516,16 @@ The rules Claude Code follows live in [CLAUDE.md](../CLAUDE.md) at the repo root
 - [Kodi WindowXML.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/interfaces/legacy/WindowXML.cpp): an add-on window is looked up in the active skin first.
 - [Kodi Android manifest](https://raw.githubusercontent.com/xbmc/xbmc/master/tools/android/packaging/xbmc/AndroidManifest.xml.in): the main activity is `sensorLandscape`.
 - [TheIntroDB Jellyfin plugin](https://github.com/TheIntroDB/jellyfin-plugin): intro, recap, credits and preview by TMDb id; the API key is optional.
+- [TheIntroDB API document](https://theintrodb.org/openapi.yaml) (v4.0.0; api.theintrodb.org points to it): `/v4/media` keyed by TVDb (TMDb and IMDb resolved), `tvdb_episode_id` pins an episode, `duration_ms` picks the release, `details` adds confidence and submissions; 30 requests per 10 s and 5,000 a day without a key. [Terms](https://theintrodb.org/terms), section 4: client-side, non-commercial use; a media player may cache marks for its user's own library (4.3); no bulk collection; attribution requested. Its API answered HTTP 500 to every request from 13:45 to past 14:30 on 29 November 2026.
+- [IntroDB API document](https://api.introdb.app/openapi.json) (1.0.0): `/segments` by IMDb id, season and episode, or `is_movie` with a post-credits scene; confidence and submissions, no release matching. [Terms](https://introdb.app/docs/terms): media players and non-commercial projects permitted, no crawling for bulk data, attribution appreciated; the data is published under the ODbL. Infuse 8.4 uses it with TheIntroDB ([Firecore](https://firecore.com/blog/infuse-84-extras-intros-and-favorites)).
+- [AniSkip API document](https://api.aniskip.com/openapi.json) (2.5.1) and [code](https://github.com/aniskip/aniskip-api) (MIT): `/v2/skip-times/{malId}/{episode}` with op, ed, mixed-op, mixed-ed and recap, and the length of the release each mark was taken from. No terms or limits published.
+- [Fribb's anime-lists](https://github.com/Fribb/anime-lists): `anime-list-mini.json`, MyAnimeList ids with the TVDb and TMDb season and episode offset of each entry, built from Anime-Lists and anime-offline-database and updated every few days. A plain file on GitHub with no licence stated: kept on the device for lookups only, never redistributed.
+- [ARM](https://arm.haglund.dev/docs): ids across anime sites, TVDb and TMDb seasons but no episode offsets, so split seasons map wrong (Nuvio replaced it for that reason).
+- [Max: playback options and controls](https://help.hbomax.com/Answer/Detail/000002510): Skip Intro and Skip Recap land on the segment's last second and disappear after 10 s; the next episode plays after 15 s; Back dismisses it to watch the credits.
+- [Netflix: Are you still watching?](https://help.netflix.com/en/node/114059) (after 3 episodes and 90 minutes on TVs), [Autoplay next episode](https://help.netflix.com/en/node/121518) (per profile), [Skip Intro's origin](https://about.netflix.com/en/news/looking-back-on-the-origin-of-skip-intro-five-years-later) ("only when needed", one click), and [a study of its countdown](https://gcn.com/netflix-s-countdown-button-needs-about/22969) (about 5 s; the button still shows with autoplay off).
+- [Plex Player Experience](https://forums.plex.tv/t/player-experience/857990): Skip Intro and Skip Credits Disabled, Manually (default) or Automatically; Up Next during the final credits with the video minimised; a 15 s countdown on TV.
+- [Nuvio Arc](https://github.com/ysosrs123/NuvioTV-Fork) (1.2.0-arc.4) and [NuvioTV](https://github.com/NuvioMedia/NuvioTV): `SkipIntroRepository.kt`, `ChapterSkipIntervals.kt`, `SkipIntroButton.kt`, `PlayerNextEpisodeRules.kt`, the release notes, and issues 3902 (lands late), 3748 and 4563 (button flashes), 4853 (early credits card), 3481 (double advance), 4482 (not marked watched), 1367, 1851, 2029, 4485 and 2067.
+- [Kodi's VideoPlayer.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/cores/VideoPlayer/VideoPlayer.cpp) (`SeekTime` seeks with `accurate`), [ApplicationSkinHandling.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/application/ApplicationSkinHandling.cpp) (a custom dialog with a `<visible>` condition is modeless unless `modality="modal"`), [GUIWindowManager.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/guilib/GUIWindowManager.cpp) (keys go only to modal dialogs) and [GUIInfoManager.cpp](https://raw.githubusercontent.com/xbmc/xbmc/master/xbmc/GUIInfoManager.cpp) (`Integer.IsGreaterOrEqual` with infolabels on both sides, the `secs` time format).
 - [TMDB API FAQ](https://developer.themoviedb.org/docs/faq): free for non-commercial use with attribution, and the notice text.
 - [Trakt limits free users to one connected app](https://troypoint.com/trakt-limits-users-to-one-connection/) (TROYPOINT, July 2026).
 - [Jellyfin 12.0 release notes](https://jellyfin.org/posts/jellyfin-release-12.0/): legacy `/emby/` routes removed, plugins rebuilt for 12.0.
