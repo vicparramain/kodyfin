@@ -323,3 +323,12 @@ def test_the_episode_before_ended_recently():
     assert memory.trimmed(now=1000.0 + 13 * 3600) == {}
     memory.arm("s2", "chapters", now=1000.0)
     assert set(memory.trimmed(now=1001.0)) == {"s1", "s2"}
+
+
+def test_back_on_the_undo_lets_it_go():
+    playing, _ = session(INTRO, CREDITS, binge="chapters")
+    play(playing, 100.0, 125.0)
+    assert playing.properties()["skip.undo"] == "intro"
+    assert playing.pressed("dismiss") == []
+    assert playing.properties()["skip.undo"] == ""
+    assert playing.pressed("undo") == []

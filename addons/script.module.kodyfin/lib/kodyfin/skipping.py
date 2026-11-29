@@ -275,7 +275,8 @@ class Session(object):
 
     def pressed(self, what, kind=None, now=0.0):
         """The viewer's keys, from the skin: skip (OK on the button), back (Back on it), undo (Ver
-        la intro), hide (Back or Ver créditos on the card), now (Ver ahora, Seguir viendo)."""
+        la intro), dismiss (Back on it), hide (Back or Ver créditos on the card), now (Ver ahora,
+        Seguir viendo)."""
         if what == "skip":
             mark = self.offered(kind)
             if not mark:
@@ -296,6 +297,8 @@ class Session(object):
             self.windows[kind] = None
             self.position = mark.start
             return [("seek", mark.start)] + ([("unbinge",)] if kind == "intro" else [])
+        elif what == "dismiss":
+            self.undo = None
         elif what == "hide":
             self.card_dismissed = True
         elif what == "now" and self.facts.next and not self.next_asked:
