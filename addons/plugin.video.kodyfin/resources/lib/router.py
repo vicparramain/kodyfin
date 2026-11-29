@@ -75,7 +75,11 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "one_season": 30022, "episode_label": 30023, "seen": 30024, "aired": 30025, "date": 30026,
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
             "mark_seen": 30044, "mark_unseen": 30046, "view_all": 30060, "movies_count": 30061,
-            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065}
+            "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
+            # Cast roles (kodyfin.roles)
+            "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223, "narrator": 30224,
+            "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228, "contestant": 30229,
+            "various": 30230}
 # The menus' own texts
 NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011, 30040, 30041, 30042, 30043
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
@@ -857,7 +861,8 @@ def season_row(api, params):
         entry.setProperties({"id": season.id, "kind": "season", "index": str(index), "seriesid": params["id"],
                              "current": "true" if season.id == current else "",
                              "fresh": "true" if season.fresh else "",
-                             "w": str(pages.tab_width(season.label, season.count, season.fresh)),
+                             "watched": "true" if season.watched else "",  # every episode watched
+                             "w": str(pages.tab_width(season.label, season.count, season.fresh, season.watched)),
                              "menu": menu.describe(by_id[season.id], localised)})
         listed.append((url(action="noop"), entry, False))
     return listed
@@ -1097,7 +1102,8 @@ def list_page(handle, api, page, item, episode_index):
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
                           episodeindex=str(episode_index),
-                          tabw=str(max([pages.tab_width(s.label, s.count, s.fresh) for s in page.seasons] or [0])))
+                          tabw=str(max([pages.tab_width(s.label, s.count, s.fresh, s.watched)
+                                        for s in page.seasons] or [0])))
         # The season tabs mark the current one (season_row). Never touch a window from here:
         # while Kodi waits for this listing it can hold the GUI lock, and the call would hang.
         remember("page-" + item["Id"], {"season": page.current_season})
