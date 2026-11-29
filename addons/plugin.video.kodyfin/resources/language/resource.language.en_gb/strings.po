@@ -274,3 +274,63 @@ msgstr ""
 msgctxt "#30065"
 msgid ","
 msgstr ""
+
+# Role of a person: acting, female
+msgctxt "#30080"
+msgid "Actress"
+msgstr ""
+
+# Role of a person: acting, male
+msgctxt "#30081"
+msgid "Actor"
+msgstr ""
+
+# Role of a person: acting, gender unknown or non-binary
+msgctxt "#30082"
+msgid "Performer"
+msgstr ""
+
+# Role of a person: directing, female
+msgctxt "#30083"
+msgid "Director"
+msgstr ""
+
+# Role of a person: directing, male
+msgctxt "#30084"
+msgid "Director"
+msgstr ""
+
+# Role of a person: directing, gender unknown or non-binary
+msgctxt "#30085"
+msgid "Director"
+msgstr ""
+
+# Role of a person: writing
+msgctxt "#30086"
+msgid "Writer"
+msgstr ""
+
+# Role of a person: production
+msgctxt "#30087"
+msgid "Producer"
+msgstr ""
+
+# Role of a person: created the series
+msgctxt "#30088"
+msgid "Creator"
+msgstr ""
+
+# Role of a person: sound and music
+msgctxt "#30089"
+msgid "Sound"
+msgstr ""
+
+# Role of a person: camera
+msgctxt "#30090"
+msgid "Cinematography"
+msgstr ""
+
+# Role of a person: editing
+msgctxt "#30091"
+msgid "Editing"
+msgstr ""

@@ -87,3 +87,24 @@ def test_errors_never_show_the_key():
         api.trending()
     assert "401" in str(error.value) and KEY not in str(error.value)
     assert api.requests == 1
+
+
+def test_people_search_keeps_named_people_with_what_they_are_known_for():
+    api, transport = client({"/3/search/person": {"results": [
+        {"id": 11, "name": "Marta Solís", "known_for_department": "Acting", "gender": 1,
+         "profile_path": "/marta.jpg", "popularity": 12.5},
+        {"id": 12, "name": "Mario Ibarra", "known_for_department": "Directing", "gender": 2,
+         "profile_path": None, "popularity": 3.1},
+        {"id": 13, "name": ""},  # nameless: left out
+        {"name": "No id"},
+    ]}})
+    found = api.search_people("mar")
+    path, query, _ = transport.calls[0]
+    assert path == "/3/search/person"
+    assert query == {"api_key": KEY, "language": "es-ES", "query": "mar", "include_adult": "false"}
+    assert [person["id"] for person in found] == ["11", "12"]
+    assert found[0] == {"id": "11", "name": "Marta Solís", "department": "Acting", "gender": 1,
+                        "photo": "/marta.jpg", "popularity": 12.5}
+    assert found[1]["photo"] == ""
+    assert tmdb.image_url(found[0]["photo"]) == "https://image.tmdb.org/t/p/w185/marta.jpg"
+    assert tmdb.image_url(found[1]["photo"]) == ""

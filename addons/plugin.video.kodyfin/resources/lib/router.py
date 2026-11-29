@@ -13,7 +13,7 @@ Novedades and Más como esta show one card per film, 4K when any copy is, once t
 service has built the server index; until then they show what the server sends.
 The daily rows of Inicio, made by the service once a day (kodyfin.dailyrows), each with
 its cards in one request and without those watched since; empty until the service made them:
-  ?row=top10                       Top 10 en tu servidor: property rank "1".."10"
+  ?row=top10                       Top 10 de la semana: property rank "1".."10"
   ?row=because                     Porque viste: the first item has property rowtitle
   ?row=recommended                 Recomendado para ti
   ?row=unwatched                   De tus géneros, sin ver
@@ -92,6 +92,22 @@ def string(string_id):
 def texts():
     localised = present.Texts()
     for name, string_id in TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(localised, name, value)
+    return localised
+
+
+# kodyfin.people.Texts: what someone is known for
+PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "director_female": 30083,
+                   "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
+                   "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091}
+
+
+def people_texts():
+    from kodyfin import people
+    localised = people.Texts()
+    for name, string_id in PEOPLE_TEXT_IDS.items():
         value = string(string_id)
         if value:
             setattr(localised, name, value)
