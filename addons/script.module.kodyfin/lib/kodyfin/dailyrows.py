@@ -355,8 +355,10 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                                                                    picker.taken, allow, rest | novedades))
         # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left
         ai_input = ai.daily_input(catalog, found, profile, day, now, boosted, picker.taken, rest | novedades, rated,
-                                  (trakt or {}).get("ratings"), picker.rows.get("pick") or (),
-                                  lambda key, strict: catalog.shown_copy(key, strict, hidden, skipped))
+                                  (trakt or {}).get("ratings"),
+                                  list(zip(picker.rows["pick"], picker.ids("pick"))) if "pick" in picker.rows else (),
+                                  lambda key, strict: catalog.shown_copy(key, strict, hidden, skipped),
+                                  uhd=lambda key: catalog.is4k(key, hidden))
 
         # Explorar por género: one request for the backdrops every tile may show
         tiles = discovery.genre_tiles(catalog, profile, day)

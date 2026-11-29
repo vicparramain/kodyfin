@@ -249,12 +249,12 @@ def test_the_candidates_are_the_best_left_never_begun_nor_disliked():
     catalog = Catalog(rows, (), {"infantil"})
     found = history(finished=["Movie:tmdb:seen"], disliked=["Movie:tmdb:bad"])
     data = ai.daily_input(catalog, found, {"Terror": 1.0}, TODAY, NOW, taken={"Movie:tmdb:f0"},
-                          picks=["Movie:tmdb:f1"])
+                          picks=[("Movie:tmdb:f1", "f1")], uhd=lambda key: key == "Movie:tmdb:f2")
     ids = [entry["id"] for entry in data["candidates"]]
     assert len(ids) == ai.CANDIDATES
     assert not {"f0", "seen", "bad", "kid"} & set(ids)
     assert sum(1 for entry in data["candidates"] if entry["kind"] == "Series") >= int(ai.CANDIDATES * ai.SERIES_SHARE)
-    assert data["picks"][0]["id"] == "f1"
+    assert data["picks"][0]["id"] == "f1" and data["4k"] == ["f2"]
     assert "Movie:tmdb:seen" in data["started"] and data["disliked"] == ["Movie:tmdb:bad"]
 
 
