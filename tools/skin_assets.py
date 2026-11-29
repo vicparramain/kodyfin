@@ -515,7 +515,8 @@ def build_fallbacks():
 
 METRICS = REPO / "addons" / "script.module.kodyfin" / "lib" / "kodyfin" / "metrics.py"
 METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "inter-regular": "Inter-Regular.ttf",
-                "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf"}
+                "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf",
+                "archivo-expanded": "Archivo-ExpandedExtraBold.ttf"}  # library tiles' names
 # Latin-1, Latin Extended-A and the punctuation our texts use
 METRIC_CHARS = [chr(c) for c in list(range(0x20, 0x7F)) + list(range(0xA0, 0x180))] + list("–—‘’“”«»…·•−")
 

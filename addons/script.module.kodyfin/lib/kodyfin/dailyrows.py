@@ -216,9 +216,8 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         # What Novedades en pelis and en series show stays out of the recommendation rows
         libraries = rows.libraries(views)
         novedades = set()
-        movie_libraries = [library for library in libraries if library.kind == "movies"]
-        if movie_libraries:
-            novedades.update(discovery.newest_in(catalog, movie_libraries[0].id))
+        if rows.novedades_library(libraries):
+            novedades.update(discovery.newest_in(catalog, rows.novedades_library(libraries).id))
         sort_by, sort_order = rows.sort_params("added", "shows")
         for library in rows.latest_shows_libraries(libraries):
             shows, _ = ask(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0,
@@ -306,8 +305,11 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             "rows": {name: picker.ids(name) for name in POSTER_ROWS},
             "4k": picker.ids_4k(),
             "because": {},
+            # latest: the tile's newest titles, which the hero names ("Lo último: …")
             "genres": [dict({"name": tile.name, "genres": tile.genres, "count": tile.count,
-                             "tone": present.tone({"Id": "genre:" + tile.name})},
+                             "tone": present.tone({"Id": "genre:" + tile.name}),
+                             "latest": [present.clean_title(catalog.titles[key].name, catalog.titles[key].year)[0]
+                                        for key in tile.latest]},
                             **({"id": art[tile.name][0], "backdrop": art[tile.name][1]} if tile.name in art else {}))
                        for tile in tiles],
         }

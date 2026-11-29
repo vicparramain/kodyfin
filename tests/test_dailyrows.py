@@ -195,6 +195,8 @@ def test_the_rows_of_the_day(world, tmp_path):
     # 15 films and the saga's 3; the copy of Estrenos cine does not count
     assert tiles["Terror"]["backdrop"].startswith("bd") and tiles["Terror"]["count"] == 18
     assert tiles["Ciencia ficción"]["genres"] == ["Ciencia ficción"]  # for films; series have their own names
+    # Its newest three, named for the hero ("Lo último: …")
+    assert len(tiles["Terror"]["latest"]) == 3 and all(name.startswith("Title ") for name in tiles["Terror"]["latest"])
     assert summary.rows["top10"] == 3 and summary.genres == len(cache["genres"])
 
 

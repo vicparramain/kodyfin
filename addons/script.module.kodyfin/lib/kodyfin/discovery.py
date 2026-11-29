@@ -482,20 +482,23 @@ def unwatched(catalog, profile, found, day, boosted=(), taken=(), allow=eligible
     return keys
 
 
-Tile = namedtuple("Tile", "name genres count choices")
+Tile = namedtuple("Tile", "name genres count choices latest")
+LATEST = 3  # a tile's newest titles, which the hero names when the tile has focus
 
 
 def genre_tiles(catalog, profile, day, kind="Movie"):
     """Explorar por género: a tile per genre with TILE_MINIMUM titles or more, the user's
-    favourite genres first, then the largest. Each tile names the server's genres it merges
-    and the titles (keys) whose backdrop it may show: well rated, a different first one each day."""
-    counts, rated = {}, {}
+    favourite genres first, then the largest. Each tile names the server's genres it merges,
+    the titles (keys) whose backdrop it may show (well rated, a different first one each day)
+    and its LATEST newest titles, newest first, for the hero's "Lo último"."""
+    counts, rated, added = {}, {}, {}
     for key, title in catalog.titles.items():
         if title.kind != kind or not title.visible:
             continue
         rating = credible(title.rating) or 0
         for name in title.genres:
             counts[name] = counts.get(name, 0) + 1
+            added.setdefault(name, []).append((title.added, key))
             if rating >= TILE_RATING:
                 rated.setdefault(name, []).append((rating, key))
     names = [name for name, count in counts.items() if count >= TILE_MINIMUM and name not in TILE_SKIP]
@@ -504,7 +507,9 @@ def genre_tiles(catalog, profile, day, kind="Movie"):
     for name in names[:LIMIT]:
         best = [key for _, key in sorted(rated.get(name, []), key=lambda pair: (-pair[0], pair[1]))[:LIMIT]]
         random.Random("tile|{}|{}".format(day.isoformat(), name)).shuffle(best)
-        tiles.append(Tile(name, sorted(catalog.raw_genres.get((kind, name), {name})), counts[name], best))
+        newest = [key for _, key in sorted(added[name], key=lambda pair: (pair[0] or "", pair[1]), reverse=True)]
+        tiles.append(Tile(name, sorted(catalog.raw_genres.get((kind, name), {name})), counts[name], best,
+                          newest[:LATEST]))
     return tiles
 
 
