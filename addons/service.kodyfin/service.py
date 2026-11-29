@@ -17,6 +17,16 @@ Milestones 3 and 4:
   same thread after each complete sync, and soon after start when there are none,
   they are a day old or were made with another TMDb key (the plugin's tmdb_key
   setting). They go to the plugin's profile folder, never made on Home load.
+- Once there is an index and rows, that daily work waits until nobody has pressed
+  a key for two minutes and nothing plays, and pauses when someone does: it must
+  never weigh on Kodi while it is in use.
+- Kodi's ".." item stays off (filelists.showparentdiritems): it would sit first in
+  every grid and page, an empty card.
+- Watched marks: once what just played is watched on the server, its other
+  copies are marked too (JellyCon reports only the copy it played) and the rows
+  that show the marks reload (Window(Home).Property(kodyfin.watched)). After each
+  daily sync, films watched elsewhere (another client, another copy) get their
+  copies marked the same way, with the date they were watched.
 
 Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
@@ -27,6 +37,7 @@ NotifyAll(service.kodyfin,search) and the window opens in a thread of this servi
 which is already running, so no Python has to start for it.
 """
 
+import json
 import os
 import sqlite3
 import threading
@@ -57,6 +68,11 @@ INDEX_RETRY = 3600  # after a sync that could not finish: no login yet, server u
 INDEX_GAP = 0.2  # seconds between two requests, so a sync never hogs the device
 ROWS_EVERY = 24 * 3600  # the daily rows are made again after a day at the latest...
 ROWS_CHECK = 3600  # ...which, with a new TMDb key or rows that could not be made, is checked hourly
+QUIET_FOR = 120  # seconds without a key, with nothing playing, before the daily work starts
+QUIET_CHECK = 30  # how often a waiting daily work looks again
+BUSY = 10  # a key pressed this many seconds ago pauses the daily work under way
+# Kodi settings the skin needs: Kodi's ".." item would sit first in every grid and page.
+KODI_SETTINGS = {"filelists.showparentdiritems": False}
 
 # Android's Back key reaches Kodi as backspace; escape and browser_back cover keyboards.
 # The remote has no menu key: a long press of OK (return or enter) opens our item menu
@@ -105,6 +121,47 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin-service: " + message, level)
+
+
+def json_rpc(method, **params):
+    answer = json.loads(xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
+                                                         "params": params})))
+    return answer.get("result")
+
+
+def ensure_settings():
+    """Kodi's settings the skin needs, put back if they changed (the setup wizard sets them too)."""
+    for setting, value in KODI_SETTINGS.items():
+        current = (json_rpc("Settings.GetSettingValue", setting=setting) or {}).get("value")
+        if current != value:
+            json_rpc("Settings.SetSettingValue", setting=setting, value=value)
+            log("Kodi setting {} set to {}".format(setting, value))
+
+
+def quiet(monitor):
+    """Wait until nobody has pressed a key for QUIET_FOR seconds and nothing plays. False when
+    Kodi closes meanwhile."""
+    told = False
+    while xbmc.getGlobalIdleTime() < QUIET_FOR or xbmc.Player().isPlaying():
+        if not told:
+            log("daily work: waiting until Kodi is idle")
+            told = True
+        if monitor.waitForAbort(QUIET_CHECK):
+            return False
+    return True
+
+
+def pause_for(monitor, gentle):
+    """The pause between two requests of the daily work, which is also where it stops when Kodi
+    closes (True). Gentle (an index or rows to refresh, not to build): a key pressed or playback
+    started meanwhile holds the work until Kodi is idle again."""
+    def pause():
+        if monitor.waitForAbort(INDEX_GAP):
+            return True
+        if gentle and (xbmc.getGlobalIdleTime() < BUSY or xbmc.Player().isPlaying()):
+            return not quiet(monitor)
+        return False
+    return pause
 
 
 def ensure_keymap():
@@ -159,12 +216,18 @@ def sync_index(monitor):
         log("server index: no login yet")
         return False
     path = xbmcvfs.translatePath(INDEX_PATH)
+    # The first build goes ahead; a refresh waits for a quiet Kodi and gives way to its user.
+    ready = serverindex.open_ready(path)
+    gentle = ready is not None
+    if ready:
+        ready.close()
+    if gentle and not quiet(monitor):
+        return False
     started = time.monotonic()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with serverindex.ServerIndex(path) as index:
-            # The pause between requests is also where a closing Kodi stops the sync.
-            summary = index.sync(api, pause=lambda: monitor.waitForAbort(INDEX_GAP))
+            summary = index.sync(api, pause=pause_for(monitor, gentle))
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("server index: " + str(error), xbmc.LOGWARNING)
         return False
@@ -220,6 +283,10 @@ def make_rows(monitor, after_sync=False):
     api = plugin_client()
     if not api or not (after_sync or rows_wanted(api)):
         return
+    # Rows made before are refreshed only while Kodi is quiet; the first ones go ahead.
+    gentle = os.path.exists(xbmcvfs.translatePath(ROWS_PATH))
+    if gentle and not quiet(monitor):
+        return
     index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), api)
     if not index:  # the sync under way makes them when it ends
         return
@@ -228,7 +295,7 @@ def make_rows(monitor, after_sync=False):
         summary = dailyrows.make(api, index, xbmcvfs.translatePath(ROWS_PATH), tmdb_key=tmdb_key(),
                                  tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
                                  logos=xbmcvfs.translatePath(LOGOS_PATH),
-                                 pause=lambda: monitor.waitForAbort(INDEX_GAP),
+                                 pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING))
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
@@ -265,6 +332,80 @@ def index_loop():
         if synced or time.monotonic() >= next_rows:
             make_rows(monitor, after_sync=synced)
             next_rows = time.monotonic() + ROWS_CHECK
+        if synced and not monitor.abortRequested():
+            mark_copies(monitor)
+
+
+def after_playback(item_id):
+    """What just played, once the server has it as watched: its other copies are marked too, as
+    one film is one card with one state, and the rows that show watched marks reload."""
+    api = plugin_client()
+    if not api:
+        return
+    try:
+        played = api.items([item_id], fields="ProviderIds", image_types="")
+        user = (played[0].get("UserData") or {}) if played else {}
+        if not user.get("Played"):
+            return
+        others = []
+        index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), api)
+        if index:
+            try:
+                others = [copy for copy, _ in index.unwatched_copies([item_id])]
+            finally:
+                index.close()
+        for copy in others:
+            api.set_played(copy, True, date=user.get("LastPlayedDate"))
+    except (jellyfin.JellyfinError, sqlite3.Error) as error:
+        log("watched: " + str(error), xbmc.LOGWARNING)
+        return
+    except Exception:  # a bug here must not end the service
+        log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
+        return
+    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+    if xbmc.getCondVisibility("Window.IsActive(videos)"):  # a grid or a page: its marks too
+        xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
+    log("watched: rows reloaded{}".format(", {} other copies marked".format(len(others)) if others else ""))
+
+
+def mark_copies(monitor):
+    """After the daily sync: films watched in one library and not in another (watched before
+    kodyfin, or in another client) get their other copies marked, with the date they were
+    watched, so the taste profile and Porque viste see no new plays. Films only: a series is
+    marked through every episode. On most days there is nothing to mark."""
+    api = plugin_client()
+    path = xbmcvfs.translatePath(INDEX_PATH)
+    index = serverindex.open_ready(path, api) if api else None
+    if not index:
+        return
+    pause = pause_for(monitor, gentle=True)
+    try:
+        dates, start = {}, 0
+        while True:
+            page = api.played("Movie", start=start, limit=500)
+            dates.update((item["Id"], (item.get("UserData") or {}).get("LastPlayedDate")) for item in page)
+            if len(page) < 500 or pause():
+                break
+            start += 500
+        copies = index.unwatched_copies(list(dates))
+    except (jellyfin.JellyfinError, sqlite3.Error) as error:
+        log("watched copies: " + str(error), xbmc.LOGWARNING)
+        return
+    finally:
+        index.close()
+    marked = 0
+    for copy, source in copies:
+        if pause():
+            break
+        try:
+            api.set_played(copy, True, date=dates.get(source))
+        except jellyfin.JellyfinError as error:
+            log("watched copies: " + str(error), xbmc.LOGWARNING)
+            break
+        marked += 1
+    if marked:
+        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+        log("watched copies: {} marked like the copy watched".format(marked))
 
 
 class Monitor(xbmc.Monitor):
@@ -294,6 +435,10 @@ class Monitor(xbmc.Monitor):
 
 def main():
     ensure_keymap()
+    try:
+        ensure_settings()
+    except Exception:  # Kodi's settings must not stop the service
+        log("settings: " + traceback.format_exc(), xbmc.LOGERROR)
     player = Player()
     now = NowPlaying(plugin_client)
     now.clear()  # what a previous run published, after an update or a crash
@@ -310,6 +455,10 @@ def main():
             player.refresh_at = None
             xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
             log("rows refreshed after playback")
+            if now.last_item_id:
+                threading.Thread(target=after_playback, args=(now.last_item_id,), name="kodyfin-watched",
+                                 daemon=True).start()
+                now.last_item_id = None
         if monitor.waitForAbort(0.5):
             break
     if monitor.search:
