@@ -631,7 +631,7 @@ msgid "In the credits, with a countdown"
 msgstr ""
 
 msgctxt "#31331"
-msgid "Right or OK to go in"
+msgid "Right or OK to go in · Up, the bar"
 msgstr ""
 
 msgctxt "#31332"
@@ -667,7 +667,7 @@ msgid "OK to change · Back or Left to the sections"
 msgstr ""
 
 msgctxt "#31340"
-msgid "OK to open"
+msgid "OK to open · Up, the bar"
 msgstr ""
 
 # The skin's own settings window (SkinSettings.xml): they are in Ajustes
