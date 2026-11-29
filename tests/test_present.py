@@ -146,3 +146,11 @@ def test_the_meta_line_names_genres_in_spanish_once_each():
     card = present.card(series, texts, lambda *args, **kwargs: "")
     assert "Ciencia ficción · Acción" in card.meta
     assert "Sci-Fi" not in card.meta
+
+
+def test_whole_hours_read_without_minutes(spanish):
+    spanish.hours = "{hours} h"
+    assert present.duration_text(3600, spanish) == "1 h"
+    assert present.duration_text(2 * 3600 + 25, spanish) == "2 h"  # to the nearest minute
+    assert present.duration_text(5340, spanish) == "1 h 29 min"
+    assert present.duration_text(1500, spanish) == "25 min"

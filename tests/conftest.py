@@ -30,6 +30,7 @@ def spanish():
     texts.season_episode = "T{season} · E{episode}"
     texts.episode_ref = "T{season} E{episode}"
     texts.episode_title = "«{title}»"
+    texts.hours = "{hours} h"
     texts.remaining = "quedan {time}"
     texts.decimal = ","
     texts.play = "Reproducir"

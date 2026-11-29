@@ -54,3 +54,17 @@ def test_english_texts_without_the_plugin():
     from kodyfin.present import Texts
     assert roles.line("Woody (voice)", Texts()) == "as Woody (voice)"
     assert roles.line("Self - Host", Texts()) == "Host"
+
+
+@pytest.mark.parametrize("raw, name", [
+    ("Columbus", "Columbus"),
+    ("Woody (voice)", "Woody (voz)"),
+    ("Waiter (uncredited)", "Waiter"),
+    ("Self - Host", ""),  # what someone does is no character
+    ("Narrator", ""),
+    ("Himself", ""),
+    ("Guest", ""),
+])
+def test_the_character_a_role_names(raw, name, spanish):
+    # The person page joins up to two of these after one "como"
+    assert roles.character(raw, spanish) == name
