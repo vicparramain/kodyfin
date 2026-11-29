@@ -218,11 +218,11 @@ msgstr ""
 
 # Settings
 msgctxt "#30100"
-msgid "Server"
+msgid "Jellyfin"
 msgstr ""
 
 msgctxt "#30101"
-msgid "Server address"
+msgid "Jellyfin address"
 msgstr ""
 
 msgctxt "#30102"
