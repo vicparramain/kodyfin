@@ -289,9 +289,9 @@ def card_rows(api, row, params):
     # Only Novedades feeds the hero, which shows clear logos; posters never do, and measuring
     # a dozen logos is slow on the TV (pure-Python PNG decoding).
     dark = dark_logos(api, items) if row in ("latest_movies", "latest_shows") else ()
-    cards = [present.card(item, localised, api.image_url, dark_logos=dark) for item in items]
-    for card in cards:
-        card.is4k = card.is4k or card.item_id in badged
+    # A card 4K through another copy says so, badge and meta line alike
+    cards = [present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
+             for item in items]
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
              card_item(c, menu.describe(item, localised)), True)
             for item, c in zip(items, cards)]
@@ -420,8 +420,7 @@ def daily_row(api, row):
     title = (made.get("because") or {}).get("title")
     listed = []
     for position, item in enumerate(items):
-        card = present.card(item, localised, api.image_url, dark_logos=dark)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
         entry = card_item(card, menu.describe(item, localised))
         if top:
             entry.setProperty("rank", str(position + 1))
@@ -874,22 +873,42 @@ def card_url(card):
 LIBRARY_NEWEST = 6  # a tile asks for its library's newest few: three to name, one with a backdrop
 
 
+def title_counts(api):
+    """{library id: its titles}, a film or series in two copies counting once, as the library's
+    grid counts them (kodyfin.grid); {} until the service has built the server index."""
+    import sqlite3
+
+    from kodyfin import serverindex
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return {}
+    try:
+        return index.title_counts()
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return {}
+    finally:
+        index.close()
+
+
 def libraries_row(api, params):
     """Bibliotecas on Inicio: a tile per library in server order, movies and series together,
-    never Estrenos cine. One request each gives the library's count and its newest titles: the
-    tile shows the newest backdrop, its name (in lines, fit.tile_name) and count; the hero its
-    name, count and "Lo último: …". Property path opens the library's grid; rowpath names the
-    library's row of newest items, which Home.xml shows after Bibliotecas, but for the library
-    Novedades en pelis already shows."""
+    never Estrenos cine. One request each gives the library's newest titles: the tile shows the
+    newest backdrop, its name (in lines, fit.tile_name) and count; the hero its name, count and
+    "Lo último: …". The count is its grid's, one per title, from the server index; until there is
+    one, the server's count of its items. Property path opens the library's grid; rowpath names
+    the library's row of newest items, which Home.xml shows after Bibliotecas, but for the
+    library Novedades en pelis already shows."""
     shown = rows.shown_libraries(cached_views(api))
     with_row = rows.library_rows(shown)
+    counts = title_counts(api)
 
     def newest(library):
         sort_by, sort_order = rows.sort_params("added", library.kind)
         try:
             return api.library_items(library.id, rows.ITEM_TYPES[library.kind], limit=LIBRARY_NEWEST,
                                      sort_by=sort_by, sort_order=sort_order, fields="",
-                                     image_types="Backdrop", total=True)
+                                     image_types="Backdrop", total=library.id not in counts)
         except jellyfin.JellyfinError as error:
             log("{}: {}".format(library.name, error), xbmc.LOGWARNING)
             return [], None
@@ -897,6 +916,7 @@ def libraries_row(api, params):
     localised = texts()
     listed = []
     for library, (items, total) in zip(shown, jobs.each(newest, shown, at_once=6)):
+        total = counts.get(library.id, total)
         name = fit.tile_name(library.name)
         path = url(page="library", id=library.id)
         entry = xbmcgui.ListItem(library.name, offscreen=True)
@@ -943,8 +963,7 @@ def library_row(api, params):
     localised = texts()
     listed = []
     for item in items:
-        card = present.card(item, localised, api.image_url, dark_logos=dark)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
         listed.append((card_url(card), card_item(card, menu.describe(item, localised)), True))
     return listed
 
@@ -1062,8 +1081,7 @@ def grid_page(handle, api, params):
     badged = set(cached.get("4k") or ())
     listed = []
     for item in cached["items"][:cached["shown"]]:
-        card = present.card(item, localised, api.image_url)
-        card.is4k = card.is4k or card.item_id in badged
+        card = present.card(item, localised, api.image_url, is4k=item.get("Id") in badged)
         letter = grid.letter_of(grid.order_key(item.get("Name")))
         # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
         listed.append((card_url(card) + "&from=grid", grid_item(card, letter), True))
