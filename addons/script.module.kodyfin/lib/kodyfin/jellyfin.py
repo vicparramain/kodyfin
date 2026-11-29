@@ -373,13 +373,14 @@ class Client:
 
     # ----- the daily rows (kodyfin.dailyrows, in the service) ---------------------------
 
-    def played(self, item_type, start=0, limit=500, since=None):
+    def played(self, item_type, start=0, limit=500, since=None, fields=""):
         """One page of what the user has watched, the last played first: ids and user data
         only, from every library. since: only items whose user data changed after it (ISO
-        date, UTC), such as the last year's episodes."""
+        date, UTC), such as the last year's episodes, or what Trakt's catch-up has not seen.
+        fields: "ProviderIds" for Trakt (an episode's numbers and series come anyway)."""
         return self.get("/Items", userId=self.user_id, recursive="true", includeItemTypes=item_type,
                         isPlayed="true", sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending",
-                        startIndex=start, limit=limit, minDateLastSavedForUser=since, fields="",
+                        startIndex=start, limit=limit, minDateLastSavedForUser=since, fields=fields,
                         enableImages="false", enableUserData="true", enableTotalRecordCount="false").get("Items", [])
 
     def favourite_ids(self, item_type="Series"):

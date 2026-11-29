@@ -8,6 +8,9 @@
   <!-- Kodi focuses the skin's default after the button a script asks for (defaultbutton), so a
        question whose yes undoes something (Cerrar sesión) asks for No through this property -->
   <onload condition="String.IsEqual(Window(Home).Property(kodyfin.dialog.nofirst),true)">SetFocus(10)</onload>
+  <!-- A progress dialog has no Sí (11) to focus: its Cancelar takes the focus, as mockup 81 draws it
+       (a code to type elsewhere: Quick Connect's, Trakt's) -->
+  <onload condition="Window.IsVisible(progressdialog)">SetFocus(10)</onload>
   <controls>
     <control type="image">
       <left>0</left>

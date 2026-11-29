@@ -11,6 +11,12 @@ elif sys.argv[1:2] == ["settings"]:
     from resources.lib import settingswindow
 
     settingswindow.run(sys.argv[2] if len(sys.argv) > 2 else None)
+elif sys.argv[1:2] == ["trakt"]:
+    # Trakt's device login for the setup wizard: RunScript(plugin.video.kodyfin,trakt), its result in
+    # Window(Home).Property(kodyfin.trakt.login) (resources/lib/traktlogin.py)
+    from resources.lib import traktlogin
+
+    traktlogin.run()
 else:
     from resources.lib import router
 

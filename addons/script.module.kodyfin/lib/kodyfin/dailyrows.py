@@ -196,14 +196,16 @@ class _Tmdb(object):
 
 
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
-         tmdb_client=None, log=None, following_path=None):
+         tmdb_client=None, log=None, trakt=None, following_path=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
     no TMDb rows); tmdb_cache: the file of TMDb's answers; logos: the plugin's logos.json, where
     the clear logos of the new cards get measured ahead of Inicio. now: naive UTC; day: the
-    local date that turns the rows. tmdb_client: for tests. following_path: where the ledger of the
-    series the user watches goes (kodyfin.following), made after the rows.
+    local date that turns the rows. tmdb_client: for tests. trakt: {"ratings", "watched"} while a
+    Trakt account is connected (discovery.add_trakt), read once a day by the service.
+    following_path: where the ledger of the series the user watches goes (kodyfin.following), made
+    after the rows.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -230,6 +232,8 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                              if item.get("Type") == "Episode" and item.get("SeriesId")})
         series = [item for chunk in _chunks(series_ids) for item in ask(api.items, chunk, "", "")]
         found = discovery.history(catalog, movies, episodes, series + played_series, in_progress, now)
+        if trakt:
+            discovery.add_trakt(found, catalog, trakt.get("ratings"), trakt.get("watched"), now)
         profile = discovery.taste(catalog, found.signals)
         picker = discovery.Picker(catalog, hidden, skipped)
         # What Novedades en pelis and en series show stays out of the recommendation rows

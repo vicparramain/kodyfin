@@ -1,6 +1,7 @@
 """Check the Jellyfin server and TMDb against what kodyfin relies on.
 
 Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi local_copy.json]
+                                    [--trakt-openapi local_copy.json] [--trakt-live]
 
 1. Every endpoint, query parameter, enum value and response field we use,
    checked against the server's own OpenAPI document. Add an endpoint to
@@ -18,8 +19,13 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
    with the documents' own public examples, to tell an outage from a change; and
    Fribb's anime list, which maps a series' TVDb or TMDb season to the MyAnimeList
    id AniSkip asks by: the fields kodyfin.segmentsources.anime_rows reads.
+6. Trakt (TRAKT_ENDPOINTS): every route kodyfin.trakt uses, its host (the OAuth ones on
+   auth.trakt.tv), the request fields it sends and the answer's fields it reads, against Trakt's
+   API document. With --trakt-live and TRAKT_CLIENT_ID in .env, one device code is asked for (it
+   expires unused): Trakt takes the app with its Client ID alone.
 
-Read-only: it only sends GET requests. Secrets are never printed, nor request URLs.
+Read-only: it only sends GET requests, but for --trakt-live's device code, which changes nothing.
+Secrets are never printed, nor request URLs.
 """
 
 import argparse
@@ -129,7 +135,9 @@ FIELDS = {
                     # A series' newest episode: the index's date added for series (the grids' sort)
                     "DateLastMediaAdded",
                     # The skips: an anime series numbered in absolute order maps to AniSkip so
-                    "DisplayOrder"],
+                    "DisplayOrder",
+                    # Trakt: a double episode (S01E01-E02) goes to its history as both
+                    "IndexNumberEnd"],
     # The skips: chapter names in the file (Intro, Credits...) are segment marks
     "ChapterInfo": ["StartPositionTicks", "Name"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],
@@ -235,6 +243,47 @@ SEGMENT_APIS = [
           "results.episodeLength"]),
     ], "https://api.aniskip.com/v2/skip-times/21/1?types=op&types=ed&episodeLength=0"),
 ]
+
+# Trakt (kodyfin.trakt, service.kodyfin): (purpose, method, path in Trakt's API document, host,
+# request body fields we send, answer fields we read; dotted: inside a list or object). Trakt's
+# current document (developer.trakt.tv) is the one to follow: its legacy Apiary blueprint is
+# deprecated. Every OAuth route takes the Client ID alone (the app has no secret).
+TRAKT_OPENAPI = "https://developer.trakt.tv/openapi.json"
+TRAKT_ENDPOINTS = [
+    ("Device login: a code for Trakt's activation page", "post", "/oauth/device/code", "auth.trakt.tv",
+     ["client_id"], ["device_code", "user_code", "verification_url", "expires_in", "interval"]),
+    ("Device login: polled until approved", "post", "/oauth/device/token", "auth.trakt.tv",
+     ["code", "client_id"], ["access_token", "refresh_token", "expires_in", "created_at", "scope"]),
+    ("The token renewed (single-use refresh token)", "post", "/oauth/token", "auth.trakt.tv",
+     ["client_id", "refresh_token", "redirect_uri", "grant_type"],
+     ["access_token", "refresh_token", "expires_in", "created_at"]),
+    ("Desconectar", "post", "/oauth/revoke", "auth.trakt.tv", ["token", "client_id"], []),
+    ("The account's name (Ajustes)", "get", "/users/settings", "api.trakt.tv", [],
+     ["user.username", "user.name", "user.ids.slug"]),
+    ("What changed on Trakt (the daily work)", "get", "/sync/last_activities", "api.trakt.tv", [],
+     ["movies.watched_at", "movies.rated_at", "episodes.watched_at", "shows.rated_at"]),
+    ("Scrobble: start", "post", "/scrobble/start", "api.trakt.tv", ["progress", "movie.ids", "movie.title"],
+     ["action"]),
+    ("Scrobble: pause", "post", "/scrobble/pause", "api.trakt.tv", ["progress", "movie.ids"], ["action"]),
+    ("Scrobble: stop (a play past 80 %)", "post", "/scrobble/stop", "api.trakt.tv", ["progress", "movie.ids"],
+     ["action", "progress"]),
+    ("Catch-up: plays with when they were watched", "post", "/sync/history", "api.trakt.tv",
+     ["movies.ids", "movies.watched_at", "shows.ids", "shows.seasons.number", "shows.seasons.episodes.number",
+      "shows.seasons.episodes.watched_at"], ["added.movies", "added.episodes", "not_found"]),
+    ("Catch-up: what Trakt already has watched", "get", "/sync/watched/{type}", "api.trakt.tv", [],
+     ["plays", "last_watched_at"]),
+    ("Ratings: the three buttons", "post", "/sync/ratings", "api.trakt.tv",
+     ["movies.ids", "movies.rating", "movies.rated_at", "shows.ids", "shows.rating", "shows.rated_at"],
+     ["added.movies", "added.shows", "not_found"]),
+    ("Ratings: taken back", "post", "/sync/ratings/remove", "api.trakt.tv", ["movies.ids", "shows.ids"],
+     ["deleted.movies", "deleted.shows"]),
+    # Called without the rating: optional in Trakt's routes (the legacy blueprint), every rating then
+    ("Ratings for the taste profile, in pages", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
+     ["rating", "rated_at"]),
+]
+# What the current document leaves out of its schemas, though Trakt takes it: an episode scrobbled by
+# its show's ids, season and number, as the legacy blueprint shows it (its "show info" example)
+TRAKT_UNDOCUMENTED = {("/scrobble/start", "show"), ("/scrobble/pause", "show"), ("/scrobble/stop", "show")}
 
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document
 JELLYCON_LEGACY = [
@@ -471,6 +520,53 @@ def check_segment_apis():
     return problems
 
 
+def check_trakt_openapi(spec):
+    """Trakt's routes, their host, and the fields sent and read, against its API document."""
+    problems = 0
+    paths = spec.get("paths", {})
+    print(f"  Trakt API document {spec.get('info', {}).get('version')}, {len(paths)} paths")
+    for purpose, method, path, host, sent, read in TRAKT_ENDPOINTS:
+        operation = (paths.get(path) or {}).get(method)
+        if not operation:
+            problems += 1
+            print(f"  MISSING {method.upper():4} {path:36} {purpose}")
+            continue
+        servers = operation.get("servers") or spec.get("servers") or []
+        hosts = {server.get("url", "").split("://", 1)[-1].rstrip("/") for server in servers}
+        notes = [] if host in hosts else [f"not on {host}"]
+        try:
+            body = operation["requestBody"]["content"]["application/json"]["schema"]
+        except KeyError:
+            body = {}
+        notes += [f"no {field} to send" for field in sent if not _field_in(body, field.split("."), spec)]
+        responses = operation.get("responses") or {}
+        answer = next((responses[code] for code in ("200", "201") if code in responses), {})
+        schema = ((answer.get("content") or {}).get("application/json") or {}).get("schema") or {}
+        notes += [f"no field {field}" for field in read if not _field_in(schema, field.split("."), spec)]
+        quiet = [f"{name} taken, from the legacy blueprint" for known, name in sorted(TRAKT_UNDOCUMENTED)
+                 if known == path]
+        problems += bool(notes)
+        print(f"  {'WARN' if notes else 'ok':7} {method.upper():4} {path:36} {purpose}"
+              + (f"  ({', '.join(notes + quiet)})" if notes or quiet else ""))
+    return problems
+
+
+def check_trakt_live(client_id):
+    """One device code with the Client ID alone (it expires unused): Trakt takes the app."""
+    from kodyfin import trakt
+    api = trakt.Client(client_id, version="dev", timeout=20)
+    try:
+        code = api.device_code()
+    except trakt.TraktError as error:
+        print(f"  WARN    Trakt refused a device code: HTTP {error.status}")
+        return 1
+    finally:
+        api.close()
+    print(f"  ok      device code: {len(code.user_code)} characters for {code.verification_url.split('://', 1)[-1]}, "
+          f"{code.expires_in} s, polled every {code.interval} s")
+    return 0
+
+
 FRIBB = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json"
 # What kodyfin.segmentsources.anime_rows reads of each entry
 FRIBB_FIELDS = ("type", "mal_id", "tvdb_id", "themoviedb_id", "season", "episode_offset")
@@ -503,6 +599,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
     parser.add_argument("--tmdb-openapi", help="use a local copy of TMDb's API document instead of downloading it")
+    parser.add_argument("--trakt-openapi", help="use a local copy of Trakt's API document instead of downloading it")
+    parser.add_argument("--trakt-live", action="store_true", help="ask Trakt for one device code (TRAKT_CLIENT_ID)")
     args = parser.parse_args()
 
     server = Jellyfin()
@@ -541,6 +639,20 @@ def main():
     print("\n5. Segment databases")
     problems += check_segment_apis()
     problems += check_anime_list()
+
+    print("\n6. Trakt")
+    try:
+        trakt_spec = (json.loads(Path(args.trakt_openapi).read_text(encoding="utf-8")) if args.trakt_openapi
+                      else load_document(TRAKT_OPENAPI, "json"))
+        problems += check_trakt_openapi(trakt_spec)
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        problems += 1
+        print(f"  WARN    Trakt's API document not read ({error})")
+    client_id = read_env().get("TRAKT_CLIENT_ID", "").strip()
+    if args.trakt_live and client_id:
+        problems += check_trakt_live(client_id)
+    elif args.trakt_live:
+        print("  Live call skipped: no TRAKT_CLIENT_ID in .env.")
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)
