@@ -844,3 +844,39 @@ msgstr ""
 msgctxt "#30577"
 msgid "Google did not answer; the key is saved"
 msgstr ""
+
+msgctxt "#30578"
+msgid "Nothing like that among what is available"
+msgstr ""
+
+msgctxt "#30579"
+msgid "The AI cannot answer now: today's quota is spent. Try again later."
+msgstr ""
+
+msgctxt "#30580"
+msgid "Google does not accept the Gemini key (Settings, Accounts)"
+msgstr ""
+
+msgctxt "#30581"
+msgid "The AI did not answer. Try again."
+msgstr ""
+
+msgctxt "#30582"
+msgid "For “{request}”"
+msgstr ""
+
+msgctxt "#30583"
+msgid "{count} titles · chosen by Gemini"
+msgstr ""
+
+msgctxt "#30584"
+msgid "1 title · chosen by Gemini"
+msgstr ""
+
+msgctxt "#30585"
+msgid "Ask the AI: “{text}”"
+msgstr ""
+
+msgctxt "#30586"
+msgid "Gemini's free tier is not offered here: turn billing on in Google AI Studio"
+msgstr ""

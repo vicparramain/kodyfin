@@ -836,3 +836,39 @@ msgstr "Google no acepta esta clave"
 msgctxt "#30577"
 msgid "Google did not answer; the key is saved"
 msgstr "Google no responde; la clave queda guardada"
+
+msgctxt "#30578"
+msgid "Nothing like that among what is available"
+msgstr "No encuentro nada así entre lo disponible"
+
+msgctxt "#30579"
+msgid "The AI cannot answer now: today's quota is spent. Try again later."
+msgstr "La IA no puede responder ahora: se ha gastado el cupo de hoy. Prueba más tarde."
+
+msgctxt "#30580"
+msgid "Google does not accept the Gemini key (Settings, Accounts)"
+msgstr "Google no acepta la clave de Gemini (Ajustes, Cuentas)"
+
+msgctxt "#30581"
+msgid "The AI did not answer. Try again."
+msgstr "La IA no ha respondido. Prueba otra vez."
+
+msgctxt "#30582"
+msgid "For “{request}”"
+msgstr "Para «{request}»"
+
+msgctxt "#30583"
+msgid "{count} titles · chosen by Gemini"
+msgstr "{count} títulos · elegidos por Gemini"
+
+msgctxt "#30584"
+msgid "1 title · chosen by Gemini"
+msgstr "1 título · elegido por Gemini"
+
+msgctxt "#30585"
+msgid "Ask the AI: “{text}”"
+msgstr "Pregúntale a la IA: «{text}»"
+
+msgctxt "#30586"
+msgid "Gemini's free tier is not offered here: turn billing on in Google AI Studio"
+msgstr "El nivel gratuito de Gemini no se ofrece aquí: activa la facturación en Google AI Studio"
