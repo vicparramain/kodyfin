@@ -42,6 +42,13 @@ class Texts(object):
     role = "as {role}"
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
+    # Pelis and Series: a library's tile and row
+    thousands = ","
+    view_all = "View all {count}"
+    movies_count = "{count} movies"
+    one_movie = "1 movie"
+    shows_count = "{count} shows"
+    one_show = "1 show"
 
 
 class Card(object):
@@ -65,6 +72,18 @@ def rating_text(value, texts):
     if not value:
         return ""
     return "{:.1f}".format(float(value)).replace(".", texts.decimal)
+
+
+def count_text(count, texts):
+    """6690 as '6,690', or '6.690' in Spanish: digits grouped by thousands."""
+    return "{:,}".format(int(count or 0)).replace(",", texts.thousands)
+
+
+def library_meta(kind, count, texts):
+    """'802 películas' or '1 serie': what a library of this kind ("movies", "shows") holds."""
+    if kind == "shows":
+        return texts.one_show if count == 1 else texts.shows_count.format(count=count_text(count, texts))
+    return texts.one_movie if count == 1 else texts.movies_count.format(count=count_text(count, texts))
 
 
 def quality(item):
@@ -140,6 +159,20 @@ def artwork(item, image_url, dark_logos=()):
     return art, kind
 
 
+def _year_of(stamp):
+    match = re.match(r"(\d{4})", stamp or "")
+    return int(match.group(1)) if match else None
+
+
+def series_years(item):
+    """'2023 – 2025' for a series that ended, else its first year."""
+    start = item.get("ProductionYear") or _year_of(item.get("PremiereDate"))
+    end = _year_of(item.get("EndDate")) if item.get("Status") == "Ended" else None
+    if start and end and end != start:
+        return u"{} – {}".format(start, end)
+    return str(start) if start else ""
+
+
 _TRAILING_YEAR = re.compile(r"\s*\((\d{4})\)\s*$")
 
 
@@ -173,8 +206,9 @@ def tone(item):
 
 
 def card(item, texts, image_url, next_up=False, dark_logos=()):
-    """Build the Card for one Jellyfin item (movie or episode)."""
+    """Build the Card for one Jellyfin item: a movie, an episode or a series."""
     episode = item.get("Type") == "Episode"
+    series = item.get("Type") == "Series"
     user = item.get("UserData") or {}
     runtime = (item.get("RunTimeTicks") or 0) / float(TICKS_PER_SECOND)
     position = (user.get("PlaybackPositionTicks") or 0) / float(TICKS_PER_SECOND)
@@ -185,18 +219,23 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
     elif episode:
         chip = texts.season_episode.format(season=season, episode=number)
     else:
-        chip = texts.movie
+        chip = texts.show if series else texts.movie
 
     title, year = clean_title(item.get("SeriesName") if episode else item.get("Name"), item.get("ProductionYear"))
-    meta = [texts.show if episode else texts.movie]
-    if year:
+    meta = [texts.show if episode or series else texts.movie]
+    if series:
+        # Its years, not the length of an episode; the season count is left out, as the
+        # server counts the specials as a season too.
+        if series_years(item):
+            meta.append(series_years(item))
+    elif year:
         meta.append(str(year))
     if episode:
         reference = texts.episode_ref.format(season=season, episode=number)
         if item.get("Name"):
             reference += " " + texts.episode_title.format(title=item["Name"])
         meta.append(reference)
-    if runtime:
+    if runtime and not series:
         meta.append(duration_text(runtime, texts))
     # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long
     meta.extend((item.get("Genres") or [])[:1 if episode else 2])
@@ -214,7 +253,7 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
     in_progress = position > 0 and not next_up
     return Card(
         item_id=item["Id"],
-        kind="episode" if episode else "movie",
+        kind="episode" if episode else "series" if series else "movie",
         title=title,
         chip=chip,
         meta=texts.separator.join(meta),

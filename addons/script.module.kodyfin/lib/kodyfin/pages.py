@@ -11,7 +11,8 @@ import re
 from collections import namedtuple
 
 from . import metrics
-from .present import TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, title_size, tone
+from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, rating_text, series_years,
+                      title_size, tone)
 
 Button = namedtuple("Button", "kind label value")
 Person = namedtuple("Person", "id name role photo initials tone")
@@ -245,20 +246,6 @@ def movie_page(item, texts, image_url, dark_logos=()):
                 if in_progress and runtime > position else "",
                 resume_ticks=user.get("PlaybackPositionTicks") or 0 if in_progress else 0,
                 buttons=buttons, versions=found, **hero)
-
-
-def _year_of(stamp):
-    match = re.match(r"(\d{4})", stamp or "")
-    return int(match.group(1)) if match else None
-
-
-def series_years(item):
-    """'2023 – 2025' for a series that ended, else its first year."""
-    start = item.get("ProductionYear") or _year_of(item.get("PremiereDate"))
-    end = _year_of(item.get("EndDate")) if item.get("Status") == "Ended" else None
-    if start and end and end != start:
-        return u"{} – {}".format(start, end)
-    return str(start) if start else ""
 
 
 def season_list(seasons, texts, now=None):

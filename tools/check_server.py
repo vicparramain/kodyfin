@@ -64,7 +64,9 @@ ENDPOINTS = [
 
 # Enum values we depend on: schema name -> values
 ENUMS = {
-    "ItemSortBy": ["DateCreated", "SortName", "ProductionYear", "CommunityRating", "DatePlayed", "Random"],
+    # DateLastContentAdded: a series library by its newest episode (Series rows and grids)
+    "ItemSortBy": ["DateCreated", "DateLastContentAdded", "SortName", "ProductionYear", "CommunityRating",
+                   "DatePlayed", "Random"],
     "SortOrder": ["Ascending", "Descending"],
     "ItemFields": ["ProviderIds", "Overview", "People", "Genres", "DateCreated", "MediaSources",
                    "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",

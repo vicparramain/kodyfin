@@ -2,43 +2,8 @@
 <!-- Shared pieces of the TV skin. Sizes and colours come from docs/mockups. -->
 <includes>
   <include file="Layouts.xml"/>
-
-  <!-- ===== Hero: shows the focused item of the row that last had focus ===== -->
-
-  <variable name="HeroArt">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(fanart)]</value>
-    <value>$INFO[Container(5000).ListItem.Art(fanart)]</value>
-  </variable>
-  <variable name="HeroTone">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(tone),fallback/tone-,.jpg]</value>
-    <value>$INFO[Container(5000).ListItem.Property(tone),fallback/tone-,.jpg]</value>
-  </variable>
-  <variable name="HeroLogo">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Art(clearlogo)]</value>
-    <value>$INFO[Container(5000).ListItem.Art(clearlogo)]</value>
-  </variable>
-  <!-- Outer brackets, so that negating an expression negates all of it -->
-  <expression name="HeroHasLogo">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Art(clearlogo))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Art(clearlogo))]]</expression>
-  <expression name="HeroHasRating">[[String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5100).ListItem.Property(rating))] | [!String.IsEqual(Window.Property(lastrow),5100) + !String.IsEmpty(Container(5000).ListItem.Property(rating))]]</expression>
-  <expression name="HeroTitleLarge">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),l)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),l)]]</expression>
-  <expression name="HeroTitleMedium">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),m)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),m)]]</expression>
-  <expression name="HeroTitleSmall">[[String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5100).ListItem.Property(titlesize),s)] | [!String.IsEqual(Window.Property(lastrow),5100) + String.IsEqual(Container(5000).ListItem.Property(titlesize),s)]]</expression>
-  <variable name="HeroTitle">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Label]</value>
-    <value>$INFO[Container(5000).ListItem.Label]</value>
-  </variable>
-  <variable name="HeroRating">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(rating)]</value>
-    <value>$INFO[Container(5000).ListItem.Property(rating)]</value>
-  </variable>
-  <variable name="HeroMeta">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(meta)]</value>
-    <value>$INFO[Container(5000).ListItem.Property(meta)]</value>
-  </variable>
-  <variable name="HeroPlot">
-    <value condition="String.IsEqual(Window.Property(lastrow),5100)">$INFO[Container(5100).ListItem.Property(plot)]</value>
-    <value>$INFO[Container(5000).ListItem.Property(plot)]</value>
-  </variable>
+  <!-- The hero's values per row and the rows of Pelis and Series -->
+  <include file="Rows.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -78,11 +43,17 @@
 
   <!-- ===== Rail: icons on the left; it never expands =====
        Buttons 9001-9005 sit in group 9000, hidden but focusable; the one with focus
-       shows its white pill. Params mark the current section. -->
+       shows its white pill. The current place keeps a soft pill and a light icon: at
+       current_top, or where home_if, movies_if or shows_if holds.
+       Inicio, Pelis and Series are places of Home.xml (Window(Home).Property(kodyfin.section)):
+       OK sets the place and goes there. Right goes to the window's control 9900, which
+       knows where focus belongs. -->
 
   <include name="Rail">
-    <param name="current_id" default="9002"/>
     <param name="current_top" default="461"/>
+    <param name="home_if" default="false"/>
+    <param name="movies_if" default="false"/>
+    <param name="shows_if" default="false"/>
     <param name="search_color" default="quiet"/>
     <param name="home_color" default="quiet"/>
     <param name="movies_color" default="quiet"/>
@@ -93,10 +64,6 @@
     <param name="movies_font" default="rail24"/>
     <param name="shows_font" default="rail24"/>
     <param name="settings_font" default="rail24"/>
-    <!-- Where Right goes from the rail: right, or right_alt while alt_if holds -->
-    <param name="right" default="5000"/>
-    <param name="right_alt" default="5100"/>
-    <param name="alt_if" default="String.IsEqual(Window.Property(lastrow),5100)"/>
     <definition>
       <!-- The rail never opens: icons only. The current place keeps a soft pill; the button
            with focus shows a white one, its icon dark. -->
@@ -107,14 +74,14 @@
         <height>64</height>
         <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
       </control>
+      <include content="RailPill"><param name="top" value="461"/><param name="if" value="$PARAM[home_if]"/></include>
+      <include content="RailPill"><param name="top" value="539"/><param name="if" value="$PARAM[movies_if]"/></include>
+      <include content="RailPill"><param name="top" value="617"/><param name="if" value="$PARAM[shows_if]"/></include>
       <!-- Buttons: a white pill, only while the rail has focus -->
       <control type="group" id="9000">
         <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
         <include content="RailButton">
-          <param name="right" value="$PARAM[right]"/>
-          <param name="right_alt" value="$PARAM[right_alt]"/>
-          <param name="alt_if" value="$PARAM[alt_if]"/>
           <param name="id" value="9001"/>
           <param name="top" value="383"/>
           <param name="label" value="31001"/>
@@ -122,42 +89,36 @@
           <param name="down" value="9002"/>
         </include>
         <include content="RailButton">
-          <param name="right" value="$PARAM[right]"/>
-          <param name="right_alt" value="$PARAM[right_alt]"/>
-          <param name="alt_if" value="$PARAM[alt_if]"/>
           <param name="id" value="9002"/>
           <param name="top" value="461"/>
           <param name="label" value="31002"/>
           <param name="font" value="$PARAM[home_font]"/>
           <param name="up" value="9001"/>
           <param name="down" value="9003"/>
+          <param name="click" value="ClearProperty(kodyfin.section,home)"/>
+          <param name="go" value="true"/>
         </include>
         <include content="RailButton">
-          <param name="right" value="$PARAM[right]"/>
-          <param name="right_alt" value="$PARAM[right_alt]"/>
-          <param name="alt_if" value="$PARAM[alt_if]"/>
           <param name="id" value="9003"/>
           <param name="top" value="539"/>
           <param name="label" value="31003"/>
           <param name="font" value="$PARAM[movies_font]"/>
           <param name="up" value="9002"/>
           <param name="down" value="9004"/>
+          <param name="click" value="SetProperty(kodyfin.section,movies,home)"/>
+          <param name="go" value="true"/>
         </include>
         <include content="RailButton">
-          <param name="right" value="$PARAM[right]"/>
-          <param name="right_alt" value="$PARAM[right_alt]"/>
-          <param name="alt_if" value="$PARAM[alt_if]"/>
           <param name="id" value="9004"/>
           <param name="top" value="617"/>
           <param name="label" value="31004"/>
           <param name="font" value="$PARAM[shows_font]"/>
           <param name="up" value="9003"/>
           <param name="down" value="9005"/>
+          <param name="click" value="SetProperty(kodyfin.section,shows,home)"/>
+          <param name="go" value="true"/>
         </include>
         <include content="RailButton">
-          <param name="right" value="$PARAM[right]"/>
-          <param name="right_alt" value="$PARAM[right_alt]"/>
-          <param name="alt_if" value="$PARAM[alt_if]"/>
           <param name="id" value="9005"/>
           <param name="top" value="968"/>
           <param name="label" value="31005"/>
@@ -165,7 +126,7 @@
           <param name="up" value="9004"/>
         </include>
       </control>
-      <!-- Icons, always visible; dark on the focused pill -->
+      <!-- Icons: light for the current place, dark on the focused pill -->
       <include content="RailIcon">
         <param name="id" value="9001"/>
         <param name="top" value="399"/>
@@ -177,18 +138,21 @@
         <param name="top" value="477"/>
         <param name="icon" value="home"/>
         <param name="color" value="$PARAM[home_color]"/>
+        <param name="current" value="$PARAM[home_if]"/>
       </include>
       <include content="RailIcon">
         <param name="id" value="9003"/>
         <param name="top" value="555"/>
         <param name="icon" value="movies"/>
         <param name="color" value="$PARAM[movies_color]"/>
+        <param name="current" value="$PARAM[movies_if]"/>
       </include>
       <include content="RailIcon">
         <param name="id" value="9004"/>
         <param name="top" value="633"/>
         <param name="icon" value="shows"/>
         <param name="color" value="$PARAM[shows_color]"/>
+        <param name="current" value="$PARAM[shows_if]"/>
       </include>
       <include content="RailIcon">
         <param name="id" value="9005"/>
@@ -199,6 +163,23 @@
     </definition>
   </include>
 
+  <include name="RailPill">
+    <param name="top"/>
+    <param name="if"/>
+    <definition>
+      <control type="image">
+        <left>18</left>
+        <top>$PARAM[top]</top>
+        <width>76</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <visible>$PARAM[if]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- click: what OK does first (sets the place Home.xml shows); go: then show it, here or
+       by opening Home -->
   <include name="RailButton">
     <param name="id"/>
     <param name="top"/>
@@ -206,10 +187,8 @@
     <param name="font" default="rail24"/>
     <param name="up" default="noop"/>
     <param name="down" default="noop"/>
-    <param name="action" default="noop"/>
-    <param name="right" default="5000"/>
-    <param name="right_alt" default="5100"/>
-    <param name="alt_if" default="String.IsEqual(Window.Property(lastrow),5100)"/>
+    <param name="click" default="noop"/>
+    <param name="go" default="false"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
@@ -228,9 +207,10 @@
         <onup>$PARAM[up]</onup>
         <ondown>$PARAM[down]</ondown>
         <onleft>noop</onleft>
-        <onright condition="$PARAM[alt_if]">$PARAM[right_alt]</onright>
-        <onright condition="![$PARAM[alt_if]]">$PARAM[right]</onright>
-        <onclick>$PARAM[action]</onclick>
+        <onright>9900</onright>
+        <onclick>$PARAM[click]</onclick>
+        <onclick condition="$PARAM[go] + Window.IsActive(home)">SetFocus(9900)</onclick>
+        <onclick condition="$PARAM[go] + !Window.IsActive(home)">ActivateWindow(home)</onclick>
       </control>
     </definition>
   </include>
@@ -240,6 +220,7 @@
     <param name="top"/>
     <param name="icon"/>
     <param name="color" default="quiet"/>
+    <param name="current" default="false"/>
     <definition>
       <control type="image">
         <left>40</left>
@@ -247,6 +228,15 @@
         <width>32</width>
         <height>32</height>
         <texture colordiffuse="$PARAM[color]">icons/$PARAM[icon].png</texture>
+        <visible>!Control.HasFocus($PARAM[id]) + ![$PARAM[current]]</visible>
+      </control>
+      <control type="image">
+        <left>40</left>
+        <top>$PARAM[top]</top>
+        <width>32</width>
+        <height>32</height>
+        <texture colordiffuse="text">icons/$PARAM[icon].png</texture>
+        <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[current]]</visible>
       </control>
       <control type="image">
         <left>40</left>
@@ -436,6 +426,297 @@
         </control>
       </focusedlayout>
     </definition>
+  </include>
+
+  <!-- The library grid (MyVideoNav.xml): posters of 264x392, 24 px apart both ways -->
+  <include name="GridPosterLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="264" height="392">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="264" height="392">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="124,184"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18">shapes/ring-r12.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- ===== Pelis and Series (mockup 04): a row per library. Rows.xml writes the rows out
+       with their ids and places; each is a library tile, then its newest items. ===== -->
+
+  <!-- Section change: the content fades in rising 24 px, and fades out -->
+  <include name="SectionMotion">
+    <animation type="Visible" reversible="false">
+      <effect type="fade" start="0" end="100" time="200"/>
+      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+    </animation>
+    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+  </include>
+
+  <!-- A row: its title and count, its library tile and the library's newest items.
+       The section's libraries list ($PARAM[libs], out of sight) gives the title, count, tile
+       and path; the posters load once the row above has had focus (kodyfin.<section>.loaded).
+       Params: section (movies, shows), k (row), next (k + 1), early (true for the rows
+       shown while the libraries load), libs, tile, posters, up_tile, up_posters,
+       down_tile, down_posters (lists of the rows around), label_top, list_top, card_top,
+       rail (the section's rail button), path (its posters' path, empty until they may load). -->
+  <include name="SectionRow">
+    <param name="section"/>
+    <param name="k"/>
+    <param name="next"/>
+    <param name="early"/>
+    <param name="libs"/>
+    <param name="tile"/>
+    <param name="posters"/>
+    <param name="up_tile"/>
+    <param name="up_posters"/>
+    <param name="down_tile"/>
+    <param name="down_posters"/>
+    <param name="label_top"/>
+    <param name="list_top"/>
+    <param name="card_top"/>
+    <param name="rail"/>
+    <param name="path"/>
+    <definition>
+      <control type="group">
+        <visible>Integer.IsGreater(Container($PARAM[libs]).NumItems,$PARAM[k]) | [$PARAM[early] + Integer.IsEqual(Container($PARAM[libs]).NumItems,0)]</visible>
+        <!-- Rows above the one in focus fade as they rise under the hero -->
+        <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.$PARAM[section].row),$PARAM[k])">Conditional</animation>
+        <control type="grouplist">
+          <left>168</left>
+          <top>$PARAM[label_top]</top>
+          <width>1600</width>
+          <height>40</height>
+          <orientation>horizontal</orientation>
+          <itemgap>14</itemgap>
+          <usecontrolcoords>true</usecontrolcoords>
+          <visible>!String.IsEmpty(Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Label)</visible>
+          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+          <control type="label">
+            <width>auto</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>row</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Label]</label>
+          </control>
+          <control type="label">
+            <top>3</top>
+            <width>auto</width>
+            <height>40</height>
+            <aligny>center</aligny>
+            <font>metasmall</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Property(count)]</label>
+          </control>
+        </control>
+
+        <!-- The library tile: one static item, so focus can land on it before anything loads.
+             OK opens the grid. -->
+        <control type="list" id="$PARAM[tile]">
+          <left>164</left>
+          <top>$PARAM[list_top]</top>
+          <width>308</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <onfocus>SetProperty(lastrow,$PARAM[tile])</onfocus>
+          <onfocus>SetProperty(kodyfin.$PARAM[section].row,$PARAM[k])</onfocus>
+          <onfocus>SetProperty(kodyfin.$PARAM[section].focus,$PARAM[tile])</onfocus>
+          <onfocus condition="!Integer.IsGreaterOrEqual(Window.Property(kodyfin.$PARAM[section].loaded),$PARAM[next])">SetProperty(kodyfin.$PARAM[section].loaded,$PARAM[next])</onfocus>
+          <onup>$PARAM[up_tile]</onup>
+          <ondown>$PARAM[down_tile]</ondown>
+          <onleft>$PARAM[rail]</onleft>
+          <onright>$PARAM[posters]</onright>
+          <onclick condition="!String.IsEmpty(ListItem.Property(id))">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+          <itemlayout width="308" height="368">
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include>LibraryTileBody</include>
+            </control>
+          </itemlayout>
+          <focusedlayout width="308" height="368">
+            <control type="group">
+              <include content="FocusZoom"><param name="center" value="154,184"/></include>
+              <control type="group">
+                <left>4</left>
+                <top>4</top>
+                <include>LibraryTileBody</include>
+              </control>
+              <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>308</width>
+                <height>368</height>
+                <texture border="18">shapes/ring-r12.png</texture>
+                <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+                <visible>Control.HasFocus($PARAM[tile])</visible>
+              </control>
+            </control>
+          </focusedlayout>
+          <!-- Kodi reads every ListItem label in the layout, and in a click, from the list's own
+               item, so the item carries the library's texts and id (refreshed once a second) -->
+          <content>
+            <item>
+              <label>$INFO[Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Label]</label>
+              <label2>$INFO[Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Property(cta)]</label2>
+              <property name="id">$INFO[Container($PARAM[libs]).ListItemAbsolute($PARAM[k]).Property(id)]</property>
+              <property name="kind">library</property>
+            </item>
+          </content>
+        </control>
+
+        <!-- While the posters load: cards in the surface colour, which fade into them -->
+        <control type="grouplist">
+          <left>492</left>
+          <top>$PARAM[card_top]</top>
+          <width>1428</width>
+          <height>360</height>
+          <orientation>horizontal</orientation>
+          <itemgap>24</itemgap>
+          <visible>Integer.IsEqual(Container($PARAM[posters]).NumItems,0)</visible>
+          <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
+          <include>PlaceholderPosters</include>
+        </control>
+
+        <!-- The newest items, as on Inicio: OK opens their page. Five whole posters fit beside
+             the tile and the edge cuts the sixth, so the movement is 4 (see Home.xml). -->
+        <control type="fixedlist" id="$PARAM[posters]">
+          <left>488</left>
+          <top>$PARAM[list_top]</top>
+          <width>1432</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <focusposition>0</focusposition>
+          <movement>4</movement>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onfocus>SetProperty(lastrow,$PARAM[posters])</onfocus>
+          <onfocus>SetProperty(kodyfin.$PARAM[section].row,$PARAM[k])</onfocus>
+          <onfocus>SetProperty(kodyfin.$PARAM[section].focus,$PARAM[posters])</onfocus>
+          <onfocus condition="!Integer.IsGreaterOrEqual(Window.Property(kodyfin.$PARAM[section].loaded),$PARAM[next])">SetProperty(kodyfin.$PARAM[section].loaded,$PARAM[next])</onfocus>
+          <onup>$PARAM[up_posters]</onup>
+          <ondown>$PARAM[down_posters]</ondown>
+          <onleft>$PARAM[tile]</onleft>
+          <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container($PARAM[posters]).NumItems,0)">Conditional</animation>
+          <include content="PosterLayouts"><param name="list" value="$PARAM[posters]"/></include>
+          <content target="videos">$PARAM[path]</content>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The library tile, 300x360: BIBLIOTECA, the library's name and "Ver las 802" -->
+  <include name="LibraryTileBody">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>300</width>
+      <height>360</height>
+      <texture>tiles/library.png</texture>
+    </control>
+    <control type="label">
+      <left>24</left>
+      <top>22</top>
+      <width>252</width>
+      <height>24</height>
+      <font>hint</font>
+      <textcolor>quiet</textcolor>
+      <label>$LOCALIZE[31040]</label>
+    </control>
+    <control type="textbox">
+      <left>24</left>
+      <top>60</top>
+      <width>252</width>
+      <height>226</height>
+      <aligny>center</aligny>
+      <font>display26</font>
+      <textcolor>text</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+    </control>
+    <control type="label">
+      <left>24</left>
+      <top>300</top>
+      <width>252</width>
+      <height>36</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>button</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Label2,, →]</label>
+    </control>
+  </include>
+
+  <!-- Placeholder posters, 240x360 in the surface colour, for a grouplist 24 px apart -->
+  <include name="PlaceholderPosters">
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+  </include>
+
+  <!-- Busy indicator (mockup 16): three 16 px dots that light up in turn, opacity only,
+       240 ms each; the cycle is 960 ms, so it starts and ends with every dot dim -->
+  <include name="BusyDots">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>16</width>
+      <height>16</height>
+      <texture colordiffuse="text">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="0"/>
+        <effect type="fade" start="100" end="25" time="240" delay="240"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
+    <control type="image">
+      <left>32</left>
+      <top>0</top>
+      <width>16</width>
+      <height>16</height>
+      <texture colordiffuse="text">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="240"/>
+        <effect type="fade" start="100" end="25" time="240" delay="480"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
+    <control type="image">
+      <left>64</left>
+      <top>0</top>
+      <width>16</width>
+      <height>16</height>
+      <texture colordiffuse="text">masks/circle.png</texture>
+      <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <effect type="fade" start="25" end="100" time="240" delay="480"/>
+        <effect type="fade" start="100" end="25" time="240" delay="720"/>
+        <effect type="fade" start="100" end="100" time="1" delay="959"/>
+      </animation>
+    </control>
   </include>
 
   <!-- ===== Focus: zoom to 1.06 with a 4 px white ring, 160 ms ease out ===== -->
@@ -877,6 +1158,7 @@
         <!-- Leer más needs no Python: it opens the page's PlotPanel -->
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
       </control>
     </definition>

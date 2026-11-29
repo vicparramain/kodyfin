@@ -52,6 +52,12 @@ def spanish():
     texts.role = "como {role}"
     texts.mark_seen = "Marcar como vista"
     texts.mark_unseen = "Marcar como no vista"
+    texts.thousands = "."
+    texts.view_all = "Ver las {count}"
+    texts.movies_count = "{count} películas"
+    texts.one_movie = "1 película"
+    texts.shows_count = "{count} series"
+    texts.one_show = "1 serie"
     return texts
 
 
