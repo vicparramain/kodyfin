@@ -198,3 +198,16 @@ msgstr "Islandés"
 msgctxt "#32137"
 msgid "Persian"
 msgstr "Persa"
+
+# Buscar: the count line and an empty search
+msgctxt "#32140"
+msgid "{count} people"
+msgstr "{count} personas"
+
+msgctxt "#32141"
+msgid "1 person"
+msgstr "1 persona"
+
+msgctxt "#32142"
+msgid "No results for “{term}”"
+msgstr "Sin resultados para «{term}»"
