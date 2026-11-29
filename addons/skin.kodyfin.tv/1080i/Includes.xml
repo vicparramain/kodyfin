@@ -133,12 +133,14 @@
           <param name="here" value="$PARAM[shows_here]"/>
           <param name="reset" value="6290"/>
         </include>
+        <!-- Until Ajustes exists, OK on it opens Acerca de (Custom_1130_About.xml) -->
         <include content="RailButton">
           <param name="id" value="9005"/>
           <param name="top" value="968"/>
           <param name="label" value="31005"/>
           <param name="font" value="$PARAM[settings_font]"/>
           <param name="up" value="9004"/>
+          <param name="click" value="ActivateWindow(1130)"/>
         </include>
       </control>
       <!-- Icons: light for the current place, dark on the focused pill -->
