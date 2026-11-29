@@ -1,25 +1,40 @@
-"""Write the TV skin's DialogSelect.xml, the dialog our menus use (mockups 10 and 15).
+"""Write the TV skin's DialogSelect.xml, Kodi's select dialog (mockups 10, 15 and 55).
 
 Usage: python tools/skin_select_dialog.py
 
-Kodi does not size this dialog to its items, so it gets one panel size per item count,
-centred, from the row, header and footer heights below. Edit those and run it again.
+Two kinds of callers share it. Our menus (the item menu, the question where to start, the
+versions) set an eyebrow and an icon per row through the plugin (Window(Home).Property(
+kodyfin.menu.*), ListItem.Property(icon)). Kodi's own lists (a setting's values, add-ons, a
+multiple choice) bring a heading and, at times, the value in use (ListItem.IsSelected, a check),
+an add-on's icon and summary (the detailed list), and buttons: Aceptar for a multiple choice,
+Más… for add-ons (5 and 8). Kodi does not size this dialog to its items, so there is a panel for
+every count up to MAX_ROWS, with and without the eyebrow and the buttons, centred; a longer list
+scrolls inside eight rows with a scrollbar. Edit the sizes here and run it again.
 """
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i" / "DialogSelect.xml"
 
 ROW = 72          # 64 px row + 8 px gap
-HEADER = 144      # padding 38, eyebrow 24, gap 6, title 46, gap 30
-PROGRESS = 41     # the resume question's progress row: gap 20 and 21 px
-FOOTER = 86       # gap 24, hint 22, padding 40
 MAX_ROWS = 8
-TITLE_BOTTOM = 114  # padding 38, eyebrow 24, gap 6, title 46
+WIDTH, PAD = 760, 40
+ROW_W = WIDTH - 2 * PAD
+# With an eyebrow (our menus, mockups 10 and 15): padding 38, eyebrow 24, gap 6, title 46, gap 30;
+# a plain heading (Kodi's lists, mockup 55): padding 40, title 46, gap 22
+HEADER = {True: 144, False: 108}
+TITLE = {True: 68, False: 40}
+PROGRESS = 41     # the resume question's progress row: gap 20 and 21 px
+BUTTONS = 80      # gap 24 and Kodi's buttons, 56
+HINT_GAP = {True: 24, False: 46}
+BOTTOM = {True: 40, False: 54}
+HINT = 22
+EYEBROW = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))"
+PLAIN = "String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))"
 PROGRESS_ON = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))"
-
-
-def height(n, progress=False):
-    return HEADER + (PROGRESS if progress else 0) + n * ROW - 8 + FOOTER
+PROGRESS_OFF = "String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))"
+WITH_BUTTONS = "[Control.IsVisible(5) | Control.IsVisible(8)]"
+NO_BUTTONS = "![Control.IsVisible(5) | Control.IsVisible(8)]"
+LONG = "[Integer.IsGreater(Container(3).NumItems,{0}) | Integer.IsGreater(Container(6).NumItems,{0})]".format(MAX_ROWS)
 
 
 def count(n):
@@ -28,91 +43,173 @@ def count(n):
     return "[{0}(Container(3).NumItems,{1}) | {0}(Container(6).NumItems,{1})]".format(test, value)
 
 
-base_top = (1080 - height(MAX_ROWS)) // 2
-panels, slides = [], []
-for n, progress in [(n, False) for n in range(1, MAX_ROWS + 1)] + [(2, True)]:
-    h = height(n, progress)
+def height(n, eyebrow, buttons, progress):
+    return (HEADER[eyebrow] + (PROGRESS if progress else 0) + n * ROW - 8 + (BUTTONS if buttons else 0)
+            + HINT_GAP[eyebrow] + HINT + BOTTOM[eyebrow])
+
+
+# Every shape the dialog takes: (rows, eyebrow, buttons, progress). The progress row comes only
+# with the resume question: two rows, an eyebrow, no buttons.
+VARIANTS = [(n, e, b, False) for n in range(1, MAX_ROWS + 1) for e in (True, False) for b in (False, True)]
+VARIANTS.append((2, True, False, True))
+
+
+def condition(n, eyebrow, buttons, progress):
+    parts = [count(n), EYEBROW if eyebrow else PLAIN, WITH_BUTTONS if buttons else NO_BUTTONS]
+    if eyebrow:
+        parts.append(PROGRESS_ON if progress else PROGRESS_OFF)
+    return " + ".join(parts)
+
+
+panels, moves = [], []
+for variant in VARIANTS:
+    h = height(*variant)
     top = (1080 - h) // 2
-    condition = count(n) + (" + " if progress else " + !") + PROGRESS_ON
+    test = condition(*variant)
     for texture, colour, border in (("shapes/r20.png", "dialog", 22), ("shapes/outline-r22.png", "dialogline", 24)):
         panels.append("\n".join([
             '      <control type="image">',
-            "        <width>760</width>",
+            "        <top>{}</top>".format(top),
+            "        <width>{}</width>".format(WIDTH),
             "        <height>{}</height>".format(h),
             '        <texture border="{}" colordiffuse="{}">{}</texture>'.format(border, colour, texture),
-            "        <visible>{}</visible>".format(condition),
+            "        <visible>{}</visible>".format(test),
             "      </control>"]))
-    if top != base_top:
-        slides.append('      <animation effect="slide" end="0,{}" time="0" condition="{}">Conditional</animation>'
-                      .format(top - base_top, condition))
+    moves.append('        <animation effect="slide" end="0,{}" time="0" condition="{}">Conditional</animation>'
+                 .format(top, test))
 
 
-def label(left, width, font, colour, info, align=None):
+def slide(y, test, indent=8):
+    return '{}<animation effect="slide" end="0,{}" time="0" condition="{}">Conditional</animation>'.format(
+        " " * indent, y, test)
+
+
+def label(left, width, font, colour, info, align=None, top=0, height_=64, visible=None):
     lines = ['          <control type="label">',
              "            <left>{}</left>".format(left),
+             "            <top>{}</top>".format(top),
              "            <width>{}</width>".format(width),
-             "            <height>64</height>"]
+             "            <height>{}</height>".format(height_)]
     if align:
         lines.append("            <align>{}</align>".format(align))
     lines += ["            <aligny>center</aligny>",
+              "            <scroll>false</scroll>",
               "            <font>{}</font>".format(font),
               "            <textcolor>{}</textcolor>".format(colour),
-              "            <label>$INFO[{}]</label>".format(info),
-              "          </control>"]
+              # A list draws a selected item's labels in their selectedcolor, by default none
+              "            <selectedcolor>{}</selectedcolor>".format(colour),
+              "            <label>$INFO[{}]</label>".format(info)]
+    if visible:
+        lines.append("            <visible>{}</visible>".format(visible))
+    lines.append("          </control>")
     return lines
 
 
-def layout(tag, focused, icons):
-    text_x = 64 if icons else 24
-    text_w = 680 - text_x - 24
-    lines = ['        <{} width="680" height="{}">'.format(tag, ROW),
+def image(left, top, size, texture, colour=None, visible=None, aspect=None):
+    lines = ['          <control type="image">',
+             "            <left>{}</left>".format(left),
+             "            <top>{}</top>".format(top),
+             "            <width>{}</width>".format(size),
+             "            <height>{}</height>".format(size),
+             "            <texture{}>{}</texture>".format(' colordiffuse="{}"'.format(colour) if colour else "", texture)]
+    if aspect:
+        lines.append("            <aspectratio>{}</aspectratio>".format(aspect))
+    if visible:
+        lines.append("            <visible>{}</visible>".format(visible))
+    lines.append("          </control>")
+    return lines
+
+
+SELECTED = "ListItem.IsSelected"
+OURS = "!String.IsEmpty(ListItem.Property(icon))"  # our menus: an action icon on each row
+KODIS = "String.IsEmpty(ListItem.Property(icon))"
+HAS_ICON = "!String.IsEmpty(ListItem.Icon)"
+
+
+def layout(tag, focused, detailed):
+    """A row: white with focus, outlined at rest; the value in use checked at the right."""
+    ink = "ink" if focused else "body"
+    sub = "inksub" if focused else "quiet"
+    font = "button" if focused else "label"
+    right = ROW_W - 24
+    lines = ['        <{} width="{}" height="{}">'.format(tag, ROW_W, ROW),
              '          <control type="image">',
-             "            <width>680</width>",
+             "            <width>{}</width>".format(ROW_W),
              "            <height>64</height>",
              '            <texture border="16" colordiffuse="{}">{}</texture>'.format(
                  "text" if focused else "line", "shapes/r14.png" if focused else "shapes/outline-r14.png"),
              "          </control>"]
-    if icons:
-        lines += ['          <control type="image">',
-                  "            <left>24</left>",
-                  "            <top>20</top>",
-                  "            <width>24</width>",
-                  "            <height>24</height>",
-                  '            <texture colordiffuse="{}">$INFO[ListItem.Property(icon),icons/action-,.png]</texture>'
-                  .format("ink" if focused else "body"),
-                  "          </control>"]
-    lines += label(text_x, text_w, "button" if focused else "label", "ink" if focused else "body", "ListItem.Label")
-    lines += label(text_x, text_w, "metasmall", "inksub" if focused else "quiet", "ListItem.Label2", align="right")
+    lines += image(right - 24, 20, 24, "settings/check.png", "ink" if focused else "accent", visible=SELECTED)
+    if not detailed:
+        lines += label(24, right - 24 - 24, font, ink, "ListItem.Label", visible="!" + SELECTED)
+        lines += label(24, right - 24 - 48, font, ink, "ListItem.Label", visible=SELECTED)
+        lines += label(24, right - 24, "metasmall", sub, "ListItem.Label2", align="right", visible="!" + SELECTED)
+        lines += label(24, right - 24 - 40, "metasmall", sub, "ListItem.Label2", align="right", visible=SELECTED)
+    else:
+        # Our menus: the action's icon, the label, a value at the right
+        lines += image(24, 20, 24, "$INFO[ListItem.Property(icon),icons/action-,.png]", ink, visible=OURS)
+        lines += label(64, right - 64, font, ink, "ListItem.Label", visible=OURS)
+        lines += label(64, right - 64, "metasmall", sub, "ListItem.Label2", align="right", visible=OURS)
+        # Kodi's details (add-ons): its icon, the name and a line of summary under it
+        lines += image(16, 12, 40, "$INFO[ListItem.Icon]", visible=KODIS + " + " + HAS_ICON, aspect="keep")
+        for left, test in ((72, KODIS + " + " + HAS_ICON), (24, KODIS + " + !" + HAS_ICON)):
+            width = right - left - 40
+            lines += label(left, width, font, ink, "ListItem.Label", top=6, height_=30, visible=test)
+            lines += label(left, width, "note19", sub, "ListItem.Label2", top=34, height_=24, visible=test)
     lines.append("        </{}>".format(tag))
     return lines
 
 
-def list_control(list_id, icons):
+def list_control(list_id, detailed):
     lines = ['      <control type="list" id="{}">'.format(list_id),
-             "        <left>40</left>",
-             "        <top>{}</top>".format(HEADER),
-             "        <width>680</width>",
+             "        <left>{}</left>".format(PAD),
+             "        <top>{}</top>".format(HEADER[True]),
+             "        <width>{}</width>".format(ROW_W),
              "        <height>{}</height>".format(MAX_ROWS * ROW - 8),
              "        <orientation>vertical</orientation>",
+             "        <pagecontrol>61</pagecontrol>",
              '        <scrolltime tween="cubic" easing="out">200</scrolltime>',
-             '        <animation effect="slide" end="0,{}" time="0" condition="{}">Conditional</animation>'
-             .format(PROGRESS, PROGRESS_ON)]
-    lines += layout("itemlayout", False, icons) + layout("focusedlayout", True, icons)
+             "        <ondown>9001</ondown>",
+             slide(PROGRESS, PROGRESS_ON),
+             slide(HEADER[False] - HEADER[True], PLAIN)]
+    lines += layout("itemlayout", False, detailed) + layout("focusedlayout", True, detailed)
     lines.append("      </control>")
     return "\n".join(lines)
 
 
-hint_slides = "\n".join(
-    '        <animation effect="slide" end="0,{}" time="0" condition="{}">Conditional</animation>'.format(
-        min(n, MAX_ROWS) * ROW, count(n)) for n in range(1, MAX_ROWS + 1))
+def footer_slides():
+    """The buttons and the hint follow the last row."""
+    lines = [slide((min(n, MAX_ROWS) - 1) * ROW, count(n)) for n in range(2, MAX_ROWS + 1)]
+    lines += [slide(PROGRESS, PROGRESS_ON), slide(HEADER[False] - HEADER[True], PLAIN)]
+    return "\n".join(lines)
 
+
+def dialog_button(control_id):
+    return "\n".join([
+        '          <control type="button" id="{}">'.format(control_id),
+        "            <width>auto</width>",
+        "            <height>56</height>",
+        "            <textoffsetx>26</textoffsetx>",
+        "            <aligny>center</aligny>",
+        "            <font>button22</font>",
+        "            <textcolor>body</textcolor>",
+        "            <focusedcolor>ink</focusedcolor>",
+        '            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>',
+        '            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>',
+        "            <pulseonselect>false</pulseonselect>",
+        "          </control>"])
+
+
+first_footer = HEADER[True] + ROW - 8 + 24  # one row, an eyebrow: where the buttons start
 xml = """<?xml version="1.0" encoding="UTF-8"?>
-<!-- Kodi's select dialog, which our menus use (mockups 10 and 15): the item menu, the
-     question where to start, the versions. The plugin puts an icon (ListItem.Property(icon))
-     and a value (Label2) on each row, and the header's eyebrow and progress line in
-     Window(Home).Property(kodyfin.menu.*). Kodi does not size this dialog to its items, so
-     there is a panel for each count up to {max_rows}, centred.
-     Written by tools/skin_select_dialog.py: edit the heights there and run it again. -->
+<!-- Kodi's select dialog (mockups 10, 15 and 55). Our menus (the item menu, the question where to
+     start, the versions) bring an eyebrow and the header's progress line in
+     Window(Home).Property(kodyfin.menu.*) and an icon and a value on each row; Kodi's own lists
+     bring the value in use (checked), an add-on's icon and summary, and buttons such as Aceptar
+     for a multiple choice (5, 8). Kodi does not size this dialog to its items, so there is a
+     panel for every count up to {max_rows}, with and without the eyebrow and the buttons, centred;
+     a longer list scrolls in {max_rows} rows with a scrollbar.
+     Written by tools/skin_select_dialog.py: edit the sizes there and run it again. -->
 <window>
   <defaultcontrol always="true">3</defaultcontrol>
   <include>DialogMotion</include>
@@ -125,29 +222,31 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
       <texture colordiffuse="dialogdim">white.png</texture>
     </control>
     <control type="group">
-      <left>580</left>
-      <top>{base_top}</top>
-{slides}
+      <left>{left}</left>
+      <top>0</top>
 {panels}
+      <control type="group">
+{moves}
       <control type="label">
-        <left>40</left>
+        <left>{pad}</left>
         <top>38</top>
-        <width>680</width>
+        <width>{row_w}</width>
         <height>24</height>
         <font>caption</font>
         <textcolor>quiet</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.menu.eyebrow)]</label>
       </control>
       <control type="label" id="1">
-        <left>40</left>
-        <top>68</top>
-        <width>680</width>
+        <left>{pad}</left>
+        <top>{title}</top>
+        <width>{row_w}</width>
         <height>46</height>
         <font>heading</font>
         <textcolor>text</textcolor>
+{title_slide}
       </control>
       <control type="group">
-        <left>40</left>
+        <left>{pad}</left>
         <top>{progress_top}</top>
         <visible>{progress_on}</visible>
         <control type="progress">
@@ -170,26 +269,61 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
       </control>
 {simple}
 {detailed}
-      <control type="label">
-        <left>40</left>
-        <top>{hint_top}</top>
-        <width>680</width>
-        <height>22</height>
-        <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31033]</label>
-        <animation effect="slide" end="0,{progress}" time="0" condition="{progress_on}">Conditional</animation>
-{hint_slides}
+      <control type="scrollbar" id="61">
+        <left>{bar_left}</left>
+        <top>{list_top}</top>
+        <width>6</width>
+        <height>{list_h}</height>
+        <orientation>vertical</orientation>
+        <showonepage>false</showonepage>
+        <texturesliderbackground border="3" colordiffuse="line">shapes/bar.png</texturesliderbackground>
+        <texturesliderbar border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbar>
+        <texturesliderbarfocus border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbarfocus>
+        <textureslidernib/>
+        <textureslidernibfocus/>
+        <onleft condition="Control.IsVisible(3)">3</onleft>
+        <onleft condition="Control.IsVisible(6)">6</onleft>
+        <visible>{long}</visible>
+{list_slides}
       </control>
-      <!-- Buttons Kodi expects; our menus do not use them -->
-      <control type="button" id="5"><visible>false</visible></control>
+      <control type="group">
+        <left>{pad}</left>
+        <top>{footer}</top>
+{footer_slides}
+        <control type="grouplist" id="9001">
+          <width>{row_w}</width>
+          <height>56</height>
+          <orientation>horizontal</orientation>
+          <itemgap>12</itemgap>
+          <onup condition="Control.IsVisible(3)">3</onup>
+          <onup condition="Control.IsVisible(6)">6</onup>
+{button5}
+{button8}
+        </control>
+        <control type="label">
+          <width>{row_w}</width>
+          <height>{hint}</height>
+          <font>hint</font>
+          <textcolor>quiet</textcolor>
+          <label>$LOCALIZE[31033]</label>
+          <animation effect="slide" end="0,{hint_gap}" time="0" condition="{plain}">Conditional</animation>
+          <animation effect="slide" end="0,{buttons}" time="0" condition="{with_buttons}">Conditional</animation>
+        </control>
+      </control>
+      <!-- Kodi's Cancelar: Back does it -->
       <control type="button" id="7"><visible>false</visible></control>
-      <control type="button" id="8"><visible>false</visible></control>
+      </control>
     </control>
   </controls>
 </window>
-""".format(max_rows=MAX_ROWS, base_top=base_top, slides="\n".join(slides), panels="\n".join(panels),
-           progress_top=TITLE_BOTTOM + 20, progress_on=PROGRESS_ON, simple=list_control(3, False),
-           detailed=list_control(6, True), hint_top=HEADER - 8 + 24, progress=PROGRESS, hint_slides=hint_slides)
+""".format(max_rows=MAX_ROWS, left=(1920 - WIDTH) // 2, panels="\n".join(panels), moves="\n".join(moves),
+           pad=PAD, row_w=ROW_W, title=TITLE[True], title_slide=slide(TITLE[False] - TITLE[True], PLAIN),
+           progress_top=TITLE[True] + 46 + 20, progress_on=PROGRESS_ON, simple=list_control(3, False),
+           detailed=list_control(6, True), bar_left=PAD + ROW_W + 12, list_top=HEADER[True],
+           list_h=MAX_ROWS * ROW - 8, long=LONG,
+           list_slides="\n".join([slide(PROGRESS, PROGRESS_ON), slide(HEADER[False] - HEADER[True], PLAIN)]),
+           footer=first_footer, footer_slides=footer_slides(), button5=dialog_button(5), button8=dialog_button(8),
+           hint=HINT, hint_gap=HINT_GAP[False] - HINT_GAP[True], plain=PLAIN, buttons=BUTTONS,
+           with_buttons=WITH_BUTTONS)
 OUT.write_text(xml, encoding="utf-8", newline="\n")
-print("{}: {} lines, base top {}".format(OUT.name, xml.count("\n"), base_top))
+print("{}: {} lines, {} shapes".format(OUT.name, xml.count("\n"), len(VARIANTS)))

@@ -11,6 +11,8 @@
   <include>OsdOnTop</include>
   <animation type="WindowOpen" reversible="false">
     <effect type="fade" start="0" end="100" time="220"/>
+  </animation>
+  <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
     <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
   </animation>
   <animation type="WindowClose" reversible="false">
@@ -57,7 +59,7 @@
           <texturenofocus border="68,0,36,0">osd/skip-nofocus.png</texturenofocus>
           <onup>ActivateWindow(videoosd)</onup>
           <ondown>ActivateWindow(videoosd)</ondown>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out">Focus</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
         </control>
       </control>
     </control>

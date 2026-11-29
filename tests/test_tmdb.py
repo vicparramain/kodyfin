@@ -160,3 +160,15 @@ def test_the_trailer_picked_is_on_youtube_a_trailer_before_a_teaser_and_official
     assert tmdb.pick_trailer([video("teaser", "Teaser"), video("featurette", "Featurette")]) == "teaser"
     assert tmdb.pick_trailer([video("", "Trailer"), video("clip", "Clip")]) is None
     assert tmdb.pick_trailer(None) is None
+
+
+def test_ajustes_checks_a_typed_key_without_a_language():
+    api, transport = client({"/3/authentication": {"success": True}})
+    assert api.check_key() is True
+    path, query, _ = transport.calls[0]
+    assert path == "/3/authentication" and query == {"api_key": KEY}
+    refused, _ = client({"/3/authentication": 401})
+    assert refused.check_key() is False
+    down, _ = client({"/3/authentication": 503})
+    with pytest.raises(tmdb.TmdbError):
+        down.check_key()

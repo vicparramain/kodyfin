@@ -428,6 +428,257 @@ msgctxt "#31248"
 msgid "not in your list · OK adds it"
 msgstr ""
 
+# Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
+msgctxt "#31281"
+msgid "Kodi settings"
+msgstr ""
+
+msgctxt "#31282"
+msgid "Settings · Kodi"
+msgstr ""
+
+msgctxt "#31283"
+msgid "All of Kodi, in our look. Our own (accounts, playback, Inicio) is in Settings."
+msgstr ""
+
+msgctxt "#31284"
+msgid "Video, music, language and subtitles"
+msgstr ""
+
+msgctxt "#31285"
+msgid "Libraries, videos, music and pictures"
+msgstr ""
+
+msgctxt "#31286"
+msgid "Skin, region and language, screensaver"
+msgstr ""
+
+msgctxt "#31287"
+msgid "Display, audio, input and power"
+msgstr ""
+
+msgctxt "#31288"
+msgid "Remote control, UPnP, AirPlay"
+msgstr ""
+
+msgctxt "#31289"
+msgid "Installed, updates, repositories"
+msgstr ""
+
+msgctxt "#31290"
+msgid "User profiles and locks"
+msgstr ""
+
+msgctxt "#31291"
+msgid "Sources and folders"
+msgstr ""
+
+msgctxt "#31292"
+msgid "Version, network and storage"
+msgstr ""
+
+msgctxt "#31293"
+msgid "Recent notices and errors"
+msgstr ""
+
+# Ajustes, our settings screen (script-kodyfin-settings.xml, mockups 50 and 51)
+msgctxt "#31294"
+msgid "Accounts"
+msgstr ""
+
+msgctxt "#31295"
+msgid "Playback"
+msgstr ""
+
+msgctxt "#31296"
+msgid "Display"
+msgstr ""
+
+msgctxt "#31297"
+msgid "About"
+msgstr ""
+
+msgctxt "#31298"
+msgid "Who is signed in to Jellyfin, and your TMDb key."
+msgstr ""
+
+msgctxt "#31299"
+msgid "What Inicio shows, and how it moves."
+msgstr ""
+
+msgctxt "#31300"
+msgid "How what you watch starts and sounds. It holds for every film and series."
+msgstr ""
+
+msgctxt "#31301"
+msgid "The screensaver, the clock and the accent colour."
+msgstr ""
+
+msgctxt "#31302"
+msgid "Everything Kodi has, in our look."
+msgstr ""
+
+msgctxt "#31303"
+msgid "Player, media, interface, system and services, add-ons, profiles and files. OK opens them."
+msgstr ""
+
+msgctxt "#31304"
+msgid "Languages"
+msgstr ""
+
+msgctxt "#31305"
+msgid "Skips"
+msgstr ""
+
+msgctxt "#31306"
+msgid "Rows"
+msgstr ""
+
+msgctxt "#31307"
+msgid "Because you watched…"
+msgstr ""
+
+msgctxt "#31308"
+msgid "Motion"
+msgstr ""
+
+msgctxt "#31309"
+msgid "Clock"
+msgstr ""
+
+msgctxt "#31310"
+msgid "Look"
+msgstr ""
+
+msgctxt "#31311"
+msgid "User"
+msgstr ""
+
+msgctxt "#31312"
+msgid "Sign in"
+msgstr ""
+
+msgctxt "#31313"
+msgid "OK to sign in as someone else, with Quick Connect"
+msgstr ""
+
+msgctxt "#31314"
+msgid "To come back you will need a new Quick Connect code"
+msgstr ""
+
+msgctxt "#31315"
+msgid "TMDb key"
+msgstr ""
+
+msgctxt "#31316"
+msgid "Your own themoviedb.org key: Top 10, recommendations and sagas"
+msgstr ""
+
+msgctxt "#31317"
+msgid "Libraries on Inicio"
+msgstr ""
+
+msgctxt "#31318"
+msgid "Their tiles and their rows"
+msgstr ""
+
+msgctxt "#31319"
+msgid "Less motion"
+msgstr ""
+
+msgctxt "#31320"
+msgid "Everything fades in, without zooms or slides"
+msgstr ""
+
+msgctxt "#31321"
+msgid "Audio"
+msgstr ""
+
+msgctxt "#31322"
+msgid "When the film or episode has it"
+msgstr ""
+
+msgctxt "#31323"
+msgid "With a Quick Connect code from the Jellyfin app"
+msgstr ""
+
+msgctxt "#31324"
+msgid "When they show, and in which language"
+msgstr ""
+
+msgctxt "#31325"
+msgid "Remember audio and subtitles per series"
+msgstr ""
+
+msgctxt "#31326"
+msgid "What you choose in an episode holds for the next ones"
+msgstr ""
+
+msgctxt "#31327"
+msgid "Skip intro and recap"
+msgstr ""
+
+msgctxt "#31328"
+msgid "When an episode starts"
+msgstr ""
+
+msgctxt "#31329"
+msgid "Next episode automatically"
+msgstr ""
+
+msgctxt "#31330"
+msgid "In the credits, with a countdown"
+msgstr ""
+
+msgctxt "#31331"
+msgid "Right or OK to go in · Up, the bar"
+msgstr ""
+
+msgctxt "#31332"
+msgid "When nothing is playing and no key is pressed"
+msgstr ""
+
+msgctxt "#31333"
+msgid "Starts after"
+msgstr ""
+
+msgctxt "#31334"
+msgid "Minutes without a key"
+msgstr ""
+
+msgctxt "#31335"
+msgid "Format"
+msgstr ""
+
+msgctxt "#31336"
+msgid "The clock in the top right corner"
+msgstr ""
+
+msgctxt "#31337"
+msgid "Accent colour"
+msgstr ""
+
+msgctxt "#31338"
+msgid "Progress bars, switches and what is new"
+msgstr ""
+
+msgctxt "#31339"
+msgid "OK to change · Back or Left to the sections"
+msgstr ""
+
+msgctxt "#31340"
+msgid "OK to open · Up, the bar"
+msgstr ""
+
+# The skin's own settings window (SkinSettings.xml): they are in Ajustes
+msgctxt "#31341"
+msgid "kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
+msgstr ""
+
+msgctxt "#31342"
+msgid "Open Settings"
+msgstr ""
+
 # The top bar: Inicio, from its start
 msgctxt "#31350"
 msgid "Home"
