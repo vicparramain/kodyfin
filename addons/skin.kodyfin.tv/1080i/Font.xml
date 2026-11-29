@@ -49,8 +49,6 @@
     <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
     <font><name>rating24</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
     <font><name>body24</name><filename>Inter-Regular.ttf</filename><size>24</size><linespacing>1.24</linespacing></font>
-    <font><name>rail24</name><filename>Inter-Medium.ttf</filename><size>24</size></font>
-    <font><name>rail24strong</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
     <font><name>button22</name><filename>Inter-SemiBold.ttf</filename><size>22</size></font>
     <font><name>title20</name><filename>Inter-SemiBold.ttf</filename><size>20</size></font>
     <font><name>pill19</name><filename>Inter-Medium.ttf</filename><size>19</size></font>

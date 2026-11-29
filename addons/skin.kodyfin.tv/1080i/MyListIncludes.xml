@@ -3,16 +3,18 @@
      page is (PersonIncludes.xml). It lists one item, the page's own, in view 57 out of sight; its
      texts come as container properties (kodyfin.*), and its rows are lists the plugin fills from
      what the page call kept (?row=mylist): 7100 Películas and 7200 Series, under a hero as on Inicio,
-     or 7300, this week's Top 10, while nothing is saved. It opens from the rail's heart (Rail in
-     Includes.xml), and nothing else here knows where the rail is.
+     or 7300, this week's Top 10, while nothing is saved. It opens from the top bar's Mi lista (TopBar
+     in Includes.xml), which marks it as the place on show while it is the page.
 
      Focus:
      - The page opens on the first title of its first row with titles: view 57 takes the focus from
        the page before and names that row in kodyfin.listfocus, and a skin timer (Timers.xml) gives it
        the focus as soon as it can take it. Kodi keeps a page's lists while other pages show, so a new
        opening (another t) first puts the rows back at their first titles.
-     - Up and Down move between the rows, entering each at its first title; Back on a row goes to the
-       first title of the first row, and Back there leaves (9907), to where Mi lista was opened from.
+     - Up and Down move between the rows, entering each at its first title; Up from the first row
+       reaches the top bar, on Mi lista, and Down or Back there return to the same title (the bar's
+       9901). Back on a row goes to the first title of the first row, and Back there leaves (9907), to
+       where Mi lista was opened from. Left at a first title does nothing.
      - A poster opens its item page (from=mylist), through view 57 so that the item page's view gets
        the focus; Back there comes through the relay 9902, and view 57 gives the focus back to the
        row it was on (kodyfin.listrow), at the same title.
@@ -120,9 +122,10 @@
           <texture>scrims/hero-bottom.png</texture>
         </control>
         <!-- The clear logo, or the name in the display font. Kodi sets text lower in its box than CSS
-             does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of MI LISTA. -->
+             does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of the top bar,
+             as Inicio's does. -->
         <control type="image">
-          <left>168</left>
+          <left>96</left>
           <top>104</top>
           <width>900</width>
           <height>96</height>
@@ -132,7 +135,7 @@
           <visible>$EXP[ListHeroHasLogo]</visible>
         </control>
         <control type="label">
-          <left>168</left>
+          <left>96</left>
           <top>94</top>
           <width>1100</width>
           <height>96</height>
@@ -142,7 +145,7 @@
           <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleLarge]</visible>
         </control>
         <control type="label">
-          <left>168</left>
+          <left>96</left>
           <top>122</top>
           <width>1100</width>
           <height>70</height>
@@ -152,7 +155,7 @@
           <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleMedium]</visible>
         </control>
         <control type="label">
-          <left>168</left>
+          <left>96</left>
           <top>140</top>
           <width>1100</width>
           <height>52</height>
@@ -162,7 +165,7 @@
           <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleSmall]</visible>
         </control>
         <control type="grouplist">
-          <left>168</left>
+          <left>96</left>
           <top>217</top>
           <width>1500</width>
           <height>30</height>
@@ -230,7 +233,7 @@
           </control>
         </control>
         <control type="textbox">
-          <left>168</left>
+          <left>96</left>
           <top>268</top>
           <width>860</width>
           <height>120</height>
@@ -251,14 +254,14 @@
           <texture>backgrounds/mylist.png</texture>
         </control>
         <control type="image">
-          <left>166</left>
+          <left>94</left>
           <top>112</top>
           <width>72</width>
           <height>72</height>
           <texture colordiffuse="emptyheart">icons/heart-large.png</texture>
         </control>
         <control type="label">
-          <left>168</left>
+          <left>96</left>
           <top>206</top>
           <width>1300</width>
           <height>46</height>
@@ -269,7 +272,7 @@
         </control>
         <!-- The mockup's 900 px and Kodi's text, about 1 % wider, wrap alike -->
         <control type="textbox">
-          <left>168</left>
+          <left>96</left>
           <top>264</top>
           <width>910</width>
           <height>160</height>
@@ -277,18 +280,6 @@
           <textcolor>body</textcolor>
           <label>$LOCALIZE[31244] $LOCALIZE[31245]</label>
         </control>
-      </control>
-
-      <!-- MI LISTA · 19, over the hero (or MI LISTA when empty) -->
-      <control type="label">
-        <left>168</left>
-        <top>65</top>
-        <width>1000</width>
-        <height>30</height>
-        <aligny>center</aligny>
-        <font>caption</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31240]$INFO[Container.Property(kodyfin.count), · ]</label>
       </control>
 
       <!-- The rows, as on Inicio: the row in focus sits right under the hero and the next one peeks
@@ -308,7 +299,7 @@
           <control type="fixedlist" id="7100">
             <top>514</top>
             <include content="ListRow"><param name="id" value="7100"/></include>
-            <onup>noop</onup>
+            <onup>9002</onup>
             <ondown condition="$EXP[ListHasShows]">SetFocus(7100,0,absolute)</ondown>
             <ondown condition="$EXP[ListHasShows]">SetFocus(7200,0,absolute)</ondown>
             <ondown condition="!$EXP[ListHasShows]">noop</ondown>
@@ -331,7 +322,7 @@
             <include content="ListRow"><param name="id" value="7200"/></include>
             <onup condition="$EXP[ListHasMovies]">SetFocus(7200,0,absolute)</onup>
             <onup condition="$EXP[ListHasMovies]">SetFocus(7100,0,absolute)</onup>
-            <onup condition="!$EXP[ListHasMovies]">noop</onup>
+            <onup condition="!$EXP[ListHasMovies]">9002</onup>
             <ondown>noop</ondown>
             <onback condition="$EXP[ListHasMovies]">SetFocus(7200,0,absolute)</onback>
             <onback condition="$EXP[ListHasMovies]">9906</onback>
@@ -351,7 +342,7 @@
           <control type="fixedlist" id="7300">
             <top>514</top>
             <include content="ListRow"><param name="id" value="7300"/></include>
-            <onup>noop</onup>
+            <onup>9002</onup>
             <ondown>noop</ondown>
             <onback condition="Integer.IsGreater(Container(7300).CurrentItem,1)">9909</onback>
             <onback condition="!Integer.IsGreater(Container(7300).CurrentItem,1)">9907</onback>
@@ -387,11 +378,11 @@
       </control>
 
       <!-- The view Kodi needs: one listed item, the page's own. Out of sight. When it takes the focus
-           (the page opens, Right or Back from the rail, Back from an item page) it names the row to
+           (the page opens, Back from an item page) it names the row to
            focus, which a timer focuses as soon as it can (Timers.xml): the row this opening had,
            else the first with titles. A new opening first puts the rows back at their first titles:
            Control.Move wraps around a list, so back by its position reaches its last item and one
-           more forward its first. Should no row ever load, any key reaches the rail. -->
+           more forward its first. Should no row ever load, any key reaches the top bar. -->
       <control type="list" id="57">
         <left>-2000</left>
         <top>0</top>
@@ -409,10 +400,10 @@
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + !$EXP[ListHasMovies] + $EXP[ListHasShows]">SetProperty(kodyfin.listfocus,7200,videos)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListEmpty]">SetProperty(kodyfin.listfocus,7300,videos)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListOnShows]">SetProperty(kodyfin.listfocus,7200,videos)</onfocus>
-        <onup>9001</onup>
-        <ondown>9001</ondown>
-        <onleft>9001</onleft>
-        <onright>9001</onright>
+        <onup>9002</onup>
+        <ondown>9002</ondown>
+        <onleft>9002</onleft>
+        <onright>9002</onright>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
       </control>
@@ -426,7 +417,7 @@
     <param name="count"/>
     <definition>
       <control type="grouplist">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[top]</top>
         <width>1600</width>
         <height>40</height>
@@ -456,12 +447,12 @@
        left and the row sliding under it. Each row adds its keys: Up and Down enter the other row at
        its first title and put this one back at its own, and Back goes to the first title of the
        first row, then leaves. OK opens the title's page (from=mylist in its path brings Back to
-       it). Left reaches the rail as on every page. -->
+       it). Left at a first title does nothing, as on every page. -->
   <include name="ListRow">
     <param name="id"/>
     <definition>
-      <left>164</left>
-      <width>1756</width>
+      <left>92</left>
+      <width>1828</width>
       <height>368</height>
       <orientation>horizontal</orientation>
       <focusposition>0</focusposition>
@@ -470,7 +461,7 @@
       <onfocus>SetProperty(kodyfin.listrow,$PARAM[id],videos)</onfocus>
       <onfocus>SetProperty(kodyfin.listfor,$INFO[Container.Property(kodyfin.t)],videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.listfocus,videos)</onfocus>
-      <onleft>9001</onleft>
+      <onleft>noop</onleft>
       <onclick>SetProperty(kodyfin.listleaving,1,videos)</onclick>
       <onclick>SetFocus(57)</onclick>
       <onclick>ClearProperty(kodyfin.listleaving,videos)</onclick>
