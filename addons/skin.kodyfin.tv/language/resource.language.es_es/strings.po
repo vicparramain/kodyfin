@@ -856,3 +856,73 @@ msgstr "Salir"
 msgctxt "#31430"
 msgid "Skips: TheIntroDB, IntroDB and AniSkip"
 msgstr "Saltos: TheIntroDB, IntroDB y AniSkip"
+
+# The end panel (mockups 38, 39 and 77) and Valorar on the item pages (mockups 75 and 76)
+
+msgctxt "#31500"
+msgid "You've finished"
+msgstr "Has terminado"
+
+msgctxt "#31501"
+msgid "What did you think?"
+msgstr "¿Qué te ha parecido?"
+
+msgctxt "#31502"
+msgid "Not for me"
+msgstr "No me gusta"
+
+msgctxt "#31503"
+msgid "I like it"
+msgstr "Me gusta"
+
+msgctxt "#31504"
+msgid "Love it"
+msgstr "Me encanta"
+
+msgctxt "#31505"
+msgid "Love it also saves it in My list"
+msgstr "Me encanta también la guarda en Mi lista"
+
+msgctxt "#31506"
+msgid "Saved in My list"
+msgstr "Guardada en Mi lista"
+
+msgctxt "#31507"
+msgid "Back to keep watching the credits"
+msgstr "Atrás para seguir con los créditos"
+
+msgctxt "#31508"
+msgid "Last episode"
+msgstr "Último capítulo"
+
+msgctxt "#31509"
+msgid "Last one available"
+msgstr "Último disponible"
+
+msgctxt "#31510"
+msgid "You're all caught up on"
+msgstr "Estás al día con"
+
+msgctxt "#31511"
+msgid "your rating · OK takes it back"
+msgstr "es tu valoración · OK la quita"
+
+msgctxt "#31512"
+msgid "also saves it in My list"
+msgstr "también la guarda en Mi lista"
+
+msgctxt "#31513"
+msgid "OK to rate it"
+msgstr "OK para valorarla"
+
+msgctxt "#31514"
+msgid "not for you · OK to change it"
+msgstr "no te gusta · OK para cambiarlo"
+
+msgctxt "#31515"
+msgid "you like it · OK to change it"
+msgstr "te gusta · OK para cambiarlo"
+
+msgctxt "#31516"
+msgid "you love it · OK to change it"
+msgstr "te encanta · OK para cambiarlo"
