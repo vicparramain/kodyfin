@@ -50,17 +50,26 @@ ITEM_MENU_KEYS = """    <keyboard>
     <remote>
       <menu>{0}</menu>
     </remote>""".format(MENU)
+# Up and Down during playback open the OSD, as OK does, instead of jumping 10 minutes; their
+# long presses do nothing (Kodi's cycle audio and subtitles), and a noop long press also spares
+# Kodi waiting to tell a long press from a short one.
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
-<!-- Written by service.kodyfin: Back during playback stops it; a long press of OK opens our item menu. -->
+<!-- Written by service.kodyfin: Back during playback stops it, Up and Down open the OSD; a long press of OK opens our item menu. -->
 <keymap>
   <FullscreenVideo>
     <keyboard>
       <backspace>Stop</backspace>
       <escape>Stop</escape>
       <browser_back>Stop</browser_back>
+      <up>OSD</up>
+      <down>OSD</down>
+      <up mod="longpress">noop</up>
+      <down mod="longpress">noop</down>
     </keyboard>
     <remote>
       <back>Stop</back>
+      <up>OSD</up>
+      <down>OSD</down>
     </remote>
   </FullscreenVideo>
   <Home>
@@ -90,7 +99,7 @@ def ensure_keymap():
     with open(path, "w", encoding="utf-8") as keymap:
         keymap.write(KEYMAP)
     xbmc.executebuiltin("Action(reloadkeymaps)")
-    log("keymap installed: Back stops playback, a long press of OK opens the item menu")
+    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item menu")
 
 
 class Player(xbmc.Player):
