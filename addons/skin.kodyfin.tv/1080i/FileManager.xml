@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's file manager, from the hub: two folders side by side (20 and 21), each with the folder
+     on show (101, 102) and where the focus is in it (12, 13 are Kodi's counts). OK opens, a long
+     press offers what Kodi can do with an item (copy, move, rename, delete…); Left and Right
+     move between the two sides. -->
+<window>
+  <defaultcontrol always="true">20</defaultcontrol>
+  <backgroundcolor>0xff0a0b0e</backgroundcolor>
+  <controls>
+    <include>SettingsBackground</include>
+    <control type="group">
+      <include>SettingsOpen</include>
+      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/></include>
+      <control type="label">
+        <left>96</left>
+        <top>140</top>
+        <width>1300</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+        <label>$LOCALIZE[7]</label>
+      </control>
+      <include content="FileManagerSide"><param name="list" value="20"/><param name="path" value="101"/><param name="left" value="96"/><param name="other" value="21"/><param name="bar" value="60"/><param name="bar_left" value="956"/></include>
+      <include content="FileManagerSide"><param name="list" value="21"/><param name="path" value="102"/><param name="left" value="976"/><param name="other" value="20"/><param name="bar" value="61"/><param name="bar_left" value="1836"/></include>
+      <control type="label" id="12"><visible>false</visible></control>
+      <control type="label" id="13"><visible>false</visible></control>
+    </control>
+    <include>Clock</include>
+  </controls>
+</window>
