@@ -127,7 +127,8 @@ def test_no_reopen_when_kodi_followed_the_setting_at_its_display_reset(kodi):
     kodi.sound("pt-ac3", "44100", passing=False)  # decoded since the reset; the name is the start's
     run(kodi, passthrough, now)
     assert kodi.batches == []
-    assert kodi.logged[-1].startswith("audio: ac3 2ch 44100 Hz decoded (")
+    assert kodi.logged[-1] == ("audio: ac3 2ch 44100 Hz decoded (passthrough only for multichannel at 48 kHz) · "
+                               "pt-ac3 as it started")
 
 
 def test_a_51_film_at_48_khz_passes_untouched(kodi):
@@ -191,7 +192,8 @@ def test_one_track_on_kodi_22_cannot_open_again_and_says_so(kodi):
     kodi.sound("pt-ac3", "44100", passing=True)
     run(kodi, passthrough, now)
     assert kodi.batches == []
-    assert "its only track" in kodi.logged[-1]
+    assert kodi.logged[-1] == ("audio: ac3 2ch 44100 Hz passed through (passthrough only for multichannel at 48 kHz), "
+                               "and Kodi 22 cannot open its only track again · pt-ac3")
 
 
 def test_kodi_21_opens_the_track_again_by_itself(kodi):
@@ -305,3 +307,16 @@ def test_the_service_taking_over_mid_film_keeps_what_is_off(kodi):
     run(kodi, passthrough, now)
     assert kodi.sets == [] and kodi.batches == []
     assert kodi.settings[AC3] is False
+
+
+def test_the_marker_is_written_before_a_setting_goes_off(kodi):
+    seen = []
+
+    def rpc(method, params=None):
+        if method == "Settings.SetSettingValue" and params["value"] is False:
+            seen.append(json.loads(kodi.marker.read_text()) if kodi.marker.exists() else None)
+        return kodi.rpc(method, params)
+    passthrough = kodi.make()
+    passthrough.rpc = rpc
+    passthrough.tick(state(0, [("ac3", 2)]), 1, kodi.player)
+    assert seen == [{"off": [AC3]}]  # Kodi ending at that moment still finds it put back
