@@ -61,7 +61,7 @@ class FakeServer(object):
         self.calls.append(("4k" if only_4k else "page", parent_id, start, since))
         page = self._select(parent_id, item_type, since, only_4k)[start:start + limit]
         public = ("Id", "Type", "Name") if only_4k else ("Id", "Type", "Name", "ProductionYear", "DateCreated",
-                                                          "ProviderIds")
+                                                          "ProviderIds", "Genres", "CommunityRating")
         return [{key: item[key] for key in public if key in item} for item in page]
 
     def library_count(self, parent_id, item_type):
@@ -300,3 +300,51 @@ def test_last_sync_is_when_the_last_complete_sync_ended(server, path):
     sync(path, server, START)
     with ServerIndex(path) as index:
         assert index.last_sync() == START
+
+
+def test_a_file_of_the_previous_layout_is_due_at_once(server, path):
+    """An update that changes the tables must not wait a day for the sync that rebuilds them."""
+    server.add("pelis", "m1")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        index.db.execute("PRAGMA user_version = {}".format(serverindex.SCHEMA - 1))
+    reader = ServerIndex(path, create=False)
+    assert reader.last_sync() is None and not reader.ready()
+    reader.close()
+    assert sync(path, server, START + DAY).built == ["Películas", "Series"]
+
+
+def test_genres_and_ratings_are_kept(server, path):
+    server.add("pelis", "m1", Genres=["Acción", "Drama"], CommunityRating=7.4)
+    server.add("pelis", "m2")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        rows = {row[0]: row for row in index.catalog()}
+    assert serverindex.genre_list(rows["m1"][9]) == ["Acción", "Drama"] and rows["m1"][10] == 7.4
+    assert rows["m2"][9] == "" and rows["m2"][10] is None
+    assert serverindex.genre_text(["Acción", "", "Drama"]) == "|Acción|Drama|"
+
+
+def test_a_genre_lists_each_film_once_across_libraries(server, path):
+    server.library("k4", "08.- Películas 4K")
+    server.library("estrenos", "03.- Estrenos cine")
+    # One film in two libraries, the 4K copy newer; one only in a hidden library; one of another genre
+    server.add("pelis", "hd", ProviderIds={"Tmdb": "1"}, Genres=["Acción"], CommunityRating=7.0,
+               DateCreated="2025-01-01T00:00:00.0000000Z")
+    server.add("k4", "uhd", is4k=True, ProviderIds={"Tmdb": "1"}, Genres=["Acción", "Aventura"],
+               CommunityRating=7.2, DateCreated="2025-06-01T00:00:00.0000000Z")
+    server.add("estrenos", "cam", ProviderIds={"Tmdb": "2"}, Genres=["Acción"])
+    server.add("pelis", "solo", ProviderIds={"Tmdb": "3"}, Genres=["Action & Adventure"])
+    server.add("pelis", "other", ProviderIds={"Tmdb": "4"}, Genres=["Comedia"])
+    server.add("series", "show", Genres=["Acción"])
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        titles = index.genre_titles("Movie", ["Acción", "Action & Adventure"], hidden_libraries={"estrenos"})
+        assert sorted(titles) == sorted([
+            serverindex.Title("uhd", True, "2025-06-01T00:00:00.0000000Z", "Title uhd", 2020, 7.2),
+            serverindex.Title("solo", False, server.items["pelis"]["solo"]["DateCreated"], "Title solo", 2020, None),
+        ])
+        # The hidden copy counts once another library holds the film
+        assert {t.id for t in index.genre_titles("Movie", ["Acción"])} == {"uhd", "cam"}
+        assert [t.id for t in index.genre_titles("Series", ["Acción"])] == ["show"]
+        assert index.genre_titles("Movie", []) == [] and index.genre_titles("Movie", ["Western"]) == []
