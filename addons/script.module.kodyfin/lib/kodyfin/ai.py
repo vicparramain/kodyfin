@@ -435,13 +435,15 @@ def varied(catalog, profile, scored, count, per_genre=PER_GENRE, series_share=SE
 
 
 def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=(), rated=None, trakt=None,
-                picks=(), shown=None, count=CANDIDATES):
+                picks=(), shown=None, count=CANDIDATES, uhd=None):
     """What the daily pass knows before it asks (the service keeps it in ai.json, so a retry needs no
     new rows): the history sample, the candidates for Elegidas para ti (the best of the daily scoring
     the other rows left, never begun, never disliked, in a library the recommendation rows take, else
-    any shown), today's ¿No sabes qué ver? picks (keys), and for Buscar's AI mode what to leave out
-    (begun or disliked) and the taste profile. shown(key, strict): the copy a card shows."""
+    any shown), today's ¿No sabes qué ver? picks ([(key, the copy its card shows)]), and for Buscar's
+    AI mode what to leave out (begun or disliked) and the taste profile. shown(key, strict): the copy
+    a card shows; uhd(key): whether a title has a 4K copy, for the badge ("4k", never sent)."""
     shown = shown or (lambda key, strict: catalog.shown_copy(key, strict))
+    uhd = uhd or (lambda key: False)
     taken, skip = set(taken), set(skip)
     strict = True
     scored = _score(catalog, profile, found, day, boosted, taken, skip, discovery.eligible)
@@ -449,12 +451,15 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
         strict = False
         scored = _score(catalog, profile, found, day, boosted, taken, skip, discovery.visible)
     keys = varied(catalog, profile, scored, count)
+    candidates = [title_entry(catalog.titles[key], shown(key, strict)) for key in keys]
+    picks = [title_entry(catalog.titles[key], copy_id) for key, copy_id in picks if key in catalog.titles]
     return {
         "day": day.isoformat(),
         "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "history": history_sample(catalog, found, rated, trakt),
-        "candidates": [title_entry(catalog.titles[key], shown(key, strict)) for key in keys],
-        "picks": [title_entry(catalog.titles[key], shown(key, True)) for key in picks if key in catalog.titles],
+        "candidates": candidates,
+        "picks": picks,
+        "4k": [entry["id"] for entry in candidates + picks if uhd(entry["key"])],
         "started": sorted(found.started),
         "disliked": sorted(found.disliked),
         "profile": {name: round(weight, 3) for name, weight in profile.items()},
