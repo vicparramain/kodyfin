@@ -4,12 +4,12 @@
 import re
 import zlib
 
-from . import genres
+from . import genres, roles
 
 TICKS_PER_SECOND = 10000000
 
 
-class Texts(object):
+class Texts(roles.Texts):
     """Templates for the visible texts. English here; the plugin fills them from strings.po."""
     movie = "Movie"
     show = "Show"
@@ -19,6 +19,7 @@ class Texts(object):
     episode_title = "“{title}”"
     minutes = "{minutes} min"
     hours_minutes = "{hours} h {minutes} min"
+    hours = "{hours} h"  # whole hours: "1 h", not "1 h 0 min"
     remaining = "{time} left"
     decimal = "."
     separator = " · "
@@ -41,7 +42,7 @@ class Texts(object):
     months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
     directed = "Directed by {names}"
     written = "Written by {names}"
-    role = "as {role}"
+    # (role, "as {role}", and the other words for cast roles come from roles.Texts)
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
     # Pelis and Series: a library's tile and row
@@ -67,6 +68,8 @@ def duration_text(seconds, texts):
     minutes = int(round(seconds / 60.0))
     if minutes < 60:
         return texts.minutes.format(minutes=minutes)
+    if not minutes % 60:
+        return texts.hours.format(hours=minutes // 60)
     return texts.hours_minutes.format(hours=minutes // 60, minutes=minutes % 60)
 
 

@@ -48,6 +48,8 @@ ENDPOINTS = [
     # (kodyfin.grid) take their titles from the index and ask for the ids the user has watched
     # (isPlayed, for Sin ver); without an index they page a library with sortBy and filter it on
     # the server: isPlayed, is4K and genres.
+    # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
+    # without a whole server index finds the person's titles with personIds.
     ("Grids, search, index, daily rows", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
@@ -160,15 +162,20 @@ TMDB_FIELDS = {
                          "results.profile_path", "results.popularity"],
     "/3/person/{person_id}": ["id", "name", "biography", "birthday", "place_of_birth", "known_for_department",
                               "gender", "profile_path"],
+    # adult: such titles are left out; genre_ids: talk, news and reality shows too, in crew as in cast
     "/3/person/{person_id}/movie_credits": [
-        "cast.id", "cast.title", "cast.character", "cast.release_date", "cast.poster_path", "cast.popularity",
-        "cast.genre_ids", "crew.id", "crew.title", "crew.job", "crew.department", "crew.release_date",
-        "crew.poster_path", "crew.popularity"],
+        "cast.id", "cast.title", "cast.original_title", "cast.character", "cast.release_date", "cast.poster_path",
+        "cast.popularity", "cast.genre_ids", "cast.adult", "crew.id", "crew.title", "crew.original_title",
+        "crew.job", "crew.department", "crew.release_date", "crew.poster_path", "crew.popularity",
+        "crew.genre_ids", "crew.adult"],
     "/3/person/{person_id}/tv_credits": [
-        "cast.id", "cast.name", "cast.character", "cast.first_air_date", "cast.poster_path", "cast.popularity",
-        "cast.genre_ids", "cast.episode_count", "crew.id", "crew.name", "crew.job", "crew.department",
-        "crew.first_air_date", "crew.poster_path", "crew.popularity"],
-    "/3/person/{person_id}/translations": ["translations.iso_639_1", "translations.data.biography"],
+        "cast.id", "cast.name", "cast.original_name", "cast.character", "cast.first_air_date", "cast.poster_path",
+        "cast.popularity", "cast.genre_ids", "cast.episode_count", "cast.adult", "crew.id", "crew.name",
+        "crew.original_name", "crew.job", "crew.department", "crew.first_air_date", "crew.poster_path",
+        "crew.popularity", "crew.genre_ids", "crew.adult"],
+    # Spanish of Spain before other Spanish, then English
+    "/3/person/{person_id}/translations": ["translations.iso_639_1", "translations.iso_3166_1",
+                                           "translations.data.biography"],
     "/3/movie/{movie_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
                                    "results.official"],
     "/3/tv/{series_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",

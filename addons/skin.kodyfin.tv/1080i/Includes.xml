@@ -6,6 +6,10 @@
   <include file="Rows.xml"/>
   <!-- The player: OSD and seek bar -->
   <include file="PlayerIncludes.xml"/>
+  <!-- Buscar's keyboard -->
+  <include file="SearchIncludes.xml"/>
+  <!-- The person page (mockup 06) and its posters -->
+  <include file="PersonIncludes.xml"/>
   <!-- The library grid's sort, filters and letters -->
   <include file="GridIncludes.xml"/>
 
@@ -92,6 +96,8 @@
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
         <include content="RailButton">
           <param name="id" value="9001"/>
+          <!-- Buscar: the plugin's script opens its window, or brings back the one still open -->
+          <param name="click" value="RunScript(plugin.video.kodyfin,search)"/>
           <param name="top" value="383"/>
           <param name="label" value="31001"/>
           <param name="font" value="$PARAM[search_font]"/>
@@ -133,12 +139,14 @@
           <param name="here" value="$PARAM[shows_here]"/>
           <param name="reset" value="6290"/>
         </include>
+        <!-- Until Ajustes exists, OK on it opens Acerca de (Custom_1130_About.xml) -->
         <include content="RailButton">
           <param name="id" value="9005"/>
           <param name="top" value="968"/>
           <param name="label" value="31005"/>
           <param name="font" value="$PARAM[settings_font]"/>
           <param name="up" value="9004"/>
+          <param name="click" value="ActivateWindow(1130)"/>
         </include>
       </control>
       <!-- Icons: light for the current place, dark on the focused pill -->
@@ -276,16 +284,19 @@
   <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
 
   <!-- Watched (the server's state; a series once all its episodes are): a white check in a dark
-       circle at the top left, the same on posters, cards, grid cells and episodes. -->
+       circle, 32 px, at the top left of posters, cards, grid cells and episodes (mockup 29). Each
+       corner holds one thing: watched top left, 4K top right, chips such as SERIE and NO DISPONIBLE
+       bottom left (PosterTag), progress along the bottom; a rewatch shows the check and the bar.
+       On posters it sits at 12,10, level with the 4K badge; on cards and episodes at 12,12. -->
   <include name="WatchedMark">
     <param name="left" default="12"/>
-    <param name="top" default="12"/>
+    <param name="top" default="10"/>
     <definition>
       <control type="image">
         <left>$PARAM[left]</left>
         <top>$PARAM[top]</top>
-        <width>28</width>
-        <height>28</height>
+        <width>32</width>
+        <height>32</height>
         <texture>badges/watched.png</texture>
         <visible>String.IsEqual(ListItem.Property(watched),true)</visible>
       </control>
@@ -319,6 +330,7 @@
       <height>198</height>
       <texture diffuse="masks/card.png">scrims/card.png</texture>
     </control>
+    <!-- Title or clear logo at the top left; on a card watched again, right of the watched mark -->
     <control type="label">
       <left>18</left>
       <top>14</top>
@@ -328,7 +340,18 @@
       <font>cardtitle</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
-      <visible>String.IsEqual(ListItem.Property(titlemode),text)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text) + !String.IsEqual(ListItem.Property(watched),true)</visible>
+    </control>
+    <control type="label">
+      <left>56</left>
+      <top>14</top>
+      <width>278</width>
+      <height>28</height>
+      <scroll>false</scroll>
+      <font>cardtitle</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text) + String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
     <!-- Backdrop art carries no title: put the clear logo on it -->
     <control type="image">
@@ -338,8 +361,18 @@
       <height>56</height>
       <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
-      <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + !String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
+    <control type="image">
+      <left>56</left>
+      <top>16</top>
+      <width>200</width>
+      <height>56</height>
+      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <aspectratio align="left" aligny="top">keep</aspectratio>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + String.IsEqual(ListItem.Property(watched),true)</visible>
+    </control>
+    <include content="WatchedMark"><param name="top" value="12"/></include>
     <control type="progress">
       <left>0</left>
       <top>192</top>
@@ -433,6 +466,8 @@
       </control>
     </control>
     <include>WatchedMark</include>
+    <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml) -->
+    <include>PosterTag</include>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
@@ -991,12 +1026,16 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
       </control>
+      <!-- A stronger left scrim than Inicio's, with mockup 33's stops, so the meta line and its age
+           badge read over a bright backdrop. Stretched from the board's 1000 px to 1300: at 1000
+           it is lighter than Inicio's where the meta line ends (x 1290: .33 against .40), and the
+           Twilight Zone's white sky still showed through; at 1300 it is .59 there. -->
       <control type="image">
         <left>520</left>
         <top>0</top>
-        <width>1200</width>
+        <width>1300</width>
         <height>$PARAM[height]</height>
-        <texture>scrims/hero-left.png</texture>
+        <texture>scrims/page-left.png</texture>
       </control>
       <control type="image">
         <left>0</left>
@@ -1280,7 +1319,7 @@
         <!-- Leer más needs no Python: it opens the page's PlotPanel -->
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
-        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
+        <onback condition="String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person)">9902</onback>
         <visible>!String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),$PARAM[icon])</visible>
       </control>
     </definition>
@@ -1358,8 +1397,9 @@
             <ondown>$PARAM[id]</ondown>
             <onleft>$PARAM[id]</onleft>
             <onright>$PARAM[id]</onright>
-            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_series])</onback>
-            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus($PARAM[back_movie])</onback>
+            <!-- Control ids, not SetFocus: after a builtin the window would take Back too and leave the page -->
+            <onback condition="String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_series]</onback>
+            <onback condition="!String.IsEqual(Container.Property(kodyfin.page),series)">$PARAM[back_movie]</onback>
           </control>
           <control type="label">
             <left>56</left>
@@ -1375,10 +1415,14 @@
     </definition>
   </include>
 
-  <!-- ===== Season tab (mockup 14): a pill, white for the season on show. While the tabs have
-       focus that is the focused one, with a ring; otherwise the one the tabs left in the window
-       for this series, else the series' current season (marked by the plugin).
-       The pill sits 4 px in, so the ring is not clipped by the layout box. ===== -->
+  <!-- ===== Season tab (mockups 14 and 29): a pill, white for the season on show. While the tabs
+       have focus that is the focused one, with a ring; otherwise SeasonTabShown. A watched season
+       starts with the 22 px watched mark (then it is never fresh), a fresh one with the accent dot;
+       the label follows them. The pill sits 4 px in, so the ring is not clipped by the layout box. ===== -->
+
+  <!-- The season on show while the tabs do not have focus: the one they left in the window for
+       this series, else the series' current season (marked by the plugin) -->
+  <expression name="SeasonTabShown">[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]</expression>
 
   <include name="SeasonTab">
     <param name="w"/>
@@ -1391,7 +1435,7 @@
         <width>$PARAM[w]</width>
         <height>44</height>
         <texture border="24" colordiffuse="line">shapes/outline-r22.png</texture>
-        <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
+        <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
         <left>4</left>
@@ -1399,7 +1443,7 @@
         <width>$PARAM[w]</width>
         <height>44</height>
         <texture border="24" colordiffuse="text">shapes/r22.png</texture>
-        <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
+        <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
         <left>0</left>
@@ -1415,7 +1459,24 @@
         <width>10</width>
         <height>10</height>
         <texture colordiffuse="accent">shapes/r5.png</texture>
-        <visible>String.IsEqual(ListItem.Property(fresh),true)</visible>
+        <visible>String.IsEqual(ListItem.Property(fresh),true) + !String.IsEqual(ListItem.Property(watched),true)</visible>
+      </control>
+      <!-- The watched mark, filled solid on the white pill -->
+      <control type="image">
+        <left>24</left>
+        <top>15</top>
+        <width>22</width>
+        <height>22</height>
+        <texture>badges/watched-tab.png</texture>
+        <visible>String.IsEqual(ListItem.Property(watched),true) + ![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>15</top>
+        <width>22</width>
+        <height>22</height>
+        <texture>badges/watched-tab-on.png</texture>
+        <visible>String.IsEqual(ListItem.Property(watched),true) + [[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="group">
         <left>4</left>
@@ -1429,7 +1490,7 @@
           <font>tab</font>
           <textcolor>body</textcolor>
           <label>$INFO[ListItem.Label]</label>
-          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + !String.IsEqual(ListItem.Property(fresh),true)</visible>
+          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + !String.IsEqual(ListItem.Property(watched),true) + !String.IsEqual(ListItem.Property(fresh),true)</visible>
         </control>
         <control type="label">
           <scroll>false</scroll>
@@ -1440,7 +1501,18 @@
           <font>tab</font>
           <textcolor>body</textcolor>
           <label>$INFO[ListItem.Label]</label>
-          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + String.IsEqual(ListItem.Property(fresh),true)</visible>
+          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + !String.IsEqual(ListItem.Property(watched),true) + String.IsEqual(ListItem.Property(fresh),true)</visible>
+        </control>
+        <control type="label">
+          <scroll>false</scroll>
+          <left>52</left>
+          <width>$PARAM[text_w]</width>
+          <height>44</height>
+          <aligny>center</aligny>
+          <font>tab</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + String.IsEqual(ListItem.Property(watched),true)</visible>
         </control>
         <control type="label">
           <scroll>false</scroll>
@@ -1451,7 +1523,7 @@
           <font>tabstrong</font>
           <textcolor>ink</textcolor>
           <label>$INFO[ListItem.Label]</label>
-          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + !String.IsEqual(ListItem.Property(fresh),true)</visible>
+          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + !String.IsEqual(ListItem.Property(watched),true) + !String.IsEqual(ListItem.Property(fresh),true)</visible>
         </control>
         <control type="label">
           <scroll>false</scroll>
@@ -1462,7 +1534,18 @@
           <font>tabstrong</font>
           <textcolor>ink</textcolor>
           <label>$INFO[ListItem.Label]</label>
-          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]] + String.IsEqual(ListItem.Property(fresh),true)</visible>
+          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + !String.IsEqual(ListItem.Property(watched),true) + String.IsEqual(ListItem.Property(fresh),true)</visible>
+        </control>
+        <control type="label">
+          <scroll>false</scroll>
+          <left>52</left>
+          <width>$PARAM[text_w]</width>
+          <height>44</height>
+          <aligny>center</aligny>
+          <font>tabstrong</font>
+          <textcolor>ink</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]] + String.IsEqual(ListItem.Property(watched),true)</visible>
         </control>
         <control type="label">
           <scroll>false</scroll>
@@ -1474,7 +1557,7 @@
           <font>caption</font>
           <textcolor>quiet</textcolor>
           <label>$INFO[ListItem.Label2]</label>
-          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
+          <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
         </control>
         <control type="label">
           <scroll>false</scroll>
@@ -1486,7 +1569,7 @@
           <font>caption</font>
           <textcolor>inksub</textcolor>
           <label>$INFO[ListItem.Label2]</label>
-          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + [[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]]]]</visible>
+          <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
         </control>
       </control>
     </definition>
@@ -1576,8 +1659,8 @@
     </definition>
   </include>
 
-  <!-- ===== Episode card (mockup 14): the episode's frame, VISTO badge, progress, and the
-       caption under it. Layout 376x284 with the card at 4,4 for the focus ring. ===== -->
+  <!-- ===== Episode card (mockups 14 and 33): the episode's frame, the watched mark, progress,
+       and the caption under it. Layout 376x284 with the card at 4,4 for the focus ring. ===== -->
 
   <include name="EpisodeBody">
     <control type="image">
@@ -1597,6 +1680,7 @@
       <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
+    <!-- The card sits at 4,4 in its layout: the mark at 12,12 on it -->
     <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
     <control type="progress">
       <left>4</left>
@@ -1607,7 +1691,8 @@
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
       <midtexture colordiffuse="accent">shapes/card-bar-fill.png</midtexture>
       <info>ListItem.PercentPlayed</info>
-      <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + !String.IsEqual(ListItem.Property(watched),true)</visible>
+      <!-- A rewatch shows the bar beside the check -->
+      <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
     </control>
     <control type="label">
           <scroll>false</scroll>

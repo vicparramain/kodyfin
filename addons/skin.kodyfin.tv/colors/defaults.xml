@@ -11,6 +11,8 @@
   <color name="line">FF2E323B</color>
   <color name="dialogline">FF23262D</color>
   <color name="separator">FF3A3F49</color>
+  <!-- Buscar's keys: their 1 px edge -->
+  <color name="keyline">FF20232A</color>
   <!-- Text: titles, body, meta, quiet; clock; dark text on white -->
   <color name="text">FFF4F5F7</color>
   <color name="body">FFC9CCD3</color>
@@ -45,6 +47,10 @@
   <color name="paneldim">80050608</color>
   <color name="panelline">FF1F2228</color>
   <color name="panelrow">0AF4F5F7</color>
+  <!-- The person page (mockup 06): a title not on the server, dimmed and cooled (Kodi draws
+       no greyscale), and its title when it has no poster -->
+  <color name="missingart">5CC4C9D4</color>
+  <color name="missingtitle">FFB7BBC3</color>
   <!-- The library grid (mockup 30): the letter of the poster in focus -->
   <color name="lettercurrent">1FF4F5F7</color>
 </colors>
