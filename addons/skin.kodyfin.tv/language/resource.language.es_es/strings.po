@@ -615,16 +615,16 @@ msgid "What you choose in an episode holds for the next ones"
 msgstr "Lo que elijas en un capítulo vale para los siguientes"
 
 msgctxt "#31327"
-msgid "Skip intro and recap"
-msgstr "Saltar intro y resumen"
+msgid "Intro"
+msgstr "Intro"
 
 msgctxt "#31328"
-msgid "When an episode starts"
-msgstr "Al empezar un capítulo"
+msgid "When the episode starts"
+msgstr "Al empezar el capítulo"
 
 msgctxt "#31329"
-msgid "Next episode automatically"
-msgstr "Siguiente capítulo automático"
+msgid "Next episode"
+msgstr "Siguiente episodio"
 
 msgctxt "#31330"
 msgid "In the credits, with a countdown"
@@ -764,3 +764,20 @@ msgstr "Elegir otra versión"
 msgctxt "#31389"
 msgid "more"
 msgstr "más"
+
+# Ajustes › Reproducción › Saltos (mockup 66): the rows after Intro
+msgctxt "#31410"
+msgid "Recap"
+msgstr "Resumen"
+
+msgctxt "#31411"
+msgid "What happened in earlier episodes"
+msgstr "Lo que pasó en capítulos anteriores"
+
+msgctxt "#31412"
+msgid "When a film ends"
+msgstr "Al acabar una película"
+
+msgctxt "#31413"
+msgid "More like this and your rating, over the credits"
+msgstr "Más como esta y tu valoración, en los créditos"
