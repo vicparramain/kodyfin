@@ -51,7 +51,9 @@ OUTBOX = "outbox"
 WRITE_GAP = 1.0  # s between two writes: Trakt's AUTHED_API_POST_LIMIT is one a second
 REFRESH_BEFORE = 2 * 86400  # s: a 7-day token is refreshed when less than this is left
 PAGE = 250  # Trakt's usual most per page
-MAX_PAGES = 40  # 10,000 ratings of a kind: enough, and never a loop without end
+MAX_PAGES = 200  # 50,000 plays of a kind: enough, and never a loop without end
+# Jellyfin's DisplayOrder of a series numbered as it aired, as Trakt numbers it ("" is the default)
+AIRED_ORDERS = ("", "aired")
 # No me gusta, Me gusta, Me encanta, as Nuvio Arc sends its three thumbs (ScoutRatingSyncLogic)
 RATINGS = {"dislike": 3, "like": 7, "love": 10}
 
@@ -267,12 +269,11 @@ class Client(object):
         episodes), the last watched first. Not paged."""
         return self.get("/sync/watched/" + kind) or []
 
-    def ratings(self, kind):
-        """Every rating of a kind ("movies", "shows"), in pages: [{"rating", "rated_at", "movie"
-        or "show"}]. The rating filter of Trakt's route is left out, which gives them all."""
+    def pages(self, path, params=None, most=MAX_PAGES):
+        """Every page of a paged list, PAGE at a time, following X-Pagination-Page-Count."""
         found = []
-        for page in range(1, MAX_PAGES + 1):
-            _, headers, data = self.send("GET", "/sync/ratings/" + kind, params={"page": page, "limit": PAGE})
+        for page in range(1, most + 1):
+            _, headers, data = self.send("GET", path, params=dict(params or {}, page=page, limit=PAGE))
             data = data if isinstance(data, list) else []
             found.extend(data)
             try:
@@ -282,6 +283,26 @@ class Client(object):
             if not data or (page >= pages if pages else len(data) < PAGE):
                 break
         return found
+
+    def watched_episodes(self):
+        """Every episode the account has watched, with its own ids, season and number (no show), and
+        when it was last watched: [{"last_watched_at", "plays", "episode": {"season", "number",
+        "ids"}}], in pages."""
+        return self.pages("/sync/watched/episodes")
+
+    def history(self, kind="episodes", item_id=None, start_at=None, most=MAX_PAGES):
+        """The account's plays, the latest first: [{"watched_at", "action", "episode", "show"} or
+        {"watched_at", "movie"}]. item_id: one item's (its Trakt id), its latest play only;
+        start_at: plays watched since then (Trakt's date)."""
+        path = "/sync/history/" + kind + ("/{}".format(item_id) if item_id else "")
+        if item_id:
+            return self.get(path, page=1, limit=1) or []
+        return self.pages(path, {"start_at": start_at} if start_at else None, most)
+
+    def ratings(self, kind):
+        """Every rating of a kind ("movies", "shows"), in pages: [{"rating", "rated_at", "movie"
+        or "show"}]. The rating filter of Trakt's route is left out, which gives them all."""
+        return self.pages("/sync/ratings/" + kind)
 
 
 # ----- the device login, as Ajustes and the setup wizard run it --------------------------------
@@ -428,11 +449,20 @@ def _title(item, ids):
     return found
 
 
+def aired_order(series):
+    """The series is numbered in its aired order (Jellyfin's default DisplayOrder), as Trakt numbers
+    it: its season and episode numbers can stand for an episode. Absolute order (anime), DVD and
+    the like cannot."""
+    return str((series or {}).get("DisplayOrder") or "").strip().lower() in AIRED_ORDERS
+
+
 def media(item, series=None):
     """What Trakt knows a Jellyfin film or episode by: {"movie": {title, year, ids}}, or for an
-    episode its show's ids and its numbers, {"show": {...}, "episode": {"season", "number"}}.
-    An episode spanning two (IndexNumberEnd) keeps its last number as "number_end", which the
-    history sends as one more episode. None when the ids or numbers are missing."""
+    episode its show's ids and its numbers, {"show": {...}, "episode": {"season", "number"}}, with
+    the episode's own ids ("ids") when Jellyfin has them, which Trakt is sent instead of the numbers:
+    they are exact whatever the order. Numbers alone stand for an episode only in a series in its
+    aired order ("aired"). An episode spanning two (IndexNumberEnd) keeps its last number as
+    "number_end". None when Trakt could not know it surely: no ids, or no numbers it can trust."""
     kind = item.get("Type")
     if kind == "Movie":
         ids = ids_of(item)
@@ -443,7 +473,14 @@ def media(item, series=None):
     season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
     if not ids or season is None or number is None:
         return None
+    own, aired = ids_of(item), aired_order(series)
+    if not own and not aired:
+        return None
     episode = {"season": int(season), "number": int(number)}
+    if own:
+        episode["ids"] = own
+    if aired:
+        episode["aired"] = True
     end = item.get("IndexNumberEnd")
     if end and int(end) > episode["number"]:
         episode["number_end"] = int(end)
@@ -460,26 +497,39 @@ def _id_keys(prefix, ids, order, suffix=""):
 
 def keys_of(ref):
     """The names kodyfin files a title under, one per id it has: "movie:tmdb:603",
-    "movie:imdb:tt0133093"; "episode:tmdb:1396:1:2" (the show's id, season and number); a show
-    itself (a rating) "show:tmdb:1396". The first is the one it writes; any of them finds it."""
+    "movie:imdb:tt0133093"; an episode by its show's ids, season and number,
+    "episode:tmdb:1396:1:2", then by its own ids, "ep:tvdb:349232" (Trakt's watched episodes
+    and history name them so, whatever the numbering); a show itself (a rating) "show:tmdb:1396".
+    The first is the one it writes; any of them finds it."""
     if "movie" in ref:
         return _id_keys("movie", ref["movie"].get("ids") or {}, ("tmdb", "imdb", "tvdb"))
     ids = (ref.get("show") or {}).get("ids") or {}
     if "episode" not in ref:
         return _id_keys("show", ids, ("tmdb", "tvdb", "imdb"))
     episode = ref["episode"] or {}
-    return _id_keys("episode", ids, ("tmdb", "tvdb", "imdb"),
-                    ":{}:{}".format(episode.get("season"), episode.get("number")))
+    return (_id_keys("episode", ids, ("tmdb", "tvdb", "imdb"), ":{}:{}".format(episode.get("season"),
+                                                                              episode.get("number")))
+            + episode_keys(episode.get("ids")))
+
+
+def episode_keys(ids):
+    """An episode by its own ids: "ep:tvdb:349232", "ep:tmdb:62085", "ep:imdb:tt0959621"."""
+    return _id_keys("ep", {name: value for name, value in (ids or {}).items() if value and str(value) != "0"},
+                    ("tvdb", "tmdb", "imdb"))
 
 
 # ----- the bodies of the requests ----------------------------------------------------------------
 
 def scrobble_body(ref, progress):
-    """A scrobble's body: the film, or the show and the episode's numbers, and the progress in
-    percent (0 to 100, two decimals)."""
-    body = {key: value for key, value in ref.items() if key != "episode"}
-    if "episode" in ref:
-        body["episode"] = {"season": ref["episode"]["season"], "number": ref["episode"]["number"]}
+    """A scrobble's body: the film, or the episode by its own ids (else its show and numbers, in a
+    series in its aired order), and the progress in percent (0 to 100, two decimals)."""
+    episode = ref.get("episode")
+    if episode and episode.get("ids"):
+        body = {"episode": {"ids": episode["ids"]}}
+    elif episode:
+        body = {"show": ref["show"], "episode": {"season": episode["season"], "number": episode["number"]}}
+    else:
+        body = dict(ref)
     body["progress"] = round(max(0.0, min(100.0, float(progress))), 2)
     return body
 
@@ -490,12 +540,23 @@ def stamp(epoch):
 
 
 def history_body(plays):
-    """POST /sync/history for [(ref, watched_at epoch)]: films with their watched_at; episodes in
-    their shows, by season, each with its own (a double episode adds both numbers)."""
-    movies, shows, order = [], {}, []
+    """POST /sync/history for [(ref, watched_at epoch)]: films with their watched_at; an episode by
+    its own ids when it has them, else in its show by season and number (a series in its aired
+    order); the second half of a double episode by its number, in the aired order only."""
+    movies, episodes, shows, order = [], [], {}, []
     for ref, when in plays:
         if "movie" in ref:
             movies.append(dict(ref["movie"], watched_at=stamp(when)))
+            continue
+        episode = ref["episode"]
+        numbers = []
+        if episode.get("ids"):
+            episodes.append({"ids": episode["ids"], "watched_at": stamp(when)})
+            if episode.get("aired"):
+                numbers = list(range(episode["number"] + 1, episode.get("number_end", episode["number"]) + 1))
+        elif episode.get("aired", True):
+            numbers = list(range(episode["number"], episode.get("number_end", episode["number"]) + 1))
+        if not numbers:
             continue
         show = ref["show"]
         key = (keys_of({"show": show}) or [repr(show)])[0]
@@ -503,15 +564,16 @@ def history_body(plays):
             shows[key] = (dict(show, seasons=[]), {})
             order.append(key)
         entry, seasons = shows[key]
-        episode = ref["episode"]
         if episode["season"] not in seasons:
             seasons[episode["season"]] = {"number": episode["season"], "episodes": []}
             entry["seasons"].append(seasons[episode["season"]])
-        for number in range(episode["number"], episode.get("number_end", episode["number"]) + 1):
+        for number in numbers:
             seasons[episode["season"]]["episodes"].append({"number": number, "watched_at": stamp(when)})
     body = {}
     if movies:
         body["movies"] = movies
+    if episodes:
+        body["episodes"] = episodes
     if shows:
         body["shows"] = [shows[key][0] for key in order]
     return body

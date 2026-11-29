@@ -454,6 +454,21 @@ class ServerIndex(object):
                            any(member.is4k for member in members.values()))
                 for key, members in copies.items()}
 
+    def by_ids(self, item_type, ids):
+        """The copies of films (item_type "Movie") or series that share one of the given ids
+        ({"tmdb": "603", "imdb": "tt0133093", "tvdb": "81189"}, Trakt's): their Jellyfin ids, every
+        copy once, for Trakt to Jellyfin."""
+        clauses, values = [], [item_type]
+        for column in ("tmdb", "imdb", "tvdb"):
+            if ids.get(column):
+                clauses.append("{} = ?".format(column))
+                values.append(str(ids[column]).strip().lower())
+        if not clauses:
+            return []
+        rows = self.db.execute("SELECT DISTINCT id FROM items WHERE type = ? AND ({})".format(" OR ".join(clauses)),
+                               values)
+        return [row[0] for row in rows]
+
     def group_ids(self, item_id):
         """The ids of every copy of the item, itself included, the default one first."""
         return [member.id for member in self.members(item_id)] or [item_id]

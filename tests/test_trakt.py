@@ -116,6 +116,26 @@ def test_a_scrobble_tells_a_play_added_a_duplicate_and_a_progress_too_small():
     assert [call[2] for call in transport.calls] == ["/scrobble/stop", "/scrobble/start", "/scrobble/pause"]
 
 
+def test_the_history_and_the_watched_episodes_come_in_pages_and_one_episodes_history_alone():
+    entry = {"id": 1, "watched_at": "2026-11-18T11:06:40.000Z", "action": "watch", "type": "episode",
+             "episode": {"season": 1, "number": 1, "ids": {"trakt": 16, "tvdb": 349232}},
+             "show": {"title": "Show", "ids": {"trakt": 1, "tvdb": 81189}}}
+
+    def pages(count):
+        return 200, [entry] * (trakt.PAGE if count < 2 else 3), {"X-Pagination-Page-Count": "2"}
+
+    api, transport, _ = client({("GET", "/sync/history/episodes"): pages, ("GET", "/sync/history/episodes/16"): [entry],
+                                ("GET", "/sync/watched/episodes"): [{"last_watched_at": "x", "episode": {}}]})
+    assert len(api.history()) == trakt.PAGE + 3
+    assert api.history(item_id=16) == [entry]
+    assert len(api.watched_episodes()) == 1
+    queries = [call[3] for call in transport.calls]
+    assert queries[:2] == ["page=1&limit=250", "page=2&limit=250"] and queries[2] == "page=1&limit=1"
+    api, transport, _ = client({("GET", "/sync/history/episodes"): [entry]})
+    api.history(start_at="2026-11-17T11:06:40.000Z")
+    assert transport.calls[0][3].startswith("start_at=2026-11-17T11")
+
+
 def test_ratings_come_in_pages_until_the_last():
     page = [{"rating": 8, "rated_at": "2026-01-02T10:00:00.000Z", "type": "movie",
              "movie": {"title": "Film", "year": 2020, "ids": {"trakt": 1, "tmdb": 9001}}}]
@@ -258,49 +278,70 @@ def test_ids_come_from_jellyfins_provider_ids_whatever_their_case():
     assert trakt.ids_of({"ProviderIds": {"Tmdb": "0", "Imdb": "nm123", "Tvdb": ""}}) == {}
 
 
-def test_a_film_goes_by_its_ids_and_an_episode_by_its_shows_ids_season_and_number():
+ANIME = dict(SERIES, DisplayOrder="absolute")  # numbered 1 to N, not as Trakt numbers it
+BARE = dict(EPISODE, ProviderIds={})  # an episode without ids of its own
+
+
+def test_a_film_goes_by_its_ids_and_an_episode_by_its_own_ids_with_its_shows_and_numbers():
     assert trakt.media(MOVIE) == {"movie": {"title": "Hielo Fino", "year": 2024,
                                             "ids": {"tmdb": 900001, "imdb": "tt9000001"}}}
     episode = trakt.media(EPISODE, SERIES)
     assert episode == {"show": {"title": "Orilla Norte", "year": 2019,
                                 "ids": {"tmdb": 700001, "imdb": "tt8000001", "tvdb": 800001}},
-                       "episode": {"season": 2, "number": 7}}
+                       "episode": {"season": 2, "number": 7, "ids": {"tvdb": 9990001}, "aired": True}}
     assert trakt.kind_of(episode) == "episode" and trakt.kind_of(trakt.media(MOVIE)) == "movie"
     double = trakt.media(dict(EPISODE, IndexNumberEnd=8), SERIES)
-    assert double["episode"] == {"season": 2, "number": 7, "number_end": 8}
+    assert double["episode"]["number_end"] == 8
     assert trakt.media(EPISODE) is None  # no series known
     assert trakt.media(dict(EPISODE, IndexNumber=None), SERIES) is None
     assert trakt.media(dict(MOVIE, ProviderIds={})) is None
     assert trakt.media(SERIES) is None
 
 
+def test_numbers_alone_stand_for_an_episode_only_in_the_aired_order():
+    assert trakt.aired_order(SERIES) and trakt.aired_order(dict(SERIES, DisplayOrder="Aired"))
+    assert not trakt.aired_order(ANIME) and not trakt.aired_order(dict(SERIES, DisplayOrder="dvd"))
+    assert trakt.media(BARE, SERIES)["episode"] == {"season": 2, "number": 7, "aired": True}
+    assert trakt.media(BARE, ANIME) is None  # absolute numbers and no ids: Trakt could not know it
+    assert trakt.media(EPISODE, ANIME)["episode"] == {"season": 2, "number": 7, "ids": {"tvdb": 9990001}}
+
+
 def test_keys_file_a_title_under_each_of_its_ids():
     assert trakt.keys_of(trakt.media(MOVIE)) == ["movie:tmdb:900001", "movie:imdb:tt9000001"]
     assert trakt.keys_of(trakt.media(EPISODE, SERIES)) == [
-        "episode:tmdb:700001:2:7", "episode:tvdb:800001:2:7", "episode:imdb:tt8000001:2:7"]
+        "episode:tmdb:700001:2:7", "episode:tvdb:800001:2:7", "episode:imdb:tt8000001:2:7", "ep:tvdb:9990001"]
+    assert trakt.episode_keys({"trakt": 4, "tvdb": 349232, "imdb": "", "tmdb": 62085}) == [
+        "ep:tvdb:349232", "ep:tmdb:62085"]
 
 
 # ----- the bodies ---------------------------------------------------------------------------------------
 
-def test_a_scrobble_carries_the_title_and_the_progress_within_0_and_100():
+def test_a_scrobble_carries_the_episodes_own_ids_else_its_show_and_numbers_and_the_progress():
     body = trakt.scrobble_body(trakt.media(dict(EPISODE, IndexNumberEnd=8), SERIES), 41.23456)
-    assert body["episode"] == {"season": 2, "number": 7} and body["progress"] == 41.23
-    assert body["show"]["ids"]["tvdb"] == 800001
+    assert body == {"episode": {"ids": {"tvdb": 9990001}}, "progress": 41.23}
+    body = trakt.scrobble_body(trakt.media(BARE, SERIES), 50)
+    assert body["episode"] == {"season": 2, "number": 7} and body["show"]["ids"]["tvdb"] == 800001
     assert trakt.scrobble_body(trakt.media(MOVIE), 100.4)["progress"] == 100.0
 
 
-def test_the_history_groups_episodes_by_show_and_season_each_with_when_it_was_watched():
+def test_the_history_sends_episodes_by_their_ids_and_by_show_and_number_only_in_the_aired_order():
     one = trakt.media(EPISODE, SERIES)
-    two = trakt.media(dict(EPISODE, ParentIndexNumber=3, IndexNumber=1, IndexNumberEnd=2), SERIES)
-    body = trakt.history_body([(trakt.media(MOVIE), 1795000000), (one, 1795000600), (two, 1795001200)])
+    two = trakt.media(dict(BARE, ParentIndexNumber=3, IndexNumber=1, IndexNumberEnd=2), SERIES)
+    three = trakt.media(dict(EPISODE, IndexNumber=9, IndexNumberEnd=10), SERIES)  # a double with its own ids
+    anime = trakt.media(dict(EPISODE, IndexNumberEnd=8), ANIME)
+    body = trakt.history_body([(trakt.media(MOVIE), 1795000000), (one, 1795000600), (two, 1795001200),
+                               (three, 1795001800), (anime, 1795002400)])
     assert body["movies"] == [{"title": "Hielo Fino", "year": 2024, "ids": {"tmdb": 900001, "imdb": "tt9000001"},
                                "watched_at": "2026-11-18T11:06:40.000Z"}]
-    [show] = body["shows"]
+    assert body["episodes"] == [{"ids": {"tvdb": 9990001}, "watched_at": "2026-11-18T11:16:40.000Z"},
+                                {"ids": {"tvdb": 9990001}, "watched_at": "2026-11-18T11:36:40.000Z"},
+                                {"ids": {"tvdb": 9990001}, "watched_at": "2026-11-18T11:46:40.000Z"}]
+    [show] = body["shows"]  # the anime's second half is left out: its number is not Trakt's
     assert show["ids"]["tvdb"] == 800001
     assert show["seasons"] == [
-        {"number": 2, "episodes": [{"number": 7, "watched_at": "2026-11-18T11:16:40.000Z"}]},
         {"number": 3, "episodes": [{"number": 1, "watched_at": "2026-11-18T11:26:40.000Z"},
-                                   {"number": 2, "watched_at": "2026-11-18T11:26:40.000Z"}]}]
+                                   {"number": 2, "watched_at": "2026-11-18T11:26:40.000Z"}]},
+        {"number": 2, "episodes": [{"number": 10, "watched_at": "2026-11-18T11:36:40.000Z"}]}]
 
 
 def test_a_rating_and_its_removal():
