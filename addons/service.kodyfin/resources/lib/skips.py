@@ -324,7 +324,7 @@ class Skips(object):
 
     def pressed(self, name, player):
         """The skin's NotifyAll(service.kodyfin,...): skip.<kind>, skip.back.<kind>, skip.undo,
-        next.now, next.hide."""
+        skip.dismiss, next.now, next.hide."""
         if not self.session:
             return False
         parts = name.split(".")
@@ -335,6 +335,8 @@ class Skips(object):
             actions = self.session.pressed("back", parts[2], now)
         elif name == "skip.undo":
             actions = self.session.pressed("undo", now=now)
+        elif name == "skip.dismiss":
+            actions = self.session.pressed("dismiss", now=now)
         elif name == "next.now":
             actions = self.session.pressed("now", now=now)
         elif name == "next.hide":
@@ -411,7 +413,10 @@ class Skips(object):
                 self.memory.ended(self.series, session.facts.next.id, time.time())
                 self.save_memory()
         if session and session.credits_reached and not session.next_asked:
-            self.credits_item = self.item_id
+            if switched:  # another file took over (the OSD's Siguiente episodio): no stop follows
+                self.mark_watched(self.item_id)
+            else:  # the service marks it as the rows refresh (service.py's after_playback)
+                self.credits_item = self.item_id
         if not switched:
             self.switch = None
             HOME.clearProperty(SWITCHING)
