@@ -1,0 +1,1440 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's settings in our look (mockups 52 to 55): the hub (Settings.xml), a section of its
+     settings (SettingsCategory.xml) and the dialogs that share its controls (DialogSettings.xml,
+     DialogAddonSettings.xml). Kodi builds the rows itself from templates it finds by id and hides:
+     7 button (lists, actions, paths), 8 radiobutton (toggles), 9 spincontrolex, 10 category
+     button, 11 separator, 12 edit, 13 sliderex, 14 group title, 15 colorbutton. It sets each row's
+     width to its grouplist's (5) and keeps the template's height. -->
+<includes>
+
+  <!-- The screens' ground and the glow at their top left (mockups 50 to 53) -->
+  <include name="SettingsBackground">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture>backgrounds/settings.png</texture>
+    </control>
+  </include>
+
+  <!-- A screen's way in: content fades in rising 24 px, 200 ms (Motion: section change) -->
+  <include name="SettingsOpen">
+    <animation type="WindowOpen" reversible="false">
+      <effect type="fade" start="0" end="100" time="200"/>
+    </animation>
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+    </animation>
+  </include>
+
+  <!-- The line over a screen's heading: mono, in capitals, quiet (the boards space its letters,
+       which Kodi cannot) -->
+  <include name="SettingsEyebrow">
+    <param name="left" default="96"/>
+    <param name="top" default="118"/>
+    <param name="width" default="1200"/>
+    <param name="label"/>
+    <definition>
+      <control type="label">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[width]</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+
+  <!-- ===== Ajustes (mockups 50 and 51, script-kodyfin-settings.xml) ===== -->
+
+  <!-- What opens Ajustes: the top bar's Ajustes (TopBar in Includes.xml). The plugin's script
+       shows it, or brings back the one still open. -->
+  <variable name="AjustesAction">
+    <value>RunScript(plugin.video.kodyfin,settings)</value>
+  </variable>
+
+  <variable name="AjustesHint">
+    <value condition="Control.HasFocus(100) + [String.IsEqual(Container(100).ListItem.Property(id),kodi) | String.IsEqual(Container(100).ListItem.Property(id),about)]">$LOCALIZE[31340]</value>
+    <value condition="Control.HasFocus(100)">$LOCALIZE[31331]</value>
+    <value>$LOCALIZE[31339]</value>
+  </variable>
+
+  <!-- A section's settings come in as its name changes: fade and rise 24 px, 200 ms -->
+  <include name="AjustesPaneMotion">
+    <animation type="Visible" reversible="false">
+      <effect type="fade" start="0" end="100" time="200"/>
+    </animation>
+    <animation type="Visible" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
+    </animation>
+  </include>
+
+  <include name="AjustesPaneHeading">
+    <param name="title"/>
+    <param name="line"/>
+    <definition>
+      <control type="label">
+        <left>640</left>
+        <top>200</top>
+        <width>1100</width>
+        <height>44</height>
+        <aligny>center</aligny>
+        <font>row</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[title]</label>
+      </control>
+      <control type="label">
+        <left>640</left>
+        <top>250</top>
+        <width>1100</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>body22</font>
+        <textcolor>meta</textcolor>
+        <label>$PARAM[line]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A section's rows: a grouplist that scrolls to the focused row; Left returns to the sections -->
+  <include name="AjustesRows">
+    <left>616</left>
+    <top>312</top>
+    <width>1120</width>
+    <height>668</height>
+    <itemgap>8</itemgap>
+    <orientation>vertical</orientation>
+    <scrolltime tween="cubic" easing="out">200</scrolltime>
+    <onleft>100</onleft>
+  </include>
+
+  <include name="AjustesGroupTitle">
+    <param name="label"/>
+    <definition>
+      <control type="label">
+        <width>1120</width>
+        <height>36</height>
+        <textoffsetx>24</textoffsetx>
+        <textoffsety>10</textoffsety>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A row (mockup 51): 1120x72, the label and a line of help on the left; what it shows
+       follows its button's focus. Up and Down are the buttons' own: a grouplist moves between its
+       children, here the rows' groups (1 and the button's id), and a group takes no keys, so it
+       only scrolls to the focused row. A hidden row passes them on. -->
+  <include name="AjustesRowBase">
+    <param name="id"/>
+    <param name="label"/>
+    <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>1120</width>
+        <height>72</height>
+        <label/>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+        <onleft>100</onleft>
+        <onup>$PARAM[up]</onup>
+        <ondown>$PARAM[down]</ondown>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>9</top>
+        <width>820</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[label]</label>
+        <visible>!Control.HasFocus($PARAM[id])</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>9</top>
+        <width>820</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <label>$PARAM[label]</label>
+        <visible>Control.HasFocus($PARAM[id])</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>39</top>
+        <width>900</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>note19</font>
+        <textcolor>meta</textcolor>
+        <label>$PARAM[help]</label>
+        <visible>!Control.HasFocus($PARAM[id])</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>39</top>
+        <width>900</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>note19</font>
+        <textcolor>inksub</textcolor>
+        <label>$PARAM[help]</label>
+        <visible>Control.HasFocus($PARAM[id])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A row with a value: OK opens our select dialog. The value in mono, then the chevron;
+       swatch: an accent's colour beside its name (the Color de acento row). -->
+  <include name="AjustesValueRow">
+    <param name="id"/>
+    <param name="label"/>
+    <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <param name="value"/>
+    <param name="visible" default="true"/>
+    <param name="swatch" default="00FFFFFF"/>
+    <param name="value_width" default="552"/>
+    <definition>
+      <control type="group" id="1$PARAM[id]">
+        <width>1120</width>
+        <height>72</height>
+        <visible>$PARAM[visible]</visible>
+        <include content="AjustesRowBase">
+          <param name="id" value="$PARAM[id]"/>
+          <param name="label" value="$PARAM[label]"/>
+          <param name="help" value="$PARAM[help]"/>
+          <param name="up" value="$PARAM[up]"/>
+          <param name="down" value="$PARAM[down]"/>
+        </include>
+        <control type="label">
+          <left>500</left>
+          <width>$PARAM[value_width]</width>
+          <height>72</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>metasmall</font>
+          <textcolor>body</textcolor>
+          <label>$PARAM[value]</label>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="label">
+          <left>500</left>
+          <width>$PARAM[value_width]</width>
+          <height>72</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>metasmall</font>
+          <textcolor>ink</textcolor>
+          <label>$PARAM[value]</label>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>1076</left>
+          <top>26</top>
+          <width>20</width>
+          <height>20</height>
+          <texture colordiffuse="body">settings/chevron.png</texture>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>1076</left>
+          <top>26</top>
+          <width>20</width>
+          <height>20</height>
+          <texture colordiffuse="ink">settings/chevron.png</texture>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>1026</left>
+          <top>23</top>
+          <width>26</width>
+          <height>26</height>
+          <texture border="8" colordiffuse="$PARAM[swatch]">shapes/r6.png</texture>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A row with a switch: OK flips it (mockup 51's switch, 56x32, 24 px from the right) -->
+  <include name="AjustesSwitchRow">
+    <param name="id"/>
+    <param name="label"/>
+    <param name="help"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <param name="on"/>
+    <definition>
+      <control type="group" id="1$PARAM[id]">
+        <width>1120</width>
+        <height>72</height>
+        <include content="AjustesRowBase">
+          <param name="id" value="$PARAM[id]"/>
+          <param name="label" value="$PARAM[label]"/>
+          <param name="help" value="$PARAM[help]"/>
+          <param name="up" value="$PARAM[up]"/>
+          <param name="down" value="$PARAM[down]"/>
+        </include>
+        <include content="AjustesSwitch"><param name="id" value="$PARAM[id]"/><param name="on" value="$PARAM[on]"/><param name="top" value="20"/></include>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A row of Inicio and its switch: one line, 64 tall -->
+  <include name="AjustesRowSwitch">
+    <param name="id"/>
+    <param name="label"/>
+    <param name="row"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <definition>
+      <control type="group" id="1$PARAM[id]">
+        <width>1120</width>
+        <height>64</height>
+        <control type="button" id="$PARAM[id]">
+          <width>1120</width>
+          <height>64</height>
+          <label>$PARAM[label]</label>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+          <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+          <pulseonselect>false</pulseonselect>
+          <onleft>100</onleft>
+          <onup>$PARAM[up]</onup>
+          <ondown>$PARAM[down]</ondown>
+        </control>
+        <include content="AjustesSwitch">
+          <param name="id" value="$PARAM[id]"/>
+          <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.row.$PARAM[row]),true)"/>
+          <param name="top" value="16"/>
+        </include>
+      </control>
+    </definition>
+  </include>
+
+  <include name="AjustesSwitch">
+    <param name="id"/>
+    <param name="on"/>
+    <param name="top"/>
+    <definition>
+      <control type="image">
+        <left>1040</left>
+        <top>$PARAM[top]</top>
+        <width>72</width>
+        <height>32</height>
+        <texture colordiffuse="accent">settings/switch-on.png</texture>
+        <visible>$PARAM[on]</visible>
+      </control>
+      <control type="image">
+        <left>1040</left>
+        <top>$PARAM[top]</top>
+        <width>72</width>
+        <height>32</height>
+        <texture>settings/switch-off.png</texture>
+        <visible>![$PARAM[on]] + !Control.HasFocus($PARAM[id])</visible>
+      </control>
+      <control type="image">
+        <left>1040</left>
+        <top>$PARAM[top]</top>
+        <width>72</width>
+        <height>32</height>
+        <texture>settings/switch-off-focus.png</texture>
+        <visible>![$PARAM[on]] + Control.HasFocus($PARAM[id])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== The hub's tiles (mockup 52): 326x200, the surface inside a 1.5 px line, radius 14;
+       the icon, Kodi's name for the section and our line about it. Focus: zoom to 1.06 with
+       the 4 px white ring, 160 ms (only the ring under Menos animaciones). ===== -->
+
+  <include name="SettingsTile">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="top"/>
+    <param name="icon"/>
+    <param name="name"/>
+    <param name="help"/>
+    <param name="click"/>
+    <param name="onleft"/>
+    <param name="onright"/>
+    <param name="onup"/>
+    <param name="ondown"/>
+    <definition>
+      <control type="group">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>326</width>
+        <height>200</height>
+        <animation effect="zoom" start="100" end="106" center="auto" time="160" tween="cubic" easing="out" reversible="true" condition="Control.HasFocus($PARAM[id]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+        <control type="image">
+          <width>326</width>
+          <height>200</height>
+          <texture border="16" colordiffuse="surface">shapes/r14.png</texture>
+        </control>
+        <control type="image">
+          <width>326</width>
+          <height>200</height>
+          <texture border="16" colordiffuse="keyline">shapes/outline-r14.png</texture>
+        </control>
+        <control type="image">
+          <left>24</left>
+          <top>24</top>
+          <width>34</width>
+          <height>34</height>
+          <texture colordiffuse="body">settings/tile-$PARAM[icon].png</texture>
+        </control>
+        <control type="label">
+          <left>24</left>
+          <top>82</top>
+          <width>286</width>
+          <height>34</height>
+          <aligny>center</aligny>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[$PARAM[name]]</label>
+        </control>
+        <control type="textbox">
+          <left>24</left>
+          <top>122</top>
+          <width>282</width>
+          <height>56</height>
+          <font>note19wrap</font>
+          <textcolor>meta</textcolor>
+          <label>$LOCALIZE[$PARAM[help]]</label>
+        </control>
+        <control type="image">
+          <left>-4</left>
+          <top>-4</top>
+          <width>334</width>
+          <height>208</height>
+          <texture border="20">shapes/ring-r14.png</texture>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+          <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        </control>
+        <control type="button" id="$PARAM[id]">
+          <width>326</width>
+          <height>200</height>
+          <label/>
+          <texturefocus/>
+          <texturenofocus/>
+          <pulseonselect>false</pulseonselect>
+          <onclick>$PARAM[click]</onclick>
+          <onleft>$PARAM[onleft]</onleft>
+          <onright>$PARAM[onright]</onright>
+          <onup>$PARAM[onup]</onup>
+          <ondown>$PARAM[ondown]</ondown>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== The rows' templates (mockup 53): 64 tall, 8 apart (the grouplist's itemgap), radius
+       14, white at 4 % at rest and white with focus, the label 24 px in. A list's value is Kodi's
+       label2, at the right, and the chevron sits in the row's texture just after it. ===== -->
+
+  <include name="SettingTemplates">
+    <control type="button" id="7">
+      <description>Lists, actions and paths: the value and a chevron</description>
+      <include>SettingRowCommon</include>
+      <texturefocus border="16,16,28,16">settings/row-more-focus.png</texturefocus>
+      <texturenofocus border="16,16,28,16">settings/row-more.png</texturenofocus>
+    </control>
+    <control type="radiobutton" id="8">
+      <description>Toggles: a switch, 24 px from the right (its image carries 16 px of the 24)</description>
+      <include>SettingRowCommon</include>
+      <include>SettingRowPlain</include>
+      <radiowidth>72</radiowidth>
+      <radioheight>32</radioheight>
+      <textureradioonfocus colordiffuse="accent">settings/switch-on.png</textureradioonfocus>
+      <textureradioonnofocus colordiffuse="accent">settings/switch-on.png</textureradioonnofocus>
+      <textureradioofffocus>settings/switch-off-focus.png</textureradioofffocus>
+      <textureradiooffnofocus>settings/switch-off.png</textureradiooffnofocus>
+      <textureradioondisabled colordiffuse="66FFFFFF">settings/switch-on.png</textureradioondisabled>
+      <textureradiooffdisabled colordiffuse="66FFFFFF">settings/switch-off.png</textureradiooffdisabled>
+    </control>
+    <control type="spincontrolex" id="9">
+      <description>Spins: the value, then its arrows at the right</description>
+      <include>SettingRowCommon</include>
+      <include>SettingRowPlain</include>
+      <spinwidth>24</spinwidth>
+      <spinheight>24</spinheight>
+      <textureup colordiffuse="body">settings/spin-right.png</textureup>
+      <texturedown colordiffuse="body">settings/spin-left.png</texturedown>
+      <textureupfocus colordiffuse="ink">settings/spin-right.png</textureupfocus>
+      <texturedownfocus colordiffuse="ink">settings/spin-left.png</texturedownfocus>
+      <textureupdisabled colordiffuse="quiet">settings/spin-right.png</textureupdisabled>
+      <texturedowndisabled colordiffuse="quiet">settings/spin-left.png</texturedowndisabled>
+    </control>
+    <control type="image" id="11">
+      <description>Between groups without a title: a hairline</description>
+      <height>1</height>
+      <texture colordiffuse="panelline">white.png</texture>
+    </control>
+    <control type="edit" id="12">
+      <description>Text: the value at the right, asterisks for a hidden one</description>
+      <include>SettingRowCommon</include>
+      <include>SettingRowPlain</include>
+    </control>
+    <control type="sliderex" id="13">
+      <description>Sliders: the value, then the track and its nib at the right</description>
+      <include>SettingRowCommon</include>
+      <include>SettingRowPlain</include>
+      <sliderwidth>280</sliderwidth>
+      <sliderheight>20</sliderheight>
+      <texturesliderbar border="3,0,3,0" colordiffuse="quiet">settings/slider-bar.png</texturesliderbar>
+      <texturesliderbardisabled border="3,0,3,0" colordiffuse="ageline">settings/slider-bar.png</texturesliderbardisabled>
+      <textureslidernib colordiffuse="text">settings/slider-nib.png</textureslidernib>
+      <textureslidernibfocus colordiffuse="ink">settings/slider-nib.png</textureslidernibfocus>
+      <textureslidernibdisabled colordiffuse="ageline">settings/slider-nib.png</textureslidernibdisabled>
+    </control>
+    <control type="label" id="14">
+      <description>A group's title, as the boards' IDIOMAS (mono, capitals, quiet)</description>
+      <height>48</height>
+      <textoffsetx>32</textoffsetx>
+      <textoffsety>18</textoffsety>
+      <font>eyebrow</font>
+      <textcolor>quiet</textcolor>
+      <label/>
+    </control>
+    <control type="colorbutton" id="15">
+      <description>Colours: the swatch at the right</description>
+      <include>SettingRowCommon</include>
+      <include>SettingRowPlain</include>
+      <colorwidth>56</colorwidth>
+      <colorheight>32</colorheight>
+      <texturecolormask>settings/swatch.png</texturecolormask>
+      <texturecolordisabledmask colordiffuse="66FFFFFF">settings/swatch.png</texturecolordisabledmask>
+    </control>
+  </include>
+
+  <!-- A button has one text offset for its label and its value (label2): 32 rather than the
+       boards' 24 keeps the value clear of the chevron in the texture's right border -->
+  <include name="SettingRowCommon">
+    <height>64</height>
+    <textoffsetx>32</textoffsetx>
+    <aligny>center</aligny>
+    <font>label</font>
+    <textcolor>text</textcolor>
+    <focusedcolor>ink</focusedcolor>
+    <disabledcolor>quiet</disabledcolor>
+    <invalidcolor>quiet</invalidcolor>
+    <selectedcolor>text</selectedcolor>
+    <pulseonselect>false</pulseonselect>
+  </include>
+
+  <include name="SettingRowPlain">
+    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+    <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+  </include>
+
+  <!-- ===== A section's categories (3, from the template button 10), 64 tall and 8 apart.
+       While the categories have the focus, the focused one is white; with the focus on the
+       settings, Kodi keeps the section's own category "focused" at half alpha, so its pill is
+       the white at 20 % (10 % once halved) and its label white, as mockup 53 draws it.
+       ControlGroup(3).HasFocus holds for that faded one too, and Kodi reads a negative number in
+       a condition as a large one (the categories' ids run from -200), so the categories have the
+       focus when nothing else does: the settings (5), Nivel (20), a dialog's buttons (9000) and
+       the scrollbar (60). A window with more controls to reach adds them here. ===== -->
+
+  <expression name="SettingsCategoriesFocused">![ControlGroup(5).HasFocus | Control.HasFocus(20) | ControlGroup(9000).HasFocus | Control.HasFocus(60)]</expression>
+  <variable name="SettingsCategoryFill">
+    <value condition="$EXP[SettingsCategoriesFocused]">text</value>
+    <value>33F4F5F7</value>
+  </variable>
+  <variable name="SettingsCategoryLabel">
+    <value condition="$EXP[SettingsCategoriesFocused]">ink</value>
+    <value>text</value>
+  </variable>
+
+  <include name="SettingsCategoryButton">
+    <param name="width" default="440"/>
+    <definition>
+      <control type="button" id="10">
+        <description>A category</description>
+        <width>$PARAM[width]</width>
+        <height>64</height>
+        <textoffsetx>22</textoffsetx>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>meta</textcolor>
+        <focusedcolor>$VAR[SettingsCategoryLabel]</focusedcolor>
+        <disabledcolor>quiet</disabledcolor>
+        <texturefocus border="16" colordiffuse="$VAR[SettingsCategoryFill]">shapes/r14.png</texturefocus>
+        <texturenofocus/>
+        <pulseonselect>false</pulseonselect>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Nivel (20): Kodi names the level in its label ("Nivel: Estándar") and cycles it on OK.
+       An outline at rest, white with focus, the level icon in the texture's left border. -->
+  <include name="SettingsLevelButton">
+    <param name="left"/>
+    <param name="top"/>
+    <param name="width" default="440"/>
+    <param name="up" default="3"/>
+    <param name="right" default="5"/>
+    <param name="left_to" default="noop"/>
+    <definition>
+      <control type="button" id="20">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[width]</width>
+        <height>64</height>
+        <textoffsetx>62</textoffsetx>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <texturefocus border="60,16,16,16">settings/level-focus.png</texturefocus>
+        <texturenofocus border="60,16,16,16">settings/level.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+        <onclick>SettingsLevelChange</onclick>
+        <onup>$PARAM[up]</onup>
+        <onright>$PARAM[right]</onright>
+        <onleft>$PARAM[left_to]</onleft>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The help of the focused setting or category (6), under a hairline. No autoscroll: a help
+       that does not fit loses its end (spec: nothing scrolls by itself). -->
+  <include name="SettingsHelp">
+    <param name="left"/>
+    <param name="top"/>
+    <param name="width"/>
+    <param name="text_left"/>
+    <param name="text_top"/>
+    <param name="text_width"/>
+    <param name="height" default="96"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[width]</width>
+        <height>1</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+      <control type="textbox" id="6">
+        <left>$PARAM[text_left]</left>
+        <top>$PARAM[text_top]</top>
+        <width>$PARAM[text_width]</width>
+        <height>$PARAM[height]</height>
+        <font>note21</font>
+        <textcolor>meta</textcolor>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A settings dialog's Aceptar, Cancelar and Predeterminados (mockup 54): as wide as their label,
+       56 tall, outlined at rest and white with focus. Kodi names them and hides the unused. -->
+  <include name="SettingsDialogButton">
+    <param name="id"/>
+    <param name="label" default=""/>
+    <param name="visible" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>auto</width>
+        <height>56</height>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <font>button22</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <disabledcolor>ageline</disabledcolor>
+        <label>$PARAM[label]</label>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== DialogNumeric.xml: a key of its pad (160x72, the surface at rest, white with focus,
+       as Buscar's keys) and its two buttons under the pad (246x64, outlined at rest) ===== -->
+  <include name="NumericKey">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="top"/>
+    <param name="label"/>
+    <param name="up"/>
+    <param name="down"/>
+    <param name="left_to"/>
+    <param name="right"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>160</width>
+        <height>72</height>
+        <label>$PARAM[label]</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>title28</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
+        <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+        <onup>$PARAM[up]</onup>
+        <ondown>$PARAM[down]</ondown>
+        <onleft>$PARAM[left_to]</onleft>
+        <onright>$PARAM[right]</onright>
+      </control>
+    </definition>
+  </include>
+
+  <include name="NumericButton">
+    <param name="id"/>
+    <param name="left"/>
+    <param name="label"/>
+    <param name="up"/>
+    <param name="left_to"/>
+    <param name="right"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <left>$PARAM[left]</left>
+        <top>554</top>
+        <width>246</width>
+        <height>64</height>
+        <label>$PARAM[label]</label>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>button22</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+        <onup>$PARAM[up]</onup>
+        <ondown>noop</ondown>
+        <onleft>$PARAM[left_to]</onleft>
+        <onright>$PARAM[right]</onright>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== FileBrowser.xml: a folder's items as settings rows (64 tall, 8 apart, white at 4 % at
+       rest, white with focus), a folder marked with its icon; eight rows show ===== -->
+  <include name="FileBrowserList">
+    <param name="id"/>
+    <definition>
+      <control type="list" id="$PARAM[id]">
+        <left>48</left>
+        <top>140</top>
+        <width>1104</width>
+        <height>568</height>
+        <orientation>vertical</orientation>
+        <pagecontrol>60</pagecontrol>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <ondown>9000</ondown>
+        <itemlayout width="1104" height="72">
+          <include content="FileBrowserRow"><param name="focused" value="false"/></include>
+        </itemlayout>
+        <focusedlayout width="1104" height="72">
+          <include content="FileBrowserRow"><param name="focused" value="true"/></include>
+        </focusedlayout>
+      </control>
+    </definition>
+  </include>
+
+  <include name="FileBrowserRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>1104</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <width>1104</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>18</top>
+        <width>28</width>
+        <height>28</height>
+        <texture colordiffuse="body">settings/folder.png</texture>
+        <visible>ListItem.IsFolder + !$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>18</top>
+        <width>28</width>
+        <height>28</height>
+        <texture colordiffuse="ink">settings/folder.png</texture>
+        <visible>ListItem.IsFolder + $PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>68</left>
+        <width>780</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <selectedcolor>text</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>68</left>
+        <width>780</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <selectedcolor>ink</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>860</left>
+        <width>220</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>quiet</textcolor>
+        <selectedcolor>quiet</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="label">
+        <left>860</left>
+        <width>220</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A thin scrollbar for a list of settings that goes on below its box -->
+  <include name="SettingsScrollbar">
+    <param name="id" default="60"/>
+    <param name="left"/>
+    <param name="top"/>
+    <param name="height"/>
+    <definition>
+      <control type="scrollbar" id="$PARAM[id]">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>6</width>
+        <height>$PARAM[height]</height>
+        <orientation>vertical</orientation>
+        <showonepage>false</showonepage>
+        <texturesliderbackground border="3" colordiffuse="line">shapes/bar.png</texturesliderbackground>
+        <texturesliderbar border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbar>
+        <texturesliderbarfocus border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbarfocus>
+        <textureslidernib/>
+        <textureslidernibfocus/>
+        <onleft>5</onleft>
+        <onright>5</onright>
+        <animation effect="fade" time="160">VisibleChange</animation>
+      </control>
+    </definition>
+  </include>
+
+
+  <!-- ===== Kodi's windows reached from the hub: a menu on the left as the categories, items on
+       the right as settings rows (AddonBrowser.xml, SettingsSystemInfo.xml, EventLog.xml) ===== -->
+
+  <variable name="AddonBrowserHeading">
+    <value condition="!String.IsEmpty(Container.FolderName)">$INFO[Container.FolderName]</value>
+    <value>$LOCALIZE[24001]</value>
+  </variable>
+
+  <!-- A menu entry: 440x64, quiet at rest, white with focus (as a category) -->
+  <include name="MenuButton">
+    <param name="id"/>
+    <param name="label" default=""/>
+    <param name="visible" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>440</width>
+        <height>64</height>
+        <textoffsetx>22</textoffsetx>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>meta</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <disabledcolor>ageline</disabledcolor>
+        <label>$PARAM[label]</label>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus/>
+        <pulseonselect>false</pulseonselect>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A menu switch: the entry and its switch, 24 px from the right -->
+  <include name="MenuSwitch">
+    <param name="id"/>
+    <param name="label" default=""/>
+    <definition>
+      <control type="radiobutton" id="$PARAM[id]">
+        <width>440</width>
+        <height>64</height>
+        <textoffsetx>22</textoffsetx>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>meta</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <disabledcolor>ageline</disabledcolor>
+        <label>$PARAM[label]</label>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus/>
+        <radiowidth>72</radiowidth>
+        <radioheight>32</radioheight>
+        <textureradioonfocus colordiffuse="accent">settings/switch-on.png</textureradioonfocus>
+        <textureradioonnofocus colordiffuse="accent">settings/switch-on.png</textureradioonnofocus>
+        <textureradioofffocus>settings/switch-off-focus.png</textureradioofffocus>
+        <textureradiooffnofocus>settings/switch-off.png</textureradiooffnofocus>
+        <pulseonselect>false</pulseonselect>
+        <visible>Control.IsEnabled($PARAM[id])</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- An item of the add-on browser: 72 tall, 8 apart; its icon, name, summary (or Kodi's second
+       label) and version. A folder of the browser has one line. -->
+  <include name="AddonRow">
+    <param name="focused"/>
+    <param name="list" default="50"/>
+    <definition>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <visible>$PARAM[focused] + !Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <control type="image">
+        <left>16</left>
+        <top>12</top>
+        <width>48</width>
+        <height>48</height>
+        <aspectratio>keep</aspectratio>
+        <texture background="true">$INFO[ListItem.Icon]</texture>
+        <visible>!String.StartsWith(ListItem.Icon,Default) + !String.IsEmpty(ListItem.Icon)</visible>
+      </control>
+      <!-- Kodi's own items name its default icons, which we do not ship, or none (a profile):
+           ours, as the hub's -->
+      <control type="image">
+        <left>23</left>
+        <top>19</top>
+        <width>34</width>
+        <height>34</height>
+        <aspectratio>keep</aspectratio>
+        <texture colordiffuse="body">$VAR[KodiItemIcon]</texture>
+        <visible>[String.StartsWith(ListItem.Icon,Default) | String.IsEmpty(ListItem.Icon)] + ![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="image">
+        <left>23</left>
+        <top>19</top>
+        <width>34</width>
+        <height>34</height>
+        <aspectratio>keep</aspectratio>
+        <texture colordiffuse="ink">$VAR[KodiItemIcon]</texture>
+        <visible>[String.StartsWith(ListItem.Icon,Default) | String.IsEmpty(ListItem.Icon)] + $PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <include content="AddonRowText"><param name="ink" value="$PARAM[focused] + Control.HasFocus($PARAM[list])"/></include>
+    </definition>
+  </include>
+
+  <variable name="KodiItemIcon">
+    <value condition="Window.IsActive(Profiles)">settings/tile-profiles.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsRecentlyUpdated.png)">settings/kodi-updated.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsRepo.png) | String.IsEqual(ListItem.Icon,DefaultAddonRepository.png)">settings/kodi-repo.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsZip.png)">settings/kodi-zip.png</value>
+    <value condition="String.IsEqual(ListItem.Icon,DefaultAddonsSearch.png)">settings/kodi-search.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultFolder) | String.StartsWith(ListItem.Icon,DefaultHardDisk) | String.StartsWith(ListItem.Icon,DefaultNetwork)">settings/tile-files.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultUser)">settings/tile-profiles.png</value>
+    <value condition="String.StartsWith(ListItem.Icon,DefaultIcon)">settings/tile-info.png</value>
+    <value>settings/tile-addons.png</value>
+  </variable>
+
+  <include name="AddonRowText">
+    <param name="ink"/>
+    <definition>
+      <control type="group">
+        <visible>!String.IsEmpty(ListItem.AddonSummary) | !String.IsEmpty(ListItem.Label2)</visible>
+        <control type="label">
+          <left>84</left>
+          <top>8</top>
+          <width>900</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <selectedcolor>text</selectedcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>![$PARAM[ink]]</visible>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>8</top>
+          <width>900</width>
+          <height>30</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>ink</textcolor>
+          <selectedcolor>ink</selectedcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>$PARAM[ink]</visible>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>40</top>
+          <width>900</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>note19</font>
+          <textcolor>meta</textcolor>
+          <selectedcolor>meta</selectedcolor>
+          <label>$VAR[AddonRowLine]</label>
+          <visible>![$PARAM[ink]]</visible>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <top>40</top>
+          <width>900</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>note19</font>
+          <textcolor>inksub</textcolor>
+          <selectedcolor>inksub</selectedcolor>
+          <label>$VAR[AddonRowLine]</label>
+          <visible>$PARAM[ink]</visible>
+        </control>
+      </control>
+      <control type="group">
+        <visible>String.IsEmpty(ListItem.AddonSummary) + String.IsEmpty(ListItem.Label2)</visible>
+        <control type="label">
+          <left>84</left>
+          <width>900</width>
+          <height>72</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <selectedcolor>text</selectedcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>![$PARAM[ink]]</visible>
+        </control>
+        <control type="label">
+          <left>84</left>
+          <width>900</width>
+          <height>72</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>ink</textcolor>
+          <selectedcolor>ink</selectedcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>$PARAM[ink]</visible>
+        </control>
+      </control>
+      <control type="label">
+        <left>1000</left>
+        <width>184</width>
+        <height>72</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>quiet</textcolor>
+        <selectedcolor>quiet</selectedcolor>
+        <label>$INFO[ListItem.AddonVersion]</label>
+        <visible>![$PARAM[ink]]</visible>
+      </control>
+      <control type="label">
+        <left>1000</left>
+        <width>184</width>
+        <height>72</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
+        <label>$INFO[ListItem.AddonVersion]</label>
+        <visible>$PARAM[ink]</visible>
+      </control>
+    </definition>
+  </include>
+
+  <variable name="AddonRowLine">
+    <value condition="!String.IsEmpty(ListItem.AddonSummary)">$INFO[ListItem.AddonSummary]</value>
+    <value>$INFO[ListItem.Label2]</value>
+  </variable>
+
+  <!-- A line of information (SettingsSystemInfo.xml): Kodi's label (2 to 13) on a quiet row,
+       shown while Kodi gives it a text -->
+  <include name="InfoLine">
+    <param name="id"/>
+    <param name="top"/>
+    <definition>
+      <control type="group">
+        <top>$PARAM[top]</top>
+        <visible>!String.IsEmpty(Control.GetLabel($PARAM[id]))</visible>
+        <control type="image">
+          <width>1208</width>
+          <height>52</height>
+          <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        </control>
+        <control type="label" id="$PARAM[id]">
+          <left>24</left>
+          <width>1160</width>
+          <height>52</height>
+          <aligny>center</aligny>
+          <font>label</font>
+          <textcolor>text</textcolor>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- An event of the event log (EventLog.xml): its title, its description under it, the time
+       at the right -->
+  <include name="EventRow">
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <visible>$PARAM[focused] + Control.HasFocus(50)</visible>
+      </control>
+      <control type="image">
+        <width>1208</width>
+        <height>72</height>
+        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <visible>$PARAM[focused] + !Control.HasFocus(50)</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>8</top>
+        <width>900</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <selectedcolor>text</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>![$PARAM[focused] + Control.HasFocus(50)]</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>8</top>
+        <width>900</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <selectedcolor>ink</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused] + Control.HasFocus(50)</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>40</top>
+        <width>1160</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>note19</font>
+        <textcolor>meta</textcolor>
+        <selectedcolor>meta</selectedcolor>
+        <label>$INFO[ListItem.Property(Event.Description)]</label>
+        <visible>![$PARAM[focused] + Control.HasFocus(50)]</visible>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>40</top>
+        <width>1160</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>note19</font>
+        <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
+        <label>$INFO[ListItem.Property(Event.Description)]</label>
+        <visible>$PARAM[focused] + Control.HasFocus(50)</visible>
+      </control>
+      <control type="label">
+        <left>860</left>
+        <top>8</top>
+        <width>324</width>
+        <height>30</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>quiet</textcolor>
+        <selectedcolor>quiet</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>![$PARAM[focused] + Control.HasFocus(50)]</visible>
+      </control>
+      <control type="label">
+        <left>860</left>
+        <top>8</top>
+        <width>324</width>
+        <height>30</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused] + Control.HasFocus(50)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A media source's side buttons (DialogMediaSource.xml): 312x64, outlined at rest -->
+  <include name="SourceButton">
+    <param name="id"/>
+    <param name="label"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>312</width>
+        <height>64</height>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <font>button22</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <disabledcolor>ageline</disabledcolor>
+        <label>$PARAM[label]</label>
+        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A side of the file manager (FileManager.xml): the folder on show, its items as the file
+       browser's rows, where the focus is among them -->
+  <include name="FileManagerSide">
+    <param name="list"/>
+    <param name="path"/>
+    <param name="left"/>
+    <param name="other"/>
+    <param name="bar"/>
+    <param name="bar_left"/>
+    <definition>
+      <control type="label" id="$PARAM[path]">
+        <left>$PARAM[left]</left>
+        <top>206</top>
+        <width>848</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <haspath>true</haspath>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+      </control>
+      <control type="list" id="$PARAM[list]">
+        <left>$PARAM[left]</left>
+        <top>252</top>
+        <width>848</width>
+        <height>712</height>
+        <orientation>vertical</orientation>
+        <pagecontrol>$PARAM[bar]</pagecontrol>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onleft>$PARAM[other]</onleft>
+        <onright>$PARAM[other]</onright>
+        <onup>9005</onup>
+        <itemlayout width="848" height="72">
+          <include content="FileManagerRow"><param name="list" value="$PARAM[list]"/><param name="focused" value="false"/></include>
+        </itemlayout>
+        <focusedlayout width="848" height="72">
+          <include content="FileManagerRow"><param name="list" value="$PARAM[list]"/><param name="focused" value="true"/></include>
+        </focusedlayout>
+      </control>
+      <control type="scrollbar" id="$PARAM[bar]">
+        <left>$PARAM[bar_left]</left>
+        <top>252</top>
+        <width>6</width>
+        <height>704</height>
+        <orientation>vertical</orientation>
+        <showonepage>false</showonepage>
+        <texturesliderbackground border="3" colordiffuse="line">shapes/bar.png</texturesliderbackground>
+        <texturesliderbar border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbar>
+        <texturesliderbarfocus border="3" colordiffuse="quiet">shapes/bar.png</texturesliderbarfocus>
+        <textureslidernib/>
+        <textureslidernibfocus/>
+        <onleft>$PARAM[list]</onleft>
+      </control>
+      <control type="label">
+        <left>$PARAM[left]</left>
+        <top>972</top>
+        <width>848</width>
+        <height>28</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+        <label>$INFO[Container($PARAM[list]).CurrentItem,, / ]$INFO[Container($PARAM[list]).NumItems]</label>
+      </control>
+    </definition>
+  </include>
+
+  <include name="FileManagerRow">
+    <param name="list"/>
+    <param name="focused"/>
+    <definition>
+      <control type="image">
+        <width>848</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <visible>![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="image">
+        <width>848</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <control type="image">
+        <width>848</width>
+        <height>64</height>
+        <texture border="16" colordiffuse="accent">shapes/outline-r14.png</texture>
+        <visible>ListItem.IsSelected</visible>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>18</top>
+        <width>28</width>
+        <height>28</height>
+        <texture colordiffuse="body">settings/folder.png</texture>
+        <visible>ListItem.IsFolder + ![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="image">
+        <left>24</left>
+        <top>18</top>
+        <width>28</width>
+        <height>28</height>
+        <texture colordiffuse="ink">settings/folder.png</texture>
+        <visible>ListItem.IsFolder + $PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <control type="label">
+        <left>68</left>
+        <width>560</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <selectedcolor>text</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="label">
+        <left>68</left>
+        <width>560</width>
+        <height>64</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>button</font>
+        <textcolor>ink</textcolor>
+        <selectedcolor>ink</selectedcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+      <control type="label">
+        <left>640</left>
+        <width>184</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>quiet</textcolor>
+        <selectedcolor>quiet</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
+      </control>
+      <control type="label">
+        <left>640</left>
+        <width>184</width>
+        <height>64</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>metasmall</font>
+        <textcolor>inksub</textcolor>
+        <selectedcolor>inksub</selectedcolor>
+        <label>$INFO[ListItem.Label2]</label>
+        <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
+      </control>
+    </definition>
+  </include>
+</includes>

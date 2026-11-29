@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's slider dialog: a setting changed with Left and Right (the player's video and audio
+     settings open it, and the settings dialog under it hides meanwhile, so the picture shows).
+     A slim panel near the bottom, as mockup 57's bar: the name (10), the value (11's, in 12) and
+     the track with its nib (11). OK or Back closes it. -->
+<window>
+  <defaultcontrol always="true">11</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="group">
+      <left>440</left>
+      <top>880</top>
+      <control type="image">
+        <width>1040</width>
+        <height>140</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>1040</width>
+        <height>140</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <control type="label" id="10">
+        <left>40</left>
+        <top>24</top>
+        <width>720</width>
+        <height>40</height>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>body</textcolor>
+      </control>
+      <control type="label" id="12">
+        <left>40</left>
+        <top>24</top>
+        <width>960</width>
+        <height>40</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>mono22</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="slider" id="11">
+        <left>40</left>
+        <top>86</top>
+        <width>960</width>
+        <height>20</height>
+        <orientation>horizontal</orientation>
+        <texturesliderbar border="3,0,3,0" colordiffuse="quiet">settings/slider-bar.png</texturesliderbar>
+        <textureslidernib colordiffuse="text">settings/slider-nib.png</textureslidernib>
+        <textureslidernibfocus colordiffuse="text">settings/slider-nib.png</textureslidernibfocus>
+        <onup>11</onup>
+        <ondown>11</ondown>
+      </control>
+    </control>
+  </controls>
+</window>

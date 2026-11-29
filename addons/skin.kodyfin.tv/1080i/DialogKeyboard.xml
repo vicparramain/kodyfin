@@ -90,7 +90,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(100)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(100) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>120</ondown>
           <onright>101</onright>
         </control>
@@ -117,7 +117,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(101)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(101) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>121</ondown>
           <onleft>100</onleft>
           <onright>102</onright>
@@ -145,7 +145,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(102)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(102) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>122</ondown>
           <onleft>101</onleft>
           <onright>103</onright>
@@ -173,7 +173,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(103)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(103) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>123</ondown>
           <onleft>102</onleft>
           <onright>104</onright>
@@ -201,7 +201,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(104)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(104) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>124</ondown>
           <onleft>103</onleft>
           <onright>105</onright>
@@ -229,7 +229,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(105)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(105) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>125</ondown>
           <onleft>104</onleft>
           <onright>106</onright>
@@ -257,7 +257,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(106)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(106) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>126</ondown>
           <onleft>105</onleft>
           <onright>107</onright>
@@ -285,7 +285,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(107)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(107) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>127</ondown>
           <onleft>106</onleft>
           <onright>108</onright>
@@ -313,7 +313,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(108)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(108) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>128</ondown>
           <onleft>107</onleft>
           <onright>109</onright>
@@ -341,7 +341,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(109)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(109) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>129</ondown>
           <onleft>108</onleft>
           <onright>110</onright>
@@ -369,7 +369,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(110)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(110) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>130</ondown>
           <onleft>109</onleft>
           <onright>111</onright>
@@ -397,7 +397,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(111)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(111) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>131</ondown>
           <onleft>110</onleft>
           <onright>112</onright>
@@ -425,7 +425,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(112)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(112) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>132</ondown>
           <onleft>111</onleft>
           <onright>300</onright>
@@ -453,7 +453,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(120)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(120) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>100</onup>
           <ondown>140</ondown>
           <onright>121</onright>
@@ -481,7 +481,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(121)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(121) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>101</onup>
           <ondown>141</ondown>
           <onleft>120</onleft>
@@ -510,7 +510,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(122)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(122) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>102</onup>
           <ondown>142</ondown>
           <onleft>121</onleft>
@@ -539,7 +539,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(123)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(123) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>103</onup>
           <ondown>143</ondown>
           <onleft>122</onleft>
@@ -568,7 +568,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(124)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(124) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>104</onup>
           <ondown>144</ondown>
           <onleft>123</onleft>
@@ -597,7 +597,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(125)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(125) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>105</onup>
           <ondown>145</ondown>
           <onleft>124</onleft>
@@ -626,7 +626,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(126)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(126) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>106</onup>
           <ondown>146</ondown>
           <onleft>125</onleft>
@@ -655,7 +655,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(127)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(127) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>107</onup>
           <ondown>147</ondown>
           <onleft>126</onleft>
@@ -684,7 +684,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(128)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(128) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>108</onup>
           <ondown>148</ondown>
           <onleft>127</onleft>
@@ -713,7 +713,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(129)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(129) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>109</onup>
           <ondown>149</ondown>
           <onleft>128</onleft>
@@ -742,7 +742,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(130)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(130) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>110</onup>
           <ondown>150</ondown>
           <onleft>129</onleft>
@@ -771,7 +771,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(131)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(131) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>111</onup>
           <ondown>151</ondown>
           <onleft>130</onleft>
@@ -800,7 +800,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(132)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(132) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>112</onup>
           <ondown>152</ondown>
           <onleft>131</onleft>
@@ -829,7 +829,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(140)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(140) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>120</onup>
           <ondown>160</ondown>
           <onright>141</onright>
@@ -857,7 +857,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(141)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(141) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>121</onup>
           <ondown>161</ondown>
           <onleft>140</onleft>
@@ -886,7 +886,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(142)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(142) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>122</onup>
           <ondown>162</ondown>
           <onleft>141</onleft>
@@ -915,7 +915,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(143)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(143) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>123</onup>
           <ondown>163</ondown>
           <onleft>142</onleft>
@@ -944,7 +944,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(144)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(144) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>124</onup>
           <ondown>164</ondown>
           <onleft>143</onleft>
@@ -973,7 +973,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(145)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(145) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>125</onup>
           <ondown>165</ondown>
           <onleft>144</onleft>
@@ -1002,7 +1002,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(146)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(146) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>126</onup>
           <ondown>166</ondown>
           <onleft>145</onleft>
@@ -1031,7 +1031,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(147)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(147) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>127</onup>
           <ondown>167</ondown>
           <onleft>146</onleft>
@@ -1060,7 +1060,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(148)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(148) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>128</onup>
           <ondown>168</ondown>
           <onleft>147</onleft>
@@ -1089,7 +1089,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(149)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(149) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>129</onup>
           <ondown>169</ondown>
           <onleft>148</onleft>
@@ -1118,7 +1118,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(150)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(150) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>130</onup>
           <ondown>170</ondown>
           <onleft>149</onleft>
@@ -1147,7 +1147,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(151)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(151) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>131</onup>
           <ondown>171</ondown>
           <onleft>150</onleft>
@@ -1176,7 +1176,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(152)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(152) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>132</onup>
           <ondown>172</ondown>
           <onleft>151</onleft>
@@ -1205,7 +1205,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(160)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(160) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>140</onup>
           <ondown>302</ondown>
           <onright>161</onright>
@@ -1233,7 +1233,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(161)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(161) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>141</onup>
           <ondown>302</ondown>
           <onleft>160</onleft>
@@ -1262,7 +1262,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(162)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(162) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>142</onup>
           <ondown>303</ondown>
           <onleft>161</onleft>
@@ -1291,7 +1291,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(163)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(163) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>143</onup>
           <ondown>303</ondown>
           <onleft>162</onleft>
@@ -1320,7 +1320,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(164)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(164) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>144</onup>
           <ondown>304</ondown>
           <onleft>163</onleft>
@@ -1349,7 +1349,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(165)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(165) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>145</onup>
           <ondown>304</ondown>
           <onleft>164</onleft>
@@ -1378,7 +1378,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(166)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(166) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>146</onup>
           <ondown>32</ondown>
           <onleft>165</onleft>
@@ -1407,7 +1407,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(167)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(167) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>147</onup>
           <ondown>32</ondown>
           <onleft>166</onleft>
@@ -1436,7 +1436,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(168)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(168) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>148</onup>
           <ondown>32</ondown>
           <onleft>167</onleft>
@@ -1465,7 +1465,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(169)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(169) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>149</onup>
           <ondown>8</ondown>
           <onleft>168</onleft>
@@ -1494,7 +1494,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(170)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(170) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>150</onup>
           <ondown>8</ondown>
           <onleft>169</onleft>
@@ -1523,7 +1523,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(171)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(171) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>151</onup>
           <ondown>305</ondown>
           <onleft>170</onleft>
@@ -1552,7 +1552,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(172)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(172) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>152</onup>
           <ondown>306</ondown>
           <onleft>171</onleft>
@@ -1581,7 +1581,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(302)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(302) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>160</onup>
           <onright>303</onright>
         </control>
@@ -1608,7 +1608,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(303)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(303) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>162</onup>
           <onleft>302</onleft>
           <onright>304</onright>
@@ -1636,7 +1636,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(304)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(304) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>164</onup>
           <onleft>303</onleft>
           <onright>32</onright>
@@ -1664,7 +1664,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(32)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(32) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>166</onup>
           <onleft>304</onleft>
           <onright>8</onright>
@@ -1692,7 +1692,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(8)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(8) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>169</onup>
           <onleft>32</onleft>
           <onright>305</onright>
@@ -1720,7 +1720,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>171</onup>
           <onleft>8</onleft>
           <onright>306</onright>
@@ -1739,7 +1739,7 @@
           <width>20</width>
           <height>20</height>
           <texture colordiffuse="body" flipx="true">icons/arrow-right.png</texture>
-          <animation effect="zoom" start="100" end="108" center="880,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="880,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <visible>!Control.HasFocus(305)</visible>
         </control>
         <control type="image">
@@ -1748,7 +1748,7 @@
           <width>20</width>
           <height>20</height>
           <texture colordiffuse="ink" flipx="true">icons/arrow-right.png</texture>
-          <animation effect="zoom" start="100" end="108" center="880,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="880,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(305) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <visible>Control.HasFocus(305)</visible>
         </control>
         <control type="button" id="306">
@@ -1766,7 +1766,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>172</onup>
           <onleft>305</onleft>
           <onright condition="Control.IsVisible(310)">310</onright>
@@ -1786,7 +1786,7 @@
           <width>20</width>
           <height>20</height>
           <texture colordiffuse="body">icons/arrow-right.png</texture>
-          <animation effect="zoom" start="100" end="108" center="952,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="952,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <visible>!Control.HasFocus(306)</visible>
         </control>
         <control type="image">
@@ -1795,7 +1795,7 @@
           <width>20</width>
           <height>20</height>
           <texture colordiffuse="ink">icons/arrow-right.png</texture>
-          <animation effect="zoom" start="100" end="108" center="952,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306)">Conditional</animation>
+          <animation effect="zoom" start="100" end="108" center="952,532" time="160" tween="cubic" easing="out" condition="Control.HasFocus(306) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <visible>Control.HasFocus(306)</visible>
         </control>
         <control type="button" id="300">
@@ -1813,7 +1813,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(300)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(300) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <ondown>301</ondown>
           <onleft>112</onleft>
         </control>
@@ -1840,7 +1840,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(301)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(301) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>300</onup>
           <ondown>308</ondown>
           <onleft>132</onleft>
@@ -1868,7 +1868,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(308)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(308) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>301</onup>
           <ondown>307</ondown>
           <onleft>152</onleft>
@@ -1896,7 +1896,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(307)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(307) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>308</onup>
           <ondown condition="Control.IsVisible(310)">310</ondown>
           <ondown>309</ondown>
@@ -1925,7 +1925,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(309)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(309) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>307</onup>
           <onleft>306</onleft>
           <visible>!Control.IsVisible(310)</visible>
@@ -1953,7 +1953,7 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
           <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
-          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(310)">Conditional</animation>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(310) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
           <onup>307</onup>
           <onleft>306</onleft>
         </control>

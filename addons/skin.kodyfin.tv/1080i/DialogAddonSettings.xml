@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- An add-on's settings (mockup 54), as plugin.video.kodyfin's own: the same ids as a section of
+     Kodi's settings (heading 2, categories 3 from button 10, settings 5 from the templates 7 to
+     15, help 6, level 20) in a dialog, with Aceptar, Cancelar and Predeterminados (28, 29, 30),
+     which Kodi names. Left and Right move between categories, settings and buttons. -->
+<window>
+  <defaultcontrol always="false">3</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="group">
+      <left>260</left>
+      <top>140</top>
+      <control type="image">
+        <width>1400</width>
+        <height>800</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>1400</width>
+        <height>800</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <include content="SettingsEyebrow">
+        <param name="left" value="48"/>
+        <param name="top" value="40"/>
+        <param name="width" value="1000"/>
+        <param name="label" value="$LOCALIZE[24000]"/>
+      </include>
+      <control type="label" id="2">
+        <left>48</left>
+        <top>62</top>
+        <width>1300</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+      </control>
+
+      <control type="grouplist" id="3">
+        <left>48</left>
+        <top>150</top>
+        <width>340</width>
+        <height>400</height>
+        <itemgap>8</itemgap>
+        <orientation>vertical</orientation>
+        <usecontrolcoords>true</usecontrolcoords>
+        <onright>5</onright>
+        <onleft>9000</onleft>
+        <ondown>20</ondown>
+      </control>
+      <include content="SettingsLevelButton">
+        <param name="left" value="48"/>
+        <param name="top" value="568"/>
+        <param name="width" value="340"/>
+        <param name="left_to" value="9000"/>
+      </include>
+      <control type="image">
+        <left>420</left>
+        <top>150</top>
+        <width>1</width>
+        <height>482</height>
+        <texture colordiffuse="panelline">white.png</texture>
+      </control>
+
+      <control type="grouplist" id="5">
+        <left>452</left>
+        <top>150</top>
+        <width>900</width>
+        <height>482</height>
+        <itemgap>8</itemgap>
+        <orientation>vertical</orientation>
+        <pagecontrol>60</pagecontrol>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onleft>3</onleft>
+        <onright>9000</onright>
+      </control>
+      <include content="SettingsScrollbar">
+        <param name="left" value="1364"/>
+        <param name="top" value="150"/>
+        <param name="height" value="482"/>
+      </include>
+
+      <include content="SettingsHelp">
+        <param name="left" value="48"/>
+        <param name="top" value="660"/>
+        <param name="width" value="1304"/>
+        <param name="text_left" value="48"/>
+        <param name="text_top" value="676"/>
+        <param name="text_width" value="720"/>
+        <param name="height" value="96"/>
+      </include>
+
+      <control type="grouplist" id="9000">
+        <left>796</left>
+        <top>690</top>
+        <width>556</width>
+        <height>56</height>
+        <itemgap>12</itemgap>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <onleft>5</onleft>
+        <onright>3</onright>
+        <onup>5</onup>
+        <include content="SettingsDialogButton"><param name="id" value="28"/></include>
+        <include content="SettingsDialogButton"><param name="id" value="29"/></include>
+        <include content="SettingsDialogButton"><param name="id" value="30"/></include>
+      </control>
+    </control>
+
+    <include>SettingTemplates</include>
+    <include content="SettingsCategoryButton"><param name="width" value="340"/></include>
+  </controls>
+</window>

@@ -1022,8 +1022,10 @@ def libraries_row(api, params):
     "Lo último: …". The count is its grid's, one per title, from the server index; until there is
     one, the server's count of its items. Property path opens the library's grid; rowpath names
     the library's row of newest items, which Home.xml shows after Bibliotecas, but for the
-    library Novedades en pelis already shows."""
-    shown = rows.shown_libraries(cached_views(api))
+    library Novedades en pelis already shows. A library left out of Inicio in Ajustes has
+    neither (the setting hidden_libraries)."""
+    from kodyfin import preferences
+    shown = rows.shown_libraries(cached_views(api), preferences.hidden_ids(ADDON.getSetting("hidden_libraries")))
     with_row = rows.library_rows(shown)
     counts = title_counts(api)
 

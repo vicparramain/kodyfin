@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's file browser: a folder or file for a setting (the screenshot folder, a source, a
+     keymap), in mockup 54's dialog. Kodi's ids: 411 heading, 412 the folder on show, 450 its
+     items (451 the same as pictures, which Flip swaps), 413 Aceptar, 414 Cancelar, 415 Nueva
+     carpeta and 416 Flip, which Kodi disables where they do nothing (then hidden here). -->
+<window>
+  <defaultcontrol always="true">450</defaultcontrol>
+  <include>DialogMotion</include>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="group">
+      <left>360</left>
+      <top>110</top>
+      <control type="image">
+        <width>1200</width>
+        <height>860</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+      </control>
+      <control type="image">
+        <width>1200</width>
+        <height>860</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+      </control>
+      <control type="label" id="411">
+        <left>48</left>
+        <top>36</top>
+        <width>1104</width>
+        <height>52</height>
+        <aligny>center</aligny>
+        <font>heading</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="label" id="412">
+        <left>48</left>
+        <top>92</top>
+        <width>1104</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <haspath>true</haspath>
+        <font>caption</font>
+        <textcolor>quiet</textcolor>
+      </control>
+      <include content="FileBrowserList"><param name="id" value="450"/></include>
+      <include content="FileBrowserList"><param name="id" value="451"/></include>
+      <include content="SettingsScrollbar">
+        <param name="left" value="1164"/>
+        <param name="top" value="140"/>
+        <param name="height" value="568"/>
+      </include>
+      <control type="grouplist" id="9000">
+        <left>48</left>
+        <top>752</top>
+        <width>1104</width>
+        <height>56</height>
+        <itemgap>12</itemgap>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <onup condition="Control.IsVisible(450)">450</onup>
+        <onup condition="Control.IsVisible(451)">451</onup>
+        <include content="SettingsDialogButton"><param name="id" value="415"/><param name="label" value="$LOCALIZE[119]"/><param name="visible" value="Control.IsEnabled(415)"/></include>
+        <include content="SettingsDialogButton"><param name="id" value="416"/><param name="label" value="$LOCALIZE[749]"/><param name="visible" value="Control.IsEnabled(416)"/></include>
+        <include content="SettingsDialogButton"><param name="id" value="414"/><param name="label" value="$LOCALIZE[222]"/></include>
+        <include content="SettingsDialogButton"><param name="id" value="413"/><param name="label" value="$LOCALIZE[186]"/></include>
+      </control>
+      <control type="label">
+        <left>48</left>
+        <top>770</top>
+        <width>520</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+      </control>
+    </control>
+  </controls>
+</window>
