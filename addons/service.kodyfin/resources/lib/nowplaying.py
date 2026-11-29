@@ -363,10 +363,12 @@ class NowPlaying(object):
 
     def tell_kodi(self, search, player):
         """The item's ids, year and original title in the video tag of what plays, for Kodi's
-        subtitle search: OpenSubtitles' add-on finds by IMDb or TMDb id (an episode by its show's,
-        with the season and number), else by title, and JellyCon gives Kodi the title and the
-        episode only. Kodi's updateInfoTag (Kodi 20 on) replaces the whole tag of the item playing,
-        when the path matches, so the new one starts from what Kodi has."""
+        subtitle search (kodyfin.playing.search_ids): OpenSubtitles' add-on finds a film by its IMDb
+        or TMDb id and an episode by its own (Kodi's uniqueids imdbepisode and tmdbepisode), else by
+        title, and JellyCon gives Kodi the title, the series' name and the episode only. Kodi's
+        updateInfoTag (Kodi 20 on) replaces the whole tag of the item playing, when the path
+        matches, so the new one starts from what Kodi has; a tag Kodi has bare (a file JellyCon did
+        not describe) takes the server's title, series and episode too."""
         if not search or not (search["ids"] or search["year"] or search["original"]):
             return
         if not hasattr(player, "updateInfoTag"):
@@ -376,24 +378,28 @@ class NowPlaying(object):
             current = player.getVideoInfoTag()
             entry = xbmcgui.ListItem(path=playing_file, offscreen=True)
             tag = entry.getVideoInfoTag()
-            tag.setTitle(current.getTitle())
-            tag.setMediaType(current.getMediaType())
+            bare = not current.getTVShowTitle() and search["show"]
+            tag.setTitle(search["title"] if bare else current.getTitle())
+            tag.setMediaType("episode" if bare else current.getMediaType())
             tag.setPlot(current.getPlot())
             tag.setPlotOutline(current.getPlotOutline())  # JellyCon's "jellyfin_id:..."
-            tag.setTvShowTitle(current.getTVShowTitle())
+            tag.setTvShowTitle(search["show"] if bare else current.getTVShowTitle())
             tag.setFilenameAndPath(current.getFilenameAndPath())
-            if current.getSeason() > -1:
-                tag.setSeason(current.getSeason())
-            if current.getEpisode() > -1:
-                tag.setEpisode(current.getEpisode())
+            season = search["season"] if bare else current.getSeason()
+            number = search["episode"] if bare else current.getEpisode()
+            if season is not None and season > -1:
+                tag.setSeason(season)
+            if number is not None and number > -1:
+                tag.setEpisode(number)
             if search["original"]:
                 tag.setOriginalTitle(search["original"])
             if search["year"]:
                 tag.setYear(search["year"])
-            if search["ids"]:
-                tag.setUniqueIDs(search["ids"], "imdb" if "imdb" in search["ids"] else next(iter(search["ids"])))
-                if "imdb" in search["ids"]:
-                    tag.setIMDBNumber(search["ids"]["imdb"])
+            ids = search["ids"]
+            if ids:
+                tag.setUniqueIDs(ids, "imdb" if "imdb" in ids else next(iter(ids)))
+                if "imdb" in ids:
+                    tag.setIMDBNumber(ids["imdb"])
             player.updateInfoTag(entry)
         except (RuntimeError, TypeError, AttributeError) as error:
             log("subtitle search ids: " + str(error), xbmc.LOGWARNING)
