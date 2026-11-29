@@ -551,8 +551,12 @@ def build_rows():
                          '$INFO[Container({}).ListItemAbsolute({}).Property(path)]</value></variable>'.format(
                              base + POSTERS + k, loaded, max(k, 1), base + LIBRARIES, k))
         lines.append('  <include name="SectionRows{}">'.format(suffix))
+        # One conditional slide per row: moving from row k to k+1, Kodi runs k's backwards and
+        # k+1's forwards at once and adds them. Ease out made the pair overshoot mid-way (row 2
+        # to 3: some 630 px past the target, more further down); a symmetric curve sums to the
+        # point between the two rows at every moment.
         for k in range(1, SECTION_ROWS):
-            lines.append('    <animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="out" '
+            lines.append('    <animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" '
                          'condition="String.IsEqual(Window.Property(kodyfin.{}.row),{})">Conditional</animation>'.format(
                              k * ROW_PITCH, name, k))
         for k in range(SECTION_ROWS):
