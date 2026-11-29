@@ -48,7 +48,7 @@ SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
 SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
-SECTION_ROWS = (("accounts", 31294, "account"), ("home", 10000, "home"), ("playback", 31295, "play"),
+SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
                 ("display", 31296, "screen"), ("kodi", 31281, "kodi"), ("about", 31297, "about"))
 
 # Kodi's action ids
