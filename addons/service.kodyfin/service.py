@@ -58,6 +58,11 @@ from the server is scrobbled as it plays (a thread of its own, which also sends 
 three buttons leave in the outbox), and the daily work reads Trakt's watched lists and ratings
 when they moved (the daily rows weigh them) and, with the trakt_history switch on, sends Trakt the
 plays Jellyfin has that it lacks. Only Jellyfin to Trakt, never the other way.
+
+The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
+chooses Elegidas para ti and writes the reasons of ¿No sabes qué ver?'s picks, in one request while
+Kodi is idle, again within the day when that failed, and at the next minute's look when Ajustes
+gets a new key or the switch goes on. ai.json, never on Home load.
 """
 
 import json
@@ -73,7 +78,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import jellyfin, segmentsources, serverindex
-from resources.lib import traktservice
+from resources.lib import aipass, traktservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -343,6 +348,12 @@ def tmdb_key():
 
 
 def rows_wanted(api):
+    """The daily rows are due (made_rows_wanted), or the AI's input has never been made: an update
+    brings Elegidas para ti within the hour."""
+    return made_rows_wanted(api) or not os.path.exists(aipass.path())
+
+
+def made_rows_wanted(api):
     """The daily rows are due: none yet, of another server or user, a day old, made with
     another TMDb key than the one set now, or with genre tiles from before they named their
     newest titles (the hero's "Lo último")."""
@@ -389,6 +400,7 @@ def make_rows(monitor, after_sync=False):
     if not summary.complete:
         log("daily rows: stopped as Kodi closes")
         return
+    aipass.new_input(serverindex.fingerprint(api), summary.ai)
     # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed
     log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s".format(
         ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.genres,
@@ -430,6 +442,7 @@ def index_loop(session=None, state=None):
     now = time.monotonic()
     next_sync, next_rows, next_trakt = now + first_wait(), now + INDEX_START, now + INDEX_START
     moment = trakt_moment()
+    ai_moment = aipass.moment()
     while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
                                        - time.monotonic())):
         if session and trakt_moment() != moment:
@@ -450,6 +463,15 @@ def index_loop(session=None, state=None):
             make_rows(monitor, after_sync=synced)
             next_rows = time.monotonic() + ROWS_CHECK
             worked = True
+        # The AI's pass after the rows, hourly, and at once for a new key, model or the switch
+        if worked or aipass.moment() != ai_moment:
+            ai_moment = aipass.moment()
+            try:
+                aipass.run(lambda: quiet(monitor))
+            except Exception:  # a bug must not end the daily work
+                log("ai: " + traceback.format_exc(), xbmc.LOGERROR)
+        if monitor.abortRequested():
+            break
         if synced and not monitor.abortRequested():
             mark_copies(monitor)
         # Looked at with the rows (hourly), not on every minute's look for Trakt
