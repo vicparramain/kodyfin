@@ -227,7 +227,7 @@ class NowPlaying(object):
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
         target = HOME.getProperty(RESUMING)
-        if not target:
+        if not target or self.skips.switch:  # while the next episode starts, the old one still plays
             self.resume_seen = None
             return
         now = time.monotonic()
