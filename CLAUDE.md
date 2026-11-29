@@ -28,7 +28,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Test fixtures come from python tools/record_fixtures.py, which strips anything identifying; never commit raw server responses.
 - Tests: pytest with sanitised API fixtures for prefix stripping, duplicate grouping, the Seguir viendo merge and recommendation scoring.
 - Small commits, one add-on per change when possible.
-- Trakt: follow developer.trakt.tv's API document (tools/check_server.py checks it; the Apiary blueprint is deprecated). Never write to the user's Trakt account to test (scrobbles, history, ratings): tests use fake answers, the PC a fake Client ID or a device code that expires unused. The first history catch-up runs on the TV with the user's OK (Ajustes' Enviar lo visto en Jellyfin).
+- Trakt: follow developer.trakt.tv's API document (tools/check_server.py checks it; the Apiary blueprint is deprecated). Never write to the user's Trakt account to test (scrobbles, history, ratings): tests use fake answers, the PC a fake Client ID or a device code that expires unused. The first sync, both ways, runs on the TV with the user's OK (Ajustes' Sincronizar lo visto con Trakt). Trakt's watched shows no longer carry their seasons: episodes come from /sync/watched/episodes (paged, by their own ids) and /sync/history (each play with its episode's ids and its show's); match episodes by their own ids, by numbers only where the numbering surely agrees.
 
 ## Skin notes (Kodi behaviour that cost time)
 - Each list item is clipped to its layout box, zoomed with it. Leave a margin in itemlayout/focusedlayout for the focus ring and shift the list to compensate.
