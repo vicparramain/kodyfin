@@ -1,0 +1,46 @@
+"""Opens the setup wizard by itself once, on a device it never finished on where kodyfin has no
+login yet: right after it is installed (Kodi starts a service as it installs it) or as Kodi starts.
+It only starts the wizard's script and ends: a service must never own a window, as Kodi stops a
+service when it updates (CLAUDE.md)."""
+
+import xbmc
+import xbmcaddon
+import xbmcvfs
+
+from kodyfin import wizard
+
+ADDON = xbmcaddon.Addon()
+PLUGIN = "plugin.video.kodyfin"
+# The windows it may open over: Home, the startup window, the add-on browser it was installed from
+READY = "Window.IsActive(home) | Window.IsActive(startup) | Window.IsActive(addonbrowser) | Window.IsActive(addoninformation)"
+
+
+def signed_in():
+    try:
+        plugin = xbmcaddon.Addon(PLUGIN)
+    except RuntimeError:
+        return False
+    return bool(plugin.getSetting("token") and plugin.getSetting("user_id"))
+
+
+def main():
+    monitor = xbmc.Monitor()
+    state = wizard.read_state(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")))
+    if not wizard.should_start(state, signed_in()):
+        return
+    # Kodi's own questions as it installs the dependencies (switch to Spanish? to this skin?) and
+    # the install's progress go first
+    waited = 0.0
+    while not monitor.abortRequested() and waited < 120:
+        if (xbmc.getCondVisibility(READY) and not xbmc.getCondVisibility("System.HasActiveModalDialog")
+                and not xbmc.Player().isPlaying()):
+            break
+        monitor.waitForAbort(0.5)
+        waited += 0.5
+    if monitor.waitForAbort(1.5):
+        return
+    xbmc.log("kodyfin-setup: a new device: opening the wizard", xbmc.LOGINFO)
+    xbmc.executebuiltin("RunScript(script.kodyfin.setup)")
+
+
+main()

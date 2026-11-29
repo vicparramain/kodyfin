@@ -1,0 +1,580 @@
+# Kodi Media Center language file
+# Addon Name: kodyfin setup
+# Addon id: script.kodyfin.setup
+msgid ""
+msgstr ""
+"Project-Id-Version: kodyfin\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: es_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# The wizard (resources/lib/setupwindow.py): its name, and what every step shares
+msgctxt "#32000"
+msgid "Setup wizard"
+msgstr "Asistente de configuración"
+
+msgctxt "#32001"
+msgid "Step {current} of {total}"
+msgstr "Paso {current} de {total}"
+
+msgctxt "#32002"
+msgid "Back to go back"
+msgstr "Atrás para volver"
+
+msgctxt "#32003"
+msgid "OK to choose · Back to go back"
+msgstr "OK para elegir · Atrás para volver"
+
+msgctxt "#32004"
+msgid "Optional"
+msgstr "Opcional"
+
+msgctxt "#32005"
+msgid "Required"
+msgstr "Obligatorio"
+
+msgctxt "#32006"
+msgid "Done by itself"
+msgstr "Se hace solo"
+
+msgctxt "#32007"
+msgid "For later, in Ajustes"
+msgstr "Para luego, en Ajustes"
+
+msgctxt "#32008"
+msgid "Not now"
+msgstr "Ahora no"
+
+msgctxt "#32009"
+msgid "Continue"
+msgstr "Seguir"
+
+msgctxt "#32010"
+msgid "Try again"
+msgstr "Probar otra vez"
+
+msgctxt "#32011"
+msgid "Type it with the remote"
+msgstr "Escribirla con el mando"
+
+msgctxt "#32012"
+msgid "One moment"
+msgstr "Un momento"
+
+# The steps' names
+msgctxt "#32020"
+msgid "Language and look"
+msgstr "Idioma y aspecto"
+
+msgctxt "#32021"
+msgid "Jellyfin"
+msgstr "Jellyfin"
+
+msgctxt "#32022"
+msgid "TMDb"
+msgstr "TMDb"
+
+msgctxt "#32023"
+msgid "Trakt"
+msgstr "Trakt"
+
+msgctxt "#32024"
+msgid "OpenSubtitles"
+msgstr "OpenSubtitles"
+
+msgctxt "#32025"
+msgid "Kodi's settings"
+msgstr "Ajustes de Kodi"
+
+msgctxt "#32026"
+msgid "Phone as a remote"
+msgstr "Mando en el móvil"
+
+# Welcome (mockup 88)
+msgctxt "#32030"
+msgid "Welcome"
+msgstr "Bienvenida"
+
+msgctxt "#32031"
+msgid "Welcome to kodyfin"
+msgstr "Bienvenido a kodyfin"
+
+msgctxt "#32032"
+msgid "We'll have it ready in a few minutes, almost all with the remote. Anything to type, you can type on your phone."
+msgstr "Lo dejamos listo en unos minutos, casi todo con el mando. Lo que haga falta escribir, puedes escribirlo en el móvil."
+
+msgctxt "#32033"
+msgid "Have at hand"
+msgstr "Ten a mano"
+
+msgctxt "#32034"
+msgid "The Jellyfin app on your phone"
+msgstr "La app de Jellyfin del móvil"
+
+msgctxt "#32035"
+msgid "to approve the sign-in"
+msgstr "para aprobar la entrada"
+
+msgctxt "#32036"
+msgid "Your TMDb key"
+msgstr "Tu clave de TMDb"
+
+msgctxt "#32037"
+msgid "optional"
+msgstr "opcional"
+
+msgctxt "#32038"
+msgid "Your Trakt and OpenSubtitles accounts"
+msgstr "Tus cuentas de Trakt y OpenSubtitles"
+
+msgctxt "#32039"
+msgid "optional"
+msgstr "opcionales"
+
+msgctxt "#32040"
+msgid "Your OpenSubtitles account"
+msgstr "Tu cuenta de OpenSubtitles"
+
+msgctxt "#32041"
+msgid "Start"
+msgstr "Empezar"
+
+msgctxt "#32042"
+msgid "OK to start · Back to leave: the wizard comes back next time"
+msgstr "OK para empezar · Atrás para salir: el asistente vuelve la próxima vez"
+
+msgctxt "#32043"
+msgid "Spanish · 24-hour clock"
+msgstr "Español · reloj de 24 horas"
+
+# The language and the look
+msgctxt "#32045"
+msgid "kodyfin's look did not stay"
+msgstr "El aspecto de kodyfin no se quedó puesto"
+
+msgctxt "#32046"
+msgid "Kodi went back to its own look: the change was not confirmed in time, or the look could not load. Try again, or carry on with Kodi's."
+msgstr "Kodi volvió a su aspecto: no se confirmó a tiempo o no pudo cargarse. Prueba otra vez o sigue con el de Kodi."
+
+msgctxt "#32047"
+msgid "Carry on like this"
+msgstr "Seguir así"
+
+msgctxt "#32048"
+msgid "Kodi will ask whether to keep the new look: say Yes."
+msgstr "Kodi preguntará si mantener el aspecto nuevo: di que sí."
+
+msgctxt "#32049"
+msgid "Getting Spanish and kodyfin's look ready"
+msgstr "Preparando el español y el aspecto de kodyfin"
+
+# Jellyfin (mockup 89)
+msgctxt "#32050"
+msgid "Sign in to Jellyfin"
+msgstr "Entra en Jellyfin"
+
+msgctxt "#32051"
+msgid "On your phone, open the Jellyfin app, go to Settings › Quick Connect and type this code."
+msgstr "En el móvil, abre la app de Jellyfin, ve a Ajustes › Quick Connect y escribe este código."
+
+msgctxt "#32052"
+msgid "Waiting for your approval"
+msgstr "Esperando a que lo apruebes"
+
+msgctxt "#32053"
+msgid "One approval signs in kodyfin and JellyCon, which plays the videos."
+msgstr "Con una sola aprobación entran kodyfin y JellyCon, que reproduce los vídeos."
+
+msgctxt "#32054"
+msgid "expires in {time}"
+msgstr "caduca en {time}"
+
+msgctxt "#32055"
+msgid "Change the address"
+msgstr "Cambiar la dirección"
+
+msgctxt "#32056"
+msgid "Jellyfin's address"
+msgstr "La dirección de Jellyfin"
+
+msgctxt "#32057"
+msgid "The one you use in Jellyfin's apps, such as jellyfin.example.org."
+msgstr "La que usas en las apps de Jellyfin, como jellyfin.ejemplo.org."
+
+msgctxt "#32058"
+msgid "Address"
+msgstr "Dirección"
+
+msgctxt "#32059"
+msgid "Checking…"
+msgstr "Comprobando…"
+
+msgctxt "#32060"
+msgid "No Jellyfin answers at that address"
+msgstr "En esa dirección no responde ningún Jellyfin"
+
+msgctxt "#32061"
+msgid "Quick Connect is off in this Jellyfin"
+msgstr "Quick Connect está desactivado en este Jellyfin"
+
+msgctxt "#32062"
+msgid "The code expired"
+msgstr "El código caducó"
+
+msgctxt "#32063"
+msgid "Jellyfin does not answer"
+msgstr "Jellyfin no responde"
+
+msgctxt "#32064"
+msgid "Hello, {name}"
+msgstr "Hola, {name}"
+
+msgctxt "#32065"
+msgid "Signing JellyCon in"
+msgstr "Dando entrada a JellyCon"
+
+msgctxt "#32067"
+msgid "JellyCon could not sign in: it will ask the first time it plays"
+msgstr "JellyCon no pudo entrar: lo pedirá la primera vez que reproduzca"
+
+msgctxt "#32068"
+msgid "Signed in"
+msgstr "Dentro"
+
+msgctxt "#32069"
+msgid "Already signed in"
+msgstr "Ya estaba dentro"
+
+msgctxt "#32070"
+msgid "Installed and signed in"
+msgstr "Instalado y dentro"
+
+msgctxt "#32071"
+msgid "Kodi will ask whether to install JellyCon: say Yes."
+msgstr "Kodi preguntará si instala JellyCon: di que sí."
+
+# Typed on the phone (mockup 90): the TV's text and the phone's page
+msgctxt "#32080"
+msgid "From the phone"
+msgstr "Desde el móvil"
+
+msgctxt "#32081"
+msgid "Point the camera at the code, paste and press Send: it reaches the TV by itself."
+msgstr "Apunta la cámara al código, pega y pulsa Enviar: llega sola a la tele."
+
+msgctxt "#32082"
+msgid "Send to the TV"
+msgstr "Enviar a la tele"
+
+msgctxt "#32083"
+msgid "Received. You can go back to the TV."
+msgstr "Recibido. Ya puedes volver a la tele."
+
+msgctxt "#32084"
+msgid "Write something first"
+msgstr "Escribe algo primero"
+
+msgctxt "#32085"
+msgid "The TV already has it"
+msgstr "La tele ya lo tiene"
+
+msgctxt "#32086"
+msgid "It could not be checked: try again"
+msgstr "No se pudo comprobar: prueba otra vez"
+
+msgctxt "#32087"
+msgid "Received from the phone: checking…"
+msgstr "Recibido del móvil: comprobando…"
+
+# TMDb
+msgctxt "#32090"
+msgid "Your TMDb key"
+msgstr "Tu clave de TMDb"
+
+msgctxt "#32091"
+msgid "With it come Top 10, Recomendado para ti and the cast's pages. It is on themoviedb.org, in Settings › API."
+msgstr "Con ella llegan Top 10, Recomendado para ti y las fichas de los actores. La tienes en themoviedb.org, en Ajustes › API."
+
+msgctxt "#32092"
+msgid "TMDb key"
+msgstr "Clave de TMDb"
+
+msgctxt "#32093"
+msgid "Key accepted"
+msgstr "Clave aceptada"
+
+msgctxt "#32094"
+msgid "TMDb does not accept that key"
+msgstr "TMDb no acepta esa clave"
+
+msgctxt "#32095"
+msgid "Key set"
+msgstr "Clave puesta"
+
+msgctxt "#32096"
+msgid "This TV already has a key: a new one replaces it"
+msgstr "Esta tele ya tiene una clave: una nueva la cambia"
+
+# Trakt
+msgctxt "#32100"
+msgid "Connect Trakt"
+msgstr "Conecta Trakt"
+
+msgctxt "#32106"
+msgid "Connected as {name}"
+msgstr "Conectado como {name}"
+
+msgctxt "#32190"
+msgid "Connect"
+msgstr "Conectar"
+
+msgctxt "#32191"
+msgid "What you watch, your ratings and your history, in step with Trakt. You approve a code at trakt.tv/activate; the first time, kodyfin asks for your Trakt app's Client ID."
+msgstr "Lo que ves, tus valoraciones y tu historial, al día en Trakt. Apruebas un código en trakt.tv/activate; la primera vez, kodyfin te pide el Client ID de tu app de Trakt."
+
+msgctxt "#32192"
+msgid "Send what Jellyfin has as watched?"
+msgstr "¿Enviar lo visto en Jellyfin?"
+
+msgctxt "#32193"
+msgid "What you watched on the phone and in other apps goes to Trakt too; what Trakt already has is never sent twice. Ajustes can change it."
+msgstr "Lo que hayas visto en el móvil y en otras apps llega también a Trakt; lo que Trakt ya tiene no se repite. Se puede cambiar en Ajustes."
+
+msgctxt "#32194"
+msgid "Yes, send it"
+msgstr "Sí, enviarlo"
+
+msgctxt "#32195"
+msgid "Not now"
+msgstr "Ahora no"
+
+msgctxt "#32196"
+msgid "Trakt needs your app's Client ID"
+msgstr "Hace falta el Client ID de tu app de Trakt"
+
+msgctxt "#32197"
+msgid "Trakt could not be connected"
+msgstr "No se pudo conectar Trakt"
+
+# OpenSubtitles
+msgctxt "#32110"
+msgid "Your OpenSubtitles account"
+msgstr "Tu cuenta de OpenSubtitles"
+
+msgctxt "#32111"
+msgid "To look for missing subtitles from the player. The free account of opensubtitles.com: its user name, not the email."
+msgstr "Para buscar los subtítulos que falten desde el reproductor. La cuenta gratuita de opensubtitles.com: su usuario, no el correo."
+
+msgctxt "#32112"
+msgid "User name"
+msgstr "Usuario"
+
+msgctxt "#32113"
+msgid "Password"
+msgstr "Contraseña"
+
+msgctxt "#32114"
+msgid "Account checked"
+msgstr "Cuenta comprobada"
+
+msgctxt "#32115"
+msgid "OpenSubtitles does not accept that account"
+msgstr "OpenSubtitles no acepta esa cuenta"
+
+msgctxt "#32116"
+msgid "Checking with OpenSubtitles…"
+msgstr "Comprobando con OpenSubtitles…"
+
+msgctxt "#32117"
+msgid "Account saved"
+msgstr "Cuenta guardada"
+
+# Kodi's settings (mockup 91)
+msgctxt "#32120"
+msgid "Kodi, ready for kodyfin"
+msgstr "Kodi, a punto para kodyfin"
+
+msgctxt "#32121"
+msgid "What kodyfin needs from Kodi, without searching the menus. All of it can be changed later."
+msgstr "Lo que kodyfin necesita de Kodi, sin buscarlo por los menús. Todo se puede cambiar después."
+
+msgctxt "#32122"
+msgid "Subtitles in our style"
+msgstr "Subtítulos con nuestro estilo"
+
+msgctxt "#32123"
+msgid "Inter · dark band"
+msgstr "Inter · banda oscura"
+
+msgctxt "#32124"
+msgid "10 s with each press"
+msgstr "Avance de 10 s en cada pulsación"
+
+msgctxt "#32125"
+msgid "−10 s · +10 s"
+msgstr "−10 s · +10 s"
+
+msgctxt "#32126"
+msgid "No sounds in the menus"
+msgstr "Sin sonidos en los menús"
+
+msgctxt "#32127"
+msgid "off"
+msgstr "apagados"
+
+msgctxt "#32128"
+msgid "Lists without “..”"
+msgstr "Listas sin «..»"
+
+msgctxt "#32129"
+msgid "hidden"
+msgstr "oculto"
+
+msgctxt "#32130"
+msgid "More memory for 4K"
+msgstr "Más memoria para el 4K"
+
+msgctxt "#32131"
+msgid "{mb} MB"
+msgstr "{mb} MB"
+
+msgctxt "#32132"
+msgid "The TV follows each video"
+msgstr "La tele se ajusta a cada vídeo"
+
+msgctxt "#32133"
+msgid "waits 1.5 s"
+msgstr "espera 1,5 s"
+
+msgctxt "#32134"
+msgid "Sound straight to the soundbar"
+msgstr "Sonido directo a la barra"
+
+msgctxt "#32135"
+msgid "Dolby Digital, Dolby Digital Plus and DTS"
+msgstr "Dolby Digital, Dolby Digital Plus y DTS"
+
+msgctxt "#32136"
+msgid "on the TV only"
+msgstr "solo en la tele"
+
+msgctxt "#32137"
+msgid "this device does not offer it"
+msgstr "este equipo no lo ofrece"
+
+msgctxt "#32138"
+msgid "kodyfin's screensaver"
+msgstr "Salvapantallas de kodyfin"
+
+msgctxt "#32139"
+msgid "after 5 min"
+msgstr "a los 5 min"
+
+msgctxt "#32140"
+msgid "JellyCon, YouTube and Kodi without notices of their own"
+msgstr "JellyCon, YouTube y Kodi sin avisos propios"
+
+msgctxt "#32141"
+msgid "{count} settings"
+msgstr "{count} ajustes"
+
+msgctxt "#32142"
+msgid "could not be set"
+msgstr "no se pudo"
+
+# The phone as a remote (mockup 92)
+msgctxt "#32150"
+msgid "Your phone as a remote"
+msgstr "El móvil como mando"
+
+msgctxt "#32151"
+msgid "Kore or Yatse on your phone control the TV and type in it."
+msgstr "Kore o Yatse en el móvil manejan la tele y escriben en ella."
+
+msgctxt "#32152"
+msgid "Install Kore or Yatse on your phone: they find the TV by themselves. If they ask:"
+msgstr "Instala Kore o Yatse en el móvil: encontrarán la tele solos. Si te piden los datos:"
+
+msgctxt "#32153"
+msgid "Address"
+msgstr "Dirección"
+
+msgctxt "#32154"
+msgid "User"
+msgstr "Usuario"
+
+msgctxt "#32155"
+msgid "Password"
+msgstr "Contraseña"
+
+msgctxt "#32156"
+msgid "Write it down now: it is not shown again. Here you can make another."
+msgstr "Apúntala ahora: no se vuelve a mostrar. Aquí puedes crear otra."
+
+msgctxt "#32157"
+msgid "This TV already had a strong password: the one you have still works."
+msgstr "Esta tele ya tenía una contraseña segura: la que tienes sigue valiendo."
+
+msgctxt "#32158"
+msgid "Make another"
+msgstr "Crear otra"
+
+msgctxt "#32159"
+msgid "Kodi did not turn its remote control on"
+msgstr "Kodi no activó el control remoto"
+
+msgctxt "#32160"
+msgid "Kodi will ask whether to allow remote control: say Yes."
+msgstr "Kodi preguntará si permite el control remoto: di que sí."
+
+msgctxt "#32161"
+msgid "New password"
+msgstr "Contraseña nueva"
+
+msgctxt "#32162"
+msgid "Password kept"
+msgstr "Contraseña de siempre"
+
+msgctxt "#32163"
+msgid "Phone as a remote"
+msgstr "Mando en el móvil"
+
+# Done (mockup 92)
+msgctxt "#32170"
+msgid "Done"
+msgstr "Listo"
+
+msgctxt "#32171"
+msgid "All set"
+msgstr "Todo listo"
+
+msgctxt "#32172"
+msgid "kodyfin has what it needs. If you want to use your phone as a remote, now is the time."
+msgstr "kodyfin ya tiene lo que necesita. Si quieres usar el móvil como mando, este es el momento."
+
+msgctxt "#32173"
+msgid "Go to Inicio"
+msgstr "Ir a Inicio"
+
+msgctxt "#32174"
+msgid "OK to start watching"
+msgstr "OK para empezar a ver"
+
+# Opened from Ajustes: the steps as a menu
+msgctxt "#32180"
+msgid "Any step, again"
+msgstr "Cualquier paso, otra vez"
+
+msgctxt "#32181"
+msgid "Pick a step on the left: only that one runs again, and the rest stays as it is."
+msgstr "Elige un paso a la izquierda: se repite solo ese, y lo demás se queda como está."
+
+msgctxt "#32182"
+msgid "OK to run it · Back to leave"
+msgstr "OK para repetirlo · Atrás para salir"
+
+msgctxt "#32183"
+msgid "Done"
+msgstr "Hecho"
