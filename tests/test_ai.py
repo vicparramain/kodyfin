@@ -411,3 +411,15 @@ def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_chang
     assert ai.due(record, KEY, "gemini-3.8-flash", True, NOW)
     ai.settle(record, KEY, None, NOW, on=False)
     assert record["state"] == ai.OFF and ai.due(record, KEY, None, True, NOW)
+
+
+@pytest.mark.parametrize("reason, honest", [
+    ("Porque os encantó Hereditario de 2018", "Porque visteis Hereditario"),  # watched, never rated
+    ("Si os gustó Ruta 66 al norte (2020)", "Si os gustó Ruta 66 al norte"),  # Trakt 8: a like
+    ("Porque os encantó Hielo fino", "Porque visteis Hielo fino"),  # Me gusta is no Me encanta
+    ("Porque os encantó Orilla Norte", "Porque os encantó Orilla Norte"),
+    ("Terror de 2018 para no dormir", "Terror de 2018 para no dormir"),
+])
+def test_a_reason_claims_no_more_than_the_ratings_say(reason, honest):
+    history_ = LIVE_INPUT["history"] + [{"title": "Hereditario", "year": 2018, "kind": "Movie", "genres": ["Terror"]}]
+    assert ai.honest(reason, history_) == honest
