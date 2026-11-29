@@ -283,6 +283,9 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
         buttons.append(Button("trailer", texts.trailer, ""))
     if len(found) > 1:
         buttons.append(Button("version", texts.version, found[0].quality))
+    # Mi lista (mockup 37): the heart is full while any copy is a favourite
+    in_list = any((copy.get("UserData") or {}).get("IsFavorite") for copy in copies + [item])
+    buttons.append(Button("mylist", texts.my_list, ""))
     played = any((copy.get("UserData") or {}).get("Played") for copy in copies)
     buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
 
@@ -295,7 +298,7 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
                 resume_ticks=ticks if in_progress else 0,
                 play_id=(best.item_id if best and best.item_id else item.get("Id")),
                 play_source=best.id if best and len(found) > 1 else "",
-                buttons=buttons, versions=found, **hero)
+                buttons=buttons, versions=found, in_list=in_list, **hero)
 
 
 def season_list(seasons, texts, now=None):
@@ -342,6 +345,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         next_ticks = user.get("PlaybackPositionTicks") or 0 if in_progress else 0
     if hero["trailer"]:
         buttons.append(Button("trailer", texts.trailer, ""))
+    buttons.append(Button("mylist", texts.my_list, ""))  # Mi lista (mockup 37)
     # The whole series or the season on show: the plugin asks which (it knows the season then)
     buttons.append(Button("seenmenu", texts.mark_seen, ""))
 
@@ -350,6 +354,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         current = (regular or tabs)[0].id if tabs else None
     return Page(kind="series", meta=texts.separator.join(meta), credits="", percent=0, remaining="",
                 resume_ticks=0, buttons=buttons, versions=[], seasons=tabs, current_season=current,
+                in_list=bool((item.get("UserData") or {}).get("IsFavorite")),
                 season_index=[season.id for season in tabs].index(current) if current else 0,
                 next_episode_id=next_episode["Id"] if next_episode else None, next_ticks=next_ticks, **hero)
 

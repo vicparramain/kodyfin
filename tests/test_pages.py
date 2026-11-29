@@ -74,7 +74,9 @@ def test_movie_not_started(movie, spanish):
     assert page.kind == "movie"
     assert page.title == "Hielo fino"  # the year in the name goes
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura · 4K HDR"  # one version: its quality
-    assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir"), ("seen", "Marcar como vista")]
+    assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir"), ("mylist", "Mi lista"),
+                                                         ("seen", "Marcar como vista")]
+    assert page.in_list is False  # the heart is empty
     assert page.percent == 0 and page.remaining == "" and page.resume_ticks == 0
     assert page.age == pages.age_text(movie["OfficialRating"])
 
@@ -105,6 +107,7 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
         ("restart", "Desde el principio", ""),
         ("trailer", "Tráiler", ""),
         ("version", "Versión", "4K HDR"),
+        ("mylist", "Mi lista", ""),
         ("seen", "Marcar como vista", ""),
     ]
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura"  # the version button says it
@@ -117,14 +120,14 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
 def test_movie_watched_offers_play_again(movie, spanish):
     movie["UserData"] = {"PlaybackPositionTicks": 0, "Played": True}
     assert [(b.kind, b.label) for b in pages.movie_page(movie, spanish, fake_image_url).buttons] == [
-        ("play", "Reproducir"), ("unseen", "Marcar como no vista")]
+        ("play", "Reproducir"), ("mylist", "Mi lista"), ("unseen", "Marcar como no vista")]
 
 
 def test_movie_watched_again_resumes(movie, spanish):
     # Watched, then started again: the server keeps Played and the new position
     movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": True}
     page = pages.movie_page(movie, spanish, fake_image_url)
-    assert [b.kind for b in page.buttons] == ["resume", "restart", "unseen"]
+    assert [b.kind for b in page.buttons] == ["resume", "restart", "mylist", "unseen"]
     assert (page.percent, page.remaining, page.resume_ticks) == (55, "quedan 53 min", 3912 * TICKS)
 
 
@@ -174,7 +177,7 @@ def test_series_page(fixture, spanish):
     series["Genres"] = ["Sci-Fi & Fantasy", "Misterio"]
     assert pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url).meta == \
         "Serie · 2023 – 2025 · 1 temporada · Ciencia ficción · Misterio"
-    assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5"),
+    assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5"), ("mylist", "Mi lista"),
                                                          ("seenmenu", "Marcar como vista")]
     assert page.current_season == next_episode["SeasonId"]
     assert page.season_index == 0
