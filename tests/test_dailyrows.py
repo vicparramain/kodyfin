@@ -306,3 +306,16 @@ def test_the_ledger_of_the_series_the_user_watches(world, tmp_path):
     asked = len(trend.calls)
     make(world, tmp_path, following_path=path)
     assert not [call for call in trend.calls[asked:] if call.startswith("next")]
+
+
+def test_a_pick_from_a_saga_not_begun_is_its_first_film(world, tmp_path):
+    index, api, trend, lib = world
+    pelis = lib["Películas"]
+    # A saga the user never began: its second film fits best, its first is rated lower
+    index.add("u1", pelis, tmdb_id="601", rating=7.0, year=2024)
+    index.add("u2", pelis, tmdb_id="602", rating=8.9, year=2026)
+    trend.collections.update({"601": "C2", "602": "C2"})
+    trend.parts["C2"] = [("601", "2024-01-01"), ("602", "2026-01-01")]
+    _, cache, _ = make(world, tmp_path)
+    picks = cache["rows"]["pick"]
+    assert "u1" in picks and "u2" not in picks  # the saga is offered from its start

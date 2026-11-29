@@ -301,9 +301,27 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             return keys
         picker.take("recommended", find_recommended)
 
-        # ¿No sabes qué ver? takes the best fits first, De tus géneros the next ones
-        picker.take("pick", lambda allow: discovery.picks(catalog, profile, found, day, boosted,
-                                                          picker.taken, allow, rest | novedades))
+        # ¿No sabes qué ver? takes the best fits first, De tus géneros the next ones. A later film of
+        # a saga the user has not begun is no pick: its first film stands in for it, when free.
+        def find_pick(allow):
+            keys = discovery.picks(catalog, profile, found, day, boosted, picker.taken, allow, rest | novedades)
+            if not tmdb.live():
+                return keys
+            picks = []
+            for key in keys:
+                title = catalog.titles[key]
+                collection = tmdb.collection_of(title.tmdb) if title.kind == "Movie" and title.tmdb else None
+                if collection:
+                    released = [film for film, date in tmdb.parts(collection) if date and date <= day.isoformat()]
+                    opening = discovery.saga_opening([catalog.by_tmdb.get(("Movie", film)) for film in released],
+                                                     found)
+                    if opening and opening != key:
+                        key = opening if (opening not in picker.taken and catalog.titles[opening].visible
+                                          and allow(catalog.titles[opening])) else None
+                if key and key not in picks:
+                    picks.append(key)
+            return picks
+        picker.take("pick", find_pick)
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
 

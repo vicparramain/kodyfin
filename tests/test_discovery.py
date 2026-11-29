@@ -339,6 +339,13 @@ def test_picks_are_the_best_fits_of_films_and_series_from_varied_genres():
                + discovery.picks(found, profile, seen, TODAY + 2 * DAY) + keys)
 
 
+def test_a_saga_is_begun_with_its_first_film_not_begun():
+    seen = finished("Movie:tmdb:1")
+    assert discovery.saga_opening(["Movie:tmdb:1", None, "Movie:tmdb:3"], seen) == "Movie:tmdb:3"
+    assert discovery.saga_opening([None, "Movie:tmdb:2"], History()) == "Movie:tmdb:2"
+    assert discovery.saga_opening(["Movie:tmdb:1"], seen) is None
+
+
 def test_genre_tiles_favourite_genres_first_with_a_backdrop_each():
     rows = ([copy("dr{:02d}".format(n), genres=("Drama",), rating=7.5) for n in range(30)]
             + [copy("te{:02d}".format(n), genres=("Horror",), rating=7.2) for n in range(13)]
