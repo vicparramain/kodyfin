@@ -26,6 +26,16 @@ the ground; the text and clock fade out as it starts and in at the other end as 
 is prepared (old image dropped, next one loading) while it is out of sight, so at most two images
 are in memory. Times are in seconds from a slide's start.
 
+Giving way: while a screensaver is set, Kodi keeps the screen on (on Android FLAG_KEEP_SCREEN_ON,
+through its OS screensaver inhibitor: CApplicationPowerHandling::CheckOSScreenSaverInhibitionSetting),
+and only an empty screensaver.mode makes it let go; Kodi has no DPMS on Android. So after GIVE_WAY
+minutes the add-on sets the mode aside (AWAY, a file in its profile) and Google TV's own screensaver
+and sleep take over; it puts the mode back on the next key (mode_to_restore), and service.kodyfin
+does at its start, should Kodi have ended meanwhile.
+
+Mi lista: its page's cache, else the screensaver lists the favourites itself, once a day at most
+(MYLIST_FRESH), so its titles show without Mi lista having been opened (mylist_rows).
+
 Pure: no Kodi, no network. The add-on applies the window properties these functions return.
 """
 
@@ -46,6 +56,12 @@ LOAD = CLEAR + 0.5  # ...and starts loading the next one, some 17 s ahead
 OPEN = 1.0  # the window fades in over the ground before the first slide comes up
 
 NEW = datetime.timedelta(days=7)  # "this week"
+
+GIVE_WAY = 60  # minutes before the screensaver lets the screen go (screensaver.kodyfin's give_way)
+AWAY = "away.json"  # in screensaver.kodyfin's profile while Kodi's screensaver.mode is set aside
+MYLIST_FRESH = 24 * 3600  # s: an older Mi lista is listed again, one light request
+MYLIST_FETCH = 100  # favourites asked for
+MYLIST_FIELDS = "Overview,ProviderIds,DateCreated"  # what a slide needs; images and user data come anyway
 
 # The text block (skin: screensaver-kodyfin.xml): one line of plot in Inter 26 px, the name in
 # the display font at 84, 60 or 44 px, whichever fits one line first, else in two lines at 44
@@ -86,6 +102,33 @@ class Texts(object):
 
 
 # ----- what the page cache keeps -----------------------------------------------------------
+
+def mylist_rows(items, records):
+    """A listing of the favourites (jellyfin.Client.favourites) as Mi lista's page keeps it: its
+    films and its series, each the last added first (kodyfin.mylist.ordered), trimmed."""
+    from . import mylist
+    rows = {kind: {"items": []} for kind, _ in mylist.KINDS}
+    for item in mylist.ordered(items, records):
+        kind = mylist.kind_of(item)
+        if kind:
+            rows[kind]["items"].append(trim(item))
+    return {"rows": rows}
+
+
+def still_listed(items, records):
+    """Mi lista's cached titles less those taken out of it since: kodyfin's record (kodyfin.mylist)
+    drops a title the moment the heart takes it out. Without a record, all of them."""
+    if not records:
+        return list(items)
+    return [item for item in items if item.get("Id") in records]
+
+
+def mode_to_restore(marker, current):
+    """The screensaver.mode to put back after giving way (marker: what AWAY holds), or None: none
+    was set aside, or Kodi's is no longer empty (someone chose one meanwhile)."""
+    if not isinstance(marker, dict) or not marker.get("mode") or current:
+        return None
+    return marker["mode"]
 
 def cached_items(data):
     """The items of a cached row: {"items": [...]}, or a page of rows such as Mi lista's

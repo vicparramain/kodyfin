@@ -15,14 +15,20 @@ WindowClose animation: Kodi runs it for a Python dialog's close()). The script a
 sees the screensaver is no longer active, should that call be missed, and Kodi kills a
 screensaver script still running 15 s after the key.
 
+After give_way minutes (its setting, an hour by default) it sets Kodi's screensaver.mode aside,
+the only thing that makes Kodi stop keeping the screen on, so the TV's own sleep takes over; the
+show goes on, and the mode comes back with the next key (kodyfin.screensaver: giving way).
+
 The titles come from what the plugin keeps for Inicio (kodyfin.screensaver), so the screensaver
-asks the server only for images, each backdrop some 17 s before it shows. Images are asked for as
-Kodi keeps list items' art (image://...), so a logo Inicio's hero has shown comes from Kodi's
-cache, and Kodi's texture database tells how tall a logo is drawn before its text fades in.
+asks the server only for images, each backdrop some 17 s before it shows, and once a day at most
+for Mi lista, when its page has not listed it lately. Images are asked for as Kodi keeps list
+items' art (image://...), so a logo Inicio's hero has shown comes from Kodi's cache, and Kodi's
+texture database tells how tall a logo is drawn before its text fades in.
 """
 
 import datetime
 import json
+import os
 import random
 import time
 import traceback
@@ -32,12 +38,16 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import discovery, jellyfin, screensaver, serverindex
+from kodyfin import discovery, jellyfin, mylist, screensaver, serverindex
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
 LOGOS = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
+RECORD = PROFILE + mylist.FILENAME  # when kodyfin added each title to Mi lista
+OWN = "special://profile/addon_data/screensaver.kodyfin/"
+AWAY_PATH = OWN + screensaver.AWAY  # Kodi's screensaver.mode while set aside (service.kodyfin knows it)
+OWN_MYLIST = OWN + "mylist.json"  # Mi lista as the screensaver last listed it itself
 XML = "screensaver-kodyfin.xml"
 TICK = 0.05  # s between two looks at the clock of the show
 CLOSING = 0.4  # s the script waits for the dialog's fade out (300 ms) before it lets go of it
@@ -62,6 +72,27 @@ def read_json(path):
         return None
 
 
+def write_json(path, data):
+    path = xbmcvfs.translatePath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as stored:
+        json.dump(data, stored)
+    os.replace(path + ".tmp", path)
+
+
+def age(path):
+    """Seconds since the file was written, or None without one."""
+    try:
+        return time.time() - os.path.getmtime(xbmcvfs.translatePath(path))
+    except OSError:
+        return None
+
+
+def rpc(method, **params):
+    request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    return json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+
+
 def localised(addon):
     texts = screensaver.Texts()
     for name, string_id in TEXT_IDS.items():
@@ -69,6 +100,31 @@ def localised(addon):
         if value:
             setattr(texts, name, value)
     return texts
+
+
+def favourites(plugin, server, user):
+    """Mi lista's titles: its page's cache when it listed them within a day, else the screensaver's
+    own listing of the favourites, made again once a day at most (one light request, 5 s at most),
+    else whatever is older. Less those the heart has taken out since."""
+    records = mylist.load(xbmcvfs.translatePath(RECORD))
+    cached = sorted((when, path) for when, path in ((age(path), path) for path in (PAGES + "mylist.json", OWN_MYLIST))
+                    if when is not None)
+    data = None
+    if cached and cached[0][0] < screensaver.MYLIST_FRESH:
+        data = read_json(cached[0][1])
+    elif plugin.getSetting("token"):
+        api = jellyfin.Client(server, plugin.getSetting("token"), user, plugin.getSetting("device_id") or "kodyfin",
+                              device="Kodi", timeout=5)
+        try:
+            data = screensaver.mylist_rows(api.favourites(screensaver.MYLIST_FETCH, screensaver.MYLIST_FIELDS),
+                                           records)
+            write_json(OWN_MYLIST, data)
+            log("Mi lista listed again")
+        except (jellyfin.JellyfinError, OSError) as error:
+            log("Mi lista: {}".format(error), xbmc.LOGWARNING)
+    if data is None and cached:
+        data = read_json(cached[0][1])
+    return screensaver.still_listed(screensaver.cached_items(data), records)
 
 
 def titles(texts):
@@ -85,6 +141,7 @@ def titles(texts):
     def image_url(*args, **size):
         return screensaver.kodi_image(client.image_url(*args, **size))
     rows = {source: screensaver.cached_items(read_json(PAGES + source + ".json")) for source in screensaver.SOURCES}
+    rows["mylist"] = favourites(plugin, server, user)
     # Top 10 as the service ranks it today, for this server and user
     made = discovery.read(xbmcvfs.translatePath(PROFILE + discovery.FILENAME), serverindex.fingerprint(client))
     from kodyfin import logo
@@ -98,12 +155,38 @@ def titles(texts):
     return screensaver.rotate(shown, random.randrange(len(shown))) if shown else []
 
 
+def give_way():
+    """Let the screen go: Kodi keeps it on while a screensaver is set (on Android through
+    FLAG_KEEP_SCREEN_ON) and lets it go once screensaver.mode is empty. What it was waits in
+    AWAY_PATH. Kodi's screensaver stays on until a key, and the show goes on."""
+    mode = rpc("Settings.GetSettingValue", setting="screensaver.mode").get("result", {}).get("value")
+    if not mode:
+        return False
+    write_json(AWAY_PATH, {"mode": mode})
+    rpc("Settings.SetSettingValue", setting="screensaver.mode", value="")
+    log("gave way: the screen may sleep")
+    return True
+
+
+def come_back():
+    """Put Kodi's screensaver.mode back after giving way (service.kodyfin does it at its start,
+    should Kodi have ended first)."""
+    current = rpc("Settings.GetSettingValue", setting="screensaver.mode").get("result", {}).get("value")
+    mode = screensaver.mode_to_restore(read_json(AWAY_PATH), current)
+    if mode and rpc("Settings.SetSettingValue", setting="screensaver.mode", value=mode).get("result") is not True:
+        return  # the service tries again at the next start
+    try:
+        os.remove(xbmcvfs.translatePath(AWAY_PATH))
+    except OSError:
+        pass
+    log("came back: screensaver.mode {}".format(mode or current))
+
+
 def logo_size(url):
     """(width, height) of a picture Kodi has cached, from its texture database, else (0, 0)."""
-    request = {"jsonrpc": "2.0", "id": 1, "method": "Textures.GetTextures",
-               "params": {"filter": {"field": "url", "operator": "is", "value": url}, "properties": ["sizes"]}}
     try:
-        textures = json.loads(xbmc.executeJSONRPC(json.dumps(request))).get("result", {}).get("textures") or []
+        textures = rpc("Textures.GetTextures", filter={"field": "url", "operator": "is", "value": url},
+                       properties=["sizes"]).get("result", {}).get("textures") or []
         sizes = [size for texture in textures for size in texture.get("sizes") or []]
         best = max(sizes, key=lambda size: size.get("width", 0))
         return best.get("width", 0), best.get("height", 0)
@@ -153,8 +236,13 @@ def run():
     monitor = Monitor()
     if not xbmc.getCondVisibility(ACTIVE):
         return  # a key came before the script did
+    started, away = time.monotonic(), False
     addon = xbmcaddon.Addon()
     texts = localised(addon)
+    try:
+        minutes = int(addon.getSetting("give_way") or screensaver.GIVE_WAY)
+    except ValueError:
+        minutes = screensaver.GIVE_WAY
     try:
         shown = titles(texts)
     except Exception:  # a cache from another version: the clock alone is still a screensaver
@@ -183,10 +271,17 @@ def run():
             if date != today:
                 today = date
                 dialog.set({"date": today})
+            if minutes and not away and now - started >= minutes * 60:
+                away = give_way()
             monitor.waitForAbort(TICK)  # the monitor's call comes in here
     except Exception:
         log(traceback.format_exc(), xbmc.LOGERROR)
     finally:
         dialog.close()
+        if away:
+            try:
+                come_back()
+            except Exception:  # the service puts the mode back at its next start
+                log(traceback.format_exc(), xbmc.LOGERROR)
         monitor.waitForAbort(CLOSING)
         del dialog
