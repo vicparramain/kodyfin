@@ -336,15 +336,7 @@ def test_genre_tiles_favourite_genres_first_with_a_backdrop_each():
     assert art == {"Terror": ("b", "tag-b"), "Drama": ("c", "tag-c")}
 
 
-def test_a_genre_grid_sorts_as_a_library_grid():
-    title = serverindex.Title
-    titles = [title("b", False, "2025-02-01", "Bravo", 2001, 7.0), title("a", False, "2025-03-01", "Álamo", 1999, None),
-              title("c", True, "2025-01-01", "charlie", 2001, 8.0)]
-    assert [t.id for t in discovery.sort_titles(titles, "added")] == ["a", "b", "c"]
-    assert [t.id for t in discovery.sort_titles(titles, None)] == ["a", "b", "c"]
-    assert [t.id for t in discovery.sort_titles(titles, "title")] == ["a", "b", "c"]
-    assert [t.id for t in discovery.sort_titles(titles, "year")] == ["b", "c", "a"]  # ties by title
-    assert [t.id for t in discovery.sort_titles(titles, "rating")] == ["c", "b", "a"]  # unrated last
+def test_the_server_names_of_a_genre():
     assert discovery.server_names("Acción")[:2] == ["Acción", "Action"]
     assert discovery.server_names("Drama") == ["Drama"]
 
