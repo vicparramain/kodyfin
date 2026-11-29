@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Skin timers (Kodi 20 and later). Kodi closes an OSD opened with the remote only on Back,
      so this one hides it 5 s after the last key press: System.IdleTime counts from the
-     last input of any kind. Not while one of its side panels is open. -->
+     last input of any kind. Not while one of its side panels is open, nor under the subtitle search
+     or the technical details, which a panel's group no longer has the focus for (the dialog on top
+     has it): the search goes back to the panel, the new track picked. -->
 <timers>
   <timer>
     <name>osdhide</name>
     <description>Hide the OSD 5 s after the last key press</description>
-    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus</start>
+    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</start>
     <onstart>Dialog.Close(videoosd)</onstart>
     <stop>!Window.IsActive(videoosd)</stop>
   </timer>
@@ -41,5 +43,21 @@
     <start reset="true">Window.IsActive(home) + !String.IsEmpty(Window(Home).Property(kodyfin.notice)) + String.IsEmpty(Window(Home).Property(kodyfin.noticeoff))</start>
     <stop>Integer.IsGreater(Skin.TimerElapsedSecs(notice),7)</stop>
     <onstop>SetProperty(kodyfin.noticeoff,1,home)</onstop>
+  </timer>
+  <!-- Kodi's own windows that kodyfin never shows, which a phone remote's buttons (Kore, Yatse:
+       GUI.ActivateWindow) open wherever kodyfin is: the music, pictures and weather windows
+       (MyMusicNav.xml, MyPics.xml and MyWeather.xml only give them our ground), and in the video
+       window Kodi's library, its sources and its root (Películas and Series: videos with
+       MovieTitles, TvShowTitles...). They leave at once, back to where the user was:
+       PreviousMenu leaves a media window whatever its path. The root's path is empty, as is that
+       of a video window that has listed nothing yet: only with items. Add-ons browsed from Kodi
+       (plugin://) keep the video window's plain list. It stops when none of that holds, as a
+       window it left may be the video window (Música opened over Mi lista goes back to it). -->
+  <timer>
+    <name>kodiwindows</name>
+    <description>Leave Kodi's own windows, opened from a phone</description>
+    <start>Window.IsActive(music) | Window.IsActive(pictures) | Window.IsActive(weather) | [Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</start>
+    <onstart>Action(PreviousMenu)</onstart>
+    <stop>!Window.IsActive(music) + !Window.IsActive(pictures) + !Window.IsActive(weather) + ![Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</stop>
   </timer>
 </timers>

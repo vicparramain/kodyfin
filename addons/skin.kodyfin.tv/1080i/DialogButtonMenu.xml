@@ -229,13 +229,6 @@
             <visible>System.CanReboot</visible>
           </item>
           <item>
-            <label>$LOCALIZE[20126] $INFO[System.ProfileName]</label>
-            <onclick>Dialog.Close(all,true)</onclick>
-            <onclick>System.LogOff</onclick>
-            <visible>System.HasLoginScreen | Integer.IsGreater(System.ProfileCount,1)</visible>
-            <visible>System.Loggedon</visible>
-          </item>
-          <item>
             <label>$LOCALIZE[13017]</label>
             <onclick>InhibitIdleShutdown(true)</onclick>
             <visible>System.HasShutdown + !System.IdleShutdownInhibited</visible>

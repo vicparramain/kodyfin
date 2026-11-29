@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Detalles técnicos (mockup 96): Kodi's player process info (Kore's long press of Info, a phone
+     remote's codec info, O on a keyboard), in the side panels' frame: the picture (size, frame
+     rate, codec and whether the hardware decodes it, HDR, pixels and scan, the screen's mode), the
+     sound (codec, channels, rate, passthrough to the soundbar) and how it plays (direct or
+     converting, from the service, and the buffer). Kodi's own values (Player.Process,
+     VideoPlayer.HdrType), named in Spanish. Back, or the same key again, closes it. -->
+<window>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="paneldim">white.png</texture>
+      <visible>!Window.IsVisible(videoosd)</visible>
+      <animation effect="fade" start="0" end="100" time="260">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+    </control>
+    <control type="group">
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="200"/>
+      </animation>
+      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+        <effect type="slide" start="640,0" end="0,0" time="260" tween="cubic" easing="out"/>
+      </animation>
+      <animation type="WindowClose" reversible="false">
+        <effect type="fade" start="100" end="0" time="200"/>
+      </animation>
+      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31639]"/></include>
+
+      <include content="OsdPanelSection"><param name="top" value="158"/><param name="label" value="$LOCALIZE[31640]"/></include>
+      <include content="ProcessFact">
+        <param name="top" value="192"/>
+        <param name="label" value="$LOCALIZE[31641]"/>
+        <param name="value" value="$INFO[Player.Process(videowidth)]$INFO[Player.Process(videoheight), × ]$INFO[Player.Process(videofps),[COLOR meta] · , fps[/COLOR]]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="240"/>
+        <param name="label" value="$LOCALIZE[31642]"/>
+        <param name="value" value="$INFO[Player.Process(videodecoder)][COLOR meta] · $VAR[ProcessDecoding][/COLOR]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="288"/>
+        <param name="label" value="$LOCALIZE[31643]"/>
+        <param name="value" value="$VAR[ProcessHdr]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="336"/>
+        <param name="label" value="$LOCALIZE[31644]"/>
+        <param name="value" value="$INFO[Player.Process(pixformat)]$VAR[ProcessScan,[COLOR meta] · ,[/COLOR]]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="384"/>
+        <param name="label" value="$LOCALIZE[31645]"/>
+        <param name="value" value="$INFO[System.ScreenResolution]"/>
+      </include>
+
+      <include content="OsdPanelSection"><param name="top" value="454"/><param name="label" value="$LOCALIZE[31111]"/></include>
+      <include content="ProcessFact">
+        <param name="top" value="488"/>
+        <param name="label" value="$LOCALIZE[31642]"/>
+        <param name="value" value="$INFO[VideoPlayer.AudioCodec]$VAR[ProcessChannels,[COLOR meta] · ,[/COLOR]]$INFO[Player.Process(audiosamplerate),[COLOR meta] · , Hz[/COLOR]]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="536"/>
+        <param name="label" value="$LOCALIZE[31646]"/>
+        <param name="value" value="$VAR[ProcessOutput]"/>
+      </include>
+
+      <include content="OsdPanelSection"><param name="top" value="606"/><param name="label" value="$LOCALIZE[31383]"/></include>
+      <include content="ProcessFact">
+        <param name="top" value="640"/>
+        <param name="label" value="$LOCALIZE[31647]"/>
+        <param name="value" value="$VAR[ProcessMethod]"/>
+      </include>
+      <include content="ProcessFact">
+        <param name="top" value="688"/>
+        <param name="label" value="$LOCALIZE[31648]"/>
+        <param name="value" value="$INFO[Player.CacheLevel,, %]"/>
+      </include>
+      <control type="label">
+        <left>1328</left>
+        <top>756</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31033]</label>
+      </control>
+    </control>
+  </controls>
+</window>

@@ -19,6 +19,12 @@ still open (under an item page opened from it) is brought back by the top bar in
 one (kodyfin.search.window), and it starts empty as any new one.
 
 What the keys and rows do is kodyfin.search's; this module is the window around it.
+
+The phone as keyboard: Kore and Yatse send text with JSON-RPC's Input.SendText, which Kodi hands
+to its keyboard dialog when one is open and otherwise to the focused control (GUI_MSG_SET_TEXT),
+which only an edit control takes. So every key of ours is an edit, made readonly here (OK opens
+nothing and sends no click, and reaches onAction); a text from the phone lands in the key with
+the focus, whose click (onClick) hands it over: it is the whole query as the phone holds it.
 """
 
 import json
@@ -44,12 +50,15 @@ TICK = 20  # ms run() sleeps between two looks at the window's keys, searches an
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
 
-# script-kodyfin-search.xml
-KEYS, MIC = 400, 401
+# script-kodyfin-search.xml: the 7x4 keys (kodyfin.search.LETTERS' order) and the keys above them
+FIRST_KEY = 4100
+KEYS = tuple(range(FIRST_KEY, FIRST_KEY + search.COLUMNS * search.ROWS))
+MIC = 401
 SPACE, DELETE = (402, 412), (403, 413)
 MOVIES, SHOWS, PEOPLE, TOP = 810, 820, 830, 840
 TITLE_ROWS = (MOVIES, SHOWS, TOP)
-KEYBOARD = (KEYS, MIC) + SPACE + DELETE
+KEYBOARD = KEYS + (MIC,) + SPACE + DELETE
+READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
 BAR_BUSCAR = 9001  # the top bar's Buscar (TopBar in the skin's Includes.xml), the place on show
 HOME_ID = 10000
 KEYBOARD_DIALOG = 10103  # Kodi's keyboard dialog (DialogKeyboard.xml)
@@ -57,7 +66,7 @@ KEYBOARD_DIALOG = 10103  # Kodi's keyboard dialog (DialogKeyboard.xml)
 INICIO_FROM_START = "5091"
 
 # Kodi's action ids
-SELECT, MOUSE_CLICK, PREVIOUS_MENU, NAV_BACK, CONTEXT_MENU = 7, 100, 10, 92, 117
+SELECT, MOUSE_CLICK, PREVIOUS_MENU, NAV_BACK, CONTEXT_MENU, SHOW_INFO = 7, 100, 10, 92, 117, 11
 
 # The plugin's strings: present.Texts for the cards, kodyfin.people.Texts for the roles
 CARD_TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 30004, "episode_ref": 30005,
@@ -189,6 +198,7 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def onInit(self):
         self.window_id = xbmcgui.getCurrentWindowId()
+        self.readonly()
         HOME.setProperty("kodyfin.search.window", str(self.window_id))
         if HOME.getProperty("kodyfin.search.again"):  # brought back by the top bar: empty again
             HOME.clearProperty("kodyfin.search.again")
@@ -214,29 +224,69 @@ class SearchWindow(xbmcgui.WindowXML):
         focus = self.focus()
         if action_id in (PREVIOUS_MENU, NAV_BACK):
             self.back(focus)
-        elif action_id in (SELECT, MOUSE_CLICK) and focus == KEYS:
-            # The keys are static items: Kodi sends no click to the window for them, and Python's
-            # getSelectedPosition() knows only the items Python added (-1 here)
-            self.key(int(xbmc.getInfoLabel("Container({}).CurrentItem".format(KEYS)) or 0) - 1)
-        elif action_id == CONTEXT_MENU:  # a long press of OK
+        elif action_id in (SELECT, MOUSE_CLICK) and focus in KEYBOARD:
+            # A readonly edit sends no click of its own: OK on a key arrives here
+            if focus in KEYS:
+                self.key(focus - FIRST_KEY)
+            elif focus in SPACE:
+                self.typed(self.query.space())
+            elif focus in DELETE:
+                self.typed(self.query.delete())
+            elif focus == MIC:
+                self.listen()
+        elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
             if focus in TITLE_ROWS:
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
-            elif focus in KEYBOARD and xbmc.getCondVisibility("System.Platform.Android"):
+            elif action_id == CONTEXT_MENU and focus in KEYBOARD and xbmc.getCondVisibility("System.Platform.Android"):
                 self.listen()
 
+    def onFocus(self, control_id):
+        """The key the keyboard left, which the rows' Left and the top bar's Down go back to (the
+        skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control."""
+        if control_id in KEYBOARD:
+            self.set("key", str(control_id))
+
     def onClick(self, control_id):
-        if control_id in SPACE:
-            self.typed(self.query.space())
-        elif control_id in DELETE:
-            self.typed(self.query.delete())
-        elif control_id == MIC:
-            self.listen()
+        if control_id in KEYBOARD:  # only a text from the phone makes a key click
+            self.phone(control_id)
         elif control_id in TITLE_ROWS:
             self.open_title(control_id)
         elif control_id == PEOPLE:
             self.open_person()
 
     # ----- the keyboard -----------------------------------------------------------------------
+
+    def readonly(self):
+        """Every key a readonly edit: OK on it opens none of Kodi's keyboards and sends no click,
+        and a text from the phone still lands in it (Kodi's GUI_MSG_SET_TEXT ignores the type)."""
+        for control_id in KEYBOARD:
+            try:
+                self.getControl(control_id).setType(READONLY, "")
+            except (RuntimeError, TypeError):  # a key of the other platform's row is still there, hidden
+                pass
+
+    def phone(self, control_id):
+        """A text from the phone landed in the key with the focus: the whole query as the phone
+        holds it (Kore sends it once, Yatse as it is typed). The key is emptied for the next one."""
+        try:
+            control = self.getControl(control_id)
+            text = control.getText()
+            control.setText("")
+        except (RuntimeError, TypeError):
+            return
+        if self.query.replace(text):
+            self.set("query", search.shown(self.query.text))
+            self.set("digits", "")
+            term = self.query.term()
+            self.pacer.typed(term, time.monotonic())
+            if not term:
+                self.suggest()
+            log("text from a phone: {} characters".format(len(self.query.text)))
+
+    def last_key(self):
+        """The key the keyboard left (the skin's kodyfin.search.key), else "a"."""
+        stored = self.getProperty("kodyfin.search.key")
+        return int(stored) if stored.isdigit() and int(stored) in KEYBOARD else FIRST_KEY
 
     def key(self, position):
         was_digits = self.query.digits
@@ -347,7 +397,7 @@ class SearchWindow(xbmcgui.WindowXML):
         """A row that lost its titles cannot keep the focus: the keyboard takes it."""
         focus = self.focus()
         if focus in (MOVIES, SHOWS, PEOPLE, TOP) and not self.getControl(focus).size():
-            self.setFocusId(KEYS)
+            self.setFocusId(self.last_key())
 
     # ----- what the window shows ------------------------------------------------------------
 
@@ -368,13 +418,12 @@ class SearchWindow(xbmcgui.WindowXML):
         self.query.clear()
         self.pacer.reset()
         self.run = None
-        for key in ("query", "count", "busy", "none", "digits", "barfrom"):
+        for key in ("query", "count", "busy", "none", "digits", "barfrom", "key", "column"):
             self.set(key, "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
             self.fill(list_id, [])
         self.suggest()
-        self.setFocusId(KEYS)
-        self.getControl(KEYS).selectItem(0)
+        self.setFocusId(FIRST_KEY)
 
     def suggest(self):
         """Nothing typed: the results go and this week's Top 10 shows, with no request (what
@@ -443,7 +492,7 @@ class SearchWindow(xbmcgui.WindowXML):
         one way out by Back."""
         if focus in (MOVIES, SHOWS, PEOPLE, TOP):
             self.getControl(focus).selectItem(0)
-            self.setFocusId(KEYS)
+            self.setFocusId(self.last_key())
         elif focus in KEYBOARD:
             self.set("barfrom", str(focus))
             self.setFocusId(BAR_BUSCAR)

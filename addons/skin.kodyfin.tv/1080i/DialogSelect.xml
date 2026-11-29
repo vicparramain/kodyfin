@@ -787,7 +787,20 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+          </control>
+          <control type="label">
+            <left>72</left>
+            <top>0</top>
+            <width>544</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>label</font>
+            <textcolor>body</textcolor>
+            <selectedcolor>body</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -813,7 +826,20 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>0</top>
+            <width>592</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>label</font>
+            <textcolor>body</textcolor>
+            <selectedcolor>body</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -898,7 +924,20 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+          </control>
+          <control type="label">
+            <left>72</left>
+            <top>0</top>
+            <width>544</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>button</font>
+            <textcolor>ink</textcolor>
+            <selectedcolor>ink</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -924,7 +963,20 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>0</top>
+            <width>592</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>button</font>
+            <textcolor>ink</textcolor>
+            <selectedcolor>ink</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>

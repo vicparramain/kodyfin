@@ -1,5 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Placeholder: Kodi loads this window at start. Restyled in its milestone (see Build order). -->
+<!-- A task Kodi runs in the background (mockup 97): an add-on downloading or updating (the setup
+     wizard's installs, Kodi's own add-on updates), a repository refreshing. A card under the clock
+     at the top right: the busy dots, the task (30), what it is doing (31), how far, and a 3 px
+     line along its foot (Kodi's progress 32). Kodi shows one task at a time. -->
 <window>
-  <controls/>
+  <zorder>3</zorder>
+  <controls>
+    <control type="group">
+      <left>1328</left>
+      <top>116</top>
+      <visible>!Window.IsActive(startup)</visible>
+      <animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+      <animation effect="fade" start="100" end="0" time="200">WindowClose</animation>
+      <control type="image">
+        <width>520</width>
+        <height>76</height>
+        <texture border="16" colordiffuse="card">shapes/r14.png</texture>
+      </control>
+      <control type="group">
+        <left>22</left>
+        <top>22</top>
+        <include content="SubtitleSearchDots"/>
+      </control>
+      <control type="label" id="30">
+        <left>64</left>
+        <top>12</top>
+        <width>340</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>name</font>
+        <textcolor>text</textcolor>
+      </control>
+      <control type="label" id="31">
+        <left>64</left>
+        <top>42</top>
+        <width>434</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+      </control>
+      <control type="label">
+        <left>404</left>
+        <top>12</top>
+        <width>94</width>
+        <height>28</height>
+        <align>right</align>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[Control.GetLabel(32),, %]</label>
+      </control>
+      <control type="progress" id="32">
+        <left>14</left>
+        <top>73</top>
+        <width>492</width>
+        <height>3</height>
+        <texturebg colordiffuse="1FF4F5F7">white.png</texturebg>
+        <midtexture colordiffuse="accent">white.png</midtexture>
+      </control>
+    </control>
+  </controls>
 </window>
