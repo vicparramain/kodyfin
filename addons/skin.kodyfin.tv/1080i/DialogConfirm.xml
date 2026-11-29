@@ -2,7 +2,8 @@
 <!-- Kodi's yes/no, OK and progress dialogs, in the style of mockup 10. Kodi's ids: 1 heading,
      9 text, 10 No (Cancelar while in progress), 11 Yes, 12 custom (hidden by Kodi when unused),
      20 the progress bar. A code to type elsewhere, as Quick Connect's in Ajustes, shows large
-     under the text (Window(Home).Property(kodyfin.dialog.code)). -->
+     under the text (Window(Home).Property(kodyfin.dialog.code)). The box is 500 px tall, but
+     fits an OK dialog's one button (DialogOneButton), so no empty space is left under it. -->
 <window>
   <defaultcontrol always="true">11</defaultcontrol>
   <!-- Kodi focuses the skin's default after the button a script asks for (defaultbutton), so a
@@ -27,12 +28,18 @@
       <width>760</width>
       <height>500</height>
       <include>DialogMotion</include>
+      <!-- One button alone (Kodi's OK dialog): the box ends 40 px under it, as at its sides, and
+           moves down by half of what it lost, so it stays centred. Listed after DialogMotion, the
+           move applies first and the zoom keeps its centre on the shorter box -->
+      <animation effect="slide" end="0,80" time="0" condition="$EXP[DialogOneButton] + String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))">Conditional</animation>
+      <animation effect="slide" end="0,64" time="0" condition="$EXP[DialogOneButton] + !String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))">Conditional</animation>
       <control type="image">
         <left>0</left>
         <top>0</top>
         <width>760</width>
         <height>500</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>!$EXP[DialogOneButton]</visible>
       </control>
       <control type="image">
         <left>0</left>
@@ -40,6 +47,40 @@
         <width>760</width>
         <height>500</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>!$EXP[DialogOneButton]</visible>
+      </control>
+      <!-- The button ends at 300 (332 under a code) -->
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>760</width>
+        <height>340</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>$EXP[DialogOneButton] + String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</visible>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>760</width>
+        <height>340</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>$EXP[DialogOneButton] + String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</visible>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>760</width>
+        <height>372</height>
+        <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+        <visible>$EXP[DialogOneButton] + !String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</visible>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>760</width>
+        <height>372</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>$EXP[DialogOneButton] + !String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</visible>
       </control>
       <control type="label" id="1">
         <left>40</left>
