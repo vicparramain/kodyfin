@@ -474,8 +474,8 @@ Reglas:
 2. Escribe en español de España y habla a la pareja en plural («os», «vuestro»).
 3. Cada motivo es una frase corta y natural, como las de Netflix: de 15 a 45 caracteres, sin punto final.
 4. Basa cada motivo solo en los datos que te damos: el título, el año, los géneros y el tipo de cada uno, lo que la pareja ha visto o valorado y lo que pide. No cuentes el argumento ni des spoilers. No menciones actores, directores, creadores, premios, críticas ni cuánto dura, ni digas que es una obra maestra o una joya: no te lo hemos dado.
-5. Si un motivo nombra algo que vieron, que sea un título de lo que han visto, escrito igual, y nunca el título que recomiendas. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no lo valoraron, «visteis». No digas cómo lo vivieron.
-6. Siempre que comparta géneros con algo que vieron, une el título a eso: «Porque os encantó …», «Si os gustó …», «Más misterio, como en …», con el título que vieron. Si no, di con tus palabras qué les va a dar. Nunca te limites a nombrar géneros, el tipo o el año: «Drama de 2021» o «Acción y drama en una película» no valen. No repitas ningún motivo.
+5. Si un motivo nombra algo que vieron, que sea un título de lo que han visto, escrito igual pero sin el año, y nunca el título que recomiendas. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no lo valoraron, «visteis». No digas cómo lo vivieron.
+6. Siempre que comparta géneros con algo que vieron, une el título a eso: «Porque visteis …», o si lo valoraron, «Porque os encantó …» o «Si os gustó …». Si no, di con tus palabras qué les va a dar. Nunca te limites a nombrar géneros, el tipo o el año: «Drama de 2021» o «Acción y drama en una película» no valen. No repitas ningún motivo.
 7. No uses las palabras «servidor», «catálogo», «candidato» ni «lista»."""
 
 HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente primero:"
@@ -565,6 +565,43 @@ def seen_names(history):
     return [plain(entry.get("title")) for entry in history or () if len(plain(entry.get("title"))) >= 2]
 
 
+LOVED_WORDS = re.compile(r"\bos encant\w*\s+(.+)")
+LIKED_WORDS = re.compile(r"\bos gust\w*\s+(.+)")
+
+
+def liking(entry):
+    """What the household said of a history title: "love" (Me encanta, Trakt 9 or 10), "like" (Me gusta,
+    Trakt 6 to 8) or None."""
+    if entry.get("rating") == "love" or (isinstance(entry.get("trakt"), int) and entry["trakt"] >= 9):
+        return "love"
+    if entry.get("rating") == "up" or (isinstance(entry.get("trakt"), int) and entry["trakt"] >= 6):
+        return "like"
+    return None
+
+
+def honest(reason, history):
+    """A reason as the history allows it: a watched title named without the year the model added
+    ("Bates Motel de 2013"), and "os encantó" or "os gustó" only for a title rated so; one that
+    claims more than the rating says becomes "Porque visteis <title>". The model was told; this
+    catches the times it forgets."""
+    for entry in history or ():
+        title = entry.get("title") or ""
+        if len(title) >= 2:
+            reason = re.sub(re.escape(title) + r"\s*(?:de\s+|\()(?:19|20)\d\d\)?", title, reason, flags=re.I)
+    text = plain(reason)
+    for pattern, needed in ((LOVED_WORDS, ("love",)), (LIKED_WORDS, ("love", "like"))):
+        found = pattern.search(text)
+        if not found:
+            continue
+        for entry in history or ():
+            name = plain(entry.get("title"))
+            if name and found.group(1).startswith(name):
+                if liking(entry) not in needed:
+                    return "Porque visteis " + entry["title"]
+                break
+    return reason
+
+
 SAME_TITLE = 2  # reasons that may name the same title the household watched
 
 
@@ -589,10 +626,11 @@ def varied_reasons(pairs, seen):
     return kept
 
 
-def numbered(picks, first, entries, seen=None):
+def numbered(picks, first, entries, seen=None, history=None):
     """[(entry, reason)] of the model's picks ([{"n", "motivo"}]) whose number names one of entries
     (numbered from first), each once and in the model's order; anything else is dropped. With seen
-    (seen_names of the history), a reason that is not plausible() becomes ""."""
+    (seen_names of the history), a reason that is not plausible() becomes ""; with history, each is
+    made honest()."""
     kept, taken = [], set()
     for pick in picks or ():
         if not isinstance(pick, dict):
@@ -607,6 +645,8 @@ def numbered(picks, first, entries, seen=None):
             continue
         taken.add(place)
         reason = clean_reason(pick.get("motivo"))
+        if reason and history:
+            reason = honest(reason, history)
         if reason and seen is not None and not plausible(reason, entries[place], seen):
             reason = ""
         kept.append((entries[place], reason))
@@ -617,12 +657,14 @@ def daily_result(answer, data, chosen=CHOSEN):
     """What the daily answer gives the plugin: {"chosen": [{"id", "reason"}], "reasons": {pick's
     copy id: reason}}. A pick without a reason is left out of Elegidas para ti."""
     candidates, picks = data.get("candidates") or [], data.get("picks") or []
-    seen = seen_names(data.get("history"))
+    history = data.get("history")
+    seen = seen_names(history)
     kept = [{"id": entry["id"], "reason": reason}
-            for entry, reason in varied_reasons(numbered(answer.get("elegidas"), 1, candidates, seen), seen)
+            for entry, reason in varied_reasons(numbered(answer.get("elegidas"), 1, candidates, seen, history), seen)
             if reason]
     reasons = {entry["id"]: reason
-               for entry, reason in numbered(answer.get("motivos"), len(candidates) + 1, picks, seen) if reason}
+               for entry, reason in numbered(answer.get("motivos"), len(candidates) + 1, picks, seen, history)
+               if reason}
     return {"chosen": kept[:chosen + 3], "reasons": reasons}
 
 
@@ -847,7 +889,8 @@ def ask(client, request, history, candidates, budget=ASK_BUDGET):
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
     seen = seen_names(history)
     found = [{"id": entry["id"], "reason": reason, "entry": entry}
-             for entry, reason in varied_reasons(numbered(answer.data.get("titulos"), 1, candidates, seen), seen)]
+             for entry, reason in varied_reasons(numbered(answer.data.get("titulos"), 1, candidates, seen, history),
+                                                 seen)]
     return found[:ASK_LIMIT], answer
 
 
