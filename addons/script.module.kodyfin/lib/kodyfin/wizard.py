@@ -138,6 +138,30 @@ def settings_file(values):
     return "\n".join(lines) + "\n"
 
 
+def read_settings_file(text):
+    """The values of an add-on's settings file in its profile: {id: value}, in the format Kodi
+    writes from 19 on (<setting id="x">value</setting>) or the old one (value="..."). Empty when
+    there is none or it does not read."""
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(text) if text and text.strip() else None
+    except ET.ParseError:
+        return {}
+    values = {}
+    for setting in (root.iter("setting") if root is not None else ()):
+        key = setting.get("id")
+        if key:
+            values[key] = setting.get("value") if setting.get("value") is not None else (setting.text or "")
+    return values
+
+
+def merged_settings(existing_text, values):
+    """An add-on's settings file with these values over what it already held (settings_file)."""
+    merged = read_settings_file(existing_text)
+    merged.update((key, str(value)) for key, value in values)
+    return settings_file(sorted(merged.items()))
+
+
 def auth_file(existing, user_name, user_id, token):
     """JellyCon's auth.json with this user's session, keeping its other users, written as
     JellyCon writes it (sorted, indented by 4)."""
