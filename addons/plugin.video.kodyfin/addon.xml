@@ -8,7 +8,8 @@
     <provides>video</provides>
   </extension>
   <!-- Buscar's and Ajustes' windows: RunScript(plugin.video.kodyfin,search) and
-       RunScript(plugin.video.kodyfin,settings), default.py's other branches -->
+       RunScript(plugin.video.kodyfin,settings), default.py's other branches; and Trakt's device
+       login for the setup wizard, RunScript(plugin.video.kodyfin,trakt) -->
   <extension point="xbmc.python.script" library="default.py"/>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">kodyfin rows for the skin</summary>
