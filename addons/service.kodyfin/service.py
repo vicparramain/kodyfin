@@ -21,6 +21,10 @@ Milestones 3 and 4:
 Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
 in use, as Window(Home) properties kodyfin.np.*.
+
+Buscar (resources/lib/searchwindow.py): the rail's Buscar sends
+NotifyAll(service.kodyfin,search) and the window opens in a thread of this service,
+which is already running, so no Python has to start for it.
 """
 
 import os
@@ -35,6 +39,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import jellyfin, serverindex
+from resources.lib import searchwindow  # now, so the first Buscar does not wait for the import
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -263,17 +268,28 @@ def index_loop():
 
 
 class Monitor(xbmc.Monitor):
-    """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks)."""
+    """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks)
+    and opens Buscar (NotifyAll(service.kodyfin,search))."""
 
     def __init__(self, now):
         super().__init__()
         self.now = now
+        self.search = None
 
     def onNotification(self, sender, method, data):
         try:
-            self.now.on_notification(sender, method, data)
+            if sender == "service.kodyfin" and method == "Other.search":
+                self.open_search()
+            else:
+                self.now.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
+
+    def open_search(self):
+        """Buscar from the rail: the window still open comes back, else a new one opens."""
+        if self.search and self.search.alive() and self.search.bring_back():
+            return
+        self.search = searchwindow.Session(plugin_client)
 
 
 def main():
@@ -296,6 +312,8 @@ def main():
             log("rows refreshed after playback")
         if monitor.waitForAbort(0.5):
             break
+    if monitor.search:
+        monitor.search.thread.join(5)  # it drops its window as Kodi closes
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
 
 
