@@ -326,3 +326,33 @@ msgstr "Fotografía"
 msgctxt "#30091"
 msgid "Editing"
 msgstr "Montaje"
+
+# The grid's count while a filter is on: 412 of 5,214
+msgctxt "#30200"
+msgid "{count} of {total}"
+msgstr "{count} de {total}"
+
+# The grid's Género panel: its first row, every genre
+msgctxt "#30201"
+msgid "All"
+msgstr "Todos"
+
+# The Género panel's line under its heading, with the other filters on: (Sin ver), (Sin ver y 4K)
+msgctxt "#30202"
+msgid "How many are left of each with the other filters on ({filters})."
+msgstr "Cuántas quedan con los otros filtros puestos ({filters})."
+
+# The Género panel's line under its heading, without other filters
+msgctxt "#30203"
+msgid "How many there are of each."
+msgstr "Cuántas hay de cada uno."
+
+# The Sin ver filter, named in that line
+msgctxt "#30204"
+msgid "Unwatched"
+msgstr "Sin ver"
+
+# Two filters named in that line
+msgctxt "#30205"
+msgid "{first} and {second}"
+msgstr "{first} y {second}"
