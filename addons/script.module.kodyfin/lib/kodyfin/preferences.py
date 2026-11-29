@@ -248,6 +248,33 @@ def sign_in(api, show_code, wait, cancelled, every=3.0, give_up=600.0, clock=Non
         raise SignInError("unreachable") from error
 
 
+def login_values(address, device, answer):
+    """The plugin's settings after a sign-in (Ajustes' and the setup wizard's): (key, value)."""
+    user = (answer or {}).get("User") or {}
+    return (("server_url", address), ("device_id", device), ("token", (answer or {}).get("AccessToken") or ""),
+            ("user_id", user.get("Id") or ""), ("user_name", user.get("Name") or ""))
+
+
+# What a new user or a sign-out leaves behind in the plugin's profile: the rows' caches (pages/)
+# and what was listed for the old user. The server index is the server's, and stays.
+USER_FILES = ("discovery.json", "mylist.json", "hidden.json")
+
+
+def forget_user_files(profile):
+    """Delete what the plugin kept for the user who leaves, in its profile folder."""
+    import os
+    pages = os.path.join(profile, "pages")
+    try:
+        names = [os.path.join(pages, name) for name in os.listdir(pages) if name.endswith(".json")]
+    except OSError:
+        names = []
+    for path in names + [os.path.join(profile, name) for name in USER_FILES]:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def host_of(address):
     """The address's host for the screen ("jellyfin.example.org"), without scheme or port."""
     import urllib.parse
