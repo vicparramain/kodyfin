@@ -1,24 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Player OSD (mockup 07): what is playing and when it ends, the seek bar with its segment
      marks, the transport on the left and the pills on the right.
-     It opens on OK, Up or Down (service.kodyfin's keymap) with Pausa focused, and closes
-     5 s after the last key press (Timers.xml) or on Back. Left and Right move along the
-     buttons: 9101 to 9103, then the pills of grouplist 9200. -->
+     Focus as on Netflix: the OSD opens (OK, Up or Down in full screen, service.kodyfin's keymap)
+     on the seek bar, 9100. There OK plays or pauses and Left and Right seek 10 s a press, the
+     presses adding up until Kodi's seek delay ends; the knob and the time show where it will
+     land. Down goes to the row (Pausa first), Up comes back to the bar. The OSD closes 5 s after
+     the last key press (Timers.xml) or on Back. -->
 <window>
-  <defaultcontrol always="true">9102</defaultcontrol>
+  <defaultcontrol always="true">9100</defaultcontrol>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>
       <animation effect="fade" start="100" end="0" time="180">WindowClose</animation>
       <include>PlayerTop</include>
-      <include>PlayerBar</include>
-      <include content="PlayerKnob"><param name="info" value="Player.Progress"/></include>
+      <include content="PlayerBar"><param name="elapsed" value="$VAR[PlayerSeekElapsed]"/></include>
+      <include content="PlayerKnob">
+        <param name="info" value="Player.SeekBar"/>
+        <param name="focused" value="Control.HasFocus(9100)"/>
+      </include>
 
-      <!-- Transport: back 10 s, play or pause, forward 10 s -->
+      <!-- The seek bar's focus: a button over it, with no look of its own (the knob shows it).
+           StepBack and StepForward go past the OSD, which does not use them, to Kodi's seek handler. -->
+      <control type="button" id="9100">
+        <left>96</left>
+        <top>888</top>
+        <width>1728</width>
+        <height>54</height>
+        <label/>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus/>
+        <texturenofocus/>
+        <onclick>PlayerControl(Play)</onclick>
+        <onleft>Action(StepBack)</onleft>
+        <onright>Action(StepForward)</onright>
+        <onup>noop</onup>
+        <ondown>9102</ondown>
+      </control>
+
+      <!-- Transport: back 10 s, play or pause, forward 10 s, in the same steps as the bar -->
       <include content="OsdTransport">
         <param name="id" value="9101"/>
         <param name="left" value="96"/>
-        <param name="click" value="Seek(-10)"/>
+        <param name="click" value="Action(StepBack)"/>
         <param name="onright" value="9102"/>
       </include>
       <include content="OsdTransport">
@@ -32,7 +55,7 @@
       <include content="OsdTransport">
         <param name="id" value="9103"/>
         <param name="left" value="256"/>
-        <param name="click" value="Seek(10)"/>
+        <param name="click" value="Action(StepForward)"/>
         <param name="onleft" value="9102"/>
         <param name="onright" value="9200"/>
       </include>
@@ -75,7 +98,7 @@
         <itemgap>16</itemgap>
         <onleft>9103</onleft>
         <onright>noop</onright>
-        <onup>noop</onup>
+        <onup>9100</onup>
         <ondown>noop</ondown>
         <include content="OsdPill">
           <param name="id" value="9201"/>

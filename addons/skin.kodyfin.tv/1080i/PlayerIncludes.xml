@@ -180,14 +180,16 @@
     </definition>
   </include>
 
-  <!-- The knob: a slider's nib, 18 px with its shadow in a 40 px texture, centred on the bar.
-       Kodi scales the nib by the bar texture's height, so that is a clear strip as tall; sliders
-       are vertical unless told otherwise. The slider keeps its nib inside its width, so at 0 %
-       the knob sits 20 px in. Disabled, so it never takes focus (disabled textures default to
-       these). -->
+  <!-- The knob: a slider's nib, centred on the bar: 18 px with its shadow in a 40 px texture, or
+       24 px in its ring in a 48 px one while the bar has focus (focused="true"). Kodi scales the
+       nib by the bar texture's height, so that is a clear strip as tall; sliders are vertical
+       unless told otherwise. The slider keeps its nib inside its width, so at 0 % the knob sits
+       20 px in. Disabled, so it never takes focus (disabled textures default to these).
+       info: Player.SeekBar, the progress or, while a seek waits, where it will land. -->
   <include name="PlayerKnob">
     <param name="id" default=""/>
     <param name="info" default=""/>
+    <param name="focused" default="false"/>
     <definition>
       <control type="slider" id="$PARAM[id]">
         <left>96</left>
@@ -200,6 +202,20 @@
         <textureslidernib>osd/knob.png</textureslidernib>
         <textureslidernibfocus>osd/knob.png</textureslidernibfocus>
         <info>$PARAM[info]</info>
+        <visible>!$PARAM[focused]</visible>
+      </control>
+      <control type="slider">
+        <left>96</left>
+        <top>891</top>
+        <width>1728</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <enable>false</enable>
+        <texturesliderbar>osd/clear48.png</texturesliderbar>
+        <textureslidernib>osd/knob-focus.png</textureslidernib>
+        <textureslidernibfocus>osd/knob-focus.png</textureslidernibfocus>
+        <info>$PARAM[info]</info>
+        <visible>$PARAM[focused]</visible>
       </control>
     </definition>
   </include>
@@ -221,7 +237,8 @@
 
   <!-- ===== OSD buttons ===== -->
 
-  <!-- Transport: a 64 px circle, white when focused; its icon is drawn over it (OsdTransportIcon) -->
+  <!-- Transport: a 64 px circle, white when focused; its icon is drawn over it (OsdTransportIcon).
+       Up goes back to the seek bar, 9100. -->
   <include name="OsdTransport">
     <param name="id"/>
     <param name="left"/>
@@ -242,7 +259,7 @@
         <onclick>$PARAM[click]</onclick>
         <onleft>$PARAM[onleft]</onleft>
         <onright>$PARAM[onright]</onright>
-        <onup>noop</onup>
+        <onup>9100</onup>
         <ondown>noop</ondown>
       </control>
     </definition>
