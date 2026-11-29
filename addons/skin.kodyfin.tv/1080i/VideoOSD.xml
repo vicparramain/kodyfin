@@ -4,10 +4,12 @@
      Focus as on Netflix: the OSD opens (OK, Up or Down in full screen, service.kodyfin's keymap)
      on the seek bar, 9100. There OK plays or pauses and Left and Right seek 10 s a press, the
      presses adding up until Kodi's seek delay ends; the knob and the time show where it will
-     land. Down goes to the row (Pausa first), Up comes back to the bar. The OSD closes 5 s after
-     the last key press (Timers.xml) or on Back. -->
+     land. Down goes to the row (Pausa first), Up comes back to the bar; Up on the bar reaches
+     JellyCon's Saltar intro or play-next card when one shows, under the OSD. The OSD closes 5 s
+     after the last key press (Timers.xml), not while a side panel is open, or on Back. -->
 <window>
   <defaultcontrol always="true">9100</defaultcontrol>
+  <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>
@@ -33,7 +35,7 @@
         <onclick>PlayerControl(Play)</onclick>
         <onleft>Action(StepBack)</onleft>
         <onright>Action(StepForward)</onright>
-        <onup>noop</onup>
+        <onup condition="Window.IsVisible(SkipDialog.xml) | Window.IsVisible(PlayNextDialog.xml)">Dialog.Close(videoosd)</onup>
         <ondown>9102</ondown>
       </control>
 

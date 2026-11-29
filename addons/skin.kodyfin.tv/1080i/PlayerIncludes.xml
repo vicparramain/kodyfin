@@ -338,7 +338,9 @@
        Each panel is a group that shows while something in it has focus (allowhiddenfocus lets
        a pill send the focus in); Back or a pick sends the focus back to its pill. Back names the
        pill's id: a SetFocus there would run and then let the OSD close too. Over the OSD, a dim
-       fades in and the panel slides in from the right, 260 ms. -->
+       fades in and the panel slides in from the right, 260 ms. While a panel has focus,
+       Window(Home).Property(kodyfin.osdpanel) is set, so JellyCon's dialogs, drawn over the OSD,
+       step aside. -->
 
   <include name="OsdPanelDim">
     <param name="group"/>
@@ -529,6 +531,8 @@
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onback>9201</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
         <include content="OsdTrackLayouts"><param name="list" value="9311"/></include>
         <content>
           <include content="OsdTrackItem"><param name="kind" value="a"/><param name="n" value="1"/><param name="pick" value="audio.1"/><param name="back" value="9201"/></include>
@@ -559,6 +563,8 @@
           <onleft>noop</onleft>
           <onright>noop</onright>
           <onback>9202</onback>
+          <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+          <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
           <include content="OsdTrackLayouts"><param name="list" value="9312"/></include>
           <content>
             <include content="OsdTrackItem"><param name="kind" value="s"/><param name="n" value="0"/><param name="pick" value="subtitles.0"/><param name="back" value="9202"/></include>
@@ -725,6 +731,8 @@
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onback>9203</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
         <include>OsdCastLayouts</include>
         <content>
           <include content="OsdCastItem"><param name="n" value="1"/></include>
@@ -792,6 +800,8 @@
         <pulseonselect>false</pulseonselect>
         <onclick>SetFocus(9204)</onclick>
         <onback>9204</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
         <onup>noop</onup>
         <ondown>noop</ondown>
         <onleft>noop</onleft>
@@ -1016,6 +1026,47 @@
         <animation effect="slide" end="0,-532" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.np.plotlines))">Conditional</animation>
       </control>
     </control>
+  </include>
+
+
+  <!-- ===== JellyCon's dialogs over the player (SkipDialog.xml, PlayNextDialog.xml) ===== -->
+
+  <!-- Kodi gives the keys to the dialog opened last, whatever is drawn on top: when one of these
+       opens over the OSD, the OSD opens again so it keeps the keys (its focus back on the bar) -->
+  <include name="OsdOnTop">
+    <onload condition="Window.IsActive(videoosd)">SetProperty(osdwasopen,1)</onload>
+    <onload condition="Window.IsActive(videoosd)">Dialog.Close(videoosd,true)</onload>
+    <onload condition="!String.IsEmpty(Window.Property(osdwasopen))">ActivateWindow(videoosd)</onload>
+    <onload>ClearProperty(osdwasopen)</onload>
+  </include>
+
+  <variable name="SkipLabel">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),intro)">&#x2003;&#x2002;$LOCALIZE[31114]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),recap)">&#x2003;&#x2002;$LOCALIZE[31115]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),outro)">&#x2003;&#x2002;$LOCALIZE[31116]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),preview)">&#x2003;&#x2002;$LOCALIZE[31117]</value>
+    <value>&#x2003;&#x2002;$LOCALIZE[31113]</value>
+  </variable>
+  <variable name="SkipNote">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),intro)">$LOCALIZE[31118] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),recap)">$LOCALIZE[31119] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),outro)">$LOCALIZE[31120] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.skip),preview)">$LOCALIZE[31121] · $LOCALIZE[31122] $INFO[Window(Home).Property(kodyfin.np.skipleft)]</value>
+  </variable>
+
+
+  <!-- DialogButton's look for a button written out in full (JellyCon's delete question labels its own) -->
+  <include name="DialogButtonLook">
+    <pulseonselect>false</pulseonselect>
+    <width>680</width>
+    <height>72</height>
+    <font>button22</font>
+    <textcolor>body</textcolor>
+    <focusedcolor>ink</focusedcolor>
+    <textoffsetx>24</textoffsetx>
+    <aligny>center</aligny>
+    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+    <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
   </include>
 
 </includes>

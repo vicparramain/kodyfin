@@ -160,3 +160,57 @@ msgstr ""
 msgctxt "#31112"
 msgid "SUBTITLES"
 msgstr ""
+
+# Player: JellyCon's skip button and play-next card
+msgctxt "#31113"
+msgid "Skip"
+msgstr ""
+
+msgctxt "#31114"
+msgid "Skip intro"
+msgstr ""
+
+msgctxt "#31115"
+msgid "Skip recap"
+msgstr ""
+
+msgctxt "#31116"
+msgid "Skip credits"
+msgstr ""
+
+msgctxt "#31117"
+msgid "Skip preview"
+msgstr ""
+
+msgctxt "#31118"
+msgid "Intro"
+msgstr ""
+
+msgctxt "#31119"
+msgid "Recap"
+msgstr ""
+
+msgctxt "#31120"
+msgid "Credits"
+msgstr ""
+
+msgctxt "#31121"
+msgid "Preview"
+msgstr ""
+
+msgctxt "#31122"
+msgid "ends in"
+msgstr ""
+
+msgctxt "#31123"
+msgid "Watch now"
+msgstr ""
+
+msgctxt "#31124"
+msgid "Close"
+msgstr ""
+
+# JellyCon's bitrate question
+msgctxt "#31125"
+msgid "Maximum bitrate"
+msgstr ""

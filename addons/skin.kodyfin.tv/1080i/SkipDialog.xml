@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- JellyCon's skip button, which it shows while a media segment plays (when its skipper is set
+     to ask), as mockup 07's Saltar intro: what plays and how long it has left (service.kodyfin's
+     kodyfin.np.skip and skipleft), and the button, JellyCon's 9000, which skips on OK.
+     JellyCon shows it as a modal dialog, which takes the remote's keys: Left and Right still
+     seek, Up and Down open the OSD over it, and the OSD's Up comes back here. Kodi gives keys to
+     the dialog opened last, so when this opens over the OSD, the OSD opens again on top. -->
+<window>
+  <defaultcontrol always="true">9000</defaultcontrol>
+  <zorder>2</zorder>
+  <include>OsdOnTop</include>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="220"/>
+    <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="180"/>
+  </animation>
+  <controls>
+    <!-- Drawn over the OSD and the seek bar, as in mockup 07, but not over the OSD's side panels -->
+    <control type="group">
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+      <control type="grouplist" id="9001">
+        <left>624</left>
+        <top>788</top>
+        <width>1200</width>
+        <height>72</height>
+        <orientation>horizontal</orientation>
+        <align>right</align>
+        <itemgap>16</itemgap>
+        <!-- A grouplist keeps Left and Right for its own items, so the seek steps go here (Kodi
+             finds a grouplist's own navigation by its id) -->
+        <onleft>Action(StepBack)</onleft>
+        <onright>Action(StepForward)</onright>
+        <control type="label">
+          <width>auto</width>
+          <height>72</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>body</textcolor>
+          <label>$VAR[SkipNote]</label>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.skip))</visible>
+        </control>
+        <control type="button" id="9000">
+          <width>auto</width>
+          <height>72</height>
+          <label>$VAR[SkipLabel]</label>
+          <font>button</font>
+          <textcolor>clock</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <textoffsetx>32</textoffsetx>
+          <aligny>center</aligny>
+          <pulseonselect>false</pulseonselect>
+          <texturefocus border="68,0,36,0">osd/skip-focus.png</texturefocus>
+          <texturenofocus border="68,0,36,0">osd/skip-nofocus.png</texturenofocus>
+          <onup>ActivateWindow(videoosd)</onup>
+          <ondown>ActivateWindow(videoosd)</ondown>
+          <animation effect="zoom" start="100" end="104" center="auto" time="160" tween="cubic" easing="out">Focus</animation>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

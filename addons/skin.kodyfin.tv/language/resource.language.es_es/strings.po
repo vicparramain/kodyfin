@@ -159,3 +159,57 @@ msgstr "AUDIO"
 msgctxt "#31112"
 msgid "SUBTITLES"
 msgstr "SUBTÍTULOS"
+
+# Player: JellyCon's skip button and play-next card
+msgctxt "#31113"
+msgid "Skip"
+msgstr "Saltar"
+
+msgctxt "#31114"
+msgid "Skip intro"
+msgstr "Saltar intro"
+
+msgctxt "#31115"
+msgid "Skip recap"
+msgstr "Saltar resumen"
+
+msgctxt "#31116"
+msgid "Skip credits"
+msgstr "Saltar créditos"
+
+msgctxt "#31117"
+msgid "Skip preview"
+msgstr "Saltar avance"
+
+msgctxt "#31118"
+msgid "Intro"
+msgstr "Intro"
+
+msgctxt "#31119"
+msgid "Recap"
+msgstr "Resumen"
+
+msgctxt "#31120"
+msgid "Credits"
+msgstr "Créditos"
+
+msgctxt "#31121"
+msgid "Preview"
+msgstr "Avance"
+
+msgctxt "#31122"
+msgid "ends in"
+msgstr "termina en"
+
+msgctxt "#31123"
+msgid "Watch now"
+msgstr "Ver ahora"
+
+msgctxt "#31124"
+msgid "Close"
+msgstr "Cerrar"
+
+# JellyCon's bitrate question
+msgctxt "#31125"
+msgid "Maximum bitrate"
+msgstr "Velocidad máxima"
