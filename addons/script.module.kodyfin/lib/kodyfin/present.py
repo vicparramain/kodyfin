@@ -4,6 +4,8 @@
 import re
 import zlib
 
+from . import genres
+
 TICKS_PER_SECOND = 10000000
 
 
@@ -237,8 +239,9 @@ def card(item, texts, image_url, next_up=False, dark_logos=()):
         meta.append(reference)
     if runtime and not series:
         meta.append(duration_text(runtime, texts))
-    # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long
-    meta.extend((item.get("Genres") or [])[:1 if episode else 2])
+    # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long.
+    # Named as the genre tiles name them, in Spanish: TMDb leaves some series genres in English.
+    meta.extend(genres.distinct(item.get("Genres"), 1 if episode else 2))
     if quality(item):
         meta.append(quality(item))
 

@@ -25,7 +25,7 @@ import random
 import zlib
 from collections import namedtuple
 
-from . import duplicates
+from . import duplicates, genres
 
 VERSION = 1
 FILENAME = "discovery.json"  # in the plugin's profile folder, next to the server index
@@ -58,34 +58,11 @@ TILE_CHOICES = 4  # backdrops tried per tile, as some titles have none
 # Weights of a title in the taste profile, by how far the user went
 FINISHED, WATCHED_PART, STARTED, DROPPED = 1.0, 0.6, 0.3, -0.7
 
-# Genre names as the server has them (TMDb's, the series' partly in English) -> the name a
-# genre goes by. Names not here stay as they are.
-GENRE_ALIASES = {
-    "Acción": ("Action", "Action & Adventure", "Acción y aventura", "Martial Arts"),
-    "Animación": ("Animation", "Anime"),
-    "Aventura": ("Adventure", "Aventuras"),
-    "Bélica": ("War", "War & Politics", "Bélica y política", "Guerra"),
-    "Ciencia ficción": ("Science Fiction", "Sci-Fi", "Sci-Fi & Fantasy", "Ciencia ficción y fantasía"),
-    "Comedia": ("Comedy",),
-    "Concurso": ("Game Show", "Concurso de televisión"),
-    "Crimen": ("Crime",),
-    "Documental": ("Documentary",),
-    "Familia": ("Family", "Familiar", "Kids", "Infantil"),
-    "Fantasía": ("Fantasy",),
-    "Historia": ("History", "Histórica"),
-    "Misterio": ("Mystery",),
-    "Música": ("Music", "Musical"),
-    "Película de TV": ("TV Movie",),
-    "Reality": ("Reality TV", "Telerrealidad"),
-    "Romance": ("Romántica", "Romantic"),
-    "Suspense": ("Thriller", "Suspenso"),
-    "Terror": ("Horror",),
-}
+# Genre names: one per genre, in Spanish (kodyfin.genres)
+GENRE_ALIASES = genres.ALIASES
 # Genres that make no tile: not something to browse by
 TILE_SKIP = ("Película de TV",)
 
-_CANONICAL = {duplicates.normal_title(alias): name
-              for name, aliases in GENRE_ALIASES.items() for alias in aliases + (name,)}
 _SEEN_GENRES = {}
 
 
@@ -93,7 +70,7 @@ def genre(raw):
     """The name a genre goes by: 'Action & Adventure' -> 'Acción'."""
     name = _SEEN_GENRES.get(raw)
     if name is None:
-        name = _SEEN_GENRES[raw] = _CANONICAL.get(duplicates.normal_title(raw), raw.strip())
+        name = _SEEN_GENRES[raw] = genres.name(raw)
     return name
 
 
