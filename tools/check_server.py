@@ -51,10 +51,11 @@ ENDPOINTS = [
     # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
-    ("Grids, search, index, daily rows, library rows", "get", "/Items",
+    # Mi lista lists the favourite films and series of every library with isFavorite.
+    ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
-      "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids",
+      "minDateLastSaved", "minDateLastSavedForUser", "hasTmdbId", "filters", "ids", "isFavorite",
       "enableTotalRecordCount", "enableUserData", "enableImages", "enableImageTypes", "imageTypeLimit"]),
     ("Item detail", "get", "/Items/{itemId}", ["userId"]),
     ("Porque viste: similar", "get", "/Items/{itemId}/Similar", ["userId", "limit", "fields"]),
@@ -75,8 +76,9 @@ ENDPOINTS = [
     # Post-play rating, as Netflix's: No me gusta / Me gusta (likes), Me encanta (a favourite too)
     ("Me gusta / No me gusta", "post", "/UserItems/{itemId}/Rating", ["userId", "likes"]),
     ("Rating taken back", "delete", "/UserItems/{itemId}/Rating", ["userId"]),
-    ("Me encanta: a favourite", "post", "/UserFavoriteItems/{itemId}", ["userId"]),
-    ("Favourite taken back", "delete", "/UserFavoriteItems/{itemId}", ["userId"]),
+    # Mi lista is the favourites: its heart and the item menu add and remove, as Me encanta will
+    ("Mi lista, Me encanta: a favourite", "post", "/UserFavoriteItems/{itemId}", ["userId"]),
+    ("Quitar de Mi lista", "delete", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Movie recommendations", "get", "/Movies/Recommendations",
      ["userId", "parentId", "categoryLimit", "itemLimit", "fields"]),
     ("Quick Connect: enabled?", "get", "/QuickConnect/Enabled", []),
