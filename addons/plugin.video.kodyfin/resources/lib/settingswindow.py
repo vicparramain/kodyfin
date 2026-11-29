@@ -8,9 +8,10 @@ is active again. A new accent reloads the skin, controls and all: Ajustes leaves
 sets the colour theme and, once the skin is back, opens Ajustes again on the same row.
 
 What each row offers and how a value reads is kodyfin.preferences. This module reads and writes
-the values: the plugin's settings, Kodi's (Settings.GetSettingValue and SetSettingValue over
-JSON-RPC) and the skin's (Skin.SetBool), and opens Kodi's dialogs in our look: select, multiple
-select, keyboard, progress (Quick Connect) and yes/no.
+the values: the plugin's settings, the service's switches (service.kodyfin's settings, which the
+player reads), Kodi's (Settings.GetSettingValue and SetSettingValue over JSON-RPC) and the skin's
+(Skin.SetBool), and opens Kodi's dialogs in our look: select, multiple select, keyboard, progress
+(Quick Connect) and yes/no.
 """
 
 import gc
@@ -29,7 +30,7 @@ import xbmcvfs
 from kodyfin import jellyfin, preferences, rows, tmdb, tracks
 
 PLUGIN = "plugin.video.kodyfin"
-SERVICE = "service.kodyfin"  # its strings name the languages (tracks.LANGUAGES, from 32100)
+SERVICE = "service.kodyfin"  # its switches, and its strings name the languages (tracks.LANGUAGES)
 XML = "script-kodyfin-settings.xml"
 HOME_ID = 10000
 HOME = xbmcgui.Window(HOME_ID)
@@ -41,9 +42,11 @@ SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes
 SECTIONS = 100
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
-ROW_SWITCHES = dict(zip(range(2201, 2209), preferences.ROWS))
+ROW_SWITCHES = dict(zip(range(2201, 2210), preferences.ROWS))
 LIBRARIES, LESS_MOTION = 2210, 2212
-AUDIO, SUBTITLES, REMEMBER, SKIP, NEXT_AUTO = 2301, 2302, 2303, 2305, 2306
+AUDIO, SUBTITLES, REMEMBER, SKIP, NEXT_AUTO, STILL_THERE = 2301, 2302, 2303, 2305, 2306, 2307
+# The service's switches behind rows (service.kodyfin's resources/settings.xml)
+SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
 SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
 
@@ -119,6 +122,29 @@ def mirror(name, on):
 
 def kodi_string(string_id):
     return xbmc.getLocalizedString(string_id)
+
+
+def service():
+    """service.kodyfin, for its switches; None where it is not installed."""
+    try:
+        return xbmcaddon.Addon(SERVICE)
+    except Exception:
+        return None
+
+
+def service_bool(key):
+    """One of the service's switches: on unless turned off, as the service reads them."""
+    addon = service()
+    try:
+        return addon.getSettingBool(key) if addon else True
+    except (RuntimeError, TypeError):
+        return True
+
+
+def set_service_bool(key, on):
+    addon = service()
+    if addon:
+        addon.setSettingBool(key, on)
 
 
 def language_names():
@@ -219,6 +245,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         if wanted:
             self.show_section(wanted, row)
             self.section = self.row = None
+        elif self.focus() == 0:
+            # Kodi focuses the default control before onInit fills it, so nothing has the focus
+            self.setFocusId(SECTIONS)
         self.refresh()
 
     def focus(self):
@@ -259,8 +288,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_audio()
         elif control_id == SUBTITLES:
             self.pick_subtitles()
-        elif control_id == REMEMBER:
-            self.flip("remember_tracks")
+        elif control_id in SERVICE_SWITCHES:
+            key = SERVICE_SWITCHES[control_id]
+            set_service_bool(key, not service_bool(key))
         elif control_id == SKIP:
             self.pick_skip()
         elif control_id == NEXT_AUTO:
@@ -352,11 +382,11 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.fetch_name()
         self.set("tmdb", string(KEY_SET) if addon.getSetting("tmdb_key").strip() else string(NO_KEY))
         # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
-        # kodyfin.hide.<row> while a row is off, kodyfin.lessmotion
+        # kodyfin.hiderow.<row> while a row is off, kodyfin.lessmotion
         for row in preferences.ROWS:
             shown = addon.getSettingBool("row_" + row)
             self.set("row." + row, "true" if shown else "")
-            mirror("kodyfin.hide." + row, not shown)
+            mirror(preferences.HIDE_ROW + row, not shown)
         self.set("libraries", self.libraries_value())
         less = addon.getSettingBool("less_motion")
         self.set("lessmotion", "true" if less else "")
@@ -365,10 +395,12 @@ class SettingsWindow(xbmcgui.WindowXML):
         audio = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))
         self.set("audio", preferences.language_name(audio, words))
         language = kodi_setting("locale.subtitlelanguage", "forced_only")
-        choice = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False))
+        choice = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False),
+                                             service() is not None and service_bool("auto_subtitles"))
         shown_in = preferences.subtitle_language(language, xbmc.getLanguage(xbmc.ENGLISH_NAME))
         self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
-        self.set("remember", "true" if addon.getSettingBool("remember_tracks") else "")
+        self.set("remember", "true" if service_bool("remember_series") else "")
+        self.set("stillthere", "true" if service_bool("still_there") else "")
         self.set("skip", preferences.skip_label(addon.getSetting("skip_intro"), words))
         self.set("nextauto", "true" if addon.getSettingBool("next_episode_auto") else "")
         # Pantalla
@@ -467,15 +499,17 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def pick_subtitles(self):
         language = kodi_setting("locale.subtitlelanguage", "forced_only")
-        current = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False))
+        current = preferences.subtitle_choice(language, kodi_setting("subtitles.hidesameaudiolanguage", False),
+                                              service() is not None and service_bool("auto_subtitles"))
         interface = preferences.subtitle_language("default", xbmc.getLanguage(xbmc.ENGLISH_NAME))
         labels = [preferences.subtitle_label(choice, interface, self.words) for choice in preferences.SUBTITLES]
         chosen = self.choose(kodi_string(SUBTITLES_LABEL), labels, preferences.SUBTITLES.index(current))
         if chosen is None:
             return
-        language, hide_same = preferences.subtitle_settings(preferences.SUBTITLES[chosen])
+        language, hide_same, auto = preferences.subtitle_settings(preferences.SUBTITLES[chosen])
         set_kodi_setting("locale.subtitlelanguage", language)
         set_kodi_setting("subtitles.hidesameaudiolanguage", hide_same)
+        set_service_bool("auto_subtitles", auto)
 
     def pick_skip(self):
         current = self.addon.getSetting("skip_intro") or "ask"
