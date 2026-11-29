@@ -306,7 +306,8 @@ def build_textures():
     # Scrims and overlays (stretched strips).
     save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
     # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
-    # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (1000 px wide)
+    # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
+    # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
     save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False), "scrims/page-left.png")
     save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
