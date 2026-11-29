@@ -86,8 +86,9 @@
         <param name="icon" value="forward"/>
       </include>
 
-      <!-- Pills, right-aligned. Audio and Subtitulos open the tracks panel on the row in use;
-           Siguiente episodio plays the next episode the service found, from where it was left. -->
+      <!-- Pills, right-aligned. Audio and Subtitulos open the tracks panel on the row in use,
+           Reparto the cast panel; Siguiente episodio plays the next episode the service found,
+           from where it was left. -->
       <control type="grouplist" id="9200">
         <left>336</left>
         <top>980</top>
@@ -116,6 +117,7 @@
           <param name="id" value="9203"/>
           <param name="icon" value="cast"/>
           <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31030]"/>
+          <param name="click" value="SetFocus(9321,0,absolute)"/>
           <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.cast))"/>
         </include>
         <include content="OsdPill">
@@ -135,6 +137,7 @@
 
       <!-- Side panels, over the rest -->
       <include>OsdTracksPanel</include>
+      <include>OsdCastPanel</include>
     </control>
   </controls>
 </window>
