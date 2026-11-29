@@ -12,6 +12,11 @@ Milestones 3 and 4:
   duplicates, syncs in a thread of its own a minute after Kodi starts and then
   once a day, so it never holds Kodi up. It lives in the plugin's profile
   folder and uses the plugin's login.
+- The daily rows of Inicio (kodyfin.dailyrows: Top 10, Porque viste, Recomendado
+  para ti, Explorar por género, De tus géneros, Termina la saga) are made in the
+  same thread after each complete sync, and soon after start when there are none,
+  they are a day old or were made with another TMDb key (the plugin's tmdb_key
+  setting). They go to the plugin's profile folder, never made on Home load.
 """
 
 import os
@@ -31,11 +36,17 @@ HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
 
 PLUGIN = "plugin.video.kodyfin"
-INDEX_PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
+PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
+INDEX_PATH = PROFILE + serverindex.FILENAME
+ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
+TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
+LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
 INDEX_START = 60  # seconds after start: Kodi's own start-up work comes first
 INDEX_EVERY = 24 * 3600
 INDEX_RETRY = 3600  # after a sync that could not finish: no login yet, server unreachable
 INDEX_GAP = 0.2  # seconds between two requests, so a sync never hogs the device
+ROWS_EVERY = 24 * 3600  # the daily rows are made again after a day at the latest...
+ROWS_CHECK = 3600  # ...which, with a new TMDb key or rows that could not be made, is checked hourly
 
 # Android's Back key reaches Kodi as backspace; escape and browser_back cover keyboards.
 # The remote has no menu key: a long press of OK (return or enter) opens our item menu
@@ -165,13 +176,76 @@ def first_wait():
     return max(INDEX_START, INDEX_EVERY - age)
 
 
+def tmdb_key():
+    """The user's TMDb key, from the plugin's settings (the setup wizard asks for it)."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSetting("tmdb_key").strip()
+    except RuntimeError:  # not installed
+        return ""
+
+
+def rows_wanted(api):
+    """The daily rows are due: none yet, of another server or user, a day old, or made with
+    another TMDb key than the one set now."""
+    from kodyfin import discovery
+    cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
+    made = serverindex.parse(cache.get("made")) if cache else None
+    if not made or (serverindex.utcnow() - made).total_seconds() >= ROWS_EVERY:
+        return True
+    return cache.get("tmdb", "") != discovery.key_mark(tmdb_key())
+
+
+def make_rows(monitor, after_sync=False):
+    """The daily rows, after a complete sync or when they are due. Rows that could not be made
+    are still due at the next hourly check, as the ones before them age."""
+    api = plugin_client()
+    if not api or not (after_sync or rows_wanted(api)):
+        return
+    index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), api)
+    if not index:  # the sync under way makes them when it ends
+        return
+    from kodyfin import dailyrows
+    try:
+        summary = dailyrows.make(api, index, xbmcvfs.translatePath(ROWS_PATH), tmdb_key=tmdb_key(),
+                                 tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
+                                 logos=xbmcvfs.translatePath(LOGOS_PATH),
+                                 pause=lambda: monitor.waitForAbort(INDEX_GAP),
+                                 log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING))
+    except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
+        log("daily rows: " + str(error), xbmc.LOGWARNING)
+        return
+    except Exception:  # a bug must not end the daily work
+        log("daily rows: " + traceback.format_exc(), xbmc.LOGERROR)
+        return
+    finally:
+        index.close()
+    if not summary.complete:
+        log("daily rows: stopped as Kodi closes")
+        return
+    # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed
+    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s".format(
+        ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.genres,
+        summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds))
+
+
 def index_loop():
-    """A day after the last complete sync (soon after start the first time), then once a day;
-    within the hour again when a sync could not finish."""
+    """The server index a day after its last complete sync (soon after start the first time), then
+    once a day, within the hour again when a sync could not finish. The daily rows right after
+    each complete sync, and otherwise whenever they are due (rows_wanted), checked soon after
+    start and then hourly."""
     monitor = xbmc.Monitor()  # one per thread
-    wait = first_wait()
-    while not monitor.waitForAbort(wait):
-        wait = INDEX_EVERY if sync_index(monitor) else INDEX_RETRY
+    now = time.monotonic()
+    next_sync, next_rows = now + first_wait(), now + INDEX_START
+    while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows) - time.monotonic())):
+        synced = False
+        if time.monotonic() >= next_sync:
+            synced = sync_index(monitor)
+            next_sync = time.monotonic() + (INDEX_EVERY if synced else INDEX_RETRY)
+        if monitor.abortRequested():
+            break
+        if synced or time.monotonic() >= next_rows:
+            make_rows(monitor, after_sync=synced)
+            next_rows = time.monotonic() + ROWS_CHECK
 
 
 def main():
