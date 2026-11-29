@@ -79,3 +79,8 @@ msgstr "Atrás para cerrar"
 msgctxt "#31034"
 msgid "WATCHED"
 msgstr "VISTO"
+
+# Pelis and Series: the library tile
+msgctxt "#31040"
+msgid "LIBRARY"
+msgstr "BIBLIOTECA"

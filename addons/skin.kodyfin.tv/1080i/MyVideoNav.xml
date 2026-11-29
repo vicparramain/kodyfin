@@ -6,11 +6,13 @@
      - Its texts and art come as container properties (kodyfin.*), set by the plugin.
      - Its rows (cast, similar, seasons, episodes) are lists the plugin fills. Kodi loads hidden
        lists too, so movie rows read kodyfin.movieid and series rows kodyfin.seriesid.
+     The library grid (?page=library) is the window's own view, 52: Kodi keeps its place
+     when Back comes from an item page.
      Any other path (an add-on browsed from Kodi) gets a plain list, view 500. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <views>50,51,500</views>
+  <views>50,51,52,500</views>
   <controls>
     <control type="image">
       <left>0</left>
@@ -96,7 +98,7 @@
         <height>10</height>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
-        <onfocus>SetFocus(8000)</onfocus>
+        <onfocus condition="String.IsEmpty(Window.Property(kodyfin.back))">SetFocus(8000)</onfocus>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
       </control>
@@ -162,6 +164,7 @@
         <onup>8000</onup>
         <ondown>810</ondown>
         <onleft>9003</onleft>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <include content="CastLayouts"><param name="list" value="800"/></include>
         <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.movieid)]</content>
       </control>
@@ -188,6 +191,7 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>800</onup>
         <onleft>9003</onleft>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
         <include content="PosterLayouts"><param name="list" value="810"/></include>
@@ -235,7 +239,7 @@
         <height>10</height>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
-        <onfocus>SetFocus(8100)</onfocus>
+        <onfocus condition="String.IsEmpty(Window.Property(kodyfin.back))">SetFocus(8100)</onfocus>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
       </control>
@@ -266,6 +270,7 @@
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onleft>9004</onleft>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
         <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
         <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
@@ -301,6 +306,7 @@
         <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
         <ondown>801</ondown>
         <onleft>9004</onleft>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
         <itemlayout width="376" height="284">
           <include>EpisodeBody</include>
@@ -379,6 +385,7 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <onup>700</onup>
         <onleft>9004</onleft>
+        <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
         <include content="CastLayouts"><param name="list" value="801"/></include>
         <content target="videos">plugin://plugin.video.kodyfin/?row=cast&amp;id=$INFO[Container.Property(kodyfin.seriesid)]</content>
       </control>
@@ -454,9 +461,115 @@
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
+      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+    </control>
+
+    <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
+         the page's control after Back, hidden under the grid, but moves it to the new view when
+         the old one had it. So the page's view takes focus first (kodyfin.back stops it passing
+         focus on to the buttons), then Back goes up a level, and the grid's poster has focus. -->
+    <control type="button" id="9902">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetProperty(kodyfin.back,1)</onfocus>
+      <onfocus>SetFocus(50)</onfocus>
+      <onfocus>Action(parentdir)</onfocus>
+      <onfocus>ClearProperty(kodyfin.back)</onfocus>
+    </control>
+
+    <!-- ===================== Library grid ===================== -->
+    <!-- Every film or series of a library, newest first, as posters. The plugin sends a page
+         of 120; Down on the last row asks for the next (action=more) and Kodi refreshes the
+         same path, which keeps the poster in focus. -->
+    <control type="group">
+      <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <control type="grouplist">
+        <left>168</left>
+        <top>52</top>
+        <width>1300</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>16</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="label">
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>heading</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container.Property(kodyfin.title)]</label>
+        </control>
+        <control type="label">
+          <top>5</top>
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Container.Property(kodyfin.count)]</label>
+        </control>
+      </control>
+      <!-- The poster in focus: its title and meta line -->
+      <control type="grouplist">
+        <left>168</left>
+        <top>108</top>
+        <width>1600</width>
+        <height>36</height>
+        <orientation>horizontal</orientation>
+        <itemgap>18</itemgap>
+        <control type="label">
+          <width>auto</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>rating</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container(52).ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>meta</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Container(52).ListItem.Property(meta)]</label>
+        </control>
+      </control>
+      <!-- Six posters a row; two rows fit whole and the edge cuts the third -->
+      <control type="panel" id="52">
+        <left>164</left>
+        <top>164</top>
+        <width>1756</width>
+        <height>916</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <viewtype label="31030">icon</viewtype>
+        <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
+        <onleft condition="String.IsEqual(Container.Property(kodyfin.kind),shows)">9004</onleft>
+        <onleft condition="!String.IsEqual(Container.Property(kodyfin.kind),shows)">9003</onleft>
+        <ondown>RunPlugin(plugin://plugin.video.kodyfin/?action=more&amp;id=$INFO[Container.Property(kodyfin.libraryid)])</ondown>
+        <include content="GridPosterLayouts"><param name="list" value="52"/></include>
+      </control>
     </control>
 
     <include>Clock</include>
+
+    <!-- The library grid: its section is the current place -->
+    <control type="image">
+      <left>18</left>
+      <top>539</top>
+      <width>76</width>
+      <height>64</height>
+      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
+    </control>
+    <control type="image">
+      <left>18</left>
+      <top>617</top>
+      <width>76</width>
+      <height>64</height>
+      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+      <visible>!ControlGroup(9000).HasFocus + String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
+    </control>
 
     <!-- Rail: Pelis or Series is the current place. The include's own pill is moved off
          screen and drawn here instead, since the place depends on the page. -->
@@ -483,6 +596,22 @@
       <param name="right_alt" value="8100"/>
       <param name="alt_if" value="String.IsEqual(Container.Property(kodyfin.page),series)"/>
     </include>
+    <control type="image">
+      <left>40</left>
+      <top>555</top>
+      <width>32</width>
+      <height>32</height>
+      <texture colordiffuse="text">icons/movies.png</texture>
+      <visible>!Control.HasFocus(9003) + String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
+    </control>
+    <control type="image">
+      <left>40</left>
+      <top>633</top>
+      <width>32</width>
+      <height>32</height>
+      <texture colordiffuse="text">icons/shows.png</texture>
+      <visible>!Control.HasFocus(9004) + String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)</visible>
+    </control>
     <control type="image">
       <left>40</left>
       <top>555</top>
