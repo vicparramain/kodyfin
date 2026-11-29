@@ -61,6 +61,14 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - A grouplist keeps Left and Right (or Up and Down) for its own items; its own onleft and onright run at its ends, and only when the grouplist has an id.
 - Kodi gives the keys to the dialog opened last, whatever <zorder> says (it only orders drawing): to take the keys back, close a dialog and open it again.
 - Window.IsVisible(SkipDialog.xml) names an add-on's window by its file, as JellyCon's dialogs have no fixed id.
+- A list or panel whose onup, ondown, onleft or onright all have conditions wraps around when none of them meets (the grid's Up from its first row went to the last poster): add a noop for the remaining case.
+- Container.Update(path) puts the path on the video window's history, and Back walks back through it; with replace, Kodi rebuilds the history from the path's parents (a plugin's root). Where the URL changes in place (the grid's filters), Back names a relay whose onfocus runs Action(PreviousMenu): the window leaves on PreviousMenu whatever its history.
+- SetProperty and ClearProperty without a window act on the focused window or dialog: an action after one that loads a plugin path (Action(parentdir), Container.Update) can run while the busy dots show, and set or clear theirs. Name the window (videos).
+- While a new listing loads, the video window still holds the last one, so the default control's conditions read the old listing. A view hidden while empty cannot take the focus then: keep it visible.
+- Kodi lists ".." in an empty folder even with parent items off (NumItems stays 0): the layouts draw nothing for ListItem.IsParentFolder.
+- Container.Property reads the media window's listing from a static list's item labels, conditions and onclick, and from inside list layouts; only ListItem infos (Container(id).ListItem too) turn to the layout's own item there.
+- A button sized to its label counts trailing spaces too: Inter's em, en, third-em and hair spaces (U+2003, 2002, 2004, 200A) leave room for icons in the texture's fixed borders on both sides.
+- Keys sent while the busy dots show go to that dialog and are lost: when testing over JSON-RPC, wait for a plugin path to load before the next key.
 - Kodi 22 RC2 on Windows leaves the Dim screensaver's 20 % layer on after waking, in Estuary too, so a dark capture (max luma 51) is not the skin. dev.py --pc setup turns the PC's screensaver off and dev.py reload clears a stuck one. Check the TV before relying on Dim there.
 
 ## Testing on the TV
