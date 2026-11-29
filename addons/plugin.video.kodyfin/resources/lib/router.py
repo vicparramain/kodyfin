@@ -1341,6 +1341,7 @@ def more(params):
 
 # ----- pages ----------------------------------------------------------------------
 
+BUTTON_PLACES = 7  # MyVideoNav.xml's places in a page's row of buttons
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
                 "mylist": "heart"}
@@ -1436,9 +1437,15 @@ def list_page(handle, api, page, item, episode_index):
         # The season tabs mark the current one (season_row). Never touch a window from here:
         # while Kodi waits for this listing it can hold the GUI lock, and the call would hang.
         remember("page-" + item["Id"], {"season": page.current_season})
-    # The buttons are Kodi buttons sized to their label (MyVideoNav.xml), up to six
-    for index, button in enumerate(buttons[:6], 1):
+    # The buttons are Kodi buttons sized to their label (MyVideoNav.xml), up to seven. When their
+    # labels do not fit, all but the first go round, and the line below names the focused one with
+    # its value (name, note)
+    buttons = buttons[:BUTTON_PLACES]
+    properties["round"] = "true" if pages.round_buttons(buttons) else ""
+    for index, button in enumerate(buttons, 1):
         properties["b{}".format(index)] = pages.button_text(button.label, button.value)
+        properties["b{}name".format(index)] = button.label
+        properties["b{}note".format(index)] = button.value
         properties["b{}icon".format(index)] = BUTTON_ICONS[button.kind]
         properties["b{}action".format(index)] = BUTTON_ACTIONS[button.kind](page)
         if button.kind == "mylist":  # a togglebutton: its other label is a hair space longer (PageHeartSlot)
