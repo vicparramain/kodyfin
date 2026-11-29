@@ -249,11 +249,7 @@ msgctxt "#30112"
 msgid "Your own key from themoviedb.org (API key or read access token). It fills the rows that come from TMDb: the Top 10, the recommendations and the sagas."
 msgstr ""
 
-# Pelis and Series: a library's tile (Ver las 802) and what it holds
-msgctxt "#30060"
-msgid "View all {count}"
-msgstr ""
-
+# Library and genre tiles: what they hold
 msgctxt "#30061"
 msgid "{count} movies"
 msgstr ""
@@ -410,6 +406,15 @@ msgstr ""
 msgctxt "#30126"
 msgid "Not available"
 msgstr ""
+
+# Inicio's hero for a library or genre tile: its newest titles (Lo último: A, B y C.)
+msgctxt "#30180"
+msgid "Latest: {titles}."
+msgstr ""
+
+# The last joint of that list of titles
+msgctxt "#30181"
+msgid "and"
 
 # Cast role: appearing as himself
 msgctxt "#30220"

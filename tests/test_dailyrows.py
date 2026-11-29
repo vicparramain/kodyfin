@@ -195,6 +195,8 @@ def test_the_rows_of_the_day(world, tmp_path):
     # 15 films and the saga's 3; the copy of Estrenos cine does not count
     assert tiles["Terror"]["backdrop"].startswith("bd") and tiles["Terror"]["count"] == 18
     assert tiles["Ciencia ficción"]["genres"] == ["Ciencia ficción"]  # for films; series have their own names
+    # Its newest three, named for the hero ("Lo último: …")
+    assert len(tiles["Terror"]["latest"]) == 3 and all(name.startswith("Title ") for name in tiles["Terror"]["latest"])
     assert summary.rows["top10"] == 3 and summary.genres == len(cache["genres"])
 
 
@@ -205,6 +207,19 @@ def test_the_clear_logos_of_the_new_cards_are_measured_ahead(world, tmp_path):
     fetched = world[1].calls.count("fetch")
     make(world, tmp_path)
     assert world[1].calls.count("fetch") == fetched  # measured once
+
+
+def test_the_clear_logos_of_the_library_rows_are_measured_too(world, tmp_path):
+    index, api, trend, lib = world
+    newest = {lib["Películas"]: "new1", lib["Series"]: "new2", lib["Novedades Películas"]: "nov"}
+    api.library_items = lambda parent_id, *args, **kwargs: ([{"Id": newest[parent_id]}] if parent_id in newest
+                                                             else [], None)
+    api.by_id.update({item_id: {"Id": item_id, "ImageTags": {"Logo": "logo-" + item_id}} for item_id in newest.values()})
+    make(world, tmp_path)
+    measured = json.loads((tmp_path / "logos.json").read_text(encoding="utf-8"))
+    assert "logo-new1" in measured and "logo-new2" in measured
+    # Novedades Películas has no row of its own (Novedades en pelis shows it)
+    assert "logo-nov" not in measured
 
 
 def test_without_a_tmdb_key_the_other_rows_are_made_all_the_same(world, tmp_path):

@@ -330,6 +330,16 @@ def test_genre_tiles_favourite_genres_first_with_a_backdrop_each():
     assert len({tile.choices[0] for day in range(8)  # another backdrop first on other days
                 for tile in discovery.genre_tiles(found, {}, TODAY + day * DAY) if tile.name == "Drama"}) > 1
     assert discovery.genre_tiles(found, {}, TODAY)[0].name == "Drama"  # no taste: the largest first
+    # The hero's "Lo último": the genre's newest titles, newest first (a copy in a hidden library
+    # alone does not count)
+    fresh = found.titles["Movie:tmdb:dr07"]
+    fresh.added = "2026-11-28T10:00:00.0000000Z"
+    found.titles["Movie:tmdb:dr03"].added = "2026-11-20T10:00:00.0000000Z"
+    hidden_only = catalog(*(rows + [copy("cam", library="estrenos", genres=("Drama",),
+                                         added="2026-11-29T10:00:00.0000000Z")]))
+    assert discovery.genre_tiles(found, {}, TODAY)[0].latest[:2] == ["Movie:tmdb:dr07", "Movie:tmdb:dr03"]
+    assert "Movie:tmdb:cam" not in discovery.genre_tiles(hidden_only, {}, TODAY)[0].latest
+    assert len(tiles[0].latest) == discovery.LATEST
     # The first title with a backdrop that no tile before took
     first, second = tiles[0]._replace(choices=["a", "b"]), tiles[1]._replace(choices=["b", "c"])
     art = discovery.tile_art([first, second], {"a": None, "b": "tag-b", "c": "tag-c"}, lambda key: key)

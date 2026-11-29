@@ -9,8 +9,8 @@ textures      masks, 9-slice shapes, focus rings, shadows, scrims and icons,
 fallbacks     the twelve tones shown where the server has no art
 metrics       advance widths of the fonts the plugin sizes buttons for, written
               to script.module.kodyfin (Kodi lists cannot size items to their text)
-rows          1080i/Rows.xml: the hero's value for every row and the rows of Inicio,
-              Pelis and Series, as Kodi takes no container id from a property
+rows          1080i/Rows.xml: the hero's value for every row and Inicio's rows,
+              as Kodi takes no container id from a property
 player        the OSD's textures (media/osd): icons, pills, knob, bands
 search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
@@ -26,6 +26,7 @@ import math
 import sys
 import urllib.parse
 import urllib.request
+from collections import namedtuple
 from pathlib import Path
 
 import numpy as np
@@ -215,14 +216,9 @@ def watched_badge(size, radius=15.25, line=1.5, check=2.6, fill=0.8):
     return Image.alpha_composite(Image.alpha_composite(body, ring), ink)
 
 
+# The rail's icons (32 px): Buscar, Mi lista and Ajustes
 ICONS = {
     "search": [("circle", 11, 11, 6.5), ("line", [(16, 16), (20.5, 20.5)])],
-    "home": [("line", [(3.5, 10.5), (12, 4), (20.5, 10.5)]), ("line", [(5.5, 9.5), (5.5, 20), (18.5, 20), (18.5, 9.5)]),
-             ("line", [(10, 20), (10, 14.5), (14, 14.5), (14, 20)])],
-    "movies": [("rect", 3, 4, 18, 16, 2.5), ("line", [(7.5, 4), (7.5, 20)]), ("line", [(16.5, 4), (16.5, 20)]),
-               ("line", [(3, 9), (7.5, 9)]), ("line", [(3, 15), (7.5, 15)]), ("line", [(16.5, 9), (21, 9)]),
-               ("line", [(16.5, 15), (21, 15)])],
-    "shows": [("rect", 2.5, 7, 19, 13, 2.5), ("line", [(8, 3), (12, 7), (16, 3)])],
     "settings": [("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
                  ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)]),
                  ("circle", 15, 7, 2), ("circle", 9, 12, 2), ("circle", 17, 17, 2)],
@@ -249,7 +245,8 @@ ACTION_ICONS = {
                   ("line", [(3.5, 12), (12, 16.25), (20.5, 12)]),
                   ("line", [(3.5, 16.25), (12, 20.5), (20.5, 16.25)])], 1.8, []),
     "seen": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2, []),
-    "series": (ICONS["shows"], 1.8, []),
+    # Ir a la serie: a screen with its aerial, the former rail's Series
+    "series": ([("rect", 2.5, 7, 19, 13, 2.5), ("line", [(8, 3), (12, 7), (16, 3)])], 1.8, []),
     "remove": ([("line", [(6.5, 6.5), (17.5, 17.5)]), ("line", [(17.5, 6.5), (6.5, 17.5)])], 2, []),
     # Leer más: lines of text, the last one shorter
     "more": ([("line", [(5, 7), (19, 7)]), ("line", [(5, 12), (19, 12)]), ("line", [(5, 17), (13, 17)])], 2, []),
@@ -258,6 +255,9 @@ ACTION_ICONS = {
 
 # Genre tiles on Inicio: the mockup's 240x120 grown like the cards beside them (as wide)
 GENRE_TILE = (352, 176)
+# The clock's corner: how dark at most, and up to what share of the way out (the clock sits
+# within 0.44 of it)
+CORNER_DARK, CORNER_FROM = 0.85, 0.3
 
 
 def build_textures():
@@ -314,10 +314,13 @@ def build_textures():
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     save(gradient_strip([(0, 0.55), (1, 0)], 64, vertical=False, color=(0, 0, 0)), "scrims/rail-shadow.png")
-    # Behind the clock: ground colour fading out from the top right corner, so it reads on bright art
-    ys, xs = np.mgrid[0:110, 0:320]
+    # Behind the clock (720x250 at the top right): the ground colour from the corner, dark all
+    # behind the clock and fading out beyond it, so the clock reads on bright art (design review).
+    # Elliptical distance from the corner: CORNER_DARK up to CORNER_FROM, then a smooth fall to 0.
+    ys, xs = np.mgrid[0:110, 0:320] + 0.5
     distance = np.hypot((320 - xs) / 320.0, ys / 110.0)
-    alpha = (np.clip(1 - distance, 0, 1) ** 1.6 * 0.78 * 255).round().astype(np.uint8)
+    fall = np.clip((distance - CORNER_FROM) / (1 - CORNER_FROM), 0, 1)
+    alpha = (CORNER_DARK * (1 - fall * fall * (3 - 2 * fall)) * 255).round().astype(np.uint8)
     corner = Image.new("RGBA", (320, 110), (10, 11, 14, 0))
     corner.putalpha(Image.fromarray(alpha, "L"))
     save(corner, "scrims/corner.png")
@@ -373,18 +376,6 @@ def build_textures():
     arc = Image.new("L", (64 * SS, 64 * SS), 0)
     ImageDraw.Draw(arc).arc([2 * SS, 2 * SS, 62 * SS - 1, 62 * SS - 1], start=-90, end=180, fill=255, width=4 * SS)
     save(white(downsample(arc, (64, 64))), "icons/spinner.png")
-    # Library tile (mockup 04), as tall as the posters beside it: linear-gradient(150deg,
-    # #1B1E25, #121419), a 1.5 px #262A31 border, radius 12. Its size is fixed: no 9-slice.
-    w, h = 300, 360
-    tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    tile.paste(linear_gradient(w, h, 150, [(0, "#1b1e25"), (1, "#121419")]).convert("RGBA"), (0, 0),
-               rounded_mask(w, h, 12))
-    outer = np.asarray(rounded_mask(w, h, 12), np.int16)
-    inner = np.asarray(rounded_mask(w, h, 10.5, inset=1.5), np.int16)
-    border = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
-    tile.alpha_composite(Image.composite(Image.new("RGBA", (w, h), (0x26, 0x2A, 0x31, 255)),
-                                         Image.new("RGBA", (w, h), (0, 0, 0, 0)), border))
-    save(tile, "tiles/library.png")
     # Genre tiles (mockup 03, 352x176 here): linear-gradient(200deg, transparent 30%,
     # rgba(0,0,0,.6)) under the name, baked with the tile's own mask. Inset by 1 px, the art's
     # unshaded edge showed as a light line where the shade is darkest.
@@ -394,6 +385,12 @@ def build_textures():
     scrim = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     scrim.putalpha(Image.fromarray((shade * inside // 255).astype(np.uint8), "L"))
     save(scrim, "scrims/genre.png")
+    # Library tiles (mockup 27), as large: linear-gradient(0deg, rgba(10,11,14,.72),
+    # rgba(10,11,14,.22)) over the art, under the centred name and count, baked with the same mask
+    shade = np.asarray(alpha_gradient(w, h, 0, [(0, 0.72), (1, 0.22)]), np.uint16)
+    scrim = Image.new("RGBA", (w, h), (10, 11, 14, 0))
+    scrim.putalpha(Image.fromarray((shade * inside // 255).astype(np.uint8), "L"))
+    save(scrim, "scrims/library.png")
     build_top10()
     skin_icon()
     build_search()
@@ -535,7 +532,8 @@ def build_fallbacks():
 
 METRICS = REPO / "addons" / "script.module.kodyfin" / "lib" / "kodyfin" / "metrics.py"
 METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "inter-regular": "Inter-Regular.ttf",
-                "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf"}
+                "jetbrainsmono-medium": "JetBrainsMono-Medium.ttf",
+                "archivo-expanded": "Archivo-ExpandedExtraBold.ttf"}  # library tiles' names
 # Latin-1, Latin Extended-A and the punctuation our texts use
 METRIC_CHARS = [chr(c) for c in list(range(0x20, 0x7F)) + list(range(0xA0, 0x180))] + list("–—‘’“”«»…·•−")
 
@@ -608,33 +606,42 @@ def build_layouts():
 
 # ----- rows: what Kodi cannot look up by a computed id ---------------------------------------
 
-# Pelis and Series in Home.xml: (section, include suffix, base list id, its rail button).
-# A section's lists are base + POSTERS + row (the newest items), base + TILES + row (the
-# library's tile) and base + LIBRARIES (its libraries, hidden), its rows SECTION_ROWS at most.
-SECTIONS = (("movies", "Movies", 6100, 9003), ("shows", "Shows", 6200, 9004))
-POSTERS, TILES, LIBRARIES = 0, 20, 50
-SECTION_ROWS = 10
-# The row in focus sits right under the hero, where Inicio's does; the next one peeks in.
-ROW_LABEL_TOP, ROW_LIST_TOP, ROW_PITCH = 454, 514, 460
-
-# Inicio, top to bottom (spec: Inicio rows): (list id, kind, title, the plugin's row). A row
-# loads once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the
-# furthest row reached), so a few load at start. One with nothing folds away, and Up and
-# Down pass over it: Kodi follows an unfocusable control's own navigation.
+# The row in focus sits right under the hero; the next one peeks in.
+ROW_LABEL_TOP = 454
+Row = namedtuple("Row", "id kind title path ready")
+PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
 # Rows of posters reload when something is watched (the service and the item menu set
 # kodyfin.watched): their marks change, and the daily rows leave out what was watched since.
 WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
+# Bibliotecas: a tile per library, in server order (?row=libraries). After it, a row per library
+# with its newest items, LIBRARY_ROWS at most: row j is named by tile j (its label, and its
+# rowpath, empty for the library Novedades en pelis already shows, whose row then folds away).
+LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
+
+
+def library_tile(j, field):
+    return "Container({}).ListItemAbsolute({}).{}".format(LIBRARIES_LIST, j, field)
+
+
+# Inicio, top to bottom (spec: Inicio rows): Row(list id, kind, title, path, ready). A row loads
+# once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the furthest row
+# reached), and once ready holds, so a few load at start. One with nothing folds away, and Up
+# and Down pass over it: Kodi follows an unfocusable control's own navigation.
 INICIO = (
-    (5000, "cards", "$LOCALIZE[31010]", "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]"),
-    (5300, "top10", "$LOCALIZE[31013]", "top10" + WATCHED),
-    (5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", "because" + WATCHED),
-    (5500, "posters", "$LOCALIZE[31014]", "recommended" + WATCHED),
-    (5100, "posters", "$LOCALIZE[31011]", "latest_movies" + WATCHED),
-    (5200, "posters", "$LOCALIZE[31012]", "latest_shows" + WATCHED),
-    (5600, "genres", "$LOCALIZE[31015]", "genres"),
-    (5700, "posters", "$LOCALIZE[31016]", "unwatched" + WATCHED),
-    (5800, "posters", "$LOCALIZE[31017]", "saga" + WATCHED),
-)
+    Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None),
+    Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None),
+    Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None),
+    Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None),
+    Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + WATCHED, None),
+    Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + WATCHED, None),
+    Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None),
+    Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None),
+    Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None),
+    Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]", PLUGIN_ROW + "libraries", None),
+) + tuple(Row(LIBRARY_BASE + j, "posters", "$INFO[{}]".format(library_tile(j, "Label")),
+              "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + WATCHED,
+              "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")))
+          for j in range(LIBRARY_ROWS))
 # Per kind: the list's top under the row's title, its height, the row's pitch (title to next
 # title), its movement (one below the whole items that fit, see Home.xml) and its layouts
 INICIO_KINDS = {
@@ -642,30 +649,38 @@ INICIO_KINDS = {
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
+    "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
 INICIO_AHEAD = 4
 # OK: Seguir viendo plays at once; a poster opens its page (the time makes each opening a new
-# path: with the same one, Kodi's "return" keeps the window where it was); a genre its grid.
+# path: with the same one, Kodi's "return" keeps the window where it was); a genre or library
+# tile its grid.
 ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=$INFO[ListItem.Property(id)]"
              "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)],return)")
+TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
 INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE, "posters": ITEM_PAGE,
-               "genres": "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"}
-INICIO_RAIL = 9002
+               "genres": TILE_GRID, "libraries": TILE_GRID}
+# Tiles: their hero says what OK opens (HeroIsTile)
+TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
+# Left from a row's first title, and Back from the first row's: the rail's Buscar (mockup 25)
+INICIO_RAIL = 9001
+# Back on a row below the first: Home's hidden button that sends the focus to the first row
+INICIO_TO_FIRST = 5092
 
 
 def inicio(lines):
     """Inicio's rows (INICIO) and the actions that name them all, for Home.xml's buttons 9900
-    (where focus belongs) and 5090 (the rail opens Inicio from its start)."""
+    (where focus belongs) and 5091 (Inicio from its start)."""
     from xml.sax.saxutils import escape
-    ids = [spec[0] for spec in INICIO]
-    pitch = [INICIO_KINDS[spec[1]][2] for spec in INICIO]
+    ids = [spec.id for spec in INICIO]
+    pitch = [INICIO_KINDS[spec.kind][2] for spec in INICIO]
     row, reach = "Window.Property(kodyfin.home.row)", "Window(Home).Property(kodyfin.home.reach)"
     has, none = "Integer.IsGreater(Container({}).NumItems,0)".format, "Integer.IsEqual(Container({}).NumItems,0)".format
     slide = '<animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" condition="{}">Conditional</animation>'
 
     lines.append("")
     lines.append("  <!-- ===== Inicio: a row with nothing, or not loading yet, is folded away; InicioFirst names")
-    lines.append("       the first row with something, where Back and the rail go. ===== -->")
+    lines.append("       the first row with something, where Back goes. ===== -->")
     for list_id in ids:
         lines.append('  <expression name="InicioEmpty{0}">[{1} + !Container({0}).IsUpdating]</expression>'.format(
             list_id, none(list_id)))
@@ -684,48 +699,58 @@ def inicio(lines):
         if k < len(ids) - 1:
             lines.append('  <expression name="InicioBelow{}">[{}]</expression>'.format(
                 list_id, " | ".join(can_take(i) for i in ids[k + 1:])))
-    for k, (list_id, _, _, name) in enumerate(INICIO):
-        if k > INICIO_AHEAD:
-            lines.append('  <variable name="InicioRow{}"><value condition="Integer.IsGreaterOrEqual({},{})">{}</value></variable>'.format(
-                list_id, reach, k - INICIO_AHEAD, escape("plugin://plugin.video.kodyfin/?row=" + name)))
+    for k, spec in enumerate(INICIO):
+        conditions = ["Integer.IsGreaterOrEqual({},{})".format(reach, k - INICIO_AHEAD)] if k > INICIO_AHEAD else []
+        conditions += [spec.ready] if spec.ready else []
+        if conditions:
+            lines.append('  <variable name="InicioRow{}"><value condition="{}">{}</value></variable>'.format(
+                spec.id, " + ".join(conditions), escape(spec.path)))
 
     lines.append('  <include name="InicioRows">')
     lines.append("    <!-- The rows rise as the focus goes down: by the pitch of each row above the one in focus")
     lines.append("         that holds something. Each row below sits in a group that rises by the pitch of the")
-    lines.append("         row before it while that one is folded. One slide per row with a symmetric curve, as")
-    lines.append("         Kodi adds up the slides that start and end together (see the sections below). -->")
+    lines.append("         row before it while that one is folded. One slide per row with a symmetric curve:")
+    lines.append("         moving from row k to k+1, Kodi runs k's slide backwards and k+1's forwards at once")
+    lines.append("         and adds them, and ease out made the pair overshoot mid-way. -->")
     lines.append('    <control type="group">')
     for j in range(len(INICIO) - 1):
         lines.append("      " + slide.format(pitch[j], "Integer.IsGreater({},{}) + !$EXP[InicioEmpty{}]".format(row, j, ids[j])))
     indent, top = "      ", ROW_LABEL_TOP
-    for k, (list_id, kind, title, name) in enumerate(INICIO):
+    for k, spec in enumerate(INICIO):
+        list_id, kind = spec.id, spec.kind
         offset, height, _, movement, layouts = INICIO_KINDS[kind]
         if k:
             lines.append(indent + '<control type="group">')
             indent += "  "
             lines.append(indent + slide.format(pitch[k - 1], "$EXP[InicioEmpty{}]".format(ids[k - 1])))
-        path = ("plugin://plugin.video.kodyfin/?row=" + name if k <= INICIO_AHEAD
-                else "$VAR[InicioRow{}]".format(list_id))
+        path = "$VAR[InicioRow{}]".format(list_id) if k > INICIO_AHEAD or spec.ready else spec.path
         out = ['<control type="group">',
                # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
                # list, so a path given while it is hidden would never load
                '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
-               '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k),
-               '  <control type="label">',
-               '    <left>168</left>',
-               '    <top>{}</top>'.format(top),
-               '    <width>1300</width>',
-               '    <height>40</height>',
-               '    <font>row</font>',
-               '    <textcolor>text</textcolor>',
-               '    <label>{}</label>'.format(escape(title)),
-               '  </control>']
+               '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
         if kind == "top10":
-            # Where the ranking comes from, at the right as in the mockup
-            out += ['  <control type="label">', '    <left>168</left>', '    <top>{}</top>'.format(top + 4),
-                    '    <width>1656</width>', '    <height>36</height>', '    <align>right</align>',
-                    '    <aligny>center</aligny>', '    <font>hint</font>', '    <textcolor>quiet</textcolor>',
-                    '    <label>$LOCALIZE[31018]</label>', '  </control>']
+            # Where the ranking comes from, quiet, beside the title: at the row's right end it sat
+            # on the hero's art (design review)
+            out += ['  <control type="grouplist">', '    <left>168</left>', '    <top>{}</top>'.format(top),
+                    '    <width>1600</width>', '    <height>40</height>', '    <orientation>horizontal</orientation>',
+                    '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
+                    '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
+                    '      <font>row</font>', '      <textcolor>text</textcolor>',
+                    '      <label>{}</label>'.format(escape(spec.title)), '    </control>',
+                    '    <control type="label">', '      <top>14</top>', '      <width>auto</width>',
+                    '      <height>26</height>', '      <font>hint</font>', '      <textcolor>quiet</textcolor>',
+                    '      <label>$LOCALIZE[31018]</label>', '    </control>', '  </control>']
+        else:
+            out += ['  <control type="label">',
+                    '    <left>168</left>',
+                    '    <top>{}</top>'.format(top),
+                    '    <width>1300</width>',
+                    '    <height>40</height>',
+                    '    <font>row</font>',
+                    '    <textcolor>text</textcolor>',
+                    '    <label>{}</label>'.format(escape(spec.title)),
+                    '  </control>']
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
                 '    <left>164</left>',
                 '    <top>{}</top>'.format(top + offset),
@@ -751,13 +776,14 @@ def inicio(lines):
             out.append('    <ondown>{}</ondown>'.format(ids[k + 1]))
         out.append('    <onleft>{}</onleft>'.format(INICIO_RAIL))
         # Back, as on Netflix: to this row's first item and to the first item of the first row
-        # with something; from there to the rail, Inicio's menu. Conditions are read in turn,
-        # so the rail comes first: after the reset the row would be at its first item.
+        # with something (Home's 5092 knows which); from there to the rail. Conditions are read
+        # in turn, so the rail comes first: after the reset the row would be at its first item.
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({1})</onback>'.format(
             list_id, INICIO_RAIL))
         out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
-        out += ['    <onback condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onback>'.format(i) for i in ids[:k]]
-        condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if kind == "genres" else ""
+        if k:
+            out.append('    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(list_id, INICIO_TO_FIRST))
+        condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
         out += ['    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])),
                 '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
                 '    <include content="{}"><param name="list" value="{}"/></include>'.format(layouts, list_id),
@@ -772,9 +798,15 @@ def inicio(lines):
     lines.append("    </control>")
     lines.append("  </include>")
 
+    # Home's 5092 (Back on a row): the first item of the first row with something
+    lines.append('  <include name="InicioToFirst">')
+    for list_id in ids:
+        lines.append('    <onfocus condition="$EXP[InicioFirst{0}]">SetFocus({0},0,absolute)</onfocus>'.format(list_id))
+    lines.append("  </include>")
+
     # Home's 9900: back to the row last in focus if it still has something, else to the first
     # that has; on the first opening nothing has loaded yet, and the first row is loading.
-    guard = "String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section))"
+    guard = "String.IsEmpty(Window.Property(kodyfin.railfocus))"
     lines.append('  <include name="InicioFocus">')
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
@@ -785,11 +817,10 @@ def inicio(lines):
     lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, ids[0]))
     lines.append("  </include>")
 
-    # Home's 5090 (the rail) and 5091 (Back from Pelis or Series): Inicio from its start, every
-    # row at its first item (Control.Move wraps around a list: back by its position reaches its
-    # last item, one more its first). Each button then sends the focus on.
+    # Home's 5091 (Back on Buscar's rail): Inicio from its start, every row at its first item
+    # (Control.Move wraps around a list: back by its position reaches its last item, one more its
+    # first). The button then sends the focus on.
     lines.append('  <include name="InicioReset">')
-    lines.append("    <onfocus>ClearProperty(kodyfin.section)</onfocus>")
     for list_id in ids:
         lines.append('    <onfocus condition="Integer.IsGreater(Container({0}).CurrentItem,1)">Control.Move({0},-$INFO[Container({0}).CurrentItem])</onfocus>'.format(list_id))
         lines.append('    <onfocus condition="{1} + !Integer.IsEqual(Container({0}).CurrentItem,1)">Control.Move({0},1)</onfocus>'.format(list_id, has(list_id)))
@@ -802,15 +833,14 @@ def inicio(lines):
 
 
 def build_rows():
-    """1080i/Rows.xml: the hero's values for every row, and the rows of Inicio, Pelis and Series.
+    """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
     Kodi takes no container id from a property, so the hero (the focused item of the row in
-    Window.Property(lastrow)) has one value per row: Inicio's, and per section its
-    posters and tiles. A tile's hero is its library: name, count and the art of its newest.
-    Before a section's rows have had focus, the hero shows its first tile.
+    Window.Property(lastrow)) has one value per row. A tile's hero (a genre or a library) is
+    what it holds: its name, count and newest titles, and the art of one of them.
     """
     from xml.sax.saxutils import escape
-    section, lastrow = "Window.Property(kodyfin.section)", "Window.Property(lastrow)"
+    lastrow = "Window.Property(lastrow)"
 
     def row(list_id):
         item = "Container({}).ListItem.".format(list_id)
@@ -819,34 +849,17 @@ def build_rows():
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
-    def tile(base, k):
-        library = "Container({}).ListItemAbsolute({}).".format(base + LIBRARIES, k)
-        return {"art": "Container({}).ListItemAbsolute(0).Art(fanart)".format(base + POSTERS + k), "logo": None,
-                "tone": library + "Property(tone)", "title": library + "Label", "rating": None,
-                "meta": library + "Property(meta)", "plot": None, "size": library + "Property(titlesize)",
-                "loading": "Container({}).IsUpdating".format(base + LIBRARIES)}
-
     # (condition, fields), first match first. The conditions exclude each other, so the
     # expressions can join them with "or". Inicio's first row is the one shown when no other is.
-    first, others = INICIO[0][0], [spec[0] for spec in INICIO[1:]]
-    cases = [("String.IsEmpty({}) + String.IsEqual({},{})".format(section, lastrow, i), row(i)) for i in others]
-    for name, _, base, _ in SECTIONS:
-        here = "String.IsEqual({},{})".format(section, name)
-        for k in range(SECTION_ROWS):
-            cases.append(("{} + String.IsEqual({},{})".format(here, lastrow, base + POSTERS + k), row(base + POSTERS + k)))
-            cases.append(("{} + String.IsEqual({},{})".format(here, lastrow, base + TILES + k), tile(base, k)))
-    for name, _, base, _ in SECTIONS:
-        outside = "![Integer.IsGreaterOrEqual({0},{1}) + Integer.IsLessOrEqual({0},{2})]".format(
-            lastrow, base, base + TILES + SECTION_ROWS - 1)
-        cases.append(("String.IsEqual({},{}) + {}".format(section, name, outside), tile(base, 0)))
-    cases.append(("String.IsEmpty({}) + {}".format(section, " + ".join(
-        "!String.IsEqual({},{})".format(lastrow, i) for i in others)), row(first)))
+    first, others = INICIO[0].id, [spec.id for spec in INICIO[1:]]
+    cases = [("String.IsEqual({},{})".format(lastrow, i), row(i)) for i in others]
+    cases.append((" + ".join("!String.IsEqual({},{})".format(lastrow, i) for i in others), row(first)))
 
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              "<!-- Written by tools/skin_assets.py rows. Kodi takes no container id from a property, so",
              "     what depends on the row in focus names every row: the hero's values (the focused item of",
-             "     the row in Window.Property(lastrow), Home.xml) and the rows of Inicio, Pelis and Series, with",
-             "     their ids, places and paths. Change the numbers in skin_assets.py, not here. -->",
+             "     the row in Window.Property(lastrow), Home.xml) and Inicio's rows, with their ids, places",
+             "     and paths. Change the numbers in skin_assets.py, not here. -->",
              "<includes>"]
 
     def variable(name, field, wrap="$INFO[{}]"):
@@ -875,51 +888,15 @@ def build_rows():
     expression("HeroLoading", lambda f: f["loading"])
     # Seguir viendo's progress under the hero: when the hero shows its item
     lines.append('  <expression name="HeroIsContinue">[{}]</expression>'.format(cases[-1][0]))
+    # A genre or library tile: the hero says what OK opens (mockup 27), one line lower when the
+    # tile's newest take two lines (plotlines)
+    lines.append('  <expression name="HeroIsTile">[{}]</expression>'.format(" | ".join(
+        "[String.IsEqual({0},{1}) + !String.IsEmpty(Container({1}).ListItem.Label)]".format(lastrow, i)
+        for i in TILE_ROWS)))
+    lines.append('  <expression name="HeroTileTwoLines">[{}]</expression>'.format(" | ".join(
+        "[String.IsEqual({0},{1}) + String.IsEqual(Container({1}).ListItem.Property(plotlines),2)]".format(lastrow, i)
+        for i in TILE_ROWS)))
     inicio(lines)
-
-    for name, suffix, base, rail in SECTIONS:
-        loaded = "Window(Home).Property(kodyfin.{}.loaded)".format(name)
-        lines.append("")
-        lines.append("  <!-- ===== {}: its libraries, then a row per library. Kodi loads hidden lists too, so".format(suffix))
-        lines.append("       a row's path stays empty until the row above it has had focus. ===== -->")
-        lines.append('  <variable name="SectionLibraries{}">'.format(suffix))
-        lines.append('    <value condition="!String.IsEmpty({})">{}</value>'.format(
-            loaded, escape("plugin://plugin.video.kodyfin/?row=libraries&kind=" + name)))
-        lines.append("  </variable>")
-        for k in range(SECTION_ROWS):
-            lines.append('  <variable name="SectionRow{}"><value condition="Integer.IsGreaterOrEqual({},{})">'
-                         '$INFO[Container({}).ListItemAbsolute({}).Property(path)]</value></variable>'.format(
-                             base + POSTERS + k, loaded, max(k, 1), base + LIBRARIES, k))
-        lines.append('  <include name="SectionRows{}">'.format(suffix))
-        # One conditional slide per row: moving from row k to k+1, Kodi runs k's backwards and
-        # k+1's forwards at once and adds them. Ease out made the pair overshoot mid-way (row 2
-        # to 3: some 630 px past the target, more further down); a symmetric curve sums to the
-        # point between the two rows at every moment.
-        for k in range(1, SECTION_ROWS):
-            lines.append('    <animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" '
-                         'condition="String.IsEqual(Window.Property(kodyfin.{}.row),{})">Conditional</animation>'.format(
-                             k * ROW_PITCH, name, k))
-        for k in range(SECTION_ROWS):
-            params = {
-                "section": name, "k": k, "next": k + 1, "early": "true" if k < 2 else "false",
-                "libs": base + LIBRARIES, "posters": base + POSTERS + k, "tile": base + TILES + k,
-                "up_posters": base + POSTERS + k - 1 if k else "noop", "up_tile": base + TILES + k - 1 if k else "noop",
-                "down_posters": base + POSTERS + k + 1 if k < SECTION_ROWS - 1 else "noop",
-                "down_tile": base + TILES + k + 1 if k < SECTION_ROWS - 1 else "noop",
-                "label_top": ROW_LABEL_TOP + k * ROW_PITCH, "list_top": ROW_LIST_TOP + k * ROW_PITCH,
-                "card_top": ROW_LIST_TOP + k * ROW_PITCH + 4, "rail": rail,
-                "path": "$VAR[SectionRow{}]".format(base + POSTERS + k),
-            }
-            # Back: first to the first row's tile (its posters back at their start), then from
-            # that tile to Inicio, as Google TV does
-            params.update(tile_home="true" if k == 0 else "false", first_tile=base + TILES, first_posters=base + POSTERS)
-            # Up and Down reset the row left when they land on a row there
-            lands = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format
-            params.update(up_reset=lands(base + POSTERS + k - 1) if k else "false",
-                          down_reset=lands(base + POSTERS + k + 1) if k < SECTION_ROWS - 1 else "false")
-            lines.append('    <include content="SectionRow">' + "".join(
-                '<param name="{}" value="{}"/>'.format(key, value) for key, value in params.items()) + "</include>")
-        lines.append("  </include>")
     lines.append("</includes>")
     path = SKIN / "1080i" / "Rows.xml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

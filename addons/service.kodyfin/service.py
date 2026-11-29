@@ -31,6 +31,10 @@ Milestones 3 and 4:
 Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
 in use, as Window(Home) properties kodyfin.np.*.
+
+After the device wakes from sleep, Inicio has no control in focus (seen on the
+Streamer), so the first key would only bring the focus back: on System.OnWake the
+service puts it back on the row left, through Home's 9900 (focus_after_wake).
 """
 
 import json
@@ -66,6 +70,9 @@ ROWS_CHECK = 3600  # ...which, with a new TMDb key or rows that could not be mad
 QUIET_FOR = 120  # seconds without a key, with nothing playing, before the daily work starts
 QUIET_CHECK = 30  # how often a waiting daily work looks again
 BUSY = 10  # a key pressed this many seconds ago pauses the daily work under way
+# After System.OnWake: from when, and until when (seconds), Inicio's focus is put back. Kodi took
+# 3.7 s to answer JSON-RPC after the wake key on the Streamer, so this counts from the notification.
+WAKE_FOCUS = (1.0, 8.0)
 # Kodi settings the skin needs: Kodi's ".." item would sit first in every grid and page.
 KODI_SETTINGS = {"filelists.showparentdiritems": False}
 
@@ -262,12 +269,15 @@ def tmdb_key():
 
 
 def rows_wanted(api):
-    """The daily rows are due: none yet, of another server or user, a day old, or made with
-    another TMDb key than the one set now."""
+    """The daily rows are due: none yet, of another server or user, a day old, made with
+    another TMDb key than the one set now, or with genre tiles from before they named their
+    newest titles (the hero's "Lo último")."""
     from kodyfin import discovery
     cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
     made = serverindex.parse(cache.get("made")) if cache else None
     if not made or (serverindex.utcnow() - made).total_seconds() >= ROWS_EVERY:
+        return True
+    if any("latest" not in tile for tile in cache.get("genres") or []):
         return True
     return cache.get("tmdb", "") != discovery.key_mark(tmdb_key())
 
@@ -403,14 +413,34 @@ def mark_copies(monitor):
         log("watched copies: {} marked like the copy watched".format(marked))
 
 
+def focus_after_wake(monitor):
+    """From a second after System.OnWake, for a few seconds: once Home is active, without a dialog
+    over it, and no control has focus, Home's 9900 (InicioFocus) puts the focus back on the row
+    the user left. Nothing happens when a control already has it."""
+    since = time.monotonic() - monitor.woke_at
+    if since < WAKE_FOCUS[0]:
+        return
+    if since > WAKE_FOCUS[1] or xbmc.getInfoLabel("System.CurrentControlId") not in ("", "0", "-1"):
+        monitor.woke_at = None
+        return
+    if xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog"):
+        monitor.woke_at = None
+        xbmc.executebuiltin("SetFocus(9900)")
+        log("woke up: the focus is back on Inicio")
+
+
 class Monitor(xbmc.Monitor):
-    """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks)."""
+    """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks), and
+    notes when the device wakes from sleep (System.OnWake), for focus_after_wake."""
 
     def __init__(self, now):
         super().__init__()
         self.now = now
+        self.woke_at = None
 
     def onNotification(self, sender, method, data):
+        if sender == "xbmc" and method == "System.OnWake":
+            self.woke_at = time.monotonic()
         try:
             self.now.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -443,6 +473,12 @@ def main():
                 threading.Thread(target=after_playback, args=(now.last_item_id,), name="kodyfin-watched",
                                  daemon=True).start()
                 now.last_item_id = None
+        if monitor.woke_at:
+            try:
+                focus_after_wake(monitor)
+            except Exception:  # a bug here must not stop the rest
+                monitor.woke_at = None
+                log("wake: " + traceback.format_exc(), xbmc.LOGERROR)
         if monitor.waitForAbort(0.5):
             break
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
