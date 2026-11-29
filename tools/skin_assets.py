@@ -24,6 +24,8 @@ tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG b
 grid          the library grid's pills, letters and scrollbar (media/grid)
 skips         Saltar intro, Ver la intro and the next-episode card: their buttons, the card's
               picture mask and its countdown line (media/osd)
+rating        No me gusta, Me gusta and Me encanta: the end panel's buttons (media/osd) and its
+              scrim, Valorar's page and round buttons and the three it opens (media/buttons)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -1894,14 +1896,169 @@ def build_skips():
     print("skip and next-episode textures written to", MEDIA / "osd")
 
 
+# ----- the rating (mockups 38, 39 and 75 to 77) ------------------------------------------------------
+
+# Lucide's thumbs, as the boards draw them (FinTitulo.dc.html), in 24 units: the hand and the cuff's
+# line. Me encanta is two thumbs in a 28 by 26 box ("0 -1 28 26"): one at (-1, -2), the other at (5, 2)
+# in front of it.
+THUMB_UP = ("M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 "
+            "2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z")
+THUMB_UP_CUFF = "M7 10v12"
+THUMB_DOWN = ("M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76"
+              "a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z")
+THUMB_DOWN_CUFF = "M17 14V2"
+RATINGS = ("down", "up", "love")
+RATE_LINE = 1.8  # the thumbs' stroke, in their units (Me encanta's 1.7)
+LOVE_GAP = 1.4  # units cleared round the front thumb of Me encanta when filled, so the two read apart
+
+
+def _thumb_masks(kind, scale, offset, width):
+    """(fill, outline, cuff) masks of one thumb at `scale` px a unit, moved by `offset` units, on a
+    canvas the caller sizes through the draw functions it returns."""
+    hand, cuff = (THUMB_DOWN, THUMB_DOWN_CUFF) if kind == "down" else (THUMB_UP, THUMB_UP_CUFF)
+    ox, oy = offset
+
+    def points(d):
+        return [[((x + ox) * scale, (y + oy) * scale) for x, y in line] for line in svg_polylines(d)]
+    return points(hand), points(cuff), width * scale
+
+
+def rating_glyph(kind, filled, width_px):
+    """A rating's icon as an L mask `width_px` wide: an empty or filled thumb down or up, or the two
+    thumbs of Me encanta. Filled, the cuff's line is cut out of the hand, and the front thumb of Me
+    encanta keeps a gap round it."""
+    love = kind == "love"
+    units_w, units_h = (28.0, 26.0) if love else (24.0, 24.0)
+    scale = width_px * SS / units_w
+    size = (int(round(units_w * scale)), int(round(units_h * scale)))
+    shift = (0.0, 1.0) if love else (0.0, 0.0)  # the 28x26 box starts at y -1
+    line = 1.7 if love else RATE_LINE
+
+    def draw_mask(polylines, stroke, fill=False):
+        mask = Image.new("L", size, 0)
+        draw = ImageDraw.Draw(mask)
+        for points in polylines:
+            if fill and len(points) > 2:
+                draw.polygon(points, fill=255)
+            if stroke:
+                draw.line(points, fill=255, width=max(1, round(stroke)), joint="curve")
+                for x, y in (points[0], points[-1]):
+                    draw.ellipse([x - stroke / 2, y - stroke / 2, x + stroke / 2, y + stroke / 2], fill=255)
+        return np.asarray(mask, np.int16)
+
+    def thumb(thumb_kind, offset):
+        hand, cuff, stroke = _thumb_masks(thumb_kind, scale, (offset[0] + shift[0], offset[1] + shift[1]), line)
+        return hand, cuff, stroke
+
+    if not love:
+        hand, cuff, stroke = thumb(kind, (0, 0))
+        if filled:
+            mask = np.maximum(draw_mask(hand, stroke, fill=True), 0) - draw_mask(cuff, stroke * 1.1)
+        else:
+            mask = np.maximum(draw_mask(hand, stroke), draw_mask(cuff, stroke))
+    else:
+        back_hand, back_cuff, stroke = thumb("up", (-1, -2))
+        front_hand, front_cuff, _ = thumb("up", (5, 2))
+        front_area = draw_mask(front_hand, stroke, fill=True)
+        if filled:
+            back = draw_mask(back_hand, stroke, fill=True) - draw_mask(back_cuff, stroke * 1.1)
+            back = back - draw_mask(front_hand, stroke + 2 * LOVE_GAP * scale, fill=True)
+            front = front_area - draw_mask(front_cuff, stroke * 1.1)
+            mask = np.maximum(back, front)
+        else:
+            back = np.maximum(draw_mask(back_hand, stroke), draw_mask(back_cuff, stroke)) - front_area
+            mask = np.maximum(back, np.maximum(draw_mask(front_hand, stroke), draw_mask(front_cuff, stroke)))
+    mask = Image.fromarray(np.clip(mask, 0, 255).astype(np.uint8), "L")
+    return downsample(mask, (int(round(size[0] / SS)), int(round(size[1] / SS))))
+
+
+def _place_glyph(base, glyph, colour, centre):
+    tinted = Image.new("RGBA", glyph.size, colour + (255,))
+    tinted.putalpha(glyph)
+    base.alpha_composite(tinted, (int(round(centre[0] - glyph.size[0] / 2)), int(round(centre[1] - glyph.size[1] / 2))))
+
+
+def rate_circle(size, kind, focused, filled, picked, icon_width, rest_fill=None):
+    """A round rating button `size` px across: focused, white with a dark icon; at rest an outline
+    round the icon in the body colour. filled: the icon filled, and white at rest (a rating given);
+    picked: at rest the outline white too (the rating given among the three). rest_fill: the inside
+    at rest (the page's ground at 40 %), else clear."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    disc = rounded_mask(size, size, size / 2)
+    if focused:
+        image.paste(Image.new("RGBA", (size, size), TEXT_INK + (255,)), (0, 0), disc)
+    else:
+        if rest_fill:
+            image.paste(Image.new("RGBA", (size, size), rest_fill), (0, 0), disc)
+        inner = rounded_mask(size, size, size / 2 - 1.5, inset=1.5)
+        ring = Image.fromarray(np.clip(np.asarray(disc, np.int16) - np.asarray(inner, np.int16), 0, 255)
+                               .astype(np.uint8), "L")
+        line = (TEXT_INK if picked else SKIP_LINE) + (255,)
+        image.alpha_composite(Image.composite(Image.new("RGBA", (size, size), line),
+                                              Image.new("RGBA", (size, size), (0, 0, 0, 0)), ring))
+    colour = INK if focused else TEXT_INK if filled else BODY_INK
+    _place_glyph(image, rating_glyph(kind, filled, icon_width), colour, (size / 2, size / 2))
+    return image
+
+
+def rate_page_button(kind, focused, filled):
+    """Valorar's page button (94x64, border 60,16,26,16, as page_button): its icon at 22,20, an
+    empty thumb up before a rating, the rating's own icon filled and white after one."""
+    w, h = 94, 64
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    body = Image.new("RGBA", (w, h), TEXT_INK + (255,) if focused else (10, 11, 14, 102))
+    base.paste(body, (0, 0), rounded_mask(w, h, 14))
+    if not focused:
+        outer = np.asarray(rounded_mask(w, h, 14), np.int16)
+        inner = np.asarray(rounded_mask(w, h, 12.5, inset=1.5), np.int16)
+        ring = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+        base.alpha_composite(Image.composite(Image.new("RGBA", (w, h), SKIP_LINE + (255,)),
+                                             Image.new("RGBA", (w, h), (0, 0, 0, 0)), ring))
+    colour = INK if focused else TEXT_INK if filled else BODY_INK
+    _place_glyph(base, rating_glyph(kind, filled, 24), colour, (22 + 12, 20 + 12))
+    return base
+
+
+def build_rating():
+    """The rating's buttons: Valorar on the item pages (mockup 75: its page button and its round one,
+    empty or with the rating given), the three it opens (round, 64 px: empty, or the rating given
+    picked out), and the end panel's three (mockups 38, 39 and 77: 80 px over the video, the icon 34
+    px, Me encanta's 40), and the end panel's scrim."""
+    veil = (10, 11, 14, 102)  # a page button's inside at rest: the ground at 40 %
+    for focused in (True, False):
+        state = PAGE_BUTTON_STATES[focused]
+        save(rate_page_button("up", focused, False), "buttons/rate-{}.png".format(state))
+        save(rate_circle(ROUND_BUTTON, "up", focused, False, False, ROUND_ICON, veil),
+             "buttons/round-rate-{}.png".format(state))
+        for kind in RATINGS:
+            round_icon = 30 if kind == "love" else ROUND_ICON
+            # Valorar with the rating given: the row's line, the rating's icon filled
+            save(rate_page_button(kind, focused, True), "buttons/rate{}-{}.png".format(kind, state))
+            save(rate_circle(ROUND_BUTTON, kind, focused, True, False, round_icon, veil),
+                 "buttons/round-rate{}-{}.png".format(kind, state))
+            for picked in (False, True):
+                suffix = "picked" if picked else ""
+                # The three Valorar opens: empty, or the rating given, filled in a white line
+                save(rate_circle(ROUND_BUTTON, kind, focused, picked, picked, round_icon, veil),
+                     "buttons/round-{}{}-{}.png".format(kind, suffix, state))
+                # The end panel's, over the video: clear inside
+                save(rate_circle(80, kind, focused, picked, picked, 40 if kind == "love" else 34),
+                     "osd/rate-{}{}-{}.png".format(kind, suffix, state))
+    # The end panel's scrim (mockup 38): clear to the ground at 90 % over 150 px, whole by 210, then
+    # the ground (white.png) below it
+    save(gradient_strip([(0, 0), (150 / 210.0, 0.9), (1, 1.0)], 210, vertical=True), "scrims/end.png")
+    print("rating textures written to", MEDIA)
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips"]
+                             "mylist", "settings", "skips", "rating"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
+         "rating": build_rating}[step]()
 
 
 if __name__ == "__main__":
