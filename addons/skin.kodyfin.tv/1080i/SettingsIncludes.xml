@@ -71,6 +71,18 @@
     <value>$LOCALIZE[31339]</value>
   </variable>
 
+  <!-- Cuentas' Trakt account row (mockups 80 and 82): Conectar Trakt before an account is connected,
+       Cuenta de Trakt after; its help says what a lost one needs (traktstate, settingswindow.py) -->
+  <variable name="TraktAccountLabel">
+    <value condition="String.IsEmpty(Window.Property(kodyfin.set.traktstate))">$LOCALIZE[31541]</value>
+    <value>$LOCALIZE[31540]</value>
+  </variable>
+  <variable name="TraktAccountHelp">
+    <value condition="String.IsEqual(Window.Property(kodyfin.set.traktstate),lost)">$LOCALIZE[31544]</value>
+    <value condition="String.IsEmpty(Window.Property(kodyfin.set.traktstate))">$LOCALIZE[31543]</value>
+    <value>$LOCALIZE[31542]</value>
+  </variable>
+
   <!-- A section's settings come in as its name changes: fade and rise 24 px, 200 ms -->
   <include name="AjustesPaneMotion">
     <animation type="Visible" reversible="false">
@@ -145,10 +157,14 @@
     <param name="help"/>
     <param name="up" default="noop"/>
     <param name="down" default="noop"/>
+    <param name="visible" default="true"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <width>1120</width>
         <height>72</height>
+        <!-- A control in a hidden group can still take the focus: the row's condition is its own too,
+             so Up and Down pass over a hidden row by its own navigation -->
+        <visible>$PARAM[visible]</visible>
         <label/>
         <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
         <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
@@ -227,6 +243,7 @@
           <param name="help" value="$PARAM[help]"/>
           <param name="up" value="$PARAM[up]"/>
           <param name="down" value="$PARAM[down]"/>
+          <param name="visible" value="$PARAM[visible]"/>
         </include>
         <control type="label">
           <left>500</left>
@@ -287,16 +304,19 @@
     <param name="up" default="noop"/>
     <param name="down" default="noop"/>
     <param name="on"/>
+    <param name="visible" default="true"/>
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
         <height>72</height>
+        <visible>$PARAM[visible]</visible>
         <include content="AjustesRowBase">
           <param name="id" value="$PARAM[id]"/>
           <param name="label" value="$PARAM[label]"/>
           <param name="help" value="$PARAM[help]"/>
           <param name="up" value="$PARAM[up]"/>
           <param name="down" value="$PARAM[down]"/>
+          <param name="visible" value="$PARAM[visible]"/>
         </include>
         <include content="AjustesSwitch"><param name="id" value="$PARAM[id]"/><param name="on" value="$PARAM[on]"/><param name="top" value="20"/></include>
       </control>

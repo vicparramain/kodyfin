@@ -19,19 +19,19 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 | Arranque y fluidez | Kodi arranca más despacio; cada página es una llamada de Python; filas en caché | **Mejor:** nativa y ligera | Tirones de interfaz abiertos (#4816, #4817, #4820) |
 | Inicio y navegación | **Mejor:** Inicio a lo Netflix; cuadrículas con orden, filtros (Sin ver, 4K, Género) y letras | Inicio clásico configurable; cuadrícula con orden y letras | Cada biblioteca de Jellyfin es una fila larga, sin cuadrícula ni letras (#4419) |
 | Búsqueda | **Mejor:** teclado con ñ, resultados en vivo sin duplicados, personas disponibles | Rediseñada en 0.19, con voz; repite las copias | En catálogos y servidores, con voz |
-| Recomendaciones | **Mejor:** filas diarias (Top 10, Porque viste, Recomendado, De tus géneros, Termina la saga) solo con lo disponible y sin ver; sobre los créditos, previsto | Solo «Porque viste X» por biblioteca | «Más como esta» y recomendaciones al acabar (oficiales desde la PR #3218) |
+| Recomendaciones | **Mejor:** filas diarias (Top 10, Porque viste, Recomendado, De tus géneros, Termina la saga) solo con lo disponible y sin ver; y «Más como esta» sobre los créditos al acabar una película | Solo «Porque viste X» por biblioteca | «Más como esta» y recomendaciones al acabar (oficiales desde la PR #3218) |
 | Seguir viendo | **Mejor:** reanudar y siguiente episodio juntos, una tarjeta por serie | Dos filas del servidor; copias repetidas | Propio o de Trakt; no usa el del servidor |
 | Vistos | **Mejor dentro de Jellyfin:** los del servidor, y marca todas las copias | Los del servidor | **Mejor con Trakt:** Trakt, Simkl y MDBList |
 | Favoritos | Mi lista (favoritos de Jellyfin) | Los del servidor | Listas propias; no lee los del servidor |
-| Valoraciones | Tres botones a Jellyfin: previsto | Muestra notas; no se puede valorar | Estrellas en beta; los tres botones solo en el fork no oficial «Nuvio Arc» |
+| Valoraciones | **Mejor:** No me gusta, Me gusta y Me encanta al acabar y en las fichas (Valorar), guardados en Jellyfin y en Trakt, y pesan en las recomendaciones | Muestra notas; no se puede valorar | Estrellas en beta; los tres botones solo en el fork no oficial «Nuvio Arc» |
 | Tráileres | Ver tráiler con el add-on de YouTube dentro de Kodi | Abre la app de YouTube | **Mejor:** en la cabecera y la ficha (más pesado) |
-| Saltar intro y créditos | Hoy, el botón de JellyCon (casi nunca sale aquí); previsto: TheIntroDB, AniSkip y capítulos | Solo segmentos del servidor, que aquí no hay | **Mejor:** en el cliente con IntroDB, AniSkip, Anime-Skip y capítulos |
-| Siguiente episodio | Hoy, el aviso de JellyCon; tarjeta con cuenta atrás prevista | **Mejor:** cuenta atrás, «¿Sigues viendo?» y precarga | **Mejor:** autoplay con precarga |
-| Pistas por serie | Previsto | Desde 0.20, los subtítulos pasan al siguiente episodio | No (#3470) |
-| Retraso de audio y subtítulos | Previsto, ya diseñado | No (#2479) | Sí |
+| Saltar intro y créditos | En el cliente con TheIntroDB, IntroDB, AniSkip y capítulos; salta solo al ver seguidos, con «Ver la intro» para deshacer, y marca intro y créditos en la barra | Solo segmentos del servidor, que aquí no hay | En el cliente con IntroDB, AniSkip, Anime-Skip y capítulos |
+| Siguiente episodio | Tarjeta con cuenta atrás de 10 s y «¿Sigues ahí?»; el cambio de episodio no pasa por Inicio | Cuenta atrás, «¿Sigues viendo?» y precarga | Autoplay con precarga |
+| Pistas por serie | **Mejor:** audio, subtítulos y retrasos recordados por serie | Desde 0.20, los subtítulos pasan al siguiente episodio | No (#3470) |
+| Retraso de audio y subtítulos | En el panel Audio y subtítulos, recordado por serie | No (#2479) | Sí |
 | Duplicados entre bibliotecas | **Mejor:** una entrada por título, 4K, mejor versión, Elegir versión y vistos en todas las copias | Cada copia aparte | Las copias como fuentes de un título |
 | Perfiles | Un usuario con Quick Connect (decidido: la casa comparte usuario) | Varios usuarios y Quick Connect | **Mejor:** perfiles con PIN |
-| Ajustes | Pantalla propia y ajustes de Kodi con nuestro estilo: en construcción | Muchos ajustes (rediseñados en 0.20) | **Mejor:** muy personalizable |
+| Ajustes | Pantalla propia, color de acento, filas de Inicio a elegir y los ajustes de Kodi con nuestro estilo | Muchos ajustes (rediseñados en 0.20) | **Mejor:** muy personalizable |
 | Instalación | Más pasos; asistente por construir | **Mejor:** Play Store y Quick Connect | APK de GitHub |
 | Riesgos | Depende de JellyCon, que usa rutas antiguas; Kodi 22 aún en RC | **Mejor:** solo depende del servidor | Proyecto joven; Jellyfin experimental (#4789) |
 
@@ -47,17 +47,17 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 
 - **Arranque:** Kodi en frío tarda más que una app nativa (por medir en el Streamer).
 - **Puesta en marcha:** Kodi 22 RC2 instalado a mano, dos sesiones (kodyfin y JellyCon), clave de TMDb, y el asistente aún no existe.
-- **Por construir:** Ajustes, salvapantallas, saltar intro propio, siguiente episodio con cuenta atrás, pistas por serie, el final de película con recomendaciones y valoración, Trakt, el asistente.
+- **Por construir (en marcha):** el asistente de instalación.
 - **JellyCon:** de él dependen reproducir, el progreso y reanudar; usa rutas antiguas, así que una actualización del servidor podría romperlo.
 
 ## Quejas habituales de las otras dos, y si kodyfin las resuelve
 
-- **Jellyfin oficial:** copias repetidas (resuelto); saltar intro exige plugins en el servidor (previsto en el cliente); conversiones innecesarias por DV, ASS o PGS (resuelto con Kodi); sin sincronía de audio y subtítulos (previsto); no recuerda el audio entre episodios (previsto); Inicio pobre (resuelto).
-- **Nuvio:** Jellyfin como simple fuente, sin cuadrícula ni letras (resuelto); no usa Seguir viendo ni favoritos del servidor (resuelto); contraseña con el mando (resuelto con Quick Connect); no elige versión (resuelto); sin memoria de pistas ni segmentos del servidor (previsto); betas inestables (kodyfin tampoco está maduro).
+- **Jellyfin oficial:** copias repetidas (resuelto); saltar intro exige plugins en el servidor (resuelto en el cliente); conversiones innecesarias por DV, ASS o PGS (resuelto con Kodi); sin sincronía de audio y subtítulos (resuelto); no recuerda el audio entre episodios (resuelto); Inicio pobre (resuelto).
+- **Nuvio:** Jellyfin como simple fuente, sin cuadrícula ni letras (resuelto); no usa Seguir viendo ni favoritos del servidor (resuelto); contraseña con el mando (resuelto con Quick Connect); no elige versión (resuelto); sin memoria de pistas ni segmentos del servidor (resuelto); betas inestables (kodyfin tampoco está maduro).
 
 ## Trakt
 
-La cuenta gratuita de Trakt permite una sola app conectada. Si Nuvio sigue conectada, kodyfin tendría que sustituirla, o haría falta Trakt VIP.
+La cuenta gratuita de Trakt permite una sola app conectada. La cuenta de Trakt de la casa será solo para kodyfin, así que no hay conflicto con Nuvio.
 
 ## Fuentes
 

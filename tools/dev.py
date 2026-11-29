@@ -30,6 +30,11 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   opensubtitles           put the OpenSubtitles.com account from .env (OPENSUBTITLES_USERNAME,
                           its username, not its email, and OPENSUBTITLES_PASSWORD) into the
                           subtitle add-on's settings, as the setup wizard will ask for it
+  dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
+                          are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
+                          restarts): the server is a friend's. Without an argument, says which
+  trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
+                          in .env), never printed; the account itself is connected in Ajustes
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -575,6 +580,25 @@ def cmd_opensubtitles():
         print(bridge("secret-settings", OPENSUBTITLES))
     finally:
         TARGET.unstage_secret()
+def cmd_dryrun(action=""):
+    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
+    the service's watched mark log what they would send instead of sending it."""
+    if action == "on":
+        print(bridge("property", "kodyfin.dryrun", "1"))
+    elif action == "off":
+        print(bridge("property", "kodyfin.dryrun"))
+    value = rpc("XBMC.GetInfoLabels", {"labels": ["Window(Home).Property(kodyfin.dryrun)"]})
+    print("dry run:", "on" if list(value.values())[0] == "1" else "off")
+
+
+def cmd_trakt():
+    """The Trakt app's Client ID from .env into the plugin's setting, as Ajustes' ID de la app would
+    keep it (the bridge logs the setting's name, never its value). Connecting the account stays a
+    step on screen: Ajustes › Cuentas › Conectar Trakt."""
+    client_id = read_env().get("TRAKT_CLIENT_ID", "").strip()
+    if not client_id:
+        sys.exit("TRAKT_CLIENT_ID is empty in .env (docs/trakt.md says where to find it)")
+    print(bridge("setting", PLUGIN, "trakt_client_id", client_id))
 
 
 def cmd_rpc(method, params="{}"):
@@ -596,7 +620,7 @@ COMMANDS = {
     "setup": cmd_setup, "status": cmd_status, "push": cmd_push, "reload": cmd_reload, "shot": cmd_shot,
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
-    "jellycon": cmd_jellycon, "opensubtitles": cmd_opensubtitles,
+    "jellycon": cmd_jellycon, "dryrun": cmd_dryrun, "trakt": cmd_trakt, "opensubtitles": cmd_opensubtitles,
 }
 
 
