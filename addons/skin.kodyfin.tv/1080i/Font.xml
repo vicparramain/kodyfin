@@ -45,6 +45,12 @@
     <!-- The person page's name (mockup 06): Inter Bold, not the display font of titles -->
     <font><name>person64</name><filename>Inter-Bold.ttf</filename><size>64</size></font>
 
+    <!-- The setup wizard (mockups 88 to 92): a step's title, its text's lines 32 px apart as the
+         boards set them (Inter's 1.21 em times 1.02), and the phone's details -->
+    <font><name>title48</name><filename>Inter-SemiBold.ttf</filename><size>48</size></font>
+    <font><name>bodytight</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.02</linespacing></font>
+    <font><name>mono32</name><filename>JetBrainsMono-Medium.ttf</filename><size>32</size></font>
+
     <font><name>title34</name><filename>Inter-SemiBold.ttf</filename><size>34</size></font>
     <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
     <font><name>rating24</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>

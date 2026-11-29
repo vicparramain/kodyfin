@@ -856,3 +856,16 @@ msgstr "Salir"
 msgctxt "#31430"
 msgid "Skips: TheIntroDB, IntroDB and AniSkip"
 msgstr "Saltos: TheIntroDB, IntroDB y AniSkip"
+
+# Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
+msgctxt "#31610"
+msgid "Setup"
+msgstr "Configuración"
+
+msgctxt "#31611"
+msgid "Setup wizard"
+msgstr "Asistente de configuración"
+
+msgctxt "#31612"
+msgid "Go through any step of the first setup again"
+msgstr "Vuelve a dar cualquier paso de la puesta en marcha"
