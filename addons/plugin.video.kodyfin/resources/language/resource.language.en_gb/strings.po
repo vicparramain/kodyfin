@@ -334,3 +334,16 @@ msgstr ""
 msgctxt "#30091"
 msgid "Editing"
 msgstr ""
+
+# Buscar: the count line and an empty search
+msgctxt "#30150"
+msgid "{count} people"
+msgstr ""
+
+msgctxt "#30151"
+msgid "1 person"
+msgstr ""
+
+msgctxt "#30152"
+msgid "No results for “{term}”"
+msgstr ""

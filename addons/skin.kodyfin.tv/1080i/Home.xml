@@ -312,9 +312,12 @@
       <include>InicioReset</include>
       <onfocus>SetFocus(9002)</onfocus>
     </control>
-    <!-- Back from Pelis or Series: Inicio from its start too, the focus on its first row -->
+    <!-- Back from Pelis or Series: Inicio from its start too, the focus on its first row. Buscar's
+         Back on the rail opens Home with kodyfin.railfocus set to it: cleared first, or 9900 would
+         send the focus straight back here. -->
     <control type="button" id="5091">
       <visible allowhiddenfocus="true">false</visible>
+      <onfocus>ClearProperty(kodyfin.railfocus)</onfocus>
       <include>InicioReset</include>
       <onfocus>SetFocus(9900)</onfocus>
     </control>

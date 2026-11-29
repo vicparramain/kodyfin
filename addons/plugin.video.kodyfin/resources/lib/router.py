@@ -394,6 +394,8 @@ def daily_row(api, row):
     top = row == "top10"
     items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids), finished_only=top)
     items = items[:discovery.TOP if top else LIMIT]
+    if top:  # Buscar shows them while nothing is typed, without asking the server (service.kodyfin)
+        remember("top10", {"items": items, "4k": [i["Id"] for i in items if i.get("Id") in (made.get("4k") or ())]})
     localised = texts()
     dark = dark_logos(api, items)  # the service measured them already, as a rule
     badged = set(made.get("4k") or ())
