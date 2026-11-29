@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar con la barra superior: Buscar es el lugar en pantalla</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.key{position:absolute; display:flex; align-items:center; justify-content:center; height:64px; box-sizing:border-box; border-radius:12px; font:500 24px/1 'Inter', sans-serif}
+.krest{background:#15171C; border:1.5px solid #20232A; color:#C9CCD3}
+.kfocus{background:#F4F5F7; color:#0A0B0E; font-weight:600; transform:scale(1.08); z-index:3}
+.poster{position:absolute; width:240px; height:360px; overflow:hidden; border-radius:12px}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 78% 30%, rgba(47,154,168,0.14) 0%, rgba(47,154,168,0) 38%)"></div>
+
+<!-- Keyboard, from 96 (it started at 168 beside the rail) -->
+<div class="abs" style="left:96px; top:151px; height:76px; display:flex; align-items:center"><span style="font:600 56px/76px 'Inter', sans-serif">mar</span><span style="margin-left:10px; width:3px; height:52px; background:#F4F5F7"></span></div>
+<div class="abs" style="left:96px; top:225px; width:496px; height:2px; background:#2E323B"></div>
+<div class="key krest" style="left:96px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></div>
+<div class="key krest" style="left:168px; top:256px; width:208px">Espacio</div>
+<div class="key krest" style="left:384px; top:256px; width:208px">Borrar</div>
+<sc-for list="{{keys}}" as="k">
+<div class="key {{k.cls}}" style="left:{{k.x}}px; top:{{k.y}}px; width:64px">{{k.c}}</div>
+</sc-for>
+
+<!-- Results, from 688 (they started at 760) -->
+<p class="abs" style="left:688px; top:118px; margin:0; font:500 21px/26px 'JetBrains Mono', monospace; color:#8A8F99">5 películas · 2 series · 2 personas</p>
+<div class="abs" style="left:688px; top:160px; height:40px"><b style="font:600 32px/40px 'Inter', sans-serif">Películas</b></div>
+<sc-for list="{{films}}" as="p">
+<div class="poster" style="left:{{p.x}}px; top:224px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+</div>
+</sc-for>
+<div class="abs" style="left:688px; top:620px; height:40px"><b style="font:600 32px/40px 'Inter', sans-serif">Series</b></div>
+<sc-for list="{{shows}}" as="p">
+<div class="poster" style="left:{{p.x}}px; top:684px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle">{{p.title}}</span>
+</div>
+</sc-for>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="a" current="search" clock="21:52" hint-size="1920px,1080px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = ['abcdefg', 'hijklmn', 'ñopqrst', 'uvwxyz'];
+    const keys = [];
+    rows.forEach((row, r) => {
+      const chars = row.split('');
+      if (r === 3) chars.push('123');
+      chars.forEach((c, i) => keys.push({ c: c, x: 96 + i * 72, y: 328 + r * 72,
+        cls: (r === 0 && i === 0) ? 'kfocus' : 'krest' }));
+    });
+    const A = {
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      sepia: 'linear-gradient(170deg, #ddd0b4 0%, #8f7d5e 50%, #2b241a 100%)',
+      steel: 'linear-gradient(180deg, #6d7c91 0%, #3b4657 50%, #161b24 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      mist: 'linear-gradient(180deg, #8fa3a8 0%, #4e6468 45%, #1c2a2d 100%)',
+      dune: 'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)'
+    };
+    const films = [['Marea Viva', A.sea, true], ['Marfil', A.sepia], ['Marzo', A.steel], ['La Mar Chica', A.coral], ['Mareas', A.teal]]
+      .map((t, i) => ({ title: t[0], art: t[1], is4k: !!t[2], x: 688 + i * 264 }));
+    const shows = [['Mar de Fondo', A.teal], ['Marina Baja', A.dune]]
+      .map((t, i) => ({ title: t[0], art: t[1], x: 688 + i * 264 }));
+    return { keys: keys, films: films, shows: shows };
+  }
+}
+</script>
+</body>
+</html>
