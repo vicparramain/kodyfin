@@ -143,13 +143,21 @@ def test_how_it_plays():
 # ----- Buscar subtítulos ---------------------------------------------------------------------
 
 def test_what_kodis_subtitle_search_is_told():
-    film = {"Type": "Movie", "OriginalTitle": "Amber", "ProductionYear": 2023,
+    film = {"Type": "Movie", "Name": "Ámbar", "OriginalTitle": "Amber", "ProductionYear": 2023,
             "ProviderIds": {"Imdb": "tt1234567", "Tmdb": "98765"}}
-    assert playing.search_ids(film) == {"original": "Amber", "year": 2023,
-                                        "ids": {"imdb": "tt1234567", "tmdb": "98765"}}
-    episode = {"Type": "Episode", "ProviderIds": {"Imdb": "tt7654321"}, "ProductionYear": 2025}
-    series = {"ProviderIds": {"Imdb": "tt1111111", "Tvdb": "424242", "Tmdb": "5555"}, "ProductionYear": 2024}
-    # An episode is found by its series' ids, with the season and number Kodi already has
-    assert playing.search_ids(episode, series) == {"original": "", "year": 2024,
-                                                   "ids": {"imdb": "tt1111111", "tmdb": "5555", "tvdb": "424242"}}
-    assert playing.search_ids({"Type": "Movie"}) == {"original": "", "year": 0, "ids": {}}
+    told = playing.search_ids(film)
+    assert told["original"] == "Amber" and told["year"] == 2023 and told["title"] == "Ámbar"
+    assert told["ids"] == {"imdb": "tt1234567", "tmdb": "98765"}
+    assert told["show"] == "" and told["season"] is None
+    episode = {"Type": "Episode", "Name": "La niebla", "SeriesName": "Orilla Norte", "ParentIndexNumber": 2,
+               "IndexNumber": 6, "ProviderIds": {"Imdb": "tt7654321", "Tmdb": "62420"}, "ProductionYear": 2025}
+    series = {"Name": "Orilla Norte", "ProviderIds": {"Imdb": "tt1111111", "Tvdb": "424242", "Tmdb": "5555"},
+              "ProductionYear": 2024}
+    told = playing.search_ids(episode, series)
+    # OpenSubtitles' add-on finds an episode by its own ids (imdbepisode, tmdbepisode); the series'
+    # go under the plain names, and the year is the series'
+    assert told["ids"] == {"imdb": "tt1111111", "tmdb": "5555", "tvdb": "424242",
+                           "imdbepisode": "tt7654321", "tmdbepisode": "62420"}
+    assert (told["original"], told["year"], told["show"], told["season"], told["episode"]) == (
+        "", 2024, "Orilla Norte", 2, 6)
+    assert playing.search_ids({"Type": "Movie"})["ids"] == {}
