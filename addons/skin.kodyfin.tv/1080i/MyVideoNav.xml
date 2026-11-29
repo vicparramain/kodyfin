@@ -592,6 +592,8 @@
     </control>
     <include content="Rail">
       <param name="current_top" value="-200"/>
+      <param name="movies_here" value="[String.IsEqual(Container.Property(kodyfin.page),movie) | [String.IsEqual(Container.Property(kodyfin.page),library) + !String.IsEqual(Container.Property(kodyfin.kind),shows)]]"/>
+      <param name="shows_here" value="[String.IsEqual(Container.Property(kodyfin.page),series) | [String.IsEqual(Container.Property(kodyfin.page),library) + String.IsEqual(Container.Property(kodyfin.kind),shows)]]"/>
     </include>
     <control type="image">
       <left>40</left>

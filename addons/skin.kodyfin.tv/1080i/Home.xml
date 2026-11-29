@@ -235,6 +235,7 @@
               <label>$LOCALIZE[31010]</label>
             </control>
             <control type="fixedlist" id="5000">
+              <onback condition="!Integer.IsEqual(Container(5000).CurrentItem,1)">SetFocus(5000,0,absolute)</onback>
               <left>164</left>
               <top>504</top>
               <width>1756</width>
@@ -288,6 +289,8 @@
             <label>$LOCALIZE[31011]</label>
           </control>
           <control type="fixedlist" id="5100">
+            <onback>SetFocus(5100,0,absolute)</onback>
+            <onback>SetFocus(5000,0,absolute)</onback>
             <left>164</left>
             <top>834</top>
             <width>1756</width>
@@ -357,6 +360,9 @@
       <param name="home_if" value="String.IsEmpty(Window.Property(kodyfin.section))"/>
       <param name="movies_if" value="String.IsEqual(Window.Property(kodyfin.section),movies)"/>
       <param name="shows_if" value="String.IsEqual(Window.Property(kodyfin.section),shows)"/>
+      <param name="home_here" value="String.IsEmpty(Window.Property(kodyfin.section))"/>
+      <param name="movies_here" value="String.IsEqual(Window.Property(kodyfin.section),movies)"/>
+      <param name="shows_here" value="String.IsEqual(Window.Property(kodyfin.section),shows)"/>
     </include>
 
     <!-- Where focus belongs: on opening Home (Back from a page included) and on Right from the
@@ -365,14 +371,17 @@
          lets its libraries and first rows load. -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>
+      <!-- Opened by moving along a page's rail: the focus stays on that rail button -->
+      <onfocus condition="!String.IsEmpty(Window.Property(kodyfin.railfocus))">SetFocus($INFO[Window.Property(kodyfin.railfocus)])</onfocus>
       <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),movies) + String.IsEmpty(Window.Property(kodyfin.movies.loaded))">SetProperty(kodyfin.movies.loaded,1)</onfocus>
       <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),shows) + String.IsEmpty(Window.Property(kodyfin.shows.loaded))">SetProperty(kodyfin.shows.loaded,1)</onfocus>
-      <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),movies) + !String.IsEmpty(Window.Property(kodyfin.movies.focus))">SetFocus($INFO[Window.Property(kodyfin.movies.focus)])</onfocus>
-      <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),movies) + String.IsEmpty(Window.Property(kodyfin.movies.focus))">SetFocus(6120)</onfocus>
-      <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),shows) + !String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus($INFO[Window.Property(kodyfin.shows.focus)])</onfocus>
-      <onfocus condition="String.IsEqual(Window.Property(kodyfin.section),shows) + String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus(6220)</onfocus>
-      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5100)</onfocus>
-      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5000)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),movies) + !String.IsEmpty(Window.Property(kodyfin.movies.focus))">SetFocus($INFO[Window.Property(kodyfin.movies.focus)])</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),movies) + String.IsEmpty(Window.Property(kodyfin.movies.focus))">SetFocus(6120)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),shows) + !String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus($INFO[Window.Property(kodyfin.shows.focus)])</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEqual(Window.Property(kodyfin.section),shows) + String.IsEmpty(Window.Property(kodyfin.shows.focus))">SetFocus(6220)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5100)</onfocus>
+      <onfocus condition="String.IsEmpty(Window.Property(kodyfin.railfocus)) + String.IsEmpty(Window.Property(kodyfin.section)) + !String.IsEqual(Window.Property(lastrow),5100)">SetFocus(5000)</onfocus>
+      <onfocus>ClearProperty(kodyfin.railfocus)</onfocus>
     </control>
   </controls>
 </window>

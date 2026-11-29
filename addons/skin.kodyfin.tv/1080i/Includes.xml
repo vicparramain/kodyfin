@@ -54,6 +54,11 @@
     <param name="home_if" default="false"/>
     <param name="movies_if" default="false"/>
     <param name="shows_if" default="false"/>
+    <!-- The place on show, for its button: moving onto it opens nothing (a page that reaches the
+         rail is not left). Home passes the same conditions as *_if; the video window its own. -->
+    <param name="home_here" default="false"/>
+    <param name="movies_here" default="false"/>
+    <param name="shows_here" default="false"/>
     <param name="search_color" default="quiet"/>
     <param name="home_color" default="quiet"/>
     <param name="movies_color" default="quiet"/>
@@ -97,6 +102,7 @@
           <param name="down" value="9003"/>
           <param name="click" value="ClearProperty(kodyfin.section,home)"/>
           <param name="go" value="true"/>
+          <param name="here" value="$PARAM[home_here]"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9003"/>
@@ -107,6 +113,9 @@
           <param name="down" value="9004"/>
           <param name="click" value="SetProperty(kodyfin.section,movies,home)"/>
           <param name="go" value="true"/>
+          <param name="here" value="$PARAM[movies_here]"/>
+          <param name="load" value="SetProperty(kodyfin.movies.loaded,1,home)"/>
+          <param name="load_if" value="String.IsEmpty(Window(Home).Property(kodyfin.movies.loaded))"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9004"/>
@@ -117,6 +126,9 @@
           <param name="down" value="9005"/>
           <param name="click" value="SetProperty(kodyfin.section,shows,home)"/>
           <param name="go" value="true"/>
+          <param name="here" value="$PARAM[shows_here]"/>
+          <param name="load" value="SetProperty(kodyfin.shows.loaded,1,home)"/>
+          <param name="load_if" value="String.IsEmpty(Window(Home).Property(kodyfin.shows.loaded))"/>
         </include>
         <include content="RailButton">
           <param name="id" value="9005"/>
@@ -189,6 +201,9 @@
     <param name="down" default="noop"/>
     <param name="click" default="noop"/>
     <param name="go" default="false"/>
+    <param name="here" default="false"/>
+    <param name="load" default="noop"/>
+    <param name="load_if" default="false"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
@@ -211,6 +226,13 @@
         <onclick>$PARAM[click]</onclick>
         <onclick condition="$PARAM[go] + Window.IsActive(home)">SetFocus(9900)</onclick>
         <onclick condition="$PARAM[go] + !Window.IsActive(home)">ActivateWindow(home)</onclick>
+        <!-- Moving along the rail opens each place at once, its rows starting to load. From a
+             page, Home opens with the focus kept here (kodyfin.railfocus, read by its 9900). -->
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + [$PARAM[load_if]]">$PARAM[load]</onfocus>
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + Window.IsActive(home)">$PARAM[click]</onfocus>
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">SetProperty(kodyfin.railfocus,$PARAM[id],home)</onfocus>
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">$PARAM[click]</onfocus>
+        <onfocus condition="$PARAM[go] + ![$PARAM[here]] + !Window.IsActive(home)">ActivateWindow(home)</onfocus>
       </control>
     </definition>
   </include>
@@ -547,8 +569,12 @@
           <ondown>$PARAM[down_tile]</ondown>
           <onleft>$PARAM[rail]</onleft>
           <onright>$PARAM[posters]</onright>
-          <onback>ClearProperty(kodyfin.section,home)</onback>
-          <onback>SetFocus(9900)</onback>
+          <!-- Back: from the first row's tile to Inicio; from any other row to that tile, the
+               first row's posters back at their start (when it has any: an empty list takes no focus) -->
+          <onback condition="$PARAM[tile_home]">ClearProperty(kodyfin.section,home)</onback>
+          <onback condition="$PARAM[tile_home]">SetFocus(9900)</onback>
+          <onback condition="![$PARAM[tile_home]] + Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>
+          <onback condition="![$PARAM[tile_home]]">SetFocus($PARAM[first_tile])</onback>
           <onclick condition="!String.IsEmpty(ListItem.Property(id))">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&amp;id=$INFO[ListItem.Property(id)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
           <itemlayout width="308" height="368">
             <control type="group">
@@ -619,8 +645,8 @@
           <onup>$PARAM[up_posters]</onup>
           <ondown>$PARAM[down_posters]</ondown>
           <onleft>$PARAM[tile]</onleft>
-          <onback>ClearProperty(kodyfin.section,home)</onback>
-          <onback>SetFocus(9900)</onback>
+          <onback condition="Integer.IsGreater(Container($PARAM[first_posters]).NumItems,0)">SetFocus($PARAM[first_posters],0,absolute)</onback>
+          <onback>SetFocus($PARAM[first_tile])</onback>
           <onclick>ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
           <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container($PARAM[posters]).NumItems,0)">Conditional</animation>
           <include content="PosterLayouts"><param name="list" value="$PARAM[posters]"/></include>
