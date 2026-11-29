@@ -209,3 +209,21 @@ def subtitle_rows(streams, current, enabled, words):
     rows += [Row(*subtitle_row(stream, words) + (stream.get("index") == current, stream.get("index")))
              for stream in (streams or [])[:SUBTITLE_ROWS - 1]]
     return rows
+
+
+def panel_properties(kind, rows, first, places):
+    """[(key, value)] for one kind of the panel's rows (a counts places from 1, s from 0, off):
+    each place's label, .detail and .on, then the count and the position of the row in use ('' if
+    none is: the skin checks the row at that position).
+    Emptied values come first: the skin reads them once a second, and a read between two writes
+    must never find the old row and the new one both in use."""
+    values = {}
+    for offset in range(places):
+        row = rows[offset] if offset < len(rows) else None
+        key = "{}{}".format(kind, first + offset)
+        values[key] = row.label if row else ""
+        values[key + ".detail"] = row.detail if row else ""
+        values[key + ".on"] = "1" if row and row.on else ""
+    values[kind + "count"] = str(len(rows)) if rows else ""
+    values[kind + "on"] = next((str(k) for k, row in enumerate(rows) if row.on), "")
+    return sorted(values.items(), key=lambda pair: pair[1] != "")
