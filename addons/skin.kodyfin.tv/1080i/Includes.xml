@@ -53,195 +53,150 @@
     </control>
   </include>
 
-  <!-- ===== Rail: icons on the left; it never expands =====
-       Buscar at the top, level with the clock; Mi lista (a heart) one rail step (78 px) under it;
-       Ajustes at the bottom (mockup 25). Inicio is no place of the rail: it is the window behind
-       it, as on Netflix. Buttons 9001, 9002 and 9005 sit in group 9000, hidden but focusable;
-       the one with focus shows its white pill, its icon dark. A window that is one of its places
-       marks it with a soft pill and a light icon (search_if, mylist_if).
-       Right, and Back while back_if holds, go to the window's control 9900, which knows where
-       focus belongs. search_click: what OK on Buscar does (the plugin's script opens Buscar, or
-       brings back the one still open). OK on Mi lista's heart opens it (RailHeart): the one way in,
-       so the rail can move without Mi lista noticing. -->
+  <!-- ===== Top bar (mockups 42, 43, 46, 48 and 49): the places, at the top left =====
+       Buscar, Inicio, Mi lista and Ajustes as pills with an icon and a label on the content's
+       margin, as on Netflix and Google TV; the clock stays at the top right (Clock). The pill in
+       focus is white; the place on show (the *_here conditions: Inicio on Home, Buscar in Buscar,
+       Mi lista on its page) has a soft fill; the others are quiet. Up from a screen's first row
+       reaches the bar on the place on show (Inicio where none is); Left and Right move along it,
+       OK opens a place; Down, and Back while back_if holds, go to the window's control $PARAM[down],
+       which sends the focus back where it came from. A control id rather than SetFocus, so that the
+       window does not take Back afterwards. away: when the bar fades out (200 ms), as the focus
+       leaves the screen's first row (mockup 46); it comes back with it, and while it has the focus.
+       Group 9000, grouplist 9010; Buscar 9001, Mi lista 9002, Inicio 9003, Ajustes 9005.
+       Kodi buttons as wide as their labels in a grouplist. A button draws no icon, so each look's
+       texture holds it in its left border (media/bar, tools/skin_assets.py bar) and the label
+       starts past an em, an en and a hair space of Inter at 22 px (35 px). A button has one font
+       too, so the looks in Inter SemiBold, focus and here, are disabled buttons of their own
+       (TopBarLooks), shown instead of the one that takes the keys, in Inter Medium (TopBarRest):
+       that one hides while it has the focus, and keeps it (allowhiddenfocus). -->
 
-  <include name="Rail">
-    <param name="search_if" default="false"/>
-    <param name="mylist_if" default="false"/>
+  <include name="TopBar">
+    <param name="search_here" default="false"/>
+    <param name="home_here" default="false"/>
+    <param name="mylist_here" default="false"/>
+    <param name="settings_here" default="false"/>
     <param name="search_click" default="RunScript(plugin.video.kodyfin,search)"/>
+    <param name="down" default="9900"/>
     <param name="back_if" default="true"/>
+    <param name="away" default="false"/>
     <definition>
-      <include content="RailPill"><param name="top" value="36"/><param name="if" value="$PARAM[search_if]"/></include>
-      <include content="RailPill"><param name="top" value="114"/><param name="if" value="$PARAM[mylist_if]"/></include>
-      <!-- Buttons: a white pill, only while the rail has focus -->
       <control type="group" id="9000">
-        <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
-        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-        <include content="RailButton">
-          <param name="id" value="9001"/>
-          <param name="top" value="36"/>
-          <param name="label" value="31001"/>
-          <param name="down" value="9002"/>
-          <param name="click" value="$PARAM[search_click]"/>
-          <param name="back_if" value="$PARAM[back_if]"/>
-        </include>
-        <include content="RailHeart">
-          <param name="here" value="$PARAM[mylist_if]"/>
-          <param name="back_if" value="$PARAM[back_if]"/>
-        </include>
-        <!-- Until Ajustes exists, OK on it opens Acerca de (Custom_1130_About.xml) -->
-        <include content="RailButton">
-          <param name="id" value="9005"/>
-          <param name="top" value="980"/>
-          <param name="label" value="31005"/>
-          <param name="up" value="9002"/>
-          <param name="click" value="ActivateWindow(1130)"/>
-          <param name="back_if" value="$PARAM[back_if]"/>
-        </include>
-      </control>
-      <!-- Icons: light for the place on show, dark on the focused pill -->
-      <include content="RailIcon">
-        <param name="id" value="9001"/>
-        <param name="top" value="52"/>
-        <param name="icon" value="search"/>
-        <param name="current" value="$PARAM[search_if]"/>
-      </include>
-      <include content="RailIcon">
-        <param name="id" value="9002"/>
-        <param name="top" value="130"/>
-        <param name="icon" value="heart"/>
-        <param name="current" value="$PARAM[mylist_if]"/>
-      </include>
-      <include content="RailIcon">
-        <param name="id" value="9005"/>
-        <param name="top" value="996"/>
-        <param name="icon" value="settings"/>
-      </include>
-    </definition>
-  </include>
-
-  <include name="RailPill">
-    <param name="top"/>
-    <param name="if"/>
-    <definition>
-      <control type="image">
-        <left>18</left>
-        <top>$PARAM[top]</top>
-        <width>76</width>
-        <height>64</height>
-        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-        <visible>$PARAM[if]</visible>
+        <animation effect="fade" start="100" end="0" time="200" condition="[$PARAM[away]] + !ControlGroup(9000).HasFocus">Conditional</animation>
+        <control type="grouplist" id="9010">
+          <left>96</left>
+          <top>42</top>
+          <width>1400</width>
+          <height>52</height>
+          <orientation>horizontal</orientation>
+          <itemgap>8</itemgap>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onup>noop</onup>
+          <ondown>$PARAM[down]</ondown>
+          <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
+          <!-- Buscar: the plugin's script opens it, or brings back the one still open -->
+          <control type="button" id="9001">
+            <include content="TopBarRest"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/></include>
+            <onclick>$PARAM[search_click]</onclick>
+          </control>
+          <include content="TopBarLooks"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/></include>
+          <!-- Inicio from its start, every row at its first title (Home's 5091): on Home at once,
+               elsewhere through Home's 9900 as it opens (kodyfin.homefocus) -->
+          <control type="button" id="9003">
+            <include content="TopBarRest"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/></include>
+            <onclick condition="$PARAM[home_here]">SetFocus(5091)</onclick>
+            <onclick condition="![$PARAM[home_here]]">SetProperty(kodyfin.homefocus,5091,home)</onclick>
+            <onclick condition="![$PARAM[home_here]]">ActivateWindow(home)</onclick>
+          </control>
+          <include content="TopBarLooks"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/></include>
+          <!-- Mi lista, the one way in (mockup 37): back into it while it is on show; in the video
+               window over the page on show, through that page's view so that Mi lista's view gets
+               the focus (kodyfin.back and kodyfin.leaving keep the old view from passing it on);
+               anywhere else the video window opens on it, and Back there returns. Each opening has
+               its own path (the time): with a path it has seen, Kodi's "return" would keep the
+               window where it was left. -->
+          <control type="button" id="9002">
+            <include content="TopBarRest"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/></include>
+            <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.back,1,videos)</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.leaving,1,videos)</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">SetFocus(50)</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">Container.Update(plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.back,videos)</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.leaving,videos)</onclick>
+            <onclick condition="![$PARAM[mylist_here]] + !Window.IsActive(videos)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
+          </control>
+          <include content="TopBarLooks"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/></include>
+          <!-- Ajustes: until our Ajustes screen exists, Acerca de (Custom_1130_About.xml). Its one
+               action lives here. -->
+          <control type="button" id="9005">
+            <include content="TopBarRest"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/></include>
+            <onclick>ActivateWindow(1130)</onclick>
+          </control>
+          <include content="TopBarLooks"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/></include>
+        </control>
       </control>
     </definition>
   </include>
 
-  <!-- click: what OK does. back_if: Back goes to the window's 9900 too, a control id rather than
-       SetFocus, so that the window does not take Back afterwards. Buscar's window leaves it off:
-       its Python takes Back on the rail. -->
-  <include name="RailButton">
+  <!-- A place's button, at rest: quiet, in Inter Medium. It takes the keys, and hides while it has
+       the focus or is the place on show (TopBarLooks draws those). -->
+  <include name="TopBarRest">
     <param name="id"/>
-    <param name="top"/>
+    <param name="place"/>
     <param name="label"/>
-    <param name="font" default="rail24"/>
-    <param name="up" default="noop"/>
-    <param name="down" default="noop"/>
-    <param name="click" default="noop"/>
-    <param name="back_if" default="false"/>
+    <param name="here"/>
     <definition>
-      <control type="button" id="$PARAM[id]">
-        <pulseonselect>false</pulseonselect>
-        <left>18</left>
-        <top>$PARAM[top]</top>
-        <width>76</width>
-        <height>64</height>
-        <label></label>
-        <font>$PARAM[font]</font>
-        <textcolor>body</textcolor>
-        <focusedcolor>ink</focusedcolor>
-        <textoffsetx>76</textoffsetx>
-        <aligny>center</aligny>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus/>
-        <onup>$PARAM[up]</onup>
-        <ondown>$PARAM[down]</ondown>
-        <onleft>noop</onleft>
-        <onright>9900</onright>
-        <onback condition="$PARAM[back_if]">9900</onback>
-        <onclick>$PARAM[click]</onclick>
-      </control>
+      <visible allowhiddenfocus="true">!Control.HasFocus($PARAM[id]) + ![$PARAM[here]]</visible>
+      <pulseonselect>false</pulseonselect>
+      <width>auto</width>
+      <height>52</height>
+      <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+      <font>label22</font>
+      <textcolor>meta</textcolor>
+      <focusedcolor>ink</focusedcolor>
+      <textoffsetx>22</textoffsetx>
+      <aligny>center</aligny>
+      <texturenofocus border="56,0,26,0">bar/$PARAM[place]-rest.png</texturenofocus>
+      <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
     </definition>
   </include>
 
-  <!-- Mi lista's heart (9002), a RailButton whose OK opens Mi lista (mockup 37): back into it while
-       it is on show (here); in the video window over the page on show, through that page's view so
-       that Mi lista's view gets the focus (kodyfin.back and kodyfin.leaving keep the old view from
-       passing it on); anywhere else the video window opens on it, and Back there returns. Each
-       opening has its own path (the time): with a path it has seen, Kodi's "return" would keep the
-       window where it was left. -->
-  <include name="RailHeart">
-    <param name="here" default="false"/>
-    <param name="back_if" default="false"/>
-    <definition>
-      <control type="button" id="9002">
-        <pulseonselect>false</pulseonselect>
-        <left>18</left>
-        <top>114</top>
-        <width>76</width>
-        <height>64</height>
-        <label></label>
-        <font>rail24</font>
-        <textcolor>body</textcolor>
-        <focusedcolor>ink</focusedcolor>
-        <textoffsetx>76</textoffsetx>
-        <aligny>center</aligny>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus/>
-        <onup>9001</onup>
-        <ondown>9005</ondown>
-        <onleft>noop</onleft>
-        <onright>9900</onright>
-        <onback condition="$PARAM[back_if]">9900</onback>
-        <onclick condition="$PARAM[here]">SetFocus(9900)</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">SetProperty(kodyfin.back,1,videos)</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">SetProperty(kodyfin.leaving,1,videos)</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">SetFocus(50)</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">Container.Update(plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">ClearProperty(kodyfin.back,videos)</onclick>
-        <onclick condition="![$PARAM[here]] + Window.IsActive(videos)">ClearProperty(kodyfin.leaving,videos)</onclick>
-        <onclick condition="![$PARAM[here]] + !Window.IsActive(videos)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-      </control>
-    </definition>
-  </include>
-
-  <include name="RailIcon">
+  <!-- A place's two other looks, in Inter SemiBold: white while its button has the focus, a soft
+       fill while it is the place on show. Disabled, so they never take the focus: Left and Right
+       pass over them along the grouplist's chain (ids $PARAM[id]1 and $PARAM[id]2). -->
+  <include name="TopBarLooks">
     <param name="id"/>
-    <param name="top"/>
-    <param name="icon"/>
-    <param name="color" default="quiet"/>
-    <param name="current" default="false"/>
+    <param name="place"/>
+    <param name="label"/>
+    <param name="here"/>
     <definition>
-      <control type="image">
-        <left>40</left>
-        <top>$PARAM[top]</top>
-        <width>32</width>
-        <height>32</height>
-        <texture colordiffuse="$PARAM[color]">icons/$PARAM[icon].png</texture>
-        <visible>!Control.HasFocus($PARAM[id]) + ![$PARAM[current]]</visible>
-      </control>
-      <control type="image">
-        <left>40</left>
-        <top>$PARAM[top]</top>
-        <width>32</width>
-        <height>32</height>
-        <texture colordiffuse="text">icons/$PARAM[icon].png</texture>
-        <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[current]]</visible>
-      </control>
-      <control type="image">
-        <left>40</left>
-        <top>$PARAM[top]</top>
-        <width>32</width>
-        <height>32</height>
-        <texture colordiffuse="ink">icons/$PARAM[icon].png</texture>
+      <control type="button" id="$PARAM[id]1">
         <visible>Control.HasFocus($PARAM[id])</visible>
+        <enable>false</enable>
+        <width>auto</width>
+        <height>52</height>
+        <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+        <font>button22</font>
+        <disabledcolor>ink</disabledcolor>
+        <textoffsetx>22</textoffsetx>
+        <aligny>center</aligny>
+        <texturenofocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturenofocus>
+        <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
+      </control>
+      <control type="button" id="$PARAM[id]2">
+        <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
+        <enable>false</enable>
+        <width>auto</width>
+        <height>52</height>
+        <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+        <font>button22</font>
+        <disabledcolor>text</disabledcolor>
+        <textoffsetx>22</textoffsetx>
+        <aligny>center</aligny>
+        <texturenofocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturenofocus>
+        <texturefocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturefocus>
       </control>
     </definition>
   </include>
@@ -436,8 +391,10 @@
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
-       ring. A list 1756 px wide shows six whole posters and the edge cuts the seventh, so
-       its movement is 5. Param list: the list's id. -->
+       ring. A list from 92 to the right edge (1828 px) shows seven whole posters, the seventh
+       ending at the edge; its movement is 5, as at the edge the seventh's zoom and ring would be
+       cut: at a row's end the focus stops at the sixth and the seventh place stays empty. Param
+       list: the list's id. -->
   <include name="PosterLayouts">
     <param name="list"/>
     <definition>
@@ -860,6 +817,11 @@
        (MyVideoNav.xml), so the page before gets its focus back where it was -->
   <expression name="PageBackRelay">String.Contains(Container.FolderPath,from=grid) | String.Contains(Container.FolderPath,from=person) | String.Contains(Container.FolderPath,from=mylist)</expression>
 
+  <!-- The video window's top bar fades out once the focus leaves the page's first row (mockup
+       46): below an item page's buttons; on a person page once it rises for its second row; on a
+       grid below its first row (GridBarAway); on Mi lista once it rises for Series -->
+  <expression name="VideoBarAway">[String.IsEqual(Container.Property(kodyfin.page),movie) + [Control.HasFocus(800) | Control.HasFocus(810)]] | [String.IsEqual(Container.Property(kodyfin.page),series) + [Control.HasFocus(601) | Control.HasFocus(700) | Control.HasFocus(801) | Control.HasFocus(811)]] | [String.IsEqual(Container.Property(kodyfin.page),person) + Control.HasFocus(830) + $EXP[PersonRow1]] | [String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[GridBarAway]] | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListOnShows] + $EXP[ListHasMovies]]</expression>
+
   <include name="PageArt">
     <param name="height"/>
     <param name="scrim_top"/>
@@ -900,29 +862,40 @@
         <height>$PARAM[scrim_height]</height>
         <texture>scrims/hero-bottom.png</texture>
       </control>
+      <!-- Under the top bar (mockup 48): the ground from .6 to clear in 150 px, so the bar reads
+           over a bright backdrop -->
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>150</height>
+        <texture>scrims/bar-top.png</texture>
+      </control>
     </definition>
   </include>
 
   <!-- Title: the clear logo, or the name in the display font at the size the plugin picked.
-       Kodi sets text lower than CSS: tops are 26 px above the mockup's (as on Inicio). -->
+       Kodi sets text lower than CSS: tops are 26 px above the mockup's (as on Inicio). The logo
+       keeps clear of the top bar (it ends at 94): its box starts at 104. -->
   <include name="PageTitle">
     <param name="top"/>
-    <param name="logo_top"/>
+    <param name="logo_top" default="104"/>
+    <param name="logo_height"/>
     <param name="medium_top"/>
     <param name="small_top"/>
     <definition>
       <control type="image">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[logo_top]</top>
         <width>900</width>
-        <height>140</height>
+        <height>$PARAM[logo_height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.clearlogo)]</texture>
         <aspectratio align="left" aligny="bottom">keep</aspectratio>
         <fadetime>300</fadetime>
         <visible>String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
       </control>
       <control type="label">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[top]</top>
         <width>1100</width>
         <height>96</height>
@@ -932,7 +905,7 @@
         <visible>String.IsEqual(Container.Property(kodyfin.titlemode),text) + String.IsEqual(Container.Property(kodyfin.titlesize),l)</visible>
       </control>
       <control type="label">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[medium_top]</top>
         <width>1100</width>
         <height>70</height>
@@ -942,7 +915,7 @@
         <visible>String.IsEqual(Container.Property(kodyfin.titlemode),text) + String.IsEqual(Container.Property(kodyfin.titlesize),m)</visible>
       </control>
       <control type="label">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[small_top]</top>
         <width>1100</width>
         <height>52</height>
@@ -959,7 +932,7 @@
     <param name="top"/>
     <definition>
       <control type="grouplist">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[top]</top>
         <width>1600</width>
         <height>30</height>
@@ -1272,7 +1245,7 @@
     <param name="top"/>
     <definition>
       <control type="grouplist">
-        <left>168</left>
+        <left>96</left>
         <top>$PARAM[top]</top>
         <width>1700</width>
         <height>24</height>

@@ -2,6 +2,10 @@
 <!-- Buscar's keyboard (mockup 05, script-kodyfin-search.xml): keys of the surface colour with a
      1 px edge, white with dark text and zoomed to 1.08 while focused. -->
 <includes>
+  <!-- Where Down from the top bar has nothing to go back to (script-kodyfin-search.xml's 9900): no
+       key or row named, or a row that has lost its titles since -->
+  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)]</expression>
+
   <!-- A key of the panel, in a 72x72 layout with the key at 4,4 (room for the zoom). Its label
        is the letter, or label2 on the 123 page. focused: the condition for the white key. -->
   <include name="SearchKeyBody">
@@ -89,7 +93,8 @@
   <!-- A key above the panel (mic, Espacio, Borrar): a Kodi button with the key's look, its edge
        drawn over it while it is not focused. onleft, onright: the keys beside it; results: Right
        reaches the first row with something instead. Down goes back to the column Up came from
-       (kodyfin.search.column) when it lies under the key, from first to last, else to first. -->
+       (kodyfin.search.column) when it lies under the key, from first to last, else to first. Up
+       reaches the top bar on Buscar, naming the key for the way back (kodyfin.search.barfrom). -->
   <include name="SearchKey">
     <param name="id"/>
     <param name="left"/>
@@ -124,7 +129,8 @@
         <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
         <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
         <onright condition="$PARAM[results]">830</onright>
-        <onup>noop</onup>
+        <onup>SetProperty(kodyfin.search.barfrom,$PARAM[id])</onup>
+        <onup>9001</onup>
         <ondown condition="Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])">SetFocus(400,$INFO[Window.Property(kodyfin.search.column)],absolute)</ondown>
         <ondown condition="![Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])]">SetFocus(400,$PARAM[first],absolute)</ondown>
         <visible>$PARAM[visible]</visible>

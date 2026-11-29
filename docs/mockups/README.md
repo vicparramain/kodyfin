@@ -6,6 +6,8 @@ Live TV was dropped on 29 November 2026 (the household never watches it): boards
 
 The same day Pelis and Series stopped being places: there is one Inicio, and the rail keeps Buscar, Mi lista (a heart, added the same day) and Ajustes. Boards 25 on show that; the rails of boards 01 to 17 and the library tile of board 04 are superseded.
 
+Later that day a top bar replaced the rail: boards 42 to 49, option A, built with an Inicio pill between Buscar and Mi lista (the user's choice), its house the first boards' rail icon. The rails of boards 25 to 41 are superseded too, and everything starts at 96 instead of 168.
+
 | PNG | Screen | Source |
 |---|---|---|
 | 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
