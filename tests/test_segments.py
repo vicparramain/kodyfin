@@ -65,3 +65,15 @@ def test_only_plain_numbers_reach_the_skin():
     assert segments.is_ranges("0.00,1.50,90,100")
     for bad in ("1.5", "1,2,3", "a,b", "1,nan", "-1,2", "1e2,3", " 1,2", "5,1", "1,,2,3"):
         assert not segments.is_ranges(bad), bad
+
+
+def test_the_segment_playing_and_its_time_left():
+    found = [segment("Recap", 0, 40), segment("Intro", 42, 112), segment("Outro", 3010, 3120),
+             segment("Commercial", 200, 260)]
+    assert segments.current(found, 84) == ("intro", 28)  # "Intro · termina en 0:28", as in mockup 07
+    assert segments.current(found, 10.5) == ("recap", 30)
+    assert segments.current(found, 3100) == ("outro", 20)
+    assert segments.current(found, 41) == (None, 0)
+    assert segments.current(found, 230) == (None, 0)
+    assert segments.current([], 10) == (None, 0)
+    assert segments.current([{"Type": "Intro", "StartTicks": "x"}], 10) == (None, 0)

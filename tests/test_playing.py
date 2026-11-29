@@ -95,3 +95,12 @@ def test_cast_rows_as_in_mockup_08(spanish):
     assert rows["p2.tone"] and rows["p3"] == "" and rows["p20.photo"] == ""
     assert len(rows) == 1 + 5 * playing.CAST_ROWS
     assert playing.cast_rows({"People": []}, spanish, None)["pcount"] == ""
+
+
+def test_the_following_episode_names_itself(spanish):
+    episodes = [{"Id": "s1e10"}, {"Id": "s2e1", "ParentIndexNumber": 2, "IndexNumber": 1, "Name": "El regreso"}]
+    assert playing.following(episodes, "s1e10")["Id"] == "s2e1"
+    assert playing.following(episodes, "s2e1") is None
+    assert playing.episode_line(playing.following(episodes, "s1e10"), spanish) == "T2 · E1 · El regreso"
+    assert playing.episode_line({"Name": "Especial"}, spanish) == "Especial"
+    assert playing.episode_line(None, spanish) == ""
