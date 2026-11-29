@@ -56,6 +56,10 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Progress, ranges and slider controls move a texture taller than their background down by half the difference, and a progress fill at 0 % still draws its 9-slice ends: give them a background exactly as tall (clear when it should not show) and hide the fill at 0.
 - A ranges control reads its info as "start,end,..." percentages with std::stof: anything but plain numbers there aborts Kodi.
 - Test keymaps over JSON-RPC with Input.ButtonEvent (button, keymap "KB"): Input.Up and Input.ExecuteAction skip the keymaps. Each of them resets System.IdleTime, as a key does.
+- An <onback> that runs a builtin (SetFocus(...)) lets the window handle Back afterwards too, so a dialog closes: name the control to go to instead (<onback>9201</onback>).
+- A grouplist keeps Left and Right (or Up and Down) for its own items; its own onleft and onright run at its ends, and only when the grouplist has an id.
+- Kodi gives the keys to the dialog opened last, whatever <zorder> says (it only orders drawing): to take the keys back, close a dialog and open it again.
+- Window.IsVisible(SkipDialog.xml) names an add-on's window by its file, as JellyCon's dialogs have no fixed id.
 - Kodi 22 RC2 on Windows leaves the Dim screensaver's 20 % layer on after waking, in Estuary too, so a dark capture (max luma 51) is not the skin. dev.py --pc setup turns the PC's screensaver off and dev.py reload clears a stuck one. Check the TV before relying on Dim there.
 
 ## Testing on the TV
