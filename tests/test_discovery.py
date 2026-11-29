@@ -50,7 +50,8 @@ def finished(*keys, when=NOW):
 @pytest.mark.parametrize("raw, name", [
     ("Acción", "Acción"), ("Action & Adventure", "Acción"), ("Acción y aventura", "Acción"),
     ("accion", "Acción"), ("Sci-Fi & Fantasy", "Ciencia ficción"), ("War & Politics", "Bélica"),
-    ("Thriller", "Suspense"), ("Kids", "Familia"), ("Telerrealidad", "Reality"), ("Soap", "Soap"),
+    ("Thriller", "Suspense"), ("Kids", "Familia"), ("Telerrealidad", "Reality"), ("Soap", "Telenovela"),
+    ("Western", "Western"),
 ])
 def test_near_duplicate_genres_merge(raw, name):
     assert discovery.genre(raw) == name

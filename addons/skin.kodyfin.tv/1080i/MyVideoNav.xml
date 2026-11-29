@@ -161,7 +161,10 @@
         <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <!-- A row goes back to its first item as the focus leaves it, as on Inicio -->
+        <onup>SetFocus(800,0,absolute)</onup>
         <onup>8000</onup>
+        <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>810</ondown>
         <onleft>9003</onleft>
         <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
@@ -189,6 +192,7 @@
         <focusposition>0</focusposition>
         <movement>5</movement>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onup>SetFocus(810,0,absolute)</onup>
         <onup>800</onup>
         <onleft>9003</onleft>
         <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
@@ -382,6 +386,7 @@
         <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <onup>SetFocus(801,0,absolute)</onup>
         <onup>700</onup>
         <onleft>9004</onleft>
         <onback condition="String.Contains(Container.FolderPath,from=grid)">9902</onback>
