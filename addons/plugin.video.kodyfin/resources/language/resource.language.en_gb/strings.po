@@ -381,3 +381,58 @@ msgstr ""
 msgctxt "#30126"
 msgid "Not available"
 msgstr ""
+
+# Cast role: appearing as himself
+msgctxt "#30220"
+msgid "as himself"
+msgstr ""
+
+# Cast role: appearing as herself
+msgctxt "#30221"
+msgid "as herself"
+msgstr ""
+
+# Cast role: hosting the show (said without the person's gender)
+msgctxt "#30222"
+msgid "Host"
+msgstr ""
+
+# Cast role: co-hosting the show
+msgctxt "#30223"
+msgid "Co-host"
+msgstr ""
+
+# Cast role: the narrator
+msgctxt "#30224"
+msgid "Narrator"
+msgstr ""
+
+# Cast role: a voice, without a character's name
+msgctxt "#30225"
+msgid "Voice"
+msgstr ""
+
+# Cast role: a character voiced, {role} is its name
+msgctxt "#30226"
+msgid "{role} (voice)"
+msgstr ""
+
+# Cast role: additional voices
+msgctxt "#30227"
+msgid "Additional voices"
+msgstr ""
+
+# Cast role: a judge on a contest
+msgctxt "#30228"
+msgid "Judge"
+msgstr ""
+
+# Cast role: a contestant
+msgctxt "#30229"
+msgid "Contestant"
+msgstr ""
+
+# Cast role: several characters
+msgctxt "#30230"
+msgid "Various characters"
+msgstr ""
