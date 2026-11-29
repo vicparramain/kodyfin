@@ -581,40 +581,109 @@
     </definition>
   </include>
 
-  <!-- ¿No sabes qué ver? (mockup 86, Rows.xml): Seguir viendo's card in a list one card wide that
-       never takes the focus; the button over it does (param button), so the card zooms and wears
-       the ring by that button's focus. The pick on show is the list's current item: Kodi draws it
-       with the focused layout whether the list has the focus or not. -->
+  <!-- ¿No sabes qué ver? (mockup 105, Rows.xml): one wide card, 1104x340, in a list one card wide
+       that never takes the focus; Ver ficha and Otra are buttons on it (Rows.xml). The pick on show
+       is drawn with the focused layout and the one Otra slides out with the other: both draw the
+       same card, 24 px apart. Nothing on it zooms or wears a ring: the buttons show the focus. -->
   <include name="PickLayouts">
-    <param name="button"/>
-    <definition>
-      <itemlayout width="376" height="240">
-        <control type="group">
-          <left>4</left>
-          <top>4</top>
-          <include>CardBody</include>
-        </control>
-      </itemlayout>
-      <focusedlayout width="376" height="240">
-        <control type="group">
-          <animation effect="zoom" start="100" end="106" center="180,103" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[button]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>CardBody</include>
-          </control>
-          <control type="image">
-            <left>0</left>
-            <top>0</top>
-            <width>360</width>
-            <height>206</height>
-            <texture border="20">shapes/ring-r14.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Visible</animation>
-            <visible>Control.HasFocus($PARAM[button])</visible>
-          </control>
-        </control>
-      </focusedlayout>
-    </definition>
+    <itemlayout width="1128" height="340">
+      <include>PickCard</include>
+    </itemlayout>
+    <focusedlayout width="1128" height="340">
+      <include>PickCard</include>
+    </focusedlayout>
+  </include>
+  <include name="PickCard">
+    <!-- The backdrop (the hero's, cached once) through masks/pick.png: the card's rounded box with
+         the art fading in from the left, where the text and the buttons are (skin_assets.py
+         discovery); a tone where the server has no art -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1104</width>
+      <height>340</height>
+      <texture diffuse="masks/pick.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+      <aspectratio>stretch</aspectratio>
+      <visible>String.IsEmpty(ListItem.Art(fanart))</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1104</width>
+      <height>340</height>
+      <texture diffuse="masks/pick.png" background="true">$INFO[ListItem.Art(fanart)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+    <!-- Its edge, a line of white at 10 %: on the left the card is the page's dark itself -->
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1104</width>
+      <height>340</height>
+      <texture border="16" colordiffuse="selected">shapes/outline-r14.png</texture>
+    </control>
+    <!-- The AI's reason after the accent sparkle (mockup 101), else how the pick is chosen -->
+    <control type="image">
+      <left>40</left>
+      <top>43</top>
+      <width>20</width>
+      <height>20</height>
+      <texture colordiffuse="accent">icons/spark.png</texture>
+      <visible>!String.IsEmpty(ListItem.Property(reason))</visible>
+    </control>
+    <control type="label">
+      <left>70</left>
+      <top>36</top>
+      <width>994</width>
+      <height>34</height>
+      <scroll>false</scroll>
+      <font>label22</font>
+      <textcolor>text</textcolor>
+      <label>$INFO[ListItem.Property(reason)]</label>
+      <visible>!String.IsEmpty(ListItem.Property(reason))</visible>
+    </control>
+    <control type="label">
+      <left>40</left>
+      <top>36</top>
+      <width>1024</width>
+      <height>34</height>
+      <scroll>false</scroll>
+      <font>label22</font>
+      <textcolor>body</textcolor>
+      <label>$LOCALIZE[31712]</label>
+      <visible>String.IsEmpty(ListItem.Property(reason))</visible>
+    </control>
+    <!-- The clear logo, as the hero shows it (a dark one never comes), else the title in the display font -->
+    <control type="image">
+      <left>40</left>
+      <top>80</top>
+      <width>440</width>
+      <height>56</height>
+      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <aspectratio align="left" aligny="center">keep</aspectratio>
+      <visible>!String.IsEmpty(ListItem.Art(clearlogo))</visible>
+    </control>
+    <control type="label">
+      <left>40</left>
+      <top>88</top>
+      <width>1024</width>
+      <height>50</height>
+      <scroll>false</scroll>
+      <font>display40</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEmpty(ListItem.Art(clearlogo))</visible>
+    </control>
+    <control type="label">
+      <left>40</left>
+      <top>152</top>
+      <width>1024</width>
+      <height>30</height>
+      <scroll>false</scroll>
+      <font>metasmall</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(meta)]</label>
+    </control>
   </include>
 
   <!-- Top 10 (mockup 03): the rank in large outlined digits (media/top10, 244x236 with the
