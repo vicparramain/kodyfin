@@ -14,7 +14,10 @@
   </variable>
   <!-- The focus below the grid's first row, on a poster or on the letters reached from one: the top
        bar fades out and the grid rises into its room (MyVideoNav.xml) -->
-  <expression name="GridBarAway">[Control.HasFocus(52) | Control.HasFocus(9450)] + Integer.IsGreater(Container(52).CurrentItem,6)</expression>
+  <expression name="GridBarAway">[Control.HasFocus(52) | Control.HasFocus(9450)] + [[$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,6)] | [!$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,7)]]</expression>
+  <!-- Sorted by title, the jump by letter shows at the right: the grid keeps six columns for it
+       (GridPosterLayouts), seven otherwise -->
+  <expression name="GridHasLetters">[String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1)]</expression>
   <!-- A pill's text: dark on the white pill of a filter that is on, light on the others -->
   <variable name="GridUnwatchedText"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>body</value></variable>
   <variable name="GridUnwatchedFocus"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>text</value></variable>
@@ -250,7 +253,7 @@
 
   <include name="GridLetters">
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1) + Integer.IsGreater(Container(52).NumItems,0)</visible>
+      <visible>$EXP[GridHasLetters] + Integer.IsGreater(Container(52).NumItems,0)</visible>
       <include content="GridLetter"><param name="letter" value="#"/><param name="prop" value="0"/><param name="top" value="226"/></include>
       <include content="GridLetter"><param name="letter" value="A"/><param name="prop" value="A"/><param name="top" value="256"/></include>
       <include content="GridLetter"><param name="letter" value="B"/><param name="prop" value="B"/><param name="top" value="286"/></include>
