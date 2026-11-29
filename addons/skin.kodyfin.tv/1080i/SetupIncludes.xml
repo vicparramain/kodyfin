@@ -156,12 +156,12 @@
   <include name="SetupCheck">
     <control type="image">
       <width>1120</width>
-      <height>52</height>
+      <height>48</height>
       <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
     </control>
     <control type="image">
       <left>24</left>
-      <top>12</top>
+      <top>10</top>
       <width>28</width>
       <height>28</height>
       <texture colordiffuse="accent">setup/row-dot.png</texture>
@@ -169,7 +169,7 @@
     </control>
     <control type="image">
       <left>30</left>
-      <top>18</top>
+      <top>16</top>
       <width>16</width>
       <height>16</height>
       <texture colordiffuse="ink">setup/row-check.png</texture>
@@ -177,7 +177,7 @@
     </control>
     <control type="image">
       <left>24</left>
-      <top>12</top>
+      <top>10</top>
       <width>28</width>
       <height>28</height>
       <texture colordiffuse="text">setup/row-ring.png</texture>
@@ -185,7 +185,7 @@
     </control>
     <control type="image">
       <left>24</left>
-      <top>12</top>
+      <top>10</top>
       <width>28</width>
       <height>28</height>
       <texture colordiffuse="line">setup/row-ring.png</texture>
@@ -194,7 +194,7 @@
     <control type="label">
       <left>72</left>
       <width>640</width>
-      <height>52</height>
+      <height>48</height>
       <aligny>center</aligny>
       <scroll>false</scroll>
       <font>label</font>
@@ -205,7 +205,7 @@
     <control type="label">
       <left>72</left>
       <width>640</width>
-      <height>52</height>
+      <height>48</height>
       <aligny>center</aligny>
       <scroll>false</scroll>
       <font>label</font>
@@ -214,9 +214,9 @@
       <visible>String.IsEqual(ListItem.Property(state),pending) | String.IsEqual(ListItem.Property(state),skipped)</visible>
     </control>
     <control type="label">
-      <left>600</left>
-      <width>496</width>
-      <height>52</height>
+      <left>480</left>
+      <width>616</width>
+      <height>48</height>
       <align>right</align>
       <aligny>center</aligny>
       <scroll>false</scroll>
@@ -226,9 +226,9 @@
       <visible>String.IsEqual(ListItem.Property(state),done) | String.IsEqual(ListItem.Property(state),working)</visible>
     </control>
     <control type="label">
-      <left>600</left>
-      <width>496</width>
-      <height>52</height>
+      <left>480</left>
+      <width>616</width>
+      <height>48</height>
       <align>right</align>
       <aligny>center</aligny>
       <scroll>false</scroll>

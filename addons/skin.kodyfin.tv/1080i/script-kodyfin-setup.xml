@@ -10,7 +10,7 @@
      Up to three buttons (9001 to 9003, labels b1 to b3, icons i1 to i3) in one grouplist that each
      kind places. No top bar: the wizard leads nowhere else. -->
 <window>
-  <defaultcontrol always="false">9001</defaultcontrol>
+  <defaultcontrol always="false">100</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <include>SettingsBackground</include>
@@ -24,7 +24,7 @@
         <width>440</width>
         <height>52</height>
         <aligny>center</aligny>
-        <font>display36</font>
+        <font>wordmark</font>
         <textcolor>text</textcolor>
         <label>kodyfin[COLOR accent].[/COLOR]</label>
       </control>
@@ -341,13 +341,13 @@
           <left>640</left>
           <top>412</top>
           <width>1120</width>
-          <height>480</height>
+          <height>486</height>
           <orientation>vertical</orientation>
           <scrolltime>0</scrolltime>
-          <itemlayout width="1120" height="60">
+          <itemlayout width="1120" height="54">
             <include>SetupCheck</include>
           </itemlayout>
-          <focusedlayout width="1120" height="60">
+          <focusedlayout width="1120" height="54">
             <include>SetupCheck</include>
           </focusedlayout>
         </control>
