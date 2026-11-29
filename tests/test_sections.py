@@ -28,7 +28,7 @@ def test_each_library_but_novedades_gets_a_row(fixture):
 
 def test_a_library_tile_names_its_newest_on_one_line(spanish):
     spanish.latest, spanish.list_and = "Lo último: {titles}.", "y"
-    one_line = lambda text: fit.fits(text, *fit.LATEST)
+    one_line = lambda text: fit.fits(text, *fit.LATEST, 1)
     assert present.latest_text(["Hielo Fino", "Doce Lunas", "Kilómetro 9", "Lince"], spanish, one_line) ==         "Lo último: Hielo Fino, Doce Lunas y Kilómetro 9."
     assert present.latest_text(["Hielo Fino", "Doce Lunas"], spanish) == "Lo último: Hielo Fino y Doce Lunas."
     assert present.latest_text(["", "Lince"], spanish) == "Lo último: Lince."
