@@ -11,6 +11,8 @@
   <color name="line">FF2E323B</color>
   <color name="dialogline">FF23262D</color>
   <color name="separator">FF3A3F49</color>
+  <!-- Buscar's keys: their 1 px edge -->
+  <color name="keyline">FF20232A</color>
   <!-- Text: titles, body, meta, quiet; clock; dark text on white -->
   <color name="text">FFF4F5F7</color>
   <color name="body">FFC9CCD3</color>
