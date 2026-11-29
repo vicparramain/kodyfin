@@ -66,6 +66,21 @@ class Client:
         return self.get("/Items/Latest", userId=self.user_id, parentId=parent_id, limit=limit,
                         includeItemTypes=item_type, fields=FIELDS, enableUserData="true", imageTypeLimit=1)
 
+    def library_items(self, parent_id, item_type, start=0, limit=20, sort_by="DateCreated,SortName",
+                      sort_order="Descending,Ascending", fields=FIELDS, image_types=None, total=False):
+        """One page of a library's movies or series: (items, the library's total when asked for)."""
+        result = self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
+                          includeItemTypes=item_type, sortBy=sort_by, sortOrder=sort_order, startIndex=start,
+                          limit=limit, fields=fields, enableUserData="true", imageTypeLimit=1,
+                          enableImageTypes=image_types, enableTotalRecordCount="true" if total else "false")
+        return result.get("Items", []), result.get("TotalRecordCount")
+
+    def count(self, parent_id, item_type):
+        """How many movies or series a library holds."""
+        return self.get("/Items", userId=self.user_id, parentId=parent_id, recursive="true",
+                        includeItemTypes=item_type, limit=0, enableTotalRecordCount="true",
+                        enableImageTypes="", enableUserData="false").get("TotalRecordCount") or 0
+
     def genres_of(self, item_ids):
         """{id: [genres]} for several items in one call, such as the series of a row's episodes."""
         if not item_ids:

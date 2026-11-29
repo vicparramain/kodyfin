@@ -1,4 +1,4 @@
-"""Which items make up the rows of Inicio. Pure functions: no Kodi, no network."""
+"""Which items make up the rows of Inicio, Pelis and Series. Pure functions: no Kodi, no network."""
 
 import re
 from collections import namedtuple
@@ -23,6 +23,43 @@ def libraries(views):
     """Movie and show libraries in server order, with display names. Other kinds are ignored."""
     return [Library(view["Id"], strip_prefix(view.get("Name")), _KINDS[view["CollectionType"]])
             for view in views if view.get("CollectionType") in _KINDS]
+
+
+def libraries_of(views, kind):
+    """The libraries of one section, Pelis ("movies") or Series ("shows"), in server order."""
+    return [library for library in libraries(views) if library.kind == kind]
+
+
+# ----- Pelis and Series: library rows and grids ------------------------------------------
+
+# What a library lists: its movies, or its series (not their seasons or episodes).
+ITEM_TYPES = {"movies": "Movie", "shows": "Series"}
+
+# A library's sort orders as the server's sortBy and sortOrder; the name breaks ties.
+# Date added is when a film arrived, and for a series when its newest episode did
+# (DateLastContentAdded), so a series with a new season comes first.
+SORTS = {
+    "added": {"movies": ("DateCreated,SortName", "Descending,Ascending"),
+              "shows": ("DateLastContentAdded,SortName", "Descending,Ascending")},
+    "title": ("SortName", "Ascending"),
+    "year": ("ProductionYear,SortName", "Descending,Ascending"),
+    "rating": ("CommunityRating,SortName", "Descending,Ascending"),
+}
+
+
+def sort_params(sort, kind):
+    """(sortBy, sortOrder) for the items of a library of this kind. Unknown sorts: date added."""
+    choice = SORTS.get(sort) or SORTS["added"]
+    if isinstance(choice, dict):
+        return choice.get(kind) or choice["movies"]
+    return choice
+
+
+def missing(have, shown, total=None):
+    """(startIndex, limit) a grid still has to fetch to show `shown` items while it holds
+    `have`, or None. Once the server has told the library's total, that caps it."""
+    wanted = shown if total is None else min(shown, total)
+    return (have, wanted - have) if wanted > have else None
 
 
 def hide_key(item):
