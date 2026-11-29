@@ -412,54 +412,12 @@
     </control>
 
     <!-- ===================== Rail: Buscar is the current place =====================
-         Buscar, Mi lista (a heart, its screen comes later) and Ajustes, from RailButton and RailIcon -->
-    <control type="image">
-      <left>18</left>
-      <top>383</top>
-      <width>76</width>
-      <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
-    </control>
-    <control type="group" id="9000">
-      <visible allowhiddenfocus="true">ControlGroup(9000).HasFocus</visible>
-      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-      <include content="RailButton">
-        <param name="id" value="9001"/>
-        <param name="top" value="383"/>
-        <param name="label" value="31001"/>
-        <param name="down" value="9002"/>
-        <param name="click" value="SetFocus(9900)"/>
-      </include>
-      <!-- Mi lista: OK does nothing until its screen exists -->
-      <include content="RailButton">
-        <param name="id" value="9002"/>
-        <param name="top" value="461"/>
-        <param name="label" value="31168"/>
-        <param name="up" value="9001"/>
-        <param name="down" value="9005"/>
-      </include>
-      <include content="RailButton">
-        <param name="id" value="9005"/>
-        <param name="top" value="968"/>
-        <param name="label" value="31005"/>
-        <param name="up" value="9002"/>
-      </include>
-    </control>
-    <include content="RailIcon">
-      <param name="id" value="9001"/>
-      <param name="top" value="399"/>
-      <param name="icon" value="search"/>
-      <param name="color" value="text"/>
-    </include>
-    <include content="RailIcon">
-      <param name="id" value="9002"/>
-      <param name="top" value="477"/>
-      <param name="icon" value="heart"/>
-    </include>
-    <include content="RailIcon">
-      <param name="id" value="9005"/>
-      <param name="top" value="984"/>
-      <param name="icon" value="settings"/>
+         The one rail (Includes.xml): OK on Buscar goes back to the keyboard, and Back on the rail
+         is this window's own (searchwindow.py: to Inicio from its start) -->
+    <include content="Rail">
+      <param name="search_if" value="true"/>
+      <param name="search_click" value="SetFocus(9900)"/>
+      <param name="back_if" value="false"/>
     </include>
 
     <!-- Right from the rail: back to the keyboard, at the key it left -->
