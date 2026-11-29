@@ -49,6 +49,13 @@ def _give_back(key, connection):
         _IDLE.setdefault(key, []).append(connection)
 
 
+def _set_timeout(connection, timeout):
+    """A connection's wait for the server, whether it is open yet or not."""
+    connection.timeout = timeout
+    if getattr(connection, "sock", None) is not None:
+        connection.sock.settimeout(timeout)
+
+
 # Buscar's rows show posters (Primary images only): Width and Height give the 4K badge,
 # RemoteTrailers and MediaSourceCount let the item menu open without the server, ProviderIds
 # group copies before the server index exists.
@@ -92,12 +99,16 @@ class Client:
     def get(self, path, **params):
         return self.send("GET", path, **params)
 
-    def _request(self, method, target, headers, body=None):
+    def _request(self, method, target, headers, body=None, timeout=None):
         """Body bytes of one request over a kept-alive connection. A kept connection the server
-        has closed meanwhile fails at once; the request then goes once more on a new one."""
+        has closed meanwhile fails at once; the request then goes once more on a new one.
+        timeout: seconds this request may wait for the server instead of the client's own (a
+        subtitle track the server extracts first)."""
         import http.client
         for attempt in (0, 1):
-            connection, reused = _take(self._key, self.timeout, fresh=attempt > 0)
+            connection, reused = _take(self._key, timeout or self.timeout, fresh=attempt > 0)
+            if timeout:
+                _set_timeout(connection, timeout)
             try:
                 if body is None:
                     connection.request(method, target, headers=headers)
@@ -113,6 +124,8 @@ class Client:
             if response.will_close:
                 connection.close()
             else:
+                if timeout:
+                    _set_timeout(connection, self.timeout)  # kept for others: back to the usual wait
                 _give_back(self._key, connection)
             if response.status >= 400:
                 raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status),
@@ -327,6 +340,15 @@ class Client:
     def segments(self, item_id):
         """The item's media segments (Type, StartTicks, EndTicks): intro, recap, credits..."""
         return self.get("/MediaSegments/{}".format(item_id)).get("Items", [])
+
+    def subtitle(self, item_id, source_id, index, fmt="srt", timeout=None):
+        """One subtitle track of a media source as the server converts it (fmt: "srt", "vtt" or
+        "ass"), as bytes: kodyfin.subtitletext reads it. The first request for a track embedded in
+        the file makes the server extract the file's text tracks, which reads the whole file (two
+        minutes for a film): timeout is how long to wait for it."""
+        path = "{}/Videos/{}/{}/Subtitles/{}/Stream.{}".format(self._prefix, item_id, source_id, int(index), fmt)
+        return self._request("GET", path, {"Authorization": self._authorization(), "Accept": "text/*"},
+                             timeout=timeout)
 
     def episodes_from(self, series_id, item_id, limit=2):
         """The series' episodes in its order from item_id on, seasons included: the episode
