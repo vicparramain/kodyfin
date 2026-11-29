@@ -652,3 +652,11 @@ msgstr "Mostrar"
 msgctxt "#30351"
 msgid "Don't show"
 msgstr "No mostrar"
+
+msgctxt "#30480"
+msgid "The «{name}» saga"
+msgstr "La saga «{name}»"
+
+msgctxt "#30481"
+msgid "The saga"
+msgstr "La saga"
