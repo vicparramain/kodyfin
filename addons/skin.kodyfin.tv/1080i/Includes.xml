@@ -12,6 +12,8 @@
   <include file="PersonIncludes.xml"/>
   <!-- The library grid's sort, filters and letters -->
   <include file="GridIncludes.xml"/>
+  <!-- Kodi's settings in our look: the hub, a section, the settings dialogs (mockups 52 to 55) -->
+  <include file="SettingsIncludes.xml"/>
   <!-- Mi lista (mockups 34 and 36) -->
   <include file="MyListIncludes.xml"/>
 
