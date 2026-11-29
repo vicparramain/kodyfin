@@ -18,12 +18,12 @@ def test_the_subtitle_font_ships_with_the_skin():
 def test_a_setting_comes_after_the_one_it_depends_on():
     keys = [key for key, _ in kodisettings.SUBTITLES]
     assert len(keys) == len(set(keys))
-    # The box's colour and opacity show only once Kodi has a box
-    box = keys.index("subtitles.backgroundtype")
-    assert box < keys.index("subtitles.bgcolorpick") and box < keys.index("subtitles.bgopacity")
+    # The shadow's opacity and size show only once Kodi draws a shadow
+    shadow = keys.index("subtitles.backgroundtype")
+    assert shadow < keys.index("subtitles.shadowopacity") and shadow < keys.index("subtitles.shadowsize")
     values = dict(kodisettings.SUBTITLES)
     assert values["locale.subtitlelanguage"] == "forced_only"
-    assert values["subtitles.backgroundtype"] == 3
+    assert values["subtitles.backgroundtype"] == 1 and "subtitles.bgopacity" not in values
     # Passthrough on before its formats; DTS-HD off before its core fallback shows
     keys = [key for key, _ in kodisettings.PASSTHROUGH]
     assert keys[0] == "audiooutput.passthrough"

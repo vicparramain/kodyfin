@@ -35,11 +35,13 @@ SUBTITLES = (
     ("subtitles.style", 0),  # normal
     ("subtitles.colorpick", "FFF4F5F7"),
     ("subtitles.opacity", 100),
-    ("subtitles.blur", 0),  # it blurs the letters, not the band
-    ("subtitles.backgroundtype", 3),  # square box: one band round the whole subtitle
-    ("subtitles.bordersize", 0),
-    ("subtitles.bgcolorpick", "FF0A0B0E"),
-    ("subtitles.bgopacity", 60),
+    ("subtitles.blur", 0),
+    # No band: the user turned the dark box down on the TV (29 November 2026). A thin outline
+    # and a light shadow, chosen there by eye; the shadow's settings show only with type 1.
+    ("subtitles.backgroundtype", 1),  # shadow
+    ("subtitles.bordersize", 6),
+    ("subtitles.shadowopacity", 40),
+    ("subtitles.shadowsize", 6),
 )
 
 # Buscar subtítulos (the player's Audio y subtítulos panel): Kodi's subtitle search with
