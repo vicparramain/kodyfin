@@ -22,6 +22,8 @@ settings      Ajustes and Kodi's settings windows (media/settings): section and 
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
               headless Edge or Chrome (only when asked for: python tools/skin_assets.py tmdb)
 grid          the library grid's pills, letters and scrollbar (media/grid)
+skips         Saltar intro, Ver la intro and the next-episode card: their buttons, the card's
+              picture mask and its countdown line (media/osd)
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -1784,14 +1786,120 @@ def build_settings():
     print("settings textures written to", MEDIA / "settings")
 
 
+# ----- the skips and the next episode (mockups 60 to 64) ---------------------------------------------
+
+UNDO_ICON = ([("line", [(9, 14), (4, 9), (9, 4)]), ("line", [(4, 9), (14.5, 9)]), svg_arc(14.5, 9, 14.5, 20, 5.5),
+              ("line", [(14.5, 20), (11, 20)])], 2.2, [])
+DONE_ICON = ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.2, [])
+CARD_PLAY_ICON = ([], 2, [[(7, 4.5), (7, 19.5), (19, 12)]])
+SKIP_TEXT = (0xF4, 0xF5, 0xF7)
+SKIP_INK = (0x0A, 0x0B, 0x0E)
+SKIP_BODY = (0xC9, 0xCC, 0xD3)
+SKIP_LINE = (0x2E, 0x32, 0x3B)
+
+
+def pill_layer(size, box, radius, colour, alpha=255, outline=0.0):
+    """A pill, or its outline `outline` px wide, at box (x, y, w, h) in an image of `size`."""
+    w, h = size
+    x, y, bw, bh = box
+    mask = Image.new("L", (w * SS, h * SS), 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rounded_rectangle([x * SS, y * SS, (x + bw) * SS - 1, (y + bh) * SS - 1], radius=radius * SS, fill=255)
+    if outline:
+        inset = outline * SS
+        draw.rounded_rectangle([x * SS + inset, y * SS + inset, (x + bw) * SS - 1 - inset, (y + bh) * SS - 1 - inset],
+                               radius=radius * SS - inset, fill=0)
+    mask = downsample(mask, size).point(lambda a: int(a * alpha / 255))
+    layer = Image.new("RGBA", size, colour + (0,))
+    layer.putalpha(mask)
+    return layer
+
+
+def tinted_icon(spec, size, colour):
+    strokes, width, fills = spec
+    glyph = icon(size, strokes, width=width, fills=fills)
+    tinted = Image.new("RGBA", glyph.size, colour + (255,))
+    tinted.putalpha(glyph.getchannel("A"))
+    return tinted
+
+
+def ringed(size, ring_box, ring_radius, pill_box, pill_radius):
+    """A white pill in a 4 px ring of white at 25 %, the pill covering the ring's inside instead of
+    adding to it."""
+    image = pill_layer(size, ring_box, ring_radius, SKIP_TEXT, 64)
+    pill = pill_layer(size, pill_box, pill_radius, SKIP_TEXT)
+    image.paste(pill, (0, 0), pill.getchannel("A"))
+    return image
+
+
+def build_skips():
+    """Saltar intro and its undo (mockups 60 and 62) and the next-episode card (mockups 63 and 64), in
+    media/osd. Buttons Kodi sizes to their label are 9-slice: the left border holds the round end
+    and the icon, and the label's first spaces leave the icon's room. A focused button keeps a 4 px
+    ring round it, so both states are one size."""
+    # Saltar intro: 72 tall, radius 36, the icon at 28 px 26 in; in focus white in its ring, at rest
+    # the ground at 55 % with a 1.5 px edge of white at 55 %. border="72,0,40,0"
+    size = (120, 80)
+    for state in ("focus", "nofocus"):
+        if state == "focus":
+            image, colour = ringed(size, (0, 0, 120, 80), 40, (4, 4, 112, 72), 36), SKIP_INK
+        else:
+            image = pill_layer(size, (4, 4, 112, 72), 36, SKIP_INK, 140)
+            image.alpha_composite(pill_layer(size, (4, 4, 112, 72), 36, SKIP_TEXT, 140, outline=1.5))
+            colour = SKIP_TEXT
+        image.alpha_composite(tinted_icon(OSD_ICONS["skip"], 28, colour), (30, 26))
+        save(image, "osd/skip72-{}.png".format(state))
+
+    # Ver la intro: 64 tall, radius 32, the undo arrow at 24 px 22 in, in focus. border="62,0,36,0"
+    image = ringed((106, 72), (0, 0, 106, 72), 36, (4, 4, 98, 64), 32)
+    image.alpha_composite(tinted_icon(UNDO_ICON, 24, SKIP_INK), (26, 24))
+    save(image, "osd/undo-focus.png")
+    # Intro saltada's check, 26 px
+    save(tinted_icon(DONE_ICON, 26, SKIP_TEXT), "osd/icons/done.png")
+
+    # The card's buttons: 56 tall pills, white in focus, outlined in the line colour at rest; Ver
+    # ahora with its play icon at 22 px, 20 in (border="54,0,28,0"), the other plain (border 28)
+    for state in ("focus", "nofocus"):
+        if state == "focus":
+            play = pill_layer((90, 56), (0, 0, 90, 56), 28, SKIP_TEXT)
+            plain = pill_layer((64, 56), (0, 0, 64, 56), 28, SKIP_TEXT)
+        else:
+            play = pill_layer((90, 56), (0, 0, 90, 56), 28, SKIP_LINE, outline=1.5)
+            plain = pill_layer((64, 56), (0, 0, 64, 56), 28, SKIP_LINE, outline=1.5)
+        play.alpha_composite(tinted_icon(CARD_PLAY_ICON, 22, SKIP_INK if state == "focus" else SKIP_BODY), (20, 17))
+        save(play, "osd/card-play-{}.png".format(state))
+        save(plain, "osd/card-button-{}.png".format(state))
+
+    # The card's picture: 288x162, radius 12
+    save(white(rounded_mask(288, 162, 12)), "masks/still.png")
+    # The countdown's line: rows 202 to 206 of the card's inside (1.5 px in from its 20 px corners,
+    # where CSS clips it), so its ends follow the corners. The steps take its left end (border 24),
+    # the last one both ends.
+    inside = Image.new("L", (800 * SS, 208 * SS), 0)
+    ImageDraw.Draw(inside).rounded_rectangle([int(1.5 * SS), int(1.5 * SS), int(798.5 * SS) - 1, int(206.5 * SS) - 1],
+                                             radius=int(18.5 * SS), fill=255)
+    strip = downsample(inside, (800, 208)).crop((0, 202, 800, 206))
+    solid = Image.new("L", (8, 4), 255)
+    one = Image.new("L", (32, 4), 0)
+    one.paste(strip.crop((0, 0, 24, 4)), (0, 0))
+    one.paste(solid, (24, 0))
+    save(white(one), "osd/countdown-left.png")
+    both = Image.new("L", (56, 4), 0)
+    both.paste(strip.crop((0, 0, 24, 4)), (0, 0))
+    both.paste(solid, (24, 0))
+    both.paste(strip.crop((776, 0, 800, 4)), (32, 0))
+    save(white(both), "osd/countdown-full.png")
+    print("skip and next-episode textures written to", MEDIA / "osd")
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings"]
+                             "mylist", "settings", "skips"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings}[step]()
+         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips}[step]()
 
 
 if __name__ == "__main__":
