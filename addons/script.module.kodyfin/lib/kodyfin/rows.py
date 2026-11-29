@@ -25,9 +25,21 @@ def libraries(views):
             for view in views if view.get("CollectionType") in _KINDS]
 
 
+# Libraries kodyfin never shows (the user's choice): Estrenos cine holds poor, low-quality copies
+# nobody watches. The server index still reads them, so their films count as copies of the same
+# film elsewhere, but such a copy is never the one played or offered.
+HIDDEN_LIBRARIES = ("Estrenos cine",)
+
+
+def hidden_ids(views):
+    """The ids of the libraries kodyfin never shows."""
+    return {library.id for library in libraries(views) if library.name in HIDDEN_LIBRARIES}
+
+
 def libraries_of(views, kind):
-    """The libraries of one section, Pelis ("movies") or Series ("shows"), in server order."""
-    return [library for library in libraries(views) if library.kind == kind]
+    """The libraries of one section, Pelis ("movies") or Series ("shows"), in server order,
+    without the hidden ones."""
+    return [library for library in libraries(views) if library.kind == kind and library.name not in HIDDEN_LIBRARIES]
 
 
 # ----- Pelis and Series: library rows and grids ------------------------------------------

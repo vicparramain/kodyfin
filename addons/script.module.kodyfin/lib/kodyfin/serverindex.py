@@ -371,6 +371,17 @@ class ServerIndex(object):
                 copies[found] = duplicates.Member(found, library, bool(is4k), added)
         return duplicates.best_first(copies.values(), preferred=item_id)
 
+    def visible_groups(self, keys, hidden_libraries):
+        """The keys, of those given, with a copy in some library not hidden."""
+        hidden = sorted(hidden_libraries)
+        found = set()
+        for chunk in _chunks(set(keys)):
+            found.update(row[0] for row in self.db.execute(
+                "SELECT DISTINCT grp FROM items WHERE grp IN ({}){}".format(
+                    ",".join("?" * len(chunk)), " AND library NOT IN ({})".format(",".join("?" * len(hidden))) if hidden else ""),
+                list(chunk) + hidden))
+        return found
+
     def group_ids(self, item_id):
         """The ids of every copy of the item, itself included, the default one first."""
         return [member.id for member in self.members(item_id)] or [item_id]

@@ -9,7 +9,8 @@ from kodyfin import present, rows
 def test_sections_split_the_libraries_in_server_order(fixture):
     movies = rows.libraries_of(fixture("views"), "movies")
     shows = rows.libraries_of(fixture("views"), "shows")
-    assert [lib.name for lib in movies][:3] == ["Novedades Películas", "Películas", "Estrenos cine"]
+    # Estrenos cine is hidden (rows.HIDDEN_LIBRARIES): the user never watches its copies
+    assert [lib.name for lib in movies][:3] == ["Novedades Películas", "Películas", "Películas Infantil"]
     assert [lib.name for lib in shows] == ["Series", "Miniseries", "Series infantiles", "Series Anime",
                                            "Documental Series"]
     assert rows.libraries_of(fixture("views"), "music") == []

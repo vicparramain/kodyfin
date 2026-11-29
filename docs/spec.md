@@ -321,6 +321,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 - [x] Default version for duplicates: always the highest resolution.
 - [x] Login: our own Quick Connect session; JellyCon keeps its own (see JellyCon integration).
 - [x] Novedades en series: every series library but Series infantiles and Series Anime (Series, Miniseries and Documental Series), the series with the newest episode first.
+- [x] Estrenos cine is never shown: its copies are poor and the user never watches them. No row in Pelis, no card for a film only there, and a film it shares with another library plays and lists the other copy (rows.HIDDEN_LIBRARIES; the server index still reads it for duplicates).
 - Default behaviour per segment type: button or auto-skip for intro, recap and credits.
 - Person page default filter: Todo, or only what is on the server.
 

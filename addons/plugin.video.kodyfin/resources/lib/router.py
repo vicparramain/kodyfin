@@ -226,15 +226,16 @@ def card_rows(api, row, params):
     index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
     try:
         spare = SPARE if index else 0
+        hidden = rows.hidden_ids(cached_views(api)) if index else set()
         if row == "latest_movies":
             movies = [library for library in rows.libraries(cached_views(api)) if library.kind == "movies"]
             items = api.latest(movies[0].id, LIMIT + spare) if movies else []
-            items, badged = merge_copies(index, items, LIMIT)
+            items, badged = merge_copies(index, items, LIMIT, hidden=hidden)
         elif row == "latest_shows":
-            items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT)
+            items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT, hidden=hidden)
         else:
             items = api.similar(params["id"], SIMILAR + spare)
-            items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"])
+            items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"], hidden=hidden)
     finally:
         if index:
             index.close()
@@ -287,10 +288,15 @@ def copy_group(api, item_id):
         return [], {}
     finally:
         index.close()
-    if len(members) < 2:
+    views = cached_views(api)
+    hidden = rows.hidden_ids(views)
+    visible = [member for member in members if member.library not in hidden]
+    # Nothing better than what was opened (one copy, or only hidden others): the page plays it.
+    # A hidden copy opened (from Más como esta, say) with another elsewhere: that one plays.
+    if not visible or (len(visible) == 1 and visible[0].id == item_id):
         return [], {}
-    names = {library.id: library.name for library in rows.libraries(cached_views(api))}
-    return [member.id for member in members], {member.id: names.get(member.library, "") for member in members}
+    names = {library.id: library.name for library in rows.libraries(views)}
+    return [member.id for member in visible], {member.id: names.get(member.library, "") for member in visible}
 
 
 def in_group_order(items, ids):
@@ -308,7 +314,7 @@ def latest_shows(api, limit):
     return rows.newest_first([item for job in asked for item in job.result()[0]])
 
 
-def merge_copies(index, items, limit, page_id=None):
+def merge_copies(index, items, limit, page_id=None, hidden=()):
     """One card per film or series however many libraries hold it, where its first copy
     stood, with the 4K badge when any copy is 4K. page_id: the page whose Más como esta
     this is, whose own copies stay out. Without a whole server index the row stays as the
@@ -326,6 +332,11 @@ def merge_copies(index, items, limit, page_id=None):
         skip = set()
         if page_id:
             skip.add(stored.get(page_id) or duplicates.group_key(recall("item-" + page_id) or {"Id": page_id}))
+        # A film only in a hidden library (rows.HIDDEN_LIBRARIES) gets no card
+        if hidden:
+            known = {key(item) for item in items if item.get("Id") in stored}
+            hidden_only = known - index.visible_groups(known, hidden)
+            items = [item for item in items if key(item) not in hidden_only]
         kept = duplicates.drop_duplicates(items, key, index.groups_4k({key(item) for item in items}), skip)
     except sqlite3.Error as error:
         log("server index: {}".format(error), xbmc.LOGWARNING)

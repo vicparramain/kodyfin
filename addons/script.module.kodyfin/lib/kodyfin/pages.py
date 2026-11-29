@@ -136,7 +136,7 @@ def versions_of(copies, library_of=None):
         for source in copy.get("MediaSources") or []:
             label, rank = version_label(source)
             found.append((rank, source.get("Bitrate") or 0, -order,
-                          Version(source.get("Id"), label, rank, copy.get("Id") if len(copies) > 1 else None)))
+                          Version(source.get("Id"), label, rank, copy.get("Id"))))
     found.sort(key=lambda entry: entry[:3], reverse=True)
     out = [entry[3] for entry in found]
     labels = [version.label for version in out]
