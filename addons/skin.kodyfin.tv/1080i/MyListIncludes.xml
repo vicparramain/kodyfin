@@ -447,7 +447,7 @@
        left and the row sliding under it. Each row adds its keys: Up and Down enter the other row at
        its first title and put this one back at its own, and Back goes to the first title of the
        first row, then leaves. OK opens the title's page (from=mylist in its path brings Back to
-       it). Left at a first title does nothing, as on every page. -->
+       it). Left at a first title and Right at a last one do nothing: no row wraps, as on every page. -->
   <include name="ListRow">
     <param name="id"/>
     <definition>
@@ -462,6 +462,7 @@
       <onfocus>SetProperty(kodyfin.listfor,$INFO[Container.Property(kodyfin.t)],videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.listfocus,videos)</onfocus>
       <onleft>noop</onleft>
+      <onright>noop</onright>
       <onclick>SetProperty(kodyfin.listleaving,1,videos)</onclick>
       <onclick>SetFocus(57)</onclick>
       <onclick>ClearProperty(kodyfin.listleaving,videos)</onclick>
