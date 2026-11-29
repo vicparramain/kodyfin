@@ -30,7 +30,8 @@ body{margin:0}
 <div style="position:absolute; left:820px; top:290px; width:690px; height:150px; background:linear-gradient(270deg, rgba(255,230,184,0.34) 0%, rgba(255,230,184,0) 100%); clip-path:polygon(0 0, 100% 40%, 100% 54%, 0 100%)"></div>
 </div>
 
-<!-- The OSD at the skin's sizes (PlayerIncludes.xml) -->
+<!-- The OSD at the skin's sizes (PlayerIncludes.xml), not over the bare video -->
+<sc-if value="{{view !== 'corners'}}" hint-placeholder-val="{{true}}">
 <div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:280px; background:linear-gradient(180deg, rgba(5,6,8,0.78) 0%, rgba(5,6,8,0) 100%)"></div>
 <div aria-hidden="true" class="abs" style="left:0; top:680px; width:1920px; height:400px; background:linear-gradient(180deg, rgba(5,6,8,0) 0%, rgba(5,6,8,0.82) 55%, rgba(5,6,8,0.92) 100%)"></div>
 <p class="abs" style="left:96px; top:66px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:52px; text-transform:uppercase">{{title}}</p>
@@ -62,7 +63,9 @@ body{margin:0}
 <sc-if value="{{episode}}" hint-placeholder-val="{{true}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>Siguiente episodio</span></sc-if>
 </div>
 
-<sc-if value="{{view !== 'chapters'}}" hint-placeholder-val="{{false}}">
+</sc-if>
+
+<sc-if value="{{view !== 'chapters' &amp;&amp; view !== 'corners'}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
 <aside class="abs" style="left:1280px; top:0; width:640px; height:1080px; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
 <p class="abs" style="left:1328px; top:56px; font:500 19px/26px 'JetBrains Mono', monospace; color:#8A8F99">{{eyebrow}}</p>
@@ -205,9 +208,29 @@ body{margin:0}
 <p class="abs" style="left:1328px; top:{{processHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </sc-if>
 
+<!-- ===== Two small windows of Kodi's over full-screen video (and any screen): the volume
+     (DialogVolumeBar.xml: a phone remote's volume, which is Kodi's own; the TV's volume is the
+     TV's) as a pill at the top centre, for a second; and a task Kodi runs in the background
+     (DialogExtendedProgressBar.xml: an add-on downloading or updating, a repository refreshing) as
+     a card at the top right, its name, what it is doing, how far, and a line along its foot ===== -->
+<sc-if value="{{view === 'corners'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:760px; top:48px; width:400px; height:56px; border-radius:28px; background:rgba(18,20,25,0.96); display:flex; align-items:center; gap:16px; padding:0 22px; box-sizing:border-box">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z" fill="#F4F5F7"></path><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"></path></svg>
+<span style="position:relative; flex:1 1 auto; height:4px; border-radius:2px; background:rgba(244,245,247,0.22)"><span style="position:absolute; left:0; top:0; width:72%; height:4px; border-radius:2px; background:#5EE6B8"></span></span>
+<span style="width:62px; text-align:right; font:500 21px/1 'JetBrains Mono', monospace">72 %</span>
+</div>
+<div class="abs" style="right:96px; top:48px; width:520px; height:76px; border-radius:16px; background:rgba(18,20,25,0.96); overflow:hidden">
+<span style="position:absolute; left:22px; top:22px; display:flex; gap:6px"><span style="width:8px; height:8px; border-radius:4px; background:#F4F5F7"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span></span>
+<p style="position:absolute; left:64px; top:12px; margin:0; font:600 21px/28px 'Inter', sans-serif">Instalando OpenSubtitles.com</p>
+<p style="position:absolute; left:64px; top:42px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">Descargando el add-on</p>
+<p style="position:absolute; right:22px; top:12px; margin:0; font:500 21px/28px 'JetBrains Mono', monospace; color:#C9CCD3">45 %</p>
+<span style="position:absolute; left:0; bottom:0; width:520px; height:3px; background:rgba(244,245,247,0.12)"><span style="position:absolute; left:0; top:0; width:45%; height:3px; background:#5EE6B8"></span></span>
+</div>
+</sc-if>
+
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'sleep';
