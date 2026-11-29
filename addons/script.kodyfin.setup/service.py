@@ -29,7 +29,7 @@ def main():
     if not wizard.should_start(state, signed_in()):
         return
     # Kodi's own questions as it installs the dependencies (switch to Spanish? to this skin?) and
-    # the install's progress go first
+    # the install's progress go first; after two minutes it opens anyway, unless something plays
     waited = 0.0
     while not monitor.abortRequested() and waited < 120:
         if (xbmc.getCondVisibility(READY) and not xbmc.getCondVisibility("System.HasActiveModalDialog")
@@ -37,7 +37,7 @@ def main():
             break
         monitor.waitForAbort(0.5)
         waited += 0.5
-    if monitor.waitForAbort(1.5):
+    if monitor.waitForAbort(1.5) or xbmc.Player().isPlaying():
         return
     xbmc.log("kodyfin-setup: a new device: opening the wizard", xbmc.LOGINFO)
     xbmc.executebuiltin("RunScript(script.kodyfin.setup)")
