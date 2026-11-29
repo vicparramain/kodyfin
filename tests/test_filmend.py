@@ -61,26 +61,26 @@ def test_a_card_as_mockup_38_draws_it(spanish):
 
 
 def test_every_property_is_written_or_cleared(spanish):
-    head = filmend.describe(film("ambar", Name="Ámbar"), spanish, "up", "Movie:tmdb:t-ambar")
-    assert head == {"id": "ambar", "key": "Movie:tmdb:t-ambar", "kind": "movie", "rated": "up", "title": "Ámbar",
-                    "line": "", "ended": "", "fav": ""}
+    head = filmend.describe(film("ambar", Name="Ámbar"), spanish, "up")
+    assert head == {"id": "ambar", "kind": "movie", "rated": "up", "title": "Ámbar", "line": "", "ended": "",
+                    "fav": ""}
     values = filmend.properties(head, [filmend.card_values(film("a"), spanish, fake_image_url)])
     assert values["end.id"] == "ambar" and values["end.cards"] == "1"
     assert values["end.c1"] == "A" and values["end.c1.id"] == "a"
     assert values["end.c2"] == "" and values["end.c8.id"] == ""
     assert set(values) == set(filmend.keys())
-    assert len(filmend.keys()) == 9 + filmend.CARDS * len(filmend.CARD_KEYS)
+    assert len(filmend.keys()) == 8 + filmend.CARDS * len(filmend.CARD_KEYS)
 
 
 def test_the_end_of_a_series(spanish):
     series = {"Id": "s", "Type": "Series", "Name": "Orilla Norte", "Status": "Ended",
               "UserData": {"IsFavorite": True}}
     episode = {"Id": "e6", "Type": "Episode", "ParentIndexNumber": 3, "IndexNumber": 6}
-    head = filmend.describe(episode, spanish, "", "", series=series, episode=episode)
-    assert head == {"id": "s", "key": "s", "kind": "series", "rated": "", "title": "Orilla Norte", "line": "T3 E6",
+    head = filmend.describe(episode, spanish, "", series=series, episode=episode)
+    assert head == {"id": "s", "kind": "series", "rated": "", "title": "Orilla Norte", "line": "T3 E6",
                     "ended": "1", "fav": "1"}
     series["Status"] = "Continuing"
-    assert filmend.describe(episode, spanish, "", "", series=series, episode=episode)["ended"] == ""
+    assert filmend.describe(episode, spanish, "", series=series, episode=episode)["ended"] == ""
 
 
 Found = namedtuple("Found", "id is4k")

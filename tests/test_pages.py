@@ -75,8 +75,9 @@ def test_movie_not_started(movie, spanish):
     assert page.title == "Hielo fino"  # the year in the name goes
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura · 4K HDR"  # one version: its quality
     assert [(b.kind, b.label) for b in page.buttons] == [("play", "Reproducir"), ("mylist", "Mi lista"),
-                                                         ("seen", "Marcar como vista")]
+                                                         ("rate", "Valorar"), ("seen", "Marcar como vista")]
     assert page.in_list is False  # the heart is empty
+    assert page.rated == ""  # Valorar: no rating yet
     assert page.percent == 0 and page.remaining == "" and page.resume_ticks == 0
     assert page.age == pages.age_text(movie["OfficialRating"])
 
@@ -108,6 +109,7 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
         ("trailer", "Tráiler", ""),
         ("version", "Versión", "4K HDR"),
         ("mylist", "Mi lista", ""),
+        ("rate", "Valorar", ""),
         ("seen", "Marcar como vista", ""),
     ]
     assert page.meta == "Película · 2024 · 1 h 58 min · Drama · Aventura"  # the version button says it
@@ -120,14 +122,14 @@ def test_movie_in_progress_with_trailer_and_versions(movie, spanish):
 def test_movie_watched_offers_play_again(movie, spanish):
     movie["UserData"] = {"PlaybackPositionTicks": 0, "Played": True}
     assert [(b.kind, b.label) for b in pages.movie_page(movie, spanish, fake_image_url).buttons] == [
-        ("play", "Reproducir"), ("mylist", "Mi lista"), ("unseen", "Marcar como no vista")]
+        ("play", "Reproducir"), ("mylist", "Mi lista"), ("rate", "Valorar"), ("unseen", "Marcar como no vista")]
 
 
 def test_movie_watched_again_resumes(movie, spanish):
     # Watched, then started again: the server keeps Played and the new position
     movie["UserData"] = {"PlaybackPositionTicks": 3912 * TICKS, "PlayedPercentage": 55.0, "Played": True}
     page = pages.movie_page(movie, spanish, fake_image_url)
-    assert [b.kind for b in page.buttons] == ["resume", "restart", "mylist", "unseen"]
+    assert [b.kind for b in page.buttons] == ["resume", "restart", "mylist", "rate", "unseen"]
     assert (page.percent, page.remaining, page.resume_ticks) == (55, "quedan 53 min", 3912 * TICKS)
 
 
@@ -178,7 +180,7 @@ def test_series_page(fixture, spanish):
     assert pages.series_page(series, fixture("seasons"), next_episode, spanish, fake_image_url).meta == \
         "Serie · 2023 – 2025 · 1 temporada · Ciencia ficción · Misterio"
     assert [(b.kind, b.label) for b in page.buttons] == [("next", "Seguir con T1 E5"), ("mylist", "Mi lista"),
-                                                         ("seenmenu", "Marcar como vista")]
+                                                         ("rate", "Valorar"), ("seenmenu", "Marcar como vista")]
     assert page.current_season == next_episode["SeasonId"]
     assert page.season_index == 0
     assert page.next_episode_id == next_episode["Id"]
@@ -320,11 +322,28 @@ def test_a_full_row_of_buttons_goes_round(movie, spanish):
     movie["MediaSources"] = [source(1920, 1080, 9000000), source(3840, 2160, 30000000, "HDR10")]
     page = pages.movie_page(movie, spanish, fake_image_url)
     buttons = list(page.buttons) + [pages.Button("more", "Leer más", "")]
-    assert len(buttons) == 7 and pages.round_buttons(buttons)
-    # The same film not started: Reproducir, Tráiler, Versión, Mi lista, Marcar como vista fit
+    assert len(buttons) == 8 and pages.round_buttons(buttons)
+    # The same film not started: Reproducir, Tráiler, Versión, Mi lista, Valorar, Marcar como vista fit
     movie["UserData"] = {}
     assert not pages.round_buttons(pages.movie_page(movie, spanish, fake_image_url).buttons)
     assert not pages.round_buttons([pages.Button("play", "Reproducir", "")])
     # Widths as Kodi draws them: label, its icon's room and padding, Kodi's text a little wider
     narrow, wide = pages.button_width("Tráiler"), pages.button_width("Versión", "4K HDR")
     assert 150 < narrow < wide < 320
+
+
+def test_valorar_shows_the_rating_given(movie, spanish):
+    # Any copy's rating, the opened one's first; a favourite makes a like Me encanta
+    movie["UserData"] = {"Likes": True}
+    assert pages.movie_page(movie, spanish, fake_image_url).rated == "up"
+    copy = dict(movie, Id="other", UserData={"IsFavorite": True})
+    page = pages.movie_page(movie, spanish, fake_image_url, copies=[copy, movie])
+    assert page.rated == "love"
+    movie["UserData"] = {"Likes": False}
+    assert pages.movie_page(movie, spanish, fake_image_url).rated == "down"
+
+
+def test_valorar_on_a_series(fixture, spanish):
+    series = dict(fixture("series"), UserData={"Likes": True, "IsFavorite": True}, RemoteTrailers=[])
+    page = pages.series_page(series, fixture("seasons"), None, spanish, fake_image_url)
+    assert page.rated == "love" and "rate" in [b.kind for b in page.buttons]
