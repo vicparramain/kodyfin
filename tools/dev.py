@@ -248,11 +248,12 @@ class Pc:
         subprocess.Popen(["explorer.exe", f"shell:AppsFolder\\{self.package}!Kodi"])
 
     def stage_secret(self, text):
-        """Settings for the bridge's secret-settings, in Kodi's temp folder (special://temp)."""
-        (self.home / "temp" / "kodyfin-dev-settings.json").write_text(text, encoding="utf-8")
+        """Settings for the bridge's secret-settings, in Kodi's temp folder (special://temp, which
+        desktop Kodi on Windows keeps in its cache folder)."""
+        (self.home / "cache" / "kodyfin-dev-settings.json").write_text(text, encoding="utf-8")
 
     def unstage_secret(self):
-        (self.home / "temp" / "kodyfin-dev-settings.json").unlink(missing_ok=True)
+        (self.home / "cache" / "kodyfin-dev-settings.json").unlink(missing_ok=True)
 
 
 TARGET = None
