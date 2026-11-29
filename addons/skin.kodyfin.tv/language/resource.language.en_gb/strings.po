@@ -80,3 +80,8 @@ msgstr ""
 msgctxt "#31034"
 msgid "WATCHED"
 msgstr ""
+
+# Pelis and Series: the library tile
+msgctxt "#31040"
+msgid "LIBRARY"
+msgstr ""

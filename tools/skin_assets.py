@@ -9,6 +9,8 @@ textures      masks, 9-slice shapes, focus rings, shadows, scrims and icons,
 fallbacks     the twelve tones shown where the server has no art
 metrics       advance widths of the fonts the plugin sizes buttons for, written
               to script.module.kodyfin (Kodi lists cannot size items to their text)
+rows          1080i/Rows.xml: the hero's value for every row and the rows of Pelis
+              and Series, as Kodi takes no container id from a property
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -306,6 +308,18 @@ def build_textures():
     arc = Image.new("L", (64 * SS, 64 * SS), 0)
     ImageDraw.Draw(arc).arc([2 * SS, 2 * SS, 62 * SS - 1, 62 * SS - 1], start=-90, end=180, fill=255, width=4 * SS)
     save(white(downsample(arc, (64, 64))), "icons/spinner.png")
+    # Library tile (mockup 04), as tall as the posters beside it: linear-gradient(150deg,
+    # #1B1E25, #121419), a 1.5 px #262A31 border, radius 12. Its size is fixed: no 9-slice.
+    w, h = 300, 360
+    tile = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    tile.paste(linear_gradient(w, h, 150, [(0, "#1b1e25"), (1, "#121419")]).convert("RGBA"), (0, 0),
+               rounded_mask(w, h, 12))
+    outer = np.asarray(rounded_mask(w, h, 12), np.int16)
+    inner = np.asarray(rounded_mask(w, h, 10.5, inset=1.5), np.int16)
+    border = Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")
+    tile.alpha_composite(Image.composite(Image.new("RGBA", (w, h), (0x26, 0x2A, 0x31, 255)),
+                                         Image.new("RGBA", (w, h), (0, 0, 0, 0)), border))
+    save(tile, "tiles/library.png")
     skin_icon()
     print("textures written to", MEDIA)
 
@@ -437,11 +451,132 @@ def build_layouts():
     print("layouts written to", path.relative_to(REPO))
 
 
+# ----- rows: what Kodi cannot look up by a computed id ---------------------------------------
+
+# Pelis and Series in Home.xml: (section, include suffix, base list id, its rail button).
+# A section's lists are base + POSTERS + row (the newest items), base + TILES + row (the
+# library's tile) and base + LIBRARIES (its libraries, hidden), its rows SECTION_ROWS at most.
+SECTIONS = (("movies", "Movies", 6100, 9003), ("shows", "Shows", 6200, 9004))
+POSTERS, TILES, LIBRARIES = 0, 20, 50
+SECTION_ROWS = 10
+# The row in focus sits right under the hero, where Inicio's does; the next one peeks in.
+ROW_LABEL_TOP, ROW_LIST_TOP, ROW_PITCH = 454, 514, 460
+
+
+def build_rows():
+    """1080i/Rows.xml: the hero's values for every row, and the rows of Pelis and Series.
+
+    Kodi takes no container id from a property, so the hero (the focused item of the row in
+    Window.Property(lastrow)) has one value per row: Inicio's two, and per section its
+    posters and tiles. A tile's hero is its library: name, count and the art of its newest.
+    Before a section's rows have had focus, the hero shows its first tile.
+    """
+    from xml.sax.saxutils import escape
+    section, lastrow = "Window.Property(kodyfin.section)", "Window.Property(lastrow)"
+
+    def row(list_id):
+        item = "Container({}).ListItem.".format(list_id)
+        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
+                "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
+                "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
+                "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
+
+    def tile(base, k):
+        library = "Container({}).ListItemAbsolute({}).".format(base + LIBRARIES, k)
+        return {"art": "Container({}).ListItemAbsolute(0).Art(fanart)".format(base + POSTERS + k), "logo": None,
+                "tone": library + "Property(tone)", "title": library + "Label", "rating": None,
+                "meta": library + "Property(meta)", "plot": None, "size": library + "Property(titlesize)",
+                "loading": "Container({}).IsUpdating".format(base + LIBRARIES)}
+
+    # (condition, fields), first match first. The conditions exclude each other, so the
+    # expressions can join them with "or".
+    cases = [("String.IsEmpty({}) + String.IsEqual({},5100)".format(section, lastrow), row(5100))]
+    for name, _, base, _ in SECTIONS:
+        here = "String.IsEqual({},{})".format(section, name)
+        for k in range(SECTION_ROWS):
+            cases.append(("{} + String.IsEqual({},{})".format(here, lastrow, base + POSTERS + k), row(base + POSTERS + k)))
+            cases.append(("{} + String.IsEqual({},{})".format(here, lastrow, base + TILES + k), tile(base, k)))
+    for name, _, base, _ in SECTIONS:
+        outside = "![Integer.IsGreaterOrEqual({0},{1}) + Integer.IsLessOrEqual({0},{2})]".format(
+            lastrow, base, base + TILES + SECTION_ROWS - 1)
+        cases.append(("String.IsEqual({},{}) + {}".format(section, name, outside), tile(base, 0)))
+    cases.append(("String.IsEmpty({}) + !String.IsEqual({},5100)".format(section, lastrow), row(5000)))
+
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             "<!-- Written by tools/skin_assets.py rows. Kodi takes no container id from a property, so",
+             "     what depends on the row in focus names every row: the hero's values (the focused item of",
+             "     the row in Window.Property(lastrow), Home.xml) and the rows of Pelis and Series, with",
+             "     their ids, places and paths. Change the numbers in skin_assets.py, not here. -->",
+             "<includes>"]
+
+    def variable(name, field, wrap="$INFO[{}]"):
+        lines.append('  <variable name="{}">'.format(name))
+        for condition, fields in cases:
+            value = wrap.format(fields[field]) if fields[field] else ""
+            lines.append('    <value condition="{}">{}</value>'.format(condition, escape(value)))
+        lines.append("  </variable>")
+
+    def expression(name, term):
+        parts = ["[{} + {}]".format(condition, term(fields)) for condition, fields in cases if term(fields)]
+        lines.append('  <expression name="{}">[{}]</expression>'.format(name, " | ".join(parts)))
+
+    lines.append("  <!-- ===== Hero ===== -->")
+    variable("HeroArt", "art")
+    variable("HeroTone", "tone", "$INFO[{},fallback/tone-,.jpg]")
+    variable("HeroLogo", "logo")
+    variable("HeroTitle", "title")
+    variable("HeroRating", "rating")
+    variable("HeroMeta", "meta")
+    variable("HeroPlot", "plot")
+    expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
+    expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
+    for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
+        expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
+    expression("HeroLoading", lambda f: f["loading"])
+
+    for name, suffix, base, rail in SECTIONS:
+        loaded = "Window(Home).Property(kodyfin.{}.loaded)".format(name)
+        lines.append("")
+        lines.append("  <!-- ===== {}: its libraries, then a row per library. Kodi loads hidden lists too, so".format(suffix))
+        lines.append("       a row's path stays empty until the row above it has had focus. ===== -->")
+        lines.append('  <variable name="SectionLibraries{}">'.format(suffix))
+        lines.append('    <value condition="!String.IsEmpty({})">{}</value>'.format(
+            loaded, escape("plugin://plugin.video.kodyfin/?row=libraries&kind=" + name)))
+        lines.append("  </variable>")
+        for k in range(SECTION_ROWS):
+            lines.append('  <variable name="SectionRow{}"><value condition="Integer.IsGreaterOrEqual({},{})">'
+                         '$INFO[Container({}).ListItemAbsolute({}).Property(path)]</value></variable>'.format(
+                             base + POSTERS + k, loaded, max(k, 1), base + LIBRARIES, k))
+        lines.append('  <include name="SectionRows{}">'.format(suffix))
+        for k in range(1, SECTION_ROWS):
+            lines.append('    <animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="out" '
+                         'condition="String.IsEqual(Window.Property(kodyfin.{}.row),{})">Conditional</animation>'.format(
+                             k * ROW_PITCH, name, k))
+        for k in range(SECTION_ROWS):
+            params = {
+                "section": name, "k": k, "next": k + 1, "early": "true" if k < 2 else "false",
+                "libs": base + LIBRARIES, "posters": base + POSTERS + k, "tile": base + TILES + k,
+                "up_posters": base + POSTERS + k - 1 if k else "noop", "up_tile": base + TILES + k - 1 if k else "noop",
+                "down_posters": base + POSTERS + k + 1 if k < SECTION_ROWS - 1 else "noop",
+                "down_tile": base + TILES + k + 1 if k < SECTION_ROWS - 1 else "noop",
+                "label_top": ROW_LABEL_TOP + k * ROW_PITCH, "list_top": ROW_LIST_TOP + k * ROW_PITCH,
+                "card_top": ROW_LIST_TOP + k * ROW_PITCH + 4, "rail": rail,
+                "path": "$VAR[SectionRow{}]".format(base + POSTERS + k),
+            }
+            lines.append('    <include content="SectionRow">' + "".join(
+                '<param name="{}" value="{}"/>'.format(key, value) for key, value in params.items()) + "</include>")
+        lines.append("  </include>")
+    lines.append("</includes>")
+    path = SKIN / "1080i" / "Rows.xml"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    print("rows written to", path.relative_to(REPO))
+
+
 def main():
-    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts"]
+    steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
-         "metrics": build_metrics, "layouts": build_layouts}[step]()
+         "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows}[step]()
 
 
 if __name__ == "__main__":
