@@ -348,14 +348,17 @@ def tmdb_key():
 
 def rows_wanted(api):
     """The daily rows are due: none yet, of another server or user, a day old, made with
-    another TMDb key than the one set now, or with genre tiles from before they named their
-    newest titles (the hero's "Lo último")."""
+    another TMDb key than the one set now, with genre tiles from before they named their
+    newest titles (the hero's "Lo último"), or from before ¿No sabes qué ver? and the ledger of
+    the series the user watches (kodyfin.following), which come with them."""
     from kodyfin import discovery
     cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
     made = serverindex.parse(cache.get("made")) if cache else None
     if not made or (serverindex.utcnow() - made).total_seconds() >= ROWS_EVERY:
         return True
     if any("latest" not in tile for tile in cache.get("genres") or []):
+        return True
+    if "pick" not in (cache.get("rows") or {}) or not os.path.exists(xbmcvfs.translatePath(FOLLOWING_PATH)):
         return True
     return cache.get("tmdb", "") != discovery.key_mark(tmdb_key())
 
