@@ -7,12 +7,18 @@
   genres       Explorar por género: the server's genres as tiles, near-duplicates merged
   unwatched    De tus géneros, sin ver: the server's titles scored by the user's taste
   saga         Termina la saga: the next film of each collection the user started
+  pick         ¿No sabes qué ver?: the titles that fit the user's taste best, one on show at a time
 
 Every row holds only titles on the server, in a library kodyfin shows, and not watched; one
 card per title however many libraries hold it, and a title in one row only. The children's
 and anime libraries stay out of the recommendation rows unless that empties one
 (rows.DISCOVERY_SKIP). The daily rotation comes from the date, so Inicio changes each day but
 not on each visit.
+
+The user's ratings (kodyfin.ratings) weigh on the taste profile: Me encanta and Me gusta for
+their genres, a favourite (Mi lista) a little, No me gusta against them; a title rated No me gusta
+never shows in a recommendation row (Top 10, a ranking, still shows it), nor leads Porque viste
+or Recomendado para ti.
 
 Pure: no Kodi, no network. kodyfin.dailyrows gathers the inputs in the service and writes
 the rows with write(); the plugin reads them back with read().
@@ -49,6 +55,8 @@ WEAK = 5.0  # suggestions rated below this are left out of every row but Top 10
 # from a handful of votes, so it says nothing (the server does not tell how many votes).
 CREDIBLE = 9.2
 PER_GENRE = 5  # at most this many titles of a row led by the same genre
+PICKS = 12  # ¿No sabes qué ver?: today's picks, Otra going through them in turn...
+PICK_PER_GENRE = 2  # ...from as many genres as there are
 SEED_POOL = 12  # Recomendado: the best recent titles...
 SEEDS = 6  # ...of which these many feed today's row
 SOURCES = 8  # Porque viste turns through the last titles finished
@@ -58,6 +66,10 @@ TILE_CHOICES = 4  # backdrops tried per tile, as some titles have none
 
 # Weights of a title in the taste profile, by how far the user went
 FINISHED, WATCHED_PART, STARTED, DROPPED = 1.0, 0.6, 0.3, -0.7
+# and by what the user said of it (kodyfin.ratings), on top of the plays, whenever it was said:
+# Me encanta, Me gusta, a favourite without a rating (saved in Mi lista), No me gusta
+LOVED, LIKED, SAVED, DISLIKED = 1.2, 0.8, 0.4, -1.0
+RATING_WEIGHTS = {"love": LOVED, "up": LIKED, "down": DISLIKED}
 
 # Genre names: one per genre, in Spanish (kodyfin.genres)
 GENRE_ALIASES = genres.ALIASES
@@ -189,19 +201,24 @@ class History(object):
 
     finished: {key: when last played} for films played and series watched to the end or
     most of the way. started: everything begun, finished or not, which the recommendation rows
-    never offer. liked: favourites and titles the user rated 7 or more. signals: [(key, weight)]
-    for the taste profile, from the last year: recent plays weigh more, drops count against.
+    never offer. liked: favourites and titles the user rated 7 or more, Me gusta or Me encanta.
+    disliked: titles rated No me gusta, which no recommendation row offers. signals:
+    [(key, weight)] for the taste profile, from the last year: recent plays weigh more, drops
+    count against; ratings and favourites whenever they were given.
     """
 
     def __init__(self):
         self.finished, self.started, self.liked, self.signals = {}, set(), set(), []
+        self.disliked = set()
 
 
-def history(catalog, movies, episodes, series, in_progress, now):
+def history(catalog, movies, episodes, series, in_progress, now, rated=None, favourites=()):
     """movies: films played (Client.played("Movie")); episodes: episodes played in the last
     year; series: by id, the series of those episodes and of the ones in progress, and every
     series played (Client.items, Client.played("Series")); in_progress: Client.in_progress.
-    now: naive UTC. Items the index does not know are left out."""
+    rated: {item id: rating} (kodyfin.ratings.states_of: down, up or love); favourites: the ids
+    of the user's favourites (Mi lista). now: naive UTC. Items the index does not know are left
+    out."""
     found = History()
     since = now - YEAR
 
@@ -268,6 +285,25 @@ def history(catalog, movies, episodes, series, in_progress, now):
         percent = (item.get("UserData") or {}).get("PlayedPercentage") or 0
         left = percent < DROPPED_BEFORE and when and now - when > DROPPED_AFTER
         found.signals.append((key, (DROPPED if left else STARTED) * recency(when, now)))
+
+    # What the user said: one rating a title, whichever copy carries it
+    said = {}
+    for item_id, rating in (rated or {}).items():
+        key = catalog.group_of.get(item_id)
+        if key and rating in RATING_WEIGHTS:
+            said.setdefault(key, rating)
+    for item_id in favourites or ():
+        key = catalog.group_of.get(item_id)
+        if key:
+            found.liked.add(key)
+            said.setdefault(key, "saved")
+    for key, rating in said.items():
+        found.signals.append((key, RATING_WEIGHTS.get(rating, SAVED)))
+        if rating == "down":
+            found.disliked.add(key)
+            found.liked.discard(key)
+        else:
+            found.liked.add(key)
     return found
 
 
@@ -333,17 +369,22 @@ class Picker(object):
     """Rows take their titles in turn, so a title appears in one row only.
 
     take(name, find, filtered) calls find(allow) with allow = eligible, the library filter;
-    when that finds nothing, with allow = visible. filtered=False skips the filter (Top 10).
+    when that finds nothing, with allow = visible. filtered=False skips the filter and lets the
+    banned titles in (Top 10, a ranking): banned are those rated No me gusta (History.disliked),
+    which no recommendation row offers.
     """
 
-    def __init__(self, catalog, hidden=(), skipped=()):
+    def __init__(self, catalog, hidden=(), skipped=(), banned=()):
         self.catalog, self.hidden, self.skipped = catalog, set(hidden), set(skipped)
+        self.banned = set(banned)
         self.taken, self.rows, self.strict = set(), {}, {}
 
     def take(self, name, find, filtered=True):
-        keys, strict = (find(eligible), True) if filtered else ([], False)
+        def allowed(found):
+            return [key for key in found if not filtered or key not in self.banned]
+        keys, strict = (allowed(find(eligible)), True) if filtered else ([], False)
         if not keys:
-            keys, strict = find(visible), False
+            keys, strict = allowed(find(visible)), False
         keys = [key for key in keys if key not in self.taken]
         self.rows[name], self.strict[name] = keys, strict
         self.taken.update(keys)
@@ -429,7 +470,7 @@ def because_sources(catalog, found, day, allow=eligible, count=SOURCES):
     """The titles Porque viste may follow, today's first: the last ones finished, in turn."""
     recent = sorted(found.finished.items(), key=lambda pair: (pair[1] or datetime.datetime.min, pair[0]),
                     reverse=True)
-    keys = [key for key, _ in recent if allow(catalog.titles[key])][:count]
+    keys = [key for key, _ in recent if allow(catalog.titles[key]) and key not in found.disliked][:count]
     if not keys:
         return []
     start = day.toordinal() % len(keys)
@@ -457,7 +498,7 @@ def seeds(catalog, found, day, now, allow=eligible):
     scored = []
     for key, when in found.finished.items():
         title = catalog.titles[key]
-        if not title.tmdb or not allow(title) or (when and now - when > YEAR):
+        if not title.tmdb or not allow(title) or (when and now - when > YEAR) or key in found.disliked:
             continue
         weight = recency(when, now) + 0.5 * quality(title.rating) + (1.0 if key in found.liked else 0.0)
         scored.append((weight, key))
@@ -487,6 +528,27 @@ def recommended(catalog, recommendations, found, taken=(), allow=eligible, skip=
 def unwatched(catalog, profile, found, day, boosted=(), taken=(), allow=eligible, skip=()):
     """De tus géneros, sin ver: well-rated titles never begun, by taste match, rating,
     freshness and TMDb's favour, varied by genre and turned daily."""
+    return _varied(catalog, profile, _by_taste(catalog, profile, found, day, boosted, taken, allow, skip),
+                   PER_GENRE, LIMIT + SPARE)
+
+
+def picks(catalog, profile, found, day, boosted=(), taken=(), allow=eligible, skip=()):
+    """¿No sabes qué ver? (mockup 86): the films and series that fit the user's taste best, never
+    begun and well rated, scored as De tus géneros scores them (and taken before it), PICKS of them
+    from as many genres as there are, today's best first. Otra goes through them in turn."""
+    return _varied(catalog, profile, _by_taste(catalog, profile, found, day, boosted, taken, allow, skip),
+                   PICK_PER_GENRE, PICKS)
+
+
+def saga_opening(keys, found):
+    """The film a saga is best begun with (keys: its films in release order, None for one the
+    server lacks): the first the user has not begun, or None when every one is."""
+    return next((key for key in keys if key is not None and key not in found.started), None)
+
+
+def _by_taste(catalog, profile, found, day, boosted, taken, allow, skip):
+    """[(score, key)], the best first: well-rated titles never begun that match the user's genres,
+    by taste match, rating, freshness and TMDb's favour, with the day's own turn."""
     year = day.year
     scored = []
     for key, title in catalog.titles.items():
@@ -502,14 +564,19 @@ def unwatched(catalog, profile, found, day, boosted=(), taken=(), allow=eligible
                  + 0.35 * _jitter(day, key))
         scored.append((score, key))
     scored.sort(key=lambda pair: (-pair[0], pair[1]))
-    keys, per_genre = [], {}
+    return scored
+
+
+def _varied(catalog, profile, scored, per_genre, count):
+    """count keys of scored in its order, at most per_genre of them led by the same genre."""
+    keys, led = [], {}
     for _, key in scored:
         lead = lead_genre(profile, catalog.titles[key].genres)
-        if per_genre.get(lead, 0) >= PER_GENRE:
+        if led.get(lead, 0) >= per_genre:
             continue
-        per_genre[lead] = per_genre.get(lead, 0) + 1
+        led[lead] = led.get(lead, 0) + 1
         keys.append(key)
-        if len(keys) >= LIMIT + SPARE:
+        if len(keys) >= count:
             break
     return keys
 
@@ -616,3 +683,22 @@ def still_unwatched(items, finished_only=False):
             continue
         kept.append(item)
     return kept
+
+
+def without_disliked(data, copies):
+    """Today's rows (read()) once a title is rated No me gusta (copies: the ids of all its copies):
+    its cards leave every row but Top 10, a ranking, and Porque viste goes for the day when it
+    follows that title. Returns whether anything changed, so the caller writes the rows again."""
+    copies = set(copies)
+    changed = False
+    for name, ids in (data.get("rows") or {}).items():
+        if name == "top10":
+            continue
+        kept = [item_id for item_id in ids if item_id not in copies]
+        if len(kept) != len(ids):
+            data["rows"][name] = kept
+            changed = True
+    if (data.get("because") or {}).get("id") in copies and (data.get("rows") or {}).get("because"):
+        data["rows"]["because"] = []
+        changed = True
+    return changed

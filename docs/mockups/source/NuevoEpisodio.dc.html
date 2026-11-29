@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nuevo episodio y Nueva temporada: la etiqueta y el aviso en Inicio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.eyebrow{position:absolute; margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.poster{width:240px; height:360px; border-radius:12px}
+.card{width:352px; height:198px; border-radius:14px}
+.focus{box-shadow:0 0 0 4px #F4F5F7; transform:scale(1.06); z-index:3}
+.ptitle{position:absolute; left:18px; right:18px; bottom:52px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.ctitle{position:absolute; left:18px; top:16px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1; text-transform:uppercase; color:#FFFFFF; white-space:nowrap}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+/* The new label: the badges' look (r5, JetBrains Mono SemiBold 15, 27 px) in the accent, bottom left */
+.fresh{position:absolute; left:12px; bottom:14px; height:27px; box-sizing:border-box; padding:0 7px; border:1.5px solid rgba(94,230,184,0.9); border-radius:5px; background:rgba(10,11,14,0.6); font:600 15px/24px 'JetBrains Mono', monospace; color:#5EE6B8; white-space:nowrap}
+.seen{position:absolute; left:12px; top:10px}
+.bar{position:absolute; left:0; right:0; bottom:0; height:6px; background:rgba(244,245,247,0.22)}
+.caption{position:absolute; margin:0; height:26px; font:500 19px/26px 'JetBrains Mono', monospace; color:#C9CCD3; white-space:nowrap}
+.note{position:absolute; margin:0; font:500 19px/26px 'JetBrains Mono', monospace; color:#A3A7B0; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen">
+
+<!-- Inicio's top right corner as it shows the evening an episode arrives: the clock, and under it one
+     quiet line that fades in, stays 8 s and fades out. Never a dialog: the focus stays where it was. -->
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, rgba(10,11,14,0.7) 0%, rgba(10,11,14,0) 70%)"></div>
+<p class="abs" style="right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:#E6E8EC">21:43</p>
+<div class="abs" style="right:72px; top:104px; height:30px; display:flex; align-items:center; gap:12px; white-space:nowrap">
+<span aria-hidden="true" style="width:10px; height:10px; border-radius:5px; background:#5EE6B8"></span>
+<span style="font:500 22px/30px 'Inter', sans-serif; color:#F4F5F7">Nuevo episodio de Orilla Norte</span>
+</div>
+<p class="note" style="right:72px; top:142px; font-size:16px; color:#5A606B">AVISO EN INICIO · 8 S · SIN FOCO</p>
+
+<p class="eyebrow" style="left:96px; top:52px">NUEVO EPISODIO · NUEVA TEMPORADA</p>
+<p class="abs" style="left:96px; top:78px; margin:0; font:600 36px/46px 'Inter', sans-serif">Lo que ha llegado desde la última vez</p>
+<p class="abs" style="left:96px; top:130px; width:1160px; margin:0; font:400 24px/34px 'Inter', sans-serif; color:#C9CCD3">Las series que ves llevan una etiqueta cuando llega un capítulo o una temporada después de la última vez que las viste, en Seguir viendo, Mi lista y las filas de Inicio, como en Netflix.</p>
+
+<p class="eyebrow" style="left:96px; top:222px">PÓSTERS</p>
+<sc-for list="{{posters}}" as="p">
+<div class="item poster {{p.focusClass}}" style="left:{{p.x}}px; top:256px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.seen}}" hint-placeholder-val="{{false}}"><svg class="seen" aria-label="Vista" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15.25" fill="rgba(10,11,14,0.8)" stroke="rgba(244,245,247,0.85)" stroke-width="1.5"></circle><path d="M10.2 16.4l3.9 3.9 7.7-8.3" fill="none" stroke="#F4F5F7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></sc-if>
+<sc-if value="{{p.label}}" hint-placeholder-val="{{false}}"><span class="fresh">{{p.label}}</span></sc-if>
+</div>
+<p class="caption" style="left:{{p.x}}px; top:{{p.focusClass ? 646 : 634}}px">{{p.caption}}</p>
+</sc-for>
+
+<p class="eyebrow" style="left:96px; top:700px">SEGUIR VIENDO</p>
+<sc-for list="{{cards}}" as="c">
+<div class="item card" style="left:{{c.x}}px; top:734px; background:{{c.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0) 40%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.45) 100%)"></div>
+<span class="ctitle">{{c.title}}</span>
+<sc-if value="{{c.label}}" hint-placeholder-val="{{false}}"><span class="fresh">{{c.label}}</span></sc-if>
+<sc-if value="{{c.progress}}" hint-placeholder-val="{{false}}"><div class="bar"><div style="width:{{c.progress}}%; height:6px; background:#5EE6B8"></div></div></sc-if>
+</div>
+<p class="caption" style="left:{{c.x}}px; top:944px">{{c.caption}}<span style="color:#A3A7B0">{{c.left}}</span></p>
+</sc-for>
+
+<!-- The rules -->
+<div class="abs" style="left:1268px; top:256px; width:556px; height:780px; box-sizing:border-box; padding:34px 32px; border:1.5px solid #23262D; border-radius:20px; background:#121419">
+<div style="display:flex; align-items:center; gap:18px">
+<span style="height:27px; box-sizing:border-box; padding:0 7px; border:1.5px solid rgba(94,230,184,0.9); border-radius:5px; background:rgba(10,11,14,0.6); font:600 15px/24px 'JetBrains Mono', monospace; color:#5EE6B8; white-space:nowrap">NUEVO EPISODIO</span>
+<span style="font:500 17px/24px 'JetBrains Mono', monospace; color:#A3A7B0">27 px · borde 1,5 px</span>
+</div>
+<p style="margin:14px 0 0; font:500 17px/26px 'JetBrains Mono', monospace; color:#A3A7B0">acento sobre #0A0B0E al 60 %<br>JetBrains Mono SemiBold 15<br>abajo a la izquierda, a 12 px</p>
+<p style="margin:26px 0 0; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7">Cuándo:</b> la serie ha recibido un capítulo después de la última vez que viste uno suyo, hace menos de 14 días, y aún no lo has visto.</p>
+<p style="margin:16px 0 0; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7">Nueva temporada</b> cuando lo que llegó es de una temporada posterior a la última que viste; si no, <b style="color:#F4F5F7">Nuevo episodio</b>.</p>
+<p style="margin:16px 0 0; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3"><b style="color:#F4F5F7">Cada esquina, una cosa:</b> la etiqueta va donde los chips; una serie entera vista no puede tener nada nuevo, así que nunca coincide con la marca de visto, y un capítulo empezado ya no es nuevo, así que tampoco con la barra.</p>
+<p style="margin:16px 0 0; font:400 21px/30px 'Inter', sans-serif; color:#C9CCD3">Sin peticiones por tarjeta: la fecha de lo último que llegó viene con la fila; cuándo la viste la guarda el servicio.</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const A = {
+      coast: 'radial-gradient(circle at 72% 40%, rgba(255,196,128,0.55) 0%, rgba(255,196,128,0) 26%), linear-gradient(180deg, #16243f 0%, #3b3a63 30%, #8c5b74 50%, #e59a63 60%, #1f3d47 64%, #0b171b 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      forest: 'linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      pink: 'radial-gradient(circle at 65% 35%, rgba(255,220,210,0.5) 0%, rgba(255,220,210,0) 28%), linear-gradient(170deg, #ffb6a3 0%, #e86f86 45%, #5a2a5e 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)'
+    };
+    const posters = [
+      { title: 'Orilla Norte', art: A.coast, label: 'NUEVO EPISODIO', caption: 'Llegó el T2 E6' },
+      { title: 'Cobalto', art: A.teal, label: 'NUEVA TEMPORADA', is4k: true, caption: 'Con foco · 4K', focusClass: 'focus' },
+      { title: 'Ciervo', art: A.forest, seen: true, caption: 'Vista entera: nada' },
+      { title: 'Ruido Rosa', art: A.pink, caption: 'Nada nuevo' }
+    ].map((p, i) => Object.assign({ x: 96 + i * 288, focusClass: '' }, p));
+    const cards = [
+      { title: 'Orilla Norte', art: A.coast, label: 'NUEVO EPISODIO', caption: 'Siguiente · T2 E6', left: '' },
+      { title: 'Cobalto', art: A.teal, label: 'NUEVA TEMPORADA', caption: 'Siguiente · T3 E1', left: '' },
+      { title: 'Ámbar', art: A.golden, progress: 40, caption: 'Película', left: ' · quedan 45 min' }
+    ].map((c, i) => Object.assign({ x: 96 + i * 376 }, c));
+    return { posters: posters, cards: cards };
+  }
+}
+</script>
+</body>
+</html>

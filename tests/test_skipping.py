@@ -353,3 +353,70 @@ def test_resumed_in_the_credits_counts_from_there():
     values = playing.properties()
     assert values["next.c0"] == "3000" and values["next.c10"] == "3010"
     assert playing.tick(3000.5, 0.5) == []
+
+
+# ----- the end panel (mockups 38 and 39) --------------------------------------------------------
+
+FILM = 6300.0  # 1 h 45 min
+FILM_CREDITS = Mark("credits", 5980, 6300, True, "chapters")
+
+
+def end(values):
+    return [(values["end.from"], values["end.until"]), (values["end.from2"], values["end.until2"])]
+
+
+def test_the_end_panel_opens_at_a_films_credits():
+    playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM)
+    assert end(playing.properties()) == [("5980", "6301"), ("", "")]
+    assert playing.properties()["end.preload"] == "5890"  # its pictures load a minute and a half ahead
+    assert playing.properties()["next.from"] == ""  # a film gets no next-episode card
+    # A probable mark, or none: for the last minute
+    playing, _ = session(Mark("credits", 5980, 6300, False, "introdb"), episode=False, following=None, length=FILM)
+    assert end(playing.properties())[0] == ("6240", "6301")
+    playing, _ = session(episode=False, following=None, length=FILM)
+    assert end(playing.properties())[0] == ("6240", "6301")
+    # Al acabar una película: No mostrar
+    playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM,
+                         settings=skipping.settings({"film_end": "hide"}))
+    assert end(playing.properties()) == [("", ""), ("", "")]
+
+
+def test_only_a_series_last_episode_gets_it():
+    playing, _ = session(INTRO, CREDITS)
+    assert end(playing.properties())[0] == ("", "")  # the next-episode card instead
+    facts = skipping.Facts(True, None, None, False, False, True)
+    playing = skipping.Session(plan(INTRO, CREDITS), DEFAULT, facts)
+    playing.start(0.0, now=0.0)
+    values = playing.properties()
+    assert end(values)[0] == ("2952", "3061") and values["next.from"] == ""
+    # Not known yet to be the last (the look-up has not answered): nothing
+    playing = skipping.Session(plan(INTRO, CREDITS), DEFAULT, skipping.Facts(True, None, None, False, False))
+    assert end(playing.properties())[0] == ("", "")
+
+
+def test_the_end_panel_steps_aside_for_a_scene():
+    pieces = [Mark("credits", 5900, 6100, True, "theintrodb"), Mark("credits", 6200, 6300, True, "theintrodb")]
+    playing, _ = session(*pieces, episode=False, following=None, length=FILM)
+    assert end(playing.properties()) == [("5900", "6100"), ("6200", "6301")]
+    # A scene to the end: the panel goes as it starts
+    playing, _ = session(Mark("credits", 5900, 6100, True, "chapters"), episode=False, following=None, length=FILM)
+    assert end(playing.properties()) == [("5900", "6100"), ("", "")]
+    # The last minute falls in the scene: nothing over it
+    playing, _ = session(Mark("credits", 5900, 6100, False, "introdb"), episode=False, following=None, length=FILM)
+    assert end(playing.properties()) == [("", ""), ("", "")]
+
+
+def test_back_hides_the_end_panel_until_a_seek_before_it():
+    playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM)
+    playing.pressed("endhide")
+    assert end(playing.properties())[0] == ("", "")
+    playing.seeked(6100.0, now=5.0)  # still in the credits: it stays hidden
+    assert end(playing.properties())[0] == ("", "")
+    playing.seeked(3000.0, now=6.0)
+    assert end(playing.properties())[0] == ("5980", "6301")
+
+
+def test_the_film_end_setting_is_read():
+    assert DEFAULT.film_end is True
+    assert skipping.settings({"film_end": "hide"}).film_end is False
+    assert skipping.settings({"film_end": "maybe"}).film_end is True

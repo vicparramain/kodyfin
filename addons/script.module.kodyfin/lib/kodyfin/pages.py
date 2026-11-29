@@ -10,7 +10,7 @@ import math
 import re
 from collections import namedtuple
 
-from . import genres, metrics, roles
+from . import genres, metrics, ratings, roles
 from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text, series_years,
                       title_size, tone)
 
@@ -310,6 +310,8 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
     # Mi lista (mockup 37): the heart is full while any copy is a favourite
     in_list = any((copy.get("UserData") or {}).get("IsFavorite") for copy in copies + [item])
     buttons.append(Button("mylist", texts.my_list, ""))
+    # Valorar (mockup 75): the rating of any copy, the opened one's first
+    buttons.append(Button("rate", texts.rate, ""))
     played = any((copy.get("UserData") or {}).get("Played") for copy in copies)
     buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
 
@@ -322,7 +324,8 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
                 resume_ticks=ticks if in_progress else 0,
                 play_id=(best.item_id if best and best.item_id else item.get("Id")),
                 play_source=best.id if best and len(found) > 1 else "",
-                buttons=buttons, versions=found, in_list=in_list, **hero)
+                buttons=buttons, versions=found, in_list=in_list,
+                rated=ratings.state_of(copies + [item], item.get("Id")), **hero)
 
 
 def season_list(seasons, texts, now=None):
@@ -370,6 +373,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
     if hero["trailer"]:
         buttons.append(Button("trailer", texts.trailer, ""))
     buttons.append(Button("mylist", texts.my_list, ""))  # Mi lista (mockup 37)
+    buttons.append(Button("rate", texts.rate, ""))  # Valorar (mockup 75)
     # The whole series or the season on show: the plugin asks which (it knows the season then)
     buttons.append(Button("seenmenu", texts.mark_seen, ""))
 
@@ -379,6 +383,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
     return Page(kind="series", meta=texts.separator.join(meta), credits="", percent=0, remaining="",
                 resume_ticks=0, buttons=buttons, versions=[], seasons=tabs, current_season=current,
                 in_list=bool((item.get("UserData") or {}).get("IsFavorite")),
+                rated=ratings.state(item.get("UserData")),
                 season_index=[season.id for season in tabs].index(current) if current else 0,
                 next_episode_id=next_episode["Id"] if next_episode else None, next_ticks=next_ticks, **hero)
 

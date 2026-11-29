@@ -46,6 +46,7 @@ class Texts(roles.Texts):
     mark_seen = "Mark as watched"
     mark_unseen = "Mark as unwatched"
     my_list = "My list"  # the item pages' heart (Mi lista)
+    rate = "Rate"  # the item pages' Valorar: No me gusta, Me gusta, Me encanta (kodyfin.ratings)
     # Library and genre tiles: what they hold, and the newest of it
     thousands = ","
     movies_count = "{count} movies"

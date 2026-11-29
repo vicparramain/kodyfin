@@ -134,6 +134,33 @@ def test_favourites_and_good_ratings_are_liked():
     assert seen.liked == {"Movie:tmdb:a", "Movie:tmdb:b"}
 
 
+def test_ratings_weigh_on_the_taste_and_a_dislike_is_never_offered():
+    found = catalog(copy("a", genres=("Terror",)), copy("a4k", tmdb="a", library="k4", genres=("Terror",)),
+                    copy("b", tmdb="b", genres=("Comedia",)), copy("c", tmdb="c", genres=("Drama",)),
+                    copy("d", tmdb="d", genres=("Western",)))
+    # Me encanta on a copy, No me gusta, a favourite without a rating; none of them played
+    seen = discovery.history(found, [], [], [], [], NOW, rated={"a4k": "love", "b": "down", "x": "up"},
+                             favourites=["c", "b"])
+    assert seen.liked == {"Movie:tmdb:a", "Movie:tmdb:c"}
+    assert seen.disliked == {"Movie:tmdb:b"}  # its rating counts, not its favourite
+    assert sorted(seen.signals) == [("Movie:tmdb:a", discovery.LOVED), ("Movie:tmdb:b", discovery.DISLIKED),
+                                    ("Movie:tmdb:c", discovery.SAVED)]
+    profile = discovery.taste(found, seen.signals)
+    assert profile["Terror"] == 1.0 and profile["Comedia"] < 0 < profile["Drama"]
+    picker = discovery.Picker(found, HIDDEN, SKIPPED, seen.disliked)
+    everything = lambda allow: [key for key, title in found.titles.items() if allow(title)]
+    assert "Movie:tmdb:b" not in picker.take("recommended", everything)
+    assert picker.take("top10", lambda allow: ["Movie:tmdb:b"], filtered=False) == ["Movie:tmdb:b"]
+
+
+def test_a_disliked_title_leads_no_row():
+    found = catalog(copy("a", tmdb="a"), copy("b", tmdb="b"))
+    seen = finished("Movie:tmdb:a", "Movie:tmdb:b")
+    seen.disliked.add("Movie:tmdb:b")
+    assert discovery.because_sources(found, seen, TODAY) == ["Movie:tmdb:a"]
+    assert [key for key, _ in discovery.seeds(found, seen, TODAY, NOW)] == ["Movie:tmdb:a"]
+
+
 def test_recent_plays_count_more_and_old_ones_still_a_little():
     assert discovery.recency(NOW, NOW) == 1.0
     assert discovery.recency(NOW - 120 * DAY, NOW) == pytest.approx(0.5)
@@ -317,6 +344,35 @@ def test_unwatched_scores_taste_rating_and_freshness_and_varies_by_genre():
     assert discovery.unwatched(found, {}, seen, TODAY) == []  # no history, no taste
 
 
+def test_picks_are_the_best_fits_of_films_and_series_from_varied_genres():
+    profile = {"Terror": 1.0, "Comedia": 0.6, "Drama": 0.3}
+    rows = ([copy("t{:02d}".format(n), genres=("Terror",), rating=8.0, year=2026) for n in range(6)]
+            + [copy("c{}".format(n), genres=("Comedia",), rating=7.5, year=2025) for n in range(3)]
+            + [copy("s1", kind="Series", genres=("Terror",), rating=8.2, year=2026),
+               copy("d1", genres=("Drama",), rating=7.0), copy("begun", genres=("Terror",), rating=9.0),
+               copy("low", genres=("Terror",), rating=5.0)])
+    found = catalog(*rows)
+    seen = History()
+    seen.started.add("Movie:tmdb:begun")
+    keys = discovery.picks(found, profile, seen, TODAY)
+    # Two led by each genre at most, the best fits first: Terror's before Comedia's before Drama's
+    assert len(keys) == 5
+    assert [found.titles[key].genres[0] for key in keys] == ["Terror", "Terror", "Comedia", "Comedia", "Drama"]
+    assert "Movie:tmdb:begun" not in keys and "Movie:tmdb:low" not in keys
+    assert keys == discovery.picks(found, profile, seen, TODAY)  # the same all day
+    taken = set(keys[:2])
+    assert not taken & set(discovery.picks(found, profile, seen, TODAY, taken=taken))
+    assert any(found.titles[key].kind == "Series" for key in discovery.picks(found, profile, seen, TODAY + DAY)
+               + discovery.picks(found, profile, seen, TODAY + 2 * DAY) + keys)
+
+
+def test_a_saga_is_begun_with_its_first_film_not_begun():
+    seen = finished("Movie:tmdb:1")
+    assert discovery.saga_opening(["Movie:tmdb:1", None, "Movie:tmdb:3"], seen) == "Movie:tmdb:3"
+    assert discovery.saga_opening([None, "Movie:tmdb:2"], History()) == "Movie:tmdb:2"
+    assert discovery.saga_opening(["Movie:tmdb:1"], seen) is None
+
+
 def test_genre_tiles_favourite_genres_first_with_a_backdrop_each():
     rows = ([copy("dr{:02d}".format(n), genres=("Drama",), rating=7.5) for n in range(30)]
             + [copy("te{:02d}".format(n), genres=("Horror",), rating=7.2) for n in range(13)]
@@ -401,3 +457,13 @@ def test_cards_watched_since_the_rows_were_made_drop_out():
 def test_a_new_tmdb_key_is_told_from_the_old_one():
     assert discovery.key_mark("") == ""
     assert discovery.key_mark("abc") != discovery.key_mark("abd") and len(discovery.key_mark("abc")) == 10
+
+
+def test_a_title_disliked_today_leaves_todays_rows_but_top_10():
+    data = {"rows": {"top10": ["a", "b"], "because": ["c", "a4k"], "unwatched": ["a", "d"], "saga": []},
+            "because": {"title": "E", "id": "e"}}
+    assert discovery.without_disliked(data, ["a", "a4k"])
+    assert data["rows"] == {"top10": ["a", "b"], "because": ["c"], "unwatched": ["d"], "saga": []}
+    assert not discovery.without_disliked(data, ["zz"])
+    # Porque viste followed it: the row goes for the day
+    assert discovery.without_disliked(data, ["e"]) and data["rows"]["because"] == []

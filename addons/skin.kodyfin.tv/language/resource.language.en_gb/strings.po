@@ -857,6 +857,75 @@ msgctxt "#31430"
 msgid "Skips: TheIntroDB, IntroDB and AniSkip"
 msgstr ""
 
+# The end panel (mockups 38, 39 and 77) and Valorar on the item pages (mockups 75 and 76)
+
+msgctxt "#31500"
+msgid "You've finished"
+msgstr ""
+
+msgctxt "#31501"
+msgid "What did you think?"
+msgstr ""
+
+msgctxt "#31502"
+msgid "Not for me"
+msgstr ""
+
+msgctxt "#31503"
+msgid "I like it"
+msgstr ""
+
+msgctxt "#31504"
+msgid "Love it"
+msgstr ""
+
+msgctxt "#31505"
+msgid "Love it also saves it in My list"
+msgstr ""
+
+msgctxt "#31506"
+msgid "Saved in My list"
+msgstr ""
+
+msgctxt "#31507"
+msgid "Back to keep watching the credits"
+msgstr ""
+
+msgctxt "#31508"
+msgid "Last episode"
+msgstr ""
+
+msgctxt "#31509"
+msgid "Last one available"
+msgstr ""
+
+msgctxt "#31510"
+msgid "You're all caught up on"
+msgstr ""
+
+msgctxt "#31511"
+msgid "your rating · OK takes it back"
+msgstr ""
+
+msgctxt "#31512"
+msgid "also saves it in My list"
+msgstr ""
+
+msgctxt "#31513"
+msgid "OK to rate it"
+msgstr ""
+
+msgctxt "#31514"
+msgid "not for you · OK to change it"
+msgstr ""
+
+msgctxt "#31515"
+msgid "you like it · OK to change it"
+msgstr ""
+
+msgctxt "#31516"
+msgid "you love it · OK to change it"
+
 # Trakt in Ajustes' Cuentas (mockups 80 to 82), and the notice Trakt's API Use Policy asks for in Acerca de
 
 msgctxt "#31540"
@@ -897,4 +966,26 @@ msgstr ""
 
 msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
+
+msgctxt "#31570"
+msgid "Don't know what to watch?"
+msgstr ""
+
+msgctxt "#31571"
+msgid "picked from what you usually watch"
+msgstr ""
+
+msgctxt "#31572"
+msgid "Another"
+# Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
+msgctxt "#31610"
+msgid "Setup"
+msgstr ""
+
+msgctxt "#31611"
+msgid "Setup wizard"
+msgstr ""
+
+msgctxt "#31612"
+msgid "Go through any step of the first setup again"
 msgstr ""

@@ -31,8 +31,12 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-      <!-- Más como esta sits below the fold: the page rises while it has focus -->
-      <animation effect="slide" end="0,-430" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810)">Conditional</animation>
+      <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
+           focus, a second step for Más como esta under the saga (nested, so going from one to the
+           other only moves on) -->
+      <animation effect="slide" end="0,-430" time="240" tween="cubic" easing="out" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
+      <control type="group">
+      <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
 
       <include content="PageArt">
         <param name="height" value="820"/>
@@ -41,7 +45,7 @@
       </include>
       <!-- The hero's text fades as the page rises, so no line is left cut at the top -->
       <control type="group">
-        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810)">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
         <include content="PageTitle">
           <param name="top" value="106"/>
           <param name="logo_height" value="108"/>
@@ -124,6 +128,8 @@
         <height>64</height>
         <orientation>horizontal</orientation>
         <itemgap>16</itemgap>
+        <!-- Valorar's three take the row's place while open (RateTray) -->
+        <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8600).HasFocus">Conditional</animation>
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onup>9003</onup>
@@ -135,6 +141,7 @@
         <include content="PageButtonPlace"><param name="id" value="8050"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8060"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8070"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+        <include content="PageButtonPlace"><param name="id" value="8080"/><param name="n" value="8"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
       </control>
       <control type="label">
         <left>96</left>
@@ -144,11 +151,13 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
-        <visible>!$EXP[PageRoundFocus]</visible>
+        <visible>!$EXP[PageRoundFocus] + !ControlGroup(8600).HasFocus</visible>
       </control>
       <include content="PageRoundLine"><param name="top" value="599"/></include>
+      <include content="RateTray"><param name="base" value="860"/><param name="top" value="516"/><param name="line" value="599"/></include>
 
-      <!-- Reparto -->
+      <!-- Reparto: it fades as the page rises for Más como esta under the saga, so no line is left cut
+           at the top (as everything above Reparto does on the series page) -->
       <control type="grouplist">
         <left>96</left>
         <top>652</top>
@@ -157,6 +166,7 @@
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <visible>Integer.IsGreater(Container(800).NumItems,0)</visible>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
         <control type="label">
           <width>auto</width>
           <height>40</height>
@@ -181,11 +191,12 @@
         <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
         <!-- A row goes back to its first item as the focus leaves it, as on Inicio -->
         <onup>SetFocus(800,0,absolute)</onup>
         <onup>8000</onup>
-        <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
-        <ondown>810</ondown>
+        <ondown condition="Integer.IsGreater(Container(805).NumItems,0) | Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
+        <ondown>805</ondown>
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
@@ -200,18 +211,37 @@
         <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
       </control>
 
-      <!-- Más como esta -->
-      <control type="label">
+      <!-- La saga (mockup 87): the films of its TMDb collection the server has, in release order,
+           this one in its place (OK on it goes back to the buttons). Its title and count come with
+           its first item. An empty list follows its own Up and Down, so Reparto and Más como esta
+           pass over it. -->
+      <control type="grouplist">
         <left>96</left>
         <top>986</top>
-        <width>1000</width>
+        <width>1600</width>
         <height>40</height>
-        <font>row</font>
-        <textcolor>text</textcolor>
-        <label>$LOCALIZE[31031]</label>
-        <visible>Integer.IsGreater(Container(810).NumItems,0)</visible>
+        <orientation>horizontal</orientation>
+        <itemgap>14</itemgap>
+        <visible>$EXP[PageHasSaga]</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <control type="label">
+          <width>auto</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container(805).ListItemAbsolute(0).Property(rowtitle)]</label>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Container(805).ListItemAbsolute(0).Property(rowcount)]</label>
+        </control>
       </control>
-      <control type="fixedlist" id="810">
+      <control type="fixedlist" id="805">
         <left>92</left>
         <top>1048</top>
         <width>1828</width>
@@ -220,15 +250,54 @@
         <focusposition>0</focusposition>
         <movement>5</movement>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
-        <onup>SetFocus(810,0,absolute)</onup>
+        <onup>SetFocus(805,0,absolute)</onup>
         <onup>800</onup>
+        <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(805,0,absolute)</ondown>
+        <ondown>810</ondown>
         <onleft>noop</onleft>
         <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <onclick>SetFocus(8000)</onclick>
-        <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
-        <include content="PosterLayouts"><param name="list" value="810"/></include>
-        <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
+        <onclick condition="!String.IsEqual(Container(805).ListItem.Property(here),true)">Container.Update($INFO[Container(805).ListItem.FileNameAndPath])</onclick>
+        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(805).NumItems,0)">Conditional</animation>
+        <include content="PosterLayouts"><param name="list" value="805"/></include>
+        <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=saga&amp;id=]</content>
+      </control>
+
+      <!-- Más como esta, under the saga; in the saga's place when the film has none -->
+      <control type="group">
+        <animation effect="slide" end="0,-460" time="0" condition="!$EXP[PageHasSaga]">Conditional</animation>
+        <control type="label">
+          <left>96</left>
+          <top>1446</top>
+          <width>1000</width>
+          <height>40</height>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31031]</label>
+          <!-- Not while the saga loads: it would show in the saga's place, then go -->
+          <visible>Integer.IsGreater(Container(810).NumItems,0) + !Container(805).IsUpdating</visible>
+        </control>
+        <control type="fixedlist" id="810">
+          <left>92</left>
+          <top>1508</top>
+          <width>1828</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <focusposition>0</focusposition>
+          <movement>5</movement>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onup>SetFocus(810,0,absolute)</onup>
+          <onup>805</onup>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onback condition="$EXP[PageBackRelay]">9902</onback>
+          <onclick>SetFocus(8000)</onclick>
+          <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
+          <include content="PosterLayouts"><param name="list" value="810"/></include>
+          <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
+        </control>
+      </control>
       </control>
     </control>
 
@@ -260,6 +329,14 @@
           <include content="PageMeta">
             <param name="top" value="211"/>
           </include>
+          <!-- Próximamente (mockup 84): when the next episode comes, in the plot's first line; the
+               plot keeps one (the plugin cuts it so, and Leer más has the rest) -->
+          <include content="UpcomingLine">
+            <param name="top" value="258"/>
+            <param name="line" value="$INFO[Container.Property(kodyfin.upcoming)]"/>
+            <param name="reference" value="$INFO[Container.Property(kodyfin.upcomingref)]"/>
+            <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.upcoming))"/>
+          </include>
           <control type="textbox">
             <left>96</left>
             <top>258</top>
@@ -268,6 +345,7 @@
             <font>body</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container.Property(kodyfin.plot)]</label>
+            <animation effect="slide" end="0,39" time="0" condition="!String.IsEmpty(Container.Property(kodyfin.upcoming))">Conditional</animation>
           </control>
 
           <!-- The view Kodi needs: one listed item, the page's own (for the item menu and the
@@ -296,6 +374,7 @@
             <height>64</height>
             <orientation>horizontal</orientation>
             <itemgap>16</itemgap>
+            <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8700).HasFocus">Conditional</animation>
             <onleft>noop</onleft>
             <onright>noop</onright>
             <onup>9003</onup>
@@ -308,9 +387,11 @@
             <include content="PageButtonPlace"><param name="id" value="8150"/><param name="n" value="5"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8160"/><param name="n" value="6"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8170"/><param name="n" value="7"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
+            <include content="PageButtonPlace"><param name="id" value="8180"/><param name="n" value="8"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
           </control>
 
           <include content="PageRoundLine"><param name="top" value="438"/></include>
+          <include content="RateTray"><param name="base" value="870"/><param name="top" value="366"/><param name="line" value="438"/></include>
 
           <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
                keeps the one that had focus, in the window, tagged with its series. -->
@@ -604,6 +685,13 @@
          focus on to the buttons), then Back goes up a level, and the grid's poster has focus.
          The flag names its window: the last action runs while the busy dots show, and without
          a window it would clear theirs, leaving the next page from the grid stuck on its view. -->
+    <!-- Back, Up or Down on Valorar's three (RateTray): the focus back on Valorar, wherever the
+         page put it (kodyfin.rateid). A relay, as a Back running a built-in leaves the page too. -->
+    <control type="button" id="8690">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>SetFocus($INFO[Container.Property(kodyfin.rateid)])</onfocus>
+    </control>
+
     <control type="button" id="9902">
       <visible allowhiddenfocus="true">false</visible>
       <onfocus>SetProperty(kodyfin.back,1,videos)</onfocus>

@@ -9,10 +9,13 @@ import urllib.parse
 
 # Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
 # MediaSourceCount (left out by the server when 1) let the item menu open without the server.
-FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount"
+# DateLastMediaAdded: when a series got its newest episode, which Nuevo episodio goes by
+# (kodyfin.following).
+FIELDS = "Overview,ProviderIds,MediaStreams,Genres,DateCreated,RemoteTrailers,MediaSourceCount,DateLastMediaAdded"
 # Rows without a hero skip the streams, the heaviest part (a third of the size): the item's
 # own Width and Height still tell 4K (present.quality).
-LIGHT_FIELDS = "Overview,ProviderIds,Genres,DateCreated,Width,Height,RemoteTrailers,MediaSourceCount"
+LIGHT_FIELDS = ("Overview,ProviderIds,Genres,DateCreated,Width,Height,RemoteTrailers,MediaSourceCount,"
+                "DateLastMediaAdded")
 
 # Kept-alive connections, shared by every client in this interpreter. A new HTTPS connection
 # costs a TLS handshake, about as long as a request (measured: 150 ms a request on a new
@@ -152,6 +155,16 @@ class Client:
     def authenticate_quick_connect(self, secret):
         """Log in with an approved request: {AccessToken, User: {Id, Name}}."""
         return self.send("POST", "/Users/AuthenticateWithQuickConnect", json_body={"Secret": secret})
+
+    def quick_connect_authorize(self, code):
+        """Approve another app's request with this login, as a Jellyfin app approves a code: the
+        setup wizard signs JellyCon in so (True when the server took it)."""
+        return bool(self.send("POST", "/QuickConnect/Authorize", code=code))
+
+    def public_info(self):
+        """What a Jellyfin says to anyone: {ServerName, Version, Id}; the setup wizard checks a typed
+        address with it."""
+        return self.get("/System/Info/Public")
 
     def logout(self):
         """End this session on the server: its token stops working."""
@@ -351,6 +364,25 @@ class Client:
         every Jellyfin app shows the same list."""
         self.send("POST" if favourite else "DELETE", "/UserFavoriteItems/{}".format(item_id), userId=self.user_id)
 
+    # ----- the rating (kodyfin.ratings) ------------------------------------------------
+
+    def set_rating(self, item_id, likes):
+        """Me gusta (likes True) or No me gusta (False), the user's own data as any client sets
+        it; None takes the rating back. The server keeps a like as a Rating of 10, a dislike as 1."""
+        if likes is None:
+            self.send("DELETE", "/UserItems/{}/Rating".format(item_id), userId=self.user_id)
+        else:
+            self.send("POST", "/UserItems/{}/Rating".format(item_id), userId=self.user_id,
+                      likes="true" if likes else "false")
+
+    def liked(self, limit=1000):
+        """The films and series the user likes (a Rating of 6.5 or more, Me gusta and Me encanta),
+        from every library, with their user data and nothing else: the daily rows' taste. The
+        server cannot list dislikes: its Dislikes filter returns every item not liked (12.4.0)."""
+        return self.get("/Items", userId=self.user_id, recursive="true", includeItemTypes="Movie,Series",
+                        filters="Likes", limit=limit, fields="", enableImages="false", enableUserData="true",
+                        enableTotalRecordCount="false").get("Items", [])
+
     # ----- server index ---------------------------------------------------------------
 
     def library_page(self, parent_id, item_type, start=0, limit=500, since=None, only_4k=False):
@@ -385,6 +417,15 @@ class Client:
                         isPlayed="true", sortBy="DatePlayed,SortName", sortOrder="Descending,Ascending",
                         startIndex=start, limit=limit, minDateLastSavedForUser=since, fields=fields,
                         enableImages="false", enableUserData="true", enableTotalRecordCount="false").get("Items", [])
+
+    def newest_episode(self, series_id):
+        """A series' episode added last (its DateCreated and season, ParentIndexNumber), or None:
+        whether what came is a new season (kodyfin.following)."""
+        items = self.get("/Items", userId=self.user_id, parentId=series_id, recursive="true",
+                         includeItemTypes="Episode", sortBy="DateCreated,SortName", sortOrder="Descending,Ascending",
+                         limit=1, fields="DateCreated", enableImages="false", enableUserData="false",
+                         enableTotalRecordCount="false").get("Items", [])
+        return items[0] if items else None
 
     def in_progress(self, limit=100):
         """Films and episodes started and not finished, the last played first: ids and user data."""

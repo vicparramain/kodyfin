@@ -653,6 +653,11 @@ msgctxt "#30351"
 msgid "Don't show"
 msgstr "No mostrar"
 
+# The rating (kodyfin.ratings): the item pages' Valorar
+msgctxt "#30400"
+msgid "Rate"
+msgstr "Valorar"
+
 # Trakt (resources/lib/traktlogin.py, Ajustes' Cuentas): the connection's dialog and the rows' values
 
 msgctxt "#30440"
@@ -718,3 +723,84 @@ msgstr "Desconectar"
 msgctxt "#30455"
 msgid "Trakt"
 msgstr "Trakt"
+
+msgctxt "#30480"
+msgid "The «{name}» saga"
+msgstr "La saga «{name}»"
+
+msgctxt "#30481"
+msgid "The saga"
+msgstr "La saga"
+
+msgctxt "#30482"
+msgid "NEW EPISODE"
+msgstr "NUEVO EPISODIO"
+
+msgctxt "#30483"
+msgid "NEW SEASON"
+msgstr "NUEVA TEMPORADA"
+
+msgctxt "#30484"
+msgid "New episode {when}"
+msgstr "Nuevo episodio {when}"
+
+msgctxt "#30485"
+msgid "New season {when}"
+msgstr "Nueva temporada {when}"
+
+msgctxt "#30486"
+msgid "today"
+msgstr "hoy"
+
+msgctxt "#30487"
+msgid "tomorrow"
+msgstr "mañana"
+
+msgctxt "#30488"
+msgid "on {weekday} {day}"
+msgstr "el {weekday} {day}"
+
+msgctxt "#30489"
+msgid "on {month} {day}"
+msgstr "el {day} de {month}"
+
+msgctxt "#30490"
+msgid "on {month} {day}, {year}"
+msgstr "el {day} de {month} de {year}"
+
+msgctxt "#30491"
+msgid "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
+msgstr "lunes martes miércoles jueves viernes sábado domingo"
+
+msgctxt "#30492"
+msgid "January February March April May June July August September October November December"
+msgstr "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"
+
+msgctxt "#30493"
+msgid "S{season} · E{episode}"
+msgstr "T{season} · E{episode}"
+
+msgctxt "#30494"
+msgid "New episode of {title}"
+msgstr "Nuevo episodio de {title}"
+
+msgctxt "#30495"
+msgid "New season of {title}"
+msgstr "Nueva temporada de {title}"
+
+msgctxt "#30496"
+msgid "New episodes of {first} and {second}"
+msgstr "Nuevos episodios de {first} y {second}"
+
+msgctxt "#30497"
+msgid "New episodes of {first} and {count} more shows"
+msgstr "Nuevos episodios de {first} y {count} series más"
+
+# Ajustes, Cuentas: the setup wizard's row (script.kodyfin.setup) says whether it went through every step
+msgctxt "#30520"
+msgid "Finished"
+msgstr "Terminado"
+
+msgctxt "#30521"
+msgid "Not finished"
+msgstr "Sin terminar"

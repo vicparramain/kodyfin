@@ -60,6 +60,12 @@ Kodi is idle, reads its activities, then its watched lists and ratings when they
 rows weigh them); with the trakt_sync switch on (Sincronizar lo visto con Trakt), what Trakt has
 watched elsewhere is marked played in Jellyfin at Trakt's date, and the rows reload, then Jellyfin's
 plays that Trakt lacks go to Trakt.
+
+After hours asleep, or with no key, Inicio starts again from its top, Seguir viendo reloaded and
+the focus on its first card, as Netflix does (kodyfin.freshstart, fresh_inicio).
+
+The series the user watches (kodyfin.following): the daily work keeps their ledger, and after an
+episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes.
 """
 
 import json
@@ -74,7 +80,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, segmentsources, serverindex
+from kodyfin import freshstart, jellyfin, segmentsources, serverindex
 from resources.lib import traktservice
 from resources.lib.nowplaying import NowPlaying
 
@@ -85,8 +91,10 @@ PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
 ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
+FOLLOWING_PATH = PROFILE + "following.json"  # kodyfin.following.FILENAME: the series the user watches
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
+RATINGS_PATH = PROFILE + "ratings.json"  # what kodyfin rated (kodyfin.ratings.FILENAME): the taste
 ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
 ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
@@ -108,6 +116,14 @@ TRAKT_SOON = threading.Event()  # set on System.OnWake: Trakt's look comes at th
 # After System.OnWake: from when, and until when (seconds), Inicio's focus is put back. Kodi took
 # 3.7 s to answer JSON-RPC after the wake key on the Streamer, so this counts from the notification.
 WAKE_FOCUS = (1.0, 8.0)
+# Inicio fresh after hours asleep (kodyfin.freshstart): a second after it is due, as for the focus
+# above, and then Seguir viendo has this long to load again before the focus goes on its first card
+FRESH_AFTER, FRESH_RELOAD = 1.0, 10.0
+# Home's 5091: Inicio from its start, every row at its first title, the focus on the first with titles
+INICIO_FROM_START = 5091
+# Nothing in the way of a fresh Inicio: no screensaver, no dialog over the window, no busy dots
+NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Window.IsVisible(busydialog)"
+                " + !Window.IsVisible(busydialognocancel)")
 # Kodi settings the skin needs: Kodi's ".." item would sit first in every grid and page.
 KODI_SETTINGS = {"filelists.showparentdiritems": False}
 
@@ -346,14 +362,17 @@ def tmdb_key():
 
 def rows_wanted(api):
     """The daily rows are due: none yet, of another server or user, a day old, made with
-    another TMDb key than the one set now, or with genre tiles from before they named their
-    newest titles (the hero's "Lo último")."""
+    another TMDb key than the one set now, with genre tiles from before they named their
+    newest titles (the hero's "Lo último"), or from before ¿No sabes qué ver? and the ledger of
+    the series the user watches (kodyfin.following), which come with them."""
     from kodyfin import discovery
     cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
     made = serverindex.parse(cache.get("made")) if cache else None
     if not made or (serverindex.utcnow() - made).total_seconds() >= ROWS_EVERY:
         return True
     if any("latest" not in tile for tile in cache.get("genres") or []):
+        return True
+    if "pick" not in (cache.get("rows") or {}) or not os.path.exists(xbmcvfs.translatePath(FOLLOWING_PATH)):
         return True
     return cache.get("tmdb", "") != discovery.key_mark(tmdb_key())
 
@@ -376,8 +395,10 @@ def make_rows(monitor, after_sync=False):
         summary = dailyrows.make(api, index, xbmcvfs.translatePath(ROWS_PATH), tmdb_key=tmdb_key(),
                                  tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
                                  logos=xbmcvfs.translatePath(LOGOS_PATH),
+                                 following_path=xbmcvfs.translatePath(FOLLOWING_PATH),
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
+                                 ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
                                  trakt=traktservice.rows_data())
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
@@ -503,12 +524,18 @@ def after_playback(item_id, credits=False):
     """What just played, once the server has it as watched: its other copies are marked too, as
     one film is one card with one state, and the rows that show watched marks reload. credits:
     it stopped past a sure credits mark, so it is watched even short of the server's 90 % (a long
-    ending), marked as Marcar como visto does."""
+    ending), marked as Marcar como visto does. Nothing is marked in the dev computer's dry run
+    (kodyfin.dryrun), where a test video stands in for a server item."""
     api = plugin_client()
     if not api:
         return
+    if xbmcgui.Window(HOME_WINDOW).getProperty("kodyfin.dryrun") == "1":
+        log("watched: dry run, {} not marked{}".format(item_id, " (stopped at its credits)" if credits else ""))
+        return
     try:
         played = api.items([item_id], fields="ProviderIds", image_types="")
+        if played and played[0].get("Type") == "Episode" and played[0].get("SeriesId"):
+            note_watched(api, played[0])
         user = (played[0].get("UserData") or {}) if played else {}
         if not user.get("Played") and credits and played:
             api.set_played(item_id, True)
@@ -535,6 +562,26 @@ def after_playback(item_id, credits=False):
     if xbmc.getCondVisibility("Window.IsActive(videos)"):  # a grid or a page: its marks too
         xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
     log("watched: rows reloaded{}".format(", {} other copies marked".format(len(others)) if others else ""))
+
+
+def note_watched(api, episode):
+    """An episode just played: its series (every copy) was watched now, in the ledger of the series
+    the user watches (kodyfin.following), so its Nuevo episodio label goes. The daily work makes the
+    ledger; until then there is nothing to note."""
+    from kodyfin import following
+    copies = [episode["SeriesId"]]
+    index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), api)
+    if index:
+        try:
+            copies = index.group_ids(episode["SeriesId"])
+        finally:
+            index.close()
+    when = following.parse((episode.get("UserData") or {}).get("LastPlayedDate")) or serverindex.utcnow()
+    try:
+        if following.watched(xbmcvfs.translatePath(FOLLOWING_PATH), copies, episode.get("ParentIndexNumber"), when):
+            log("following: a series watched now")
+    except OSError as error:
+        log("following: " + str(error), xbmc.LOGWARNING)
 
 
 def mark_copies(monitor):
@@ -593,19 +640,79 @@ def focus_after_wake(monitor):
         log("woke up: the focus is back on Inicio")
 
 
+def fresh_inicio():
+    """Inicio from its top after hours asleep (kodyfin.freshstart), as Netflix does: Seguir viendo
+    reloads, every row goes back to its first title and the focus to the first card of the first row
+    with titles (Home's 5091). From another window (an item page, Buscar, Ajustes) Inicio opens so,
+    as the top bar's Inicio does. Seguir viendo's list keeps the item it had when it reloads, so once
+    it has, the focus is set again, unless someone pressed a key meanwhile. Its own thread."""
+    monitor = xbmc.Monitor()  # one per thread
+    started = time.monotonic()
+    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
+    if xbmc.getCondVisibility("Window.IsActive(home)"):
+        xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
+    else:
+        xbmc.executebuiltin("SetProperty(kodyfin.homefocus,{},home)".format(INICIO_FROM_START))
+        xbmc.executebuiltin("ActivateWindow(home)")
+    seen, loading = False, True
+    while loading and time.monotonic() - started < FRESH_RELOAD:
+        if monitor.waitForAbort(0.2):
+            return
+        updating = xbmc.getCondVisibility("Window.IsActive(home) + Container(5000).IsUpdating")
+        seen = seen or updating
+        loading = updating or (not seen and time.monotonic() - started < 3)
+    untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
+    if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
+        xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
+    log("fresh Inicio after hours asleep: Seguir viendo {}, the focus on its first card{}".format(
+        "reloaded" if seen else "asked again", "" if untouched else " (a key came first: left as it is)"))
+
+
+def check_fresh(monitor):
+    """A fresh Inicio is due (kodyfin.freshstart): never while a video plays or is paused (it is let
+    go), never over the screensaver (it comes as it ends) or a dialog (it waits a minute at most)."""
+    fresh = monitor.fresh
+    wall = time.time()
+    if xbmc.getCondVisibility("System.ScreenSaverActive"):
+        fresh.hold(wall)
+        return
+    if wall - fresh.due_since < FRESH_AFTER:
+        return
+    if xbmc.Player().isPlaying():
+        fresh.done()
+        log("fresh Inicio: something plays, Inicio stays as it is")
+        return
+    if not xbmc.getCondVisibility(NOTHING_OVER):
+        if fresh.expired(wall):
+            fresh.done()
+            log("fresh Inicio: a dialog stayed over it, Inicio stays as it is")
+        return
+    fresh.done()
+    monitor.woke_at = None  # the fresh Inicio brings the focus back too
+    threading.Thread(target=fresh_inicio, name="kodyfin-fresh", daemon=True).start()
+
+
 class Monitor(xbmc.Monitor):
     """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks), and
-    notes when the device wakes from sleep (System.OnWake), for focus_after_wake."""
+    notes when the device sleeps and wakes (System.OnSleep and OnWake), for focus_after_wake and the
+    fresh Inicio (fresh), and when the screensaver ends."""
 
     def __init__(self, now):
         super().__init__()
         self.now = now
         self.woke_at = None
+        self.fresh = freshstart.Watch(time.time())
+
+    def onScreensaverDeactivated(self):
+        self.fresh.screensaver_ended(time.time())
 
     def onNotification(self, sender, method, data):
+        if sender == "xbmc" and method == "System.OnSleep":
+            self.fresh.sleep(time.time())
         if sender == "xbmc" and method == "System.OnWake":
             self.woke_at = time.monotonic()
             TRAKT_SOON.set()  # what was watched elsewhere meanwhile, once Kodi is quiet
+            self.fresh.wake(time.time())
         try:
             self.now.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -652,6 +759,13 @@ def main():
                                  daemon=True).start()
                 now.last_item_id = None
                 now.skips.credits_item = None
+        try:
+            monitor.fresh.tick(time.time(), xbmc.getGlobalIdleTime())
+            if monitor.fresh.due:
+                check_fresh(monitor)
+        except Exception:  # a bug here must not stop the rest
+            monitor.fresh.done()
+            log("fresh Inicio: " + traceback.format_exc(), xbmc.LOGERROR)
         if monitor.woke_at:
             try:
                 focus_after_wake(monitor)

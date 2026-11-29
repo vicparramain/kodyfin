@@ -63,7 +63,8 @@ ENDPOINTS = [
     # Bibliotecas asks each library for its newest few with their backdrops and its total.
     # A Reparto row asks for its people by ids with ProviderIds (their TMDb ids); a person page
     # without a whole server index finds the person's titles with personIds.
-    # Mi lista lists the favourite films and series of every library with isFavorite.
+    # Mi lista lists the favourite films and series of every library with isFavorite; the daily
+    # rows read them too, and what the user liked (filters=Likes) for the taste profile.
     ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
@@ -89,10 +90,11 @@ ENDPOINTS = [
     # Trakt to Jellyfin marks what was watched elsewhere with Trakt's date, as copies are marked
     ("Marcar como vista; Trakt to Jellyfin", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
     ("Marcar como no vista", "delete", "/UserPlayedItems/{itemId}", ["userId"]),
-    # Post-play rating, as Netflix's: No me gusta / Me gusta (likes), Me encanta (a favourite too)
+    # The rating, as Netflix's (kodyfin.ratings: the end of a film and of a series, Valorar on the
+    # item pages): No me gusta / Me gusta set the likes, Me encanta a like and a favourite too
     ("Me gusta / No me gusta", "post", "/UserItems/{itemId}/Rating", ["userId", "likes"]),
     ("Rating taken back", "delete", "/UserItems/{itemId}/Rating", ["userId"]),
-    # Mi lista is the favourites: its heart and the item menu add and remove, as Me encanta will
+    # Mi lista is the favourites: its heart and the item menu add and remove, as Me encanta does
     ("Mi lista, Me encanta: a favourite", "post", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Quitar de Mi lista", "delete", "/UserFavoriteItems/{itemId}", ["userId"]),
     ("Movie recommendations", "get", "/Movies/Recommendations",
@@ -101,6 +103,9 @@ ENDPOINTS = [
     ("Quick Connect: start", "post", "/QuickConnect/Initiate", []),
     ("Quick Connect: poll", "get", "/QuickConnect/Connect", ["secret"]),
     ("Quick Connect: log in", "post", "/Users/AuthenticateWithQuickConnect", []),
+    # The setup wizard signs JellyCon in with the user's one approval: JellyCon's own request,
+    # approved with kodyfin's token as a Jellyfin app approves a code
+    ("Quick Connect: approve JellyCon's request (setup wizard)", "post", "/QuickConnect/Authorize", ["code"]),
     ("Password log in (fallback)", "post", "/Users/AuthenticateByName", []),
     # Ajustes, Cuentas: Cerrar sesión ends kodyfin's session on the server
     ("Cerrar sesion", "post", "/Sessions/Logout", []),
@@ -119,7 +124,9 @@ ENUMS = {
                    "RemoteTrailers", "MediaSourceCount"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
-    "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable"],
+    # Likes: the daily rows read what the user liked (kodyfin.ratings). Not Dislikes: on 12.4.0 it
+    # returns every item not liked, unrated ones too, so kodyfin keeps its own record of dislikes
+    "ItemFilter": ["IsPlayed", "IsUnplayed", "IsResumable", "Likes"],
     "MediaSegmentType": ["Intro", "Outro", "Recap", "Preview"],
     "CollectionType": ["movies", "tvshows"],
 }
@@ -153,6 +160,8 @@ FIELDS = {
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
     "MediaSegmentDtoQueryResult": ["Items"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],
+    # The setup wizard checks a typed address and names the Jellyfin it found
+    "PublicSystemInfo": ["ServerName", "Version", "Id"],
     "AuthenticationResult": ["AccessToken", "User"],
 }
 
@@ -166,7 +175,10 @@ TMDB_ENDPOINTS = [
     ("Termina la saga: a film's collection; Recomendado: with its recommendations appended",
      "/3/movie/{movie_id}", ["language", "append_to_response"]),
     ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
-    ("Termina la saga: a collection's films", "/3/collection/{collection_id}", ["language"]),
+    # The film page's saga row too, which takes the collection's name from the same answer
+    ("Termina la saga, a film's saga: a collection's name and films", "/3/collection/{collection_id}", ["language"]),
+    # Próximamente: when the next episode of a series the user follows airs (the daily work)
+    ("Proximamente: a series' next episode", "/3/tv/{series_id}", ["language"]),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -184,7 +196,11 @@ TMDB_FIELDS = {
     "/3/trending/all/{time_window}": ["total_pages", "results.id", "results.media_type"],
     "/3/movie/{movie_id}": ["belongs_to_collection.id"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
-    "/3/collection/{collection_id}": ["parts.id", "parts.release_date"],
+    "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
+    # The document declares next_episode_to_air with no shape (its example is null): it has
+    # last_episode_to_air's, whose fields are checked (and answered so, checked live 29 Nov 2026)
+    "/3/tv/{series_id}": ["next_episode_to_air", "last_episode_to_air.air_date", "last_episode_to_air.season_number",
+                          "last_episode_to_air.episode_number"],
     "/3/search/person": ["results.id", "results.name", "results.known_for_department", "results.gender",
                          "results.profile_path", "results.popularity"],
     "/3/person/{person_id}": ["id", "name", "biography", "birthday", "place_of_birth", "known_for_department",

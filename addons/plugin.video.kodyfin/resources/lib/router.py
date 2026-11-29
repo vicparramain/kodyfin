@@ -8,6 +8,8 @@ Rows, for lists on Inicio and the item pages:
   ?row=library&id=..&kind=..       a library's row on Inicio: its newest 20
   ?row=cast&id=..                  the cast of an item page; each person opens their page
   ?row=similar&id=..               Más como esta
+  ?row=saga&id=..                  a film's saga, in release order (kodyfin.saga); its first item
+                                   carries rowtitle and rowcount, the film on show property here
   ?row=seasons&id=..               season tabs of a series page
   ?row=episodes&series=..&season=..
 Novedades, the library rows and Más como esta show one card per film, 4K when any copy is, once the
@@ -19,6 +21,8 @@ its cards in one request and without those watched since; empty until the servic
   ?row=recommended                 Recomendado para ti
   ?row=unwatched                   De tus géneros, sin ver
   ?row=saga                        Termina la saga
+  ?row=pick                        ¿No sabes qué ver?: today's picks as cards, one on show at a time
+                                   (Rows.xml); a card's caption names its kind and first genre
   ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
@@ -42,9 +46,15 @@ Actions:
   ?action=watched&id=..&played=1|0
   ?action=mylist&id=..&on=1|0       Añadir a Mi lista or Quitar de Mi lista (every copy), as the
                                    item pages' heart and the item menu do; Me encanta can too
+  ?action=rate&id=..&rating=down|up|love|none   No me gusta, Me gusta, Me encanta, or the rating
+                                   taken back: the end panel and the item pages' Valorar
+                                   (kodyfin.ratings, the one way kodyfin rates)
+  ?action=endopen&id=..[&kind=series]  OK on a card of the end panel: playback has stopped, and
+                                   the title's page opens
   ?action=more&key=..              the grid on show shows one page more
 """
 
+import datetime
 import json
 import os
 import time
@@ -57,7 +67,7 @@ import xbmcplugin
 import xbmcvfs
 
 # Only what most calls use; the rest loads where it is needed (each import costs on the TV)
-from kodyfin import fit, jellyfin, jobs, menu, pages, present, rows
+from kodyfin import fit, following, jellyfin, jobs, menu, pages, present, rows
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -65,7 +75,7 @@ LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
-DAILY_ROW_NAMES = ("top10", "because", "recommended", "unwatched", "saga")
+DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -84,7 +94,7 @@ TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 3
             "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
             "mark_seen": 30044, "mark_unseen": 30046, "movies_count": 30061,
             "one_movie": 30062, "shows_count": 30063, "one_show": 30064, "thousands": 30065,
-            "latest": 30180, "list_and": 30181, "my_list": 30240}
+            "latest": 30180, "list_and": 30181, "my_list": 30240, "rate": 30400}
 # kodyfin.roles.Texts: cast roles, on the item pages and the person page
 ROLE_TEXT_IDS = {"role": 30030, "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223,
                  "narrator": 30224, "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
@@ -97,7 +107,19 @@ SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
 READ_MORE = 30058
 BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
+# kodyfin.following: the series the user watches, kept by service.kodyfin (Nuevo episodio, Nueva
+# temporada, Próximamente), and the episodes Inicio's notice has named, in the page cache
+FOLLOWING = os.path.join(PROFILE, "following.json")
+NOTIFIED = os.path.join(PROFILE, "pages", "notified.json")
+NEW_EPISODE, NEW_SEASON = 30482, 30483
+FOLLOWING_TEXT_IDS = {"episode": 30484, "season": 30485, "today": 30486, "tomorrow": 30487, "weekday": 30488,
+                      "date": 30489, "date_year": 30490, "weekdays": 30491, "months": 30492, "reference": 30493,
+                      "one": 30494, "one_season": 30495, "two": 30496, "more": 30497}
 MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
+RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: what kodyfin rated
+# Set on the dev computer only (tools/dev.py dryrun): ratings and Me encanta's favourite are logged,
+# not sent, as the server is a friend's
+DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
@@ -227,10 +249,82 @@ def keep_for_screensaver(row, items):
     remember(row, {"items": [screensaver.trim(item) for item in items]})
 
 
+# ----- the series the user watches (kodyfin.following) ----------------------------------------
+
+def following_texts():
+    words = following.Texts()
+    for name, string_id in FOLLOWING_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    return words
+
+
+class Marks(object):
+    """What a row's cards say of the series the user watches: Nuevo episodio or Nueva temporada
+    (mockup 83) and when the next episode comes (Próximamente, mockups 84 and 85), from the service's
+    ledger and what the row already has, with no request."""
+
+    def __init__(self, api):
+        from kodyfin import serverindex
+        self.ledger = following.load(FOLLOWING, serverindex.fingerprint(api))
+        self.now = serverindex.utcnow()
+        self.today = datetime.date.today()
+        self.words = following_texts() if self.ledger else None
+        self.labels = {"episode": string(NEW_EPISODE), "season": string(NEW_SEASON)}
+
+    def kind(self, item, next_up=False):
+        """"episode", "season" or "" for a card: a series, or Seguir viendo's next episode (an
+        episode started is no longer new)."""
+        if not self.ledger:
+            return ""
+        if item.get("Type") == "Episode":
+            if not next_up:
+                return ""
+            return following.label(self.ledger.get(item.get("SeriesId")), item.get("DateCreated"), self.now,
+                                   season=item.get("ParentIndexNumber") or 0)
+        if item.get("Type") != "Series":
+            return ""
+        user = item.get("UserData") or {}
+        return following.label(self.ledger.get(item.get("Id")), item.get("DateLastMediaAdded"), self.now,
+                               unplayed=user.get("UnplayedItemCount"), played=bool(user.get("Played")))
+
+    def of(self, item, next_up=False):
+        """(label text, (Próximamente's line, its episode)) for card_item."""
+        kind = self.kind(item, next_up)
+        coming = ("", "")
+        if self.ledger and item.get("Type") == "Series":
+            coming = following.upcoming(self.ledger.get(item.get("Id")), self.today, self.words)
+        return self.labels.get(kind, ""), coming
+
+
+def announce(cards, marks):
+    """Inicio's notice (mockup 83): one line under the clock naming what arrived in Seguir viendo
+    since its series was watched, each episode once (NOTIFIED). The skin shows it for a few seconds
+    (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the row."""
+    if not marks.ledger:
+        return
+    notified = following.load_notified(NOTIFIED)
+    found = following.arrivals(cards, set(notified))
+    if not found:
+        return
+    line = following.notice(found, marks.words)
+    following.save_notified(NOTIFIED, notified + [card[0] for card in found])
+    # Not waited for, and no window touched from here: Kodi runs them on its own loop. Quotes keep the
+    # commas of a title in the value. Timers.xml puts it away (noticeoff) 8 s after it shows.
+    xbmc.executebuiltin("ClearProperty(kodyfin.noticeoff,home)")
+    xbmc.executebuiltin('SetProperty(kodyfin.notice,"{}",home)'.format(line.replace('"', "\u201d")
+                                                                          .replace("\\", "/")))
+
+
 # ----- rows -----------------------------------------------------------------------
 
-def card_item(card, menu_text=""):
-    """menu_text: what the item menu needs (menu.describe), so it opens without the server."""
+def card_item(card, menu_text="", marks=None):
+    """menu_text: what the item menu needs (menu.describe), so it opens without the server. marks:
+    (label, (line, reference)) of a series the user watches (Marks): Nuevo episodio or Nueva
+    temporada on the card, and when its next episode comes in the hero, whose plot then keeps two
+    lines."""
+    label, (coming, reference) = marks or ("", ("", ""))
     item = xbmcgui.ListItem(card.title, offscreen=True)
     item.setArt(card.art)
     item.setProperties({
@@ -238,8 +332,11 @@ def card_item(card, menu_text=""):
         "chip": card.chip,
         "meta": card.meta,
         "rating": card.rating,
-        # Inicio's hero shows three lines, cut with an ellipsis; the info tag keeps the whole plot
-        "plot": fit.clamp(card.plot, *fit.HERO)[0],
+        # Inicio's hero shows three lines, cut with an ellipsis (two under Próximamente's line); the
+        # info tag keeps the whole plot
+        "plot": fit.clamp(card.plot, *(fit.HERO_SHORT if coming else fit.HERO))[0],
+        "new": label, "neww": str(following.label_width(label)) if label else "",
+        "upcoming": coming, "upcomingref": reference,
         "remaining": card.remaining,
         "percent": str(card.percent),
         "titlemode": card.title_mode,
@@ -275,12 +372,17 @@ def card_rows(api, row, params):
                 entry.item["Genres"] = genres.get(entry.item.get("SeriesId"), [])
         keep_for_screensaver(row, [entry.item for entry in entries])
         dark = dark_logos(api, [entry.item for entry in entries])
-        listed = []
+        marks = Marks(api)
+        listed, labelled = [], []
         for entry in entries:
             card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark)
-            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True))
+            kind = marks.kind(entry.item, entry.next_up)
+            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
+                                    (marks.labels.get(kind, ""), ("", "")))
             listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
             listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
+            labelled.append((card.item_id, card.title, kind))
+        announce(labelled, marks)
         return listed
     if row not in ("latest_movies", "latest_shows", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
@@ -297,7 +399,7 @@ def card_rows(api, row, params):
         elif row == "latest_shows":
             items, badged = merge_copies(index, latest_shows(api, LIMIT + spare), LIMIT, hidden=hidden)
         else:
-            items = api.similar(params["id"], SIMILAR + spare)
+            items = without_saga(params["id"], without_disliked(index, api.similar(params["id"], SIMILAR + spare)))
             items, badged = merge_copies(index, items, SIMILAR, page_id=params["id"], hidden=hidden)
     finally:
         if index:
@@ -311,9 +413,39 @@ def card_rows(api, row, params):
     # A card 4K through another copy says so, badge and meta line alike
     cards = [present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
              for item in items]
+    marks = Marks(api)
     return [(page_url(c.item_id, "series" if item.get("Type") == "Series" else ""),
-             card_item(c, menu.describe(item, localised)), True)
+             card_item(c, menu.describe(item, localised), marks.of(item)), True)
             for item, c in zip(items, cards)]
+
+
+def without_saga(item_id, items):
+    """Más como esta less the films of the page's saga, which its own row shows right above (as
+    kodyfin.saga has kept it: no request here, so a first opening may still show them)."""
+    from kodyfin import saga
+    page = recall("item-" + item_id)
+    if not page or page.get("Type") != "Movie":
+        return items
+    found = saga.lookup(page, saga.Cache(SAGAS), None, datetime.date.today())
+    films = set(found.films) if found else set()
+    return [item for item in items if str((item.get("ProviderIds") or {}).get("Tmdb") or "") not in films]
+
+
+def without_disliked(index, items):
+    """Más como esta without the titles rated No me gusta (kodyfin's record of ratings), any copy
+    of them, as no row that recommends offers one."""
+    from kodyfin import ratings
+    disliked = [item_id for item_id, entry in ratings.load(RATINGS).items() if entry.get("r") == ratings.DOWN]
+    if not disliked:
+        return items
+    import sqlite3
+    try:
+        stored = index.keys(disliked + [item.get("Id") for item in items]) if index else {}
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        stored = {}
+    banned = set(disliked) | {stored[item_id] for item_id in disliked if item_id in stored}
+    return [item for item in items if item.get("Id") not in banned and stored.get(item.get("Id")) not in banned]
 
 
 def one_copy_each(api, entries):
@@ -375,7 +507,7 @@ def latest_shows(api, limit):
     (rows.latest_shows_libraries), asked for together and mixed, newest episode first."""
     sort_by, sort_order = rows.sort_params("added", "shows")
     asked = [jobs.Job(api.library_items, library.id, rows.ITEM_TYPES["shows"], 0, limit, sort_by, sort_order,
-                      jellyfin.FIELDS + ",DateLastMediaAdded")
+                      jellyfin.FIELDS)
              for library in rows.latest_shows_libraries(rows.libraries(cached_views(api)))]
     return rows.newest_first([item for job in asked for item in job.result()[0]])
 
@@ -422,8 +554,9 @@ def daily_rows(api):
 def daily_row(api, row):
     """A poster row of the daily rows: its cards in one request, in the service's order, less
     those watched since it made them. Top 10 ranks its cards; the first card of Porque viste
-    carries the row's title, which names the film it follows."""
-    from kodyfin import discovery
+    carries the row's title, which names the film it follows. ¿No sabes qué ver? (pick) shows its
+    cards one at a time, landscape (Rows.xml)."""
+    from kodyfin import discovery, genres
     made = daily_rows(api) or {}
     ids = (made.get("rows") or {}).get(row) or []
     if not ids:
@@ -437,14 +570,17 @@ def daily_row(api, row):
     dark = dark_logos(api, items)  # the service measured them already, as a rule
     badged = set(made.get("4k") or ())
     title = (made.get("because") or {}).get("title")
+    marks = Marks(api)
     listed = []
     for position, item in enumerate(items):
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        entry = card_item(card, menu.describe(item, localised))
+        entry = card_item(card, menu.describe(item, localised), marks.of(item))
         if top:
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
+        if row == "pick":  # the caption under the card: "Película · Acción"
+            entry.setProperty("chip", localised.separator.join([card.chip] + genres.distinct(item.get("Genres"), 1)))
         listed.append((card_url(card), entry, True))
     return listed
 
@@ -481,6 +617,69 @@ def genre_row(api):
                              "meta": present.library_meta("movies", count, localised),
                              "plot": plot, "plotlines": lines})
         listed.append((path, entry, True))
+    return listed
+
+
+SAGAS = os.path.join(PROFILE, "sagas.json")  # kodyfin.saga.FILENAME: TMDb's collections, kept
+SAGA_TITLE, SAGA_PLAIN = 30480, 30481
+
+
+def saga_row(api, params):
+    """La saga (mockup 87): every film of the page's film's TMDb collection that the server has, in
+    release order, the film on show in its place (property here), watched marks on. The first item
+    carries the row's title and count (rowtitle, rowcount). TMDb is asked only for what the plugin
+    has not kept (kodyfin.saga), in this row's own call, so the page never waits for it. No row
+    without a TMDb key or a whole server index, or when the server has one film of the saga only."""
+    import sqlite3
+
+    from kodyfin import discovery, saga, serverindex
+    from kodyfin import tmdb as tmdb_api
+    item = recall("item-" + params["id"]) or api.item(params["id"])
+    if item.get("Type") != "Movie":
+        return []
+    cache = saga.Cache(SAGAS)
+    key = ADDON.getSetting("tmdb_key").strip()
+    try:
+        found = saga.lookup(item, cache, (lambda: tmdb_api.Client(key, timeout=saga.TIMEOUT)) if key else None,
+                            datetime.date.today())
+    except tmdb_api.TmdbError as error:
+        log("saga: {}".format(error), xbmc.LOGWARNING)
+        found = None
+    try:
+        cache.save()
+    except OSError as error:
+        log("saga: {}".format(error), xbmc.LOGWARNING)
+    if not found:
+        return []
+    index = serverindex.open_ready(SERVER_INDEX, api)
+    if not index:
+        return []
+    try:
+        titles = index.tmdb_titles([("Movie", film) for film in found.films], rows.hidden_ids(cached_views(api)))
+    except sqlite3.Error as error:
+        log("server index: {}".format(error), xbmc.LOGWARNING)
+        return []
+    finally:
+        index.close()
+    shown = [(film, titles[("Movie", film.lower())]) for film in found.films if ("Movie", film.lower()) in titles]
+    if len(shown) < saga.MINIMUM:
+        return []
+    ids = [copy.id for _, copy in shown]
+    items = discovery.in_order(api.items(ids, fields=jellyfin.LIGHT_FIELDS), ids)
+    badged = {copy.id for _, copy in shown if copy.is4k}
+    own = {copy.id for film, copy in shown if film == str((item.get("ProviderIds") or {}).get("Tmdb") or "")}
+    localised = texts()
+    listed = []
+    for position, entry_item in enumerate(items):
+        card = present.card(entry_item, localised, api.image_url, is4k=entry_item.get("Id") in badged)
+        entry = card_item(card, menu.describe(entry_item, localised))
+        if entry_item.get("Id") in own or entry_item.get("Id") == item.get("Id"):
+            entry.setProperty("here", "true")  # the film on show: OK goes back to its buttons
+        if position == 0:
+            entry.setProperty("rowtitle", string(SAGA_TITLE).format(name=found.name) if found.name
+                              else string(SAGA_PLAIN))
+            entry.setProperty("rowcount", str(len(items)))
+        listed.append((card_url(card), entry, True))
     return listed
 
 
@@ -893,11 +1092,13 @@ def mylist_row(api, params):
     part = (state.get("rows") or {}).get(kind) or {}
     badged, dark = set(part.get("4k") or ()), set(state.get("dark") or ())
     localised = texts()
+    marks = Marks(api)
     listed = []
     for item in part.get("items") or ():
         # A card 4K through another copy says so, badge and meta line alike
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised)), True))
+        listed.append((card_url(card) + suffix, card_item(card, menu.describe(item, localised), marks.of(item)),
+                       True))
     return listed
 
 
@@ -934,6 +1135,77 @@ def set_in_list(api, params):
     HOME.setProperty("kodyfin.fav", "1" if on else "0")
     if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
         xbmc.executebuiltin("Container.Refresh")
+
+
+def rated_now(item_id, server):
+    """The rating a page or the end panel shows: the server's, Me gusta where kodyfin recorded Me
+    gusta for a title that is a favourite anyway (kodyfin.ratings.reconcile)."""
+    from kodyfin import ratings
+    return ratings.reconcile(server or "", ratings.recorded(ratings.load(RATINGS), item_id))
+
+
+def rate_title(api, params):
+    """No me gusta, Me gusta or Me encanta (rating=down, up or love), or none: the rating taken
+    back, from the end panel (Custom_1183_End.xml) and the item pages' Valorar. The skin works out
+    which from what it shows, and shows it at once: kodyfin.ratefor names the title and kodyfin.rate
+    says the rating (Home properties, as the heart's kodyfin.favfor and kodyfin.fav); should the
+    server say no, the skin goes back to what it showed before. kodyfin.ratings.rate does the rest,
+    for every copy of a film; Me encanta's favourite changes Mi lista as its heart does. Trakt
+    hears of it too (kodyfin.ratings.others: queued for the service while an account is connected)."""
+    from kodyfin import ratings, trakt
+    item_id, after = params.get("id", ""), params.get("rating", "")
+    after = ratings.NONE if after == "none" else after
+    if not item_id or after not in ratings.CHOICES + (ratings.NONE,):
+        return
+    group, _ = copy_group(api, item_id)
+    dry_run = HOME.getProperty(DRY_RUN) == "1"
+    try:
+        change = ratings.rate(api, item_id, after, RATINGS, MYLIST, copies=group, dry_run=dry_run,
+                              log=lambda message: log("rating: " + message),
+                              listeners=ratings.others(xbmcvfs.translatePath(trakt.FOLDER)))
+    except jellyfin.JellyfinError:
+        if HOME.getProperty("kodyfin.ratefor") == item_id:  # the skin showed it at once: back
+            HOME.clearProperty("kodyfin.ratefor")
+            HOME.clearProperty("kodyfin.rate")
+        raise
+    HOME.setProperty("kodyfin.ratefor", item_id)
+    HOME.setProperty("kodyfin.rate", after or "none")
+    if after == ratings.DOWN:
+        drop_from_daily_rows(group or [item_id])
+    if change.favourite is not None:  # Me encanta's favourite: Mi lista and the hearts follow
+        on = "1" if change.favourite else "0"
+        HOME.setProperty("kodyfin.mylist." + item_id, on)
+        HOME.setProperty("kodyfin.favfor", item_id)
+        HOME.setProperty("kodyfin.fav", on)
+        if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+            xbmc.executebuiltin("Container.Refresh")
+
+
+def drop_from_daily_rows(copies):
+    """No me gusta: the title leaves today's recommendation rows now (Top 10, a ranking, keeps it),
+    and they load again (kodyfin.watched is in their paths); the daily work leaves it out from then
+    on (kodyfin.discovery)."""
+    from kodyfin import discovery
+    data = discovery.read(DAILY_ROWS)
+    if data and discovery.without_disliked(data, copies):
+        discovery.write(DAILY_ROWS, data)
+        HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
+
+
+END_STOP_WAIT = 4.0  # s the end panel's card waits at most for playback to stop
+
+
+def end_open(params):
+    """OK on a card of the end panel (Custom_1183_End.xml): the skin has stopped playback, and once
+    Kodi has left the player the title's page opens over where the film was started from (a page of
+    the video window, or Inicio), so Back returns there."""
+    waited = 0.0
+    while waited < END_STOP_WAIT and xbmc.getCondVisibility("Player.HasMedia | Window.IsActive(fullscreenvideo)"):
+        xbmc.sleep(100)
+        waited += 0.1
+    xbmc.sleep(300)  # the window under the player is back: a page opened sooner goes under it
+    if params.get("id"):
+        open_page(params["id"], "series" if params.get("kind") == "series" else "")
 
 
 def season_row(api, params):
@@ -1087,10 +1359,11 @@ def library_row(api, params):
             index.close()
     dark = dark_logos(api, items)  # the hero shows their clear logos
     localised = texts()
+    marks = Marks(api)
     listed = []
     for item in items:
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
-        listed.append((card_url(card), card_item(card, menu.describe(item, localised)), True))
+        listed.append((card_url(card), card_item(card, menu.describe(item, localised), marks.of(item)), True))
     return listed
 
 
@@ -1355,10 +1628,13 @@ def more(params):
 
 # ----- pages ----------------------------------------------------------------------
 
-BUTTON_PLACES = 7  # MyVideoNav.xml's places in a page's row of buttons
+BUTTON_PLACES = 8  # MyVideoNav.xml's places in a page's row of buttons
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
-                "mylist": "heart"}
+                "mylist": "heart", "rate": "rate"}
+# The rows of buttons (MyVideoNav.xml): a place's id is its row's and its number (8040 the fourth of
+# the movie page's); Valorar takes the place's id and 0, or 90 when the row goes round
+BUTTON_ROWS = {"movie": 8000, "series": 8100}
 
 def play_url(page, ticks):
     """Play the page's film: its best version, which may be another library's copy."""
@@ -1380,6 +1656,8 @@ BUTTON_ACTIONS = {
     "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
     # Mi lista: the skin adds on=1 or on=0, as its heart is empty or full (MyVideoNav.xml, PageInList)
     "mylist": lambda page: url(action="mylist", id=page.item_id),
+    # Valorar opens its three in the row's place; each adds its rating (EndIncludes.xml, RateTray)
+    "rate": lambda page: url(action="rate", id=page.item_id),
     "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
 }
 
@@ -1427,7 +1705,13 @@ def build_page(api, params):
 
 
 def list_page(handle, api, page, item, episode_index):
-    plot, cut = fit.clamp(page.plot, *(fit.SERIES if page.kind == "series" else fit.MOVIE))
+    coming, reference = ("", "")
+    if page.kind == "series":  # Próximamente (mockup 84): in the plot's first line
+        marks = Marks(api)
+        if marks.ledger:
+            coming, reference = following.upcoming(marks.ledger.get(page.item_id), marks.today, marks.words)
+    box = (fit.SERIES_SHORT if coming else fit.SERIES) if page.kind == "series" else fit.MOVIE
+    plot, cut = fit.clamp(page.plot, *box)
     buttons = list(page.buttons) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
 
     properties = {
@@ -1442,6 +1726,10 @@ def list_page(handle, api, page, item, episode_index):
         "castcount": str(len(page.cast)),
         # Mi lista's heart, full while the title is in it (any copy of a film)
         "inlist": "true" if page.in_list else "",
+        "upcoming": coming, "upcomingref": reference,
+        # Valorar: the rating given, Me gusta told from Me encanta by kodyfin's record (a favourite
+        # saved in Mi lista apart from it)
+        "rated": rated_now(page.item_id, page.rated),
     }
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
@@ -1456,6 +1744,10 @@ def list_page(handle, api, page, item, episode_index):
     # its value (name, note)
     buttons = buttons[:BUTTON_PLACES]
     properties["round"] = "true" if pages.round_buttons(buttons) else ""
+    # Where Valorar is, so its three give it the focus back: its place's control, labelled or round
+    place = next((index for index, button in enumerate(buttons, 1) if button.kind == "rate"), None)
+    if place:
+        properties["rateid"] = "{}{}".format(BUTTON_ROWS[page.kind] + 10 * place, "90" if properties["round"] else "0")
     for index, button in enumerate(buttons, 1):
         properties["b{}".format(index)] = pages.button_text(button.label, button.value)
         properties["b{}name".format(index)] = button.label
@@ -1690,6 +1982,11 @@ def menu_texts():
     return localised
 
 
+# Buttons that stand for a list's item: ¿No sabes qué ver?'s card and Otra, for its list of picks
+# (Rows.xml: the list never takes the focus)
+STAND_INS = {"5052": "5050", "5051": "5050"}
+
+
 def focused_item():
     """Where the item menu reads its item: the focused list's, else the window's own.
 
@@ -1699,6 +1996,7 @@ def focused_item():
     of ours (its items have a kind) is read by its id.
     """
     control = xbmc.getInfoLabel("System.CurrentControlId")
+    control = STAND_INS.get(control, control)
     focused = "Container({}).ListItem".format(control)
     if control and xbmc.getInfoLabel(focused + ".Property(kind)"):
         return focused
@@ -1791,9 +2089,11 @@ def run(argv):
             missing_title(params)
         elif action == "more":
             more(params)
+        elif action == "endopen":
+            end_open(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
-                       "mylist": set_in_list}.get(action)
+                       "mylist": set_in_list, "rate": rate_title}.get(action)
             api = client()
             if not handler:
                 log("unknown action " + action, xbmc.LOGWARNING)
@@ -1808,7 +2108,7 @@ def run(argv):
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
     # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
+    needs = {"cast": "id", "similar": "id", "saga": "id", "seasons": "id", "episodes": "season", "library": "id",
              "person": "key", "mylist": "kind"}
     # A person page checks its own (tmdb or name); Mi lista needs nothing
     page_needs = {"genre": "name", "person": "", "mylist": ""}
@@ -1832,6 +2132,8 @@ def run(argv):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
+            elif row == "saga":
+                listed = saga_row(api, params)
             elif row == "person":
                 listed = person_row(api, params)
             elif row == "mylist":
