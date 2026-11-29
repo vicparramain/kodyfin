@@ -748,17 +748,26 @@ def trakt_step(ui):
             return "skip", ""
         HOME.setProperty(TRAKT_RESULT, "running")
         xbmc.executebuiltin("RunScript({},trakt)".format(PLUGIN))
-        # The plugin's dialogs come over the window; its result once it leaves "running"
-        event, _ = ui.wait(until=lambda: HOME.getProperty(TRAKT_RESULT) not in ("running", ""), timeout=900)
+        # The plugin's dialogs (its keyboard, its code) come over the window; its result once it
+        # leaves "running". No dialog for a while and still running: it did not start.
+        seen = {"dialog": time.monotonic()}
+
+        def ended():
+            if xbmc.getCondVisibility("System.HasActiveModalDialog"):
+                seen["dialog"] = time.monotonic()
+            return (HOME.getProperty(TRAKT_RESULT) not in ("running", "")
+                    or time.monotonic() - seen["dialog"] > 15)
+
+        event, _ = ui.wait(until=ended, timeout=900)
         if event == "quit":
             return event, ""
-        result = HOME.getProperty(TRAKT_RESULT)
+        result = HOME.getProperty(TRAKT_RESULT) or "failed"
         HOME.clearProperty(TRAKT_RESULT)
         if result == "connected":
             break
         if result == "noapp":
             status = string(32196)
-        elif result.startswith("failed"):
+        elif result.startswith("failed") or result == "running":
             status = string(32197)
     account = trakt.read_account(kodi.path(trakt.FOLDER)) or {}
     note = string(32106).format(name=trakt.name_of(account)) if trakt.name_of(account) else string(32068)
@@ -800,17 +809,22 @@ def opensubtitles_step(ui):
         addon.setSetting(kodisettings.OPENSUBTITLES_USER, values["user"])
         addon.setSetting(kodisettings.OPENSUBTITLES_PASSWORD, values["password"])
         values.clear()
-        before = addon.getSetting(kodisettings.OPENSUBTITLES_STATUS)
+
+        def verdict():
+            """Its account's state as its own test leaves it: the status and when it was checked."""
+            fresh = kodi.addon(kodisettings.OPENSUBTITLES)
+            return tuple(fresh.getSetting(key) for key in (kodisettings.OPENSUBTITLES_STATUS, "account_checked_at",
+                                                           "account_verified_at", "account_details"))
+
+        before = verdict()
         ui.screen("message", ui.eyebrow("opensubtitles", True), string(32110), "", status=string(32116),
                   hint=string(32012))
         # Its own test of the account, which says how it went in its dialog and its settings
         xbmc.executebuiltin("RunScript({})".format(kodisettings.OPENSUBTITLES_TEST))
-        changed = wait_until(lambda: kodi.addon(kodisettings.OPENSUBTITLES).getSetting(
-            kodisettings.OPENSUBTITLES_STATUS) != before, 30, ui.monitor)
-        verdict = kodi.addon(kodisettings.OPENSUBTITLES).getSetting(kodisettings.OPENSUBTITLES_STATUS)
+        changed = wait_until(lambda: verdict() != before, 30, ui.monitor)
         if not changed:
             return "next", string(32117)
-        if verdict.startswith("OK"):
+        if verdict()[0].startswith("OK"):
             wait_until(lambda: not xbmc.getCondVisibility("System.HasActiveModalDialog"), 60, ui.monitor)
             return "next", string(32114)
         wait_until(lambda: not xbmc.getCondVisibility("System.HasActiveModalDialog"), 60, ui.monitor)
