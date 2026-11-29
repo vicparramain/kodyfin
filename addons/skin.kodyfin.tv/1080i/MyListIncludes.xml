@@ -61,6 +61,16 @@
     <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(plot)]</value>
     <value>$INFO[Container(7100).ListItem.Property(plot)]</value>
   </variable>
+  <!-- Próximamente (mockup 85): a followed series says when its next episode comes -->
+  <variable name="ListHeroUpcoming">
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(upcoming)]</value>
+    <value>$INFO[Container(7100).ListItem.Property(upcoming)]</value>
+  </variable>
+  <variable name="ListHeroUpcomingRef">
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(upcomingref)]</value>
+    <value>$INFO[Container(7100).ListItem.Property(upcomingref)]</value>
+  </variable>
+  <expression name="ListHeroHasUpcoming">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(upcoming))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(upcoming))]</expression>
   <expression name="ListHeroHasLogo">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Art(clearlogo))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Art(clearlogo))]</expression>
   <expression name="ListHeroHasRating">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(rating))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(rating))]</expression>
   <expression name="ListHeroTitleLarge">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(titlesize),l)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(titlesize),l)]</expression>
@@ -232,6 +242,12 @@
             <label>$VAR[ListHeroMeta]</label>
           </control>
         </control>
+        <include content="UpcomingLine">
+          <param name="top" value="268"/>
+          <param name="line" value="$VAR[ListHeroUpcoming]"/>
+          <param name="reference" value="$VAR[ListHeroUpcomingRef]"/>
+          <param name="visible" value="$EXP[ListHeroHasUpcoming]"/>
+        </include>
         <control type="textbox">
           <left>96</left>
           <top>268</top>
@@ -240,6 +256,7 @@
           <font>body</font>
           <textcolor>body</textcolor>
           <label>$VAR[ListHeroPlot]</label>
+          <animation effect="slide" end="0,39" time="0" condition="$EXP[ListHeroHasUpcoming]">Conditional</animation>
         </control>
       </control>
 

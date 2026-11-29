@@ -8,8 +8,13 @@ stay empty and the others are made all the same. Last, the clear logos of the ne
 of the newest in each library row, are measured into the plugin's logo cache, so Inicio never
 measures them on the TV.
 
+Then the series the user watches (kodyfin.following, with following_path): when each was watched,
+the newest episode of the few that got one since (one request each), the favourites (read for the
+ratings already), and for the followed ones TMDb's next episode. The plugin labels their cards with it (Nuevo
+episodio, Nueva temporada) and says when the next one comes (Próximamente).
+
 TMDb's answers are kept in a small file: the collection of a film for 90 days, recommendations
-and a collection's films for 7 (the spec's cache of TMDb data).
+and a collection's films for 7, a series' next episode for 1 (the spec's cache of TMDb data).
 
 The user's ratings (kodyfin.ratings) come from the server: what it lists as liked, the
 favourites, what the user played, and the titles kodyfin's record says were rated, asked for
@@ -29,7 +34,7 @@ import os
 import time
 from collections import namedtuple
 
-from . import ai, discovery, jellyfin, present, ratings, rows, serverindex
+from . import ai, discovery, following, jellyfin, present, ratings, rows, serverindex
 from . import tmdb as tmdb_api
 
 PAGE = 500  # played items per request
@@ -42,7 +47,7 @@ FILMS_A_DAY = 100  # films looked up at TMDb for their collection per day, the n
 FAVOURITES = 400  # favourites read for the taste profile, as Mi lista reads them (kodyfin.mylist.FETCH)
 KEEP_COLLECTION = datetime.timedelta(days=90)
 KEEP = datetime.timedelta(days=7)
-POSTER_ROWS = ("top10", "because", "recommended", "unwatched", "saga")
+POSTER_ROWS = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
 # complete: False when Kodi closed first or the index was not ready (nothing written); ai: the AI's
@@ -170,6 +175,18 @@ class _Tmdb(object):
         self.cache.put("parts/" + collection, [list(part) for part in answer])
         return answer
 
+    def next_episode(self, tmdb_id):
+        """[air date, season, episode] of a series' next episode, or None (none known, or TMDb
+        failing today)."""
+        fresh, value = self.cache.get("next/" + tmdb_id, following.KEEP_NEXT)
+        if fresh:
+            return value or None
+        answer = self._call(self.client.next_episode, tmdb_id) if self.live() else None
+        if answer is None and not self.live():
+            return None
+        self.cache.put("next/" + tmdb_id, list(answer) if answer else "")
+        return list(answer) if answer else None
+
     def recommendations(self, kind, tmdb_id):
         name = "recs/{}/{}".format(kind, tmdb_id)
         fresh, value = self.cache.get(name, KEEP)
@@ -201,7 +218,7 @@ def user_ratings(ask, api, records, played):
 
 
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
-         tmdb_client=None, log=None, ratings_path=None, trakt=None):
+         tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
@@ -209,7 +226,8 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     the clear logos of the new cards get measured ahead of Inicio; ratings_path: the plugin's
     record of what kodyfin rated (kodyfin.ratings.FILENAME). now: naive UTC; day: the local date
     that turns the rows. tmdb_client: for tests. trakt: {"ratings", "watched"} while a Trakt
-    account is connected (discovery.add_trakt), read once a day by the service.
+    account is connected (discovery.add_trakt), read once a day by the service. following_path:
+    where the ledger of the series the user watches goes (kodyfin.following), made after the rows.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -312,6 +330,27 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             return keys
         picker.take("recommended", find_recommended)
 
+        # ¿No sabes qué ver? takes the best fits first, De tus géneros the next ones. A later film of
+        # a saga the user has not begun is no pick: its first film stands in for it, when free.
+        def find_pick(allow):
+            keys = discovery.picks(catalog, profile, found, day, boosted, picker.taken, allow, rest | novedades)
+            if not tmdb.live():
+                return keys
+            picks = []
+            for key in keys:
+                title = catalog.titles[key]
+                collection = tmdb.collection_of(title.tmdb) if title.kind == "Movie" and title.tmdb else None
+                if collection:
+                    released = [film for film, date in tmdb.parts(collection) if date and date <= day.isoformat()]
+                    opening = discovery.saga_opening([catalog.by_tmdb.get(("Movie", film)) for film in released],
+                                                     found)
+                    if opening and opening != key:
+                        key = opening if (opening not in picker.taken and catalog.titles[opening].visible
+                                          and allow(catalog.titles[opening])) else None
+                if key and key not in picks:
+                    picks.append(key)
+            return picks
+        picker.take("pick", find_pick)
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
         # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left
@@ -352,6 +391,9 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             data["because"] = {"title": present.clean_title(title.name, title.year)[0],
                                "id": catalog.shown_copy(source["key"], False, hidden, skipped)}
         discovery.write(path, data)
+        if following_path:
+            history = episodes + [item for item in in_progress if item.get("Type") == "Episode"]
+            follow(ask, api, tmdb, catalog, history, favourites, following_path, now, serverindex.fingerprint(api))
     except Stopped:
         return summary({}, complete=False)
     finally:
@@ -365,6 +407,38 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         except Stopped:
             pass  # the plugin measures what is left
     return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]), ai_input=ai_input)
+
+
+def follow(ask, api, tmdb, catalog, history, favourites, path, now, source):
+    """The ledger of the series the user watches (kodyfin.following): when each was last watched and
+    its highest season, whether it is followed (Mi lista's favourites, read for the ratings already,
+    or played lately), the newest episode of those that got one since (the most recently watched
+    first, NEWEST_A_DAY at most), and TMDb's next episode of the followed ones (NEXT_A_DAY at most,
+    kept a day). Returns how many series."""
+    entries = following.build(catalog.titles, catalog.group_of, history, favourites, now)
+    recent = sorted(entries, key=lambda key: entries[key].get("watched") or "", reverse=True)
+    asked = 0
+    for key in recent:
+        title = catalog.titles[key]
+        if asked >= following.NEWEST_A_DAY or not following.wants_newest(entries[key], title.added):
+            continue
+        asked += 1
+        latest = max(title.copies, key=lambda copy: copy.added or "")
+        item = ask(api.newest_episode, latest.id)
+        if item and following.parse(item.get("DateCreated")):
+            entries[key]["newest"] = [following.stamp(following.parse(item["DateCreated"])),
+                                      item.get("ParentIndexNumber") or 0]
+    if tmdb.live():
+        followed = [key for key in recent if entries[key].get("follow") and catalog.titles[key].tmdb]
+        for key in followed[:following.NEXT_A_DAY]:
+            coming = tmdb.next_episode(catalog.titles[key].tmdb)
+            if coming:
+                entries[key]["next"] = coming
+            if not tmdb.live():
+                break
+    following.write(path, {"version": following.VERSION, "source": source, "made": serverindex.stamp(now),
+                           "series": following.by_copy(entries, catalog.titles)})
+    return len(entries)
 
 
 def library_newest(ask, api, views, log):

@@ -32,7 +32,7 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 | Duplicados entre bibliotecas | **Mejor:** una entrada por título, 4K, mejor versión, Elegir versión y vistos en todas las copias | Cada copia aparte | Las copias como fuentes de un título |
 | Perfiles | Un usuario con Quick Connect (decidido: la casa comparte usuario) | Varios usuarios y Quick Connect | **Mejor:** perfiles con PIN |
 | Ajustes | Pantalla propia, color de acento, filas de Inicio a elegir y los ajustes de Kodi con nuestro estilo | Muchos ajustes (rediseñados en 0.20) | **Mejor:** muy personalizable |
-| Instalación | Más pasos; asistente por construir | **Mejor:** Play Store y Quick Connect | APK de GitHub |
+| Instalación | Más pasos, pero con asistente: un solo código de Quick Connect para kodyfin y JellyCon, claves escritas desde el móvil con un QR y todos los ajustes de Kodi de una vez | **Mejor:** Play Store y Quick Connect | APK de GitHub |
 | Riesgos | Depende de JellyCon, que usa rutas antiguas; Kodi 22 aún en RC | **Mejor:** solo depende del servidor | Proyecto joven; Jellyfin experimental (#4789) |
 
 ## Qué hace kodyfin mejor que las dos
@@ -46,8 +46,8 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 ## Dónde kodyfin es peor o está sin hacer
 
 - **Arranque:** Kodi en frío tarda más que una app nativa (por medir en el Streamer).
-- **Puesta en marcha:** Kodi 22 RC2 instalado a mano, dos sesiones (kodyfin y JellyCon), clave de TMDb, y el asistente aún no existe.
-- **Por construir (en marcha):** el asistente de instalación.
+- **Puesta en marcha:** Kodi 22 RC2 instalado a mano y un repositorio que añadir antes del asistente; las claves (TMDb, Trakt, OpenSubtitles) se escriben una vez, desde el móvil.
+- **Por probar en la tele:** casi todo lo construido el 29 de noviembre se ha probado solo en el Kodi del ordenador.
 - **JellyCon:** de él dependen reproducir, el progreso y reanudar; usa rutas antiguas, así que una actualización del servidor podría romperlo.
 
 ## Quejas habituales de las otras dos, y si kodyfin las resuelve

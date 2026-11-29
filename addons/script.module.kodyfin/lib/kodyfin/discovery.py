@@ -7,6 +7,7 @@
   genres       Explorar por género: the server's genres as tiles, near-duplicates merged
   unwatched    De tus géneros, sin ver: the server's titles scored by the user's taste
   saga         Termina la saga: the next film of each collection the user started
+  pick         ¿No sabes qué ver?: the titles that fit the user's taste best, one on show at a time
 
 Every row holds only titles on the server, in a library kodyfin shows, and not watched; one
 card per title however many libraries hold it, and a title in one row only. The children's
@@ -54,6 +55,8 @@ WEAK = 5.0  # suggestions rated below this are left out of every row but Top 10
 # from a handful of votes, so it says nothing (the server does not tell how many votes).
 CREDIBLE = 9.2
 PER_GENRE = 5  # at most this many titles of a row led by the same genre
+PICKS = 12  # ¿No sabes qué ver?: today's picks, Otra going through them in turn...
+PICK_PER_GENRE = 2  # ...from as many genres as there are
 SEED_POOL = 12  # Recomendado: the best recent titles...
 SEEDS = 6  # ...of which these many feed today's row
 SOURCES = 8  # Porque viste turns through the last titles finished
@@ -525,6 +528,27 @@ def recommended(catalog, recommendations, found, taken=(), allow=eligible, skip=
 def unwatched(catalog, profile, found, day, boosted=(), taken=(), allow=eligible, skip=()):
     """De tus géneros, sin ver: well-rated titles never begun, by taste match, rating,
     freshness and TMDb's favour, varied by genre and turned daily."""
+    return _varied(catalog, profile, _by_taste(catalog, profile, found, day, boosted, taken, allow, skip),
+                   PER_GENRE, LIMIT + SPARE)
+
+
+def picks(catalog, profile, found, day, boosted=(), taken=(), allow=eligible, skip=()):
+    """¿No sabes qué ver? (mockup 86): the films and series that fit the user's taste best, never
+    begun and well rated, scored as De tus géneros scores them (and taken before it), PICKS of them
+    from as many genres as there are, today's best first. Otra goes through them in turn."""
+    return _varied(catalog, profile, _by_taste(catalog, profile, found, day, boosted, taken, allow, skip),
+                   PICK_PER_GENRE, PICKS)
+
+
+def saga_opening(keys, found):
+    """The film a saga is best begun with (keys: its films in release order, None for one the
+    server lacks): the first the user has not begun, or None when every one is."""
+    return next((key for key in keys if key is not None and key not in found.started), None)
+
+
+def _by_taste(catalog, profile, found, day, boosted, taken, allow, skip):
+    """[(score, key)], the best first: well-rated titles never begun that match the user's genres,
+    by taste match, rating, freshness and TMDb's favour, with the day's own turn."""
     year = day.year
     scored = []
     for key, title in catalog.titles.items():
@@ -540,14 +564,19 @@ def unwatched(catalog, profile, found, day, boosted=(), taken=(), allow=eligible
                  + 0.35 * _jitter(day, key))
         scored.append((score, key))
     scored.sort(key=lambda pair: (-pair[0], pair[1]))
-    keys, per_genre = [], {}
+    return scored
+
+
+def _varied(catalog, profile, scored, per_genre, count):
+    """count keys of scored in its order, at most per_genre of them led by the same genre."""
+    keys, led = [], {}
     for _, key in scored:
         lead = lead_genre(profile, catalog.titles[key].genres)
-        if per_genre.get(lead, 0) >= PER_GENRE:
+        if led.get(lead, 0) >= per_genre:
             continue
-        per_genre[lead] = per_genre.get(lead, 0) + 1
+        led[lead] = led.get(lead, 0) + 1
         keys.append(key)
-        if len(keys) >= LIMIT + SPARE:
+        if len(keys) >= count:
             break
     return keys
 

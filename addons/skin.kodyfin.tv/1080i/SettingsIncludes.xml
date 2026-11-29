@@ -134,6 +134,7 @@
 
   <include name="AjustesGroupTitle">
     <param name="label"/>
+    <param name="visible" default="true"/>
     <definition>
       <control type="label">
         <width>1120</width>
@@ -143,6 +144,7 @@
         <font>eyebrow</font>
         <textcolor>quiet</textcolor>
         <label>$PARAM[label]</label>
+        <visible>$PARAM[visible]</visible>
       </control>
     </definition>
   </include>
