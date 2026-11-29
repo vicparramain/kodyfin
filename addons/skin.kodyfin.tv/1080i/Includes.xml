@@ -273,6 +273,23 @@
 
   <!-- ===== Landscape card, 352x198 (Seguir viendo) ===== -->
 
+  <!-- Watched (the server's state; a series once all its episodes are): a white check in a dark
+       circle at the top left, the same on posters, cards, grid cells and episodes. -->
+  <include name="WatchedMark">
+    <param name="left" default="12"/>
+    <param name="top" default="12"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>28</width>
+        <height>28</height>
+        <texture>badges/watched.png</texture>
+        <visible>String.IsEqual(ListItem.Property(watched),true)</visible>
+      </control>
+    </definition>
+  </include>
+
   <include name="CardBody">
     <!-- Fallback tone, only when the server has no art: two masked layers would add up
          at the anti-aliased corners and show a light rim -->
@@ -413,6 +430,7 @@
         <label>4K</label>
       </control>
     </control>
+    <include>WatchedMark</include>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus
@@ -1573,33 +1591,7 @@
       <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
-    <control type="group">
-      <left>260</left>
-      <top>16</top>
-      <visible>String.IsEqual(ListItem.Property(seen),true)</visible>
-      <control type="image">
-        <width>84</width>
-        <height>27</height>
-        <texture border="7" colordiffuse="chip">shapes/r5.png</texture>
-      </control>
-      <control type="image">
-        <left>9</left>
-        <top>7</top>
-        <width>12</width>
-        <height>12</height>
-        <texture colordiffuse="text">icons/check-small.png</texture>
-      </control>
-      <control type="label">
-          <scroll>false</scroll>
-        <left>26</left>
-        <width>54</width>
-        <height>27</height>
-        <aligny>center</aligny>
-        <font>badge</font>
-        <textcolor>text</textcolor>
-        <label>$LOCALIZE[31034]</label>
-      </control>
-    </control>
+    <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
     <control type="progress">
       <left>4</left>
       <top>196</top>
@@ -1609,7 +1601,7 @@
       <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
       <midtexture colordiffuse="accent">shapes/card-bar-fill.png</midtexture>
       <info>ListItem.PercentPlayed</info>
-      <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + !String.IsEqual(ListItem.Property(seen),true)</visible>
+      <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + !String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
     <control type="label">
           <scroll>false</scroll>
