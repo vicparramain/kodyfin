@@ -93,6 +93,7 @@ class HomeApps(object):
         self.launched = None  # (package, wall clock): the last tile opened
         self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
+        self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
 
     # ----- start ---------------------------------------------------------------------------
 
@@ -138,7 +139,7 @@ class HomeApps(object):
                 reason, len(listing.apps), listing.source, len(changed_state["order"]),
                 ", listed again" if changed else "", (time.perf_counter() - started) * 1000))
         if ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE:
-            self.ask_companion("its file is {:.0f} min old".format((time.time() - listing.written / 1000.0) / 60))
+            self.ask_once_home = True  # not while Kodi starts: once Inicio shows, with nothing over it
         return listing
 
     def look_soon(self, reason):
@@ -175,6 +176,9 @@ class HomeApps(object):
                     self.look_soon("Kodi came back")
         if self.focus_until:
             self.focus_last_tile(now)
+        if self.ask_once_home and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER):
+            self.ask_once_home = False
+            self.ask_companion("its file was old as Kodi started")
 
     def came_back(self, reason):
         """Kodi is in front again after a while away: the row is looked at again soon (the companion
