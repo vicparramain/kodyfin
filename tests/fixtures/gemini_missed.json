@@ -1,0 +1,30 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\n  \"parrafos\": [\n    \"Inés comprueba que la llave no abre nada en el lugar y Tomás sugiere que debe abrir algo en otro sitio. Ella recuerda que casi son las once, la hora en la que aparece la voz.\",\n    \"Tomás observa que la radio está sin corriente, pero de repente se enciende sola. En ese instante, la voz pronuncia el nombre de Tomás e Inés le pregunta si lo ha escuchado.\"\n  ]\n}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 555,
+  "candidatesTokenCount": 100,
+  "totalTokenCount": 655,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 555
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "modelVersion": "gemini-3.5-flash-lite",
+ "responseId": "recorded"
+}

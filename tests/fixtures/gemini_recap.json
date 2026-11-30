@@ -1,0 +1,30 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\n  \"parrafos\": [\n    \"Inés volvió a Orilla Norte tras la muerte de su padre y encontró su cuaderno con una fecha en rojo y vecinos tachados. Tomás le pidió que no removiera el pasado. Inés reconoció la lancha de su padre en una subasta y, durante una niebla, oyó una voz por la radio del faro. Pasó tres noches esperando esa voz, mientras Tomás descubrió el registro del puerto corregido. Inés habló con Rosa sobre un barco sin nombre y, junto a Tomás, halló una caja vacía y una llave en una cala.\",\n    \"En el faro, Inés y Tomás comprobaron que alguien había desmontado la radio y dejado una nota con la letra del padre que advertía que no respondieran a la voz, a la que él también oía. Probaron la llave de la cala sin éxito y comprobaron que la radio se encendía sin corriente justo cuando se acercaba la hora habitual de la transmisión.\",\n    \"Lo dejasteis cuando, al apagarse la radio, la voz pronunció el nombre de Tomás en el faro.\"\n  ]\n}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 1109,
+  "candidatesTokenCount": 246,
+  "totalTokenCount": 1355,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 1109
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "modelVersion": "gemini-3.5-flash-lite",
+ "responseId": "recorded"
+}
