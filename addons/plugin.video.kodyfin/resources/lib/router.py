@@ -848,7 +848,7 @@ def outside_item(found, localised, rank=None):
     that show it. OK and the item menu open its dialog (action=missing). rank: its place in Top 10."""
     from kodyfin import elsewhere, outside, providers, tmdb
     key, title = outside.key_of(found), found.get("title") or ""
-    item = xbmcgui.ListItem(title, offscreen=True)
+    item = Item(title, offscreen=True)
     art = {}
     if found.get("poster"):
         art["poster"] = tmdb.image_url(found["poster"], POSTER_SIZE)
@@ -1650,9 +1650,19 @@ def unsave_elsewhere(title_key):
         list_changed(LIST_LEFT)
 
 
+def outside_changed():
+    """What lists the titles of the user's services changed (Mi lista, the person page's En tus servicios):
+    their kept listings list no more (kodyfin.pagecache's ROWS, as after a mark)."""
+    try:
+        pagecache.touch(fastpage.folder(), pagecache.ROWS)
+    except OSError as error:
+        log("kept pages: {}".format(error), xbmc.LOGWARNING)
+
+
 def list_changed(text_id):
     """A toast that says it (the dialog has gone), and Mi lista loads again when it is on show."""
     xbmcgui.Dialog().notification("Kodyfin", string(text_id), xbmcgui.NOTIFICATION_INFO, 3000)
+    outside_changed()
     if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
         xbmc.executebuiltin("Container.Refresh")
 
@@ -1720,6 +1730,7 @@ def put_aside(kind, tmdb_id, title, year, seen=False):
         else:
             told = trakt.queue_seen(folder, kind, tmdb_id, title, year)
     refresh_after_change([title_key])
+    outside_changed()
     # The person page's En tus servicios loads again without it (r in its path, PersonIncludes.xml)
     HOME.setProperty("kodyfin.putaside", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
     xbmcgui.Dialog().notification(ADDON.getAddonInfo("name"), string(SEEN_ON_TRAKT if told else SUGGESTIONS_OUT),
