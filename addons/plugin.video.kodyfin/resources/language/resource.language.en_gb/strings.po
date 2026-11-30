@@ -1053,3 +1053,28 @@ msgstr ""
 msgctxt "#30912"
 msgid "{n} of {total} · ◀ ▶ moves it · OK leaves it here · Back, as it was"
 msgstr ""
+
+# Ajustes' Aplicaciones (board L23): the row's count, the caption under the tile in focus, Añadir app's dialog (L24)
+msgctxt "#30913"
+msgid "On Home · {n}"
+msgstr ""
+
+msgctxt "#30914"
+msgid "{name} · {n} of {total}"
+msgstr ""
+
+msgctxt "#30915"
+msgid "Add to Home · {n} more apps on the TV"
+msgstr ""
+
+msgctxt "#30916"
+msgid "Choose an app"
+msgstr ""
+
+msgctxt "#30917"
+msgid "Every app on the TV is on Home already"
+msgstr ""
+
+msgctxt "#30918"
+msgid "Add app"
+msgstr ""
