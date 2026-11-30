@@ -880,3 +880,8 @@ msgstr ""
 msgctxt "#30586"
 msgid "Gemini's free tier is not offered here: turn billing on in Google AI Studio"
 msgstr ""
+
+# Ponme al día (mockups 115 and 116): the page's button and the item menu's line
+msgctxt "#30720"
+msgid "Catch me up"
+msgstr ""
