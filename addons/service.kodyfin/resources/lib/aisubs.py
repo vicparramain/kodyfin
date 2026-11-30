@@ -317,8 +317,19 @@ class AiSubtitles(object):
     def current(self, generation):
         return generation == self.generation and not self.abort()
 
-    def pause(self, reason):
-        self.state, self.reason = aisubs.PAUSED, reason
+    def show(self, generation, state, reason=None):
+        """The worker's state for the panel, unless another file plays meanwhile (a request under way
+        when it started must not speak for the new one)."""
+        if generation == self.generation:
+            self.state, self.reason = state, reason
+
+    def adopt(self, generation, translation, key):
+        """The translation the worker reads from now on, for the playback it began with."""
+        with self.lock:
+            if generation != self.generation:
+                return False
+            self.translation, self.key = translation, key
+        return True
 
     def work(self, generation, wake):
         try:
@@ -330,7 +341,7 @@ class AiSubtitles(object):
         api = self.client()
         item, source_id = self.item(), self.source_id
         if not api or not self.track:
-            self.pause(aisubs.SOURCE)
+            self.show(generation, aisubs.PAUSED, aisubs.SOURCE)
             return
         started = time.monotonic()
         store = subtitletext.Store(xbmcvfs.translatePath(SUBTITLES))
@@ -339,7 +350,7 @@ class AiSubtitles(object):
             found = subtitletext.first_full(api, store, item, source_id, order)
         except subtitletext.SubtitleError as error:
             self.log("ai subtitles: no source track ({}): {}".format(error.kind, error), xbmc.LOGWARNING)
-            self.pause(subtitletext.THIN if error.kind == subtitletext.THIN else aisubs.SOURCE)
+            self.show(generation, aisubs.PAUSED, subtitletext.THIN if error.kind == subtitletext.THIN else aisubs.SOURCE)
             return
         if not self.current(generation):
             return
@@ -349,23 +360,21 @@ class AiSubtitles(object):
         length = self.length
         if found.language == self.language:
             # An untagged track that reads in Spanish: shown as it is, nothing to translate
-            translation = aisubs.original(found.cues, length, found.language)
-            with self.lock:
-                self.translation, self.key = translation, key
-            self.state = aisubs.ORIGINAL
+            if self.adopt(generation, aisubs.original(found.cues, length, found.language), key):
+                self.show(generation, aisubs.ORIGINAL)
             return
         translation = self.store.load(key, found.cues, length, found.language)
-        with self.lock:
-            self.translation, self.key = translation, key
+        if not self.adopt(generation, translation, key):
+            return
         if translation.complete():
-            self.state = aisubs.DONE
+            self.show(generation, aisubs.DONE)
             self.log("ai subtitles: translated before, {} cues".format(len(translation.cues)))
             return
         secret, model = gemini()
         if not secret:
-            self.pause(aisubs.NO_KEY)
+            self.show(generation, aisubs.PAUSED, aisubs.NO_KEY)
             return
-        self.state = aisubs.TRANSLATING
+        self.show(generation, aisubs.TRANSLATING)
         client = ai.Client(secret, model, timeout=aisubs.TIMEOUT)
         pacer = aisubs.Pacer()
         totals = {"requests": 0, "prompt": 0, "output": 0, "seconds": 0.0}
@@ -387,7 +396,7 @@ class AiSubtitles(object):
                 run = translation.run(self.position)
             if run is None:
                 if translation.complete():
-                    self.state = aisubs.DONE
+                    self.show(generation, aisubs.DONE)
                     return
                 wake.wait(IDLE)  # far enough ahead: playback catches up
                 continue
@@ -407,15 +416,14 @@ class AiSubtitles(object):
                     with self.lock:
                         translation.broke(run)
                 if pacer.paused:
-                    self.pause(pacer.paused)
+                    self.show(generation, aisubs.PAUSED, pacer.paused)
                 self.log("ai subtitles: cues {} to {}: no answer ({}): {}".format(
                     run.first + 1, run.first + run.count, error.kind, error), xbmc.LOGWARNING)
                 continue
             with self.lock:
                 missing = translation.take(answer.data, run)
             pacer.went()
-            self.state = aisubs.DONE if translation.complete() else aisubs.TRANSLATING
-            self.reason = None
+            self.show(generation, aisubs.DONE if translation.complete() else aisubs.TRANSLATING)
             totals["requests"] += 1
             totals["prompt"] += answer.usage.get("prompt") or 0
             totals["output"] += answer.usage.get("output") or 0
