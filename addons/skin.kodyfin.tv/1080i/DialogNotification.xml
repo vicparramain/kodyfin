@@ -1,12 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Notification toast, top right under the clock (lower while the OSD shows its own). Kodi's ids: 400 icon, 401 heading, 402 text. -->
 <window>
+  <!-- Kodi's speech to text says Escuchando… and its outcome (Ningún resultado…) in toasts headed Voz a
+       texto, which only Buscar's voice dialog starts: that dialog says them itself (DialogKeyboard.xml's
+       hint), so they are never shown here. Kodi sets a toast's labels before it opens it, so the toast
+       hands its outcome to Buscar as it opens (searchwindow.confirm_heard), which closes it at once: the
+       next one opens the window again, and says its own. -->
+  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39179])">SetProperty(kodyfin.keyboard.toast,listening,home)</onload>
+  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39180])">SetProperty(kodyfin.keyboard.toast,nomatch,home)</onload>
+  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39178])">SetProperty(kodyfin.keyboard.toast,unavailable,home)</onload>
+  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39185])">SetProperty(kodyfin.keyboard.toast,permission,home)</onload>
+  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39181])">SetProperty(kodyfin.keyboard.toast,error,home)</onload>
   <controls>
     <control type="group">
       <right>72</right>
       <top>112</top>
       <width>560</width>
       <height>104</height>
+      <animation effect="fade" start="100" end="0" time="0" condition="$EXP[SpeechToast]">Conditional</animation>
       <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
         <effect type="fade" start="0" end="100" time="220"/>
         <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>

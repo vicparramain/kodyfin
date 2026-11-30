@@ -7,14 +7,38 @@
 <includes>
   <!-- Where Down from the top bar has nothing to go back to (script-kodyfin-search.xml's 9900): no
        key or row named, or a row that has lost its titles since -->
-  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),860) + String.IsEmpty(Window.Property(kodyfin.search.bridge))]</expression>
+  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),870) + Integer.IsEqual(Container(870).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),871) + Integer.IsEqual(Container(871).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),851) + Integer.IsEqual(Container(851).NumItems,0)]</expression>
 
-  <!-- Dime qué te apetece (mockups 102 to 104): the AI mode is on (searchwindow.py sets kodyfin.search.ai) -->
-  <expression name="SearchAi">String.IsEqual(Window.Property(kodyfin.search.ai),true)</expression>
+  <!-- A result row holds titles (Python fills them); an AI row takes its room while its placeholders
+       show too (searchwindow.py sets kodyfin.search.aibusy to the row's place: first or after) -->
+  <expression name="SearchHas870">Integer.IsGreater(Container(870).NumItems,0)</expression>
+  <expression name="SearchHas871">Integer.IsGreater(Container(871).NumItems,0)</expression>
+  <expression name="SearchHas850">Integer.IsGreater(Container(850).NumItems,0)</expression>
+  <expression name="SearchHas810">Integer.IsGreater(Container(810).NumItems,0)</expression>
+  <expression name="SearchHas820">Integer.IsGreater(Container(820).NumItems,0)</expression>
+  <expression name="SearchHas830">Integer.IsGreater(Container(830).NumItems,0)</expression>
+  <expression name="SearchHas851">Integer.IsGreater(Container(851).NumItems,0)</expression>
+  <expression name="SearchTakes850">$EXP[SearchHas850] | String.IsEqual(Window.Property(kodyfin.search.aibusy),first)</expression>
+  <expression name="SearchTakes851">$EXP[SearchHas851] | String.IsEqual(Window.Property(kodyfin.search.aibusy),after)</expression>
 
-  <variable name="SearchAiIntro">
-    <value condition="String.IsEqual(Window.Property(kodyfin.search.aiok),true)">$LOCALIZE[31680]</value>
-    <value>$LOCALIZE[31688]</value>
+  <!-- The hint under the keys: with Gemini the search takes a request too -->
+  <variable name="SearchHint">
+    <value condition="String.IsEqual(Window.Property(kodyfin.search.aiok),true)">$LOCALIZE[31780]</value>
+    <value>$LOCALIZE[31151]</value>
+  </variable>
+
+  <!-- A toast of Kodi's speech to text ("Voz a texto"), which the voice dialog says itself (DialogNotification.xml) -->
+  <expression name="SpeechToast">String.IsEqual(Control.GetLabel(401),$LOCALIZE[39177])</expression>
+
+  <!-- The voice dialog's hint (DialogKeyboard.xml): what to say, with Gemini a request too
+       (kodyfin.keyboard.ai), or what came of the listening (kodyfin.keyboard.heard, searchwindow.py) -->
+  <variable name="KeyboardVoiceHint">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),nomatch)">$LOCALIZE[31781]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),unavailable)">$LOCALIZE[31782]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),permission)">$LOCALIZE[31783]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))">$LOCALIZE[31784]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.ai))">$LOCALIZE[31785]</value>
+    <value>$LOCALIZE[31166]</value>
   </variable>
 
   <!-- Where the focus goes back to the keyboard: the key it left (kodyfin.search.key, which the
@@ -123,13 +147,14 @@
           <include content="SearchKeyLook"><param name="id" value="$PARAM[id]"/></include>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
-          <onright condition="$PARAM[results] + $EXP[SearchAi] + Integer.IsGreater(Container(850).NumItems,0)">850</onright>
-          <onright condition="$PARAM[results] + $EXP[SearchAi]">noop</onright>
-          <onright condition="$PARAM[results] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))">860</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
-          <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
-          <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
-          <onright condition="$PARAM[results]">830</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas870]">870</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas871]">871</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas850]">850</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas810]">810</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas820]">820</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas830]">830</onright>
+          <onright condition="$PARAM[results]">851</onright>
           <onup>$PARAM[column]</onup>
           <onup condition="System.Platform.Android">$PARAM[up_android]</onup>
           <onup>$PARAM[up]</onup>
@@ -185,13 +210,14 @@
           </include>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
-          <onright condition="$PARAM[results] + $EXP[SearchAi] + Integer.IsGreater(Container(850).NumItems,0)">850</onright>
-          <onright condition="$PARAM[results] + $EXP[SearchAi]">noop</onright>
-          <onright condition="$PARAM[results] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))">860</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
-          <onright condition="$PARAM[results] + Integer.IsGreater(Container(810).NumItems,0)">810</onright>
-          <onright condition="$PARAM[results] + Integer.IsGreater(Container(820).NumItems,0)">820</onright>
-          <onright condition="$PARAM[results]">830</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas870]">870</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas871]">871</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas850]">850</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas810]">810</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas820]">820</onright>
+          <onright condition="$PARAM[results] + $EXP[SearchHas830]">830</onright>
+          <onright condition="$PARAM[results]">851</onright>
           <onup>SetProperty(kodyfin.search.barfrom,$PARAM[id])</onup>
           <onup>9001</onup>
           <ondown condition="Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])">SetFocus($INFO[Window.Property(kodyfin.search.column)])</ondown>
@@ -211,40 +237,13 @@
     </definition>
   </include>
 
-  <!-- The sparkle (mockups 102 to 104) on a key: the ink while focused, the accent while the AI mode is on,
-       else the key's body colour. size, left and top: where it sits in the key's group. -->
-  <include name="SearchSpark">
-    <param name="id"/>
-    <param name="left"/>
-    <param name="top"/>
-    <param name="size" default="28"/>
-    <param name="on" default="$EXP[SearchAi]"/>
-    <definition>
-      <control type="image">
-        <left>$PARAM[left]</left>
-        <top>$PARAM[top]</top>
-        <width>$PARAM[size]</width>
-        <height>$PARAM[size]</height>
-        <texture colordiffuse="ink">icons/spark.png</texture>
-        <visible>Control.HasFocus($PARAM[id])</visible>
-      </control>
-      <control type="image">
-        <left>$PARAM[left]</left>
-        <top>$PARAM[top]</top>
-        <width>$PARAM[size]</width>
-        <height>$PARAM[size]</height>
-        <texture colordiffuse="accent">icons/spark.png</texture>
-        <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[on]]</visible>
-      </control>
-      <control type="image">
-        <left>$PARAM[left]</left>
-        <top>$PARAM[top]</top>
-        <width>$PARAM[size]</width>
-        <height>$PARAM[size]</height>
-        <texture colordiffuse="body">icons/spark.png</texture>
-        <visible>!Control.HasFocus($PARAM[id]) + ![$PARAM[on]]</visible>
-      </control>
-    </definition>
+  <!-- Five placeholder cards where an AI row's posters will be, while Gemini is asked (mockup 16) -->
+  <include name="SearchPlaceholders">
+    <control type="image"><left>0</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><left>264</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><left>528</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><left>792</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
+    <control type="image"><left>1056</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
   </include>
 
   <!-- A result row's catcher: a hidden edit with the row's id, before the row in the file. Text

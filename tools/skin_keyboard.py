@@ -11,7 +11,9 @@ Dirección IP (307), the layout (309) and, for passwords, Mostrar (310).
 Voice mode (Buscar's mic, Window(Home).Property(kodyfin.keyboard.voice)): the keys give way to a
 mic, and the dialog sends Action(VoiceRecognizer) to itself as it opens, Kodi's only way to
 Android's speech to text. What is heard lands in the text; Buscar takes it from there. Volver a
-escuchar starts again, Usar el teclado brings the keys back, Cancelar closes.
+escuchar starts again, Usar el teclado brings the keys back, Cancelar closes. Kodi's own toasts of
+speech to text (Escuchando…, Ningún resultado…) are hidden (DialogNotification.xml): the hint says
+the outcome instead (KeyboardVoiceHint, from kodyfin.keyboard.heard), and the mic stops breathing.
 The look is Buscar's keys (mockup 05) in the dialog of mockup 10.
 """
 from pathlib import Path
@@ -29,6 +31,9 @@ ROW_TOP = KEYS_TOP + ROWS * STEP + 8  # the row of Mayús, Espacio...
 PANEL_HEIGHT = ROW_TOP + KEY + 48
 VOICE = "!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.voice))"
 TYPING = "String.IsEmpty(Window(Home).Property(kodyfin.keyboard.voice))"
+# While Android listens: no outcome yet (searchwindow.confirm_heard sets kodyfin.keyboard.heard when Kodi's
+# speech to text says it heard nothing or failed: its own toast is hidden, DialogNotification.xml)
+LISTENING = "String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))"
 
 # The row under the keys: (id, label, width in key steps)
 FUNCTIONS = [(302, "$LOCALIZE[31157]", 2), (303, "$LOCALIZE[31158]", 2), (304, "$LOCALIZE[31159]", 2),
@@ -38,7 +43,8 @@ SIDE = [(300, "$LOCALIZE[31160]"), (301, "$LOCALIZE[31161]"), (308, "$LOCALIZE[3
 LAST = "last"  # the column's last place: 309 or 310
 # Voice mode's buttons: listen again, type instead, cancel (Kodi's own Cancelar is in the hidden
 # column, so this one clicks it). Ids from 500: Kodi types the label of any other button clicked.
-VOICE_BUTTONS = [(531, "$LOCALIZE[31167]", ["Action(VoiceRecognizer,10103)"]),
+VOICE_BUTTONS = [(531, "$LOCALIZE[31167]", ["ClearProperty(kodyfin.keyboard.heard,home)",
+                                             "Action(VoiceRecognizer,10103)"]),
                  (530, "$LOCALIZE[31165]", ["ClearProperty(kodyfin.keyboard.voice,home)", "SetFocus(100)"]),
                  (532, "$LOCALIZE[31161]", ["SendClick(10103,301)"])]
 
@@ -248,7 +254,7 @@ def main():
             "        <width>160</width>",
             "        <height>160</height>",
             '        <texture colordiffuse="surface">masks/circle.png</texture>',
-            '        <animation type="Conditional" condition="true" loop="true" reversible="false">',
+            '        <animation type="Conditional" condition="{}" loop="true" reversible="false">'.format(LISTENING),
             '          <effect type="zoom" start="100" end="112" center="auto" time="900" tween="sine" easing="inout"/>',
             '          <effect type="zoom" start="100" end="89.3" center="auto" time="900" delay="900" tween="sine" '
             'easing="inout"/>',
@@ -270,7 +276,7 @@ def main():
             "        <aligny>center</aligny>",
             "        <font>metasmall</font>",
             "        <textcolor>quiet</textcolor>",
-            "        <label>$LOCALIZE[31166]</label>",
+            "        <label>$VAR[KeyboardVoiceHint]</label>",
             "        </control>"]
     out += ['        <control type="grouplist">',
             "          <left>{}</left>".format(PAD),

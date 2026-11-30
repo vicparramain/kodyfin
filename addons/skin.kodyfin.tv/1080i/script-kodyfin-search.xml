@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Buscar (mockups 05 and 49): the Python window of plugin.video.kodyfin's script (the top bar's
-     Buscar runs RunScript(plugin.video.kodyfin,search); resources/lib/searchwindow.py), which fills the result
-     rows and sets the window's properties kodyfin.search.*: query (as typed, cut
-     to the field), count (the count line), busy (a search under way), none (no results for it)
-     and digits (the 123 page on show).
+<!-- Buscar (mockups 05, 49, 113 and 114): the Python window of plugin.video.kodyfin's script (the top
+     bar's Buscar runs RunScript(plugin.video.kodyfin,search); resources/lib/searchwindow.py), which fills
+     the result rows and sets the window's properties kodyfin.search.*: query (as typed, cut to the field)
+     or longquery (a query too long for one line, in two smaller ones), count (the count line), busy (a
+     search under way), none (no results for it), digits (the 123 page on show) and aiok (Gemini may be
+     asked: the hint says so).
      - Our keyboard: 28 keys in a 7x4 grid (4100 to 4127, their letters and the 123 page in the
        order of kodyfin.search.LETTERS and DIGITS) and above them the mic (Android only), Espacio
        and Borrar. Each key is a readonly edit control (SearchIncludes.xml): Python reads OK on
@@ -11,28 +12,25 @@
        in the key with the focus, which tells Python with a click. While a result row has the
        focus, a hidden edit with its id catches the phone's text and sends the focus back to the
        keyboard (SearchRowCatcher).
-     - Rows of 240x360 posters, as everywhere else: Películas, Series and Personas, or this week's
-       Top 10 while nothing is typed. They slide under the fixed count line as on Inicio: the row
-       in focus sits at the top, and a row with nothing folds away.
+     - One search: the library's rows follow every key (Películas, Series, Personas, or this week's
+       Top 10 while nothing is typed), and when the query reads as a request the AI row comes by
+       itself (searchwindow.py and askai.py): "Para «…»" with Gemini's titles and their reasons
+       (ReasonLayouts), placeholder cards while it asks (aibusy: first or after), after the library's
+       rows when they match the query strongly (851), else before them (850). A title Gemini recognised
+       goes at the very top: "Es esta: …" with its card, line and plot (870, FoundLayouts), or "¿Es
+       alguna de estas?" with the available ones (871); what is not available is one line over the
+       rows (ailine). The row titles: aitop and aititle; "con Gemini" beside the first (ainote).
+     - Rows of 240x360 posters, as everywhere else. They slide under the fixed count line as on
+       Inicio: the row in focus rises to the top, and a row with nothing folds away.
      - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
        result reaches Python, which opens its page. Back is Python's too, by where the focus is.
      - The top bar marks Buscar as the place on show, so the window's own BUSCAR over the query went
-       (mockup 49). Everything starts at 96: the keyboard, and the results at 688.
-     - Dime qué te apetece (mockups 102 to 104), the AI mode (kodyfin.search.ai): the sparkle key beside
-       the mic switches it on and off; the request is written smaller (request), the right side explains
-       the mode (aiintro), Preguntar (405) sends it, and the answer is one row of posters with their
-       reasons (850, ReasonLayouts), titled with the request (aititle) under its own count line
-       (aicount), busy dots and placeholder cards meanwhile (aibusy), or why there is none (ainone). The
-       plain rows keep their titles meanwhile, faded out. When plain search finds nothing and the AI is
-       there, one entry asks it the same text (860, bridge). -->
+       (mockup 49). Everything starts at 96: the keyboard, and the results at 688. -->
 <window>
   <defaultcontrol>4100</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <include content="SearchRowCatcher"><param name="id" value="840"/></include>
-    <include content="SearchRowCatcher"><param name="id" value="810"/></include>
-    <include content="SearchRowCatcher"><param name="id" value="820"/></include>
-    <include content="SearchRowCatcher"><param name="id" value="830"/></include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -59,158 +57,37 @@
       </animation>
 
       <!-- ===================== Results ===================== -->
-      <!-- The rows rise as the focus goes down: by a row's pitch for each row above the one in
-           focus that holds something. Rows above the one in focus fade as they rise. In the AI mode
-           they fade out at once and keep their titles for the way back. -->
+      <!-- Nothing typed: this week's Top 10, as on Inicio, from the service's daily rows -->
       <control type="group">
-        <animation effect="fade" start="100" end="0" time="0" condition="$EXP[SearchAi]">Conditional</animation>
-        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="[Control.HasFocus(820) | Control.HasFocus(830)] + Integer.IsGreater(Container(810).NumItems,0)">Conditional</animation>
-        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Control.HasFocus(830) + Integer.IsGreater(Container(820).NumItems,0)">Conditional</animation>
-
-        <!-- Nothing typed: this week's Top 10, as on Inicio, from the service's daily rows -->
-        <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(840).NumItems,0)">Conditional</animation>
-          <control type="label">
-            <left>688</left>
-            <top>160</top>
-            <width>1100</width>
-            <height>40</height>
-            <aligny>center</aligny>
-            <font>row</font>
-            <textcolor>text</textcolor>
-            <label>$LOCALIZE[31013]</label>
-          </control>
-          <control type="fixedlist" id="840">
-            <left>684</left>
-            <top>220</top>
-            <width>1236</width>
-            <height>368</height>
-            <orientation>horizontal</orientation>
-            <focusposition>0</focusposition>
-            <movement>3</movement>
-            <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-            <onright>noop</onright>
-            <!-- Up from the first row with titles reaches the top bar, naming the row for the way back -->
-            <onup>SetProperty(kodyfin.search.barfrom,840)</onup>
-            <onup>9001</onup>
-            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(840).NumItems,0)">Conditional</animation>
-            <include content="PosterLayouts"><param name="list" value="840"/></include>
-          </control>
+        <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(840).NumItems,0)">Conditional</animation>
+        <control type="label">
+          <left>688</left>
+          <top>160</top>
+          <width>1100</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$LOCALIZE[31013]</label>
         </control>
-
-        <!-- Películas -->
-        <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(810).NumItems,0)">Conditional</animation>
-          <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830)">Conditional</animation>
-          <control type="label">
-            <left>688</left>
-            <top>160</top>
-            <width>1100</width>
-            <height>40</height>
-            <aligny>center</aligny>
-            <font>row</font>
-            <textcolor>text</textcolor>
-            <label>$LOCALIZE[31152]</label>
-          </control>
-          <control type="fixedlist" id="810">
-            <left>684</left>
-            <top>220</top>
-            <width>1236</width>
-            <height>368</height>
-            <orientation>horizontal</orientation>
-            <focusposition>0</focusposition>
-            <movement>3</movement>
-            <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-            <onright>noop</onright>
-            <onup>SetProperty(kodyfin.search.barfrom,810)</onup>
-            <onup>9001</onup>
-            <!-- A row goes back to its first title as the focus leaves it, when a row there takes it -->
-            <ondown condition="Integer.IsGreater(Container(820).NumItems,0) | Integer.IsGreater(Container(830).NumItems,0)">SetFocus(810,0,absolute)</ondown>
-            <ondown>820</ondown>
-            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(810).NumItems,0)">Conditional</animation>
-            <include content="PosterLayouts"><param name="list" value="810"/></include>
-          </control>
-        </control>
-
-        <!-- Series and Personas rise by a row while Películas has nothing -->
-        <control type="group">
-          <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsEqual(Container(810).NumItems,0)">Conditional</animation>
-          <control type="group">
-            <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
-            <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830)">Conditional</animation>
-            <control type="label">
-              <left>688</left>
-              <top>620</top>
-              <width>1100</width>
-              <height>40</height>
-              <aligny>center</aligny>
-              <font>row</font>
-              <textcolor>text</textcolor>
-              <label>$LOCALIZE[31153]</label>
-            </control>
-            <control type="fixedlist" id="820">
-              <left>684</left>
-              <top>680</top>
-              <width>1236</width>
-              <height>368</height>
-              <orientation>horizontal</orientation>
-              <focusposition>0</focusposition>
-              <movement>3</movement>
-              <scrolltime tween="cubic" easing="out">240</scrolltime>
-              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-              <onright>noop</onright>
-              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(820,0,absolute)</onup>
-              <onup condition="Integer.IsEqual(Container(810).NumItems,0)">SetProperty(kodyfin.search.barfrom,820)</onup>
-              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">810</onup>
-              <onup>9001</onup>
-              <ondown condition="Integer.IsGreater(Container(830).NumItems,0)">SetFocus(820,0,absolute)</ondown>
-              <ondown>830</ondown>
-              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(820).NumItems,0)">Conditional</animation>
-              <include content="PosterLayouts"><param name="list" value="820"/></include>
-            </control>
-          </control>
-
-          <!-- Personas rise by a row while Series has nothing -->
-          <control type="group">
-            <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsEqual(Container(820).NumItems,0)">Conditional</animation>
-            <animation effect="fade" start="100" end="0" time="0" condition="Integer.IsEqual(Container(830).NumItems,0)">Conditional</animation>
-            <control type="label">
-              <left>688</left>
-              <top>1080</top>
-              <width>1100</width>
-              <height>40</height>
-              <aligny>center</aligny>
-              <font>row</font>
-              <textcolor>text</textcolor>
-              <label>$LOCALIZE[31154]</label>
-            </control>
-            <!-- A round photo, the name and the role (CastLayouts: the 168 px circle at 22,12) -->
-            <control type="fixedlist" id="830">
-              <left>666</left>
-              <top>1128</top>
-              <width>1254</width>
-              <height>264</height>
-              <orientation>horizontal</orientation>
-              <focusposition>0</focusposition>
-              <movement>4</movement>
-              <scrolltime tween="cubic" easing="out">240</scrolltime>
-              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-              <onright>noop</onright>
-              <onup condition="Integer.IsGreater(Container(810).NumItems,0) | Integer.IsGreater(Container(820).NumItems,0)">SetFocus(830,0,absolute)</onup>
-              <onup condition="Integer.IsEqual(Container(810).NumItems,0) + Integer.IsEqual(Container(820).NumItems,0)">SetProperty(kodyfin.search.barfrom,830)</onup>
-              <onup condition="Integer.IsGreater(Container(820).NumItems,0)">820</onup>
-              <onup condition="Integer.IsGreater(Container(810).NumItems,0)">810</onup>
-              <onup>9001</onup>
-              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(830).NumItems,0)">Conditional</animation>
-              <include content="CastLayouts"><param name="list" value="830"/></include>
-            </control>
-          </control>
+        <control type="fixedlist" id="840">
+          <left>684</left>
+          <top>220</top>
+          <width>1236</width>
+          <height>368</height>
+          <orientation>horizontal</orientation>
+          <focusposition>0</focusposition>
+          <movement>3</movement>
+          <scrolltime tween="cubic" easing="out">240</scrolltime>
+          <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+          <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+          <onright>noop</onright>
+          <!-- Up from the first row with titles reaches the top bar, naming the row for the way back -->
+          <onup>SetProperty(kodyfin.search.barfrom,840)</onup>
+          <onup>9001</onup>
+          <ondown>noop</ondown>
+          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(840).NumItems,0)">Conditional</animation>
+          <include content="PosterLayouts"><param name="list" value="840"/></include>
         </control>
       </control>
 
@@ -225,256 +102,498 @@
         <font>metasmall</font>
         <textcolor>quiet</textcolor>
         <label>$INFO[Window.Property(kodyfin.search.count)]</label>
-        <visible>String.IsEmpty(Window.Property(kodyfin.search.busy)) + !$EXP[SearchAi]</visible>
+        <visible>String.IsEmpty(Window.Property(kodyfin.search.busy))</visible>
         <animation effect="fade" start="0" end="100" time="160">Visible</animation>
         <animation effect="fade" start="100" end="0" time="160" delay="300">Hidden</animation>
       </control>
       <control type="group">
         <left>688</left>
         <top>123</top>
-        <visible>[!String.IsEmpty(Window.Property(kodyfin.search.busy)) + !$EXP[SearchAi]] | [!String.IsEmpty(Window.Property(kodyfin.search.aibusy)) + $EXP[SearchAi]]</visible>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.busy))</visible>
         <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
         <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         <include>BusyDots</include>
       </control>
+      <!-- Nothing found (or why the AI could not answer), and what Gemini recognised that is not
+           available ("Es «…» (1993), pero no está disponible"): one line over the rows -->
       <control type="label">
         <left>688</left>
         <top>160</top>
-        <width>1100</width>
+        <width>1180</width>
         <height>40</height>
         <aligny>center</aligny>
         <font>row</font>
         <textcolor>body</textcolor>
         <label>$INFO[Window.Property(kodyfin.search.none)]</label>
-        <visible>!String.IsEmpty(Window.Property(kodyfin.search.none)) + !$EXP[SearchAi]</visible>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.none))</visible>
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-      </control>
-
-      <!-- The one bridge (mockup 104): plain search found nothing and the AI is there. OK asks it the
-           same text; nothing goes to it before. A pill as wide as its label, the sparkle in its em spaces. -->
-      <include content="SearchRowCatcher"><param name="id" value="860"/></include>
-      <control type="grouplist">
-        <left>688</left>
-        <top>236</top>
-        <width>1200</width>
-        <height>72</height>
-        <orientation>horizontal</orientation>
-        <usecontrolcoords>true</usecontrolcoords>
-        <visible>!$EXP[SearchAi] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))</visible>
-        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-        <control type="button" id="860">
-          <width>auto</width>
-          <height>72</height>
-          <textoffsetx>26</textoffsetx>
-          <aligny>center</aligny>
-          <font>button</font>
-          <textcolor>body</textcolor>
-          <focusedcolor>ink</focusedcolor>
-          <pulseonselect>false</pulseonselect>
-          <label>$INFO[Window.Property(kodyfin.search.bridge)]</label>
-          <texturefocus border="32" colordiffuse="text">shapes/r32.png</texturefocus>
-          <texturenofocus border="32" colordiffuse="surface">shapes/r32.png</texturenofocus>
-          <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-          <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-          <onright>noop</onright>
-          <onup>SetProperty(kodyfin.search.barfrom,860)</onup>
-          <onup>9001</onup>
-          <ondown>noop</ondown>
-        </control>
-      </control>
-      <control type="group">
-        <left>714</left>
-        <top>259</top>
-        <visible>!$EXP[SearchAi] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))</visible>
-        <include content="SearchSpark"><param name="id" value="860"/><param name="left" value="0"/><param name="top" value="0"/><param name="size" value="26"/><param name="on" value="false"/></include>
       </control>
       <control type="label">
         <left>688</left>
-        <top>328</top>
-        <width>1100</width>
-        <height>24</height>
+        <top>160</top>
+        <width>1180</width>
+        <height>40</height>
         <aligny>center</aligny>
-        <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31687]</label>
-        <visible>!$EXP[SearchAi] + !String.IsEmpty(Window.Property(kodyfin.search.bridge))</visible>
+        <font>row</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window.Property(kodyfin.search.ailine)]</label>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.ailine))</visible>
+        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       </control>
 
-      <!-- ===================== Dime qué te apetece: the right side ===================== -->
+      <!-- The rows, top to bottom: what Gemini recognised (870 or 871), the AI row when the library has
+           no strong match (850), Películas, Series, Personas, and the AI row after them (851). Each folds
+           away while empty (an AI row keeps its room while its placeholders show), and the row in focus
+           rises to the top, those above it fading. -->
       <control type="group">
-        <visible>$EXP[SearchAi]</visible>
-        <!-- Before the first question: what the mode does, three examples and what Gemini receives;
-             without a key, where to put one -->
+        <!-- The focused row rises to the top: by the pitch of each row above it that takes room -->
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas870] + [Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas871] + [Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[SearchTakes850] + [Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas810] + [Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas820] + [Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas830] + [Control.HasFocus(851)]">Conditional</animation>
+        <!-- Under the line of what is not available -->
+        <animation effect="slide" end="0,64" time="0" condition="!String.IsEmpty(Window.Property(kodyfin.search.ailine))">Conditional</animation>
         <control type="group">
-          <visible>!String.IsEmpty(Window.Property(kodyfin.search.aiintro))</visible>
-          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-          <control type="label">
+          <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas870]]">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+          <control type="grouplist">
             <left>688</left>
             <top>160</top>
-            <width>1100</width>
+            <width>1232</width>
             <height>40</height>
-            <aligny>center</aligny>
-            <font>row</font>
-            <textcolor>text</textcolor>
-            <label>$LOCALIZE[31677]</label>
-          </control>
-          <control type="textbox">
-            <left>688</left>
-            <top>220</top>
-            <width>1000</width>
-            <height>80</height>
-            <font>body</font>
-            <textcolor>body</textcolor>
-            <label>$VAR[SearchAiIntro]</label>
-          </control>
-          <control type="group">
-            <visible>String.IsEqual(Window.Property(kodyfin.search.aiok),true)</visible>
-            <control type="label">
-              <left>688</left>
-              <top>340</top>
-              <width>600</width>
-              <height>22</height>
-              <aligny>center</aligny>
-              <font>eyebrow</font>
-              <textcolor>quiet</textcolor>
-              <label>$LOCALIZE[31681]</label>
+            <orientation>horizontal</orientation>
+            <itemgap>12</itemgap>
+            <usecontrolcoords>true</usecontrolcoords>
+            <control type="image">
+              <top>8</top>
+              <width>24</width>
+              <height>24</height>
+              <texture colordiffuse="accent">icons/spark.png</texture>
             </control>
             <control type="label">
-              <left>688</left>
-              <top>376</top>
-              <width>1100</width>
+              <width>auto</width>
               <height>40</height>
               <aligny>center</aligny>
-              <font>body</font>
-              <textcolor>meta</textcolor>
-              <label>$LOCALIZE[31682]</label>
+              <font>row</font>
+              <textcolor>text</textcolor>
+              <label>$INFO[Window.Property(kodyfin.search.aitop)]</label>
+            </control>
+            <control type="image">
+              <top>19</top>
+              <width>16</width>
+              <height>16</height>
+              <texture colordiffuse="quiet">icons/spark.png</texture>
+              <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),top)</visible>
             </control>
             <control type="label">
-              <left>688</left>
-              <top>428</top>
-              <width>1100</width>
-              <height>40</height>
-              <aligny>center</aligny>
-              <font>body</font>
-              <textcolor>meta</textcolor>
-              <label>$LOCALIZE[31683]</label>
-            </control>
-            <control type="label">
-              <left>688</left>
-              <top>480</top>
-              <width>1100</width>
-              <height>40</height>
-              <aligny>center</aligny>
-              <font>body</font>
-              <textcolor>meta</textcolor>
-              <label>$LOCALIZE[31684]</label>
-            </control>
-            <control type="textbox">
-              <left>688</left>
-              <top>948</top>
-              <width>1000</width>
-              <height>48</height>
+              <top>14</top>
+              <width>auto</width>
+              <height>26</height>
               <font>hint</font>
               <textcolor>quiet</textcolor>
-              <label>$LOCALIZE[31685]</label>
+              <label>$LOCALIZE[31671]</label>
+              <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),top)</visible>
             </control>
           </control>
-        </control>
-        <!-- The answer: its count line, the row titled with the request, placeholder cards while it is
-             asked (mockup 16), or why there is none -->
-        <control type="label">
-          <left>688</left>
-          <top>118</top>
-          <width>1000</width>
-          <height>26</height>
-          <aligny>center</aligny>
-          <font>metasmall</font>
-          <textcolor>quiet</textcolor>
-          <label>$INFO[Window.Property(kodyfin.search.aicount)]</label>
-          <visible>String.IsEmpty(Window.Property(kodyfin.search.aibusy))</visible>
-          <animation effect="fade" start="0" end="100" time="160">Visible</animation>
-        </control>
-        <control type="label">
-          <left>688</left>
-          <top>160</top>
-          <width>1180</width>
-          <height>40</height>
-          <aligny>center</aligny>
-          <font>row</font>
-          <textcolor>text</textcolor>
-          <label>$INFO[Window.Property(kodyfin.search.aititle)]</label>
-          <visible>String.IsEmpty(Window.Property(kodyfin.search.aiintro)) + String.IsEmpty(Window.Property(kodyfin.search.ainone))</visible>
+          <include content="SearchRowCatcher"><param name="id" value="870"/></include>
+          <control type="fixedlist" id="870">
+            <left>684</left>
+            <top>220</top>
+            <width>1236</width>
+            <height>368</height>
+            <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>0</movement>
+            <scrolltime tween="cubic" easing="out">240</scrolltime>
+            <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+            <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+            <onright>noop</onright>
+            <onup>SetProperty(kodyfin.search.barfrom,870)</onup>
+            <onup>9001</onup>
+            <ondown condition="$EXP[SearchHas871] | $EXP[SearchHas850] | $EXP[SearchHas810] | $EXP[SearchHas820] | $EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(870,0,absolute)</ondown>
+            <ondown condition="$EXP[SearchHas871]">871</ondown>
+            <ondown condition="$EXP[SearchHas850]">850</ondown>
+            <ondown condition="$EXP[SearchHas810]">810</ondown>
+            <ondown condition="$EXP[SearchHas820]">820</ondown>
+            <ondown condition="$EXP[SearchHas830]">830</ondown>
+            <ondown condition="$EXP[SearchHas851]">851</ondown>
+            <ondown>noop</ondown>
+            <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas870]">Conditional</animation>
+            <include content="FoundLayouts"><param name="list" value="870"/></include>
+          </control>
         </control>
         <control type="group">
-          <visible>!String.IsEmpty(Window.Property(kodyfin.search.aibusy))</visible>
-          <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
-          <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
-          <control type="image"><left>688</left><top>224</top><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
-          <control type="image"><left>952</left><top>224</top><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
-          <control type="image"><left>1216</left><top>224</top><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
-          <control type="image"><left>1480</left><top>224</top><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
-          <control type="image"><left>1744</left><top>224</top><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
-        </control>
-        <control type="label">
-          <left>688</left>
-          <top>160</top>
-          <width>1180</width>
-          <height>40</height>
-          <aligny>center</aligny>
-          <font>row</font>
-          <textcolor>body</textcolor>
-          <label>$INFO[Window.Property(kodyfin.search.ainone)]</label>
-          <visible>!String.IsEmpty(Window.Property(kodyfin.search.ainone))</visible>
-          <animation effect="fade" start="0" end="100" time="200">Visible</animation>
-        </control>
-        <include content="SearchRowCatcher"><param name="id" value="850"/></include>
-        <control type="fixedlist" id="850">
-          <left>684</left>
-          <top>220</top>
-          <width>1236</width>
-          <height>444</height>
-          <orientation>horizontal</orientation>
-          <focusposition>0</focusposition>
-          <movement>3</movement>
-          <scrolltime tween="cubic" easing="out">240</scrolltime>
-          <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
-          <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
-          <onright>noop</onright>
-          <onup>SetProperty(kodyfin.search.barfrom,850)</onup>
-          <onup>9001</onup>
-          <ondown>noop</ondown>
-          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(850).NumItems,0)">Conditional</animation>
-          <include content="ReasonLayouts"><param name="list" value="850"/></include>
+          <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas870]]">Conditional</animation>
+          <control type="group">
+            <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas871]]">Conditional</animation>
+            <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+            <control type="grouplist">
+              <left>688</left>
+              <top>620</top>
+              <width>1232</width>
+              <height>40</height>
+              <orientation>horizontal</orientation>
+              <itemgap>12</itemgap>
+              <usecontrolcoords>true</usecontrolcoords>
+              <control type="image">
+                <top>8</top>
+                <width>24</width>
+                <height>24</height>
+                <texture colordiffuse="accent">icons/spark.png</texture>
+              </control>
+              <control type="label">
+                <width>auto</width>
+                <height>40</height>
+                <aligny>center</aligny>
+                <font>row</font>
+                <textcolor>text</textcolor>
+                <label>$INFO[Window.Property(kodyfin.search.aitop)]</label>
+              </control>
+              <control type="image">
+                <top>19</top>
+                <width>16</width>
+                <height>16</height>
+                <texture colordiffuse="quiet">icons/spark.png</texture>
+                <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),top)</visible>
+              </control>
+              <control type="label">
+                <top>14</top>
+                <width>auto</width>
+                <height>26</height>
+                <font>hint</font>
+                <textcolor>quiet</textcolor>
+                <label>$LOCALIZE[31671]</label>
+                <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),top)</visible>
+              </control>
+            </control>
+            <include content="SearchRowCatcher"><param name="id" value="871"/></include>
+            <control type="fixedlist" id="871">
+              <left>684</left>
+              <top>680</top>
+              <width>1236</width>
+              <height>444</height>
+              <orientation>horizontal</orientation>
+              <focusposition>0</focusposition>
+              <movement>3</movement>
+              <scrolltime tween="cubic" easing="out">240</scrolltime>
+              <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+              <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+              <onright>noop</onright>
+              <onup condition="$EXP[SearchHas870]">SetFocus(871,0,absolute)</onup>
+              <onup condition="![$EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,871)</onup>
+              <onup condition="$EXP[SearchHas870]">870</onup>
+              <onup>9001</onup>
+              <ondown condition="$EXP[SearchHas850] | $EXP[SearchHas810] | $EXP[SearchHas820] | $EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(871,0,absolute)</ondown>
+              <ondown condition="$EXP[SearchHas850]">850</ondown>
+              <ondown condition="$EXP[SearchHas810]">810</ondown>
+              <ondown condition="$EXP[SearchHas820]">820</ondown>
+              <ondown condition="$EXP[SearchHas830]">830</ondown>
+              <ondown condition="$EXP[SearchHas851]">851</ondown>
+              <ondown>noop</ondown>
+              <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas871]">Conditional</animation>
+              <include content="ReasonLayouts"><param name="list" value="871"/></include>
+            </control>
+          </control>
+          <control type="group">
+            <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas871]]">Conditional</animation>
+            <control type="group">
+              <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchTakes850]]">Conditional</animation>
+              <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+              <control type="grouplist">
+                <left>688</left>
+                <top>1144</top>
+                <width>1232</width>
+                <height>40</height>
+                <orientation>horizontal</orientation>
+                <itemgap>12</itemgap>
+                <usecontrolcoords>true</usecontrolcoords>
+                <control type="image">
+                  <top>8</top>
+                  <width>24</width>
+                  <height>24</height>
+                  <texture colordiffuse="accent">icons/spark.png</texture>
+                </control>
+                <control type="label">
+                  <width>auto</width>
+                  <height>40</height>
+                  <aligny>center</aligny>
+                  <font>row</font>
+                  <textcolor>text</textcolor>
+                  <label>$INFO[Window.Property(kodyfin.search.aititle)]</label>
+                </control>
+                <control type="image">
+                  <top>19</top>
+                  <width>16</width>
+                  <height>16</height>
+                  <texture colordiffuse="quiet">icons/spark.png</texture>
+                  <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),row)</visible>
+                </control>
+                <control type="label">
+                  <top>14</top>
+                  <width>auto</width>
+                  <height>26</height>
+                  <font>hint</font>
+                  <textcolor>quiet</textcolor>
+                  <label>$LOCALIZE[31671]</label>
+                  <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),row)</visible>
+                </control>
+              </control>
+              <include content="SearchRowCatcher"><param name="id" value="850"/></include>
+              <!-- While Gemini is asked: placeholder cards in the row's place (mockup 16) -->
+              <control type="group">
+                <left>688</left>
+                <top>1208</top>
+                <visible>String.IsEqual(Window.Property(kodyfin.search.aibusy),first)</visible>
+                <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+                <include>SearchPlaceholders</include>
+              </control>
+              <control type="fixedlist" id="850">
+                <left>684</left>
+                <top>1204</top>
+                <width>1236</width>
+                <height>444</height>
+                <orientation>horizontal</orientation>
+                <focusposition>0</focusposition>
+                <movement>3</movement>
+                <scrolltime tween="cubic" easing="out">240</scrolltime>
+                <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+                <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                <onright>noop</onright>
+                <onup condition="$EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(850,0,absolute)</onup>
+                <onup condition="![$EXP[SearchHas871] | $EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,850)</onup>
+                <onup condition="$EXP[SearchHas871]">871</onup>
+                <onup condition="$EXP[SearchHas870]">870</onup>
+                <onup>9001</onup>
+                <ondown condition="$EXP[SearchHas810] | $EXP[SearchHas820] | $EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(850,0,absolute)</ondown>
+                <ondown condition="$EXP[SearchHas810]">810</ondown>
+                <ondown condition="$EXP[SearchHas820]">820</ondown>
+                <ondown condition="$EXP[SearchHas830]">830</ondown>
+                <ondown condition="$EXP[SearchHas851]">851</ondown>
+                <ondown>noop</ondown>
+                <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas850]">Conditional</animation>
+                <include content="ReasonLayouts"><param name="list" value="850"/></include>
+              </control>
+            </control>
+            <control type="group">
+              <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchTakes850]]">Conditional</animation>
+              <control type="group">
+                <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas810]]">Conditional</animation>
+                <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+                <control type="label">
+                  <left>688</left>
+                  <top>1668</top>
+                  <width>1100</width>
+                  <height>40</height>
+                  <aligny>center</aligny>
+                  <font>row</font>
+                  <textcolor>text</textcolor>
+                  <label>$LOCALIZE[31152]</label>
+                </control>
+                <include content="SearchRowCatcher"><param name="id" value="810"/></include>
+                <control type="fixedlist" id="810">
+                  <left>684</left>
+                  <top>1728</top>
+                  <width>1236</width>
+                  <height>368</height>
+                  <orientation>horizontal</orientation>
+                  <focusposition>0</focusposition>
+                  <movement>3</movement>
+                  <scrolltime tween="cubic" easing="out">240</scrolltime>
+                  <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+                  <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                  <onright>noop</onright>
+                  <onup condition="$EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(810,0,absolute)</onup>
+                  <onup condition="![$EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,810)</onup>
+                  <onup condition="$EXP[SearchHas850]">850</onup>
+                  <onup condition="$EXP[SearchHas871]">871</onup>
+                  <onup condition="$EXP[SearchHas870]">870</onup>
+                  <onup>9001</onup>
+                  <ondown condition="$EXP[SearchHas820] | $EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(810,0,absolute)</ondown>
+                  <ondown condition="$EXP[SearchHas820]">820</ondown>
+                  <ondown condition="$EXP[SearchHas830]">830</ondown>
+                  <ondown condition="$EXP[SearchHas851]">851</ondown>
+                  <ondown>noop</ondown>
+                  <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas810]">Conditional</animation>
+                  <include content="PosterLayouts"><param name="list" value="810"/></include>
+                </control>
+              </control>
+              <control type="group">
+                <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas810]]">Conditional</animation>
+                <control type="group">
+                  <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas820]]">Conditional</animation>
+                  <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+                  <control type="label">
+                    <left>688</left>
+                    <top>2128</top>
+                    <width>1100</width>
+                    <height>40</height>
+                    <aligny>center</aligny>
+                    <font>row</font>
+                    <textcolor>text</textcolor>
+                    <label>$LOCALIZE[31153]</label>
+                  </control>
+                  <include content="SearchRowCatcher"><param name="id" value="820"/></include>
+                  <control type="fixedlist" id="820">
+                    <left>684</left>
+                    <top>2188</top>
+                    <width>1236</width>
+                    <height>368</height>
+                    <orientation>horizontal</orientation>
+                    <focusposition>0</focusposition>
+                    <movement>3</movement>
+                    <scrolltime tween="cubic" easing="out">240</scrolltime>
+                    <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+                    <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                    <onright>noop</onright>
+                    <onup condition="$EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(820,0,absolute)</onup>
+                    <onup condition="![$EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,820)</onup>
+                    <onup condition="$EXP[SearchHas810]">810</onup>
+                    <onup condition="$EXP[SearchHas850]">850</onup>
+                    <onup condition="$EXP[SearchHas871]">871</onup>
+                    <onup condition="$EXP[SearchHas870]">870</onup>
+                    <onup>9001</onup>
+                    <ondown condition="$EXP[SearchHas830] | $EXP[SearchHas851]">SetFocus(820,0,absolute)</ondown>
+                    <ondown condition="$EXP[SearchHas830]">830</ondown>
+                    <ondown condition="$EXP[SearchHas851]">851</ondown>
+                    <ondown>noop</ondown>
+                    <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas820]">Conditional</animation>
+                    <include content="PosterLayouts"><param name="list" value="820"/></include>
+                  </control>
+                </control>
+                <control type="group">
+                  <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas820]]">Conditional</animation>
+                  <control type="group">
+                    <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas830]]">Conditional</animation>
+                    <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(851)">Conditional</animation>
+                    <control type="label">
+                      <left>688</left>
+                      <top>2588</top>
+                      <width>1100</width>
+                      <height>40</height>
+                      <aligny>center</aligny>
+                      <font>row</font>
+                      <textcolor>text</textcolor>
+                      <label>$LOCALIZE[31154]</label>
+                    </control>
+                    <include content="SearchRowCatcher"><param name="id" value="830"/></include>
+                    <control type="fixedlist" id="830">
+                      <left>666</left>
+                      <top>2636</top>
+                      <width>1254</width>
+                      <height>264</height>
+                      <orientation>horizontal</orientation>
+                      <focusposition>0</focusposition>
+                      <movement>4</movement>
+                      <scrolltime tween="cubic" easing="out">240</scrolltime>
+                      <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+                      <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                      <onright>noop</onright>
+                      <onup condition="$EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(830,0,absolute)</onup>
+                      <onup condition="![$EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,830)</onup>
+                      <onup condition="$EXP[SearchHas820]">820</onup>
+                      <onup condition="$EXP[SearchHas810]">810</onup>
+                      <onup condition="$EXP[SearchHas850]">850</onup>
+                      <onup condition="$EXP[SearchHas871]">871</onup>
+                      <onup condition="$EXP[SearchHas870]">870</onup>
+                      <onup>9001</onup>
+                      <ondown condition="$EXP[SearchHas851]">SetFocus(830,0,absolute)</ondown>
+                      <ondown condition="$EXP[SearchHas851]">851</ondown>
+                      <ondown>noop</ondown>
+                      <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas830]">Conditional</animation>
+                      <include content="CastLayouts"><param name="list" value="830"/></include>
+                    </control>
+                  </control>
+                  <control type="group">
+                    <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas830]]">Conditional</animation>
+                    <control type="group">
+                      <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchTakes851]]">Conditional</animation>
+                      <control type="grouplist">
+                        <left>688</left>
+                        <top>3048</top>
+                        <width>1232</width>
+                        <height>40</height>
+                        <orientation>horizontal</orientation>
+                        <itemgap>12</itemgap>
+                        <usecontrolcoords>true</usecontrolcoords>
+                        <control type="image">
+                          <top>8</top>
+                          <width>24</width>
+                          <height>24</height>
+                          <texture colordiffuse="accent">icons/spark.png</texture>
+                        </control>
+                        <control type="label">
+                          <width>auto</width>
+                          <height>40</height>
+                          <aligny>center</aligny>
+                          <font>row</font>
+                          <textcolor>text</textcolor>
+                          <label>$INFO[Window.Property(kodyfin.search.aititle)]</label>
+                        </control>
+                        <control type="image">
+                          <top>19</top>
+                          <width>16</width>
+                          <height>16</height>
+                          <texture colordiffuse="quiet">icons/spark.png</texture>
+                          <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),row)</visible>
+                        </control>
+                        <control type="label">
+                          <top>14</top>
+                          <width>auto</width>
+                          <height>26</height>
+                          <font>hint</font>
+                          <textcolor>quiet</textcolor>
+                          <label>$LOCALIZE[31671]</label>
+                          <visible>String.IsEqual(Window.Property(kodyfin.search.ainote),row)</visible>
+                        </control>
+                      </control>
+                      <include content="SearchRowCatcher"><param name="id" value="851"/></include>
+                      <!-- While Gemini is asked: placeholder cards in the row's place (mockup 16) -->
+                      <control type="group">
+                        <left>688</left>
+                        <top>3112</top>
+                        <visible>String.IsEqual(Window.Property(kodyfin.search.aibusy),after)</visible>
+                        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+                        <include>SearchPlaceholders</include>
+                      </control>
+                      <control type="fixedlist" id="851">
+                        <left>684</left>
+                        <top>3108</top>
+                        <width>1236</width>
+                        <height>444</height>
+                        <orientation>horizontal</orientation>
+                        <focusposition>0</focusposition>
+                        <movement>3</movement>
+                        <scrolltime tween="cubic" easing="out">240</scrolltime>
+                        <onleft condition="$EXP[SearchKeyGone]">4100</onleft>
+                        <onleft condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onleft>
+                        <onright>noop</onright>
+                        <onup condition="$EXP[SearchHas830] | $EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]">SetFocus(851,0,absolute)</onup>
+                        <onup condition="![$EXP[SearchHas830] | $EXP[SearchHas820] | $EXP[SearchHas810] | $EXP[SearchHas850] | $EXP[SearchHas871] | $EXP[SearchHas870]]">SetProperty(kodyfin.search.barfrom,851)</onup>
+                        <onup condition="$EXP[SearchHas830]">830</onup>
+                        <onup condition="$EXP[SearchHas820]">820</onup>
+                        <onup condition="$EXP[SearchHas810]">810</onup>
+                        <onup condition="$EXP[SearchHas850]">850</onup>
+                        <onup condition="$EXP[SearchHas871]">871</onup>
+                        <onup condition="$EXP[SearchHas870]">870</onup>
+                        <onup>9001</onup>
+                        <ondown>noop</ondown>
+                        <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas851]">Conditional</animation>
+                        <include content="ReasonLayouts"><param name="list" value="851"/></include>
+                      </control>
+                    </control>
+                  </control>
+                </control>
+              </control>
+            </control>
+          </control>
         </control>
       </control>
 
       <!-- ===================== Keyboard ===================== -->
-      <!-- The AI mode: its eyebrow, and the request in two lines (Python adds the caret and cuts a long
-           one at its start), or what to ask while it is empty -->
-      <control type="grouplist">
-        <left>96</left>
-        <top>116</top>
-        <width>496</width>
-        <height>22</height>
-        <orientation>horizontal</orientation>
-        <itemgap>8</itemgap>
-        <usecontrolcoords>true</usecontrolcoords>
-        <visible>$EXP[SearchAi]</visible>
-        <control type="image">
-          <top>2</top>
-          <width>18</width>
-          <height>18</height>
-          <texture colordiffuse="accent">icons/spark.png</texture>
-        </control>
-        <control type="label">
-          <width>auto</width>
-          <height>22</height>
-          <aligny>center</aligny>
-          <font>eyebrow</font>
-          <textcolor>meta</textcolor>
-          <label>$LOCALIZE[31677]</label>
-        </control>
-      </control>
+      <!-- A query too long for one line (a request, said or sent from a phone): two smaller lines, as
+           mockups 113 and 114 draw it (Python adds the caret and cuts a longer one at its start) -->
       <control type="textbox">
         <left>96</left>
         <top>146</top>
@@ -482,19 +601,8 @@
         <height>80</height>
         <font>title34</font>
         <textcolor>text</textcolor>
-        <label>$INFO[Window.Property(kodyfin.search.request)]</label>
-        <visible>$EXP[SearchAi] + !String.IsEmpty(Window.Property(kodyfin.search.request))</visible>
-      </control>
-      <control type="label">
-        <left>96</left>
-        <top>183</top>
-        <width>496</width>
-        <height>40</height>
-        <aligny>center</aligny>
-        <font>title34</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31678]</label>
-        <visible>$EXP[SearchAi] + String.IsEmpty(Window.Property(kodyfin.search.request))</visible>
+        <label>$INFO[Window.Property(kodyfin.search.longquery)]</label>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.search.longquery))</visible>
       </control>
 
       <!-- The query and its caret; Python cuts a long query at its start to fit the field -->
@@ -504,7 +612,7 @@
         <width>496</width>
         <height>76</height>
         <orientation>horizontal</orientation>
-        <visible>!$EXP[SearchAi]</visible>
+        <visible>String.IsEmpty(Window.Property(kodyfin.search.longquery))</visible>
         <itemgap>0</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <control type="label">
@@ -535,9 +643,9 @@
         <texture colordiffuse="line">white.png</texture>
       </control>
 
-      <!-- Mic (Android: Kodi offers speech to text there only), the AI's sparkle, Espacio and Borrar.
-           Without the mic, the sparkle takes the first column and Espacio the next three. Down
-           returns to the column Up came from, and Up reaches the top bar, on Buscar. -->
+      <!-- Mic (Android: Kodi offers speech to text there only), Espacio and Borrar. Without the
+           mic, Espacio spans the first four columns. Down returns to the column Up came from, and
+           Up reaches the top bar, on Buscar. -->
       <include content="SearchKey">
         <param name="id" value="401"/>
         <param name="left" value="96"/>
@@ -546,7 +654,7 @@
         <param name="label" value=""/>
         <param name="visible" value="System.Platform.Android"/>
         <param name="onleft" value="noop"/>
-        <param name="onright" value="404"/>
+        <param name="onright" value="402"/>
         <param name="first" value="4100"/>
         <param name="last" value="4100"/>
       </include>
@@ -569,40 +677,14 @@
         </control>
       </control>
       <include content="SearchKey">
-        <param name="id" value="404"/>
-        <param name="left" value="168"/>
-        <param name="width" value="64"/>
-        <param name="zoom" value="108"/>
-        <param name="label" value=""/>
-        <param name="visible" value="System.Platform.Android"/>
-        <param name="onleft" value="401"/>
-        <param name="onright" value="402"/>
-        <param name="first" value="4101"/>
-        <param name="last" value="4101"/>
-      </include>
-      <!-- Its sparkle, and in the AI mode an accent ring -->
-      <control type="group">
-        <left>168</left>
-        <top>256</top>
-        <animation effect="zoom" start="100" end="108" center="200,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(404) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-        <visible>System.Platform.Android</visible>
-        <control type="image">
-          <width>64</width>
-          <height>64</height>
-          <texture border="14" colordiffuse="accent">shapes/outline-r12.png</texture>
-          <visible>$EXP[SearchAi] + !Control.HasFocus(404)</visible>
-        </control>
-        <include content="SearchSpark"><param name="id" value="404"/><param name="left" value="18"/><param name="top" value="18"/></include>
-      </control>
-      <include content="SearchKey">
         <param name="id" value="402"/>
-        <param name="left" value="240"/>
-        <param name="width" value="136"/>
+        <param name="left" value="168"/>
+        <param name="width" value="208"/>
         <param name="label" value="$LOCALIZE[31155]"/>
         <param name="visible" value="System.Platform.Android"/>
-        <param name="onleft" value="404"/>
+        <param name="onleft" value="401"/>
         <param name="onright" value="403"/>
-        <param name="first" value="4102"/>
+        <param name="first" value="4101"/>
         <param name="last" value="4103"/>
       </include>
       <include content="SearchKey">
@@ -617,40 +699,14 @@
         <param name="last" value="4106"/>
       </include>
       <include content="SearchKey">
-        <param name="id" value="414"/>
-        <param name="left" value="96"/>
-        <param name="width" value="64"/>
-        <param name="zoom" value="108"/>
-        <param name="label" value=""/>
-        <param name="visible" value="!System.Platform.Android"/>
-        <param name="onleft" value="noop"/>
-        <param name="onright" value="412"/>
-        <param name="first" value="4100"/>
-        <param name="last" value="4100"/>
-      </include>
-      <!-- Its sparkle, and in the AI mode an accent ring -->
-      <control type="group">
-        <left>96</left>
-        <top>256</top>
-        <animation effect="zoom" start="100" end="108" center="128,288" time="160" tween="cubic" easing="out" condition="Control.HasFocus(414) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-        <visible>!System.Platform.Android</visible>
-        <control type="image">
-          <width>64</width>
-          <height>64</height>
-          <texture border="14" colordiffuse="accent">shapes/outline-r12.png</texture>
-          <visible>$EXP[SearchAi] + !Control.HasFocus(414)</visible>
-        </control>
-        <include content="SearchSpark"><param name="id" value="414"/><param name="left" value="18"/><param name="top" value="18"/></include>
-      </control>
-      <include content="SearchKey">
         <param name="id" value="412"/>
-        <param name="left" value="168"/>
-        <param name="width" value="208"/>
+        <param name="left" value="96"/>
+        <param name="width" value="280"/>
         <param name="label" value="$LOCALIZE[31155]"/>
         <param name="visible" value="!System.Platform.Android"/>
-        <param name="onleft" value="414"/>
+        <param name="onleft" value="noop"/>
         <param name="onright" value="413"/>
-        <param name="first" value="4101"/>
+        <param name="first" value="4100"/>
         <param name="last" value="4103"/>
       </include>
       <include content="SearchKey">
@@ -668,8 +724,8 @@
       <!-- The keys: 64 px, 8 apart, zooming to 1.08. Left from the first column does nothing, Right
            from the last reaches the first row with something; Up from the top row the key above,
            remembering the key (kodyfin.search.column); Down from the last row does nothing. -->
-      <include content="SearchKeyEdit"><param name="id" value="4100"/><param name="left" value="96"/><param name="top" value="328"/><param name="letter" value="a"/><param name="digit" value="$NUMBER[1]"/><param name="onleft" value="noop"/><param name="onright" value="4101"/><param name="column" value="SetProperty(kodyfin.search.column,4100)"/><param name="up_android" value="401"/><param name="up" value="414"/><param name="ondown" value="4107"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4101"/><param name="left" value="168"/><param name="top" value="328"/><param name="letter" value="b"/><param name="digit" value="$NUMBER[2]"/><param name="onleft" value="4100"/><param name="onright" value="4102"/><param name="column" value="SetProperty(kodyfin.search.column,4101)"/><param name="up_android" value="404"/><param name="up" value="412"/><param name="ondown" value="4108"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4100"/><param name="left" value="96"/><param name="top" value="328"/><param name="letter" value="a"/><param name="digit" value="$NUMBER[1]"/><param name="onleft" value="noop"/><param name="onright" value="4101"/><param name="column" value="SetProperty(kodyfin.search.column,4100)"/><param name="up_android" value="401"/><param name="up" value="412"/><param name="ondown" value="4107"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4101"/><param name="left" value="168"/><param name="top" value="328"/><param name="letter" value="b"/><param name="digit" value="$NUMBER[2]"/><param name="onleft" value="4100"/><param name="onright" value="4102"/><param name="column" value="SetProperty(kodyfin.search.column,4101)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4108"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4102"/><param name="left" value="240"/><param name="top" value="328"/><param name="letter" value="c"/><param name="digit" value="$NUMBER[3]"/><param name="onleft" value="4101"/><param name="onright" value="4103"/><param name="column" value="SetProperty(kodyfin.search.column,4102)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4109"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4103"/><param name="left" value="312"/><param name="top" value="328"/><param name="letter" value="d"/><param name="digit" value="$NUMBER[4]"/><param name="onleft" value="4102"/><param name="onright" value="4104"/><param name="column" value="SetProperty(kodyfin.search.column,4103)"/><param name="up_android" value="402"/><param name="up" value="412"/><param name="ondown" value="4110"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4104"/><param name="left" value="384"/><param name="top" value="328"/><param name="letter" value="e"/><param name="digit" value="$NUMBER[5]"/><param name="onleft" value="4103"/><param name="onright" value="4105"/><param name="column" value="SetProperty(kodyfin.search.column,4104)"/><param name="up_android" value="403"/><param name="up" value="413"/><param name="ondown" value="4111"/></include>
@@ -689,13 +745,14 @@
       <include content="SearchKeyEdit"><param name="id" value="4118"/><param name="left" value="384"/><param name="top" value="472"/><param name="letter" value="r"/><param name="digit" value="¡"/><param name="onleft" value="4117"/><param name="onright" value="4119"/><param name="up_android" value="4111"/><param name="up" value="4111"/><param name="ondown" value="4125"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4119"/><param name="left" value="456"/><param name="top" value="472"/><param name="letter" value="s"/><param name="digit" value="¿"/><param name="onleft" value="4118"/><param name="onright" value="4120"/><param name="up_android" value="4112"/><param name="up" value="4112"/><param name="ondown" value="4126"/></include>
       <include content="SearchKeyEdit"><param name="id" value="4120"/><param name="left" value="528"/><param name="top" value="472"/><param name="letter" value="t"/><param name="digit" value="("/><param name="onleft" value="4119"/><param name="results" value="true"/><param name="up_android" value="4113"/><param name="up" value="4113"/><param name="ondown" value="4127"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4121"/><param name="left" value="96"/><param name="top" value="544"/><param name="letter" value="u"/><param name="digit" value=")"/><param name="onleft" value="noop"/><param name="onright" value="4122"/><param name="up_android" value="4114"/><param name="up" value="4114"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4122"/><param name="left" value="168"/><param name="top" value="544"/><param name="letter" value="v"/><param name="digit" value="/"/><param name="onleft" value="4121"/><param name="onright" value="4123"/><param name="up_android" value="4115"/><param name="up" value="4115"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4123"/><param name="left" value="240"/><param name="top" value="544"/><param name="letter" value="w"/><param name="digit" value="+"/><param name="onleft" value="4122"/><param name="onright" value="4124"/><param name="up_android" value="4116"/><param name="up" value="4116"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4124"/><param name="left" value="312"/><param name="top" value="544"/><param name="letter" value="x"/><param name="digit" value="#"/><param name="onleft" value="4123"/><param name="onright" value="4125"/><param name="up_android" value="4117"/><param name="up" value="4117"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4125"/><param name="left" value="384"/><param name="top" value="544"/><param name="letter" value="y"/><param name="digit" value="%"/><param name="onleft" value="4124"/><param name="onright" value="4126"/><param name="up_android" value="4118"/><param name="up" value="4118"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4126"/><param name="left" value="456"/><param name="top" value="544"/><param name="letter" value="z"/><param name="digit" value="@"/><param name="onleft" value="4125"/><param name="onright" value="4127"/><param name="up_android" value="4119"/><param name="up" value="4119"/><param name="ondown" value="405"/></include>
-      <include content="SearchKeyEdit"><param name="id" value="4127"/><param name="left" value="528"/><param name="top" value="544"/><param name="letter" value="$NUMBER[123]"/><param name="digit" value="abc"/><param name="onleft" value="4126"/><param name="results" value="true"/><param name="up_android" value="4120"/><param name="up" value="4120"/><param name="ondown" value="405"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4121"/><param name="left" value="96"/><param name="top" value="544"/><param name="letter" value="u"/><param name="digit" value=")"/><param name="onleft" value="noop"/><param name="onright" value="4122"/><param name="up_android" value="4114"/><param name="up" value="4114"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4122"/><param name="left" value="168"/><param name="top" value="544"/><param name="letter" value="v"/><param name="digit" value="/"/><param name="onleft" value="4121"/><param name="onright" value="4123"/><param name="up_android" value="4115"/><param name="up" value="4115"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4123"/><param name="left" value="240"/><param name="top" value="544"/><param name="letter" value="w"/><param name="digit" value="+"/><param name="onleft" value="4122"/><param name="onright" value="4124"/><param name="up_android" value="4116"/><param name="up" value="4116"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4124"/><param name="left" value="312"/><param name="top" value="544"/><param name="letter" value="x"/><param name="digit" value="#"/><param name="onleft" value="4123"/><param name="onright" value="4125"/><param name="up_android" value="4117"/><param name="up" value="4117"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4125"/><param name="left" value="384"/><param name="top" value="544"/><param name="letter" value="y"/><param name="digit" value="%"/><param name="onleft" value="4124"/><param name="onright" value="4126"/><param name="up_android" value="4118"/><param name="up" value="4118"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4126"/><param name="left" value="456"/><param name="top" value="544"/><param name="letter" value="z"/><param name="digit" value="@"/><param name="onleft" value="4125"/><param name="onright" value="4127"/><param name="up_android" value="4119"/><param name="up" value="4119"/><param name="ondown" value="noop"/></include>
+      <include content="SearchKeyEdit"><param name="id" value="4127"/><param name="left" value="528"/><param name="top" value="544"/><param name="letter" value="$NUMBER[123]"/><param name="digit" value="abc"/><param name="onleft" value="4126"/><param name="results" value="true"/><param name="up_android" value="4120"/><param name="up" value="4120"/><param name="ondown" value="noop"/></include>
+      <!-- What the search takes: with Gemini, a request too (searchwindow.py sets aiok) -->
       <control type="label">
         <left>96</left>
         <top>636</top>
@@ -704,8 +761,7 @@
         <aligny>center</aligny>
         <font>hint</font>
         <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31151]</label>
-        <visible>!$EXP[SearchAi]</visible>
+        <label>$VAR[SearchHint]</label>
       </control>
       <!-- The phone as keyboard: what Kore or Yatse send lands in the query (the keys are edits) -->
       <control type="label">
@@ -717,84 +773,6 @@
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31630]</label>
-        <visible>!$EXP[SearchAi]</visible>
-      </control>
-
-      <!-- Preguntar (mockup 102): sends the request, the AI mode's one request. A readonly edit as every
-           key, so a phone's text lands here too (searchwindow.py). Up goes back to the key it came from;
-           Right reaches the answer. -->
-      <control type="group">
-        <left>96</left>
-        <top>628</top>
-        <width>496</width>
-        <height>64</height>
-        <visible>$EXP[SearchAi]</visible>
-        <animation effect="zoom" start="100" end="103" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus(405) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-        <control type="edit" id="405">
-          <include content="SearchKeyLook">
-            <param name="id" value="405"/>
-            <param name="width" value="496"/>
-            <param name="visible" value="$EXP[SearchAi]"/>
-          </include>
-          <onleft>noop</onleft>
-          <onright condition="Integer.IsGreater(Container(850).NumItems,0)">850</onright>
-          <onright>noop</onright>
-          <onup condition="$EXP[SearchKeyGone]">4124</onup>
-          <onup condition="![$EXP[SearchKeyGone]]">SetFocus($INFO[Window.Property(kodyfin.search.key)])</onup>
-          <ondown>noop</ondown>
-        </control>
-        <include content="SearchKeyEdge"><param name="id" value="405"/><param name="width" value="496"/></include>
-        <control type="grouplist">
-          <width>496</width>
-          <height>64</height>
-          <orientation>horizontal</orientation>
-          <align>center</align>
-          <itemgap>12</itemgap>
-          <usecontrolcoords>true</usecontrolcoords>
-          <control type="image">
-            <top>20</top>
-            <width>24</width>
-            <height>24</height>
-            <texture colordiffuse="ink">icons/spark.png</texture>
-            <visible>Control.HasFocus(405)</visible>
-          </control>
-          <control type="image">
-            <top>20</top>
-            <width>24</width>
-            <height>24</height>
-            <texture colordiffuse="body">icons/spark.png</texture>
-            <visible>!Control.HasFocus(405)</visible>
-          </control>
-          <control type="label">
-            <width>auto</width>
-            <height>64</height>
-            <aligny>center</aligny>
-            <font>label</font>
-            <textcolor>ink</textcolor>
-            <label>$LOCALIZE[31679]</label>
-            <visible>Control.HasFocus(405)</visible>
-          </control>
-          <control type="label">
-            <width>auto</width>
-            <height>64</height>
-            <aligny>center</aligny>
-            <font>label</font>
-            <textcolor>body</textcolor>
-            <label>$LOCALIZE[31679]</label>
-            <visible>!Control.HasFocus(405)</visible>
-          </control>
-        </control>
-      </control>
-      <control type="label">
-        <left>96</left>
-        <top>716</top>
-        <width>600</width>
-        <height>24</height>
-        <aligny>center</aligny>
-        <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31686]</label>
-        <visible>$EXP[SearchAi]</visible>
       </control>
 
       <include>Clock</include>
