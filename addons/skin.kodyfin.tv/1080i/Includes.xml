@@ -34,7 +34,24 @@
   <!-- Kodi loads hidden lists too: an empty path keeps it from starting the plugin for rows
        the page does not have (a movie page has no episodes) -->
   <variable name="EpisodesPath">
-    <value condition="!String.IsEmpty(Container.Property(kodyfin.seriesid))">plugin://plugin.video.kodyfin/?row=episodes&amp;series=$INFO[Container.Property(kodyfin.seriesid)]&amp;season=$VAR[EpisodesSeason]</value>
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.seriesid))">plugin://plugin.video.kodyfin/?row=episodes&amp;series=$INFO[Container.Property(kodyfin.seriesid)]&amp;season=$VAR[EpisodesSeason]$INFO[Window(Home).Property(kodyfin.marks),&amp;w=]</value>
+  </variable>
+
+  <!-- The item pages' rows with watched marks load again, in place, when a title is marked as
+       watched or not on the page (kodyfin.marks, the plugin's refresh_after_change): their items
+       keep their places and pictures, where loading the page again showed the busy dots and moved
+       its buttons -->
+  <variable name="SeasonsPath">
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.seriesid))">plugin://plugin.video.kodyfin/?row=seasons&amp;id=$INFO[Container.Property(kodyfin.seriesid)]$INFO[Window(Home).Property(kodyfin.marks),&amp;w=]</value>
+  </variable>
+  <variable name="SeriesSimilarPath">
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.seriesid))">plugin://plugin.video.kodyfin/?row=similar&amp;id=$INFO[Container.Property(kodyfin.seriesid)]$INFO[Window(Home).Property(kodyfin.marks),&amp;w=]</value>
+  </variable>
+  <variable name="SagaPath">
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.movieid))">plugin://plugin.video.kodyfin/?row=saga&amp;id=$INFO[Container.Property(kodyfin.movieid)]$INFO[Window(Home).Property(kodyfin.marks),&amp;w=]</value>
+  </variable>
+  <variable name="MovieSimilarPath">
+    <value condition="!String.IsEmpty(Container.Property(kodyfin.movieid))">plugin://plugin.video.kodyfin/?row=similar&amp;id=$INFO[Container.Property(kodyfin.movieid)]$INFO[Window(Home).Property(kodyfin.marks),&amp;w=]</value>
   </variable>
 
   <variable name="EpisodesSeason">
@@ -1349,7 +1366,7 @@
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]2"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]3"/><param name="n" value="$PARAM[n]"/><param name="icon" value="trailer"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]4"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/><param name="show" value="![$PARAM[round]]"/></include>
-      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageSeenSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
@@ -1362,12 +1379,63 @@
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]92"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]93"/><param name="n" value="$PARAM[n]"/><param name="icon" value="trailer"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]94"/><param name="n" value="$PARAM[n]"/><param name="icon" value="versions"/><param name="show" value="$PARAM[round]"/></include>
-      <include content="PageRoundSlot"><param name="id" value="$PARAM[id]95"/><param name="n" value="$PARAM[n]"/><param name="icon" value="seen"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundSeen"><param name="id" value="$PARAM[id]95"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]96"/><param name="n" value="$PARAM[n]"/><param name="icon" value="series"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]97"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundHeart"><param name="id" value="$PARAM[id]98"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundRate"><param name="id" value="$PARAM[id]90"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundRecap"><param name="id" value="$PARAM[id]99"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
+    </definition>
+  </include>
+
+  <!-- The row's first place (n 1): as PageButtonPlace, but never round (a full row keeps its first
+       button labelled), so without the round ones, and its play slot is PageNextSlot -->
+  <include name="PageFirstPlace">
+    <param name="id"/>
+    <definition>
+      <include content="PageNextSlot"><param name="id" value="$PARAM[id]1"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]2"/><param name="n" value="1"/><param name="icon" value="restart"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]3"/><param name="n" value="1"/><param name="icon" value="trailer"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]4"/><param name="n" value="1"/><param name="icon" value="versions"/></include>
+      <include content="PageSeenSlot"><param name="id" value="$PARAM[id]5"/><param name="n" value="1"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]6"/><param name="n" value="1"/><param name="icon" value="series"/></include>
+      <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="1"/><param name="icon" value="more"/></include>
+      <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="1"/></include>
+      <include content="PageRateSlot"><param name="id" value="$PARAM[id]0"/><param name="n" value="1"/><param name="show" value="true"/></include>
+      <include content="PageRecapSlot"><param name="id" value="$PARAM[id]89"/><param name="n" value="1"/></include>
+    </definition>
+  </include>
+
+  <!-- The first button with the play icon (Reanudar, Reproducir, a series' Seguir con). After a mark
+       of the series' own on its page, Seguir con names the next episode the server gives then
+       (the plugin's next_in_place: kodyfin.nextfor names the series, nextlabel and nextaction say
+       it, empty when none is left, nextat dates it), where loading the page again blanked it for a
+       second; a page built later (back from playing) shows its own again (builtat). -->
+  <expression name="PageNextMine">String.IsEqual(Window(Home).Property(kodyfin.nextfor),Container.Property(kodyfin.id)) + Integer.IsGreater(Window(Home).Property(kodyfin.nextat),Container.Property(kodyfin.builtat))</expression>
+  <variable name="PageNextLabel">
+    <value condition="$EXP[PageNextMine]">$INFO[Window(Home).Property(kodyfin.nextlabel)]</value>
+    <value>$INFO[Container.Property(kodyfin.b1)]</value>
+  </variable>
+  <include name="PageNextSlot">
+    <param name="id"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>auto</width>
+        <height>64</height>
+        <label>$VAR[PageNextLabel]</label>
+        <font>button</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus border="60,16,26,16">buttons/play-focus.png</texturefocus>
+        <texturenofocus border="60,16,26,16">buttons/play-nofocus.png</texturenofocus>
+        <onclick condition="$EXP[PageNextMine]">RunPlugin($INFO[Window(Home).Property(kodyfin.nextaction)])</onclick>
+        <onclick condition="!$EXP[PageNextMine]">RunPlugin($INFO[Container.Property(kodyfin.b1action)])</onclick>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>String.IsEqual(Container.Property(kodyfin.b1icon),play) + [[!$EXP[PageNextMine] + !String.IsEmpty(Container.Property(kodyfin.b1))] | [$EXP[PageNextMine] + !String.IsEmpty(Window(Home).Property(kodyfin.nextlabel))]]</visible>
+      </control>
     </definition>
   </include>
 
@@ -1406,6 +1474,8 @@
   <!-- The focused round button, of either page's row, and its place's name and note -->
   <expression name="PageRoundFocus">String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,80509) | String.StartsWith(System.CurrentControlId,80609) | String.StartsWith(System.CurrentControlId,80709) | String.StartsWith(System.CurrentControlId,80809) | String.StartsWith(System.CurrentControlId,81209) | String.StartsWith(System.CurrentControlId,81309) | String.StartsWith(System.CurrentControlId,81409) | String.StartsWith(System.CurrentControlId,81509) | String.StartsWith(System.CurrentControlId,81609) | String.StartsWith(System.CurrentControlId,81709) | String.StartsWith(System.CurrentControlId,81809)</expression>
   <variable name="PageRoundName">
+    <value condition="String.EndsWith(System.CurrentControlId,95) + $EXP[PageSeen]">$INFO[Container.Property(kodyfin.unseenname)]</value>
+    <value condition="String.EndsWith(System.CurrentControlId,95)">$INFO[Container.Property(kodyfin.seenname)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,81409)">$INFO[Container.Property(kodyfin.b4name)]</value>
@@ -1577,6 +1647,80 @@
         <aligny>center</aligny>
         <texturenofocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturenofocus>
         <texturefocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturefocus>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Marcar como vista and no vista (mockup 13): OK switches the label at once (kodyfin.seenfor names
+       the title, kodyfin.seen says which way: Home properties, as the heart's) and the plugin tells
+       the server; should the server say no, the plugin switches it back. The page stays as it is: a
+       page loaded again showed the busy dots, and a film begun lost its Reanudar and the focus as the
+       buttons after it moved. One button with the label of the state on show (the plugin pads both
+       to one width, kodyfin.pages, so the buttons after it stay still). The series page's button
+       opens a menu instead (no kodyfin.seentoggle) and keeps its one label. -->
+  <expression name="PageSeenMine">String.IsEqual(Window(Home).Property(kodyfin.seenfor),Container.Property(kodyfin.id))</expression>
+  <expression name="PageSeen">[$EXP[PageSeenMine] + String.IsEqual(Window(Home).Property(kodyfin.seen),1)] | [!$EXP[PageSeenMine] + String.IsEqual(Container.Property(kodyfin.played),true)]</expression>
+  <!-- Switched on this page: its resume point is gone on the server (Jellyfin resets it either way) -->
+  <expression name="PageSeenSwitched">$EXP[PageSeenMine] + [[String.IsEqual(Window(Home).Property(kodyfin.seen),1) + !String.IsEqual(Container.Property(kodyfin.played),true)] | [String.IsEqual(Window(Home).Property(kodyfin.seen),0) + String.IsEqual(Container.Property(kodyfin.played),true)]]</expression>
+  <variable name="PageSeenLabel">
+    <value condition="$EXP[PageSeen]">$INFO[Container.Property(kodyfin.unseenlabel)]</value>
+    <value>$INFO[Container.Property(kodyfin.seenlabel)]</value>
+  </variable>
+
+  <!-- OK on it: the film's state switched at once, then the plugin (played as the button said
+       before: Kodi checks every condition here before the first action runs) -->
+  <include name="PageSeenClick">
+    <param name="n"/>
+    <definition>
+      <onclick condition="String.IsEqual(Container.Property(kodyfin.seentoggle),true) + $EXP[PageSeen]">SetProperty(kodyfin.seen,0,home)</onclick>
+      <onclick condition="String.IsEqual(Container.Property(kodyfin.seentoggle),true) + !$EXP[PageSeen]">SetProperty(kodyfin.seen,1,home)</onclick>
+      <onclick condition="String.IsEqual(Container.Property(kodyfin.seentoggle),true)">SetProperty(kodyfin.seenfor,$INFO[Container.Property(kodyfin.id)],home)</onclick>
+      <onclick condition="String.IsEqual(Container.Property(kodyfin.seentoggle),true) + $EXP[PageSeen]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;played=0)</onclick>
+      <onclick condition="String.IsEqual(Container.Property(kodyfin.seentoggle),true) + !$EXP[PageSeen]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;played=1)</onclick>
+      <onclick condition="!String.IsEqual(Container.Property(kodyfin.seentoggle),true)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
+    </definition>
+  </include>
+
+  <include name="PageSeenSlot">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>auto</width>
+        <height>64</height>
+        <label>$VAR[PageSeenLabel]</label>
+        <font>button</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus border="60,16,26,16">buttons/seen-focus.png</texturefocus>
+        <texturenofocus border="60,16,26,16">buttons/seen-nofocus.png</texturenofocus>
+        <include content="PageSeenClick"><param name="n" value="$PARAM[n]"/></include>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),seen)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The same, round, in a full row (mockup 37): the line under the row names it as it is now -->
+  <include name="PageRoundSeen">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>64</width>
+        <height>64</height>
+        <label></label>
+        <texturefocus>buttons/round-seen-focus.png</texturefocus>
+        <texturenofocus>buttons/round-seen-nofocus.png</texturenofocus>
+        <include content="PageSeenClick"><param name="n" value="$PARAM[n]"/></include>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),seen)</visible>
       </control>
     </definition>
   </include>
