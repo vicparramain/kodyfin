@@ -18,7 +18,7 @@ Lo que haya que escribir se puede mandar desde el móvil: el asistente enseña u
 
 ## 1. Kodi
 
-Hasta que el asistente pone el español, Kodi sale en inglés y con su aspecto de siempre (Estuary). Los nombres en negrita son los que se ven en la tele.
+Hasta que se instala el español, Kodi sale en inglés y con su aspecto de siempre (Estuary). Los nombres en negrita son los que se ven en la tele. En sus preguntas de sí o no, Kodi suele dejar marcado **No**: pulsa a la izquierda para ir a **Yes** antes de OK.
 
 1. En el Google TV, abre **Google Play**, busca **Kodi** e instálalo. Ábrelo una vez.
 2. Deja que Kodi instale complementos de fuera de su tienda: **Settings** (la rueda dentada, arriba a la izquierda) › **System** › **Add-ons** › **Unknown sources**. Kodi avisa de que los complementos tendrán acceso a los datos del aparato: **Yes**.
@@ -78,7 +78,7 @@ Casi todo se arregla con **Probar otra vez** o repitiendo el paso más tarde des
 
 | Lo que dice o pasa | Qué hacer |
 | --- | --- |
-| El asistente no se abre solo | Sal de Kodi y vuelve a entrar. O ábrelo a mano: con el aspecto de Kodi, **Add-ons › Program add-ons › Kodyfin setup**; con el de Kodyfin, Ajustes › Cuentas › Asistente de configuración. |
+| El asistente no se abre solo | Sal de Kodi y vuelve a entrar. O ábrelo a mano: con el aspecto de Kodi, **Add-ons › Add-ons de programas › Kodyfin setup** (en inglés, Program add-ons); con el de Kodyfin, Ajustes › Cuentas › Asistente de configuración. |
 | «El aspecto de Kodyfin no se quedó puesto» | Kodi vuelve solo a su aspecto si nadie contesta **Sí** a «¿Quieres mantener el cambio?» en 10 segundos. **Probar otra vez** y contesta **Sí**. Con **Seguir así** el asistente sigue con el aspecto de Kodi y lo vuelve a intentar la próxima vez. |
 | «La tele no tiene conexión» | Revisa la wifi o el cable de red del Google TV y **Probar otra vez**. |
 | «No se encuentra esa dirección» o «En esa dirección no responde ningún Jellyfin» | Copia la dirección tal cual la tiene la app de Jellyfin del móvil (por ejemplo, `jellyfin.ejemplo.org`, sin espacios). Mejor mandarla desde el móvil. |
