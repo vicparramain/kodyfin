@@ -12,10 +12,10 @@ What is sent is what the user approved, and nothing else: the title, year, genre
 (film or series) of about 50 titles the household finished or rated lately, with the rating
 where there is one (Me encanta, Me gusta, No me gusta, or Trakt's), the same fields of the
 candidates, the names Gemini gave the last days' themed rows (so it gives new ones), and for Dime
-qué te apetece the request itself. Never the server's address, user
-names, tokens, ids or file details: candidates go as local numbers (1..N), mapped back here,
-and whatever number Gemini gives outside the list is dropped, as only what is on the server
-may show. Logs name counts, tokens and times, never a title or a request.
+qué te apetece the request itself. Never the server's address, user names, tokens, ids or file
+details: candidates go as local numbers (1..N), mapped back here, and whatever number Gemini gives
+outside the list is dropped, as only what is on the server may show. Logs name counts, tokens and
+times, never a title or a request.
 
 The key travels in the x-goog-api-key header, never in a URL. The model is a setting
 (DEFAULT_MODEL). 429 and 503 are retried with back-off within the caller's time budget.
