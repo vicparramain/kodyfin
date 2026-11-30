@@ -74,203 +74,216 @@
           <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
 
-        <!-- Hero title: the clear logo, or the name in the display font. The logo keeps clear of the
-             top bar (it ends at 94), so it gets 96 px of height where it had 140 beside the rail.
-             Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
-        <control type="image">
-          <left>96</left>
-          <top>104</top>
-          <width>900</width>
-          <height>96</height>
-          <texture background="true">$VAR[HeroLogo]</texture>
-          <aspectratio align="left" aligny="bottom">keep</aspectratio>
-          <visible>$EXP[HeroHasLogo]</visible>
-        </control>
-        <control type="label">
-          <left>96</left>
-          <top>94</top>
-          <width>1100</width>
-          <height>96</height>
-          <font>display84</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[HeroTitle]</label>
-          <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleLarge]</visible>
-        </control>
-        <control type="label">
-          <left>96</left>
-          <top>122</top>
-          <width>1100</width>
-          <height>70</height>
-          <font>display60</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[HeroTitle]</label>
-          <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleMedium]</visible>
-        </control>
-        <control type="label">
-          <left>96</left>
-          <top>140</top>
-          <width>1100</width>
-          <height>52</height>
-          <font>display44</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[HeroTitle]</label>
-          <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleSmall]</visible>
-        </control>
-        <control type="grouplist">
-          <left>96</left>
-          <top>217</top>
-          <width>1500</width>
-          <height>34</height>
-          <orientation>horizontal</orientation>
-          <itemgap>0</itemgap>
-          <usecontrolcoords>true</usecontrolcoords>
+        <!-- The hero's text: hidden the frame the title in focus changes, in again (300 ms, rising
+             12 px) once the focus stays (Rows.xml's HeroStale, Timers.xml's herosync), while the
+             backdrop crossfades: the text follows the picture, and fast moves never flash it -->
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[HeroStale]">Conditional</animation>
+          <animation type="Conditional" condition="!$EXP[HeroStale] + !Skin.HasSetting(kodyfin.lessmotion)" reversible="false">
+            <effect type="fade" start="0" end="100" time="300"/>
+            <effect type="slide" start="0,12" end="0,0" time="300" tween="cubic" easing="out"/>
+          </animation>
+          <animation type="Conditional" condition="!$EXP[HeroStale] + Skin.HasSetting(kodyfin.lessmotion)" reversible="false">
+            <effect type="fade" start="0" end="100" time="300"/>
+          </animation>
+          <!-- Hero title: the clear logo, or the name in the display font. The logo keeps clear of the
+               top bar (it ends at 94), so it gets 96 px of height where it had 140 beside the rail.
+               Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
           <control type="image">
-            <top>3</top>
-            <width>24</width>
-            <height>24</height>
-            <texture colordiffuse="text">icons/star.png</texture>
-            <visible>$EXP[HeroHasRating]</visible>
-          </control>
-          <control type="image">
-            <width>8</width>
-            <height>30</height>
-            <visible>$EXP[HeroHasRating]</visible>
+            <left>96</left>
+            <top>104</top>
+            <width>900</width>
+            <height>96</height>
+            <texture background="true">$VAR[HeroLogo]</texture>
+            <aspectratio align="left" aligny="bottom">keep</aspectratio>
+            <visible>$EXP[HeroHasLogo]</visible>
           </control>
           <control type="label">
-            <width>auto</width>
-            <height>30</height>
-            <aligny>center</aligny>
-            <font>rating</font>
+            <left>96</left>
+            <top>94</top>
+            <width>1100</width>
+            <height>96</height>
+            <font>display84</font>
             <textcolor>text</textcolor>
-            <label>$VAR[HeroRating]</label>
-          </control>
-          <control type="image">
-            <width>8</width>
-            <height>30</height>
-            <visible>$EXP[HeroHasRating]</visible>
+            <label>$VAR[HeroTitle]</label>
+            <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleLarge]</visible>
           </control>
           <control type="label">
-            <width>auto</width>
-            <height>30</height>
+            <left>96</left>
+            <top>122</top>
+            <width>1100</width>
+            <height>70</height>
+            <font>display60</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[HeroTitle]</label>
+            <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleMedium]</visible>
+          </control>
+          <control type="label">
+            <left>96</left>
+            <top>140</top>
+            <width>1100</width>
+            <height>52</height>
+            <font>display44</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[HeroTitle]</label>
+            <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleSmall]</visible>
+          </control>
+          <control type="grouplist">
+            <left>96</left>
+            <top>217</top>
+            <width>1500</width>
+            <height>34</height>
+            <orientation>horizontal</orientation>
+            <itemgap>0</itemgap>
+            <usecontrolcoords>true</usecontrolcoords>
+            <control type="image">
+              <top>3</top>
+              <width>24</width>
+              <height>24</height>
+              <texture colordiffuse="text">icons/star.png</texture>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="image">
+              <width>8</width>
+              <height>30</height>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="label">
+              <width>auto</width>
+              <height>30</height>
+              <aligny>center</aligny>
+              <font>rating</font>
+              <textcolor>text</textcolor>
+              <label>$VAR[HeroRating]</label>
+            </control>
+            <control type="image">
+              <width>8</width>
+              <height>30</height>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="label">
+              <width>auto</width>
+              <height>30</height>
+              <aligny>center</aligny>
+              <font>hint</font>
+              <textcolor>meta</textcolor>
+              <label>TMDb</label>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="image">
+              <width>18</width>
+              <height>30</height>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="image">
+              <top>4</top>
+              <width>1</width>
+              <height>22</height>
+              <texture colordiffuse="separator">white.png</texture>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="image">
+              <width>18</width>
+              <height>30</height>
+              <visible>$EXP[HeroHasRating]</visible>
+            </control>
+            <control type="label">
+              <width>auto</width>
+              <height>30</height>
+              <aligny>center</aligny>
+              <font>meta</font>
+              <textcolor>body</textcolor>
+              <label>$VAR[HeroMeta]</label>
+            </control>
+            <!-- A Top 10 title: its rank, outlined as in mockup 03 ("N.º 1 de la semana") -->
+            <control type="image">
+              <width>18</width>
+              <height>30</height>
+              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+            </control>
+            <control type="button">
+              <top>1</top>
+              <width>auto</width>
+              <height>28</height>
+              <textoffsetx>10</textoffsetx>
+              <aligny>center</aligny>
+              <font>badgecaps</font>
+              <textcolor>text</textcolor>
+              <disabledcolor>text</disabledcolor>
+              <texturenofocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturenofocus>
+              <texturefocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturefocus>
+              <label>$INFO[Container(5300).ListItem.Property(rank),$LOCALIZE[31019] , $LOCALIZE[31023]]</label>
+              <enable>false</enable>
+              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+            </control>
+          </control>
+          <!-- Próximamente (mockup 85): when a followed series' next episode comes, in the plot's first
+               line; the plot keeps the other two (the plugin cuts it so) -->
+          <include content="UpcomingLine">
+            <param name="top" value="268"/>
+            <param name="line" value="$VAR[HeroUpcoming]"/>
+            <param name="reference" value="$VAR[HeroUpcomingRef]"/>
+            <param name="visible" value="$EXP[HeroHasUpcoming]"/>
+          </include>
+          <control type="textbox">
+            <left>96</left>
+            <top>268</top>
+            <width>860</width>
+            <height>120</height>
+            <font>body</font>
+            <textcolor>body</textcolor>
+            <label>$VAR[HeroPlot]</label>
+            <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming]">Conditional</animation>
+          </control>
+          <control type="group">
+            <left>96</left>
+            <top>402</top>
+            <visible>$EXP[HeroIsContinue] + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
+            <control type="progress">
+              <left>0</left>
+              <top>7</top>
+              <width>280</width>
+              <height>6</height>
+              <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+              <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+              <info>Container(5000).ListItem.PercentPlayed</info>
+            </control>
+            <control type="label">
+              <left>296</left>
+              <top>0</top>
+              <width>400</width>
+              <height>21</height>
+              <aligny>center</aligny>
+              <font>metasmall</font>
+              <textcolor>meta</textcolor>
+              <label>$INFO[Container(5000).ListItem.Property(remaining)]</label>
+            </control>
+          </control>
+
+          <!-- A library or genre tile: what OK opens, under the line of its newest (mockup 27), or
+               under its two lines -->
+          <control type="label">
+            <left>96</left>
+            <top>330</top>
+            <width>1100</width>
+            <height>22</height>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>meta</textcolor>
-            <label>TMDb</label>
-            <visible>$EXP[HeroHasRating]</visible>
+            <textcolor>quiet</textcolor>
+            <label>$LOCALIZE[31181]</label>
+            <visible>$EXP[HeroIsTile] + !$EXP[HeroTileTwoLines]</visible>
           </control>
-          <control type="image">
-            <width>18</width>
-            <height>30</height>
-            <visible>$EXP[HeroHasRating]</visible>
-          </control>
-          <control type="image">
-            <top>4</top>
-            <width>1</width>
+          <control type="label">
+            <left>96</left>
+            <top>369</top>
+            <width>1100</width>
             <height>22</height>
-            <texture colordiffuse="separator">white.png</texture>
-            <visible>$EXP[HeroHasRating]</visible>
-          </control>
-          <control type="image">
-            <width>18</width>
-            <height>30</height>
-            <visible>$EXP[HeroHasRating]</visible>
-          </control>
-          <control type="label">
-            <width>auto</width>
-            <height>30</height>
             <aligny>center</aligny>
-            <font>meta</font>
-            <textcolor>body</textcolor>
-            <label>$VAR[HeroMeta]</label>
+            <font>hint</font>
+            <textcolor>quiet</textcolor>
+            <label>$LOCALIZE[31181]</label>
+            <visible>$EXP[HeroTileTwoLines]</visible>
           </control>
-          <!-- A Top 10 title: its rank, outlined as in mockup 03 ("N.º 1 de la semana") -->
-          <control type="image">
-            <width>18</width>
-            <height>30</height>
-            <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
-          </control>
-          <control type="button">
-            <top>1</top>
-            <width>auto</width>
-            <height>28</height>
-            <textoffsetx>10</textoffsetx>
-            <aligny>center</aligny>
-            <font>badgecaps</font>
-            <textcolor>text</textcolor>
-            <disabledcolor>text</disabledcolor>
-            <texturenofocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturenofocus>
-            <texturefocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturefocus>
-            <label>$INFO[Container(5300).ListItem.Property(rank),$LOCALIZE[31019] , $LOCALIZE[31023]]</label>
-            <enable>false</enable>
-            <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
-          </control>
-        </control>
-        <!-- Próximamente (mockup 85): when a followed series' next episode comes, in the plot's first
-             line; the plot keeps the other two (the plugin cuts it so) -->
-        <include content="UpcomingLine">
-          <param name="top" value="268"/>
-          <param name="line" value="$VAR[HeroUpcoming]"/>
-          <param name="reference" value="$VAR[HeroUpcomingRef]"/>
-          <param name="visible" value="$EXP[HeroHasUpcoming]"/>
-        </include>
-        <control type="textbox">
-          <left>96</left>
-          <top>268</top>
-          <width>860</width>
-          <height>120</height>
-          <font>body</font>
-          <textcolor>body</textcolor>
-          <label>$VAR[HeroPlot]</label>
-          <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming]">Conditional</animation>
-        </control>
-        <control type="group">
-          <left>96</left>
-          <top>402</top>
-          <visible>$EXP[HeroIsContinue] + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
-          <control type="progress">
-            <left>0</left>
-            <top>7</top>
-            <width>280</width>
-            <height>6</height>
-            <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
-            <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
-            <info>Container(5000).ListItem.PercentPlayed</info>
-          </control>
-          <control type="label">
-            <left>296</left>
-            <top>0</top>
-            <width>400</width>
-            <height>21</height>
-            <aligny>center</aligny>
-            <font>metasmall</font>
-            <textcolor>meta</textcolor>
-            <label>$INFO[Container(5000).ListItem.Property(remaining)]</label>
-          </control>
-        </control>
-
-        <!-- A library or genre tile: what OK opens, under the line of its newest (mockup 27), or
-             under its two lines -->
-        <control type="label">
-          <left>96</left>
-          <top>330</top>
-          <width>1100</width>
-          <height>22</height>
-          <aligny>center</aligny>
-          <font>hint</font>
-          <textcolor>quiet</textcolor>
-          <label>$LOCALIZE[31181]</label>
-          <visible>$EXP[HeroIsTile] + !$EXP[HeroTileTwoLines]</visible>
-        </control>
-        <control type="label">
-          <left>96</left>
-          <top>369</top>
-          <width>1100</width>
-          <height>22</height>
-          <aligny>center</aligny>
-          <font>hint</font>
-          <textcolor>quiet</textcolor>
-          <label>$LOCALIZE[31181]</label>
-          <visible>$EXP[HeroTileTwoLines]</visible>
         </control>
 
         <!-- Busy dots where the hero goes while its row loads (mockup 16), after 300 ms -->

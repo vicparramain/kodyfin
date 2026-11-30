@@ -1431,7 +1431,8 @@ def build_rows():
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
-                "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
+                "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id),
+                "key": item + "FileNameAndPath"}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
     # expressions can join them with "or". Seguir viendo's is the one shown when no other is (the
@@ -1477,6 +1478,14 @@ def build_rows():
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
     expression("HeroLoading", lambda f: f["loading"])
+    # The hero's text waits for steady focus (spec: Motion, Hero change): it hides the frame the title
+    # in focus changes (HeroStale: not the one Timers.xml's herosync copied last, kodyfin.hero.key)
+    # and fades in rising 12 px once the timer copies it, half a second at most later. One comparison
+    # a frame: the row's own (the others' cases are the hero's own conditions, read anyway)
+    variable("HeroKey", "key")
+    stale_terms = ["[{} + !String.IsEqual({},Window(Home).Property(kodyfin.hero.key))]".format(condition, fields["key"])
+                   for condition, fields in cases]
+    lines.append('  <expression name="HeroStale">[{}]</expression>'.format(" | ".join(stale_terms)))
     # Seguir viendo's progress under the hero: when the hero shows its item
     lines.append('  <expression name="HeroIsContinue">[{}]</expression>'.format(cases[-1][0]))
     # A genre or library tile: the hero says what OK opens (mockup 27), one line lower when the
@@ -1488,6 +1497,7 @@ def build_rows():
         "[String.IsEqual({0},{1}) + String.IsEqual(Container({1}).ListItem.Property(plotlines),2)]".format(lastrow, i)
         for i in TILE_ROWS)))
     conditions = inicio(lines)
+    conditions["hero_stale"] = "[{}]".format(" | ".join(stale_terms))
     lines.append("</includes>")
     path = SKIN / "1080i" / "Rows.xml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -1547,6 +1557,17 @@ def write_inicio_timers(conditions):
     lines += ["    <stop>true</stop>"]
     lines += ["    <onstop>{}</onstop>".format(step) for step in near_steps]
     lines += ["  </timer>",
+              "  <!-- The hero's text (Home.xml, Rows.xml's HeroStale): the title in focus copied, so its text",
+              "       fades in once the focus has stayed, at most half a second after it came (Kodi reads timers",
+              "       every half second), and fast moves along a row never flash it -->",
+              "  <timer>",
+              "    <name>herosync</name>",
+              "    <description>Let the hero's text come once the focus stays on a title</description>",
+              "    <start>Window.IsActive(home) + {}</start>".format(conditions["hero_stale"]),
+              '    <onstart>SetProperty(kodyfin.hero.key,"$VAR[HeroKey]",home)</onstart>',
+              "    <stop>true</stop>",
+              '    <onstop>SetProperty(kodyfin.hero.key,"$VAR[HeroKey]",home)</onstop>',
+              "  </timer>",
               "  <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on",
               "       the same pick and 9 s since the last key (its dot starts filling a second after a key), the",
               "       next pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and",
