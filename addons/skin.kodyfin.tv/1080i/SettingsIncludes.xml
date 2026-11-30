@@ -300,6 +300,244 @@
     </definition>
   </include>
 
+  <!-- ===== Aspecto (mockup 130): Modo's cards and Color de acento's swatches =====
+       A picker's row: its plate (the rows' at rest, focused or not, so every swatch holds 3:1 on it;
+       the focus is the ring on a choice), its name and help on the left; its list (in the window,
+       filled by Python) on the right, from 326, its layouts 4 px in for the focus ring. -->
+  <include name="AjustesPickerBase">
+    <param name="id"/>
+    <param name="height"/>
+    <param name="label"/>
+    <param name="help"/>
+    <definition>
+      <control type="image">
+        <width>1120</width>
+        <height>$PARAM[height]</height>
+        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+      </control>
+      <control type="label">
+        <left>24</left>
+        <top>16</top>
+        <width>290</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>button</font>
+        <textcolor>text</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+      <control type="textbox">
+        <left>24</left>
+        <top>54</top>
+        <width>284</width>
+        <height>100</height>
+        <font>note19wrap</font>
+        <textcolor>meta</textcolor>
+        <label>$PARAM[help]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Modo: a card for each mode, a little page in its colours (look.<mode>.*: its ground, a poster,
+       text, a surface with this theme's accent), its name under it. The mode in use has the check, the
+       focused card the ring and the zoom, as a poster's; each colour comes as a property naming the
+       skin's colour, so the cards are the same in every theme. Layouts of 252x168, the card 236x118 at 4,4. -->
+  <include name="AjustesModeCard">
+    <definition>
+      <control type="image">
+        <left>4</left>
+        <top>4</top>
+        <width>236</width>
+        <height>118</height>
+        <texture border="16" colordiffuse="$INFO[ListItem.Property(ground)]">shapes/r14.png</texture>
+      </control>
+      <control type="image">
+        <left>20</left>
+        <top>20</top>
+        <width>70</width>
+        <height>86</height>
+        <texture diffuse="masks/poster.png">fallback/tone-05.jpg</texture>
+        <aspectratio>stretch</aspectratio>
+      </control>
+      <control type="image">
+        <left>104</left>
+        <top>24</top>
+        <width>84</width>
+        <height>10</height>
+        <texture border="3" colordiffuse="$INFO[ListItem.Property(text)]">shapes/bar.png</texture>
+      </control>
+      <control type="image">
+        <left>104</left>
+        <top>44</top>
+        <width>118</width>
+        <height>6</height>
+        <texture border="3" colordiffuse="$INFO[ListItem.Property(meta)]">shapes/bar.png</texture>
+      </control>
+      <control type="image">
+        <left>104</left>
+        <top>58</top>
+        <width>82</width>
+        <height>6</height>
+        <texture border="3" colordiffuse="$INFO[ListItem.Property(meta)]">shapes/bar.png</texture>
+      </control>
+      <control type="image">
+        <left>104</left>
+        <top>80</top>
+        <width>120</width>
+        <height>26</height>
+        <texture border="8" colordiffuse="$INFO[ListItem.Property(surface)]">shapes/r6.png</texture>
+      </control>
+      <control type="image">
+        <left>104</left>
+        <top>80</top>
+        <width>120</width>
+        <height>26</height>
+        <texture border="7" colordiffuse="$INFO[ListItem.Property(line)]">shapes/outline-r5.png</texture>
+      </control>
+      <control type="image">
+        <left>114</left>
+        <top>90</top>
+        <width>64</width>
+        <height>6</height>
+        <texture border="3" colordiffuse="$INFO[ListItem.Property(accent)]">shapes/bar.png</texture>
+      </control>
+      <!-- The mode in use: a check in the mode's own text colour -->
+      <control type="group">
+        <visible>String.IsEqual(ListItem.Property(current),true)</visible>
+        <control type="image">
+          <left>202</left>
+          <top>14</top>
+          <width>28</width>
+          <height>28</height>
+          <texture colordiffuse="$INFO[ListItem.Property(text)]">masks/circle.png</texture>
+        </control>
+        <control type="image">
+          <left>207</left>
+          <top>19</top>
+          <width>18</width>
+          <height>18</height>
+          <texture colordiffuse="$INFO[ListItem.Property(ground)]">settings/check.png</texture>
+        </control>
+      </control>
+    </definition>
+  </include>
+  <include name="PickerName">
+    <param name="top"/>
+    <param name="width"/>
+    <param name="left" default="0"/>
+    <param name="font"/>
+    <param name="colour"/>
+    <param name="visible"/>
+    <definition>
+      <control type="label">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[width]</width>
+        <height>26</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>$PARAM[font]</font>
+        <textcolor>$PARAM[colour]</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+  <include name="AjustesModeLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="252" height="168">
+        <include>AjustesModeCard</include>
+        <control type="image">
+          <left>4</left>
+          <top>4</top>
+          <width>236</width>
+          <height>118</height>
+          <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+        </control>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
+      </itemlayout>
+      <focusedlayout width="252" height="168">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="122,63"/></include>
+          <include>AjustesModeCard</include>
+          <control type="image">
+            <left>4</left>
+            <top>4</top>
+            <width>236</width>
+            <height>118</height>
+            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+            <visible>!Control.HasFocus($PARAM[list])</visible>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>244</width>
+            <height>126</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="134"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- Color de acento: a swatch for each accent, 60 px, as the mode in use draws it (swatch.<accent>),
+       its name under it; the accent in use has the check in the ink (dark on the dark modes' bright
+       swatches, white on Claro's deeper ones), the focused one a ring 4 px out (settings/swatch-ring.png)
+       and a 1.1 zoom. Layouts of 94x136. -->
+  <include name="AjustesSwatch">
+    <definition>
+      <control type="image">
+        <left>17</left>
+        <top>12</top>
+        <width>60</width>
+        <height>60</height>
+        <texture colordiffuse="$INFO[ListItem.Property(swatch)]">masks/circle.png</texture>
+      </control>
+      <control type="image">
+        <left>32</left>
+        <top>27</top>
+        <width>30</width>
+        <height>30</height>
+        <texture colordiffuse="ink">settings/check.png</texture>
+        <visible>String.IsEqual(ListItem.Property(current),true)</visible>
+      </control>
+    </definition>
+  </include>
+  <include name="AjustesAccentLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="94" height="136">
+        <include>AjustesSwatch</include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
+      </itemlayout>
+      <focusedlayout width="94" height="136">
+        <control type="group">
+          <animation effect="zoom" start="100" end="110" center="47,42" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <include>AjustesSwatch</include>
+          <control type="image">
+            <left>9</left>
+            <top>4</top>
+            <width>76</width>
+            <height>76</height>
+            <texture colordiffuse="text">settings/swatch-ring.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+        <include content="PickerName"><param name="top" value="95"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
+      </focusedlayout>
+    </definition>
+  </include>
+
   <!-- A row with a switch: OK flips it (mockup 51's switch, 56x32, 24 px from the right) -->
   <include name="AjustesSwitchRow">
     <param name="id"/>

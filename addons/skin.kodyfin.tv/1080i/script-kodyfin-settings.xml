@@ -388,10 +388,55 @@
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31296]"/><param name="line" value="$LOCALIZE[31301]"/></include>
           <control type="grouplist" id="240">
             <include>AjustesRows</include>
+            <!-- Aspecto (mockup 130): Modo's three cards and Color de acento's eight swatches, filled by
+                 Python (settingswindow.py); OK on one changes the look under a cover (Custom_1150_Cover.xml) -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31310]"/></include>
+            <control type="group" id="12407">
+              <width>1120</width>
+              <height>196</height>
+              <include content="AjustesPickerBase">
+                <param name="id" value="2407"/><param name="height" value="196"/>
+                <param name="label" value="$LOCALIZE[31900]"/><param name="help" value="$LOCALIZE[31901]"/>
+              </include>
+              <control type="list" id="2407">
+                <left>326</left>
+                <top>14</top>
+                <width>756</width>
+                <height>168</height>
+                <orientation>horizontal</orientation>
+                <scrolltime>0</scrolltime>
+                <onup>noop</onup>
+                <ondown>2408</ondown>
+                <onleft>100</onleft>
+                <onright>noop</onright>
+                <include content="AjustesModeLayouts"><param name="list" value="2407"/></include>
+              </control>
+            </control>
+            <control type="group" id="12408">
+              <width>1120</width>
+              <height>180</height>
+              <include content="AjustesPickerBase">
+                <param name="id" value="2408"/><param name="height" value="180"/>
+                <param name="label" value="$LOCALIZE[31337]"/><param name="help" value="$LOCALIZE[31338]"/>
+              </include>
+              <control type="list" id="2408">
+                <left>326</left>
+                <top>22</top>
+                <width>752</width>
+                <height>136</height>
+                <orientation>horizontal</orientation>
+                <scrolltime>0</scrolltime>
+                <onup>2407</onup>
+                <ondown>2401</ondown>
+                <onleft>100</onleft>
+                <onright>noop</onright>
+                <include content="AjustesAccentLayouts"><param name="list" value="2408"/></include>
+              </control>
+            </control>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[360]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2401"/>
-              <param name="up" value="noop"/><param name="down" value="2402"/>
+              <param name="up" value="2408"/><param name="down" value="2402"/>
               <param name="label" value="$LOCALIZE[360]"/>
               <param name="help" value="$LOCALIZE[31332]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.screensaver)]"/>
@@ -407,20 +452,10 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31309]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2404"/>
-              <param name="up" value="2402"/><param name="down" value="2406"/>
+              <param name="up" value="2402"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31335]"/>
               <param name="help" value="$LOCALIZE[31336]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.clock)]"/>
-            </include>
-            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31310]"/></include>
-            <include content="AjustesValueRow">
-              <param name="id" value="2406"/>
-              <param name="up" value="2404"/><param name="down" value="noop"/>
-              <param name="label" value="$LOCALIZE[31337]"/>
-              <param name="help" value="$LOCALIZE[31338]"/>
-              <param name="value" value="$INFO[Window.Property(kodyfin.set.accent)]"/>
-              <param name="swatch" value="$INFO[Window.Property(kodyfin.set.accentcolor)]"/>
-              <param name="value_width" value="510"/>
             </include>
           </control>
         </control>
