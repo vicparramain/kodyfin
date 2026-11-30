@@ -60,18 +60,20 @@ def kodi_profile():
 
 
 def copy_profile(fresh=False):
-    """A copy of the plugin's profile, so the calls may write their caches without touching Kodi's."""
+    """A copy of the plugin's profile, so the calls may write their caches without touching Kodi's.
+    Its settings.xml (the login) stays where it is: read_settings reads Kodi's own."""
     import shutil
     target = profile_copy()
     if fresh or not os.path.exists(target):
         shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(kodi_profile(), target)
+        shutil.copytree(kodi_profile(), target, ignore=shutil.ignore_patterns("settings.xml"))
     return target
 
 
-def read_settings(profile):
+def read_settings(profile=None):
+    """The login and the few settings the calls read, from the desktop Kodi's plugin settings."""
     import xml.etree.ElementTree as ET
-    root = ET.parse(os.path.join(profile, "settings.xml")).getroot()
+    root = ET.parse(os.path.join(kodi_profile(), "settings.xml")).getroot()
     values = {node.get("id"): node.text or "" for node in root.iter("setting")}
     if not all(values.get(key) for key in LOGIN[:3]):
         sys.exit("The desktop Kodi's plugin has no login: sign in there first")
