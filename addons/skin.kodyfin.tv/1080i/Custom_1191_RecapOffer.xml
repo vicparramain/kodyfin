@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The offer of Ponme al día (mockup 117): what plays was last played 7 days ago or more and its
      recap is ready for where this playback goes on. Saltar intro's look, bottom left, 96 px from the
-     edges (Saltar intro and the next episode sit bottom right), "La dejasteis hace 12 días" beside
+     edges (Saltar intro and the next episode sit bottom right), "La dejaste hace 12 días" beside
      it. It opens itself once the resumed video plays with nothing else on screen and stays 10 s of
      playback (service.kodyfin's kodyfin.offer.from and until, resources/lib/recaps.py), and takes
      the keys, as the skip button does:
