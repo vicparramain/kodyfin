@@ -594,7 +594,7 @@ Reglas:
 6. Nunca te limites a nombrar géneros, el tipo o el año («Misterio y ciencia ficción», «Drama de 2021»), ni a decir con otras palabras lo que piden («Terror cortito para esta noche»), ni a prometer sin decir por qué («Os va a encantar», «Perfecta para esta noche»).
 7. Varía la forma: ninguna, como «Porque visteis …», «Si os gustó …» o «Con …», en más de un tercio de los motivos de una tarea, y ningún título visto en más de dos.
 8. Si nombras algo que vieron, escríbelo como en lo que han visto, entre comillas latinas y sin el año («Hielo fino»), nunca el título que recomiendas, y solo si de verdad se parecen. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no, «visteis». No digas cómo lo vivieron.
-9. Las cifras, como en la ficha y con números: los minutos, las temporadas y los episodios, el año, la nota de TMDb con su decimal («un 7,8 en TMDb», «de 2019»).
+9. Las cifras, como en la ficha y en cifras, no en letras: los minutos, las temporadas y los episodios, el año, la nota de TMDb con su decimal («78 minutos», «12 episodios», «de 2019», «un 7,8 en TMDb»). Los nombres, con sus mayúsculas.
 10. No uses las palabras «servidor», «catálogo», «candidato», «lista» ni «número».
 Motivos del tipo que buscamos (no los copies):
 - Del director de «Hielo fino»

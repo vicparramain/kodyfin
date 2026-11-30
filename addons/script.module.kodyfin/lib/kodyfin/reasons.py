@@ -163,6 +163,11 @@ for _word, _countries in REGIONS.items():
 
 
 _COUNTRY_NAMES = sorted(set(NATIONALITIES) | set(COUNTRIES.values()), key=len, reverse=True)
+# A continent a reason names: one of its countries is the title's
+CONTINENTS = {"Europa": REGIONS["europeo"], "Asia": REGIONS["asiatico"],
+              "Latinoamérica": REGIONS["latinoamericano"],
+              "América": REGIONS["latinoamericano"] + ("Estados Unidos", "Canadá"),
+              "África": ("Sudáfrica", "Egipto", "Marruecos", "Nigeria"), "Oceanía": ("Australia", "Nueva Zelanda")}
 
 
 def countries_of(item):
@@ -429,7 +434,7 @@ OTHER_ROLES = re.compile(r"\b(guionista|guion|productor|productora|productores|a
 NUMBERS = {"uno": 1, "un": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
            "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
            "dieciseis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiuno": 21,
-           "veintidos": 22, "veintitres": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
+           "veintiun": 21, "veintidos": 22, "veintitres": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
            "veintisiete": 27, "veintiocho": 28, "veintinueve": 29,
            "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80,
            "noventa": 90, "cien": 100}
@@ -516,7 +521,7 @@ def _numbers_in(text):
 
 
 _TENS = ("treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa")
-_UNITS = ("uno", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve")
+_UNITS = ("uno", "una", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve")
 
 
 def in_digits(text):
@@ -531,6 +536,23 @@ def in_digits(text):
     text = re.sub(r"\b(" + "|".join(_TENS) + r") y (" + "|".join(_UNITS) + r")\b",
                   lambda match: str(NUMBERS[match.group(1)] + NUMBERS[match.group(2)]), text)
     return re.sub(r"\bcien\b", "100", text)
+
+
+def _year_spans(text):
+    """[(start, end, "2023")] of the years a folded text says in words."""
+    found = []
+    for match in re.finditer(r"\b(dos mil|mil novecientos)\b((?: [a-z]+){0,3})", text):
+        value = 2000 if match.group(1) == "dos mil" else 1900
+        words = (match.group(2) or "").split()
+        used = 0
+        if len(words) >= 3 and words[0] in NUMBERS and NUMBERS[words[0]] >= 10 and words[1] == "y" \
+                and words[2] in NUMBERS and NUMBERS[words[2]] < 10:
+            value, used = value + NUMBERS[words[0]] + NUMBERS[words[2]], 3
+        elif words and words[0] in NUMBERS and words[0] not in ("un", "una"):
+            value, used = value + NUMBERS[words[0]], 1
+        end = match.end(1) + sum(len(word) + 1 for word in words[:used])
+        found.append((match.start(), end, str(value)))
+    return found
 
 
 def years_in_digits(text):
@@ -606,7 +628,8 @@ class Check(object):
                 named.append(seen)
         flat, folded = plain(text), fold(text)
         own = plain(self.entry.get("title"))
-        if len(own) >= 4 and has_words(flat, own):
+        if len(own) >= 4 and has_words(flat, own) and not (" " not in own
+                                                           and has_words(plain(self.entry.get("premise")), own)):
             self.why = "names its own title"
             return ""
         checks = (lambda: self._names_known(text, mentions), lambda: self._watched(flat, named),
@@ -635,7 +658,11 @@ class Check(object):
     # ----- on the way -----
 
     def _tidy(self, text):
-        """The years the model adds to a watched title go, and a watched title written bare goes in «»."""
+        """The years the model adds to a watched title go, a watched title written bare goes in «», a
+        name the card writes in capitals gets them back ("desde argentina"), and a count of 13 or more
+        said in words before its unit is written in digits ("setenta y ocho minutos": 78 minutos)."""
+        text = self._recased(text)
+        text = self._digits(text)
         for seen in self.history:
             title = seen["title"]
             text = re.sub("(«?" + re.escape(title) + "»?)" + r"\s*(?:,\s*)?(?:de\s+|\()(?:19|20)\d\d\)?", r"\1", text,
@@ -644,6 +671,38 @@ class Check(object):
             if seen is not None and text[start] != "«":
                 text = text[:start] + "«" + seen["title"] + "»" + text[end:]
         return text
+
+    def _recased(self, text):
+        entry = self.entry
+        # A country or a continent after its preposition: "argentina" alone is the adjective
+        for name in sorted(set(entry.get("countries") or ()) | set(_COUNTRY_NAMES) | set(CONTINENTS), key=len,
+                           reverse=True):
+            text = re.sub(r"\b(en|desde|de|a|por|hacia|y|el|los) " + re.escape(name.lower()) + r"(?![\w»])",
+                          lambda match: match.group(1) + " " + name, text)
+        names = list(entry.get("directors") or ()) + list(entry.get("creators") or ()) + list(
+            entry.get("cast") or ()) + [name for name, _, _ in entry.get("links") or ()]
+        names += re.findall(r"(?<![.!?¿¡]\s)(?<!^)\b([A-ZÁÉÍÓÚÑ][\w'’-]*(?:\s+(?:de\s+|del\s+)?[A-ZÁÉÍÓÚÑ][\w'’-]*)*)",
+                            entry.get("premise") or "")
+        for name in sorted(set(names), key=len, reverse=True):
+            if len(name) >= 3 and name.lower() != name:
+                text = re.sub(r"(?<![\w«])" + re.escape(name.lower()) + r"(?![\w»])", name, text)
+        return text
+
+    def _digits(self, text):
+        units = r"(minutos|min|episodios|capitulos|capítulos|temporadas)"
+        folded = fold(text)
+        if len(folded) != len(text):
+            return text
+        for start, end, year in reversed(_year_spans(folded)):
+            text, folded = text[:start] + year + text[end:], folded[:start] + year + folded[end:]
+        for match in reversed(list(re.finditer(r"\b([a-z]+(?: y [a-z]+)?)\s+" + units + r"\b", folded))):
+            words = match.group(1)
+            value = in_digits(words)
+            if value.isdigit() and int(value) >= 13 or (words in NUMBERS and NUMBERS[words] >= 13):
+                number = value if value.isdigit() else str(NUMBERS[words])
+                start, end = match.start(1), match.end(1)
+                text = text[:start] + number + text[end:]
+        return text[:1].upper() + text[1:]
 
     def _mentions(self, text):
         """[(history entry or None, start, end, words)] of a text's «quoted» spans, and of the watched
@@ -685,7 +744,7 @@ class Check(object):
             words.update(plain(name).split())
         for seen in self.history:
             words.update(plain(seen["title"]).split())
-        for country in NATIONALITIES:
+        for country in list(NATIONALITIES) + list(CONTINENTS):
             words.update(plain(country).split())
         return words
 
@@ -868,6 +927,11 @@ class Check(object):
                 return self.no("a country not sent: " + word)
             self.kinds.add("country")
         story = plain(entry.get("premise"))
+        for name, places in CONTINENTS.items():
+            if has_words(flat, plain(name)) and not has_words(story, plain(name)):
+                if not set(places) & countries:
+                    return self.no("a continent not sent: " + name)
+                self.kinds.add("country")
         for name in _COUNTRY_NAMES + sorted(countries - set(_COUNTRY_NAMES)):  # by its name: the card's or the premise's
             if has_words(flat, plain(name)) and not has_words(story, plain(name)):
                 if name not in countries:
