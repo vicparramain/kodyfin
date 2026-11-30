@@ -28,12 +28,49 @@ def test_no_marks_without_chapters():
     assert chapters.marks("0,99.95,99.95,100") == ""
 
 
-def test_chapter_jumps():
-    assert chapters.jump(1, 6, forward=True)
-    assert not chapters.jump(6, 6, forward=True)  # Kodi would step 10 minutes instead
-    assert chapters.jump(1, 6, forward=False)
-    assert not chapters.jump(0, 0, forward=True)
-    assert not chapters.jump(1, 1, forward=False)
+def test_kodi_22_names_its_chapters():
+    answer = {"chapters": [{"index": 1, "name": "Intro", "time": 0}, {"index": 2, "name": "Chapter 02", "time": 45},
+                           {"index": 3, "name": "La niebla", "time": 90}, {"index": 4, "time": 160}]}
+    found = chapters.listed(answer, "", 300)
+    assert found == [(0.0, "Intro"), (45.0, "Chapter 02"), (90.0, "La niebla"), (160.0, "")]
+    rows = chapters.panel(found, "Capítulo {number}")
+    assert rows["ccount"] == "4"
+    # A name that is only a number (or none) says "Capítulo N"
+    assert [rows["c{}".format(n)] for n in range(1, 5)] == ["Intro", "Capítulo 2", "La niebla", "Capítulo 4"]
+    assert [rows["c{}.time".format(n)] for n in range(1, 5)] == ["0:00", "0:45", "1:30", "2:40"]
+    assert rows["c2.start"] == "45.000" and rows["c5"] == "" and rows["c50.start"] == ""
+    assert len(rows) == 1 + 3 * chapters.ROWS
+
+
+def test_kodi_21_gives_the_starts_alone():
+    # Kodi 21 has no Player.GetChapters: the starts in percent of the length, Kodi's last pair left out
+    label = "0.00000,15.00000,15.00000,30.00000,30.00000,53.33333,53.33333,71.66666,71.66666,86.66666"
+    found = chapters.listed(None, label, 300)
+    assert [round(start) for start, _ in found] == [0, 45, 90, 160, 215, 260]
+    assert all(name == "" for _, name in found)
+    assert chapters.panel(found, "Capítulo {number}")["c6"] == "Capítulo 6"
+
+
+def test_fewer_than_two_chapters_list_none():
+    assert chapters.listed({"chapters": [{"index": 1, "name": "Uno", "time": 0}]}, "", 100) == []
+    assert chapters.listed({}, "", 0) == []
+    assert chapters.panel([], "Capítulo {number}")["ccount"] == ""
+
+
+def test_names_that_only_number_a_chapter():
+    for name in ("Chapter 1", "chapter 01", "Capítulo 3", "Kapitel 12", "Ch. 2", "00:05:12.000", "1:02:03", "7"):
+        assert chapters.panel([(0, name), (10, "Otro")], "C{number}")["c1"] == "C1", name
+    for name in ("Créditos", "Chapter One", "El capítulo 3 de la vida", "1984"):
+        assert chapters.panel([(0, name), (10, "Otro")], "C{number}")["c1"] == name, name
+    assert chapters.clock(3725) == "1:02:05" and chapters.clock(59.9) == "0:59"
+
+
+def test_a_long_name_ends_in_whole_words():
+    from kodyfin import fit
+    name = "La batalla de los cinco ejércitos y lo que vino después"
+    shown = chapters.panel([(0, name), (10, "Otro")], "C{number}")["c1"]
+    assert shown.endswith(fit.ELLIPSIS) and name.startswith(shown[:-1].rstrip())
+    assert fit.width(shown, *chapters.NAME[:2]) <= chapters.NAME[2]
 
 
 def test_the_third_episode_in_a_row_asks():

@@ -5,9 +5,10 @@
      time on the left is the seek's. Not while JellyCon resumes or the next episode starts, covered
      by the busy dots (VideoFullScreen.xml), and not under the pause screen (Custom_1170_Pause.xml)
      or the side panels of the subtitle search and the technical details (Kodi pauses to search).
-     Saltar intro and the next-episode card rise over it. -->
+     Only over the full-screen video: a video paused behind a page (a person page opened from the
+     player's Reparto) leaves the page whole. Saltar intro and the next-episode card rise over it. -->
 <window>
-  <visible>Player.HasVideo + [Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo] + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + !Window.IsVisible(1170) + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</visible>
+  <visible>Player.HasVideo + Window.IsActive(fullscreenvideo) + [Player.Seeking | Player.HasPerformedSeek(3) | Player.Paused | Player.Forwarding | Player.Rewinding | Player.ShowInfo] + !Window.IsActive(videoosd) + String.IsEmpty(Window(Home).Property(kodyfin.resuming)) + String.IsEmpty(Window(Home).Property(kodyfin.switching)) + !Window.IsVisible(1170) + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</visible>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>

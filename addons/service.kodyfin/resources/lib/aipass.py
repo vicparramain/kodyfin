@@ -1,16 +1,20 @@
-"""The AI's daily pass (kodyfin.ai): Elegidas para ti and the reasons of ¿No sabes qué ver?'s picks.
+"""The AI's daily pass (kodyfin.ai): Elegidas para ti, the reasons of the carousel's picks and the
+themed rows (kodyfin.themes).
 
 Once the daily rows are made, their AI input (what the rows left: the history sample, the
 candidates, today's picks) goes to ai.json in the plugin's profile, with no answer yet: an answer
-of another day would name titles today's rows may show. Then, while Kodi is idle as the rest of
-the daily work, one request to Gemini, and again within the day when it failed (no quota, Gemini
-busy: kodyfin.ai.due says when, a few times a day at most). With no key or the switch off, the
-record says so and the row folds away. A new key, model or the switch turned on asks at the next
-minute's look, once Kodi is idle.
+of another day would name titles today's rows may show. The themed rows are the exception: the
+last good set stays meanwhile, less what today's rows show or was begun or disliked since, and
+should today's request fail (kodyfin.themes.carry, a few days at most). Then, while Kodi is idle as
+the rest of the daily work, one request to Gemini, and again within the day when it failed (no
+quota, Gemini busy: kodyfin.ai.due says when, a few times a day at most). With no key or the switch
+off, the record says so and the rows fold away. A new key, model or the switch turned on asks at
+the next minute's look, once Kodi is idle.
 
-The plugin reads ai.json for Elegidas para ti (?row=chosen) and the picks' reason line, and Buscar
-for the history and what to leave out. Window(Home)'s kodyfin.ai changes when the answer does, so
-the row, whose path carries it, loads again. Nothing personal is logged: counts, tokens and times.
+The plugin reads ai.json for Elegidas para ti (?row=chosen), the themed rows (?row=theme) and the
+picks' reason line, and Buscar for the history and what to leave out. Window(Home)'s kodyfin.ai
+changes when the answer does, so the rows, whose paths carry it, load again. Nothing personal is
+logged: counts, tokens and times, never a title or a theme's name.
 """
 
 import time
@@ -21,7 +25,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, serverindex
+from kodyfin import ai, serverindex, themes
 
 PLUGIN = "plugin.video.kodyfin"
 PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, ai.FILENAME)
@@ -61,13 +65,23 @@ def changed():
 
 
 def new_input(source, data):
-    """The daily rows were made (source: serverindex.fingerprint): their AI input, nothing asked yet."""
+    """The daily rows were made (source: serverindex.fingerprint): their AI input, nothing asked yet,
+    with the last good themed rows of this server and user meanwhile."""
     if not data:
         return
     old = ai.read(path())
-    ai.write(path(), ai.fresh_record(source, data, serverindex.utcnow()))
-    if old and old.get("chosen"):
-        changed()  # yesterday's picks go now; today's come with the answer
+    previous = old if old and old.get("source") == source else None
+    record = ai.fresh_record(source, data, serverindex.utcnow(), previous)
+    ai.write(path(), record)
+    if old and (old.get("chosen") or themes.shown(old) != themes.shown(record)):
+        changed()  # yesterday's picks go now, the themed rows lose what today's rows show; the rest comes
+
+
+def wants_input():
+    """The daily rows should be made again for the AI's input: there is none, or it is from before the
+    themed rows (no candidates of their own), so an update brings them within the hour."""
+    record = ai.read(path())
+    return not record or "more" not in (record.get("input") or {})
 
 
 def run(quiet, now=None):
@@ -80,9 +94,9 @@ def run(quiet, now=None):
     now = now or serverindex.utcnow()
     if not on or not key:
         if record.get("state") not in (ai.OFF, ai.NO_KEY):
-            had = bool(record.get("chosen") or record.get("reasons"))
+            had = bool(record.get("chosen") or record.get("reasons") or record.get("themes"))
             ai.write(path(), ai.settle(record, key, model, now, on=on))
-            log("switched off" if not on else "no key: Elegidas para ti folds away")
+            log("switched off" if not on else "no key: Elegidas para ti and the themed rows fold away")
             if had:
                 changed()
         return record.get("state")
@@ -93,18 +107,23 @@ def run(quiet, now=None):
         result, answer = ai.daily(client, record["input"])
     except ai.AiError as error:
         ai.settle(record, key, model, serverindex.utcnow(), error=error)
-        log("no answer ({}): {}; next try after {}".format(error.kind, error, record.get("retry") or "a new key"),
-            xbmc.LOGWARNING)
+        log("no answer ({}): {}; next try after {}; {} themed rows of {} kept meanwhile".format(
+            error.kind, error, record.get("retry") or "a new key", len(themes.shown(record)),
+            record.get("themes_day") or "no day"), xbmc.LOGWARNING)
     except Exception:  # a bug must not end the daily work
         log(traceback.format_exc(), xbmc.LOGERROR)
         return record.get("state")
     else:
         ai.settle(record, key, model, serverindex.utcnow(), result, answer)
         data = record["input"]
-        log("{} chosen of {} candidates, {} of {} reasons; {} tokens in, {} out; {:.1f} s, {} tries ({})".format(
-            len(result["chosen"]), len(data.get("candidates") or []), len(result["reasons"]),
-            len(data.get("picks") or []), answer.usage.get("prompt"), answer.usage.get("output"), answer.seconds,
-            answer.tries, answer.model))
+        proposed = answer.data.get("temas") if isinstance(answer.data.get("temas"), list) else []
+        log("{} chosen of {} candidates, {} of {} reasons, {} themed rows of {} proposed ({} titles; {} more "
+            "candidates); {} tokens in, {} out; {:.1f} s, {} tries ({})".format(
+                len(result["chosen"]), len(data.get("candidates") or []), len(result["reasons"]),
+                len(data.get("picks") or []), len(result["themes"]), len(proposed),
+                ", ".join(str(len(theme["ids"])) for theme in result["themes"]) or "none",
+                len(data.get("more") or []), answer.usage.get("prompt"), answer.usage.get("output"), answer.seconds,
+                answer.tries, answer.model))
     finally:
         client.close()
     ai.write(path(), record)

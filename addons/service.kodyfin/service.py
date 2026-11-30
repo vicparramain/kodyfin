@@ -37,9 +37,8 @@ in use, as Window(Home) properties kodyfin.np.*.
 The player's additions (resources/lib/nowplaying.py and choices.py): what a series
 was watched with (tracks and delays) comes back in its next episode, subtitles set
 themselves, the panel's delays and switches, ¿Sigues ahí? and Apagar al terminar
-este episodio, chapter ticks and jumps (the keymap holds the long presses only
-while a file with chapters plays), how JellyCon plays it, and the pause screen's
-plot and logo. Its switches are the add-on's settings (resources/settings.xml).
+este episodio, chapter ticks and the Capítulos panel, the Episodios panel, how
+JellyCon plays it, and the pause screen's plot and logo. Its switches are the add-on's settings (resources/settings.xml).
 
 Milestone 8, the skips and the next episode (resources/lib/skips.py, kodyfin.skipping): Saltar
 intro and Saltar resumen, the next-episode card with its countdown, the seek bar's marks, the
@@ -75,9 +74,10 @@ The series the user watches (kodyfin.following): the daily work keeps their ledg
 episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes.
 
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
-chooses Elegidas para ti and writes the reasons of ¿No sabes qué ver?'s picks, in one request while
-Kodi is idle, again within the day when that failed, and at the next minute's look when Ajustes
-gets a new key or the switch goes on. ai.json, never on Home load.
+chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
+(kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
+the next minute's look when Ajustes gets a new key or the switch goes on. ai.json, never on Home
+load.
 
 Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py, kodyfin.recap): what plays gets its
 dialogue fetched in the background and the OSD's pill; the pill and the recap dialog ask through
@@ -162,13 +162,10 @@ ITEM_MENU_KEYS = """    <keyboard>
     </remote>""".format(MENU)
 # Up and Down during playback open the OSD, as OK does, instead of jumping 10 minutes; their
 # long presses do nothing (Kodi's cycle audio and subtitles), and a noop long press also spares
-# Kodi waiting to tell a long press from a short one. While a file with chapters plays, a long
-# press of Left or Right jumps to the previous or next chapter (NowPlaying.show_chapters): a long
-# press that does something makes Kodi wait for each press's release, and a held key no longer
-# repeats, so the keymap has them only then.
-CHAPTER_KEYS = """
-      <left mod="longpress">NotifyAll(service.kodyfin,chapter.previous)</left>
-      <right mod="longpress">NotifyAll(service.kodyfin,chapter.next)</right>"""
+# Kodi waiting to tell a long press from a short one. Left and Right keep Kodi's 10 s steps, and
+# held they repeat, the steps adding up, as Netflix rewinds and fast-forwards: no long press of
+# theirs does anything (one that did would make Kodi hold each press until its release and stop
+# a held key repeating). Chapters are the OSD's Capítulos panel.
 KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Written by service.kodyfin: Back during playback stops it, Up and Down open the OSD; a long press of OK opens our item menu. -->
 <keymap>
@@ -180,12 +177,12 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
       <up>OSD</up>
       <down>OSD</down>
       <up mod="longpress">noop</up>
-      <down mod="longpress">noop</down>{chapters}
+      <down mod="longpress">noop</down>
     </keyboard>
     <remote>
       <back>Stop</back>
       <up>OSD</up>
-      <down>OSD</down>{chapters}
+      <down>OSD</down>
     </remote>
   </FullscreenVideo>
   <Home>
@@ -198,8 +195,8 @@ KEYMAP = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def keymap_text(chapters=False):
-    return KEYMAP.format(menu=ITEM_MENU_KEYS, chapters=CHAPTER_KEYS if chapters else "")
+def keymap_text():
+    return KEYMAP.format(menu=ITEM_MENU_KEYS)
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -267,11 +264,11 @@ def pause_for(monitor, gentle):
     return pause
 
 
-def ensure_keymap(chapters=False):
-    """Our keymap, written when it differs; with chapters, the long presses that jump them."""
+def ensure_keymap():
+    """Our keymap, written when it differs."""
     folder = xbmcvfs.translatePath("special://profile/keymaps/")
     path = os.path.join(folder, "kodyfin.xml")
-    text = keymap_text(chapters)
+    text = keymap_text()
     try:
         with open(path, encoding="utf-8") as current:
             if current.read() == text:
@@ -282,8 +279,7 @@ def ensure_keymap(chapters=False):
     with open(path, "w", encoding="utf-8") as keymap:
         keymap.write(text)
     xbmc.executebuiltin("Action(reloadkeymaps)")
-    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item "
-        "menu" + (", a long press of Left or Right jumps a chapter" if chapters else ""))
+    log("keymap installed: Back stops playback, Up and Down open the OSD, a long press of OK opens the item menu")
 
 
 class Player(xbmc.Player):
@@ -381,9 +377,9 @@ def tmdb_key():
 
 
 def rows_wanted(api):
-    """The daily rows are due (made_rows_wanted), or the AI's input has never been made: an update
-    brings Elegidas para ti within the hour."""
-    return made_rows_wanted(api) or not os.path.exists(aipass.path())
+    """The daily rows are due (made_rows_wanted), or the AI's input has never been made, or comes from
+    before the themed rows: an update brings Elegidas para ti and the themed rows within the hour."""
+    return made_rows_wanted(api) or aipass.wants_input()
 
 
 def made_rows_wanted(api):
@@ -822,7 +818,7 @@ def main():
     state = traktservice.State()
     live = traktservice.Live(session, state)
     live.start()
-    now = NowPlaying(plugin_client, ensure_keymap, watched, traktservice.Scrobbler(session, live))
+    now = NowPlaying(plugin_client, watched, traktservice.Scrobbler(session, live))
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
     recapper = recaps.Recaps(plugin_client)
