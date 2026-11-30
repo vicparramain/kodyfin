@@ -284,6 +284,8 @@ def test_the_daily_work_writes_the_marks(tmp_path):
     assert entry["marks"] == {"a3": "filler", "a4": "filler"} and entry["mal"] == [61]
     assert entry["runs"][0]["before"] == "a2" and entry["runs"][0]["after"] == "a5"
     assert filler.load(path, "another user") == {} and filler.made(path) == int(NOW)
+    assert not filler.due(path, NOW + 3600) and filler.due(path, NOW + DAY)
+    assert filler.due(str(tmp_path / "none.json"))
     # The next day: Jikan's answer is still fresh, the server's episodes are read again
     asked.clear()
     summary = filler.refresh(api, ["anime"], amap, path, cache, "src", get=get, now=NOW + DAY)
@@ -297,11 +299,22 @@ def test_the_daily_work_gives_way(tmp_path):
     summary = filler.refresh(api, ["anime"], amap, path, cache, "src",
                              get=lambda url, timeout: (429, None), now=NOW)
     assert summary.state == "limited" and filler.load(path)["anime"]["marks"] == {}
+    # Asked again within the hour, not the next day
+    assert not filler.due(path, NOW + 600) and filler.due(path, NOW + 3600)
     # Kodi closing (the pause says stop): nothing written over what was there
     json.dump({"version": 1, "source": "src", "made": 1, "series": {"old": {}}}, open(path, "w"))
     summary = filler.refresh(api, ["anime"], amap, path, str(tmp_path / "other.json"), "src",
                              get=lambda url, timeout: (200, page), pace=lambda: True, now=NOW)
     assert summary.state == "stopped" and list(filler.load(path)) == ["old"]
+    # Jikan down: one try, no more this run, and the next within the hour
+    tries = []
+
+    def down(url, timeout):
+        tries.append(url)
+        raise OSError("timed out")
+    two = AnimeMap([[61, 700, 1, 0, None, None, 0], [62, 700, 2, 0, None, None, 0]])
+    summary = filler.refresh(api, ["anime"], two, path, str(tmp_path / "down.json"), "src", get=down, now=NOW)
+    assert summary.state == "failed" and len(tries) == 1 and filler.due(path, NOW + 3600)
     # The budget spent: the rest waits for the next run
     summary = filler.refresh(api, ["anime"], amap, path, str(tmp_path / "third.json"), "src",
                              get=lambda url, timeout: (200, page), now=NOW, most_requests=0)
