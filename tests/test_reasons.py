@@ -242,7 +242,8 @@ def test_a_true_reason_stays_when_no_safe_one_is_left():
     ("Con Lena Ortiz, que sale en «El faro de las ánimas»", "vinculo"), ("Con Lena Ortiz y Iker Mora", "con"),
     ("Del director de «Hielo fino»", "autor"), ("Dirigida por Inés Galván", "autor"),
     ("Hora y media de terror", "formato"), ("12 episodios de lunas", "formato"), ("Un 7,4 en TMDb", "nota"),
-    ("Película argentina de terror", "pais"), ("Mareas que traen voces", None),
+    ("Película argentina de terror", "pais"), ("Terror colombiano de 81 min", "pais"),
+    ("Terror en un sótano: 75 minutos", "cola"), ("Mareas que traen voces", None),
 ])
 def test_the_forms_of_a_reason(reason, form):
     assert reasons.pattern(reason) == form
@@ -280,7 +281,11 @@ def test_a_reason_that_says_more_than_its_form_stays_over_the_form_s_share():
     row = _row(6)
     written = ["{} minutos de faros en la costa".format(90 + n) for n in range(6)]  # count and premise each
     found = reasons.settle(list(zip(row, written)), HISTORY)
-    assert [reason for _, reason in found] == written
+    # A third as written, a third with the count last, the rest as written: they say more than the form
+    assert [reason for _, reason in found] == written[:2] + ["Faros en la costa: 92 minutos",
+                                                             "Faros en la costa: 93 minutos"] + written[4:]
+    assert reasons.turned("73 minutos en una cárcel abandonada") == "En una cárcel abandonada: 73 minutos"
+    assert reasons.turned("Anime corto: 12 episodios") is None
     bare = ["{} minutos de drama".format(90 + n) for n in range(6)]  # a count, and genres alone
     found = reasons.settle(list(zip(row, bare)), HISTORY)
     assert sum(1 for _, reason in found if reason in bare) == reasons.quota(6)
