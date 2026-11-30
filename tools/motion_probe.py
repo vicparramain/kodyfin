@@ -8,8 +8,8 @@ Usage: python tools/motion_probe.py list
                                         [--skins <folder>,<folder>]
 
 dev.py's shots come a second after a key, so they never show a 240 ms animation midway. This grabs
-the desktop Kodi's window about 30 times a second (GDI's BitBlt of its client area: the window must
-be on screen and uncovered) while it sends the steps over JSON-RPC, polls System.CurrentControlId
+the desktop Kodi's window about 30 times a second (PrintWindow of its client area, which draws it even
+under other windows) while it sends the steps over JSON-RPC, polls System.CurrentControlId
 alongside, and reports, frame by frame:
   cut      a large area that changes in one frame, still before and after: no fade (Motion's fades
            take 160 to 300 ms, five frames or more here)
@@ -127,43 +127,55 @@ class Grabber:
                                            ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
         gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
         gdi32.SelectObject.restype = wintypes.HGDIOBJ
-        gdi32.BitBlt.argtypes = [wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                 wintypes.HDC, ctypes.c_int, ctypes.c_int, wintypes.DWORD]
+        user32.PrintWindow.argtypes = [wintypes.HWND, wintypes.HDC, wintypes.UINT]
+        user32.PrintWindow.restype = wintypes.BOOL
         self.user32, self.gdi32 = user32, gdi32
         self.hwnd = user32.FindWindowW("Kodi", None)
         if not self.hwnd:
             sys.exit("no Kodi window on this computer")
         if user32.IsIconic(self.hwnd):
-            sys.exit("the Kodi window is minimised: restore it, uncovered")
-        rect = wintypes.RECT()
-        user32.GetClientRect(self.hwnd, ctypes.byref(rect))
+            sys.exit("the Kodi window is minimised: restore it")
+        # PrintWindow with PW_RENDERFULLCONTENT draws the window itself, frame included, even under other
+        # windows (a file manager opened over it filled a run with its own picture): the client area is
+        # cut out of it
+        outer, client = wintypes.RECT(), wintypes.RECT()
+        user32.GetWindowRect(self.hwnd, ctypes.byref(outer))
+        user32.GetClientRect(self.hwnd, ctypes.byref(client))
         corner = wintypes.POINT(0, 0)
         user32.ClientToScreen(self.hwnd, ctypes.byref(corner))
-        self.width = rect.right - rect.right % SCALE
-        self.height = rect.bottom - rect.bottom % SCALE
-        self.left, self.top = corner.x, corner.y
+        self.width = client.right - client.right % SCALE
+        self.height = client.bottom - client.bottom % SCALE
+        self.left, self.top = corner.x - outer.left, corner.y - outer.top
+        self.window_width, self.window_height = outer.right - outer.left, outer.bottom - outer.top
         self.screen = user32.GetDC(None)
         self.memory = gdi32.CreateCompatibleDC(self.screen)
         info = BITMAPINFO()
         info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
-        info.bmiHeader.biWidth, info.bmiHeader.biHeight = self.width, -self.height
+        info.bmiHeader.biWidth, info.bmiHeader.biHeight = self.window_width, -self.window_height
         info.bmiHeader.biPlanes, info.bmiHeader.biBitCount = 1, 32
         bits = ctypes.c_void_p()
         self.bitmap = gdi32.CreateDIBSection(self.memory, ctypes.byref(info), 0, ctypes.byref(bits), None, 0)
         gdi32.SelectObject(self.memory, self.bitmap)
-        self.buffer = (ctypes.c_ubyte * (self.width * self.height * 4)).from_address(bits.value)
+        self.buffer = (ctypes.c_ubyte * (self.window_width * self.window_height * 4)).from_address(bits.value)
         self.lock = threading.Lock()
         self.recorder = None  # while one records, still steps read its frames
+
+    def full(self):
+        """The client area at its own size, RGB."""
+        with self.lock:
+            self.user32.PrintWindow(self.hwnd, self.memory, 2)  # PW_RENDERFULLCONTENT
+            window = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.window_height, self.window_width, 4)
+            return window[self.top:self.top + self.height, self.left:self.left + self.width, 2::-1].copy()
 
     def grab(self):
         """A frame at a quarter of the window's size, RGB, each pixel the mean of four of its 4x4 (every
         other row and column: a 3 px line is never missed; a full mean took 29 ms, half the budget)."""
         with self.lock:
-            self.gdi32.BitBlt(self.memory, 0, 0, self.width, self.height, self.screen, self.left, self.top,
-                              0x00CC0020)
-            bgra = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.height, self.width, 4)[:, :, 2::-1]
-            small = (bgra[0::SCALE, 0::SCALE].astype(np.uint16) + bgra[0::SCALE, 2::SCALE] + bgra[2::SCALE, 0::SCALE]
-                     + bgra[2::SCALE, 2::SCALE]) >> 2
+            self.user32.PrintWindow(self.hwnd, self.memory, 2)  # PW_RENDERFULLCONTENT
+            window = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.window_height, self.window_width, 4)
+            rgb = window[self.top:self.top + self.height, self.left:self.left + self.width, 2::-1]
+            small = (rgb[0::SCALE, 0::SCALE].astype(np.uint16) + rgb[0::SCALE, 2::SCALE] + rgb[2::SCALE, 0::SCALE]
+                     + rgb[2::SCALE, 2::SCALE]) >> 2
         return small.astype(np.uint8)
 
     def latest(self):
@@ -476,8 +488,8 @@ def scenarios():
                     "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500; "
                     "mark:back; action:back; still:1200", setup=HOME),
         "search": s("Buscar opens and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
-                    "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:back; action:back; "
-                    "still:1200", setup=HOME),
+                    "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:bar; action:back; "
+                    "still:800; mark:leave; action:back; still:1500", setup=HOME),
         "search-type": s("letters typed in Buscar: its rows come and change",
                          "mark:type; text:ma; still:2500; mark:more; text:r; still:2500",
                          setup=HOME + "; builtin:RunScript(plugin.video.kodyfin,search); "
@@ -490,7 +502,8 @@ def scenarios():
         # the server's files, which would write the household's history. The OSD's Siguiente episodio
         # (9205) plays from the server: no OK there.
         "player-osd": s("the OSD opens, Audio y subtítulos' panel opens and closes, the OSD closes",
-                        "mark:osd; rpc:Input.ShowOSD; still:900; mark:panel; key:down; still:500; ok@9201; still:1200; "
+                        "mark:osd; rpc:Input.ShowOSD; still:900; key:down; wait:300; key:right; wait:300; key:right; "
+                        "wait:400; mark:panel; ok@9201; still:1200; "
                         "mark:panelback; action:back; still:900; mark:close; rpc:Input.ShowOSD; still:900",
                         setup=PLAY, after="action:stop; still:1000"),
         "player-pause": s("the video paused (the pause screen) and played again",
@@ -498,6 +511,16 @@ def scenarios():
                           "key:space; still:1200", setup=PLAY, after="action:stop; still:1000"),
         "player-stop": s("the video stops and Kodi goes back to the window under it", "mark:stop; action:stop; still:1500",
                          setup=PLAY),
+        # Kodi's yes/no dialog (DialogConfirm.xml) with its web server warning, asked by a test script in
+        # the PC Kodi's profile (kodyfin-dialogtest.py: it only logs the answer), and closed with Back
+        "dialog-warning": s("Kodi's yes/no with its long web server warning opens and closes",
+                            "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,warning); "
+                            "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:close; action:back; still:800",
+                            setup=HOME),
+        "dialog-short": s("a short yes/no opens, Right to No, and closes",
+                          "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,short); "
+                          "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:right; key:right; still:500; "
+                          "mark:close; action:back; still:800", setup=HOME),
         # Ours for the run (the PC has none, as dev.py --pc setup leaves it), Kodi's defaults after
         "screensaver": s("the screensaver starts, and a key ends it", "mark:in; builtin:ActivateScreensaver; "
                          "wait:4000; mark:out; key:left; still:1500",
