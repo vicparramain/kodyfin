@@ -210,6 +210,19 @@ class Client(object):
         return ([str(result["id"]) for result in data.get("results") or [] if result.get("id")],
                 data.get("total_pages") or 1)
 
+    def discover_titles(self, kind, genre_ids, provider_ids, kinds, region="ES", min_votes=200, page=1):
+        """Films (kind "Movie") or series of any of genre_ids that one of provider_ids offers in region as
+        one of kinds, TMDb knows well (min_votes), the most popular first: ([(kind, id)], how many pages).
+        De tus géneros' titles of the user's services, with their plans' providers only: discover matches
+        a provider and a kind each on its own (kodyfin.providers.discover_ids)."""
+        media = "movie" if kind == "Movie" else "tv"
+        data = self.get("/discover/{}".format(media), with_genres="|".join(str(genre) for genre in genre_ids),
+                        watch_region=region, with_watch_providers="|".join(str(provider) for provider in provider_ids),
+                        with_watch_monetization_types="|".join(kinds), include_adult="false",
+                        sort_by="popularity.desc", page=page if page > 1 else None, language=None,
+                        **{"vote_count.gte": min_votes})
+        return _results(data, media), data.get("total_pages") or 1
+
     def details(self, kind, tmdb_id):
         """A film's or series' details in Spanish with where to watch it appended, in one request:
         TMDb's answer as it comes (kodyfin.providers.about and offers read it). Mi lista's titles from

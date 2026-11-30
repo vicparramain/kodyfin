@@ -159,6 +159,7 @@ JIKAN_PATH = PROFILE + filler.CACHE  # Jikan's answers behind them, a month each
 FILLER_EVERY = 24 * 3600
 ELSEWHERE_PATH = PROFILE + "elsewhere.json"  # kodyfin.elsewhere.FILENAME: Mi lista's titles from elsewhere
 WATCH_PATH = PROFILE + "watch.json"  # kodyfin.providers.FILENAME: where each can be watched, the TV's apps
+DISMISSED_PATH = PROFILE + "dismissed.json"  # kodyfin.dismissed.FILENAME: outside titles put aside
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
 # (kodyfin.screensaver.AWAY)
 SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
@@ -436,6 +437,22 @@ def tmdb_key():
         return ""
 
 
+def outside_setup():
+    """The user's services for the recommendation rows' titles of theirs (dailyrows' outside): Mis
+    servicios' switches, else the services whose app the TV has (as fetch_where noted the apps), whether
+    rentals and purchases count, and the plugin's files the rows read and write."""
+    from kodyfin import providers
+    try:
+        plugin = xbmcaddon.Addon(PLUGIN)
+        choices, rent_buy = providers.parse_choices(plugin.getSetting("services")), plugin.getSettingBool("rent_buy")
+    except RuntimeError:  # not installed
+        return None
+    path = xbmcvfs.translatePath(WATCH_PATH)
+    services = providers.chosen(choices, providers.installed_of(providers.load(path)))
+    return {"services": sorted(services), "rent_buy": rent_buy, "watch": path,
+            "dismissed": xbmcvfs.translatePath(DISMISSED_PATH)}
+
+
 def rows_wanted(api):
     """The daily rows are due (made_rows_wanted), or the AI's input has never been made, or comes from
     before the themed rows, or Buscar's AI row has no pool prepared: an update brings Elegidas para ti,
@@ -451,9 +468,9 @@ def search_wanted():
 
 def made_rows_wanted(api):
     """The daily rows are due: none yet, of another server or user, a day old, made with
-    another TMDb key than the one set now, with genre tiles from before they named their
-    newest titles (the hero's "Lo último"), or from before ¿No sabes qué ver? and the ledger of
-    the series the user watches (kodyfin.following), which come with them."""
+    another TMDb key than the one set now or for other services than the user's (Mis servicios), with
+    genre tiles from before they named their newest titles (the hero's "Lo último"), or from before ¿No
+    sabes qué ver? and the ledger of the series the user watches (kodyfin.following), which come with them."""
     from kodyfin import discovery
     cache = discovery.read(xbmcvfs.translatePath(ROWS_PATH), serverindex.fingerprint(api))
     made = serverindex.parse(cache.get("made")) if cache else None
@@ -462,6 +479,10 @@ def made_rows_wanted(api):
     if any("latest" not in tile for tile in cache.get("genres") or []):
         return True
     if "pick" not in (cache.get("rows") or {}) or not os.path.exists(xbmcvfs.translatePath(FOLLOWING_PATH)):
+        return True
+    # Mis servicios changed: the rows' titles of the user's services follow within the hour
+    services = (outside_setup() or {}).get("services") or []
+    if services and sorted(services) != (cache.get("outside_services") or []):
         return True
     return cache.get("tmdb", "") != discovery.key_mark(tmdb_key())
 
@@ -489,7 +510,8 @@ def make_rows(monitor, after_sync=False):
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
                                  ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
-                                 trakt=traktservice.rows_data(), search_path=xbmcvfs.translatePath(SEARCH_PATH))
+                                 trakt=traktservice.rows_data(), search_path=xbmcvfs.translatePath(SEARCH_PATH),
+                                 outside=outside_setup())
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
         return
@@ -505,10 +527,11 @@ def make_rows(monitor, after_sync=False):
     forget_kept()  # the series followed and their next episodes (Próximamente) are new on the pages
     # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed; Buscar:
     # the titles its AI row may offer and how many have their card
-    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s; Buscar: {}".format(
+    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s; Buscar: {}; the user's services: {}".format(
         ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.genres,
         summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds,
-        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not prepared"))
+        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not prepared",
+        ", ".join("{} {}".format(name, count) for name, count in summary.outside.items()) if summary.outside else "none"))
 
 
 def trakt_work(monitor, session, state):

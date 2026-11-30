@@ -22,6 +22,12 @@ What the model forgets is checked here, as kodyfin.ai checks the reasons:
   plugin lists it, only those that run short (listed: the runtimes come with the posters);
 - a theme left with fewer than LEAST titles goes, and MOST are kept at most.
 
+Among the candidates, after the server's, may come titles of the user's services (kodyfin.outside, by
+kodyfin.ai.outside_entry: only their title, year, type, genres and TMDb rating are sent). A theme keeps
+their cards ("cards", by their ids, "Movie:603"), and the plugin lists them after the server's titles, a
+third of the row at most (kodyfin.outside.share); a theme that says its titles are short takes none, as
+the plugin checks only the server's runtimes.
+
 While today's answer is missing (asked later, or failed), the last good set stays (carry): its
 titles less those today's rows show or the household began or disliked since, for KEEP days at
 most. No key or the switch off folds the rows away at once (kodyfin.ai.settle).
@@ -270,6 +276,8 @@ def read(raw, data, chosen_ids=()):
             entry = titles[number - 1]
             if key_of(entry) in taken or key_of(entry) in keys_in or not fits(entry, claim):
                 continue
+            if claim.short and entry.get("card"):  # a title of the user's services: no runtime the plugin checks
+                continue
             entries.append(entry)
             keys_in.add(key_of(entry))
             if len(entries) >= MOST:
@@ -282,6 +290,9 @@ def read(raw, data, chosen_ids=()):
                 "4k": [entry["id"] for entry in entries if entry["id"] in uhd]}
         if claim.short:
             made["short"] = True
+        cards = {entry["id"]: entry["card"] for entry in entries if entry.get("card")}
+        if cards:  # titles of the user's services: what their cards show (kodyfin.outside)
+            made["cards"] = cards
         kept.append(made)
     return kept
 

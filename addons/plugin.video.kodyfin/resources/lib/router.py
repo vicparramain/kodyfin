@@ -16,6 +16,9 @@ Novedades, the library rows and Más como esta show one card per film, 4K when a
 service has built the server index; until then they show what the server sends.
 The daily rows of Inicio, made by the service once a day (kodyfin.dailyrows), each with
 its cards in one request and without those watched since; empty until the service made them:
+  The recommendation rows (top10, because, recommended, unwatched, saga) show the titles of the user's
+  services the service found after the server's, a third of the row at most (kodyfin.outside): their
+  cards are kind elsewhere, and OK opens their dialog (action=missing)
   ?row=top10                       Top 10 de la semana: property rank "1".."10"
   ?row=because                     Porque viste: the first item has property rowtitle
   ?row=recommended                 Recomendado para ti
@@ -181,6 +184,11 @@ RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: wha
 # heart and Marcar como vista are logged, not sent, as the server is a friend's
 DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
+# An outside card's menu (kodyfin.dismissed): No me interesa and Ya la he visto, and their toasts
+NOT_INTERESTED, SEEN_IT, SUGGESTIONS_OUT, SEEN_ON_TRAKT = 30816, 30817, 30818, 30819
+DISMISSED = os.path.join(PROFILE, "dismissed.json")  # kodyfin.dismissed.FILENAME
+# The rows that show titles of the user's services after the server's (kodyfin.outside.ROWS)
+OUTSIDE_ROWS = ("top10", "saga", "because", "recommended", "unwatched")
 # Mi lista para todo (kodyfin.elsewhere, kodyfin.providers): the titles from elsewhere it keeps, and where
 # each title the server lacks can be watched in Spain on the user's services (Mis servicios; JustWatch's
 # data through TMDb). Jellyfin first, always, and a title no one can watch is never shown.
@@ -780,11 +788,19 @@ def daily_row(api, row):
     from kodyfin import discovery
     made = daily_rows(api) or {}
     ids = (made.get("rows") or {}).get(row) or []
-    if not ids:
+    if not ids:  # never a row of the user's services alone
         return []
     top = row == "top10"
     items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids), finished_only=top)
-    items = items[:discovery.TOP if top else CAROUSEL if row == "pick" else LIMIT]
+    limit = discovery.TOP if top else CAROUSEL if row == "pick" else LIMIT
+    # The titles of the user's services, after the server's: Jellyfin first, a third of the row at most
+    others = outside_entries(made, row) if row in OUTSIDE_ROWS else []
+    if others:
+        from kodyfin import outside
+        server_count, outside_count = outside.share(len(items), len(others), limit, ranked=top)
+        items, others = items[:server_count], others[:outside_count]
+    else:
+        items = items[:limit]
     if top:  # Buscar shows them while nothing is typed, without asking the server (service.kodyfin)
         remember("top10", {"items": items, "4k": [i["Id"] for i in items if i.get("Id") in (made.get("4k") or ())]})
     localised = texts()
@@ -806,7 +822,59 @@ def daily_row(api, row):
             # Its plot in two lines (board L27), the apps row under it
             entry.setProperty("plot", fit.clamp(card.plot, *fit.CAROUSEL)[0])
         listed.append((card_url(card), entry, True))
+    for position, found in enumerate(others):
+        listed.append(outside_item(found, localised, len(items) + position + 1 if top else None))
     return listed
+
+
+def outside_entries(made, row):
+    """A row's titles of the user's services as the service kept them (kodyfin.outside), less those whose
+    service is no longer theirs and those put aside since (kodyfin.outside.kept): with no request, and
+    without reading the plugin's cache of where to watch."""
+    entries = (made.get("outside") or {}).get(row) or []
+    if not entries:
+        return []
+    from kodyfin import dismissed, outside, providers
+    return outside.kept(entries, providers.parse_choices(ADDON.getSetting("services")), made.get("outside_services") or [],
+                        ADDON.getSettingBool("rent_buy"), dismissed.keys(DISMISSED))
+
+
+def outside_item(found, localised, rank=None):
+    """A card of a recommendation row for a title of the user's services (kodyfin.outside): TMDb's poster
+    with its service's official logo where the watched mark goes (SourceMark), and for Inicio's hero TMDb's
+    backdrop, its meta line and rating as the server's cards say them, and above the plot where to watch it
+    after the logo, with JustWatch's credit (Home.xml's where line, which takes the plot's first line). Its
+    id is its key ("Movie:603"), which the row notes (kodyfin.shown), so putting it aside reloads the rows
+    that show it. OK and the item menu open its dialog (action=missing). rank: its place in Top 10."""
+    from kodyfin import elsewhere, outside, providers, tmdb
+    key, title = outside.key_of(found), found.get("title") or ""
+    item = Item(title, offscreen=True)
+    art = {}
+    if found.get("poster"):
+        art["poster"] = tmdb.image_url(found["poster"], POSTER_SIZE)
+    if found.get("backdrop"):
+        art["fanart"] = tmdb.image_url(found["backdrop"], BACKDROP_SIZE)
+    item.setArt(art)
+    service = providers.service(found.get("service") or "")
+    words = where_texts()
+    where = providers.line(providers.Offer(found.get("offer") or "flatrate", 0, service.name, ""), words) if service else ""
+    item.setProperties({
+        "id": key, "kind": "elsewhere", "type": found["kind"], "tmdb": found["tmdb"],
+        "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
+        "postertitle": "" if found.get("poster") else "true", "tone": present.tone({"Id": key}),
+        "titlesize": present.title_size(title), "titlemode": "text",
+        "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+        "meta": elsewhere.meta(found, found, localised), "rating": elsewhere.rating(found, localised),
+        "plot": fit.clamp(found.get("overview") or "", *fit.HERO_SHORT)[0],
+        "where": where, "whereref": words.source if where else "", "rank": str(rank) if rank else ""})
+    tag = item.getVideoInfoTag()
+    tag.setTitle(title)
+    tag.setPlot(found.get("overview") or "")
+    tag.setMediaType("tvshow" if found["kind"] == "Series" else "movie")
+    item.setProperty("IsPlayable", "false")
+    address = url(action="missing", kind=found["kind"], tmdb=found["tmdb"], title=title, year=found.get("year") or "",
+                  poster=found.get("poster") or "")
+    return address, item, False
 
 
 def ai_picks(api):
@@ -867,8 +935,22 @@ def theme_row(api, params):
     if not 1 <= n <= len(rows_):
         return []
     theme = rows_[n - 1]
-    ids = theme["ids"]
-    items = discovery.still_unwatched(themes.listed(theme, discovery.in_order(api.items(ids), ids)))[:LIMIT]
+    # The titles of the user's services (kodyfin.outside) are their type and TMDb id, with their card in the
+    # theme; the server's are copies' ids
+    cards = theme.get("cards") or {}
+    ids = [item_id for item_id in theme["ids"] if item_id not in cards]
+    items = discovery.still_unwatched(themes.listed(theme, discovery.in_order(api.items(ids), ids) if ids else []))
+    others = []
+    if cards and items:
+        from kodyfin import dismissed, outside, providers
+        others = outside.kept([cards[item_id] for item_id in theme["ids"] if item_id in cards],
+                              providers.parse_choices(ADDON.getSetting("services")),
+                              (daily_rows(api) or {}).get("outside_services") or [], ADDON.getSettingBool("rent_buy"),
+                              dismissed.keys(DISMISSED))
+        server_count, outside_count = outside.share(len(items), len(others), LIMIT)
+        items, others = items[:server_count], others[:outside_count]
+    else:
+        items = items[:LIMIT]
     localised = texts()
     dark = dark_logos(api, items)
     badged = set(theme.get("4k") or ())
@@ -880,6 +962,8 @@ def theme_row(api, params):
         if position == 0:
             entry.setProperty("rowtitle", theme["name"])
         listed.append((card_url(card), entry, True))
+    for found in others:
+        listed.append(outside_item(found, localised))
     return listed
 
 
@@ -1249,9 +1333,12 @@ def on_services(titles, found, person_id, setup):
     it, wins over discover's match. Series one by one (TMDb finds no series by person on a service), the
     SERIES_LOOKUPS most popular, from that cache (a week) or asked now. All in WHERE_AT_ONCE threads, a
     connection each."""
-    from kodyfin import providers, tmdb
+    from kodyfin import dismissed, outside, providers, tmdb, trakt
     services, rent_buy, _, _ = setup
-    candidates = [title for title in titles if (title.kind, title.tmdb) not in found]
+    # Never one the household watched (the Trakt account's history) or put aside (kodyfin.dismissed)
+    seen = outside.trakt_titles(xbmcvfs.translatePath(trakt.FOLDER)) | dismissed.keys(DISMISSED)
+    candidates = [title for title in titles if (title.kind, title.tmdb) not in found
+                  and providers.key(title.kind, title.tmdb) not in seen]
     key = ADDON.getSetting("tmdb_key").strip()
     if not services or not candidates or not key:
         return {}
@@ -1380,6 +1467,11 @@ def person_row(api, params):
         return listed
     if part != "services":
         return listed
+    # Not one put aside since the page was made (an outside card's menu: kodyfin.dismissed)
+    if entries:
+        from kodyfin import dismissed
+        put_aside_keys = dismissed.keys(DISMISSED)
+        entries = [entry for entry in entries if providers.key(entry["kind"], entry["tmdb"]) not in put_aside_keys]
     # The services' logos, TMDb's: asked here should the plugin have none (a month), as the page has shown
     logos = tmdb_logos(providers.load(WATCH)) if entries else None
     series_tag = localised.show.upper()
@@ -1558,9 +1650,19 @@ def unsave_elsewhere(title_key):
         list_changed(LIST_LEFT)
 
 
+def outside_changed():
+    """What lists the titles of the user's services changed (Mi lista, the person page's En tus servicios):
+    their kept listings list no more (kodyfin.pagecache's ROWS, as after a mark)."""
+    try:
+        pagecache.touch(fastpage.folder(), pagecache.ROWS)
+    except OSError as error:
+        log("kept pages: {}".format(error), xbmc.LOGWARNING)
+
+
 def list_changed(text_id):
     """A toast that says it (the dialog has gone), and Mi lista loads again when it is on show."""
     xbmcgui.Dialog().notification("Kodyfin", string(text_id), xbmcgui.NOTIFICATION_INFO, 3000)
+    outside_changed()
     if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
         xbmc.executebuiltin("Container.Refresh")
 
@@ -1597,14 +1699,42 @@ def missing_title(params):
     if video:
         options.append((string(WATCH_TRAILER), "trailer", ""))
         actions.append(lambda: trailer({"video": video}))
-    if not options:
-        return
+    # Never suggested again: watched elsewhere (Trakt hears it), or not for the user
+    options.append((string(SEEN_IT), "seen", ""))
+    actions.append(lambda: put_aside(kind, tmdb_id, title, year, seen=True))
+    options.append((string(NOT_INTERESTED), "remove", ""))
+    actions.append(lambda: put_aside(kind, tmdb_id, title, year))
     eyebrow = elsewhere.eyebrow({"kind": kind, "year": year}, localised)
     mark = providers.logo_url(providers.logo_path(found[0], logos)) if found else ""
     choice = ask(title, options, eyebrow=eyebrow, where=providers.both(found, words), mark=mark,
                  hint=string(WHERE_HINT))
     if choice is not None:
         actions[choice]()
+
+
+def put_aside(kind, tmdb_id, title, year, seen=False):
+    """No me interesa (seen False) or Ya la he visto on a title of the user's services (kodyfin.dismissed):
+    it never shows again as a suggestion, and the rows that show it load again without it. Ya la he visto
+    also goes to the Trakt account's history through the service (kodyfin.trakt's outbox), which is how
+    Kodyfin learns what was watched elsewhere; in the dev computer's dry run it is only logged. A toast
+    says it, as the dialog has gone."""
+    from kodyfin import dismissed, providers, trakt
+    title_key = providers.key(kind, tmdb_id)
+    dismissed.add(DISMISSED, title_key, dismissed.SEEN if seen else dismissed.NOT_FOR_ME)
+    told = False
+    if seen:
+        folder = xbmcvfs.translatePath(trakt.FOLDER)
+        if HOME.getProperty(DRY_RUN) == "1":
+            log("Ya la he visto {}: to Trakt's history (dry run, not sent)".format(title_key))
+            told = trakt.connected(folder)
+        else:
+            told = trakt.queue_seen(folder, kind, tmdb_id, title, year)
+    refresh_after_change([title_key])
+    outside_changed()
+    # The person page's En tus servicios loads again without it (r in its path, PersonIncludes.xml)
+    HOME.setProperty("kodyfin.putaside", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
+    xbmcgui.Dialog().notification(ADDON.getAddonInfo("name"), string(SEEN_ON_TRAKT if told else SUGGESTIONS_OUT),
+                                  ADDON.getAddonInfo("icon"), 3000, False)
 
 
 def open_elsewhere(params):

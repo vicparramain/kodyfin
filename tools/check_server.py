@@ -231,6 +231,14 @@ TMDB_ENDPOINTS = [
     ("Person page: a person's films on one of the user's services", "/3/discover/movie",
      ["with_people", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
       "sort_by", "page"]),
+    # Inicio's De tus géneros: the user's favourite genres on their services' plans in Spain (kodyfin.outside),
+    # films and series, TMDb's well-known ones (vote_count.gte), the ids alone read
+    ("De tus géneros: films of the user's genres on their services", "/3/discover/movie",
+     ["with_genres", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
+      "sort_by", "vote_count.gte", "page"]),
+    ("De tus géneros: series of the user's genres on their services", "/3/discover/tv",
+     ["with_genres", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
+      "sort_by", "vote_count.gte", "page"]),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -267,6 +275,7 @@ TMDB_FIELDS = {
     "/3/watch/providers/movie": ["results.provider_id", "results.provider_name", "results.logo_path"],
     "/3/watch/providers/tv": ["results.provider_id", "results.provider_name", "results.logo_path"],
     "/3/discover/movie": ["results.id", "total_pages"],
+    "/3/discover/tv": ["results.id", "total_pages"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
     # The document declares next_episode_to_air with no shape (its example is null): it has
@@ -372,9 +381,12 @@ TRAKT_ENDPOINTS = [
     ("Scrobble: pause", "post", "/scrobble/pause", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"], ["action"]),
     ("Scrobble: stop (a play past 80 %)", "post", "/scrobble/stop", "api.trakt.tv", ["progress", "movie.ids", "episode.ids"],
      ["action", "progress"]),
-    ("Catch-up: plays with when they were watched", "post", "/sync/history", "api.trakt.tv",
-     ["movies.ids", "movies.watched_at", "episodes.ids", "episodes.watched_at", "shows.ids", "shows.seasons.number",
-      "shows.seasons.episodes.number", "shows.seasons.episodes.watched_at"], ["added.movies", "added.episodes", "not_found"]),
+    # Ya la he visto on an outside title (kodyfin.trakt.seen_body): a film, or a whole series by its show
+    # with watched_at and no seasons, every episode
+    ("Catch-up: plays with when they were watched; Ya la he visto", "post", "/sync/history", "api.trakt.tv",
+     ["movies.ids", "movies.watched_at", "episodes.ids", "episodes.watched_at", "shows.ids", "shows.watched_at",
+      "shows.seasons.number", "shows.seasons.episodes.number", "shows.seasons.episodes.watched_at"],
+     ["added.movies", "added.episodes", "not_found"]),
     # movies and shows (the shows no longer carry their seasons), and episodes by their own ids, in
     # pages: what Trakt already has (the catch-up) and what is new on it (the import)
     ("Sync: what Trakt has watched", "get", "/sync/watched/{type}", "api.trakt.tv", [],

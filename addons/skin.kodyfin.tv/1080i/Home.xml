@@ -202,7 +202,7 @@
             <control type="image">
               <width>18</width>
               <height>30</height>
-              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank)) + !String.IsEqual(Container(5300).ListItem.Property(kind),elsewhere)</visible>
             </control>
             <control type="button">
               <top>1</top>
@@ -217,7 +217,7 @@
               <texturefocus border="7" colordiffuse="rankline">shapes/outline-r5.png</texturefocus>
               <label>$INFO[Container(5300).ListItem.Property(rank),$LOCALIZE[31019] , $LOCALIZE[31023]]</label>
               <enable>false</enable>
-              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank))</visible>
+              <visible>String.IsEqual(Window.Property(lastrow),5300) + !String.IsEmpty(Container(5300).ListItem.Property(rank)) + !String.IsEqual(Container(5300).ListItem.Property(kind),elsewhere)</visible>
             </control>
           </control>
           <!-- Próximamente (mockup 85): when a followed series' next episode comes, in the plot's first
@@ -228,6 +228,15 @@
             <param name="reference" value="$VAR[HeroUpcomingRef]"/>
             <param name="visible" value="$EXP[HeroHasUpcoming]"/>
           </include>
+          <!-- A title of the user's services (kodyfin.outside): where to watch it, after its service's
+               official logo, and JustWatch's credit, in the plot's first line as Próximamente -->
+          <include content="WhereLine">
+            <param name="top" value="268"/>
+            <param name="logo" value="$VAR[HeroWhereLogo]"/>
+            <param name="line" value="$VAR[HeroWhere]"/>
+            <param name="reference" value="$VAR[HeroWhereRef]"/>
+            <param name="visible" value="$EXP[HeroHasWhere]"/>
+          </include>
           <control type="textbox">
             <left>96</left>
             <top>268</top>
@@ -236,7 +245,7 @@
             <font>body</font>
             <textcolor>body</textcolor>
             <label>$VAR[HeroPlot]</label>
-            <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming]">Conditional</animation>
+            <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming] | $EXP[HeroHasWhere]">Conditional</animation>
           </control>
           <control type="group">
             <left>96</left>

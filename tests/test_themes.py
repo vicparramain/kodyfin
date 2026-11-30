@@ -388,3 +388,32 @@ def test_the_input_holds_the_themes_candidates_after_elegidas_para_tis():
     assert sum(1 for entry in data["more"] if entry["kind"] == "Series") >= int(themes.POOL * ai.SERIES_SHARE)
     assert data["elsewhere"] == ["Movie:tmdb:f0", "Movie:tmdb:f1"]
     assert "f9" in data["4k"]
+
+
+def outside_title(tmdb_id, title, kind="Movie", genres=("Suspense", "Crimen"), rating=7.6):
+    """A title of the user's services as the daily rows keep it (kodyfin.outside), invented."""
+    return {"kind": kind, "tmdb": tmdb_id, "title": title, "year": 2024, "genres": list(genres), "rating": rating,
+            "votes": 900, "overview": "Inventada: nunca va a Google.", "poster": "/o.jpg", "service": "netflix",
+            "offer": "flatrate", "logo": "/n.png"}
+
+
+def test_a_theme_may_take_titles_of_the_users_services_sent_as_any_title():
+    others = [ai.outside_entry(outside_title("900991", "Muelle 12")),
+              ai.outside_entry(outside_title("900992", "Costa de plomo", kind="Series"))]
+    data = dict(THEMES_INPUT, more=MORE + others)
+    # In the prompt, only the title, year, type, genres and TMDb rating: never its plot nor its service
+    system, prompt, schema = ai.daily_prompt(data)
+    sent = [text for text in prompt.splitlines() if "Muelle 12" in text][0]
+    assert sent.endswith("Muelle 12 (2024) · película · Suspense, Crimen · TMDb 7,6")
+    assert "Inventada" not in prompt and "netflix" not in sent.lower() and "/o.jpg" not in prompt
+    first = len(LIVE_INPUT["candidates"]) + len(MORE) + 1
+    answer = {"temas": [{"nombre": "Thrillers que no te dejan respirar",
+                         "titulos": [11, 12, 13, 14, 15, 16, 17, 18, 19, first, first + 1]}]}
+    theme = themes.read(answer["temas"], data)[0]
+    assert theme["ids"][-2:] == ["Movie:900991", "Series:900992"]
+    assert theme["cards"]["Movie:900991"]["service"] == "netflix"  # for the plugin, after the server's
+    # A theme that says its titles are short takes none of theirs: the plugin checks only the server's runtimes
+    short = {"temas": [{"nombre": "Thrillers cortos para hoy", "titulos": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+                                                                          first]}]}
+    read = themes.read(short["temas"], data)
+    assert read and "Movie:900991" not in read[0]["ids"] and "cards" not in read[0]

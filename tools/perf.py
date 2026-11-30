@@ -4,8 +4,10 @@ Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [rout
        python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
        python tools/perf.py compare <folder> [--runs N] [--cold] [route ...]   (an older copy of the
                                                  add-ons, such as git archive's, and this one in turns)
-       python tools/perf.py daily [--fresh] [--memory]   (the service's daily rows: their longest
-                                                 stretch of CPU between two pauses, their memory)
+       python tools/perf.py daily [--fresh] [--memory] [--services netflix,prime]   (the service's daily
+                                                 rows: their longest stretch of CPU between two pauses, their
+                                                 memory; with the user's services' titles, kodyfin.outside:
+                                                 Mis servicios' as the desktop Kodi has them, or these)
        python tools/perf.py aipool [--runs N]   (Buscar's AI row: its pool built from the server
                                                  index, or read from the file daily prepares)
 
@@ -706,6 +708,15 @@ def daily(argv):
     index = serverindex.open_ready(os.path.join(profile, serverindex.FILENAME), api)
     if not index:
         sys.exit("The profile's server index is not whole for this login")
+    # The user's services, as the service passes them (its outside_setup): Mis servicios' switches, else the
+    # services whose app the TV had; on the computer, none unless switched, or those given
+    from kodyfin import providers
+    watch = os.path.join(profile, providers.FILENAME)
+    services = (argv[argv.index("--services") + 1].split(",") if "--services" in argv else
+                sorted(providers.chosen(providers.parse_choices(settings.get("services") or ""),
+                                        providers.installed_of(providers.load(watch)))))
+    outside = {"services": services, "rent_buy": settings.get("rent_buy") == "true", "watch": watch,
+               "dismissed": os.path.join(profile, "dismissed.json")} if services else None
     pause = Stretches()
     if "--memory" in argv:  # tracemalloc slows Python down: the stretches then count double
         import tracemalloc
@@ -717,12 +728,16 @@ def daily(argv):
                                  following_path=os.path.join(profile, "following.json"), pause=pause,
                                  log=lambda message: print("  log: " + message[:120]),
                                  ratings_path=os.path.join(profile, "ratings.json"),
-                                 search_path=os.path.join(profile, "aisearch.json"))
+                                 search_path=os.path.join(profile, "aisearch.json"), outside=outside)
     finally:
         index.close()
-    print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}; Buscar's pool: {}".format(
-        time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete,
-        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not made"))
+    print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}; Buscar's pool: {}; the user's services "
+          "({}): {}".format(
+              time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete,
+              "{1} titles, {0} cards".format(*summary.search) if summary.search else "not made",
+              ",".join(services) or "none",
+              ", ".join("{} {}".format(name, count) for name, count in summary.outside.items())
+              if summary.outside else "none"))
     pause.report("daily rows")
     if "--memory" in argv:
         current, peak = tracemalloc.get_traced_memory()
