@@ -845,6 +845,54 @@ COMMON_WORDS = {"pelicula", "peliculas", "serie", "series", "quiero", "tenga", "
 Wish = namedtuple("Wish", "kinds genres like years short kids words countries", defaults=((), ()))
 NATION = 4.0  # what a title of a country the request names adds to its score, where its card tells
 
+# TMDb's series genres lack some of its film genres, so the server's series never carry them (on the
+# PC's index, 30 November 2026: of 4,834 series, 6 Romance, 2 Terror, 10 Suspense, 3 Música and 3
+# Historia), and "series coreanas de amor" found 6 candidates. A series meets a request for one of
+# them by what TMDb files such series under (kodyfin.genres names its "Action & Adventure" Acción, its
+# "Sci-Fi & Fantasy" Ciencia ficción, its "War & Politics" Bélica, its "Soap" Telenovela), counting
+# STAND_IN of the genre, and Gemini judges each from its card. A series met by stand-ins alone goes
+# after the titles that carry the genre itself (STAND_IN_TIER: more than a score for rating, taste
+# and freshness can make up), unless a country the request names lifts it: a mixed request keeps its
+# films, and "algo coreano de amor" brings K-dramas after Korean romance films
+SERIES_STAND_INS = {
+    "Romance": ("Drama", "Telenovela"),
+    "Terror": ("Misterio", "Ciencia ficción"),
+    "Suspense": ("Misterio", "Crimen"),
+    "Aventura": ("Acción",),
+    "Fantasía": ("Ciencia ficción",),
+    "Historia": ("Bélica", "Documental", "Drama"),
+    "Música": ("Documental", "Reality"),
+}
+STAND_IN = 0.5
+STAND_IN_TIER = 2.5
+
+
+def series_terms(wanted, code=lambda name: name):
+    """What a series meets a request's genres by: [(weight, the genre, its stand-ins)] in the order
+    wanted ({genre: weight}) lists them; code(name) gives what a title's genres hold (None: none has
+    it)."""
+    return [(weight, code(name), tuple(found for found in (code(other) for other in SERIES_STAND_INS.get(name, ()))
+                                       if found is not None)) for name, weight in wanted.items()]
+
+
+def series_overlap(terms, genres):
+    """(a series' overlap with the request, whether it carries a genre wanted itself): each genre
+    wanted counts its weight when the series carries it, else STAND_IN of it for one of its stand-ins.
+    genres: the series' (names, or their codes in one string)."""
+    overlap, itself = 0.0, False
+    for weight, name, stand_ins in terms:
+        if name is not None and name in genres:
+            overlap += weight
+            itself = True
+        elif any(other in genres for other in stand_ins):
+            overlap += weight * STAND_IN
+    return overlap, itself
+
+
+def series_must(genres):
+    """The genres a series must carry one of for a request naming genres: theirs or their stand-ins."""
+    return set(genres) | {other for name in genres for other in SERIES_STAND_INS.get(name, ())}
+
 
 def _has(text, words):
     for word in words:
@@ -965,6 +1013,7 @@ class Pool(object):
         libraries too."""
         titles = self.catalog.titles
         this_year = datetime.date.today().year
+        terms, must = series_terms(wanted), series_must(wish.genres)  # for a series (SERIES_STAND_INS)
         scored = []
         for key in self.keys:
             title = titles[key]
@@ -972,14 +1021,18 @@ class Pool(object):
                 continue
             if wish.years and not (title.year and wish.years[0] <= title.year <= wish.years[1]):
                 continue
-            overlap = sum(wanted.get(name, 0.0) for name in title.genres)
+            itself = True
+            if title.kind == "Series":
+                overlap, itself = series_overlap(terms, title.genres)
+            else:
+                overlap = sum(wanted.get(name, 0.0) for name in title.genres)
             if wanted and not overlap:
                 continue
-            if wish.genres and not set(wish.genres) & set(title.genres):
+            if wish.genres and not (must if title.kind == "Series" else set(wish.genres)) & set(title.genres):
                 continue
             named = wish.words and any(word.startswith(stem) for stem in wish.words for word in self.words.get(key, ()))
             score = 1.5 * overlap + base_score(title, self.profile, this_year) + (2.5 if named else 0.0)
-            scored.append((score, key))
+            scored.append((score if itself or not wanted else score - STAND_IN_TIER, key))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
 
