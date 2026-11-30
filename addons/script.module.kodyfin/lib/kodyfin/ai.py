@@ -853,7 +853,10 @@ NATION = 4.0  # what a title of a country the request names adds to its score, w
 # STAND_IN of the genre, and Gemini judges each from its card. A series met by stand-ins alone goes
 # after the titles that carry the genre itself (STAND_IN_TIER: more than a score for rating, taste
 # and freshness can make up), unless a country the request names lifts it: a mixed request keeps its
-# films, and "algo coreano de amor" brings K-dramas after Korean romance films
+# films, and "algo coreano de amor" brings K-dramas after Korean romance films. Among those, a series
+# whose card's premise reads as the genre (SERIES_PREMISE_WORDS) goes above the others, which lose
+# UNREAD_TIER besides, and the premise alone lets a series in: of some 108 series whose premise reads
+# as horror, 17 ranked among the 150 that "serie de terror" sends by rating, taste and freshness
 SERIES_STAND_INS = {
     "Romance": ("Drama", "Telenovela"),
     "Terror": ("Misterio", "Ciencia ficción"),
@@ -865,6 +868,51 @@ SERIES_STAND_INS = {
 }
 STAND_IN = 0.5
 STAND_IN_TIER = 2.5
+UNREAD_TIER = 2.5
+
+# Words of a premise that read as one of those genres: Spanish, and English for the overviews the
+# server left untranslated; plain (kodyfin.ai.plain), "*" ending a stem. Short on purpose: they only
+# order the stand-ins, and Gemini judges each title from its card all the same
+SERIES_PREMISE_WORDS = {
+    "Romance": ("amor", "amores", "enamor*", "romance", "romantic*", "boda*", "novio", "novia", "novios", "novias",
+                "noviazgo", "flechazo", "amante*", "matrimonio*", "casarse", "love", "lover*", "wedding*", "marriage",
+                "boyfriend*", "girlfriend*", "dating"),
+    "Terror": ("terror", "terrorific*", "horror*", "fantasma*", "espiritus", "demonio*", "demoniac*", "diabolic*",
+               "poseido", "poseida", "exorcis*", "maldicion*", "zombi*", "vampir*", "hombre lobo", "licantrop*",
+               "monstruo*", "criatura*", "sobrenatural*", "paranormal*", "pesadilla*", "aterrador*", "siniestr*",
+               "macabr*", "ghost*", "haunt*", "demon", "demons", "demonic", "possessed", "possession", "curse", "curses", "cursed",
+               "undead", "werewol*", "monster*", "creature*", "supernatural*", "nightmare*", "terrifying"),
+    "Suspense": ("asesin*", "secuestr*", "conspiracion*", "venganza", "thriller", "espia", "espias", "fugitiv*",
+                 "rehen*", "chantaj*", "acecha*", "murder*", "killer*", "kidnap*", "conspiracy", "revenge",
+                 "spy", "spies", "hostage*", "blackmail*", "stalk*", "assassin*"),
+    "Fantasía": ("magia", "magic*", "mago", "magos", "maga", "hechic*", "hechiz*", "bruja*", "brujo*", "dragon*",
+                 "hada", "hadas", "elfo*", "mitolog*", "mitic*", "profecia*", "encantamiento*", "superpoder*",
+                 "wizard*", "witch*", "sorcer*", "fairy", "fairies", "elf", "elves", "spell", "spells", "realm",
+                 "realms", "prophecy", "mythic*", "enchant*", "superpower*"),
+    "Aventura": ("aventura*", "expedicion*", "tesoro*", "explorador*", "naufrag*", "travesia*", "pirata", "piratas",
+                 "adventure*", "expedition*", "treasure*", "explorer*", "quest", "pirate", "pirates", "journey*"),
+    "Historia": ("historic*", "de epoca", "siglo xi", "siglo xii", "siglo xiii", "siglo xiv", "siglo xv", "siglo xvi",
+                 "siglo xvii", "siglo xviii", "siglo xix", "siglo xx", "imperio*", "dinastia*", "medieval*",
+                 "edad media", "reinado*", "guerra mundial", "monarqu*", "historical", "period drama", "empire*",
+                 "dynast*", "reign", "world war"),
+    "Música": ("music*", "cancion*", "cantante*", "cantautor*", "concierto*", "rock", "rapero*", "orquesta*",
+               "compositor*", "idol*", "song*", "singer*", "concert", "concerts", "orchestra*", "rapper*"),
+}
+
+
+def _words_pattern(words):
+    """One regex for a list of plain words: whole words, or stems where a word ends in "*"."""
+    return re.compile(r"\b(?:{})".format("|".join(re.escape(word[:-1]) if word.endswith("*")
+                                                  else re.escape(word) + r"\b" for word in words)))
+
+
+_PREMISE_PATTERNS = {genre: _words_pattern(words) for genre, words in SERIES_PREMISE_WORDS.items()}
+
+
+def premise_genres(premise):
+    """The genres series never carry that a premise reads as (SERIES_PREMISE_WORDS), in their order."""
+    text = plain(premise)
+    return [genre for genre, pattern in _PREMISE_PATTERNS.items() if pattern.search(text)] if text else []
 
 
 def series_terms(wanted, code=lambda name: name):
@@ -875,18 +923,30 @@ def series_terms(wanted, code=lambda name: name):
                                        if found is not None)) for name, weight in wanted.items()]
 
 
-def series_overlap(terms, genres):
-    """(a series' overlap with the request, whether it carries a genre wanted itself): each genre
-    wanted counts its weight when the series carries it, else STAND_IN of it for one of its stand-ins.
-    genres: the series' (names, or their codes in one string)."""
-    overlap, itself = 0.0, False
+def series_overlap(terms, genres, read=()):
+    """(a series' overlap with the request, whether it carries a genre wanted itself, whether its premise
+    reads as one it does not): each genre wanted counts its weight when the series carries it, else
+    STAND_IN of it when its premise reads as it or for one of its stand-ins. genres: the series' (names,
+    or their codes in one string); read: the genres its premise reads as (premise_genres, the same way)."""
+    overlap, itself, by_premise = 0.0, False, False
     for weight, name, stand_ins in terms:
         if name is not None and name in genres:
             overlap += weight
             itself = True
+        elif name is not None and name in read:
+            overlap += weight * STAND_IN
+            by_premise = True
         elif any(other in genres for other in stand_ins):
             overlap += weight * STAND_IN
-    return overlap, itself
+    return overlap, itself, by_premise
+
+
+def series_tier(wanted, itself, by_premise):
+    """What a series' score loses for how it met the request: nothing when it carries a genre wanted
+    (or none is), STAND_IN_TIER when its premise reads as one, else UNREAD_TIER more."""
+    if itself or not wanted:
+        return 0.0
+    return STAND_IN_TIER if by_premise else STAND_IN_TIER + UNREAD_TIER
 
 
 def series_must(genres):
@@ -1021,9 +1081,10 @@ class Pool(object):
                 continue
             if wish.years and not (title.year and wish.years[0] <= title.year <= wish.years[1]):
                 continue
-            itself = True
+            tier = 0.0
             if title.kind == "Series":
-                overlap, itself = series_overlap(terms, title.genres)
+                overlap, itself, by_premise = series_overlap(terms, title.genres)
+                tier = series_tier(wanted, itself, by_premise)
             else:
                 overlap = sum(wanted.get(name, 0.0) for name in title.genres)
             if wanted and not overlap:
@@ -1032,7 +1093,7 @@ class Pool(object):
                 continue
             named = wish.words and any(word.startswith(stem) for stem in wish.words for word in self.words.get(key, ()))
             score = 1.5 * overlap + base_score(title, self.profile, this_year) + (2.5 if named else 0.0)
-            scored.append((score if itself or not wanted else score - STAND_IN_TIER, key))
+            scored.append((score - tier if tier else score, key))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
 
