@@ -36,6 +36,59 @@ def test_it_opens_by_itself_only_on_a_new_device():
     assert not wizard.should_start(wizard.finish({"steps": {}}), signed_in=False)
 
 
+def test_a_setup_left_halfway_comes_back_until_finished():
+    # Signed in by the wizard, then left at TMDb: it opens again at the next start, signed in
+    state = wizard.mark(wizard.begin({"steps": {}}, now=10), "jellyfin", wizard.DONE, "Hola, Marta", now=20)
+    assert wizard.started(state) and wizard.should_start(state, signed_in=True)
+    assert wizard.begin(state, now=99)["started"] == 10  # the first time counts
+    assert not wizard.should_start(wizard.finish(state), signed_in=True)
+    steps = list(wizard.STEPS)
+    assert wizard.resumes(steps, state)
+    assert wizard.first_open([s for s in steps if s != "look"], state) == "tmdb"
+    # The language and the look alone, or a welcome left with Back, is no setup begun
+    looks = wizard.mark({"steps": {}}, "look", wizard.DONE, now=5)
+    assert not wizard.resumes(steps, looks) and not wizard.resumes(steps, wizard.begin(looks))
+
+
+def test_the_welcome_asks_for_what_the_steps_left_need():
+    steps = list(wizard.STEPS)
+    assert wizard.needs(steps, {"steps": {}}) == ["jellyfin", "tmdb", "trakt+opensubtitles"]
+    state = wizard.mark({"steps": {}}, "jellyfin", wizard.DONE)
+    state = wizard.mark(state, "trakt", wizard.SKIPPED)
+    assert wizard.needs(steps, state) == ["tmdb", "opensubtitles"]
+    assert wizard.needs([s for s in steps if s != "trakt"], {"steps": {}}) == ["jellyfin", "tmdb", "opensubtitles"]
+    for step in steps:
+        state = wizard.mark(state, step, wizard.DONE)
+    assert wizard.needs(steps, state) == []
+
+
+def test_why_an_address_did_not_answer():
+    import socket
+    assert wizard.address_problem([socket.gaierror(11001, "getaddrinfo failed")] * 2, has_network=False) == "nonetwork"
+    assert wizard.address_problem([socket.gaierror(-2, "Name or service not known")] * 2, True) == "notfound"
+    assert wizard.address_problem([ConnectionRefusedError(), socket.timeout()], True) == "noanswer"
+    assert wizard.address_problem([socket.gaierror(-2, "x"), None], True) == "noanswer"  # one answered, not Jellyfin
+    assert wizard.address_problem([], True) == "noanswer"
+
+
+def test_the_opensubtitles_add_ons_verdicts():
+    assert wizard.opensubtitles_verdict("OK (Free User)") == "ok"
+    assert wizard.opensubtitles_verdict("Error 401 (Invalid credentials)") == "refused"
+    assert wizard.opensubtitles_verdict("Error 400 (Bad username)") == "email"
+    assert wizard.opensubtitles_verdict("Error 429 (Rate limit exceeded)") == "busy"
+    assert wizard.opensubtitles_verdict("Error (Server/Network issue)") == "unreachable"
+    assert wizard.opensubtitles_verdict("Error (Connection failed)") == "unreachable"
+    assert wizard.opensubtitles_verdict("") == "unknown"
+
+
+def test_a_trakt_client_id_is_one_long_word():
+    assert wizard.looks_like_client_id("c" * 64)
+    assert wizard.looks_like_client_id("  " + "Ab3_-x" * 7 + "q  ")  # 43 characters, pasted with spaces round
+    assert not wizard.looks_like_client_id("abc123")
+    assert not wizard.looks_like_client_id("c" * 30 + " " + "c" * 30)
+    assert not wizard.looks_like_client_id("https://trakt.tv/oauth/applications/123")
+
+
 def test_position():
     steps = wizard.steps_on({"trakt": False})
     assert wizard.position(steps, "jellyfin") == (2, 6)
