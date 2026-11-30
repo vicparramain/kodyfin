@@ -1,0 +1,1041 @@
+"""Motion on the PC's Kodi, frame by frame: what cuts, shifts, flashes or loses the focus.
+
+Usage: python tools/motion_probe.py list
+       python tools/motion_probe.py run <scenario>... [--movie ID] [--series ID] [--keep] [--verbose]
+       python tools/motion_probe.py steps "<steps>" [--setup "<steps>"] [--name NAME] [--keep] [--verbose]
+       python tools/motion_probe.py analyse <run folder> [--verbose]   (again, from a run kept with --keep)
+       python tools/motion_probe.py cpu [--setup "<steps>"] [--walk "<steps>"] [--idle S] [--rounds N]
+                                        [--skins <folder>,<folder>]
+
+dev.py's shots come a second after a key, so they never show a 240 ms animation midway. This grabs
+the desktop Kodi's window about 30 times a second (PrintWindow of its client area, which draws it even
+under other windows) while it sends the steps over JSON-RPC, polls System.CurrentControlId
+alongside, and reports, frame by frame:
+  cut      a large area that changes in one frame, still before and after: no fade (Motion's fades
+           take 160 to 300 ms, five frames or more here)
+  shift    a cut that is the old content moved: a row that reflows, a control that jumps
+  flash    an area that changes and comes back within a second: a list or a page loaded again, a
+           control hidden and shown again, the ground showing through
+  focus    System.CurrentControlId empty, back and forth, or not where an expect step says
+Each finding keeps a strip of the frames around it, the area outlined in red, and every run a
+timeline, in captures/motion/<time>-<name>/ (git ignores captures/). Areas are % of the screen,
+places in the TV's 1920x1080 pixels, times in ms from the step marked as the action.
+
+Steps, separated by ";":
+  key:<button>        a key through Kodi's keymaps (Input.ButtonEvent, keymap KB): up, down, left,
+                      right, return (OK), backspace (Back), c (the item menu)...
+  action:<name>       an action past the keymaps (Input.ExecuteAction): back, select, contextmenu...
+  ok@<id>[|<id>]      OK (Input.Select) only while System.CurrentControlId is one of these: else the run
+                      stops. Never OK without it: on Seguir viendo or a page's first button it plays
+                      from the server, which writes the household's history.
+  pagebutton:<icon>   focus the item page's button with this icon (play, restart, trailer, versions,
+                      seen, series, more, heart, rate, recap), labelled or round, wherever it is
+  okbutton:<icon>     OK on it, once the focus is there (refused for the ones that play or ask Gemini)
+  builtin:<command>   a built-in through the dev bridge, not waited for ({t} becomes the time, for
+                      paths that must differ at each opening)
+  focus:<id>          SetFocus(<id>)
+  wait:<ms>           a pause
+  until:<condition>[@<ms>]   until a boolean holds (XBMC.GetInfoBooleans), 10 s at most by default
+  still[:<ms>]        until the window has not changed for <ms> (600 by default), 15 s at most
+  expect:<id>[|<id>]  the focus should be here now (a finding if not)
+  setting:<id>=<value>  a Kodi setting (a text one: the screensaver's mode)
+  property:<key>=<value>  a Home property of kodyfin's, through the dev bridge ({now}: the Unix time)
+  text:<letters>      letters typed as a phone sends them (Input.SendText): Buscar's keys take them
+  rpc:<method>[:<json>]  any JSON-RPC call: Input.ShowOSD (it toggles), Player.PlayPause:{"playerid":1}
+  mark:<name>         the action under test starts here: the recording starts just before it
+Without a mark the recording starts with the steps.
+
+The item pages' ids come from --movie and --series, or from the pages the PC's plugin kept
+(pages/item-*.json in its profile, read here only). Before a scenario that rates, saves to Mi lista
+or marks as watched: python tools/dev.py --pc dryrun on (the server is a friend's).
+
+cpu: Kodi's CPU (% of one core, psutil) and System.FPS, idle and during a walk of keys (twelve by
+default: Right six times, Left six times), in rounds; --setup takes steps or a scenario's name (its
+setup: movie-buttons puts the focus on a film page's buttons); with --skins, each round installs
+each skin folder in turn (an add-on folder, such as git archive's export of an older commit), so
+the machine's load weighs on both alike.
+"""
+
+import argparse
+import ctypes
+import json
+import os
+import re
+import sys
+import threading
+import time
+from ctypes import wintypes
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dev  # noqa: E402  (tools/dev.py: JSON-RPC and the dev bridge)
+
+REPO = Path(__file__).resolve().parent.parent
+OUT = REPO / "captures" / "motion"
+SCALE = 4  # frames are kept at a quarter of the window's size (400x225 for the PC's 1600x900)
+FPS = 30
+
+# Analysis. Luma 0-255; a cell is CELL x CELL kept pixels (32 of the window's, 38 of the TV's)
+CELL = 8
+STILL = 2.0        # a cell's mean change under which it is still
+CUT = 14.0         # a change in one frame at least this large, still before and after, is a cut
+SHIFT_GAIN = 0.5   # a cut is a shift when the old frame moved explains this share of it
+FLASH = 24.0       # an excursion this large...
+BACK = 4.0         # ...that comes back to within this...
+FLASH_FRAMES = 30  # ...within this many frames (a second) is a flash
+MIN_AREA = 1.5     # % of the screen a finding covers to count; smaller ones are minor
+PLAY_ICONS = ("play", "restart", "recap")  # never pressed by okbutton: they play or ask Gemini
+
+PAGE_ROWS = {"movie": 8000, "series": 8100}
+# PageButtonPlace's slots (Includes.xml): a place's buttons are its id and the slot; round ones 9 and it
+SLOTS = {"play": "1", "restart": "2", "trailer": "3", "versions": "4", "seen": "5", "series": "6", "more": "7",
+         "heart": "8", "rate": "0", "recap": "89"}
+
+
+# ----- the window ---------------------------------------------------------------------------------
+
+class BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG),
+                ("biYPelsPerMeter", wintypes.LONG), ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+
+
+class BITMAPINFO(ctypes.Structure):
+    _fields_ = [("bmiHeader", BITMAPINFOHEADER), ("bmiColors", wintypes.DWORD * 3)]
+
+
+class Grabber:
+    """The Kodi window's client area from the screen, as GDI copies it (DWM composes it there)."""
+
+    def __init__(self):
+        user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(2)  # physical pixels
+        except OSError:
+            pass
+        user32.GetDC.restype = wintypes.HDC
+        user32.GetDC.argtypes = [wintypes.HWND]
+        gdi32.CreateCompatibleDC.restype = wintypes.HDC
+        gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+        gdi32.CreateDIBSection.restype = wintypes.HBITMAP
+        gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.POINTER(BITMAPINFO), wintypes.UINT,
+                                           ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
+        gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+        gdi32.SelectObject.restype = wintypes.HGDIOBJ
+        user32.PrintWindow.argtypes = [wintypes.HWND, wintypes.HDC, wintypes.UINT]
+        user32.PrintWindow.restype = wintypes.BOOL
+        self.user32, self.gdi32 = user32, gdi32
+        self.hwnd = user32.FindWindowW("Kodi", None)
+        if not self.hwnd:
+            sys.exit("no Kodi window on this computer")
+        if user32.IsIconic(self.hwnd):
+            sys.exit("the Kodi window is minimised: restore it")
+        # PrintWindow with PW_RENDERFULLCONTENT draws the window itself, frame included, even under other
+        # windows (a file manager opened over it filled a run with its own picture): the client area is
+        # cut out of it
+        outer, client = wintypes.RECT(), wintypes.RECT()
+        user32.GetWindowRect(self.hwnd, ctypes.byref(outer))
+        user32.GetClientRect(self.hwnd, ctypes.byref(client))
+        corner = wintypes.POINT(0, 0)
+        user32.ClientToScreen(self.hwnd, ctypes.byref(corner))
+        self.width = client.right - client.right % SCALE
+        self.height = client.bottom - client.bottom % SCALE
+        self.left, self.top = corner.x - outer.left, corner.y - outer.top
+        self.window_width, self.window_height = outer.right - outer.left, outer.bottom - outer.top
+        self.screen = user32.GetDC(None)
+        self.memory = gdi32.CreateCompatibleDC(self.screen)
+        info = BITMAPINFO()
+        info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
+        info.bmiHeader.biWidth, info.bmiHeader.biHeight = self.window_width, -self.window_height
+        info.bmiHeader.biPlanes, info.bmiHeader.biBitCount = 1, 32
+        bits = ctypes.c_void_p()
+        self.bitmap = gdi32.CreateDIBSection(self.memory, ctypes.byref(info), 0, ctypes.byref(bits), None, 0)
+        gdi32.SelectObject(self.memory, self.bitmap)
+        self.buffer = (ctypes.c_ubyte * (self.window_width * self.window_height * 4)).from_address(bits.value)
+        self.lock = threading.Lock()
+        self.recorder = None  # while one records, still steps read its frames
+
+    def full(self):
+        """The client area at its own size, RGB."""
+        with self.lock:
+            self.user32.PrintWindow(self.hwnd, self.memory, 2)  # PW_RENDERFULLCONTENT
+            window = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.window_height, self.window_width, 4)
+            return window[self.top:self.top + self.height, self.left:self.left + self.width, 2::-1].copy()
+
+    def grab(self):
+        """A frame at a quarter of the window's size, RGB, each pixel the mean of four of its 4x4 (every
+        other row and column: a 3 px line is never missed; a full mean took 29 ms, half the budget)."""
+        with self.lock:
+            self.user32.PrintWindow(self.hwnd, self.memory, 2)  # PW_RENDERFULLCONTENT
+            window = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.window_height, self.window_width, 4)
+            rgb = window[self.top:self.top + self.height, self.left:self.left + self.width, 2::-1]
+            small = (rgb[0::SCALE, 0::SCALE].astype(np.uint16) + rgb[0::SCALE, 2::SCALE] + rgb[2::SCALE, 0::SCALE]
+                     + rgb[2::SCALE, 2::SCALE]) >> 2
+        return small.astype(np.uint8)
+
+    def latest(self):
+        """The newest frame: the recorder's while it records, else a new one."""
+        if self.recorder is not None and self.recorder.frames:
+            return self.recorder.frames[-1]
+        return self.grab()
+
+
+class Recorder(threading.Thread):
+    """Frames, FPS times a second, until stopped."""
+
+    def __init__(self, grabber):
+        super().__init__(daemon=True)
+        self.grabber, self.frames, self.times = grabber, [], []
+        self.stopping = threading.Event()
+
+    def run(self):
+        period = 1.0 / FPS
+        following = time.perf_counter()
+        while not self.stopping.is_set():
+            now = time.perf_counter()
+            self.frames.append(self.grabber.grab())
+            self.times.append(now)
+            following = max(following + period, time.perf_counter())
+            time.sleep(max(0.0, following - time.perf_counter()))
+
+    def stop(self):
+        self.stopping.set()
+        self.join()
+
+
+class FocusPoller(threading.Thread):
+    """System.CurrentControlId, the window and the busy dialog, ten times a second."""
+
+    LABELS = ["System.CurrentWindow", "System.CurrentControlId", "System.CurrentControl"]
+    BOOLEANS = ["Window.IsVisible(busydialog)", "Window.IsVisible(busydialognocancel)"]
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.log = []
+        self.stopping = threading.Event()
+
+    def run(self):
+        while not self.stopping.is_set():
+            started = time.perf_counter()
+            try:
+                labels = dev.rpc("XBMC.GetInfoLabels", {"labels": self.LABELS}, timeout=5)
+                flags = dev.rpc("XBMC.GetInfoBooleans", {"booleans": self.BOOLEANS}, timeout=5)
+                self.log.append((started, labels["System.CurrentWindow"], labels["System.CurrentControlId"],
+                                 labels["System.CurrentControl"], any(flags.values())))
+            except Exception as error:  # Kodi busy: note it and go on
+                self.log.append((started, "?", "?", str(error)[:40], False))
+            self.stopping.wait(max(0.0, 0.1 - (time.perf_counter() - started)))
+
+    def stop(self):
+        self.stopping.set()
+        self.join()
+
+
+# ----- steps ---------------------------------------------------------------------------------------
+
+class Stop(Exception):
+    pass
+
+
+def focused():
+    return dev.rpc("XBMC.GetInfoLabels", {"labels": ["System.CurrentControlId"]})["System.CurrentControlId"]
+
+
+def holds(condition):
+    return dev.rpc("XBMC.GetInfoBooleans", {"booleans": [condition]})[condition]
+
+
+def page_button(icon):
+    """The item page's button with this icon: its control id, labelled or round."""
+    labels = ["Container.Property(kodyfin.page)", "Container.Property(kodyfin.round)"] + [
+        "Container.Property(kodyfin.b{}icon)".format(n) for n in range(1, 9)]
+    found = dev.rpc("XBMC.GetInfoLabels", {"labels": labels})
+    kind = found["Container.Property(kodyfin.page)"]
+    if kind not in PAGE_ROWS:
+        raise Stop("no item page on show")
+    for n in range(1, 9):
+        if found["Container.Property(kodyfin.b{}icon)".format(n)] == icon:
+            place = PAGE_ROWS[kind] + 10 * n
+            slot = SLOTS[icon]
+            if found["Container.Property(kodyfin.round)"] == "true" and n > 1:
+                slot = "9" + slot[-1]
+            return "{}{}".format(place, slot)
+    raise Stop("the page has no {} button".format(icon))
+
+
+def wait_still(grabber, quiet_ms=600, limit=15.0):
+    """Until the window has not changed for quiet_ms (a cheap check of its own frames)."""
+    deadline, last = time.perf_counter() + limit, grabber.latest().astype(np.int16)
+    quiet_since = time.perf_counter()
+    while time.perf_counter() < deadline:
+        time.sleep(0.05)
+        frame = grabber.latest().astype(np.int16)
+        if np.abs(frame - last).mean() > 0.15:
+            quiet_since = time.perf_counter()
+        last = frame
+        if (time.perf_counter() - quiet_since) * 1000 >= quiet_ms:
+            return True
+    return False
+
+
+def parse(text):
+    return [step.strip() for step in (text or "").split(";") if step.strip()]
+
+
+def run_step(step, grabber, context):
+    kind, _, value = step.partition(":")
+    if "@" in kind and kind.startswith("ok"):  # ok@<ids>
+        kind, value = "ok", step.split("@", 1)[1]
+    value = value.replace("{t}", datetime.now().strftime("%H:%M:%S")).replace("{now}", "{:.3f}".format(time.time()))
+    for key, item in context.get("values", {}).items():
+        value = value.replace("{" + key + "}", item)
+    if kind == "key":
+        dev.rpc("Input.ButtonEvent", {"button": value, "keymap": "KB"})
+    elif kind == "action":
+        dev.rpc("Input.ExecuteAction", {"action": value})
+    elif kind == "ok":
+        wanted = value.split("|")
+        now = focused()
+        if now not in wanted:
+            raise Stop("OK refused: the focus is on {!r}, not {}".format(now, " or ".join(wanted)))
+        dev.rpc("Input.Select")
+    elif kind == "pagebutton":
+        context["buttons"][value] = page_button(value)
+        dev.bridge("builtin", "SetFocus({})".format(context["buttons"][value]))
+    elif kind == "okbutton":
+        if value in PLAY_ICONS:
+            raise Stop("okbutton refuses {}: it plays from the server or asks Gemini".format(value))
+        wanted = context["buttons"].get(value) or page_button(value)
+        now = focused()
+        if now != wanted:
+            raise Stop("OK refused: the focus is on {!r}, not the {} button ({})".format(now, value, wanted))
+        dev.rpc("Input.Select")
+    elif kind == "builtin":
+        dev.bridge("async", value)
+    elif kind == "focus":
+        dev.bridge("builtin", "SetFocus({})".format(value))
+    elif kind == "wait":
+        time.sleep(int(value) / 1000.0)
+    elif kind == "until":
+        condition, _, limit = value.rpartition("@") if re.search(r"@\d+$", value) else (value, "", "")
+        deadline = time.time() + (int(limit) / 1000.0 if limit else 10.0)
+        while not holds(condition):
+            if time.time() > deadline:
+                raise Stop("never held: " + condition)
+            time.sleep(0.1)
+    elif kind == "still":
+        if not wait_still(grabber, int(value) if value else 600):
+            print("  (the window never stood still)")
+    elif kind == "expect":
+        wanted = value.split("|")
+        now = focused()
+        if now not in wanted:
+            context["expectations"].append((time.perf_counter(), now, wanted))
+    elif kind == "rpc":  # rpc:<method>[:<json params>], any JSON-RPC call (Input.ShowOSD, Player.PlayPause...)
+        method, _, params = value.partition(":")
+        dev.rpc(method, json.loads(params) if params else {})
+    elif kind == "text":  # text:<letters>, typed as a phone types (Input.SendText): Buscar's keys take it
+        dev.rpc("Input.SendText", {"text": value, "done": False})
+    elif kind == "property":  # property:<key>=<value>, a Home property of kodyfin's (the dev bridge)
+        key, _, setting = value.partition("=")
+        dev.bridge("property", key, setting) if setting else dev.bridge("property", key)
+    elif kind == "setting":  # setting:<id>=<value>, a Kodi setting (Settings.SetSettingValue)
+        key, _, setting = value.partition("=")
+        dev.rpc("Settings.SetSettingValue", {"setting": key, "value": setting})
+    elif kind == "mark":
+        pass
+    else:
+        raise Stop("unknown step " + step)
+
+
+# ----- the scenarios -------------------------------------------------------------------------------
+
+HOME = "builtin:ActivateWindow(Home); until:Window.IsActive(home); still:800"
+# tools/test_video.py's file in the PC Kodi's profile, playing for 3 s
+PLAY = (HOME + "; builtin:PlayMedia(special://profile/kodyfin-test.mkv); until:Player.HasVideo@20000; "
+        "until:Window.IsActive(fullscreenvideo)@10000; wait:3000")
+MOVIE = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id={movie}&t={t},return); "
+         "until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; still:1500")
+SERIES = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id={series}&kind=series&t={t},"
+          "return); until:String.IsEqual(Container.Property(kodyfin.page),series)@20000; still:1500")
+
+
+class Scenario:
+    def __init__(self, about, steps, setup="", after="", needs=()):
+        self.about, self.steps, self.setup, self.after, self.needs = about, steps, setup, after, needs
+
+
+def scenarios():
+    s = Scenario
+    return {
+        # The item pages (the user's report of 30 November 2026: Me gusta, Marcar como vista)
+        "movie-open": s("a film's page opens from Inicio", "mark:open; " + MOVIE, setup=HOME, needs=("movie",)),
+        "movie-after-series": s("a film's page opens from Inicio right after a series' page was left: what the "
+                                "window shows while the film's loads", "mark:open; " + MOVIE,
+                                setup=HOME + "; " + SERIES + "; " + HOME,
+                                needs=("movie", "series")),
+        "movie-back": s("Back from a film's page to Inicio", "mark:back; action:back; still:1200",
+                        setup=HOME + "; " + MOVIE, needs=("movie",)),
+        "movie-seen": s("Marcar como vista, then no vista again (dry run)",
+                        "mark:seen; okbutton:seen; still:1500; mark:unseen; okbutton:seen; still:1500",
+                        setup=HOME + "; " + MOVIE + "; pagebutton:seen; still:600", needs=("movie",)),
+        "movie-refresh": s("the film's page loaded again in place (Container.Refresh, as Marcar como vista did "
+                           "before 30 November 2026)", "mark:refresh; builtin:Container.Refresh; still:2500",
+                           setup=HOME + "; " + MOVIE + "; pagebutton:seen; still:600", needs=("movie",)),
+        "movie-rate": s("Valorar: its three open, Me gusta, then taken back (dry run)",
+                        "mark:open; okbutton:rate; still:800; mark:like; ok@8602; still:1200; "
+                        "mark:reopen; okbutton:rate; still:800; mark:unlike; ok@8602; still:1200",
+                        setup=HOME + "; " + MOVIE + "; pagebutton:rate; still:600", needs=("movie",)),
+        "movie-love": s("Valorar: Me encanta (the heart too), then taken back (dry run)",
+                        "mark:open; okbutton:rate; still:800; mark:love; ok@8603; still:1200; "
+                        "mark:reopen; okbutton:rate; still:800; mark:unlove; ok@8603; still:1200",
+                        setup=HOME + "; " + MOVIE + "; pagebutton:rate; still:600", needs=("movie",)),
+        "movie-rate-back": s("Valorar's three open and close with Back",
+                             "mark:open; okbutton:rate; still:800; mark:back; action:back; still:800",
+                             setup=HOME + "; " + MOVIE + "; pagebutton:rate; still:600", needs=("movie",)),
+        "movie-mylist": s("Mi lista's heart, on and off (dry run)",
+                          "mark:on; okbutton:heart; still:1200; mark:off; okbutton:heart; still:1200",
+                          setup=HOME + "; " + MOVIE + "; pagebutton:heart; still:600", needs=("movie",)),
+        "movie-more": s("Leer más opens the whole plot, Back closes it",
+                        "mark:open; okbutton:more; still:800; mark:close; action:back; still:800",
+                        setup=HOME + "; " + MOVIE + "; pagebutton:more; still:600", needs=("movie",)),
+        # Ponme al día's dialog, with a recap set by hand as ready for this title: the service sees it
+        # ready and asks Gemini nothing (recaps.py's recap_asked)
+        "movie-recap": s("Ponme al día's dialog opens over the page with its text, and Back",
+                         "mark:open; builtin:ActivateWindow(1190); still:1000; mark:close; action:back; still:900",
+                         setup=HOME + "; " + MOVIE + "; property:kodyfin.recap.want={movie}; property:kodyfin.recap.for="
+                         "{movie}; property:kodyfin.recap.title=Prueba; property:kodyfin.recap.point=Hasta el minuto 35; "
+                         "property:kodyfin.recap.text=Una línea de prueba para ver cómo entra el texto. Otra más.; "
+                         "property:kodyfin.recap.lines=2; property:kodyfin.recap.state=ready",
+                         after="property:kodyfin.recap.want=; property:kodyfin.recap.for=; property:kodyfin.recap.state=; "
+                         "property:kodyfin.recap.text=; property:kodyfin.recap.lines=; property:kodyfin.recap.title=; "
+                         "property:kodyfin.recap.point=", needs=("movie",)),
+        "movie-buttons": s("Right along a film's buttons and back", "mark:walk; key:right; wait:350; key:right; "
+                           "wait:350; key:right; wait:350; key:left; wait:350; key:left; wait:350; key:left; still:800",
+                           setup=HOME + "; " + MOVIE, needs=("movie",)),
+        "movie-down": s("Down to Reparto, the saga and Más como esta, and back up",
+                        "mark:down; key:down; still:700; key:down; still:700; key:down; still:700; mark:up; key:up; "
+                        "still:700; key:up; still:700; key:up; still:900", setup=HOME + "; " + MOVIE, needs=("movie",)),
+        "movie-person": s("A person's page from Reparto, and Back",
+                          "mark:open; ok@800; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
+                          "still:1500; mark:back; action:back; still:1500",
+                          setup=HOME + "; " + MOVIE + "; key:down; still:800", needs=("movie",)),
+        "movie-similar": s("a film of Más como esta opens over the page, and Back",
+                           "mark:open; ok@810; until:!String.IsEqual(Container.Property(kodyfin.id),{movie})@20000; "
+                           "still:1500; mark:back; action:back; still:1500",
+                           setup=HOME + "; " + MOVIE + "; focus:810; still:1200", needs=("movie",)),
+        "series-open": s("a series' page opens from Inicio", "mark:open; " + SERIES, setup=HOME, needs=("series",)),
+        "series-back": s("Back from a series' page to Inicio", "mark:back; action:back; still:1200",
+                         setup=HOME + "; " + SERIES, needs=("series",)),
+        "series-rate": s("Valorar on a series: Me gusta, then taken back (dry run)",
+                         "mark:open; okbutton:rate; still:800; mark:like; ok@8702; still:1200; "
+                         "mark:reopen; okbutton:rate; still:800; mark:unlike; ok@8702; still:1200",
+                         setup=HOME + "; " + SERIES + "; pagebutton:rate; still:600", needs=("series",)),
+        "series-mylist": s("Mi lista's heart on a series, on and off (dry run)",
+                           "mark:on; okbutton:heart; still:1200; mark:off; okbutton:heart; still:1200",
+                           setup=HOME + "; " + SERIES + "; pagebutton:heart; still:600", needs=("series",)),
+        "series-seen": s("Marcar como vista on a series: its menu, then Back",
+                         "mark:open; okbutton:seen; still:1000; mark:close; action:back; still:1000",
+                         setup=HOME + "; " + SERIES + "; pagebutton:seen; still:600", needs=("series",)),
+        "series-tabs": s("Down to the season tabs, along them, to the episodes and back",
+                         "mark:tabs; key:down; still:700; mark:right; key:right; still:1500; key:right; still:1500; "
+                         "mark:left; key:left; still:1500; mark:episodes; key:down; still:900; key:right; still:600; "
+                         "mark:up; key:up; still:900; key:up; still:900", setup=HOME + "; " + SERIES,
+                         needs=("series",)),
+        "series-marks": s("a series page's rows loading again after a mark (kodyfin.marks), the focus on an "
+                          "episode", "mark:marks; property:kodyfin.marks={now}; still:2500",
+                          setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900; key:right; "
+                          "still:700", needs=("series",)),
+        "series-refresh": s("a series page loaded again in place (Container.Refresh, after a mark of its own)",
+                            "mark:refresh; builtin:Container.Refresh; still:2500",
+                            setup=HOME + "; " + SERIES + "; pagebutton:seen; still:600", needs=("series",)),
+        "series-menu": s("the item menu on an episode, and Back",
+                         "mark:open; key:c; still:1000; mark:close; action:back; still:1000",
+                         setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900",
+                         needs=("series",)),
+        # Inicio (review only: its rows and carousel are another agent's work)
+        "inicio-down": s("Down Inicio's rows from its start and back up",
+                         "mark:down; key:down; still:700; key:down; still:700; key:down; still:700; key:down; "
+                         "still:700; mark:up; key:up; still:700; key:up; still:700; key:up; still:700; key:up; "
+                         "still:900", setup=HOME + "; focus:5091; still:1500"),
+        "inicio-right": s("Right along Inicio's first row and back (the hero follows)",
+                          "mark:right; key:right; wait:400; key:right; wait:400; key:right; still:900; mark:left; "
+                          "key:left; wait:400; key:left; wait:400; key:left; still:900",
+                          setup=HOME + "; focus:5091; still:1500; key:down; still:1200"),
+        "inicio-carousel": s("Inicio's carousel moving on by itself", "mark:wait; wait:9500; still:900",
+                             setup=HOME + "; focus:5091; still:1500"),
+        # The library grid: open, its sort panel, Down its rows, a poster's page and Back, Back
+        "grid": s("a library's grid opens from Inicio, Down two rows, a film's page and Back, and Back",
+                  "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&id={library}"
+                  "&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)@20000; "
+                  "still:1500; mark:down; key:down; still:700; key:down; still:700; mark:page; ok@52; "
+                  "until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; still:1500; mark:pageback; "
+                  "action:back; still:1500; mark:back; action:back; still:1200", setup=HOME, needs=("library",)),
+        "grid-sort": s("the grid's sort panel opens, a sort, and the grid loads again",
+                       "mark:panel; key:up; still:700; ok@8310; still:1000; mark:sort; key:down; still:400; "
+                       "ok@9411; still:2500",
+                       setup=HOME + "; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&"
+                       "id={library}&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)"
+                       "@20000; still:1500", needs=("library",)),
+        # Places
+        "mylist": s("Mi lista from Inicio's top bar, and Back",
+                    "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
+                    "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500; "
+                    "mark:back; action:back; still:1200", setup=HOME),
+        "search": s("Buscar opens and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
+                    "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:bar; action:back; "
+                    "still:800; mark:leave; action:back; still:1500", setup=HOME),
+        "search-type": s("letters typed in Buscar: its rows come and change",
+                         "mark:type; text:ma; still:2500; mark:more; text:r; still:2500",
+                         setup=HOME + "; builtin:RunScript(plugin.video.kodyfin,search); "
+                         "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500",
+                         after="action:back; still:800"),
+        "settings": s("Ajustes opens, a section, and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,settings); "
+                      "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500; mark:down; key:down; "
+                      "still:800; key:down; still:800; mark:back; action:back; still:1200", setup=HOME),
+        # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never
+        # the server's files, which would write the household's history. The OSD's Siguiente episodio
+        # (9205) plays from the server: no OK there.
+        "player-osd": s("the OSD opens, Audio y subtítulos' panel opens and closes, the OSD closes",
+                        "mark:osd; rpc:Input.ShowOSD; still:900; key:down; wait:300; key:right; wait:300; key:right; "
+                        "wait:400; mark:panel; ok@9201; still:1200; "
+                        "mark:panelback; action:back; still:900; mark:close; rpc:Input.ShowOSD; still:900",
+                        setup=PLAY, after="action:stop; still:1000"),
+        "player-pause": s("the video paused (the pause screen) and played again",
+                          "mark:pause; rpc:Player.PlayPause:{\"playerid\":1}; wait:2500; still:900; mark:play; "
+                          "key:space; still:1200", setup=PLAY, after="action:stop; still:1000"),
+        "player-stop": s("the video stops and Kodi goes back to the window under it", "mark:stop; action:stop; still:1500",
+                         setup=PLAY),
+        # Kodi's yes/no dialog (DialogConfirm.xml) with its web server warning, asked by tools/motion_dialogs.py
+        # copied into the PC Kodi's profile (it only logs the answer), and closed with Back
+        "dialog-warning": s("Kodi's yes/no with its long web server warning opens and closes",
+                            "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,warning); "
+                            "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:close; action:back; still:800",
+                            setup=HOME, needs=("dialogs",)),
+        "dialog-short": s("a short yes/no opens, Right to No, and closes",
+                          "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,short); "
+                          "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:right; key:right; still:500; "
+                          "mark:close; action:back; still:800", setup=HOME, needs=("dialogs",)),
+        # Ours for the run (the PC has none, as dev.py --pc setup leaves it), Kodi's defaults after
+        "screensaver": s("the screensaver starts, and a key ends it", "mark:in; builtin:ActivateScreensaver; "
+                         "wait:4000; mark:out; key:left; still:1500",
+                         setup=HOME + "; setting:screensaver.mode=screensaver.kodyfin",
+                         after="setting:screensaver.mode="),
+    }
+
+
+def pick_items(profile=None):
+    """A film and a series the PC's plugin opened before (its page cache), read locally."""
+    profile = profile or Path(dev.Pc().home) / "userdata" / "addon_data" / "plugin.video.kodyfin"
+    found = {"movie": [], "series": []}
+    for path in sorted((profile / "pages").glob("item-*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+        try:
+            item = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        kind = {"Movie": "movie", "Series": "series"}.get(item.get("Type"))
+        if kind:
+            # Leer más needs a plot the page cuts; a trailer gives the row its widest buttons
+            score = (len(item.get("Overview") or "") > 330) + bool(item.get("RemoteTrailers"))
+            found[kind].append((score, item["Id"]))
+    picked = {kind: max(entries)[1] for kind, entries in found.items() if entries}
+    try:  # a films library, for the grid (Inicio's Bibliotecas opens the same)
+        views = json.loads((profile / "pages" / "views.json").read_text(encoding="utf-8"))
+        picked["library"] = next(view["Id"] for view in views if view.get("CollectionType") == "movies")
+    except (OSError, ValueError, StopIteration, TypeError, KeyError):
+        pass
+    return picked
+
+
+# ----- the analysis --------------------------------------------------------------------------------
+
+def luma(frames):
+    return (frames[..., 0] * 0.299 + frames[..., 1] * 0.587 + frames[..., 2] * 0.114).astype(np.float32)
+
+
+def cell_mean(array):
+    """Mean over CELL x CELL cells of (..., H, W)."""
+    h, w = array.shape[-2] // CELL, array.shape[-1] // CELL
+    array = array[..., :h * CELL, :w * CELL]
+    return array.reshape(array.shape[:-2] + (h, CELL, w, CELL)).mean(axis=(-3, -1))
+
+
+def regions(mask):
+    """Connected areas of True cells (8 neighbours): lists of (row, column)."""
+    seen = np.zeros_like(mask, dtype=bool)
+    found = []
+    for start in zip(*np.nonzero(mask)):
+        if seen[start]:
+            continue
+        stack, cells = [start], []
+        seen[start] = True
+        while stack:
+            r, c = stack.pop()
+            cells.append((r, c))
+            for dr in (-1, 0, 1):
+                for dc in (-1, 0, 1):
+                    nr, nc = r + dr, c + dc
+                    if 0 <= nr < mask.shape[0] and 0 <= nc < mask.shape[1] and mask[nr, nc] and not seen[nr, nc]:
+                        seen[nr, nc] = True
+                        stack.append((nr, nc))
+        found.append(cells)
+    return found
+
+
+def bbox(cells):
+    rows, cols = [int(r) for r, _ in cells], [int(c) for _, c in cells]
+    return min(rows), min(cols), max(rows) + 1, max(cols) + 1
+
+
+def shift_of(before, after, box):
+    """(dy, dx) in kept pixels when after's box is before's content moved, else None."""
+    r0, c0, r1, c1 = box
+    margin = 12
+    y0, x0 = max(0, r0 * CELL - margin), max(0, c0 * CELL - margin)
+    y1, x1 = min(before.shape[0], r1 * CELL + margin), min(before.shape[1], c1 * CELL + margin)
+    a, b = before[y0:y1, x0:x1], after[y0:y1, x0:x1]
+    if a.shape[0] < 8 or a.shape[1] < 8:
+        return None
+    fa, fb = np.fft.fft2(a - a.mean()), np.fft.fft2(b - b.mean())
+    cross = fb * np.conj(fa)
+    peak = np.fft.ifft2(cross / (np.abs(cross) + 1e-6)).real
+    dy, dx = np.unravel_index(np.argmax(peak), peak.shape)
+    dy = dy - a.shape[0] if dy > a.shape[0] // 2 else dy
+    dx = dx - a.shape[1] if dx > a.shape[1] // 2 else dx
+    if (dy, dx) == (0, 0):
+        return None
+    inner = (slice(abs(dy), a.shape[0] - abs(dy) or None), slice(abs(dx), a.shape[1] - abs(dx) or None))
+    raw = np.abs(b - a)[inner].mean()
+    moved = np.abs(b - np.roll(a, (dy, dx), axis=(0, 1)))[inner].mean()
+    return (int(dy), int(dx)) if raw > 0 and moved < (1 - SHIFT_GAIN) * raw else None
+
+
+class Run:
+    """A recording and what it found."""
+
+    def __init__(self, name, frames, times, focus, marks, expectations, size):
+        self.name, self.frames, self.times = name, frames, times
+        self.focus, self.marks, self.expectations, self.size = focus, marks, expectations, size
+        self.findings = []
+
+    def ms(self, frame_or_time, is_time=False):
+        """Time from the last mark before it, as "label +123 ms"."""
+        moment = frame_or_time if is_time else self.times[frame_or_time]
+        before = [mark for mark in self.marks if mark[0] <= moment]
+        if not before:
+            return "{:+.0f} ms".format((moment - self.times[0]) * 1000)
+        mark = before[-1]
+        return "{} {:+.0f} ms".format(mark[1], (moment - mark[0]) * 1000)
+
+    def screen_box(self, box):
+        """A cell box in the TV's 1920x1080 pixels."""
+        r0, c0, r1, c1 = box
+        sx, sy = 1920.0 / self.frames.shape[2], 1080.0 / self.frames.shape[1]
+        return (int(c0 * CELL * sx), int(r0 * CELL * sy), int(c1 * CELL * sx), int(r1 * CELL * sy))
+
+    def area(self, cells, shape):
+        return 100.0 * len(cells) / (shape[0] * shape[1])
+
+    def analyse(self, verbose=False):
+        light = luma(self.frames.astype(np.float32))
+        n = len(light)
+        step = np.zeros((n,) + cell_mean(light[0]).shape, dtype=np.float32)
+        for i in range(1, n):
+            step[i] = cell_mean(np.abs(light[i] - light[i - 1]))
+        shape = step.shape[1:]
+        minor = 0
+        # Cuts and shifts: a change in one frame, the cell still before and after
+        for i in range(1, n):
+            still_before = np.all(step[max(1, i - 2):i] < STILL, axis=0) if i > 1 else np.ones(shape, bool)
+            after = step[i + 1:i + 3]
+            if len(after) < 2:
+                continue
+            mask = (step[i] >= CUT) & still_before & np.all(after < STILL, axis=0)
+            for cells in regions(mask):
+                area = self.area(cells, shape)
+                box = bbox(cells)
+                moved = shift_of(light[i - 1], light[i], box)
+                kind = "shift" if moved else "cut"
+                if area < MIN_AREA:
+                    minor += 1
+                    if not verbose:
+                        continue
+                    kind = "minor " + kind
+                detail = "moved {:+d},{:+d} px".format(int(moved[1] * SCALE * 1920 / self.size[0]),
+                                                       int(moved[0] * SCALE * 1080 / self.size[1])) if moved else ""
+                self.findings.append({"kind": kind, "frame": i, "area": area, "box": box, "detail": detail})
+        # Flashes: a cell leaves its look and comes back to it within FLASH_FRAMES
+        signature = self._signatures(light)
+        starts = np.zeros((n,) + shape, dtype=np.int16)
+        peak = np.full((n,) + shape, -1.0, dtype=np.float32)
+        for lag in range(1, FLASH_FRAMES + 1):
+            if lag >= n:
+                break
+            distance = np.abs(signature[lag:] - signature[:-lag]).mean(axis=-1)  # (n - lag, h, w)
+            back = np.zeros((n,) + shape, dtype=bool)
+            stays = np.ones((n - lag,) + shape, dtype=bool)
+            for extra in (1, 2):  # still once back
+                later = np.zeros((n - lag,) + shape, dtype=np.float32)
+                later[:n - lag - extra] = step[lag + extra:]
+                stays &= later < STILL
+            back[:n - lag] = (distance <= BACK) & (peak[:n - lag] >= FLASH) & stays
+            fresh = back & (starts == 0)
+            starts[fresh] = lag
+            peak[:n - lag] = np.maximum(peak[:n - lag], distance)
+        for s in range(1, n - 1):
+            mask = (starts[s] > 0) & (step[s] < STILL) & (step[s + 1] >= STILL)
+            for cells in regions(mask):
+                area = self.area(cells, shape)
+                if area < MIN_AREA:
+                    minor += 1
+                    if not verbose:
+                        continue
+                lags = sorted(int(starts[s][cell]) for cell in cells)
+                lag = lags[len(lags) // 2]
+                box = bbox(cells)
+                r0, c0, r1, c1 = box
+                region = (slice(r0 * CELL, r1 * CELL), slice(c0 * CELL, c1 * CELL))
+                during = min(light[k][region].mean() for k in range(s + 1, min(n, s + lag)))
+                dark = during < light[s][region].mean() - 20
+                self.findings.append({
+                    "kind": "flash" if area >= MIN_AREA else "minor flash", "frame": s + 1, "area": area,
+                    "box": box, "back": s + lag,
+                    "detail": "back after {:.0f} ms{}".format((self.times[min(n - 1, s + lag)] - self.times[s]) * 1000,
+                                                             ", went dark" if dark else "")})
+        self._focus_findings()
+        self.findings.sort(key=lambda found: found["time"] if "time" in found else self.times[found["frame"]])
+        return minor
+
+    def _signatures(self, light):
+        """Each cell as the mean of its four quarters: enough to tell a look from another."""
+        half = CELL // 2
+        h, w = light.shape[1] // CELL, light.shape[2] // CELL
+        cropped = light[:, :h * CELL, :w * CELL]
+        quarters = cropped.reshape(len(light), h, 2, half, w, 2, half).mean(axis=(3, 6))
+        return quarters.transpose(0, 1, 3, 2, 4).reshape(len(light), h, w, 4)
+
+    def _focus_findings(self):
+        start = self.marks[0][0] if self.marks else (self.times[0] if self.times else 0)
+        log = [entry for entry in self.focus if entry[0] >= start - 0.05]
+        empty_since = None
+        for when, window, control, name, busy in log:
+            if control == "" and empty_since is None:
+                empty_since = (when, window, busy)
+            elif control != "" and empty_since is not None:
+                self.findings.append({"kind": "focus", "time": empty_since[0],
+                                      "detail": "no control focused for {:.0f} ms in window {}{}".format(
+                                          (when - empty_since[0]) * 1000, empty_since[1],
+                                          " (busy dialog)" if empty_since[2] else "")})
+                empty_since = None
+        if empty_since is not None:
+            self.findings.append({"kind": "focus", "time": empty_since[0],
+                                  "detail": "no control focused from here to the end, window {}".format(empty_since[1])})
+        # Back and forth: A, B, A within a second
+        changes = []
+        for entry in log:
+            if entry[2] and (not changes or changes[-1][2] != entry[2]):
+                changes.append(entry)
+        for first, middle, last in zip(changes, changes[1:], changes[2:]):
+            if first[2] == last[2] and last[0] - middle[0] < 1.0:
+                self.findings.append({"kind": "focus", "time": middle[0],
+                                      "detail": "focus went {} -> {} -> {} ({:.0f} ms away)".format(
+                                          first[2], middle[2], last[2], (last[0] - middle[0]) * 1000)})
+        for when, now, wanted in self.expectations:
+            self.findings.append({"kind": "focus", "time": when,
+                                  "detail": "focus on {!r}, expected {}".format(now, " or ".join(wanted))})
+
+    # ----- evidence -----
+
+    def save(self, folder, verbose=False):
+        folder.mkdir(parents=True, exist_ok=True)
+        lines = ["{}: {} frames in {:.1f} s ({:.0f} a second), window {}x{}".format(
+            self.name, len(self.frames), self.times[-1] - self.times[0], len(self.frames) / max(
+                0.001, self.times[-1] - self.times[0]), *self.size)]
+        for number, found in enumerate(self.findings, 1):
+            if "frame" in found:
+                found["at"] = self.ms(found["frame"])
+                found["where"] = self.screen_box(found["box"])
+                name = "{:02d}-{}.png".format(number, found["kind"].replace(" ", "-"))
+                self._strip(found, folder / name)
+                found["evidence"] = str(folder / name)
+                lines.append("{:<12} {:<28} {:5.1f} %  x{} y{} to x{} y{}  {}  [{}]".format(
+                    found["kind"], found["at"], found["area"], *found["where"], found["detail"], name))
+            else:
+                found["at"] = self.ms(found["time"], is_time=True)
+                lines.append("{:<12} {:<28} {}".format(found["kind"], found["at"], found["detail"]))
+        if not self.findings:
+            lines.append("nothing jumped")
+        lines.append("")
+        lines.append("focus: " + " | ".join(self._focus_story()))
+        self._timeline(folder / "timeline.png")
+        (folder / "report.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (folder / "findings.json").write_text(json.dumps(
+            [{key: value for key, value in found.items() if key != "box"} for found in self.findings],
+            indent=1, ensure_ascii=False), encoding="utf-8")
+        return lines
+
+    def _focus_story(self):
+        story, last = [], None
+        for when, window, control, name, busy in self.focus:
+            state = (window, control, busy)
+            if state != last:
+                story.append("{} {}:{}{}".format(self.ms(when, is_time=True), window, control or "(none)",
+                                                 " busy" if busy else ""))
+                last = state
+        return story
+
+    def _thumb(self, index, box=None, size=(320, 180)):
+        image = Image.fromarray(self.frames[index]).resize(size, Image.BILINEAR)
+        draw = ImageDraw.Draw(image)
+        if box:
+            r0, c0, r1, c1 = box
+            sx, sy = size[0] / self.frames.shape[2], size[1] / self.frames.shape[1]
+            draw.rectangle([c0 * CELL * sx, r0 * CELL * sy, c1 * CELL * sx - 1, r1 * CELL * sy - 1], outline=(255, 40, 40),
+                           width=2)
+        return image
+
+    def _strip(self, found, path):
+        first, last = max(0, found["frame"] - 3), min(len(self.frames) - 1, found["frame"] + 4)
+        if "back" in found:
+            last = min(len(self.frames) - 1, max(last, found["back"] + 1))
+            indices = sorted(set(list(range(first, found["frame"] + 3)) + [
+                (found["frame"] + found["back"]) // 2, found["back"], last]))
+        else:
+            indices = list(range(first, last + 1))
+        width, height = 320, 180
+        sheet = Image.new("RGB", (width * len(indices), height + 22), (20, 20, 20))
+        draw = ImageDraw.Draw(sheet)
+        for column, index in enumerate(indices):
+            sheet.paste(self._thumb(index, found["box"] if index >= found["frame"] else None), (column * width, 0))
+            draw.text((column * width + 6, height + 4), "#{} {}".format(index, self.ms(index)), fill=(230, 230, 230))
+        sheet.save(path)
+
+    def _timeline(self, path, columns=8, most=48):
+        start = 0
+        if self.marks:
+            start = next((i for i, when in enumerate(self.times) if when >= self.marks[0][0] - 0.2), 0)
+        indices = list(range(start, len(self.frames)))
+        if len(indices) > most:
+            stride = len(indices) / float(most)
+            indices = [indices[int(k * stride)] for k in range(most)]
+        width, height = 240, 135
+        rows = (len(indices) + columns - 1) // columns
+        sheet = Image.new("RGB", (width * columns, (height + 18) * rows), (20, 20, 20))
+        draw = ImageDraw.Draw(sheet)
+        for k, index in enumerate(indices):
+            x, y = (k % columns) * width, (k // columns) * (height + 18)
+            sheet.paste(self._thumb(index, size=(width, height)), (x, y))
+            draw.text((x + 4, y + height + 3), "#{} {}".format(index, self.ms(index)), fill=(230, 230, 230))
+        sheet.save(path)
+
+
+def record(name, setup, steps, values, keep=False, verbose=False, after=""):
+    """Run the setup, then the steps while recording, then after (not recorded: putting back what the
+    setup changed); analyse; save the evidence. Returns the folder and the report's lines."""
+    grabber = Grabber()
+    context = {"values": values, "buttons": {}, "expectations": []}
+    for step in parse(setup):
+        run_step(step, grabber, context)
+    recorder, poller = Recorder(grabber), FocusPoller()
+    marks = []
+    poller.start()
+    recorder.start()
+    grabber.recorder = recorder
+    time.sleep(0.3)  # what the screen was before
+    try:
+        for step in parse(steps):
+            if step.startswith("mark:"):
+                marks.append((time.perf_counter(), step[5:]))
+            run_step(step, grabber, context)
+        time.sleep(0.3)
+    finally:
+        grabber.recorder = None
+        recorder.stop()
+        poller.stop()
+        for step in parse(after):
+            run_step(step, grabber, context)
+    frames = np.stack(recorder.frames)
+    run = Run(name, frames, recorder.times, poller.log, marks, context["expectations"],
+              (grabber.width, grabber.height))
+    run.analyse(verbose)
+    folder = OUT / "{}-{}".format(datetime.now().strftime("%Y%m%d-%H%M%S"), name)
+    lines = run.save(folder, verbose)
+    if keep:
+        np.savez_compressed(folder / "frames.npz", frames=frames, times=np.array(recorder.times))
+        (folder / "run.json").write_text(json.dumps({"name": name, "focus": poller.log, "marks": marks,
+                                                     "expectations": context["expectations"],
+                                                     "size": [grabber.width, grabber.height]}), encoding="utf-8")
+    return folder, lines
+
+
+def analyse_again(folder, verbose=False):
+    folder = Path(folder)
+    kept = np.load(folder / "frames.npz")
+    meta = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    run = Run(meta["name"], kept["frames"], list(kept["times"]), [tuple(entry) for entry in meta["focus"]],
+              [tuple(mark) for mark in meta["marks"]], [tuple(entry) for entry in meta["expectations"]],
+              tuple(meta["size"]))
+    run.analyse(verbose)
+    return run.save(folder, verbose)
+
+
+# ----- Kodi's CPU ----------------------------------------------------------------------------------
+
+def kodi_process():
+    import psutil
+    for process in psutil.process_iter(["name"]):
+        if (process.info["name"] or "").lower() == "kodi.exe":
+            return process
+    sys.exit("Kodi is not running")
+
+
+class FpsSampler(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.values, self.stopping = [], threading.Event()
+
+    def run(self):
+        while not self.stopping.wait(0.5):
+            try:
+                value = dev.rpc("XBMC.GetInfoLabels", {"labels": ["System.FPS"]}, timeout=5)["System.FPS"]
+                self.values.append(float(value.replace(",", ".")))
+            except (Exception,):
+                pass
+
+    def stop(self):
+        self.stopping.set()
+        self.join()
+        return sum(self.values) / len(self.values) if self.values else float("nan")
+
+
+def cpu_during(process, action):
+    """Kodi's CPU (% of one core) and mean FPS while action runs."""
+    sampler = FpsSampler()
+    sampler.start()
+    times = process.cpu_times()
+    started = time.perf_counter()
+    action()
+    used = sum(process.cpu_times()[:2]) - sum(times[:2])
+    elapsed = time.perf_counter() - started
+    return 100.0 * used / elapsed, sampler.stop()
+
+
+def install_skin(folder):
+    """A skin.kodyfin.tv folder into the PC's Kodi, and the skin reloaded."""
+    folder = Path(folder)
+    if not (folder / "addon.xml").exists():
+        sys.exit("{} holds no addon.xml".format(folder))
+    print(dev.TARGET.install("skin.kodyfin.tv", folder))
+    print(dev.bridge("builtin", "ReloadSkin()"))
+
+
+def cpu(args):
+    process = kodi_process()
+    grabber = Grabber()
+    picked = pick_items() if "{" in args.setup + args.walk else {}
+    values = {"movie": args.movie or picked.get("movie", ""), "series": args.series or picked.get("series", "")}
+    context = {"values": values, "buttons": {}, "expectations": []}
+    skins = [folder for folder in (args.skins or "").split(",") if folder] or [None]
+    walk = parse(args.walk)
+    results = []
+    for round_number in range(1, args.rounds + 1):
+        for skin in skins:
+            if skin:
+                install_skin(skin)
+                time.sleep(4)
+            for step in parse(args.setup):
+                run_step(step, grabber, context)
+            time.sleep(2)
+            idle = cpu_during(process, lambda: time.sleep(args.idle))
+
+            def walking():
+                for step in walk:
+                    run_step(step, grabber, context)
+                time.sleep(1.0)
+            walked = cpu_during(process, walking)
+            label = skin or args.label or "now"
+            results.append((label, round_number, idle, walked))
+            print("{:<40} round {}  idle {:5.1f} % {:5.1f} fps   walk {:5.1f} % {:5.1f} fps".format(
+                str(label)[-40:], round_number, idle[0], idle[1], walked[0], walked[1]))
+    if len(skins) > 1 or args.rounds > 1:
+        print()
+        for label in dict.fromkeys(result[0] for result in results):
+            mine = [result for result in results if result[0] == label]
+            mean = lambda values: sum(values) / len(values)  # noqa: E731
+            print("{:<40} mean    idle {:5.1f} % {:5.1f} fps   walk {:5.1f} % {:5.1f} fps".format(
+                str(label)[-40:], mean([r[2][0] for r in mine]), mean([r[2][1] for r in mine]),
+                mean([r[3][0] for r in mine]), mean([r[3][1] for r in mine])))
+
+
+# ----- entry -----------------------------------------------------------------------------------------
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("command", choices=("list", "run", "steps", "analyse", "cpu"))
+    parser.add_argument("names", nargs="*")
+    parser.add_argument("--movie")
+    parser.add_argument("--series")
+    parser.add_argument("--setup", default="")
+    parser.add_argument("--name", default="steps")
+    parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--verbose", action="store_true")
+    parser.add_argument("--walk", default="key:right; wait:450; " * 6 + "key:left; wait:450; " * 6)
+    parser.add_argument("--idle", type=float, default=15.0)
+    parser.add_argument("--rounds", type=int, default=1)
+    parser.add_argument("--skins", default="")
+    parser.add_argument("--label", default="")
+    args = parser.parse_args()
+    dev.TARGET = dev.Pc()
+    known = scenarios()
+    if args.command == "list":
+        for name, scenario in known.items():
+            print("{:<16} {}".format(name, scenario.about))
+        return
+    if args.command == "analyse":
+        for folder in args.names:
+            print("\n".join(analyse_again(folder, args.verbose)))
+        return
+    if args.command == "cpu":
+        if args.setup in known:  # a scenario's setup, by its name
+            args.setup = known[args.setup].setup
+        cpu(args)
+        return
+    values = {}
+    if args.command == "run":
+        unknown = [name for name in args.names if name not in known]
+        if unknown or not args.names:
+            sys.exit("scenarios: " + ", ".join(known))
+        needs = {need for name in args.names for need in known[name].needs}
+        if "dialogs" in needs:  # the dialogs' test script, into the PC Kodi's profile (special://profile)
+            import shutil
+            shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "motion_dialogs.py"),
+                            os.path.join(dev.Pc().home, "userdata", "kodyfin-dialogtest.py"))
+            needs.discard("dialogs")
+        if needs:
+            picked = pick_items()
+            values = {"movie": args.movie or picked.get("movie", ""), "series": args.series or picked.get("series", ""),
+                      "library": picked.get("library", "")}
+            missing = [need for need in needs if not values.get(need)]
+            if missing:
+                sys.exit("no {} to open: pass --{}".format(missing[0], missing[0]))
+        todo = [(name, known[name].setup, known[name].steps, known[name].after) for name in args.names]
+    else:
+        todo = [(args.name, args.setup, " ; ".join(args.names), "")]
+    for name, setup, steps, after in todo:
+        print("== " + name)
+        try:
+            folder, lines = record(name, setup, steps, values, keep=args.keep, verbose=args.verbose, after=after)
+        except Stop as stop:
+            print("stopped:", stop)
+            continue
+        print("\n".join(lines))
+        print(folder)
+
+
+if __name__ == "__main__":
+    main()
