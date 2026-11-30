@@ -6,7 +6,8 @@ user follows (Próximamente). A film page's saga row names its collection. Busca
 and for its AI row titles by name (a query that is a known title stays away from Gemini; the title
 Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id); the
 person page reads a person with their credits (kodyfin.people makes it plain data), and a
-title the server lacks offers its trailer. The key is passed in: a v3 API key (sent as
+title the server lacks offers its trailer and where to watch it (kodyfin.providers: Mi lista keeps
+such titles too, with their details). The key is passed in: a v3 API key (sent as
 api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
 The language is Spanish; a bio or a trailer missing in Spanish is taken in English.
 
@@ -185,6 +186,20 @@ class Client(object):
         """A person with their film and series credits and their bio in other languages, in one
         request: TMDb's answer as it comes (kodyfin.people reads it and trims it for keeping)."""
         return self.get("/person/{}".format(person_id), append_to_response=PERSON_PARTS)
+
+    def watch_providers(self, kind, tmdb_id):
+        """Where a film or series (kind "Movie" or "Series") can be watched, every country at once:
+        TMDb's answer as it comes (kodyfin.providers.offers keeps Spain's). JustWatch's data, which
+        TMDb's terms ask to credit wherever it shows. The route takes no language."""
+        media = "movie" if kind == "Movie" else "tv"
+        return self.get("/{}/{}/watch/providers".format(media, tmdb_id), language=None)
+
+    def details(self, kind, tmdb_id):
+        """A film's or series' details in Spanish with where to watch it appended, in one request:
+        TMDb's answer as it comes (kodyfin.providers.about and offers read it). Mi lista's titles from
+        elsewhere: as one is added, and once a day by the service."""
+        media = "movie" if kind == "Movie" else "tv"
+        return self.get("/{}/{}".format(media, tmdb_id), append_to_response="watch/providers")
 
     def trailer(self, kind, tmdb_id):
         """The YouTube id of a film's or series' trailer (kind "Movie" or "Series"), or None:
