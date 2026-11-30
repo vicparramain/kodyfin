@@ -64,6 +64,7 @@ PAGE = (
     ("selected", "1AF4F5F7", "1AF4F5F7", "14111318", "The place on show while the focus is elsewhere"),
     ("herotrack", "33F4F5F7", "33F4F5F7", "B3FFFFFF", "A progress line's track on the page (in Claro lighter than "
      "the page, so the accent holds 3:1 against it)"),
+    ("dialogtrack", "33F4F5F7", "33F4F5F7", "14111318", "A progress line's track on a dialog or a toast"),
     ("lettercurrent", "1FF4F5F7", "1FF4F5F7", "1A111318", "The grid's letter of the poster in focus"),
     ("panelrow", "0AF4F5F7", "0DF4F5F7", "CCFFFFFF", "Rows at rest in Ajustes and the panels"),
     ("ageline", "FF5A5F69", "FF5A5F69", "FF8F96A0", "The age badge's outline"),

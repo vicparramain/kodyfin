@@ -257,7 +257,7 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
           <top>7</top>
           <width>320</width>
           <height>6</height>
-          <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+          <texturebg border="3" colordiffuse="dialogtrack">shapes/bar.png</texturebg>
           <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
           <info>Container(6).ListItemAbsolute(0).PercentPlayed</info>
         </control>
