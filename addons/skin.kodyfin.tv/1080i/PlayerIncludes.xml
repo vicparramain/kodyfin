@@ -404,7 +404,17 @@
        pill's id: a SetFocus there would run and then let the OSD close too. Over the OSD, a dim
        fades in and the panel slides in from the right, 260 ms. While a panel has focus,
        Window(Home).Property(kodyfin.osdpanel) is set, so JellyCon's dialogs, drawn over the OSD,
-       step aside. -->
+       step aside.
+       The panels leave the video as it is (Audio y subtítulos, Info, Capítulos, Episodios), but
+       what pauses it plays it again as the user comes back to it, when that opening paused it:
+       Reparto's person page (MyVideoNav.xml's 9903), ¿Qué me he perdido? (RecapIncludes.xml) and
+       Ponme al día from the offer at playback (Custom_1190_Recap.xml). The opening notes its name in
+       Window(Home).Property(kodyfin.pausedby) (cast, missed, recap) as it pauses a video that plays,
+       and clears it over a paused one; the way back resumes on its own name while the video is still
+       paused (PlayerControl(Play) toggles), and clears it. service.kodyfin clears it whenever the
+       video plays again meanwhile (a key, a phone), stops or another file starts, so a pause made by
+       hand after that holds. A pick that changes what plays (an episode, a chapter, a version) just
+       plays; Kodi's subtitle search resumes what it paused itself (subtitles.pauseonsearch). -->
 
   <include name="OsdPanelDim">
     <param name="group"/>
@@ -1085,9 +1095,10 @@
        between, the photo in a 64 px circle (else the person's tone and initials), the name and
        the role. OK opens the person's page (the plugin's, as Buscar and the item pages open it)
        over the video, which pauses and waits: the OSD closes and the video window opens on the
-       page, with a new t each time. Back there returns to the video, still paused, the OSD open
-       here on the same person (MyVideoNav.xml's 9903). The pause screen and the skips' dialogs
-       need the full-screen video, so none of them shows over the page. -->
+       page, with a new t each time. Back there returns to the video, playing again if this paused
+       it (kodyfin.pausedby cast, see the side panels), the OSD open here on the same person
+       (MyVideoNav.xml's 9903). The pause screen and the skips' dialogs need the full-screen video,
+       so none of them shows over the page. -->
   <include name="OsdCastLayouts">
     <itemlayout width="544" height="96">
       <include content="OsdCastRow"><param name="focused" value="false"/></include>
@@ -1228,6 +1239,8 @@
         <onback>9203</onback>
         <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
         <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <onclick condition="!String.IsEmpty(Container(9321).ListItem.Property(path)) + !Player.Paused">SetProperty(kodyfin.pausedby,cast,home)</onclick>
+        <onclick condition="!String.IsEmpty(Container(9321).ListItem.Property(path)) + Player.Paused">ClearProperty(kodyfin.pausedby,home)</onclick>
         <onclick condition="!String.IsEmpty(Container(9321).ListItem.Property(path)) + !Player.Paused">PlayerControl(Play)</onclick>
         <onclick condition="!String.IsEmpty(Container(9321).ListItem.Property(path))">Dialog.Close(videoosd,true)</onclick>
         <onclick condition="!String.IsEmpty(Container(9321).ListItem.Property(path))">ActivateWindow(Videos,$INFO[Container(9321).ListItem.Property(path)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
