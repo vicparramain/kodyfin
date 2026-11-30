@@ -2,7 +2,9 @@
 <!-- The person page (mockup 06): a plugin page (?page=person) in Kodi's video window, as the item
      pages are (MyVideoNav.xml). It lists one item, the person, in view 53 out of sight; its texts
      come as container properties (kodyfin.*), and its two rows are lists the plugin fills from
-     what the page call kept (?row=person): 820, the titles on the server, and 830, the others.
+     what the page call kept (?row=person): 820, En Kodyfin, the titles Jellyfin has, and 830, En tus
+     servicios, those one of the user's services has, each with its service's logo (Mis servicios). Jellyfin
+     first, always, and a title no one can watch is not shown (the user's rules, 30 November 2026).
 
      Focus:
      - Up from the pills reaches the top bar, on Inicio: a person page is no place of the bar.
@@ -27,31 +29,27 @@
 
   <!-- ===== The filter on show ===== -->
   <expression name="PersonFilterOwn">String.IsEqual(Window(videos).Property(kodyfin.filterfor),Container.Property(kodyfin.filterkey))</expression>
-  <expression name="PersonServer">$EXP[PersonFilterOwn] + String.IsEqual(Window(videos).Property(kodyfin.filter),server)</expression>
   <expression name="PersonMovies">$EXP[PersonFilterOwn] + String.IsEqual(Window(videos).Property(kodyfin.filter),movies)</expression>
   <expression name="PersonShows">$EXP[PersonFilterOwn] + String.IsEqual(Window(videos).Property(kodyfin.filter),shows)</expression>
-  <expression name="PersonAll">!$EXP[PersonServer] + !$EXP[PersonMovies] + !$EXP[PersonShows]</expression>
+  <expression name="PersonAll">!$EXP[PersonMovies] + !$EXP[PersonShows]</expression>
   <!-- Whether each row has titles under the filter on show: an empty row folds away -->
-  <expression name="PersonRow1">[$EXP[PersonAll] + Integer.IsGreater(Container.Property(kodyfin.c1all),0)] | [$EXP[PersonServer] + Integer.IsGreater(Container.Property(kodyfin.c1server),0)] | [$EXP[PersonMovies] + Integer.IsGreater(Container.Property(kodyfin.c1movies),0)] | [$EXP[PersonShows] + Integer.IsGreater(Container.Property(kodyfin.c1shows),0)]</expression>
+  <expression name="PersonRow1">[$EXP[PersonAll] + Integer.IsGreater(Container.Property(kodyfin.c1all),0)] | [$EXP[PersonMovies] + Integer.IsGreater(Container.Property(kodyfin.c1movies),0)] | [$EXP[PersonShows] + Integer.IsGreater(Container.Property(kodyfin.c1shows),0)]</expression>
   <expression name="PersonRow2">[$EXP[PersonAll] + Integer.IsGreater(Container.Property(kodyfin.c2all),0)] | [$EXP[PersonMovies] + Integer.IsGreater(Container.Property(kodyfin.c2movies),0)] | [$EXP[PersonShows] + Integer.IsGreater(Container.Property(kodyfin.c2shows),0)]</expression>
 
   <variable name="PersonFilter">
-    <value condition="$EXP[PersonServer]">server</value>
     <value condition="$EXP[PersonMovies]">movies</value>
     <value condition="$EXP[PersonShows]">shows</value>
     <value>all</value>
   </variable>
   <!-- Only on a person page: Kodi loads hidden lists too, and an empty path starts no plugin.
-       They reload when something is watched (w), as Inicio's rows do; No disponible also once TMDb
-       has said where to watch the titles it listed without a chip (p: the plugin's fetch_where). -->
+       They reload when something is watched (w), as Inicio's rows do. -->
   <variable name="PersonServerPath">
     <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=server&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
   </variable>
-  <variable name="PersonMissingPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=missing&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]&amp;p=$INFO[Window(Home).Property(kodyfin.where)]</value>
+  <variable name="PersonServicesPath">
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=services&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]</value>
   </variable>
   <variable name="PersonCount1">
-    <value condition="$EXP[PersonServer]">$INFO[Container.Property(kodyfin.n1server)]</value>
     <value condition="$EXP[PersonMovies]">$INFO[Container.Property(kodyfin.n1movies)]</value>
     <value condition="$EXP[PersonShows]">$INFO[Container.Property(kodyfin.n1shows)]</value>
     <value>$INFO[Container.Property(kodyfin.n1all)]</value>
@@ -64,8 +62,6 @@
   <!-- A pill's text: dark on the white pill of the filter on show, light on the others -->
   <variable name="PersonPillAllText"><value condition="$EXP[PersonAll]">ink</value><value>body</value></variable>
   <variable name="PersonPillAllFocus"><value condition="$EXP[PersonAll]">ink</value><value>text</value></variable>
-  <variable name="PersonPillServerText"><value condition="$EXP[PersonServer]">ink</value><value>body</value></variable>
-  <variable name="PersonPillServerFocus"><value condition="$EXP[PersonServer]">ink</value><value>text</value></variable>
   <variable name="PersonPillMoviesText"><value condition="$EXP[PersonMovies]">ink</value><value>body</value></variable>
   <variable name="PersonPillMoviesFocus"><value condition="$EXP[PersonMovies]">ink</value><value>text</value></variable>
   <variable name="PersonPillShowsText"><value condition="$EXP[PersonShows]">ink</value><value>body</value></variable>
@@ -194,16 +190,6 @@
               <param name="focus" value="$VAR[PersonPillAllFocus]"/>
             </include>
             <include content="PersonPill">
-              <param name="id" value="8202"/>
-              <param name="kind" value="dot"/>
-              <param name="border" value="44"/>
-              <param name="label" value="pillserver"/>
-              <param name="filter" value="server"/>
-              <param name="active" value="$EXP[PersonServer]"/>
-              <param name="text" value="$VAR[PersonPillServerText]"/>
-              <param name="focus" value="$VAR[PersonPillServerFocus]"/>
-            </include>
-            <include content="PersonPill">
               <param name="id" value="8203"/>
               <param name="kind" value="plain"/>
               <param name="border" value="28"/>
@@ -256,7 +242,7 @@
           </control>
         </control>
 
-        <!-- Disponible (the server's titles), with its count, and the line about the title in focus -->
+        <!-- En Kodyfin (Jellyfin's titles), with its count, and the line about the title in focus -->
         <control type="group">
           <visible>$EXP[PersonRow1]</visible>
           <control type="grouplist">
@@ -272,7 +258,7 @@
               <aligny>center</aligny>
               <font>row</font>
               <textcolor>text</textcolor>
-              <label>$LOCALIZE[31130]</label>
+              <label>$LOCALIZE[31951]</label>
             </control>
             <control type="label">
               <width>auto</width>
@@ -309,7 +295,6 @@
           <animation effect="fade" start="100" end="0" time="200" condition="Container(820).IsUpdating">Conditional</animation>
           <!-- Up reaches the pill of the filter on show -->
           <onup>SetFocus(820,0,absolute)</onup>
-          <onup condition="$EXP[PersonServer]">8202</onup>
           <onup condition="$EXP[PersonMovies]">8203</onup>
           <onup condition="$EXP[PersonShows]">8204</onup>
           <onup>8201</onup>
@@ -330,7 +315,8 @@
           <content target="videos">$VAR[PersonServerPath]</content>
         </control>
 
-        <!-- No disponible: it takes the first row's place when that one folds -->
+        <!-- En tus servicios: the titles one of the user's services has (Mis servicios), after Jellyfin's;
+             it takes the first row's place when that one folds -->
         <control type="group">
           <animation effect="slide" end="0,-455" time="0" condition="!$EXP[PersonRow1]">Conditional</animation>
           <control type="group">
@@ -348,7 +334,7 @@
                 <aligny>center</aligny>
                 <font>row</font>
                 <textcolor>text</textcolor>
-                <label>$LOCALIZE[31131]</label>
+                <label>$LOCALIZE[31952]</label>
               </control>
               <control type="label">
                 <width>auto</width>
@@ -372,7 +358,7 @@
               <visible>Control.HasFocus(830)</visible>
             </control>
           </control>
-          <!-- TMDb's posters, dimmed, each with its chip of where to watch it (EN NETFLIX, NO DISPONIBLE;
+          <!-- TMDb's posters, each with its service's official logo at the top left (SourceMark:
                JustWatch's data, credited on the line by the pills). OK opens a small dialog: Añadir a
                Mi lista, Ver en its app, Ver tráiler (mockup L32) -->
           <control type="list" id="830">
@@ -396,8 +382,8 @@
             <onback condition="!$EXP[PersonRow1] + !Integer.IsGreater(Container(830).CurrentItem,1)">9903</onback>
             <onclick>RunPlugin($INFO[Container(830).ListItem.FileNameAndPath])</onclick>
             <onfocus>ClearProperty(kodyfin.personfocus,videos)</onfocus>
-            <include content="MissingPosterLayouts"><param name="list" value="830"/></include>
-            <content target="videos">$VAR[PersonMissingPath]</content>
+            <include content="PosterLayouts"><param name="list" value="830"/></include>
+            <content target="videos">$VAR[PersonServicesPath]</content>
           </control>
         </control>
       </control>
@@ -547,81 +533,6 @@
           <label>$INFO[ListItem.Property(tag)]</label>
         </control>
       </control>
-    </definition>
-  </include>
-
-  <!-- A title not on the server: TMDb's poster dimmed and cooled (Kodi draws no greyscale), the
-       name over its tone when there is none, and the chip of where to watch it (EN NETFLIX, NO
-       DISPONIBLE). It is never marked watched. -->
-  <include name="MissingPosterBody">
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>240</width>
-      <height>360</height>
-      <texture diffuse="masks/poster.png" colordiffuse="missingart">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
-      <aspectratio>stretch</aspectratio>
-      <visible>String.IsEmpty(ListItem.Art(poster))</visible>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>240</width>
-      <height>360</height>
-      <texture diffuse="masks/poster.png" colordiffuse="missingart" background="true">$INFO[ListItem.Art(poster)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>240</width>
-      <height>360</height>
-      <texture diffuse="masks/poster.png">scrims/poster.png</texture>
-    </control>
-    <control type="textbox">
-      <left>18</left>
-      <top>38</top>
-      <width>204</width>
-      <height>284</height>
-      <aligny>center</aligny>
-      <font>postertitle</font>
-      <textcolor>missingtitle</textcolor>
-      <label>$INFO[ListItem.Label]</label>
-      <visible>String.IsEqual(ListItem.Property(postertitle),true)</visible>
-    </control>
-    <include>PosterTag</include>
-  </include>
-
-  <!-- As PosterLayouts, with the dimmed body -->
-  <include name="MissingPosterLayouts">
-    <param name="list"/>
-    <definition>
-      <itemlayout width="264" height="368">
-        <control type="group">
-          <left>4</left>
-          <top>4</top>
-          <include>MissingPosterBody</include>
-        </control>
-      </itemlayout>
-      <focusedlayout width="264" height="368">
-        <control type="group">
-          <include content="FocusZoom"><param name="center" value="124,184"/></include>
-          <control type="group">
-            <left>4</left>
-            <top>4</top>
-            <include>MissingPosterBody</include>
-          </control>
-          <control type="image">
-            <left>0</left>
-            <top>0</top>
-            <width>248</width>
-            <height>368</height>
-            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
-            <visible>Control.HasFocus($PARAM[list])</visible>
-          </control>
-        </control>
-      </focusedlayout>
     </definition>
   </include>
 
