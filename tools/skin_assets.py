@@ -980,7 +980,7 @@ def inicio(lines):
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
                     '      <font>row</font>', '      <textcolor>text</textcolor>',
                     '      <label>{}</label>'.format(escape(spec.title)), '    </control>']
-            out += ['    ' + line for line in row_hint(kind)]
+            out += ['    ' + line for line in row_hint(kind, list_id)]
             out += ['  </control>']
         else:
             out += ['  <control type="label">',
@@ -1114,9 +1114,13 @@ def sparkle(size, top, colour, visible=None):
             + (['  <visible>{}</visible>'.format(visible)] if visible else []) + ['</control>'])
 
 
-def row_hint(kind):
-    """The controls after a row's title in its grouplist (ROW_HINTS)."""
-    if kind in ("reasons", "themed"):  # "con Gemini" after a quiet sparkle (mockups 100 and 119)
+def row_hint(kind, list_id=None):
+    """The controls after a row's title in its grouplist (ROW_HINTS). A themed row's title is its first
+    item's, so its note waits for it: alone, while the row loads, it would read as a title."""
+    if kind == "themed":
+        named = "!String.IsEmpty(Container({}).ListItemAbsolute(0).Property(rowtitle))".format(list_id)
+        return sparkle(16, 19, "quiet", named) + quiet_hint(ROW_HINTS[kind], named)
+    if kind == "reasons":  # "con Gemini" after a quiet sparkle (mockups 100 and 119)
         return sparkle(16, 19, "quiet") + quiet_hint(ROW_HINTS[kind])
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))

@@ -785,6 +785,7 @@
                     <width>16</width>
                     <height>16</height>
                     <texture colordiffuse="quiet">icons/spark.png</texture>
+                    <visible>!String.IsEmpty(Container(5360).ListItemAbsolute(0).Property(rowtitle))</visible>
                   </control>
                   <control type="label">
                     <top>14</top>
@@ -793,6 +794,7 @@
                     <font>hint</font>
                     <textcolor>quiet</textcolor>
                     <label>$LOCALIZE[31671]</label>
+                    <visible>!String.IsEmpty(Container(5360).ListItemAbsolute(0).Property(rowtitle))</visible>
                   </control>
                 </control>
                 <control type="fixedlist" id="5360">
@@ -982,6 +984,7 @@
                             <width>16</width>
                             <height>16</height>
                             <texture colordiffuse="quiet">icons/spark.png</texture>
+                            <visible>!String.IsEmpty(Container(5370).ListItemAbsolute(0).Property(rowtitle))</visible>
                           </control>
                           <control type="label">
                             <top>14</top>
@@ -990,6 +993,7 @@
                             <font>hint</font>
                             <textcolor>quiet</textcolor>
                             <label>$LOCALIZE[31671]</label>
+                            <visible>!String.IsEmpty(Container(5370).ListItemAbsolute(0).Property(rowtitle))</visible>
                           </control>
                         </control>
                         <control type="fixedlist" id="5370">
@@ -1135,6 +1139,7 @@
                                   <width>16</width>
                                   <height>16</height>
                                   <texture colordiffuse="quiet">icons/spark.png</texture>
+                                  <visible>!String.IsEmpty(Container(5380).ListItemAbsolute(0).Property(rowtitle))</visible>
                                 </control>
                                 <control type="label">
                                   <top>14</top>
@@ -1143,6 +1148,7 @@
                                   <font>hint</font>
                                   <textcolor>quiet</textcolor>
                                   <label>$LOCALIZE[31671]</label>
+                                  <visible>!String.IsEmpty(Container(5380).ListItemAbsolute(0).Property(rowtitle))</visible>
                                 </control>
                               </control>
                               <control type="fixedlist" id="5380">
