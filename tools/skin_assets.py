@@ -2562,8 +2562,9 @@ SECTION_ICONS = {
     "play": "M6 4l14 8-14 8z",
     "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
     "screen": "M3 5h18v12H3zM8 21h8M12 17v4",
-    # Mis servicios: four app tiles
-    "services": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    # Mis servicios: the services' titles, stacked cards with a play on the front one (Aplicaciones has
+    # the four app tiles)
+    "services": "M4 9h16v11H4zM6 6h12M8 3h8M10.5 12v5l4-2.5z",
     "kodi": "M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1",
     "about": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
     # Aplicaciones (board L23) and Ajustes de Android (L33)
