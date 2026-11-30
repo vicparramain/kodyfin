@@ -11,8 +11,8 @@ import re
 from collections import namedtuple
 
 from . import genres, metrics, ratings, roles
-from .present import (TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text, series_years,
-                      title_size, tone)
+from .present import (LANDSCAPE, TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text,
+                      series_years, title_size, tone)
 
 Button = namedtuple("Button", "kind label value")
 Person = namedtuple("Person", "id name role photo initials tone")
@@ -227,12 +227,16 @@ def initials(name):
     return (words[0][0] + (words[-1][0] if len(words) > 1 else "")).upper()
 
 
+# Reparto's round photo: 168 px (zoomed 178) on the item pages, 64 px in the player's panel
+PHOTO = {"fillWidth": 180, "fillHeight": 180}
+
+
 def cast(item, texts, image_url, limit=20):
     people = []
     for person in item.get("People") or []:
         if person.get("Type") not in ("Actor", "GuestStar") or not person.get("Name"):
             continue
-        photo = (image_url(person["Id"], "Primary", person["PrimaryImageTag"], fillWidth=280)
+        photo = (image_url(person["Id"], "Primary", person["PrimaryImageTag"], **PHOTO)
                  if person.get("PrimaryImageTag") and person.get("Id") else "")
         people.append(Person(person.get("Id"), person["Name"], roles.line(person.get("Role"), texts), photo,
                              initials(person["Name"]), tone(person)))
@@ -395,12 +399,12 @@ def _still(item, image_url):
     """An episode's own frame, else its series' backdrop or thumb."""
     tag = (item.get("ImageTags") or {}).get("Primary")
     if tag:
-        return image_url(item["Id"], "Primary", tag, fillWidth=480)
+        return image_url(item["Id"], "Primary", tag, **LANDSCAPE)
     backdrops = item.get("ParentBackdropImageTags") or []
     if item.get("ParentBackdropItemId") and backdrops:
-        return image_url(item["ParentBackdropItemId"], "Backdrop", backdrops[0], index=0, fillWidth=480)
+        return image_url(item["ParentBackdropItemId"], "Backdrop", backdrops[0], index=0, **LANDSCAPE)
     if item.get("ParentThumbItemId") and item.get("ParentThumbImageTag"):
-        return image_url(item["ParentThumbItemId"], "Thumb", item["ParentThumbImageTag"], fillWidth=480)
+        return image_url(item["ParentThumbItemId"], "Thumb", item["ParentThumbImageTag"], **LANDSCAPE)
     return ""
 
 

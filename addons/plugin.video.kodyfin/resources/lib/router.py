@@ -741,9 +741,10 @@ def genre_row(api):
         plot, lines = latest_text(tile.get("latest") or [], localised)
         entry = xbmcgui.ListItem(name, offscreen=True)
         if tile.get("id") and tile.get("backdrop"):
-            landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=480)
+            landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, **present.LANDSCAPE)
             entry.setArt({"landscape": landscape, "thumb": landscape,
-                          "fanart": api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=1280)})
+                          "fanart": api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0,
+                                                  **present.BACKDROP)})
         entry.setProperties({"kind": "genre", "name": name, "path": path,
                              "tone": tile.get("tone") or present.tone({"Id": "genre:" + name}),
                              "titlesize": present.title_size(name), "count": present.count_text(count, localised),
@@ -858,7 +859,9 @@ PEOPLE_CACHE = os.path.join(PROFILE, "people")  # TMDb's answer per person (peop
 PERSON_TTL = 7 * 24 * 3600
 TRAILERS = os.path.join(PROFILE, "trailers.json")  # TMDb's trailer per title the server lacks, a week
 TRAILER_TTL = 7 * 24 * 3600
-PHOTO_SIZE, POSTER_SIZE = "h632", "w342"  # TMDb's sizes for the 200x300 photo and the posters
+# TMDb's sizes for the 200x300 photo and the 240x360 posters: its smallest that cover them (its
+# profiles come at w45, w185 and h632, its posters at w92 to w780); the server's: people.PHOTO
+PHOTO_SIZE, POSTER_SIZE = "h632", "w342"
 # What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
 PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
 # A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
@@ -1021,7 +1024,7 @@ def person_page(handle, api, params):
     else:
         person = server_person(api, params)
         tag = (person.get("ImageTags") or {}).get("Primary")
-        photo = api.image_url(person["Id"], "Primary", tag, fillWidth=300) if tag else ""
+        photo = api.image_url(person["Id"], "Primary", tag, **people.PHOTO) if tag else ""
     # Room before a pill's label (the pills' font, Inter 21): the accent dot of Disponible
     # (10 px and a 10 px gap), the icon of Leer más (24 px and a 10 px gap)
     def room(pixels):
@@ -1463,9 +1466,9 @@ def libraries_row(api, params):
         backdrop = next((item for item in items if item.get("BackdropImageTags")), None)
         if backdrop:
             tag = backdrop["BackdropImageTags"][0]
-            landscape = api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=480)
+            landscape = api.image_url(backdrop["Id"], "Backdrop", tag, index=0, **present.LANDSCAPE)
             entry.setArt({"landscape": landscape, "thumb": landscape,
-                          "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=1280)})
+                          "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, **present.BACKDROP)})
         titles = [present.clean_title(item.get("Name"), item.get("ProductionYear"))[0] for item in items]
         plot, lines = latest_text(titles, localised)
         entry.setProperties({

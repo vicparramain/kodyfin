@@ -96,8 +96,12 @@ ENDPOINTS = [
     # the file's text tracks (a read: 16 s for an episode, two minutes for a film)
     ("Subtitle text (AI translation, recaps)", "get",
      "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", []),
+    # Each picture no larger than it is drawn (spec: Performance): fill* to cover a box, max* to fit
+    # in one; blur for a poster standing in for a backdrop
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
-     ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
+     ["fillWidth", "fillHeight", "maxWidth", "maxHeight", "quality", "tag", "format", "blur"]),
+    ("Backdrops by their index, resized", "get", "/Items/{itemId}/Images/{imageType}/{imageIndex}",
+     ["fillWidth", "fillHeight", "maxWidth", "maxHeight", "quality", "tag"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
     # Trakt to Jellyfin marks what was watched elsewhere with Trakt's date, as copies are marked
     ("Marcar como vista; Trakt to Jellyfin", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
