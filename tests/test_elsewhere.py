@@ -50,39 +50,44 @@ def test_a_card_from_what_the_cache_says(spanish):
     from test_providers import Spanish
     words = Spanish()
     summer = elsewhere.made("Movie", 900201, "El último verano", 2024, "/kept.jpg", now=100)
-    cached = {"at": 100, "offers": [["flatrate", 8, "Netflix"], ["rent", 10, "Prime Video"]],
+    cached = {"at": 100, "offers": [["flatrate", 8, "Netflix", "/own-n.png"], ["rent", 10, "Prime Video", "/own-pv.png"],
+                                    ["flatrate", 2241, "Movistar Plus+", "/own-m.png"]],
               "about": {"title": "El último verano", "year": 2024, "runtime": 112, "genres": ["Drama"], "rating": 7.2,
                         "votes": 300, "overview": "Dos hermanas vuelven.", "poster": "/new.jpg", "backdrop": "/b.jpg"}}
-    card = elsewhere.described(summer, cached, None, spanish, words)
+    card = elsewhere.described(summer, cached, None, spanish, words, {"netflix", "prime"}, rent_buy=True,
+                               logos={8: "/n.png"})
     assert card == {
         "key": "Movie:900201", "kind": "Movie", "tmdb": "900201", "title": "El último verano", "year": 2024,
         "poster": "/new.jpg", "backdrop": "/b.jpg", "meta": "Película · 2024 · 1 h 52 min · Drama", "rating": "7,2",
-        "plot": "Dos hermanas vuelven.", "size": "m", "mark": "netflix", "where": "En Netflix",
+        "plot": "Dos hermanas vuelven.", "size": "m", "logo": "/n.png", "where": "En Netflix",
         "hint": "También en alquiler en Prime Video · OK la abre en Netflix · Fuente: JustWatch"}
-    # Nothing offers it: said so; never asked about yet: nothing said, and what was kept as it was added
-    nowhere = elsewhere.described(summer, {"at": 100, "offers": []}, None, spanish, words)
-    assert (nowhere["mark"], nowhere["where"]) == ("", "No disponible")
-    assert nowhere["hint"] == "Por ahora ninguna app la tiene en España · Fuente: JustWatch"
-    unknown = elsewhere.described(summer, None, None, spanish, words)
-    assert (unknown["where"], unknown["hint"], unknown["poster"], unknown["meta"]) == (
-        "", "", "/kept.jpg", "Película · 2024")
-    # A long name takes the hero's smallest size
-    long_one = elsewhere.made("Series", 900202, "Una serie con un nombre larguísimo de verdad", 2020)
-    assert elsewhere.described(long_one, None, None, spanish, words)["size"] == "s"
+    # Without Mostrar alquiler y compra, the rental is not said; Movistar Plus+ is not theirs
+    assert elsewhere.described(summer, cached, None, spanish, words, {"netflix", "prime"})["hint"] == (
+        "OK la abre en Netflix · Fuente: JustWatch")
+    # None of the user's services has it, or it was never asked about: not shown (it stays in the list)
+    assert elsewhere.described(summer, cached, None, spanish, words, {"disney"}) is None
+    assert elsewhere.described(summer, {"at": 100, "offers": []}, None, spanish, words, {"netflix"}) is None
+    assert elsewhere.described(summer, None, None, spanish, words, {"netflix"}) is None
+    # A long name takes the hero's smallest size; before the service has looked, what was kept as it was added
+    long_one = elsewhere.made("Series", 900202, "Una serie con un nombre larguísimo de verdad", 2020, "/kept.jpg")
+    card = elsewhere.described(long_one, {"at": 1, "offers": [["flatrate", 337, "Disney+", "/d.png"]]}, None, spanish,
+                               words, {"disney"})
+    assert (card["size"], card["logo"], card["poster"], card["meta"]) == ("s", "/d.png", "/kept.jpg", "Serie · 2020")
 
 
 def film(item_id):
     return {"Id": item_id, "Type": "Movie", "Name": item_id}
 
 
-def test_titles_from_elsewhere_take_their_place_by_date():
-    # The server's order: newest on the server first; kodyfin's dates; titles from elsewhere with theirs
+def test_jellyfins_titles_first_then_those_from_elsewhere():
+    # The server's order: newest on the server first; kodyfin's dates; titles from elsewhere with theirs,
+    # after every title of the server's, however recent (the user's rule: Jellyfin first)
     items = [film("new"), film("dated-old"), film("elsewhere-added"), film("dated-new")]
     records = {"dated-old": 100.0, "dated-new": 400.0}
     others = [elsewhere.made("Movie", 900301, "Uno", now=500), elsewhere.made("Series", 900302, "Dos", now=200)]
     order = [(source, entry.get("Id") or entry.get("title")) for source, entry in mylist.mixed(items, records, others)]
-    assert order == [("elsewhere", "Uno"), ("server", "dated-new"), ("elsewhere", "Dos"), ("server", "dated-old"),
-                     ("server", "new"), ("server", "elsewhere-added")]
+    assert order == [("server", "dated-new"), ("server", "dated-old"), ("server", "new"), ("server", "elsewhere-added"),
+                     ("elsewhere", "Uno"), ("elsewhere", "Dos")]
     assert mylist.kind_of_other(others[1]) == "shows" and mylist.kind_of_other({"kind": "Episode"}) is None
     # Nothing from elsewhere: as ordered() has it
     assert [entry["Id"] for _, entry in mylist.mixed(items, records, [])] == [

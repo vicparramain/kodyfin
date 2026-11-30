@@ -137,16 +137,19 @@ def eyebrow(entry, texts, nowhere=""):
     return texts.separator.join(part for part in parts if part).upper()
 
 
-def described(entry, cached, installed, texts, words):
-    """What Mi lista's card and hero show of a title from elsewhere (L31), as its page keeps it:
-    cached is its entry in kodyfin.providers' cache (details in "about", offers), or None; installed
-    the TV's apps as last noted (None: not known); texts present.Texts, words providers.Texts. A title
-    never asked about has no line of where (not "No disponible": that is not known yet)."""
+def described(entry, cached, installed, texts, words, services, rent_buy=False, logos=None):
+    """What Mi lista's card and hero show of a title from elsewhere (L31), as its page keeps it, or None
+    when none of the user's services has it (services: kodyfin.providers.chosen; rent_buy: Mostrar alquiler
+    y compra): such a title stays in the list, unseen, and comes back once a service of theirs has it (or
+    the server: Jellyfin's card then). cached is its entry in kodyfin.providers' cache (details in "about",
+    offers), or None; installed the TV's apps as last noted (None: not known); texts present.Texts, words
+    providers.Texts; logos TMDb's catalogue (providers.catalog), for its service's logo."""
     from . import providers
     cached = cached or {}
     details = cached.get("about") or {}
-    asked = "offers" in cached
-    found = providers.unpacked(cached.get("offers"))
+    found = providers.mine(providers.unpacked(cached.get("offers")), services, rent_buy)
+    if not found:
+        return None
     title = title_of(entry, details)
     return {
         "key": key_of(entry), "kind": entry["kind"], "tmdb": entry["tmdb"], "title": title,
@@ -155,5 +158,5 @@ def described(entry, cached, installed, texts, words):
         "meta": meta(entry, details, texts), "rating": rating(details, texts), "plot": details.get("overview") or "",
         # Its name at the hero's middle size at most: the line of where sits above it
         "size": "s" if present.title_size(title) == "s" else "m",
-        "mark": providers.mark(found), "where": providers.where(found, words) if asked else "",
-        "hint": providers.hint(found, installed, words) if asked else ""}
+        "logo": providers.logo_path(found[0], logos), "where": providers.where(found, words),
+        "hint": providers.hint(found, installed, words)}
