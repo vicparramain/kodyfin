@@ -2021,6 +2021,7 @@
             <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
             <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
             <onclick>ClearProperty(kodyfin.keyboard.heard,home)</onclick>
+            <onclick>SetProperty(kodyfin.keyboard.again,true,home)</onclick>
             <onclick>Action(VoiceRecognizer,10103)</onclick>
           </control>
           <control type="button" id="530">

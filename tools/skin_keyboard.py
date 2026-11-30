@@ -44,6 +44,7 @@ LAST = "last"  # the column's last place: 309 or 310
 # Voice mode's buttons: listen again, type instead, cancel (Kodi's own Cancelar is in the hidden
 # column, so this one clicks it). Ids from 500: Kodi types the label of any other button clicked.
 VOICE_BUTTONS = [(531, "$LOCALIZE[31167]", ["ClearProperty(kodyfin.keyboard.heard,home)",
+                                             "SetProperty(kodyfin.keyboard.again,true,home)",
                                              "Action(VoiceRecognizer,10103)"]),
                  (530, "$LOCALIZE[31165]", ["ClearProperty(kodyfin.keyboard.voice,home)", "SetFocus(100)"]),
                  (532, "$LOCALIZE[31161]", ["SendClick(10103,301)"])]

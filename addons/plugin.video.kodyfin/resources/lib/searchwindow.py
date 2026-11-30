@@ -150,16 +150,26 @@ def confirm_heard(initial):
     for _ in range(40):
         if xbmc.getCondVisibility(active) or monitor.waitForAbort(0.05):
             break
+    toasts, shown = 0, False  # the toasts of this listening, and whether one shows now
     while xbmc.getCondVisibility(active) and HOME.getProperty("kodyfin.keyboard.voice"):
+        if HOME.getProperty("kodyfin.keyboard.again"):  # Volver a escuchar: a new listening
+            HOME.clearProperty("kodyfin.keyboard.again")
+            toasts = 0
         toast = HOME.getProperty("kodyfin.keyboard.toast")
-        if toast:
+        showing = xbmc.getCondVisibility("Window.IsVisible(notification)")
+        if showing and not shown:
+            toasts += 1
+            # Its outcome: what the toast said when the skin could tell (DialogNotification.xml), else by
+            # their order, as Android says Escuchando… first and an outcome only when nothing was heard
+            outcome = toast or ("listening" if toasts == 1 else "nomatch")
             HOME.clearProperty("kodyfin.keyboard.toast")
             xbmc.executebuiltin("Dialog.Close(notification,true)")
-            if toast == "listening":
+            if outcome == "listening":
                 HOME.clearProperty("kodyfin.keyboard.heard")
             else:
-                HOME.setProperty("kodyfin.keyboard.heard", toast)
-                log("speech to text: {}".format(toast))
+                HOME.setProperty("kodyfin.keyboard.heard", outcome)
+                log("speech to text: {}".format(outcome))
+        shown = showing
         text = xbmc.getInfoLabel("Control.GetLabel(312).index(1)")
         if text.strip() and text != initial:
             xbmc.executebuiltin("SendClick({},300)".format(KEYBOARD_DIALOG))  # Hecho
@@ -384,7 +394,7 @@ class SearchWindow(xbmcgui.WindowXML):
         if self.listening:
             return
         self.listening = True
-        for name in ("kodyfin.keyboard.toast", "kodyfin.keyboard.heard"):
+        for name in ("kodyfin.keyboard.toast", "kodyfin.keyboard.heard", "kodyfin.keyboard.again"):
             HOME.clearProperty(name)
         if self.ai_key:  # the hint says a request may be said too
             HOME.setProperty("kodyfin.keyboard.ai", "true")
@@ -403,7 +413,7 @@ class SearchWindow(xbmcgui.WindowXML):
             log(traceback.format_exc(), xbmc.LOGERROR)
         finally:
             for name in ("kodyfin.keyboard.voice", "kodyfin.keyboard.ai", "kodyfin.keyboard.heard",
-                         "kodyfin.keyboard.toast"):
+                         "kodyfin.keyboard.toast", "kodyfin.keyboard.again"):
                 HOME.clearProperty(name)
             self.listening = False
 
