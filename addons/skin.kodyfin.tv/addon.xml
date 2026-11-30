@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="skin.kodyfin.tv" version="0.1.0" name="kodyfin TV" provider-name="kodyfin">
+<addon id="skin.kodyfin.tv" version="0.1.0" name="Kodyfin TV" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.gui" version="5.17.0"/>
   </requires>
@@ -7,8 +7,8 @@
     <res width="1920" height="1080" aspect="16:9" default="true" folder="1080i"/>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">kodyfin for the TV</summary>
-    <description lang="en_GB">The TV skin of kodyfin, a front end for a Jellyfin server: one dark look in every window, made for the remote.</description>
+    <summary lang="en_GB">Kodyfin for the TV</summary>
+    <description lang="en_GB">The TV skin of Kodyfin, a front end for a Jellyfin server: one dark look in every window, made for the remote.</description>
     <platform>all</platform>
     <assets>
       <icon>resources/icon.png</icon>

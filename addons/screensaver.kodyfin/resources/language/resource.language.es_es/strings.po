@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin screensaver
+# Addon Name: Kodyfin screensaver
 # Addon id: screensaver.kodyfin
 msgid ""
 msgstr ""
