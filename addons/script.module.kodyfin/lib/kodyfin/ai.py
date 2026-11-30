@@ -197,12 +197,15 @@ class Client(object):
                 return False
             raise
 
-    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET):
+    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET, temperature=None):
         """Ask the model with its answer as JSON of the schema. Returns an Answer; AiError when there
         is none. A 503 or 500 is tried again after BACKOFF's waits, and a per-minute 429 after the
-        wait Google names, while the budget (seconds) lasts."""
+        wait Google names, while the budget (seconds) lasts. temperature: the model's own (1.0 for
+        Gemini 3) unless given; the recaps ask for less, to keep to the text (kodyfin.recap)."""
         config = {"responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
                   "maxOutputTokens": max_output}
+        if temperature is not None:
+            config["temperature"] = temperature
         level = thinking_for(self.model)
         if level:
             config["thinkingConfig"] = {"thinkingLevel": level}
