@@ -78,7 +78,7 @@
   <color name="white">FFFFFFFF</color>
   <!-- A clear layer where Kodi needs a texture it should not draw -->
   <color name="clear">00FFFFFF</color>
-  <!-- A chip's dark fill on artwork (SERIE, NO DISPONIBLE, Nuevo episodio) -->
+  <!-- A chip's dark fill on artwork (SERIE, Nuevo episodio) -->
   <color name="chip">990A0B0E</color>
   <!-- The 4K badge's fill on a poster -->
   <color name="badge">730A0B0E</color>
@@ -86,10 +86,6 @@
   <color name="badgeline">D9F4F5F7</color>
   <!-- A card's progress track, on its art -->
   <color name="cardtrack">38F4F5F7</color>
-  <!-- The person page: a title not available, its art dimmed and cooled -->
-  <color name="missingart">5CC4C9D4</color>
-  <!-- Its name on the tone when it has no poster -->
-  <color name="missingtitle">FFB7BBC3</color>
   <!-- Ponme al día over the page or the paused frame, at 85 % -->
   <color name="recapdim">D9050608</color>
   <!-- The player: segment marks on the seek bar -->

@@ -44,7 +44,7 @@ CODE = os.environ.get("KODYFIN_PERF_CODE") or REPO
 PLUGIN = os.path.join(CODE, "addons", "plugin.video.kodyfin")
 MODULE = os.path.join(CODE, "addons", "script.module.kodyfin", "lib")
 LOGIN = ("server_url", "token", "user_id", "device_id")
-SETTINGS_KEPT = LOGIN + ("tmdb_key", "ai_on", "hidden_libraries")
+SETTINGS_KEPT = LOGIN + ("tmdb_key", "ai_on", "hidden_libraries", "services", "rent_buy")
 ENV_PREFIX = "KODYFIN_PERF_"
 
 
@@ -88,7 +88,7 @@ def default_routes(profile):
     """Inicio's rows in the order the skin loads them (Rows.xml: the carousel and the first five at
     once, then each as the focus comes near), then a movie's and a series' page with their rows."""
     import json
-    routes = ["row=pick&w=1&list=5050&ai=1", "row=continue&refresh=1", "row=top10&w=1&list=5300",
+    routes = ["row=pick&w=1&list=5050&ai=1", "row=apps&v=1", "row=continue&refresh=1", "row=top10&w=1&list=5300",
               "row=chosen&w=1&list=5350&ai=1", "row=because&w=1&list=5400", "row=theme&n=1&w=1&list=5360&ai=1",
               "row=recommended&w=1&list=5500", "row=latest_movies&w=1&list=5100", "row=latest_shows&w=1&list=5200",
               "row=theme&n=2&w=1&list=5370&ai=1", "row=genres", "row=unwatched&w=1&list=5700",
@@ -231,7 +231,10 @@ def one(profile, query):
     sys.stderr.write("perf-mark router\n")
     sys.stderr.flush()
     before_import = time.perf_counter()
-    from resources.lib import router  # as default.py does
+    if query.startswith("row=apps"):
+        from resources.lib import appsrow as router  # default.py's way for Inicio's apps, without the router
+    else:
+        from resources.lib import router  # as default.py does
     imported = time.perf_counter()
     watch_files(profile, opened, parsed)
     sys.stderr.write("perf-mark route\n")

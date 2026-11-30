@@ -371,11 +371,6 @@ msgctxt "#30120"
 msgid "All · {count}"
 msgstr "Todo · {count}"
 
-# Person page: the filter pill for the titles on the server (the UI says available), with how many
-msgctxt "#30121"
-msgid "Available · {count}"
-msgstr "Disponible · {count}"
-
 # Person page: the filter pill for films
 msgctxt "#30122"
 msgid "Movies"
@@ -390,16 +385,6 @@ msgstr "Series"
 msgctxt "#30124"
 msgid "Cast"
 msgstr "Reparto"
-
-# Person page: the chip on a title not on the server (shown in capitals)
-msgctxt "#30125"
-msgid "Not available"
-msgstr "No disponible"
-
-# Dialog of a title not on the server, when it has no trailer
-msgctxt "#30126"
-msgid "Not available"
-msgstr "No disponible"
 
 # Inicio's hero for a library or genre tile: its newest titles (Lo último: A, B y C.)
 msgctxt "#30180"
@@ -886,18 +871,6 @@ msgctxt "#30681"
 msgid "Like “{title}”"
 msgstr "Parecidas a «{title}»"
 
-msgctxt "#30682"
-msgid "It's “{title}”{year}, but it isn't available"
-msgstr "Es «{title}»{year}, pero no está disponible"
-
-msgctxt "#30683"
-msgid "It may be {titles}, but it isn't available"
-msgstr "Puede ser {titles}, pero no está disponible"
-
-msgctxt "#30684"
-msgid "It may be {titles}, but they aren't available"
-msgstr "Puede ser {titles}, pero no están disponibles"
-
 msgctxt "#30685"
 msgid "Is it one of these?"
 msgstr "¿Es alguna de estas?"
@@ -905,22 +878,6 @@ msgstr "¿Es alguna de estas?"
 msgctxt "#30686"
 msgid "Is it this one?"
 msgstr "¿Es esta?"
-
-msgctxt "#30687"
-msgid "Not available: {titles}"
-msgstr "No disponible: {titles}"
-
-msgctxt "#30688"
-msgid "Not available: {titles}"
-msgstr "No disponibles: {titles}"
-
-msgctxt "#30689"
-msgid "“{title}”"
-msgstr "«{title}»"
-
-msgctxt "#30690"
-msgid "{first} or {second}"
-msgstr "{first} o {second}"
 
 # Filler and recap episodes of an anime, by MyAnimeList's flags (mockups 122 and 123): the chips
 msgctxt "#30750"
@@ -1021,16 +978,6 @@ msgctxt "#30805"
 msgid "also {offer}"
 msgstr "también {offer}"
 
-# A poster's chip on the person page (shown in capitals): where to watch it
-msgctxt "#30806"
-msgid "On {name}"
-msgstr "En {name}"
-
-# Mi lista's hero, for a title no app offers in Spain
-msgctxt "#30807"
-msgid "No app has it in Spain for now"
-msgstr "Por ahora ninguna app la tiene en España"
-
 # Mi lista's hero: what OK does on a title from elsewhere
 msgctxt "#30808"
 msgid "OK opens it in {name}"
@@ -1094,3 +1041,83 @@ msgstr "Guardada: se buscará en cuanto haya conexión"
 msgctxt "#30796"
 msgid "Type another city…"
 msgstr "Escribir otra ciudad…"
+
+# Inicio's Aplicaciones (boards L21 to L28): the long press on a tile, its menu's line over the app's name
+msgctxt "#30900"
+msgid "App · {n} of {total} on Home"
+msgstr "Aplicación · {n} de {total} en Inicio"
+
+msgctxt "#30901"
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "#30902"
+msgid "Move"
+msgstr "Mover"
+
+msgctxt "#30903"
+msgid "◀ ▶ along the row"
+msgstr "◀ ▶ en la fila"
+
+msgctxt "#30904"
+msgid "Remove from Home"
+msgstr "Quitar de Inicio"
+
+msgctxt "#30905"
+msgid "stays installed"
+msgstr "sigue instalada"
+
+msgctxt "#30906"
+msgid "Arrange in Settings"
+msgstr "Ordenar en Ajustes"
+
+msgctxt "#30907"
+msgid "Apps"
+msgstr "Aplicaciones"
+
+# The hero of an app's tile, when Inicio has no carousel: its line and its plot
+msgctxt "#30908"
+msgid "App"
+msgstr "Aplicación"
+
+msgctxt "#30909"
+msgid "OK opens it. Hold OK to move it or remove it from Home."
+msgstr "OK la abre. Mantén pulsado OK para moverla o quitarla de Inicio."
+
+msgctxt "#30910"
+msgid "App · New"
+msgstr "Aplicación · Nueva"
+
+# Mover (board L22): the row's title while an app's tile moves, and the line beside it
+msgctxt "#30911"
+msgid "Moving {name}"
+msgstr "Moviendo {name}"
+
+msgctxt "#30912"
+msgid "{n} of {total} · ◀ ▶ moves it · OK leaves it here · Back, as it was"
+msgstr "{n} de {total} · ◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba"
+
+# Ajustes' Aplicaciones (board L23): the row's count, the caption under the tile in focus, Añadir app's dialog (L24)
+msgctxt "#30913"
+msgid "On Home · {n}"
+msgstr "En Inicio · {n}"
+
+msgctxt "#30914"
+msgid "{name} · {n} of {total}"
+msgstr "{name} · {n} de {total}"
+
+msgctxt "#30915"
+msgid "Add to Home · {n} more apps on the TV"
+msgstr "Añadir a Inicio · {n} apps más en la tele"
+
+msgctxt "#30916"
+msgid "Choose an app"
+msgstr "Elige una app"
+
+msgctxt "#30917"
+msgid "Every app on the TV is on Home already"
+msgstr "Todas las apps de la tele ya están en Inicio"
+
+msgctxt "#30918"
+msgid "Add app"
+msgstr "Añadir app"

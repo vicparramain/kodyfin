@@ -85,12 +85,10 @@ PAGE = (
 FIXED = (
     ("white", "FFFFFFFF", "White"),
     ("clear", "00FFFFFF", "A clear layer where Kodi needs a texture it should not draw"),
-    ("chip", "990A0B0E", "A chip's dark fill on artwork (SERIE, NO DISPONIBLE, Nuevo episodio)"),
+    ("chip", "990A0B0E", "A chip's dark fill on artwork (SERIE, Nuevo episodio)"),
     ("badge", "730A0B0E", "The 4K badge's fill on a poster"),
     ("badgeline", "D9F4F5F7", "The 4K badge's line"),
     ("cardtrack", "38F4F5F7", "A card's progress track, on its art"),
-    ("missingart", "5CC4C9D4", "The person page: a title not available, its art dimmed and cooled"),
-    ("missingtitle", "FFB7BBC3", "Its name on the tone when it has no poster"),
     ("recapdim", "D9050608", "Ponme al día over the page or the paused frame, at 85 %"),
     ("segment", "99F4F5F7", "The player: segment marks on the seek bar"),
     ("osdbutton", "1AF4F5F7", "Transport buttons at rest"),
