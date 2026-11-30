@@ -195,7 +195,6 @@ class Recaps(object):
     def __init__(self, client):
         self.client = client
         self.playing = None
-        self.gemini = threading.Lock()  # one request to Gemini at a time from the service
         self.answers = {}  # ¿Qué me he perdido?'s last answer, by item and position (15 s)
 
     # ----- what plays ----------------------------------------------------------------------
@@ -385,8 +384,9 @@ class Recaps(object):
         return None
 
     def ask(self, kind, key, model, run, data):
-        """One request to Gemini, one at a time: (paragraphs, dropped, Answer)."""
-        with self.gemini:
+        """One request to Gemini, at the service's turn (kodyfin.ai.TURN: the translation of subtitles
+        asks with the same key): (paragraphs, dropped, Answer)."""
+        with ai.TURN:
             client = ai.Client(key, model, timeout=GEMINI_TIMEOUT[kind])
             try:
                 return run(client, data)

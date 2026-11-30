@@ -162,6 +162,7 @@ def kodi(monkeypatch, tmp_path, fixture):
     fake.asked = []
 
     def told(client, data):
+        assert ai.TURN.locked()  # the service's turn, shared with the translation of subtitles
         fake.asked.append(data)
         answer = ai.Answer({}, {"prompt": 600, "output": 100}, 0.9, 1, "gemini-3.5-flash-lite")
         return ["Prueban la llave.", "Justo ahora, la voz dice el nombre de Tomás."], 0, answer
