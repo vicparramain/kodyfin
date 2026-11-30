@@ -28,6 +28,7 @@ import json
 import os
 import random
 import re
+import threading
 import time
 import unicodedata
 from collections import namedtuple
@@ -82,6 +83,11 @@ ASK_BUDGET = 12.0
 DAILY_TIMEOUT = 45
 ASK_TIMEOUT = 10
 BACKOFF = (1.0, 3.0, 8.0)  # waits between tries after a 503 or a 500, while the budget lasts
+
+# One request to Gemini at a time from a process: the service's translation of subtitles
+# (kodyfin.aisubs) and its recaps (kodyfin.recap) share the user's key and the free tier's quota per
+# minute, so each holds this turn around its request
+TURN = threading.Lock()
 
 # Why Gemini gave nothing
 KEY, QUOTA, BUSY, REGION, BLOCKED, ANSWER, NETWORK, MODEL, REQUEST = (
