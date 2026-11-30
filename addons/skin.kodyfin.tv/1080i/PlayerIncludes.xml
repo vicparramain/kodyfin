@@ -587,7 +587,7 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="dark.text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>Control.HasFocus($PARAM[id])</visible>
       </control>
     </definition>
@@ -1116,13 +1116,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="dark.panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="dark.text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="image">
@@ -1306,13 +1306,13 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="dark.panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="dark.text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="label">
@@ -1537,13 +1537,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="dark.panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="dark.text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <!-- The still, 1:1 (masks/still-row.png), cut by its bar as Seguir viendo's cards are (CardPicture):
@@ -2510,8 +2510,8 @@
     <focusedcolor>ink</focusedcolor>
     <textoffsetx>24</textoffsetx>
     <aligny>center</aligny>
-    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-    <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+    <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+    <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
   </include>
 
   <!-- ===== Saltar intro, its undo and the next-episode card (mockups 60 to 64) =====
@@ -2795,13 +2795,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="14" colordiffuse="dark.panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="14" colordiffuse="dark.text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="label">
@@ -2911,13 +2911,13 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="dark.panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="dark.text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="image">

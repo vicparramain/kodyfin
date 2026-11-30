@@ -1100,8 +1100,8 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>24</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
       </control>
     </definition>
   </include>

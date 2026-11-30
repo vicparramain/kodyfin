@@ -298,8 +298,8 @@ def main():
                 "            <textoffsetx>32</textoffsetx>",
                 "            <aligny>center</aligny>",
                 "            <pulseonselect>false</pulseonselect>",
-                '            <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>',
-                '            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>']
+                '            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>',
+                '            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>']
         out += ["            <onclick>{}</onclick>".format(action) for action in actions]
         out.append("          </control>")
     out += ["        </control>",

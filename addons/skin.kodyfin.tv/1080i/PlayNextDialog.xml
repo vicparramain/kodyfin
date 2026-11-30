@@ -86,8 +86,8 @@
             <textoffsetx>24</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="16" colordiffuse="dark.text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="dark.line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="dark.line">settings/row-outline.png</texturenofocus>
             <onright>3014</onright>
             <onup>ActivateWindow(videoosd)</onup>
             <ondown>ActivateWindow(videoosd)</ondown>
@@ -102,8 +102,8 @@
             <textoffsetx>24</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="16" colordiffuse="dark.text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="dark.line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="dark.line">settings/row-outline.png</texturenofocus>
             <onleft>3013</onleft>
             <onup>ActivateWindow(videoosd)</onup>
             <ondown>ActivateWindow(videoosd)</ondown>

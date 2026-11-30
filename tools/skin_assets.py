@@ -2126,7 +2126,13 @@ CHECK = "M5 12.5l4.5 4.5L19 7.5"
 # white with focus. A row that opens a list carries the chevron inside its right border, 20 px
 # with its tip 10 px from the edge, so Kodi's value (label2), which ends 32 px in (the rows'
 # textoffsetx), keeps 17 px clear of it.
-ROW_W, ROW_H, ROW_BORDER = 128, 64, "16,16,28,16"
+# A row's plate keeps ROW_MARGIN px of nothing at its sides: Kodi sets a settings row as wide as its
+# grouplist, which cuts what it holds at its edges, and on a scaled screen (the PC's window) the cut
+# lands on a fractional pixel and took the curve's last column. Its chevron sits inside the curve,
+# its glyph some 18 px from the plate's edge, the value (label2, at the button's text offset, 44)
+# 20 px before it.
+ROW_W, ROW_H, ROW_MARGIN = 128, 64, 2
+ROW_BORDER = "18,16,34,16"
 ROW_REST, ROW_FOCUS = (0xF4, 0xF5, 0xF7, 10), (0xF4, 0xF5, 0xF7, 255)
 # Switch (mockup 51): 56x32, a 24 px knob 4 px in. Kodi puts a radiobutton's image 8 px from the
 # right edge, so the image carries 16 px of nothing on its right and the switch ends 24 px in.
@@ -2162,14 +2168,30 @@ def switch(on, focused):
     return image
 
 
-def settings_row(focused):
-    """A row that opens something: its fill and the chevron in its right border (ROW_BORDER)."""
-    image = Image.new("RGBA", (ROW_W, ROW_H), (0, 0, 0, 0))
-    image.paste(Image.new("RGBA", (ROW_W, ROW_H), ROW_FOCUS if focused else ROW_REST), (0, 0),
-                rounded_mask(ROW_W, ROW_H, 14))
-    glyph = tinted(path_icon(20, CHEVRON, 2.2), INK if focused else BODY_INK)
-    image.alpha_composite(glyph, (ROW_W - 22, (ROW_H - 20) // 2))
-    return image
+def row_plate(w, h, r, rgba, margin=ROW_MARGIN, line=None):
+    """A rounded plate (or its line, line px wide) with margin px of nothing at its sides, its colour
+    whole where its corners fade out, so no darker rim shows on a light page."""
+    mask = Image.new("L", (w, h), 0)
+    inner_w = w - 2 * margin
+    if line:
+        outer = np.asarray(rounded_mask(inner_w, h, r), np.int16)
+        inner = np.asarray(rounded_mask(inner_w, h, r - line, inset=line), np.int16)
+        mask.paste(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L"), (margin, 0))
+    else:
+        mask.paste(rounded_mask(inner_w, h, r), (margin, 0))
+    plate = Image.new("RGBA", (w, h), tuple(rgba[:3]) + (0,))
+    alpha = np.asarray(mask, np.float32) * rgba[3] / 255
+    plate.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
+    return plate
+
+
+def settings_row(focused, rest=None, focus=None, ink=None, body=None):
+    """A row that opens something: its plate and the chevron in its right border (ROW_BORDER).
+    The colours are the dark modes' unless given (Claro's, build_light)."""
+    plate = row_plate(ROW_W, ROW_H, 14, (focus or ROW_FOCUS) if focused else (rest or ROW_REST))
+    glyph = tinted(path_icon(20, CHEVRON, 2.2), (ink or INK) if focused else (body or BODY_INK))
+    plate.alpha_composite(glyph, (ROW_W - ROW_MARGIN - 30, (ROW_H - 20) // 2))
+    return plate
 
 
 def level_button(focused):
@@ -2204,6 +2226,16 @@ def build_settings():
         suffix = "-focus" if focused else ""
         save(settings_row(focused), "settings/row-more{}.png".format(suffix))
         save(level_button(focused), "settings/level{}.png".format(suffix))
+    # Every other row's plate and a dialog button's line, with the same room at their sides (9-slice,
+    # border 20,16,20,16), white for the skin to tint; and the hairline between groups of settings,
+    # inset 24 px and with 12 px of air above and below it (border 24,12,24,12)
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255)).getchannel("A")), "settings/row.png")
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255), line=1.5).getchannel("A")), "settings/row-outline.png")
+    # The same for rows of radius 12 (the panels' rows; border 18,14,18,14)
+    save(white(row_plate(44, 36, 12, (255, 255, 255, 255)).getchannel("A")), "settings/row12.png")
+    hairline = Image.new("L", (56, 25), 0)
+    hairline.paste(255, (24, 12, 32, 13))
+    save(white(hairline), "settings/separator.png")
     # A colour setting's swatch (colorbutton 15): 32 px, radius 8, 24 px of nothing on its right,
     # as Kodi puts it at the row's right edge
     swatch = Image.new("L", (56, 32), 0)
@@ -2628,7 +2660,6 @@ def recolour(image, pairs):
 
 def build_light():
     """media/light/: Claro's copies of the textures whose colours are baked in (LIGHT_TEXTURES)."""
-    global ROW_REST, ROW_FOCUS, INK, BODY_INK
     palette = _palette()
     dark, light = palette.colours("dark"), palette.colours("light")
     rgb = lambda value: tuple(int(value[i:i + 2], 16) for i in (2, 4, 6))  # noqa: E731
@@ -2640,17 +2671,15 @@ def build_light():
             relative = path.relative_to(MEDIA).as_posix()
             save(recolour(Image.open(path), pairs), "light/" + relative)
             count += 1
-    # A Kodi settings row: at rest a white plate (panelrow), focused the text colour with the ink
-    kept = ROW_REST, ROW_FOCUS, INK, BODY_INK
-    rest = light["panelrow"]
-    ROW_REST, ROW_FOCUS = rgb(rest) + (int(rest[:2], 16),), rgb(light["text"]) + (255,)
-    INK, BODY_INK = rgb(light["ink"]), rgb(light["body"])
-    try:
-        for focused in (False, True):
-            save(settings_row(focused), "light/settings/row-more{}.png".format("-focus" if focused else ""))
-            count += 1
-    finally:
-        ROW_REST, ROW_FOCUS, INK, BODY_INK = kept
+    # A Kodi settings row: at rest a white plate (panelrow), focused the text colour, the chevron in
+    # the ink or the body colour. The plate keeps its colour whole where its corners fade out: pasted
+    # over a clear black, its edge would darken into a grey rim on the light page.
+    rest, focus = light["panelrow"], light["text"]
+    for focused in (False, True):
+        plate = settings_row(focused, rest=rgb(rest) + (int(rest[:2], 16),), focus=rgb(focus) + (255,),
+                             ink=rgb(light["ink"]), body=rgb(light["body"]))
+        save(plate, "light/settings/row-more{}.png".format("-focus" if focused else ""))
+        count += 1
     print("Claro's textures written to", MEDIA / "light", "({} files)".format(count))
 
 
