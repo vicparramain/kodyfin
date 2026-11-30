@@ -18,9 +18,8 @@ search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
 mylist        Mi lista's hearts (page button, item menu, the empty list's), a full row's round
               buttons and the empty list's glow
-sources       the marks of where a title is (Mi lista para todo, L31 and L32): Kodyfin's K., Netflix's
-              N, Prime Video's PV, Disney+'s D+ and another app's arrow, at the cards', the hero's and
-              the dialog's heights (media/sources)
+sources       the marks of where a title is (Mi lista para todo, L31 and L32): Kodyfin's K., and the
+              mask and edge of the services' logos, TMDb's (media/sources, masks/logo.png)
 settings      Ajustes and Kodi's settings windows (media/settings): section and tile icons,
               rows, switches, slider, the context menu's panel and the glow
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
@@ -1981,30 +1980,24 @@ def build_mylist():
     print("Mi lista textures written to", MEDIA)
 
 
-# ----- Mi lista para todo: where a title is (L31, L32) ------------------------------------------
+# ----- Mi lista para todo: where a title is (L31, L32, Mis servicios) ---------------------------
 
-# A title's mark (MiListaTodo.dc.html's .src): a chip as high as its row needs, at least as wide, its
-# short name in white, centred, 7 px either side (at 32), on its app's colour: Kodyfin's K. on the dark
-# ground with a faint edge, Netflix's N, Prime Video's PV, Disney+'s D+ with a light edge (never their
-# logos), and another app's mark, an arrow out, as the dark K. (the hero names the app). Fixed colours,
-# as everything on artwork: the same in every mode. Kodyfin's dot is a layer of its own (-dot), white,
-# which the skin tints with the accent.
+# Kodyfin's mark (MiListaTodo.dc.html's .src): a chip 32 high, at least as wide, K. in white, centred, 7 px
+# either side, on the dark ground with a faint edge; its dot is a layer of its own (-dot), white, which the
+# skin tints with the accent. The services wear their official logos (TMDb's, each provider's logo_path:
+# kodyfin.providers), cut by masks/logo.png to the chip's corners (a quarter of its side, as the board's 8
+# of 32) with the same faint edge on top (sources/edge-<size>.png), at each size they are drawn: Mi lista's
+# and the person page's posters (32), the hero's line (34), the dialog of a title from elsewhere (30) and
+# Mis servicios' rows (44). Fixed colours, as everything on artwork: the same in every mode.
 # (key, text, font, size at 32 px, fill RGBA, edge RGBA or None, edge width at 32 px)
 SOURCE_DARK, SOURCE_DARK_EDGE = (10, 11, 14, 255), (244, 245, 247, 77)
 SOURCE_MARKS = (
-    ("netflix", "N", "inter", 19, (0xE5, 0x09, 0x14, 255), None, 0),
-    ("prime", "PV", "inter", 15, (0x1D, 0x8F, 0xE1, 255), None, 0),
-    ("disney", "D+", "inter", 15, (0x13, 0x24, 0x6B, 255), (120, 170, 255, 128), 1.0),
     ("kodyfin", "K.", "archivo", 16, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
-    ("other", None, None, 0, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
 )
-# Heights and their names: Mi lista's cards (32, at the watched mark's place), the hero's line (30), the
-# dialog of a title not here (26); the corner's radius at each (the boards': 8, 8 and 7). Kodyfin's K.
-# shows on cards alone.
-SOURCE_SIZES = ((32, "", 8), (30, "-30", 8), (26, "-26", 7))
+SOURCE_SIZES = ((32, "", 8),)
 SOURCE_PAD = 7
-# The arrow out (the dialog's Ver en Netflix, "M7 17L17 7M9 7h8v8"), its strokes 2 wide in 24 units
-ARROW_OUT = [("line", [(7, 17), (17, 7)]), ("line", [(9, 7), (17, 7), (17, 15)])]
+LOGO_SIZES = (30, 32, 34, 44)
+LOGO_EDGE = 1.5  # px, at every size
 
 
 def source_font(name, size):
@@ -2024,9 +2017,9 @@ def source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius
     mask drawn 8 times larger and brought down alone, then laid in its colour: no fringe where a
     transparent pixel's colour would bleed."""
     scale = height / 32.0
-    font = source_font(font_name, round(size32 * scale) * SS) if text else None
-    ink = text.rstrip(".") if text else ""
-    advance = font.getlength(text) / SS if text else 0
+    font = source_font(font_name, round(size32 * scale) * SS)
+    ink = text.rstrip(".")
+    advance = font.getlength(text) / SS
     width = max(height, math.ceil(advance + 2 * SOURCE_PAD * scale))
     big_w, big_h = width * SS, height * SS
 
@@ -2045,35 +2038,49 @@ def source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius
         ImageDraw.Draw(ring).rounded_rectangle([line, line, big_w - 1 - line, big_h - 1 - line],
                                                radius=max(0, radius * SS - line), fill=0)
         chip = Image.alpha_composite(chip, layer(ring, edge))
-    ink_mask, dot = Image.new("L", (big_w, big_h), 0), None
-    if text:
-        # Capitals centred as CSS centres Inter's (line-height 1): the cap height's middle on the chip's
-        cap = font.getbbox("H", anchor="ls")
-        baseline = big_h / 2 + (cap[3] - cap[1]) / 2
-        left = (big_w - font.getlength(text)) / 2
-        ImageDraw.Draw(ink_mask).text((left, baseline), ink, font=font, fill=255, anchor="ls")
-        if text.endswith("."):
-            mark = Image.new("L", (big_w, big_h), 0)
-            ImageDraw.Draw(mark).text((left + font.getlength(ink), baseline), ".", font=font, fill=255, anchor="ls")
-            dot = layer(mark, (255, 255, 255, 255))
-    else:
-        side = round(18 * scale) * SS
-        arrow = icon(side, ARROW_OUT, width=2.2).getchannel("A")
-        ink_mask.paste(arrow, ((big_w - side) // 2, (big_h - side) // 2))
+    # Capitals centred as CSS centres Inter's (line-height 1): the cap height's middle on the chip's
+    cap = font.getbbox("H", anchor="ls")
+    baseline = big_h / 2 + (cap[3] - cap[1]) / 2
+    left = (big_w - font.getlength(text)) / 2
+    ink_mask = Image.new("L", (big_w, big_h), 0)
+    ImageDraw.Draw(ink_mask).text((left, baseline), ink, font=font, fill=255, anchor="ls")
+    dot = None
+    if text.endswith("."):
+        mark = Image.new("L", (big_w, big_h), 0)
+        ImageDraw.Draw(mark).text((left + font.getlength(ink), baseline), ".", font=font, fill=255, anchor="ls")
+        dot = layer(mark, (255, 255, 255, 255))
     chip = Image.alpha_composite(chip, layer(ink_mask, (255, 255, 255, 255)))
     return chip, dot
 
 
 def build_sources():
-    """media/sources: the marks of where a title is (Mi lista para todo, L31 and L32)."""
+    """media/sources and masks/logo.png: Kodyfin's mark, and the mask and edge of the services' logos
+    (Mi lista para todo, L31 and L32; Mis servicios)."""
     for key, text, font_name, size32, fill, edge, edge32 in SOURCE_MARKS:
         for height, suffix, radius in SOURCE_SIZES:
-            if key == "kodyfin" and suffix:
-                continue
             chip, dot = source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius)
             save(chip, "sources/{}{}.png".format(key, suffix))
             if dot is not None:
                 save(dot, "sources/{}-dot{}.png".format(key, suffix))
+    # The mask Kodi scales to each logo: a rounded square, its corner a quarter of its side
+    save(white(rounded_mask(128, 128, 32)), "masks/logo.png")
+    for size in LOGO_SIZES:
+        radius = size / 4.0
+        big = size * SS
+        outer = Image.new("L", (big, big), 0)
+        ImageDraw.Draw(outer).rounded_rectangle([0, 0, big - 1, big - 1], radius=radius * SS, fill=255)
+        line = LOGO_EDGE * SS
+        ImageDraw.Draw(outer).rounded_rectangle([line, line, big - 1 - line, big - 1 - line],
+                                                radius=max(0, radius * SS - line), fill=0)
+        alpha = np.asarray(downsample(outer, (size, size)), np.float32) / 255 * SOURCE_DARK_EDGE[3] / 255
+        edge = Image.new("RGBA", (size, size), SOURCE_DARK_EDGE[:3] + (0,))
+        edge.putalpha(Image.fromarray((alpha * 255).round().astype(np.uint8), "L"))
+        save(edge, "sources/edge-{}.png".format(size))
+    for stale in ("netflix", "prime", "disney", "other"):
+        for suffix in ("", "-30", "-26"):
+            old = MEDIA / "sources" / "{}{}.png".format(stale, suffix)
+            if old.exists():
+                old.unlink()
     print("where-a-title-is marks written to", MEDIA / "sources")
 
 
@@ -2334,6 +2341,8 @@ SECTION_ICONS = {
     "play": "M6 4l14 8-14 8z",
     "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
     "screen": "M3 5h18v12H3zM8 21h8M12 17v4",
+    # Mis servicios: four app tiles
+    "services": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     "kodi": "M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1",
     "about": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
 }
