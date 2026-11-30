@@ -419,24 +419,17 @@ def build_textures():
     track.paste(0, (0, 0, 6, STILL_BAR))
     save(white(track), "shapes/still-bar-track.png")
     # The carousel's dots (mockup 108): a 10 px dot drawn 1:1, and its halves, the ends of the pill
-    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width.
+    # of the pick on show (CarouselIncludes.xml), which keeps round ends at every width.
     # The TV doubles the 1080p picture to 4K and sharpens it: a crisp 10 px circle came out ringed
     # and stepped up close. So the edge is soft (a 9.5 px disc blurred by 0.32 px) and its partly
     # covered pixels a little stronger (coverage to the power 0.75: Kodi blends in gamma space, where
     # light on dark looks thin). The pill's middle is a column Kodi stretches with the same edge
-    # (pill-middle.png), and the fill's ends give the column their middle runs under to it, so no
-    # pixel adds up into a light spot (pill-fill-left.png, pill-fill-right.png).
+    # (pill-middle.png).
     dot, middle = soft_disc(10, 9.5, 0.32, 0.75)
     save(white(dot), "shapes/dot.png")
     save(white(dot.crop((0, 0, 5, 10))), "shapes/dot-left.png")
     save(white(dot.crop((5, 0, 10, 10))), "shapes/dot-right.png")
     save(white(middle), "shapes/pill-middle.png")
-    edge = [y for y in range(10) if middle.getpixel((0, y)) < 255]
-    for name, box, column in (("left", (0, 0, 5, 10), 4), ("right", (5, 0, 10, 10), 0)):
-        end = dot.crop(box)
-        for y in edge:
-            end.putpixel((column, y), 0)
-        save(white(end), "shapes/pill-fill-{}.png".format(name))
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):
@@ -559,16 +552,17 @@ def build_textures():
     print("textures written to", MEDIA)
 
 
-# The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html): a pill per place, 52 px tall and
-# round, its 26 px icon 18 px in, the label 12 px after the icon and 22 px of room after the label.
+# The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html, 15 % larger: the user found it small
+# on the TV): a pill per place, 60 px tall and round, its 30 px icon 21 px in, the label 14 px after
+# the icon and 25 px of room after the label.
 # A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
 # end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
-# one width in every look and its label starts 57 px in (TopBarPill in Includes.xml). Looks, as
+# one width in every look and its label starts 66 px in (TopBarPill in Includes.xml). Looks, as
 # (fill, icon): rest, no fill and the icon quiet; here, the place on show, the text colour at 10 %
 # and the icon in it; focus, the text colour and the icon in the ink. Rest and here are one colour
 # each, drawn white for the skin to tint with the mode's (meta, text); focus has two, baked, and
 # Claro has its own copy (media/light). Strokes 1.9 in the icon's 24 units, as the board's.
-BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 52, 26, 18, (56, 26), 1.9
+BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 60, 30, 21, (65, 30), 1.9
 BAR_LOOKS = {"rest": (None, (255, 255, 255)), "here": ((255, 255, 255, 26), (255, 255, 255)),
              "focus": (TEXT_INK + (255,), INK)}
 BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
@@ -1695,9 +1689,9 @@ def build_apps():
         face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - MOVE_CHEVRON) // 2, (MOVE_DISC - MOVE_CHEVRON) // 2))
         face.putalpha(disc)
         save(face, "apps/move-{}.png".format(side))
-    # The control centre: the clock's pill, the bar's last stop (52 px, round ends: 9-slice, border
-    # 26), and the panel's icons
-    save(white(rounded_mask(60, 52, 26)), "bar/clock-pill.png")
+    # The control centre: the clock's pill, the bar's last stop (60 px as the bar's, round ends:
+    # 9-slice, border 30), and the panel's icons
+    save(white(rounded_mask(68, 60, 30)), "bar/clock-pill.png")
     for name, d in CONTROL_ICONS.items():
         save(path_icon(26, d, 1.8), "control/{}.png".format(name))
     print("apps' textures written")

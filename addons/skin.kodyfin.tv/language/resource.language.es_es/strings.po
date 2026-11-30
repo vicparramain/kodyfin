@@ -1409,6 +1409,19 @@ msgctxt "#31482"
 msgid "{weekday}, {day} {month}"
 msgstr "{weekday}, {day} de {month}"
 
+# The control centre's weather (board L36): Tiempo en <city>, the day's lowest and highest
+msgctxt "#31483"
+msgid "Weather in"
+msgstr "Tiempo en"
+
+msgctxt "#31484"
+msgid "min"
+msgstr "mín"
+
+msgctxt "#31485"
+msgid "max"
+msgstr "máx"
+
 # Acerca de: the weather beside the clock, its data (Open-Meteo's, under CC BY 4.0), its places (GeoNames, through Open-Meteo's geocoding) and the network's place (GeoJS), and its icons (Lucide's, ISC)
 msgctxt "#31960"
 msgid "Weather: Open-Meteo.com (CC BY 4.0), GeoNames and GeoJS"

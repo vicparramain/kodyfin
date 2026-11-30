@@ -22,6 +22,268 @@
     </definition>
   </include>
 
+  <!-- The weather on top of the panel (board L36; service.kodyfin's kodyfin.weather.*): Tiempo en its
+       city, the large icon, the temperature, the sky in words with the day's lowest and highest, the
+       next six hours, and Open-Meteo's name beside its data, as its licence (CC BY 4.0) asks. Nothing
+       while there is no forecast: a hidden group takes no room in the panel's grouplist -->
+  <include name="ControlWeather">
+    <control type="group">
+      <width>544</width>
+      <height>272</height>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.temp))</visible>
+      <control type="label">
+        <width>544</width>
+        <height>34</height>
+        <aligny>center</aligny>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31483] $INFO[Window(Home).Property(kodyfin.weather.city)]</label>
+      </control>
+      <!-- The icon, the temperature as wide as it is ("9°" to "−12°"), the sky and the day beside it -->
+      <control type="grouplist">
+        <top>34</top>
+        <width>544</width>
+        <height>76</height>
+        <orientation>horizontal</orientation>
+        <itemgap>16</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="image">
+          <top>10</top>
+          <width>56</width>
+          <height>56</height>
+          <texture colordiffuse="text">$INFO[Window(Home).Property(kodyfin.weather.icon.large)]</texture>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>76</height>
+          <aligny>center</aligny>
+          <font>clockpanel</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.weather.temp)]</label>
+        </control>
+        <control type="group">
+          <width>300</width>
+          <height>76</height>
+          <control type="label">
+            <top>8</top>
+            <width>300</width>
+            <height>30</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>button22</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.condition)]</label>
+          </control>
+          <control type="label">
+            <top>40</top>
+            <width>300</width>
+            <height>26</height>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>meta</textcolor>
+            <label>$LOCALIZE[31484] $INFO[Window(Home).Property(kodyfin.weather.min)]  ·  $LOCALIZE[31485] $INFO[Window(Home).Property(kodyfin.weather.max)]</label>
+          </control>
+        </control>
+      </control>
+        <control type="group">
+          <left>0</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),1)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.1.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.1.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.1.temp)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>94</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),2)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.2.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.2.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.2.temp)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>188</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),3)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.3.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.3.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.3.temp)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>282</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),4)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.4.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.4.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.4.temp)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>376</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),5)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.5.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.5.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.5.temp)]</label>
+          </control>
+        </control>
+        <control type="group">
+          <left>470</left>
+          <top>118</top>
+          <visible>Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.weather.hours),6)</visible>
+          <control type="label">
+            <width>72</width>
+            <height>24</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>hint</font>
+            <textcolor>meta</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.6.time)]</label>
+          </control>
+          <control type="image">
+            <left>22</left>
+            <top>32</top>
+            <width>28</width>
+            <height>28</height>
+            <texture colordiffuse="body">$INFO[Window(Home).Property(kodyfin.weather.hour.6.icon)]</texture>
+          </control>
+          <control type="label">
+            <top>66</top>
+            <width>72</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>caption</font>
+            <textcolor>text</textcolor>
+            <label>$INFO[Window(Home).Property(kodyfin.weather.hour.6.temp)]</label>
+          </control>
+        </control>
+      <!-- Open-Meteo's name beside its data, as its licence asks -->
+      <control type="label">
+        <top>222</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31965]</label>
+      </control>
+    </control>
+  </include>
+
   <!-- A row that opens one of Android's pages (L30): 544x64, its icon, its name, a value and the arrow
        of what leaves Kodyfin. OK tells the service (so coming back finds the focus here, not on an app's
        tile) and opens the page as the service says (launch: the Home property with
