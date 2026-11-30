@@ -255,8 +255,9 @@ class Cache(object):
 # ----- the title Gemini recognised -------------------------------------------------------------
 
 # A title recognised: Gemini's guess (ai.Guess), the title key of the server index when it is
-# available, the name and year to say (TMDb's Spanish title, else Gemini's), and whether TMDb knows it
-Match = namedtuple("Match", "guess key name year known")
+# available, the name and year to say (TMDb's Spanish title, else Gemini's), whether TMDb knows it,
+# and its TMDb id (None without one), for the titles TMDb recommends with it
+Match = namedtuple("Match", "guess key name year known tmdb", defaults=(None,))
 
 
 def pick_result(results, guess):
@@ -314,7 +315,8 @@ def resolve_one(guess, catalog, imdb_keys=None, client=None):
             imdb = client.imdb_id(guess.kind, found["id"])
             key = _visible(catalog, imdb_keys.get((guess.kind, imdb))) if imdb else None
         key = key or by_name(catalog, guess, (found.get("title"), found.get("original")))
-        return Match(guess, key, found.get("title") or guess.title, found.get("year") or guess.year, True)
+        return Match(guess, key, found.get("title") or guess.title, found.get("year") or guess.year, True,
+                     str(found["id"]))
     return Match(guess, by_name(catalog, guess), guess.title, guess.year, client is None)
 
 
@@ -331,6 +333,22 @@ def resolve(guesses, catalog, imdb_keys=None, make_client=None):
 
     matches = jobs.each(one, guesses, at_once=len(guesses) or 1)
     return [match for match in matches if match.known or match.key]
+
+
+ALIKE = 10  # titles like the one recognised, at most: TMDb's recommendations for it, then Gemini's
+
+
+def alike_keys(catalog, recommended, skip=(), count=ALIKE):
+    """The title keys of TMDb's recommendations for a title ([(kind, TMDb id)], tmdb.Client's) that a
+    library kodyfin shows holds, in TMDb's order, each once, those in skip left out."""
+    keys, skip = [], set(skip)
+    for kind, tmdb_id in recommended or ():
+        key = _visible(catalog, catalog.by_tmdb.get((kind, str(tmdb_id))))
+        if key and key not in skip and key not in keys:
+            keys.append(key)
+        if len(keys) >= count:
+            break
+    return keys
 
 
 # ----- what the window shows -------------------------------------------------------------------
@@ -426,7 +444,8 @@ def headlines(result, request, texts, found_names=None, fit=plain_fit):
         line = fit("line", template, titles=listed(result.missing, texts)) if result.missing else ""
         return Headlines(texts.which if len(result.found) > 1 else texts.which_one, line, for_request)
     template = texts.maybe_missing_many if len(result.missing) > 1 else texts.maybe_missing
-    return Headlines("", fit("line", template, titles=listed(result.missing, texts)), for_request)
+    return Headlines("", fit("line", template, titles=listed(result.missing, texts)),
+                     fit("row", texts.alike, title=lead.name))
 
 
 def fit_to(width, font, size, template, **values):
