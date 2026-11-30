@@ -13,13 +13,15 @@ from kodyfin import pages, people, playing, present, screensaver, skipping
 ROOT = Path(__file__).resolve().parent.parent
 ADDONS = ROOT / "addons"
 SIZES = ("fillWidth", "fillHeight", "maxWidth", "maxHeight")
-# Each box at 1080p, with the focus's zoom (1.06), and what may fill it
+# Each box at 1080p, with the focus's zoom (1.06), and what may fill it. Posters and cards keep
+# about a third more for sharpness (present.py says why): at exactly their size they looked soft.
+HEADROOM = 1.3
 DRAWN = {
-    "poster": (240 * 1.06, 360 * 1.06),      # PosterBody, every row and the grid
-    "landscape": (352 * 1.06, 198 * 1.06),   # CardBody; the tiles are 352x176
+    "poster": (240 * 1.06 * HEADROOM, 360 * 1.06 * HEADROOM),      # PosterBody, every row and the grid
+    "landscape": (352 * 1.06 * HEADROOM, 198 * 1.06 * HEADROOM),   # CardBody; the tiles are 352x176
     "fanart": (1400, 820),                   # the hero (Home.xml, the item pages)
     "clearlogo": (900, 108),                 # the hero's 900x96 and the movie page's 900x108
-    "thumb": (352 * 1.06, 198 * 1.06),
+    "thumb": (352 * 1.06 * HEADROOM, 198 * 1.06 * HEADROOM),
 }
 TMDB_SIZES = {"w45", "w92", "w154", "w185", "w300", "w342", "w500", "h632"}  # never "original"
 
