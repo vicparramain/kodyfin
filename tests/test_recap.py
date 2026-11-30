@@ -99,7 +99,7 @@ def test_a_recap_never_holds_what_comes_after_the_point(sample):
         assert word.lower() not in (system + prompt).lower()
     # Nor the summary of the episode in progress (it tells its end), nor the next one's, nor a special
     assert "confiesa" not in prompt and "veinte años" not in prompt and "cámaras" not in prompt
-    assert "Lo dejaron en el minuto 35" in prompt and "Ha dicho tu nombre." in prompt
+    assert "Lo dejó en el minuto 35" in prompt and "Ha dicho tu nombre." in prompt
     assert [ref for ref, _, _ in data["older"]][-1] == "T2 · E5" and len(data["older"]) == 10
     assert data["last"] == {"ref": "T2 · E6", "name": "El faro", "season": 2, "episode": 6, "until": 35}
     assert schema["properties"]["parrafos"]["maxItems"] == 3
@@ -111,7 +111,7 @@ def test_an_episode_left_part_way_without_subtitles_ends_at_the_one_before(sampl
     _, prompt, _ = recap.recap_prompt(data)
     assert data["last"]["ref"] == "T2 · E5" and data["last"]["until"] is None
     assert data["summary"].startswith("En la cala encuentran") and "confiesa" not in prompt
-    assert "El último capítulo que vieron, entero: T2 · E5 «La llave»" in prompt
+    assert "El último capítulo que vio, entero: T2 · E5 «La llave»" in prompt
 
 
 def test_an_episode_seen_whole_without_subtitles_is_told_by_its_summary(sample):
@@ -135,7 +135,7 @@ def test_a_film_is_told_from_its_subtitles_only():
     data = recap.recap_input(point, (), cues)
     _, prompt, _ = recap.recap_prompt(data)
     assert "Ya casi." in prompt and "no se cuenta" not in prompt
-    assert prompt.startswith("Una película. La dejaron en el minuto 48.")
+    assert prompt.startswith("Una película. La dejó en el minuto 48.")
 
 
 def test_what_was_missed_is_the_last_minutes_and_who_was_there(sample):
@@ -171,11 +171,21 @@ def test_sentences_with_unknown_names_or_about_the_text_are_dropped():
     assert dropped == 2
 
 
+def test_ponme_al_dia_speaks_to_the_viewer_in_the_singular():
+    assert "«Lo dejaste cuando…»" in recap.RECAP_SYSTEM and recap.RECAP_TASK == "Tarea: ponle al día de lo que vio hasta ese punto."
+    for text in (recap.RECAP_SYSTEM, recap.MISSED_SYSTEM):
+        assert not any(word in text for word in ("pareja", "dejasteis", "vieron", "les recuerdas"))
+    # What the model may still write in the plural reads in the singular; a character's words stay
+    paragraphs, dropped = recap.checked(["Inés sube al faro. Tomás le dice: «Os esperaba». Lo dejasteis ahí."],
+                                        recap.source_words("Inés Tomás faro"))
+    assert paragraphs == ["Inés sube al faro. Tomás le dice: «Os esperaba». Lo dejaste ahí."] and dropped == 0
+
+
 def test_cutting_to_the_box_keeps_where_it_was_left():
     first = " ".join("Inés hizo la cosa número {} en el pueblo del faro.".format(n) for n in range(12))
-    last = "Más tarde subieron al faro. Lo dejasteis cuando la voz dijo el nombre de Tomás."
+    last = "Más tarde subieron al faro. Lo dejaste cuando la voz dijo el nombre de Tomás."
     paragraphs = recap.fitted([first, last], recap.RECAP_BOX)
-    assert paragraphs[-1].endswith("Lo dejasteis cuando la voz dijo el nombre de Tomás.")
+    assert paragraphs[-1].endswith("Lo dejaste cuando la voz dijo el nombre de Tomás.")
     assert recap.lines_of(paragraphs, recap.RECAP_BOX) <= recap.RECAP_BOX[3]
     alone = recap.fitted([first + " " + last], recap.RECAP_BOX)
     assert alone[0].endswith("el nombre de Tomás.")
@@ -197,7 +207,7 @@ def test_a_recap_from_the_recorded_answer(sample, fixture):
     data = recap.recap_input(recap.series_point(sample["episodes"]), sample["episodes"], sample["cues"])
     paragraphs, dropped, answer = recap.recap(client, data)
     assert 1 <= len(paragraphs) <= 3 and dropped == 0
-    assert paragraphs[-1].startswith("Lo dejasteis")
+    assert paragraphs[-1].startswith("Lo dejaste ")  # recorded in the plural, it reads in the singular
     assert not any(word.lower() in " ".join(paragraphs).lower() for word in sample["after"])
     assert answer.usage["prompt"] > 0 and answer.model.startswith("gemini")
     body = sent[0]
@@ -312,7 +322,8 @@ def test_a_recap_is_kept_for_its_point(sample, tmp_path):
     point, found = made(sample)
     kept = recap.Recaps(str(tmp_path))
     kept.put(found)
-    assert kept.get("series-orilla", "ep206@2120")["paragraphs"] == ["Uno.", "Lo dejasteis cuando…"]
+    # Kept from before 30 November 2026, in the plural: it reads in the singular
+    assert kept.get("series-orilla", "ep206@2120")["paragraphs"] == ["Uno.", "Lo dejaste cuando…"]
     assert kept.get("series-orilla", "ep206@end") is None  # watched further since: made again
     assert kept.get("series-orilla")["ref_episode"] == 6 and kept.get("series-orilla")["text"] is True
 

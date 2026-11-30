@@ -2,7 +2,7 @@
 
 Gemini is asked through Client.generate() and a JSON schema for its answer:
 - Elegidas para ti, a daily row of Inicio: from the daily scoring's best unwatched titles,
-  Gemini picks about 15 and writes a short reason for each ("Porque os encantó Arcane");
+  Gemini picks about 15 and writes a short reason for each ("Porque te encantó Arcane");
 - in the same request, a reason for each of today's carousel picks, and 2 or 3 themed rows,
   Netflix's micro-genres, each a name and 10 to 15 titles (kodyfin.themes);
 - Dime qué te apetece, Buscar's AI mode: up to 20 available titles for what the user typed or
@@ -590,16 +590,16 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
 
 # ----- the prompts ------------------------------------------------------------------------
 
-SYSTEM_RULES = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele. Escribes los motivos como un amigo que sabe mucho de cine y series: concretos, variados y honestos.
+SYSTEM_RULES = """Recomiendas películas y series en kodyfin, la app con la que se ve la tele en una casa de España. Escribes los motivos como un amigo que sabe mucho de cine y series: concretos, variados y honestos.
 Reglas:
 1. {first}
-2. Escribe en español de España y habla a la pareja en plural («os», «vuestro»).
+2. Escribe en español de España y habla de tú, en singular, a quien ve la tele («te», «tu»), nunca en plural («os», «vuestro»).
 3. Cada motivo es una frase corta y natural, sin punto final, del largo que pide cada tarea.
-4. Cada motivo da un gancho concreto de su título, sacado de su ficha. Los mejores: un vínculo con algo que vieron (la misma dirección, alguien del reparto) o lo más llamativo de qué va (un lugar, una situación, un personaje), con tus palabras y en pocas, sin copiar ni resumir la ficha, y si cabe con el tono o el formato. También valen cuánto dura o cuántos episodios tiene, de dónde es, su nota o que es la mejor valorada de su año, mejor junto a algo de qué va que solos. Cambia de tipo de gancho de un título a otro.
-5. Di solo lo que está en los datos: la ficha de cada título y lo que la pareja ha visto o valorado. No inventes nada: ni nombres, ni cifras, ni lugares, ni premios, ni críticas. Del argumento, como mucho lo que cuenta «de qué va», sin destripar nada. Nada de «obra maestra», «joya», «imprescindible» ni superlativos.
-6. Nunca te limites a nombrar géneros, el tipo o el año («Misterio y ciencia ficción», «Drama de 2021»), ni a decir con otras palabras lo que piden («Terror cortito para esta noche»), ni a prometer sin decir por qué («Os va a encantar», «Perfecta para esta noche»).
-7. Varía la forma: ninguna, como «Porque visteis …», «Si os gustó …» o «Con …», en más de un tercio de los motivos de una tarea, y ningún título visto en más de dos.
-8. Si nombras algo que vieron, escríbelo como en lo que han visto, entre comillas latinas y sin el año («Hielo fino»), nunca el título que recomiendas, y solo si de verdad se parecen. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no, «visteis». No digas cómo lo vivieron.
+4. Cada motivo da un gancho concreto de su título, sacado de su ficha. Los mejores: un vínculo con algo que vio (la misma dirección, alguien del reparto) o lo más llamativo de qué va (un lugar, una situación, un personaje), con tus palabras y en pocas, sin copiar ni resumir la ficha, y si cabe con el tono o el formato. También valen cuánto dura o cuántos episodios tiene, de dónde es, su nota o que es la mejor valorada de su año, mejor junto a algo de qué va que solos. Cambia de tipo de gancho de un título a otro.
+5. Di solo lo que está en los datos: la ficha de cada título y lo que ha visto o valorado. No inventes nada: ni nombres, ni cifras, ni lugares, ni premios, ni críticas. Del argumento, como mucho lo que cuenta «de qué va», sin destripar nada. Nada de «obra maestra», «joya», «imprescindible» ni superlativos.
+6. Nunca te limites a nombrar géneros, el tipo o el año («Misterio y ciencia ficción», «Drama de 2021»), ni a decir con otras palabras lo que pide («Terror cortito para esta noche»), ni a prometer sin decir por qué («Te va a encantar», «Perfecta para esta noche»).
+7. Varía la forma: ninguna, como «Porque viste …», «Si te gustó …» o «Con …», en más de un tercio de los motivos de una tarea, y ningún título visto en más de dos.
+8. Si nombras algo que vio, escríbelo como en lo que ha visto, entre comillas latinas y sin el año («Hielo fino»), nunca el título que recomiendas, y solo si de verdad se parecen. Di «te encantó» solo si lo valoró con Me encanta, «te gustó» con Me gusta o Trakt de 6 a 8, y si no, «viste». No digas cómo lo vivió.
 9. Las cifras, como en la ficha y en cifras, no en letras: los minutos, las temporadas y los episodios, el año, la nota de TMDb con su decimal («78 minutos», «12 episodios», «de 2019», «un 7,8 en TMDb»). Los nombres, con sus mayúsculas.
 10. No uses las palabras «servidor», «catálogo», «candidato», «lista» ni «número».
 Motivos del tipo que buscamos (no los copies):
@@ -608,36 +608,36 @@ Motivos del tipo que buscamos (no los copies):
 - Hora y media de tensión en una casa encantada
 - Anime corto: 12 episodios
 - Un pueblo aislado por la nieve y un secreto
-- La mejor nota de 2019 que tenéis"""
+- La mejor nota de 2019 que tienes"""
 FIRST_RULE = ("Elige solo entre los títulos numerados que te damos, por su número. No nombres ningún título que no "
               "esté en lo que te damos.")
 # Buscar's request may describe a title that is not among them: only «busca» may name it
 ASK_FIRST_RULE = ("En «titulos», elige solo entre los títulos numerados que te damos, por su número, y en los motivos "
                   "no nombres ningún título que no esté en lo que te damos. Solo en «busca» puedes nombrar el título "
-                  "que describen, aunque no esté.")
+                  "que describe, aunque no esté.")
 SYSTEM = SYSTEM_RULES.format(first=FIRST_RULE)
 ASK_SYSTEM = SYSTEM_RULES.format(first=ASK_FIRST_RULE)
 
-HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente primero:"
-NO_HISTORY = "Aún no han visto ni valorado nada."
+HISTORY_HEADING = "Lo que ha visto o valorado hace poco, lo más reciente primero:"
+NO_HISTORY = "Aún no ha visto ni valorado nada."
 CANDIDATES_HEADING = ("Disponibles y sin ver, con su ficha cuando la hay (duración, temporadas y episodios disponibles, "
                       "nota de TMDb, dirección o creación, reparto, país si no es Estados Unidos, vínculos con lo que "
-                      "han visto y de qué va). El país es de dónde es, no dónde pasa: «terror australiano», no «en "
+                      "ha visto y de qué va). El país es de dónde es, no dónde pasa: «terror australiano», no «en "
                       "Australia», salvo que lo diga de qué va:")
 PICKS_HEADING = "Hoy, en «¿No sabes qué ver?»:"
 
-CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Para cada uno, un motivo de cuatro a siete palabras (unos 40 caracteres: va en dos líneas bajo el póster) con su gancho concreto."
+CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que le vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Para cada uno, un motivo de cuatro a siete palabras (unos 40 caracteres: va en dos líneas bajo el póster) con su gancho concreto."
 PICKS_TASK = "«¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}, de 25 a 60 caracteres (una línea junto a su título), con su gancho concreto."
 DAILY_TASK = "Tareas:\n- " + CHOSEN_TASK + "\n- " + PICKS_TASK
 DAILY_TASK_NO_PICKS = "Tarea: " + CHOSEN_TASK
 # With the themed rows (kodyfin.themes.task), whose part follows
 DAILY_TASK_THEMES = "Tareas:\n- " + CHOSEN_TASK
 
-ASK_TASK = """Piden: «{request}»
+ASK_TASK = """Lo que pide: «{request}»
 
-Primero decide qué piden («pide»):
-- «titulo» si buscan una película o serie concreta que existe: la describen sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o dan su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describen encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo de cuatro a siete palabras que diga con un dato de su ficha en qué se le parece, sin nombrarla ni hablar de lo que vieron.
-- «ganas» si dicen lo que les apetece ver: un género, un plan, con quién lo verán, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que piden, el que mejor encaje primero. Cada motivo, de cuatro a siete palabras, une el título a lo que piden con un dato concreto de su ficha (cuánto dura, de qué va, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición: para «algo de miedo cortito», «Hora y media de tensión en una casa encantada», no «Terror cortito para esta noche». Varía cómo empiezan: no todos por la duración ni por los episodios. Si ninguno encaja, no elijas ninguno."""
+Primero decide qué pide («pide»):
+- «titulo» si busca una película o serie concreta que existe: la describe sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o da su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describe encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo de cuatro a siete palabras que diga con un dato de su ficha en qué se le parece, sin nombrarla ni hablar de lo que vio.
+- «ganas» si dice lo que le apetece ver: un género, un plan, con quién lo verá, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que pide, el que mejor encaje primero. Cada motivo, de cuatro a siete palabras, une el título a lo que pide con un dato concreto de su ficha (cuánto dura, de qué va, quién sale, de dónde es, su nota) o con algo que vio, sin repetir ni parafrasear la petición: para «algo de miedo cortito», «Hora y media de tensión en una casa encantada», no «Terror cortito para esta noche». Varía cómo empiezan: no todos por la duración ni por los episodios. Si ninguno encaja, no elijas ninguno."""
 
 
 def _picked(maximum, count):
@@ -707,9 +707,9 @@ def clean_reason(text):
     return text[:1].upper() + text[1:]
 
 
-# A reason that says the household watched something must name a title of the history
-WATCHED_WORDS = re.compile(r"\b(visteis|vistes|habeis visto|os gusto|os encanto|tras ver|despues de ver|"
-                           r"como os gusto|igual que)\b")
+# A reason that says the household watched something must name a title of the history: "viste", "te
+# gustó", and the plural kodyfin spoke in before (kodyfin.reasons)
+WATCHED_WORDS = reasons.WATCHED_WORDS
 
 
 def plausible(reason, entry, seen):
@@ -1328,17 +1328,19 @@ def read(path, source=None):
 
 
 def chosen(data):
-    """Elegidas para ti: [(copy id, reason)] of today's answer, empty without one."""
+    """Elegidas para ti: [(copy id, reason)] of today's answer, empty without one; a reason written in
+    the plural before 30 November 2026 reads in the singular (kodyfin.reasons.singular)."""
     if not data or data.get("state") != "ok":
         return []
-    return [(pick["id"], pick.get("reason") or "") for pick in data.get("chosen") or [] if pick.get("id")]
+    return [(pick["id"], reasons.singular(pick.get("reason") or "")) for pick in data.get("chosen") or []
+            if pick.get("id")]
 
 
 def reason_for(data, item_id):
-    """The reason line of a ¿No sabes qué ver? pick, or ""."""
+    """The reason line of a ¿No sabes qué ver? pick, or "" (in the singular, as chosen's)."""
     if not data or data.get("state") != "ok":
         return ""
-    return (data.get("reasons") or {}).get(item_id) or ""
+    return reasons.singular((data.get("reasons") or {}).get(item_id) or "")
 
 
 def without_disliked(data, copies):

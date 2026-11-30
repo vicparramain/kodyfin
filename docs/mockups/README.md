@@ -8,6 +8,8 @@ The same day Pelis and Series stopped being places: there is one Inicio, and the
 
 Later that day a top bar replaced the rail: boards 42 to 49, option A, built with an Inicio pill between Buscar and Mi lista (the user's choice), its house the first boards' rail icon. The rails of boards 25 to 41 are superseded too, and everything starts at 96 instead of 168.
 
+On 30 November 2026 the app turned to the singular (the user's rule: tú, never vosotros). The boards' plural copy reads in the singular on the TV: "Porque os encantó…" is "Porque te encantó…", "Si os gustó…" "Si te gustó…", "Lo dejasteis cuando…" "Lo dejaste cuando…", "La dejasteis hace 12 días" "La dejaste hace 12 días", "Repasando lo que habéis visto…" "Repasando lo que has visto…", and "lo que os apetece" "lo que te apetece".
+
 | PNG | Screen | Source |
 |---|---|---|
 | 01-home.png | Inicio: hero with rating and plot, Seguir viendo, Novedades en pelis | source/Main.dc.html |
