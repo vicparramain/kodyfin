@@ -4,8 +4,8 @@ Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [route ...]
        python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
        python tools/perf.py compare <folder> [--runs N] [route ...]   (an older copy of the add-ons,
                                                  such as git archive's, and this one in turns)
-       python tools/perf.py daily [--fresh]     (the service's daily rows: their longest stretch
-                                                 of CPU between two pauses)
+       python tools/perf.py daily [--fresh] [--memory]   (the service's daily rows: their longest
+                                                 stretch of CPU between two pauses, their memory)
 
 Kodi starts a new Python interpreter for every plugin call (reuselanguageinvoker is off: see
 plugin.video.kodyfin's addon.xml), so each row of Inicio pays its imports again. This runs
@@ -550,6 +550,9 @@ def daily(argv):
     if not index:
         sys.exit("The profile's server index is not whole for this login")
     pause = Stretches()
+    if "--memory" in argv:  # tracemalloc slows Python down: the stretches then count double
+        import tracemalloc
+        tracemalloc.start()
     started = time.perf_counter()
     try:
         summary = dailyrows.make(api, index, os.path.join(profile, "discovery.json"), tmdb_key=settings["tmdb_key"],
@@ -562,6 +565,13 @@ def daily(argv):
     print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}".format(
         time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete))
     pause.report("daily rows")
+    if "--memory" in argv:
+        current, peak = tracemalloc.get_traced_memory()
+        del summary
+        import gc
+        gc.collect()
+        print("Python memory: {:.1f} MB at the peak, {:.1f} MB at the end, {:.1f} MB once collected".format(
+            peak / 1e6, current / 1e6, tracemalloc.get_traced_memory()[0] / 1e6))
 
 
 if __name__ == "__main__":
