@@ -1120,59 +1120,11 @@ msgid "Recommendations with AI"
 msgstr ""
 
 msgctxt "#31675"
-msgid "Chosen for you, the themed rows, why for the carousel and Tell me what you feel like in Search"
+msgid "Chosen for you, the themed rows, why for the carousel and the AI row in Search"
 msgstr ""
 
 msgctxt "#31676"
 msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
-msgstr ""
-
-msgctxt "#31677"
-msgid "Tell me what you feel like"
-msgstr ""
-
-msgctxt "#31678"
-msgid "Tell me what you feel like…"
-msgstr ""
-
-msgctxt "#31679"
-msgid "Ask"
-msgstr ""
-
-msgctxt "#31680"
-msgid "Write it in your own words, or say it with the mic. The AI will choose among what is available and tell you why."
-msgstr ""
-
-msgctxt "#31681"
-msgid "For example"
-msgstr ""
-
-msgctxt "#31682"
-msgid "“something scary and short”"
-msgstr ""
-
-msgctxt "#31683"
-msgid "“a series like Arcane”"
-msgstr ""
-
-msgctxt "#31684"
-msgid "“a film to watch with my mother”"
-msgstr ""
-
-msgctxt "#31685"
-msgid "Gemini, Google's AI, gets what you ask for and the title, year and genres of what you have watched and of what is available. It can be wrong."
-msgstr ""
-
-msgctxt "#31686"
-msgid "Back returns to searching by title"
-msgstr ""
-
-msgctxt "#31687"
-msgid "It will choose among what is available and tell you why"
-msgstr ""
-
-msgctxt "#31688"
-msgid "To use the AI, add your Gemini key in Settings, Accounts."
 msgstr ""
 
 msgctxt "#31712"
@@ -1244,4 +1196,16 @@ msgstr ""
 
 msgctxt "#31800"
 msgid "Themed rows"
+msgstr ""
+
+msgctxt "#31780"
+msgid "A title, a person or what you feel like"
+msgstr ""
+
+msgctxt "#31781"
+msgid "I didn't hear you"
+msgstr ""
+
+msgctxt "#31785"
+msgid "Say a title, a person or what you feel like"
 msgstr ""
