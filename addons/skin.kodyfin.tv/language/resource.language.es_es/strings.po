@@ -1197,3 +1197,27 @@ msgstr "Elegida por lo que sueles ver"
 msgctxt "#31713"
 msgid "View details"
 msgstr "Ver ficha"
+
+msgctxt "#31730"
+msgid "OK opens their page · the video waits, paused"
+msgstr "OK abre su ficha · el vídeo espera en pausa"
+
+msgctxt "#31731"
+msgid "Episodes"
+msgstr "Episodios"
+
+msgctxt "#31732"
+msgid "Chapters"
+msgstr "Capítulos"
+
+msgctxt "#31733"
+msgid "OK puts it on from where you left it"
+msgstr "OK lo pone desde donde lo dejaste"
+
+msgctxt "#31734"
+msgid "OK jumps there"
+msgstr "OK salta ahí"
+
+msgctxt "#31735"
+msgid "Now"
+msgstr "Ahora"
