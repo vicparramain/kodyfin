@@ -428,7 +428,10 @@
         <left>96</left>
         <top>$PARAM[top]</top>
         <visible allowhiddenfocus="true">ControlGroup($PARAM[base]0).HasFocus</visible>
+        <!-- In and out with the row's own fade (MyVideoNav.xml), so the two cross: gone at once, the
+             tray left a gap the row filled 160 ms later -->
         <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         <include content="RateTrayButton"><param name="id" value="$PARAM[base]1"/><param name="kind" value="down"/><param name="left" value="0"/><param name="rated" value="$EXP[PageRatedDown]"/><param name="onleft" value="noop"/><param name="onright" value="$PARAM[base]2"/></include>
         <include content="RateTrayButton"><param name="id" value="$PARAM[base]2"/><param name="kind" value="up"/><param name="left" value="80"/><param name="rated" value="$EXP[PageRatedUp]"/><param name="onleft" value="$PARAM[base]1"/><param name="onright" value="$PARAM[base]3"/></include>
         <include content="RateTrayButton"><param name="id" value="$PARAM[base]3"/><param name="kind" value="love"/><param name="left" value="160"/><param name="rated" value="$EXP[PageRatedLove]"/><param name="onleft" value="$PARAM[base]2"/><param name="onright" value="noop"/></include>
@@ -453,6 +456,8 @@
         <itemgap>14</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <visible>ControlGroup($PARAM[base]0).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         <control type="label">
           <width>auto</width>
           <height>24</height>
