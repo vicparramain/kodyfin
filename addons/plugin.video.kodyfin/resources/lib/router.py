@@ -39,15 +39,15 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
                                    the row>, and without tmdb when the server has no TMDb id: then
                                    with name and match=<type>:<id>; from the player's Reparto with
                                    player=1 too (kodyfin.playing.person_path): Back returns to the video
-  ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
+  ?row=person&key=..&part=server|services&filter=..&t=..  the person page's two rows
   ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the top bar
   ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
                                    page kept (v: their version); top10 while the list is empty
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
-  ?action=missing&kind=..&tmdb=..&title=..&year=..  a title not on the server: its dialog (mockup L32):
-                                   where to watch it, Añadir a Mi lista (or Quitar), Ver en <app>, its trailer
+  ?action=missing&kind=..&tmdb=..&title=..&year=..  a title from the user's services: its dialog (mockup
+                                   L32): where to watch it, Añadir a Mi lista (or Quitar), Ver en <app>, its trailer
   ?action=elsewhere&kind=..&tmdb=..&title=..&year=..  OK on a title from elsewhere in Mi lista: opens it
                                    in its app (Mi lista para todo), else its dialog
   ?action=version&id=..            pick a version, then play it
