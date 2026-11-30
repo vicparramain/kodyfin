@@ -2563,10 +2563,92 @@ def build_rating():
     print("rating textures written to", MEDIA)
 
 
+# ----- colour themes (kodyfin.palette) ------------------------------------------------------
+
+COLORS = SKIN / "colors"
+BOARD_PALETTE = REPO / "docs" / "mockups" / "source" / "TemaPaleta.js"
+
+
+def _palette():
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import palette
+    return palette
+
+
+def _colour_lines(named, palette, only=None):
+    lines, section = [], None
+    sections = (("dark.", "Dark in every mode: the player, the screensaver and text over artwork (the page's "
+                          "colours as the dark mode draws them)"),
+                ("swatch.", "Ajustes' Color de acento: each accent as drawn in this mode"),
+                ("look.", "Ajustes' Modo: a preview of each mode, with this theme's accent"))
+    page = {entry[0] for entry in palette.PAGE}
+    for name, value in named.items():
+        if only is not None and name not in only:
+            continue
+        heading = next((text for prefix, text in sections if name.startswith(prefix)), None)
+        if heading is None:
+            heading = ("The page: follows the mode" if name in page else
+                       "The same in every mode: the player's, the screensaver's and what lies on artwork")
+        if heading != section:
+            lines.append("  <!-- {} -->".format(heading))
+            section = heading
+        if not name.startswith(("dark.", "swatch.", "look.")):
+            lines.append("  <!-- {} -->".format(palette.comment(name).replace("--", "-")))
+        lines.append('  <color name="{}">{}</color>'.format(name, value))
+    return lines
+
+
+def build_themes():
+    """colors/defaults.xml (Oscuro with Menta, Kodi's "Skin default"), a colour theme for every other
+    mode and accent with what differs from it, and the boards' palette."""
+    palette = _palette()
+    COLORS.mkdir(parents=True, exist_ok=True)
+    default = palette.colours()
+    header = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Written by tools/skin_assets.py themes from "
+              "kodyfin.palette: edit the table there and run it again. AARRGGBB. -->\n")
+    text = header + ("<!-- Kodyfin's colours: Oscuro with Menta, Kodi's \"Skin default\". Every other mode and "
+                     "accent is a colour theme in this folder (Ajustes, Pantalla: Modo and Color de acento), "
+                     "which Kodi loads over these. -->\n<colors>\n")
+    text += "\n".join(_colour_lines(default, palette)) + "\n</colors>\n"
+    (COLORS / "defaults.xml").write_text(text, encoding="utf-8", newline="\n")
+    written = {"defaults.xml"}
+    for mode, accent, theme in palette.themes():
+        if theme == palette.DEFAULT_THEME:
+            continue
+        named = palette.colours(mode, accent)
+        changed = [name for name, value in named.items() if default[name] != value]
+        text = header + "<!-- Colour theme {}: Ajustes' Modo {} with Color de acento {} (Pantalla); Kodi's " \
+                        "lookandfeel.skincolors. Kodi takes every colour not here from defaults.xml. -->\n" \
+                        "<colors>\n".format(theme, mode, accent)
+        text += "\n".join(_colour_lines(named, palette, only=set(changed))) + "\n</colors>\n"
+        (COLORS / (theme + ".xml")).write_text(text, encoding="utf-8", newline="\n")
+        written.add(theme + ".xml")
+    for stale in COLORS.glob("*.xml"):
+        if stale.name not in written:
+            stale.unlink()
+    # The boards' palette: the same table as CSS colours, per mode and accent
+    def css(value):
+        alpha, rgb = int(value[:2], 16), value[2:]
+        if alpha == 255:
+            return "#" + rgb
+        return "rgba({},{},{},{:.3f})".format(int(rgb[0:2], 16), int(rgb[2:4], 16), int(rgb[4:6], 16), alpha / 255)
+    import json
+    board = {"modes": {}, "accents": {}}
+    for mode in palette.MODES:
+        board["modes"][mode] = {name: css(value) for name, value in palette.colours(mode).items()
+                                if not name.startswith(("swatch.", "look.", "dark."))}
+    for accent in palette.ACCENTS:
+        board["accents"][accent] = {mode: "#" + palette.accent_colour(accent, mode) for mode in palette.MODES}
+    BOARD_PALETTE.write_text("// Written by tools/skin_assets.py themes from kodyfin.palette (the skin's colour "
+                             "themes): do not edit.\nwindow.KODYFIN_THEMES = " + json.dumps(board, indent=1) + ";\n",
+                             encoding="utf-8", newline="\n")
+    print("colour themes written to", COLORS, "({} files)".format(len(written)))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications"]
+                             "notifications", "themes"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2574,7 +2656,7 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications}[step]()
+         "notifications": build_notifications, "themes": build_themes}[step]()
 
 
 if __name__ == "__main__":
