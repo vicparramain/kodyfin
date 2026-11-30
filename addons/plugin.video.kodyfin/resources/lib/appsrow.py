@@ -48,16 +48,16 @@ def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin-apps: " + message, level)
 
 
-def profile():
-    return xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
+def profile(addon=None):
+    return xbmcvfs.translatePath((addon or xbmcaddon.Addon(PLUGIN)).getAddonInfo("profile"))
 
 
-def state_path():
-    return os.path.join(profile(), apps.FILENAME)
+def state_path(addon=None):
+    return os.path.join(profile(addon), apps.FILENAME)
 
 
-def load():
-    return apps.load(state_path())
+def load(addon=None):
+    return apps.load(state_path(addon))
 
 
 def save(state, reason):
@@ -93,11 +93,12 @@ def run(argv):
     (new: NUEVA; last: ÚLTIMA) and how OK opens it (launch: StartAndroidActivity's parameters). The
     hero's fields serve Inicio without the carousel, where the apps row is the first under the hero."""
     handle = int(argv[1])
-    state = load()
+    addon = xbmcaddon.Addon(PLUGIN)
+    state = load(addon)
     tiles = apps.tiles(state)
     listed = []
     if tiles:
-        string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+        string = addon.getLocalizedString
         meta, new_meta, hint = string(APP_META), string(NEW_META), string(APP_HINT)
         for tile in tiles:
             item = xbmcgui.ListItem(tile.label, offscreen=True)
