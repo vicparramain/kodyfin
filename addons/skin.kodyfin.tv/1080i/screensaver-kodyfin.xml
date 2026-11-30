@@ -36,7 +36,7 @@
       <top>0</top>
       <width>1920</width>
       <height>1080</height>
-      <texture colordiffuse="ground">white.png</texture>
+      <texture colordiffuse="dark.ground">white.png</texture>
     </control>
 
     <!-- Layer A, drawn under B, for odd slides: on at once beneath B, and off once B covers it

@@ -10,7 +10,7 @@
     <control type="image">
       <width>440</width>
       <height>64</height>
-      <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+      <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
       <visible>String.IsEqual(ListItem.Property(state),current)</visible>
     </control>
     <control type="image">
@@ -151,7 +151,7 @@
     <control type="image">
       <width>1120</width>
       <height>48</height>
-      <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+      <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
     </control>
     <control type="image">
       <left>24</left>
@@ -286,8 +286,8 @@
           <focusedcolor>ink</focusedcolor>
           <textoffsetx>64</textoffsetx>
           <aligny>center</aligny>
-          <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-          <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+          <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+          <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
           <label>$INFO[Window.Property(kodyfin.setup.b$PARAM[n])]</label>
           <onup>$PARAM[up]</onup>
           <ondown>$PARAM[down]</ondown>

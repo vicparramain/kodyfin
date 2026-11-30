@@ -111,24 +111,31 @@ def total_memory_mb(label):
 # (2, Kodi 22's default; 21 has it off), after a wait so a soundbar or the TV does not lose the
 # first sound on the HDMI handshake: Kodi counts it in tenths of a second (0 to 200), 15 is 1.5 s.
 REFRESH_DELAY = 15
-DISPLAY = (("videoplayer.adjustrefreshrate", 2), ("videoscreen.delayrefreshchange", REFRESH_DELAY))
+# Sync playback to display stays off (its default): on, Kodi stops passing audio through.
+DISPLAY = (("videoplayer.adjustrefreshrate", 2), ("videoscreen.delayrefreshchange", REFRESH_DELAY),
+           ("videoplayer.usedisplayasclock", False))
 
-# Passthrough for the soundbar, on Android only: the Google TV Streamer passes Dolby Digital, Dolby
-# Digital Plus (Atmos rides on it) and the DTS core, and decodes TrueHD and DTS-HD to PCM whatever
-# the app, so those two stay off, and a DTS-HD track sends its DTS core (dtshdcorefallback, Kodi
-# 21 and 22). Kodi 22 turns E-AC3, DTS, TrueHD and DTS-HD on by default, 21 only AC3: every value
-# is set. The device (audiooutput.passthroughdevice) is Kodi's IEC packer when Kodi lists it (its
-# own recommendation), else Android's (RAW): passthrough_device(). These are the formats Kodi may
-# pass; service.kodyfin passes only a multichannel track at 48 kHz and sets a format off while any
-# other track of it plays, then back on (kodyfin.passthrough): stereo AC3 at 44.1 kHz broke passed.
+# Passthrough for the soundbar, on Android only: the Google TV Streamer passes Dolby Digital and
+# Dolby Digital Plus (Atmos rides on it), and decodes TrueHD and DTS-HD to PCM whatever the app, so
+# those two stay off. DTS stays off too: Samsung TVs (2018 on) pass no DTS over (e)ARC, and Kodi's
+# IEC packer offers DTS to any sink without asking it, so a DTS track was silent; decoded, DTS and
+# DTS-HD reach the soundbar as multichannel PCM, DTS-HD MA lossless. What Kodi decodes goes out as
+# 5.1 (audiooutput.channels 8, AE_CH_LAYOUT_5_1; Kodi's default 2.0 downmixed TrueHD, DTS-HD and
+# 5.1 AAC to stereo); a TV that cannot pass multichannel PCM (plain ARC) downmixes it itself. DTS-HD
+# goes off before DTS, which hides it. Kodi 22 turns E-AC3, DTS, TrueHD and DTS-HD on by default,
+# 21 only AC3: every value is set. The device (audiooutput.passthroughdevice) is Kodi's IEC packer
+# when Kodi lists it (its own recommendation), else Android's (RAW): passthrough_device(). These are
+# the formats Kodi may pass; service.kodyfin passes only a multichannel track at 48 kHz and sets a
+# format off while any other track of it plays, then back on (kodyfin.passthrough): stereo AC3 at
+# 44.1 kHz broke passed.
 PASSTHROUGH = (
     ("audiooutput.passthrough", True),
     ("audiooutput.ac3passthrough", True),
     ("audiooutput.eac3passthrough", True),
-    ("audiooutput.dtspassthrough", True),
     ("audiooutput.truehdpassthrough", False),
-    ("audiooutput.dtshdpassthrough", False),
-    ("audiooutput.dtshdcorefallback", True),  # shown once DTS-HD is off
+    ("audiooutput.dtshdpassthrough", False),  # before DTS goes off, which hides it
+    ("audiooutput.dtspassthrough", False),
+    ("audiooutput.channels", 8),  # 5.1
 )
 PASSTHROUGH_DEVICE = "audiooutput.passthroughdevice"
 ANDROID_DEVICES = ("AudioTrack (IEC)", "AudioTrack (RAW)")  # Kodi's names, in our order

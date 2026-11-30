@@ -24,10 +24,10 @@ def test_a_setting_comes_after_the_one_it_depends_on():
     values = dict(kodisettings.SUBTITLES)
     assert values["locale.subtitlelanguage"] == "forced_only"
     assert values["subtitles.backgroundtype"] == 1 and "subtitles.bgopacity" not in values
-    # Passthrough on before its formats; DTS-HD off before its core fallback shows
+    # Passthrough on before its formats; DTS-HD off before DTS, whose being off hides it
     keys = [key for key, _ in kodisettings.PASSTHROUGH]
     assert keys[0] == "audiooutput.passthrough"
-    assert keys.index("audiooutput.dtshdpassthrough") < keys.index("audiooutput.dtshdcorefallback")
+    assert keys.index("audiooutput.dtshdpassthrough") < keys.index("audiooutput.dtspassthrough")
     # The web server's password before the server: Kodi refuses to start it without one
     keys = [key for key, _ in kodisettings.web("k7vq-m3xd-9ptr-w2hf")]
     assert keys.index("services.webserverpassword") < keys.index("services.webserver")
@@ -36,10 +36,14 @@ def test_a_setting_comes_after_the_one_it_depends_on():
 def test_the_soundbar_gets_what_the_streamer_passes():
     values = dict(kodisettings.PASSTHROUGH)
     assert values["audiooutput.passthrough"] and values["audiooutput.ac3passthrough"]
-    assert values["audiooutput.eac3passthrough"] and values["audiooutput.dtspassthrough"]
-    assert values["audiooutput.dtshdcorefallback"]
-    # Kodi 22 turns these on by default; the Streamer decodes them to PCM whatever the app
+    assert values["audiooutput.eac3passthrough"]
+    # Kodi 22 turns these on by default; the Streamer decodes TrueHD and DTS-HD to PCM whatever the
+    # app, and Samsung TVs pass no DTS over (e)ARC, so Kodi decodes them all
     assert values["audiooutput.truehdpassthrough"] is False and values["audiooutput.dtshdpassthrough"] is False
+    assert values["audiooutput.dtspassthrough"] is False and "audiooutput.dtshdcorefallback" not in values
+    # What Kodi decodes leaves as 5.1 (AE_CH_LAYOUT_5_1), not Kodi's default stereo downmix
+    assert values["audiooutput.channels"] == 8
+    assert ("videoplayer.usedisplayasclock", False) in kodisettings.DISPLAY
     assert kodisettings.ANDROID_ONLY == ("passthrough",)
 
 

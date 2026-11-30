@@ -157,7 +157,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texture>
           </control>
           <control type="label">
             <left>24</left>
@@ -175,7 +175,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
           </control>
           <control type="label">
             <left>24</left>

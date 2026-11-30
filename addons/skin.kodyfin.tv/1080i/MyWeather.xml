@@ -6,5 +6,14 @@
      Leaving from its own <onload> closes Kodi (the window is torn down while it opens). -->
 <window>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <controls/>
+  <!-- The page's ground in the mode in use (the window's own background colour is Oscuro's) -->
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+    </control>
+  </controls>
 </window>

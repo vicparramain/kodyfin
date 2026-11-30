@@ -1,6 +1,7 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid]   (all by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [light]
+       (all by default, in order)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
@@ -34,6 +35,10 @@ recap         the sparkle on Ponme al día's page button and item-menu icon, the
               and ¿Qué me he perdido?'s OSD pill (mockups 115 to 118)
 notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
               the mask that rounds an add-on's icon (DialogNotification.xml)
+themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
+              from kodyfin.palette
+light         Claro's copies of the textures whose colours are baked in (media/light/), after
+              the others: recoloured from them
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -58,6 +63,8 @@ FONTS = SKIN / "fonts"
 MEDIA = SKIN / "media"
 CACHE = REPO / "build" / "font-src"
 SS = 8  # supersampling factor for antialiased shapes
+# The fades of artwork into the page: white, tinted by the skin with the page's colour in each mode
+FADE = (255, 255, 255)
 
 # ----- fonts -----------------------------------------------------------------
 
@@ -119,6 +126,25 @@ def rounded_mask(w, h, r, inset=0.0):
     ImageDraw.Draw(mask).rounded_rectangle(
         [inset * SS, inset * SS, (w - inset) * SS - 1, (h - inset) * SS - 1], radius=r * SS, fill=255)
     return downsample(mask, (w, h))
+
+
+def soft_disc(box, diameter, soft, gamma, ss=32):
+    """A disc of `diameter` px centred in a `box` px square, its edge blurred by `soft` px (a
+    Gaussian's sigma) and its coverage raised to `gamma`; and one column of a bar as tall, with the
+    same edge (L masks)."""
+    size = box * ss
+    lo, hi = round((box - diameter) / 2 * ss), round((box + diameter) / 2 * ss)
+    masks = []
+    for bar in (False, True):
+        mask = Image.new("L", (size, size), 0)
+        if bar:
+            ImageDraw.Draw(mask).rectangle([0, lo, size - 1, hi - 1], fill=255)
+        else:
+            ImageDraw.Draw(mask).ellipse([lo, lo, hi - 1, hi - 1], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(soft * ss)).resize((box, box), Image.BOX)
+        coverage = (np.asarray(mask, float) / 255) ** gamma
+        masks.append(Image.fromarray((coverage * 255).round().astype(np.uint8), "L"))
+    return masks[0], masks[1].crop((box // 2, 0, box // 2 + 1, box))
 
 
 def save(image, relative):
@@ -374,11 +400,24 @@ def build_textures():
     track.paste(0, (0, 0, 6, STILL_BAR))
     save(white(track), "shapes/still-bar-track.png")
     # The carousel's dots (mockup 108): a 10 px dot drawn 1:1, and its halves, the ends of the pill
-    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width
-    dot = rounded_mask(10, 10, 5)
+    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width.
+    # The TV doubles the 1080p picture to 4K and sharpens it: a crisp 10 px circle came out ringed
+    # and stepped up close. So the edge is soft (a 9.5 px disc blurred by 0.32 px) and its partly
+    # covered pixels a little stronger (coverage to the power 0.75: Kodi blends in gamma space, where
+    # light on dark looks thin). The pill's middle is a column Kodi stretches with the same edge
+    # (pill-middle.png), and the fill's ends give the column their middle runs under to it, so no
+    # pixel adds up into a light spot (pill-fill-left.png, pill-fill-right.png).
+    dot, middle = soft_disc(10, 9.5, 0.32, 0.75)
     save(white(dot), "shapes/dot.png")
     save(white(dot.crop((0, 0, 5, 10))), "shapes/dot-left.png")
     save(white(dot.crop((5, 0, 10, 10))), "shapes/dot-right.png")
+    save(white(middle), "shapes/pill-middle.png")
+    edge = [y for y in range(10) if middle.getpixel((0, y)) < 255]
+    for name, box, column in (("left", (0, 0, 5, 10), 4), ("right", (5, 0, 10, 10), 0)):
+        end = dot.crop(box)
+        for y in edge:
+            end.putpixel((column, y), 0)
+        save(white(end), "shapes/pill-fill-{}.png".format(name))
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):
@@ -406,16 +445,19 @@ def build_textures():
     save(shadow(pad=36, sigma=12, alpha=0.35), "shadows/rest.png")
 
     # Scrims and overlays (stretched strips).
-    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
+    # The fades of artwork into the page are white with the fade in their alpha: the skin tints them
+    # with the page's colour (colordiffuse="ground"), so they end on it in every mode
+    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False, color=FADE), "scrims/hero-left.png")
     # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
     # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
     # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
-    save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False), "scrims/page-left.png")
-    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
+    save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False, color=FADE),
+         "scrims/page-left.png")
+    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     # Under the top bar on the item pages (mockup 48): the ground from .6 at the top to clear, 150 px
-    save(gradient_strip([(0, 0.6), (1, 0)], 256, vertical=True), "scrims/bar-top.png")
+    save(gradient_strip([(0, 0.6), (1, 0)], 256, vertical=True, color=FADE), "scrims/bar-top.png")
     # Behind the clock (720x250 at the top right): the ground colour from the corner, dark all
     # behind the clock and fading out beyond it, so the clock reads on bright art (design review).
     # Elliptical distance from the corner: CORNER_DARK up to CORNER_FROM, then a smooth fall to 0.
@@ -423,7 +465,7 @@ def build_textures():
     distance = np.hypot((320 - xs) / 320.0, ys / 110.0)
     fall = np.clip((distance - CORNER_FROM) / (1 - CORNER_FROM), 0, 1)
     alpha = (CORNER_DARK * (1 - fall * fall * (3 - 2 * fall)) * 255).round().astype(np.uint8)
-    corner = Image.new("RGBA", (320, 110), (10, 11, 14, 0))
+    corner = Image.new("RGBA", (320, 110), FADE + (0,))
     corner.putalpha(Image.fromarray(alpha, "L"))
     save(corner, "scrims/corner.png")
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
@@ -502,10 +544,13 @@ def build_textures():
 # A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
 # end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
 # one width in every look and its label starts 57 px in (TopBarPill in Includes.xml). Looks, as
-# (fill, icon): rest, no fill and the icon quiet; here, the place on show, white at 10 % and the
-# icon white; focus, white and the icon dark. Strokes 1.9 in the icon's 24 units, as the board's.
+# (fill, icon): rest, no fill and the icon quiet; here, the place on show, the text colour at 10 %
+# and the icon in it; focus, the text colour and the icon in the ink. Rest and here are one colour
+# each, drawn white for the skin to tint with the mode's (meta, text); focus has two, baked, and
+# Claro has its own copy (media/light). Strokes 1.9 in the icon's 24 units, as the board's.
 BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 52, 26, 18, (56, 26), 1.9
-BAR_LOOKS = {"rest": (None, META_INK), "here": (TEXT_INK + (26,), TEXT_INK), "focus": (TEXT_INK + (255,), INK)}
+BAR_LOOKS = {"rest": (None, (255, 255, 255)), "here": ((255, 255, 255, 26), (255, 255, 255)),
+             "focus": (TEXT_INK + (255,), INK)}
 BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
 
 
@@ -596,12 +641,13 @@ def build_top10():
         assert right - left <= w * SS and baseline - top <= TOP10_BASELINE * SS \
             and bottom - baseline <= (h - TOP10_BASELINE) * SS, rank
         crop = (left, baseline - TOP10_BASELINE * SS, left + w * SS, baseline + (h - TOP10_BASELINE) * SS)
-        image = Image.new("RGBA", (w, h), (0x5A, 0x60, 0x6B, 0))
-        image.putalpha(downsample(outline.crop(crop), (w, h)))
-        fill = Image.new("RGBA", (w, h), (0x1D, 0x20, 0x27, 0))
-        fill.putalpha(downsample(glyph.crop(crop), (w, h)))
-        image.alpha_composite(fill)
-        save(image, "top10/{}.png".format(rank))
+        # Two white layers the skin tints with the mode's colours: the line (the stroked shape,
+        # rankedge) and the fill over it (the glyph, rankfill)
+        save(white(downsample(outline.crop(crop), (w, h))), "top10/{}-line.png".format(rank))
+        save(white(downsample(glyph.crop(crop), (w, h))), "top10/{}-fill.png".format(rank))
+        stale = MEDIA / "top10" / "{}.png".format(rank)
+        if stale.exists():
+            stale.unlink()
 
 
 def skin_icon():
@@ -850,27 +896,39 @@ INICIO_KINDS = {
 }
 INICIO_AHEAD = 4
 INICIO_FIRST = 5
-# What reloads a row: Home's properties in its path that the service and the plugin bump
-# (kodyfin.watched, the row's own kodyfin.w.<list id>, kodyfin.ai). Inicio holds a row back while one
-# differs from the value it last let the row load with (kodyfin.held.<list id>.<name>): its path is
-# empty meanwhile, so Kodi keeps what the row shows and asks for nothing. The value is copied, and
-# the row loads, at once for a row near the focus (the row above it down to INICIO_AHEAD under it:
-# Timers.xml's inicionear), else when the idle preload gets to it: after kodyfin.watched, Inicio's
-# rows load again one at a time, not all at once. Seguir viendo (kodyfin.refresh), Bibliotecas
-# (kodyfin.libraries) and the carousel are never held.
+# What reloads a row: Home's properties that the service and the plugin bump (kodyfin.watched, the
+# row's own kodyfin.w.<list id>, kodyfin.ai). A row's path carries copies of them instead
+# (kodyfin.held.<list id>.<name>), so it loads again only when Timers.xml copies the new values: at
+# once for a row near the focus (from the row above it to INICIO_AHEAD under it: inicionear), else
+# when the idle preload gets to it (iniciopreload), one row at a time: after kodyfin.watched,
+# Inicio's rows load again one at a time, not all at once. A row's values go over together, so it
+# loads once. Seguir viendo (kodyfin.refresh), Bibliotecas (kodyfin.libraries) and the carousel ask
+# at once, as before.
+#
+# What decides it costs nothing per frame: the rows' paths keep conditions as plain as before (the
+# row opened, Ajustes' switch), and the comparisons live in the timers' own conditions, which Kodi
+# reads every half second. Held as the visibility of Home's controls, read every frame, they made the
+# Streamer draw Inicio at 9 frames a second while the focus moved.
 INICIO_STAMPS = (("watched", "kodyfin.watched"), ("w", "kodyfin.w.{}"), ("ai", "kodyfin.ai"))
-# Home's controls whose visibility the timers read, as Timers.xml takes no $EXP: a row or the
-# carousel is loading; a row near the focus waits for new values; the preload has a row to open or
-# to let load again
-INICIO_LOADING, INICIO_NEAR, INICIO_DUE = 5093, 5094, 5095
 # A second since Home first showed after the skin loaded (Timers.xml's inicioskin, which never stops)
 SKIN_LOADED = "Integer.IsGreater(Skin.TimerElapsedSecs(inicioskin),0)"
+# Timers.xml's part written by build_rows, between these lines
+TIMERS_BEGIN = "  <!-- ===== Inicio's rows: written by tools/skin_assets.py rows; change them there ===== -->"
+TIMERS_END = "  <!-- ===== end of what tools/skin_assets.py rows writes ===== -->"
 
 
 def stamps(spec):
     """(held, live) for each Home property in a row's path that reloads it (INICIO_STAMPS)."""
     return [("kodyfin.held.{}.{}".format(spec.id, name), live.format(spec.id))
             for name, live in INICIO_STAMPS if "Property({})".format(live.format(spec.id)) in spec.path]
+
+
+def held_path(spec):
+    """The row's path reading the copies of its values (stamps), not the live ones."""
+    path = spec.path
+    for held, live in stamps(spec):
+        path = path.replace("Property({})".format(live), "Property({})".format(held))
+    return path
 # OK: Seguir viendo plays at once; a poster opens its page (the time makes each opening a new
 # path: with the same one, Kodi's "return" keeps the window where it was); a genre or library
 # tile its grid.
@@ -922,39 +980,47 @@ def inicio(lines):
     # When a row asks for its items (INICIO_FIRST, INICIO_STAMPS). Window(Home) by name: the timers
     # read these in Kodi's default context, a dialog's when one is on top.
     home = "Window(Home).Property({})".format
-    preload, at = home("kodyfin.home.preload"), home("kodyfin.home.row")
+    at = home("kodyfin.home.row")
 
     def wanted(spec):
         """Its library is there and Ajustes shows it (Bibliotecas loads hidden: it names the rows after it)."""
         return ([spec.ready] if spec.ready else []) + (
             ["!" + hidden(spec.id)] if spec.hide and spec.id not in FEEDS_OTHERS else [])
 
+    def first_reach(k):
+        """kodyfin.home.reach from which row k is open: the focus within INICIO_AHEAD rows of it, or
+        the idle preload, which opens a row by raising it so."""
+        return max(1, k - INICIO_AHEAD)
+
     def opened(k):
         """Row k is open: None for the first ones, open from the start. The others wait for the
-        first second of Timers.xml's inicioskin, which clears the two marks as Home first shows after
-        a skin load: a reload keeps Home's properties, not what its lists hold."""
+        first second of Timers.xml's inicioskin, which clears kodyfin.home.reach as Home first shows
+        after a skin load: a reload keeps Home's properties, not what its lists hold."""
         if k < INICIO_FIRST:
             return None
-        return "[{} + [Integer.IsGreaterOrEqual({},{}) | Integer.IsGreaterOrEqual({},{})]]".format(
-            SKIN_LOADED, reach, max(1, k - INICIO_AHEAD), preload, k)
+        return "[{} + Integer.IsGreaterOrEqual({},{})]".format(SKIN_LOADED, reach, first_reach(k))
 
-    def unchanged(spec):
-        """Each value that reloads the row is the one it was last let load with."""
-        return ["String.IsEqual({},{})".format(home(held), home(live)) for held, live in stamps(spec)]
+    def changed(spec):
+        """A value that reloads the row is not the copy its path carries (for the timers, read every
+        half second; never in a path, read every frame)."""
+        return ["!String.IsEqual({},{})".format(home(held), home(live)) for held, live in stamps(spec)]
 
     def near(k):
-        """Row k gets new values at once: the focus is on the row under it, on it, or up to
-        INICIO_AHEAD rows above it (kodyfin.home.row is the row in focus, 0 on the carousel); or the
-        row shows nothing and the focus has come within INICIO_AHEAD rows of it, as Down passing
-        over rows with nothing does: the next Down must land on it, as before."""
-        focus = " + ".join((["Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AHEAD)] if k > INICIO_AHEAD else [])
-                           + ["!Integer.IsGreater({},{})".format(at, k + 1)])
-        reached = ["Integer.IsGreaterOrEqual({},{})".format(reach, k - INICIO_AHEAD)] if k > INICIO_AHEAD else []
-        return "[[{}] | [{}]]".format(focus, " + ".join(["!" + has(INICIO[k].id)] + reached))
+        """The focus is on the row under row k, on it, or up to INICIO_AHEAD rows above it
+        (kodyfin.home.row is the row in focus, 0 on the carousel)."""
+        return " + ".join((["Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AHEAD)] if k > INICIO_AHEAD else [])
+                          + ["!Integer.IsGreater({},{})".format(at, k + 1)])
 
     def asks(k, spec):
-        """The conditions of row k's path: empty while one fails, so Kodi keeps what it shows."""
-        return [condition for condition in [opened(k)] if condition] + wanted(spec) + unchanged(spec)
+        """The conditions of row k's path (empty while one fails), as plain as Kodi reads them: every
+        frame, for every row."""
+        return [condition for condition in [opened(k)] if condition] + wanted(spec)
+
+    def copies(spec, tag, condition):
+        """A control's actions copying the row's values into the copies its path carries, with the
+        action that opens it, so a row opened by the focus loads once and with them."""
+        return ['<{0} condition="{1}">SetProperty({2},$INFO[{3}],home)</{0}>'.format(tag, condition, held, home(live))
+                for held, live in stamps(spec)]
 
     slide = '<animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" condition="{}">Conditional</animation>'
 
@@ -1003,8 +1069,10 @@ def inicio(lines):
                  '<label>\u2003\u2002$LOCALIZE[31713]</label>',
                  '<font>button</font>', '<textcolor>body</textcolor>', '<focusedcolor>ink</focusedcolor>',
                  '<textoffsetx>26</textoffsetx>', '<aligny>center</aligny>', '<pulseonselect>false</pulseonselect>',
-                 '<texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>',
-                 '<texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>',
+                 # its textures in the mode's look (LookButton in Includes.xml: Claro's in media/light)
+                 '<include content="LookButton"><param name="focus" value="buttons/info-focus.png"/>'
+                 '<param name="nofocus" value="buttons/info-nofocus.png"/><param name="border" value="60,16,26,16"/>'
+                 '</include>',
                  '<visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>',
                  '<enable>$EXP[CarouselShown]</enable>',
                  '<animation effect="fade" start="0" end="100" time="240">Visible</animation>',
@@ -1061,53 +1129,63 @@ def inicio(lines):
         conditions = asks(k, spec)
         if conditions:
             lines.append('  <variable name="InicioRow{}"><value condition="{}">{}</value></variable>'.format(
-                spec.id, " + ".join(conditions), escape(spec.path)))
+                spec.id, " + ".join(conditions), escape(held_path(spec))))
 
-    # The timers that let rows load (Timers.xml: inicionear, iniciopreload, and the carousel's fade,
-    # which waits for a row loading). They read these expressions through the visibility of Home's
-    # controls in InicioLoad, and copy one value a step: SetProperty($VAR[...],home), the variable
-    # giving the property and its value (its first match, top to bottom). A row with two values to
-    # copy stays held until both are, so it loads once. Kodi works these out every frame and stops at
-    # the first term that settles one, so a changed value, rare, comes first.
+    # What Timers.xml's inicionear and iniciopreload do, a row a step: a target names the row
+    # (InicioNearTarget, InicioPreloadTarget), then each of its values goes over for that row alone
+    # (Inicio<timer>Copy<name>), and the preload opens it if it is closed (InicioPreloadOpen raises
+    # kodyfin.home.reach). A variable gives SetProperty its property and value, the first that
+    # matches, top to bottom; "kodyfin.home.none," when there is nothing to do. The target goes first:
+    # Kodi expands an action's $VAR as it runs it. One target property per timer (kodyfin.home.near,
+    # kodyfin.home.next): both may act in one frame, and Kodi keeps a condition's value for the rest
+    # of the frame, so the second would read the first one's row.
     lines.append("")
-    lines.append("  <!-- ===== Inicio's rows load near the focus, or one at a time while nobody presses a key ===== -->")
-    lines.append('  <expression name="InicioLoading">[{}]</expression>'.format(" | ".join(
-        "Container({}).IsUpdating".format(i) for i in [PICK_LIST] + ids)))
-    near_terms, due_terms, near_values, due_values = [], [], [], []
+    lines.append("  <!-- ===== Inicio's rows load near the focus, or one at a time while nobody presses a key")
+    lines.append("       (Timers.xml's inicionear and iniciopreload, whose conditions skin_assets.py writes there) ===== -->")
+    targets = {"Near": home("kodyfin.home.near"), "Preload": home("kodyfin.home.next")}
+    near_terms, due_terms, near_targets, due_targets, opens = [], [], [], [], []
+    copy_values = {(timer, name): [] for timer in targets for name, _ in INICIO_STAMPS}
     for k, spec in enumerate(INICIO):
-        want, closed, same = wanted(spec), opened(k), unchanged(spec)
-        held_back = ["![{}]".format(" + ".join(same))] if same else []
-        if held_back:
-            near_terms.append("[{}]".format(" + ".join(held_back + want + ([closed] if closed else []) + [near(k)])))
-        reasons = (["!" + closed] if closed else []) + held_back
+        want, closed, moved = wanted(spec), opened(k), changed(spec)
+        stale = "[{}]".format(" | ".join(moved)) if moved else None
+        if stale:
+            term = "[{}]".format(" + ".join(want + ([closed] if closed else []) + [near(k), stale]))
+            near_terms.append(term)
+            near_targets.append((term, spec.id))
+        reasons = (["!" + closed] if closed else []) + ([stale] if stale else [])
         if reasons:
-            due_terms.append("[{}]".format(" + ".join(want + ["[{}]".format(" | ".join(reasons))])))
+            term = "[{}]".format(" + ".join(want + ["[{}]".format(" | ".join(reasons))]))
+            due_terms.append(term)
+            due_targets.append((term, spec.id))
         if closed:
-            due_values.append((" + ".join(want + ["!" + closed]), "kodyfin.home.preload,{}".format(k)))
+            opens.append(("String.IsEqual({},{}) + !{}".format(targets["Preload"], spec.id, closed),
+                          "kodyfin.home.reach,{}".format(first_reach(k))))
         for held, live in stamps(spec):
-            differs = "!String.IsEqual({},{})".format(home(held), home(live))
-            copy = "{},$INFO[{}]".format(held, home(live))
-            near_values.append((" + ".join([differs] + want + ([closed] if closed else []) + [near(k)]), copy))
-            due_values.append((" + ".join(want + [differs]), copy))
-    lines.append('  <expression name="InicioNearHeld">[{}]</expression>'.format(" | ".join(near_terms)))
-    # Not while the carousel fades, nor in the second before a fade is due (Timers.xml's carousel: 8 s
-    # on the pick and 9 s since the last key), so a row never starts loading as a fade starts; the
-    # fade itself waits for a row that is loading
-    fade_due = "Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),7) + System.IdleTime(8)"
-    lines.append('  <expression name="InicioPreloadDue">[[{}] + !$EXP[InicioLoading] + String.IsEmpty({}) + ![{}]]</expression>'.format(
-        " | ".join(due_terms), home("kodyfin.car.fade"), fade_due))
-    for name, values in (("InicioNearCopy", near_values), ("InicioPreloadStep", due_values)):
+            name = held.rsplit(".", 1)[1]
+            for timer, target in targets.items():
+                copy_values[timer, name].append(("String.IsEqual({},{}) + !String.IsEqual({},{})".format(
+                    target, spec.id, home(held), home(live)), "{},$INFO[{}]".format(held, home(live))))
+
+    def variable(name, values, nothing):
         lines.append('  <variable name="{}">'.format(name))
         for condition, value in values:
             lines.append('    <value condition="{}">{}</value>'.format(condition, value))
-        lines.append("    <value>kodyfin.home.none,</value>")
+        lines.append("    <value>{}</value>".format(nothing))
         lines.append("  </variable>")
-    lines.append('  <include name="InicioLoad">')
-    for control_id, name in ((INICIO_LOADING, "InicioLoading"), (INICIO_NEAR, "InicioNearHeld"),
-                             (INICIO_DUE, "InicioPreloadDue")):
-        lines += ['    <control type="image" id="{}">'.format(control_id),
-                  '      <visible>$EXP[{}]</visible>'.format(name), '    </control>']
-    lines.append("  </include>")
+    variable("InicioNearTarget", near_targets, "none")
+    variable("InicioPreloadTarget", due_targets, "none")
+    for (timer, name), values in copy_values.items():
+        variable("Inicio{}Copy{}".format(timer, name.capitalize()), values, "kodyfin.home.none,")
+    variable("InicioPreloadOpen", opens, "kodyfin.home.none,")
+    loading = "[{}]".format(" | ".join("Container({}).IsUpdating".format(i) for i in [PICK_LIST] + ids))
+
+    def actions(timer, property_name):
+        """A step of one of the timers: the row's id, then its copies (SetProperty's arguments)."""
+        return (["{},$VAR[Inicio{}Target]".format(property_name, timer)]
+                + ["$VAR[Inicio{}Copy{}]".format(timer, name.capitalize()) for name, _ in INICIO_STAMPS])
+    timer_conditions = {"near": "[{}]".format(" | ".join(near_terms)), "due": "[{}]".format(" | ".join(due_terms)),
+                        "loading": loading, "near_steps": actions("Near", "kodyfin.home.near"),
+                        "preload_steps": actions("Preload", "kodyfin.home.next") + ["$VAR[InicioPreloadOpen]"]}
 
     lines.append('  <include name="InicioRows">')
     lines.append("    <!-- The rows rise as the focus goes down: by the pitch of each row above the one in focus")
@@ -1126,7 +1204,7 @@ def inicio(lines):
             lines.append(indent + '<control type="group">')
             indent += "  "
             lines.append(indent + slide.format(pitch[k - 1], "$EXP[InicioEmpty{}]".format(ids[k - 1])))
-        path = "$VAR[InicioRow{}]".format(list_id) if asks(k, spec) else spec.path
+        path = "$VAR[InicioRow{}]".format(list_id) if asks(k, spec) else held_path(spec)
         out = ['<control type="group">',
                # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
                # list, so a path given while it is hidden would never load
@@ -1167,6 +1245,10 @@ def inicio(lines):
                 '    <onfocus>SetProperty(lastrow,{})</onfocus>'.format(list_id),
                 '    <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
                 '    <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k)]
+        # The row that focus opens (INICIO_AHEAD under it) takes its values with it, so it loads once
+        if 0 < k and k + INICIO_AHEAD < len(INICIO):
+            out += ['    ' + line for line in copies(INICIO[k + INICIO_AHEAD], "onfocus",
+                                                     "!Integer.IsGreaterOrEqual({},{})".format(reach, k))]
         if spec.hide:
             # Hidden, it never takes the focus, though it may still hold what it showed
             out.append('    <enable>!{}</enable>'.format(hidden(list_id)))
@@ -1183,6 +1265,9 @@ def inicio(lines):
             # Down also lets the rows further down load: when it passes over rows with nothing
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
             out.append('    <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
+            if k + 1 + INICIO_AHEAD < len(INICIO):
+                out += ['    ' + line for line in copies(INICIO[k + 1 + INICIO_AHEAD], "ondown",
+                                                         "!Integer.IsGreaterOrEqual({},{})".format(reach, k + 1))]
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
         # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
@@ -1258,6 +1343,7 @@ def inicio(lines):
     lines.append('    <onfocus condition="$EXP[CarouselShown]">SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST))
     lines.append('    <onfocus condition="!$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(carousel_hidden))
     lines.append("  </include>")
+    return timer_conditions
 
 
 # A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
@@ -1359,11 +1445,87 @@ def build_rows():
     lines.append('  <expression name="HeroTileTwoLines">[{}]</expression>'.format(" | ".join(
         "[String.IsEqual({0},{1}) + String.IsEqual(Container({1}).ListItem.Property(plotlines),2)]".format(lastrow, i)
         for i in TILE_ROWS)))
-    inicio(lines)
+    conditions = inicio(lines)
     lines.append("</includes>")
     path = SKIN / "1080i" / "Rows.xml"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("rows written to", path.relative_to(REPO))
+    write_inicio_timers(conditions)
+
+
+# Inicio's carousel moves on by itself (Timers.xml's carousel): with Ver ficha focused, the picks
+# loaded and no fade under way, outside a dialog or the screensaver
+CAROUSEL_COUNTS = ("Window.IsActive(home) + Control.HasFocus({}) + Integer.IsGreater(Container({}).NumItems,1) + "
+                   "String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + "
+                   "!System.ScreenSaverActive").format(PICK_CARD, PICK_LIST)
+# Not while the carousel fades, nor in the second before a fade is due (8 s on the pick, 9 s since
+# the last key), so a row never starts loading as a fade starts; the fade itself waits for a row
+# that is loading
+CAROUSEL_FADE_DUE = ("Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),7) + "
+                     "System.IdleTime(8)")
+
+
+def write_inicio_timers(conditions):
+    """Timers.xml's part between TIMERS_BEGIN and TIMERS_END: iniciopreload, inicionear and the
+    carousel, with Rows.xml's conditions written out (Timers.xml takes no $EXP). Kodi reads them every
+    half second, never every frame."""
+    calm = ("Window.IsActive(home) + System.IdleTime(1) + !System.HasActiveModalDialog + !System.ScreenSaverActive + "
+            "String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + ![{}] + !{}".format(CAROUSEL_FADE_DUE, conditions["loading"]))
+    start = "{} + {}".format(calm, conditions["due"])
+    act = "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(iniciopreload),1) + " + calm
+    preload_steps = ["SetProperty({},home)".format(step) for step in conditions["preload_steps"]]
+    near_steps = ["SetProperty({},home)".format(step) for step in conditions["near_steps"]]
+    near = "Window.IsActive(home) + !System.HasActiveModalDialog + " + conditions["near"]
+    lines = [TIMERS_BEGIN,
+             "  <!-- Inicio's rows (Rows.xml, spec: Performance): a row loads as the focus comes near it, or one",
+             "       at a time while nobody presses a key. A row's path carries copies of what reloads it",
+             "       (kodyfin.held.<list id>.*), and these copy the new values over, a row a step: its id",
+             "       (kodyfin.home.near or kodyfin.home.next: Rows.xml's Inicio*Target), then each value",
+             "       (Inicio*Copy*), then, if it is closed, its opening (InicioPreloadOpen raises",
+             "       kodyfin.home.reach), all in one batch, so it loads once. Their long conditions are",
+             "       written out here, as Timers.xml takes no $EXP, and Kodi reads timers every half second",
+             "       (CApplication::ProcessSlow): they cost nothing to the frames. iniciopreload: a second",
+             "       after the last key, nothing on Inicio loading and no fade of the carousel under way or",
+             "       due, it waits a second more and takes the first row to open or to load again; any key",
+             "       stops the count, and a row it opens loads alone. inicionear: at once for the rows near",
+             "       the focus (the row above it to four under it), a row as it starts and one as it stops. -->",
+             "  <timer>",
+             "    <name>iniciopreload</name>",
+             "    <description>Open Inicio's next row, or let a row load its new values, while nobody presses a key</description>",
+             '    <start reset="true">{}</start>'.format(start),
+             "    <stop>![{}] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(iniciopreload),1)</stop>".format(start),
+             ]
+    lines += ['    <onstop condition="{}">{}</onstop>'.format(act, step) for step in preload_steps]
+    lines += ["  </timer>",
+              "  <timer>",
+              "    <name>inicionear</name>",
+              "    <description>Let the rows near the focus load their new values at once</description>",
+              "    <start>{}</start>".format(near)]
+    lines += ["    <onstart>{}</onstart>".format(step) for step in near_steps]
+    lines += ["    <stop>true</stop>"]
+    lines += ["    <onstop>{}</onstop>".format(step) for step in near_steps]
+    lines += ["  </timer>",
+              "  <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on",
+              "       the same pick and 9 s since the last key (its dot starts filling a second after a key), the",
+              "       next pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and",
+              "       the fade ends. Leaving the carousel, a dialog or the screensaver stops the count; Left and",
+              "       Right clear a fade under way, so the move never comes twice. The user's choice: the one",
+              "       thing on Inicio that moves by itself. Not while a row loads: the fade waits for it, so a",
+              "       row's arrival never halts it midway. -->",
+              "  <timer>",
+              "    <name>carousel</name>",
+              "    <description>Fade the carousel's next pick in after 8 s with no key</description>",
+              '    <start reset="true">{}</start>'.format(CAROUSEL_COUNTS),
+              "    <stop>![{}] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9) + !{}]</stop>".format(
+                  CAROUSEL_COUNTS, conditions["loading"]),
+              '    <onstop condition="{}">SetProperty(kodyfin.car.fade,1,home)</onstop>'.format(CAROUSEL_COUNTS),
+              "  </timer>",
+              TIMERS_END]
+    timers = SKIN / "1080i" / "Timers.xml"
+    text = timers.read_text(encoding="utf-8")
+    begin, end = text.index(TIMERS_BEGIN), text.index(TIMERS_END) + len(TIMERS_END)
+    timers.write_text(text[:begin] + "\n".join(lines) + text[end:], encoding="utf-8", newline="\n")
+    print("Inicio's timers written to", timers.relative_to(REPO))
 
 
 # ----- player (mockups 07 to 09 and 17) ----------------------------------------------------
@@ -1873,18 +2035,19 @@ def build_recap():
 # JSON-RPC's info, warning and error, and a toast with no icon, as info), or an add-on's own icon
 # path. Ours are tiles of the toast's 48 px place, rounded as the mask an add-on's icon is cut
 # with, so every toast leads with a tile: the kind's line icon (the mockups' 24 units, a 1.8 line,
-# 28 px) on its tint. Info is white on white at 10 %, as Ajustes' rows at rest; warning and error
-# have their own amber and red, outside the accent (progress, availability and "new" only) and
-# the same in every colour theme.
+# 28 px) on its tint: info grey, warning amber, error red, outside the accent (progress,
+# availability and "new" only). Kodi names the file, whatever the mode, and the toast follows the
+# mode, so each colour is a middle tone that holds 3:1 both on Oscuro's and Negro's dark toast and on
+# Claro's white one.
 NOTIFY_SIZE, NOTIFY_RADIUS, NOTIFY_GLYPH = 48, 12, 28
-WARNING_INK, ERROR_INK = (0xF7, 0xBE, 0x5A), (0xFF, 0x7A, 0x70)
+INFO_INK, WARNING_INK, ERROR_INK = (0x7C, 0x82, 0x8D), (0xA8, 0x75, 0x0A), (0xDE, 0x4E, 0x46)
 TRIANGLE = "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
 
 
 def notify_kinds():
     """{kind: (strokes, fills, ink, the tint's alpha 0..255)}"""
     return {
-        "Info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], [disc(12, 7.6, 1.1)], TEXT_INK, 26),
+        "Info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], [disc(12, 7.6, 1.1)], INFO_INK, 41),
         "Warning": ([("line", points) for points in svg_polylines(TRIANGLE)] + [("line", [(12, 9.5), (12, 13.5)])],
                     [disc(12, 17, 1.1)], WARNING_INK, 41),
         "Error": ([("circle", 12, 12, 9), ("line", [(15, 9), (9, 15)]), ("line", [(9, 9), (15, 15)])], [], ERROR_INK, 41),
@@ -1917,9 +2080,9 @@ def build_discovery():
     # Ver ficha, the carousel's button, a page button (mockup 13) with the info icon
     for focused in (True, False):
         save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(PAGE_BUTTON_STATES[focused]))
-    save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False), "scrims/carousel-left.png")
-    save(gradient_strip(CAROUSEL_TOP, 200, vertical=True), "scrims/carousel-top.png")
-    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True), "scrims/carousel-bottom.png")
+    save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False, color=FADE), "scrims/carousel-left.png")
+    save(gradient_strip(CAROUSEL_TOP, 200, vertical=True, color=FADE), "scrims/carousel-top.png")
+    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True, color=FADE), "scrims/carousel-bottom.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
     print("discovery icons written to", MEDIA)
 
@@ -2109,7 +2272,13 @@ CHECK = "M5 12.5l4.5 4.5L19 7.5"
 # white with focus. A row that opens a list carries the chevron inside its right border, 20 px
 # with its tip 10 px from the edge, so Kodi's value (label2), which ends 32 px in (the rows'
 # textoffsetx), keeps 17 px clear of it.
-ROW_W, ROW_H, ROW_BORDER = 128, 64, "16,16,28,16"
+# A row's plate keeps ROW_MARGIN px of nothing at its sides: Kodi sets a settings row as wide as its
+# grouplist, which cuts what it holds at its edges, and on a scaled screen (the PC's window) the cut
+# lands on a fractional pixel and took the curve's last column. Its chevron sits inside the curve,
+# its glyph some 18 px from the plate's edge, the value (label2, at the button's text offset, 44)
+# 20 px before it.
+ROW_W, ROW_H, ROW_MARGIN = 128, 64, 2
+ROW_BORDER = "18,16,34,16"
 ROW_REST, ROW_FOCUS = (0xF4, 0xF5, 0xF7, 10), (0xF4, 0xF5, 0xF7, 255)
 # Switch (mockup 51): 56x32, a 24 px knob 4 px in. Kodi puts a radiobutton's image 8 px from the
 # right edge, so the image carries 16 px of nothing on its right and the switch ends 24 px in.
@@ -2145,14 +2314,30 @@ def switch(on, focused):
     return image
 
 
-def settings_row(focused):
-    """A row that opens something: its fill and the chevron in its right border (ROW_BORDER)."""
-    image = Image.new("RGBA", (ROW_W, ROW_H), (0, 0, 0, 0))
-    image.paste(Image.new("RGBA", (ROW_W, ROW_H), ROW_FOCUS if focused else ROW_REST), (0, 0),
-                rounded_mask(ROW_W, ROW_H, 14))
-    glyph = tinted(path_icon(20, CHEVRON, 2.2), INK if focused else BODY_INK)
-    image.alpha_composite(glyph, (ROW_W - 22, (ROW_H - 20) // 2))
-    return image
+def row_plate(w, h, r, rgba, margin=ROW_MARGIN, line=None):
+    """A rounded plate (or its line, line px wide) with margin px of nothing at its sides, its colour
+    whole where its corners fade out, so no darker rim shows on a light page."""
+    mask = Image.new("L", (w, h), 0)
+    inner_w = w - 2 * margin
+    if line:
+        outer = np.asarray(rounded_mask(inner_w, h, r), np.int16)
+        inner = np.asarray(rounded_mask(inner_w, h, r - line, inset=line), np.int16)
+        mask.paste(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L"), (margin, 0))
+    else:
+        mask.paste(rounded_mask(inner_w, h, r), (margin, 0))
+    plate = Image.new("RGBA", (w, h), tuple(rgba[:3]) + (0,))
+    alpha = np.asarray(mask, np.float32) * rgba[3] / 255
+    plate.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
+    return plate
+
+
+def settings_row(focused, rest=None, focus=None, ink=None, body=None):
+    """A row that opens something: its plate and the chevron in its right border (ROW_BORDER).
+    The colours are the dark modes' unless given (Claro's, build_light)."""
+    plate = row_plate(ROW_W, ROW_H, 14, (focus or ROW_FOCUS) if focused else (rest or ROW_REST))
+    glyph = tinted(path_icon(20, CHEVRON, 2.2), (ink or INK) if focused else (body or BODY_INK))
+    plate.alpha_composite(glyph, (ROW_W - ROW_MARGIN - 30, (ROW_H - 20) // 2))
+    return plate
 
 
 def level_button(focused):
@@ -2187,11 +2372,26 @@ def build_settings():
         suffix = "-focus" if focused else ""
         save(settings_row(focused), "settings/row-more{}.png".format(suffix))
         save(level_button(focused), "settings/level{}.png".format(suffix))
+    # Every other row's plate and a dialog button's line, with the same room at their sides (9-slice,
+    # border 20,16,20,16), white for the skin to tint; and the hairline between groups of settings,
+    # inset 24 px and with 12 px of air above and below it (border 24,12,24,12)
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255)).getchannel("A")), "settings/row.png")
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255), line=1.5).getchannel("A")), "settings/row-outline.png")
+    # The same for rows of radius 12 (the panels' rows; border 18,14,18,14)
+    save(white(row_plate(44, 36, 12, (255, 255, 255, 255)).getchannel("A")), "settings/row12.png")
+    hairline = Image.new("L", (56, 25), 0)
+    hairline.paste(255, (24, 12, 32, 13))
+    save(white(hairline), "settings/separator.png")
     # A colour setting's swatch (colorbutton 15): 32 px, radius 8, 24 px of nothing on its right,
     # as Kodi puts it at the row's right edge
     swatch = Image.new("L", (56, 32), 0)
     swatch.paste(rounded_mask(32, 32, 8), (0, 0))
     save(white(swatch), "settings/swatch.png")
+    # Ajustes' Color de acento (mockup 130): the focus ring round a 60 px swatch, 4 px out from it,
+    # 4 px wide, so the row shows between them
+    outer = np.asarray(rounded_mask(76, 76, 38), np.int16)
+    inner = np.asarray(rounded_mask(76, 76, 34, inset=4), np.int16)
+    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "settings/swatch-ring.png")
     save(switch(True, False), "settings/switch-on.png")
     save(switch(False, False), "settings/switch-off.png")
     save(switch(False, True), "settings/switch-off-focus.png")
@@ -2563,10 +2763,158 @@ def build_rating():
     print("rating textures written to", MEDIA)
 
 
+# ----- Claro's look of the textures with their colours baked in -------------------------------
+
+# A texture of two or three colours (a page button's fill, line and icon) cannot follow the mode
+# with one tint, so Claro has its own copy in media/light/, which the skin picks as a window loads
+# (the Look* includes in Includes.xml). Each is recoloured from the dark one, pixel by pixel: a
+# pixel is a page colour or a blend of two of them (an icon's edge over its fill), and keeps its
+# place along that pair as Claro's two colours. A settings row at rest changes its role (a white
+# plate on the light page, as Ajustes' rows), so it is drawn again instead.
+LIGHT_TEXTURES = ("bar/*-focus.png", "buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
+                  "pills/*.png", "settings/switch-off*.png", "settings/level*.png", "settings/dialog.png")
+LIGHT_PAIRS = ("text", "ink", "body", "meta", "quiet", "line", "dialog", "dialogline", "inksub")
+
+
+def recolour(image, pairs):
+    """image with each pixel moved from the dark colours to Claro's along pairs [(dark rgb, light rgb)]."""
+    rgba = np.asarray(image.convert("RGBA"), np.float64).copy()
+    rgb = rgba[..., :3].reshape(-1, 3)
+    dark = np.array([p[0] for p in pairs], np.float64)
+    light = np.array([p[1] for p in pairs], np.float64)
+    best = np.full(len(rgb), np.inf)
+    out = rgb.copy()
+    n = len(pairs)
+    for i in range(n):
+        for j in range(i, n):
+            a, b = dark[i], dark[j]
+            d = b - a
+            length = float(d @ d)
+            t = np.zeros(len(rgb)) if length == 0 else np.clip((rgb - a) @ d / length, 0, 1)
+            near = a + t[:, None] * d
+            dist = np.linalg.norm(rgb - near, axis=1)
+            better = dist < best
+            best[better] = dist[better]
+            out[better] = light[i] + t[better, None] * (light[j] - light[i])
+    alpha = rgba[..., 3].reshape(-1)
+    stray = (alpha > 48) & (best > 14)
+    if stray.any():
+        print("  recolour: {} pixels far from the page's colours (worst {:.0f})".format(int(stray.sum()), best[stray].max()))
+    rgba[..., :3] = out.reshape(rgba.shape[:2] + (3,))
+    return Image.fromarray(rgba.round().clip(0, 255).astype(np.uint8), "RGBA")
+
+
+def build_light():
+    """media/light/: Claro's copies of the textures whose colours are baked in (LIGHT_TEXTURES)."""
+    palette = _palette()
+    dark, light = palette.colours("dark"), palette.colours("light")
+    rgb = lambda value: tuple(int(value[i:i + 2], 16) for i in (2, 4, 6))  # noqa: E731
+    pairs = [(rgb(dark[name]), rgb(light[name])) for name in LIGHT_PAIRS]
+    pairs.append((rgb(dark["accent"]), rgb(light["accent"])))  # the person page's dot: Menta's
+    count = 0
+    for pattern in LIGHT_TEXTURES:
+        for path in sorted(MEDIA.glob(pattern)):
+            relative = path.relative_to(MEDIA).as_posix()
+            save(recolour(Image.open(path), pairs), "light/" + relative)
+            count += 1
+    # A Kodi settings row: at rest a white plate (panelrow), focused the text colour, the chevron in
+    # the ink or the body colour. The plate keeps its colour whole where its corners fade out: pasted
+    # over a clear black, its edge would darken into a grey rim on the light page.
+    rest, focus = light["panelrow"], light["text"]
+    for focused in (False, True):
+        plate = settings_row(focused, rest=rgb(rest) + (int(rest[:2], 16),), focus=rgb(focus) + (255,),
+                             ink=rgb(light["ink"]), body=rgb(light["body"]))
+        save(plate, "light/settings/row-more{}.png".format("-focus" if focused else ""))
+        count += 1
+    print("Claro's textures written to", MEDIA / "light", "({} files)".format(count))
+
+
+# ----- colour themes (kodyfin.palette) ------------------------------------------------------
+
+COLORS = SKIN / "colors"
+BOARD_PALETTE = REPO / "docs" / "mockups" / "source" / "TemaPaleta.js"
+
+
+def _palette():
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import palette
+    return palette
+
+
+def _colour_lines(named, palette, only=None):
+    lines, section = [], None
+    sections = (("dark.", "Dark in every mode: the player, the screensaver and text over artwork (the page's "
+                          "colours as the dark mode draws them)"),
+                ("swatch.", "Ajustes' Color de acento: each accent as drawn in this mode"),
+                ("look.", "Ajustes' Modo: a preview of each mode, with this theme's accent"))
+    page = {entry[0] for entry in palette.PAGE}
+    for name, value in named.items():
+        if only is not None and name not in only:
+            continue
+        heading = next((text for prefix, text in sections if name.startswith(prefix)), None)
+        if heading is None:
+            heading = ("The page: follows the mode" if name in page else
+                       "The same in every mode: the player's, the screensaver's and what lies on artwork")
+        if heading != section:
+            lines.append("  <!-- {} -->".format(heading))
+            section = heading
+        if not name.startswith(("dark.", "swatch.", "look.")):
+            lines.append("  <!-- {} -->".format(palette.comment(name).replace("--", "-")))
+        lines.append('  <color name="{}">{}</color>'.format(name, value))
+    return lines
+
+
+def build_themes():
+    """colors/defaults.xml (Oscuro with Menta, Kodi's "Skin default"), a colour theme for every other
+    mode and accent with what differs from it, and the boards' palette."""
+    palette = _palette()
+    COLORS.mkdir(parents=True, exist_ok=True)
+    default = palette.colours()
+    header = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Written by tools/skin_assets.py themes from "
+              "kodyfin.palette: edit the table there and run it again. AARRGGBB. -->\n")
+    text = header + ("<!-- Kodyfin's colours: Oscuro with Menta, Kodi's \"Skin default\". Every other mode and "
+                     "accent is a colour theme in this folder (Ajustes, Pantalla: Modo and Color de acento), "
+                     "which Kodi loads over these. -->\n<colors>\n")
+    text += "\n".join(_colour_lines(default, palette)) + "\n</colors>\n"
+    (COLORS / "defaults.xml").write_text(text, encoding="utf-8", newline="\n")
+    written = {"defaults.xml"}
+    for mode, accent, theme in palette.themes():
+        if theme == palette.DEFAULT_THEME:
+            continue
+        named = palette.colours(mode, accent)
+        changed = [name for name, value in named.items() if default[name] != value]
+        text = header + "<!-- Colour theme {}: Ajustes' Modo {} with Color de acento {} (Pantalla); Kodi's " \
+                        "lookandfeel.skincolors. Kodi takes every colour not here from defaults.xml. -->\n" \
+                        "<colors>\n".format(theme, mode, accent)
+        text += "\n".join(_colour_lines(named, palette, only=set(changed))) + "\n</colors>\n"
+        (COLORS / (theme + ".xml")).write_text(text, encoding="utf-8", newline="\n")
+        written.add(theme + ".xml")
+    for stale in COLORS.glob("*.xml"):
+        if stale.name not in written:
+            stale.unlink()
+    # The boards' palette: the same table as CSS colours, per mode and accent
+    def css(value):
+        alpha, rgb = int(value[:2], 16), value[2:]
+        if alpha == 255:
+            return "#" + rgb
+        return "rgba({},{},{},{:.3f})".format(int(rgb[0:2], 16), int(rgb[2:4], 16), int(rgb[4:6], 16), alpha / 255)
+    import json
+    board = {"modes": {}, "accents": {}}
+    for mode in palette.MODES:
+        board["modes"][mode] = {name: css(value) for name, value in palette.colours(mode).items()
+                                if not name.startswith(("swatch.", "look.", "dark."))}
+    for accent in palette.ACCENTS:
+        board["accents"][accent] = {mode: "#" + palette.accent_colour(accent, mode) for mode in palette.MODES}
+    BOARD_PALETTE.write_text("// Written by tools/skin_assets.py themes from kodyfin.palette (the skin's colour "
+                             "themes): do not edit.\nwindow.KODYFIN_THEMES = " + json.dumps(board, indent=1) + ";\n",
+                             encoding="utf-8", newline="\n")
+    print("colour themes written to", COLORS, "({} files)".format(len(written)))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications"]
+                             "notifications", "themes", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2574,7 +2922,7 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications}[step]()
+         "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
 
 
 if __name__ == "__main__":

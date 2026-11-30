@@ -21,6 +21,7 @@ DRAWN = {
     "landscape": (352 * 1.06 * HEADROOM, 198 * 1.06 * HEADROOM),   # CardBody; the tiles are 352x176
     "fanart": (1400, 820),                   # the hero (Home.xml, the item pages)
     "clearlogo": (900, 108),                 # the hero's 900x96 and the movie page's 900x108
+    "cardlogo": (900, 108),                  # the same picture, on a card's backdrop (200x56)
     "thumb": (352 * 1.06 * HEADROOM, 198 * 1.06 * HEADROOM),
 }
 TMDB_SIZES = {"w45", "w92", "w154", "w185", "w300", "w342", "w500", "h632"}  # never "original"

@@ -44,8 +44,11 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="60,16,26,16">buttons/recap-focus.png</texturefocus>
-        <texturenofocus border="60,16,26,16">buttons/recap-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/recap-focus.png"/>
+          <param name="nofocus" value="buttons/recap-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
         <include>RecapOpen</include>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),recap)</visible>
@@ -64,8 +67,10 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturefocus>buttons/round-recap-focus.png</texturefocus>
-        <texturenofocus>buttons/round-recap-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-recap-focus.png"/>
+          <param name="nofocus" value="buttons/round-recap-nofocus.png"/>
+        </include>
         <include>RecapOpen</include>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),recap)</visible>
@@ -139,14 +144,14 @@
         <top>4</top>
         <width>16</width>
         <height>16</height>
-        <texture colordiffuse="quiet">icons/spark.png</texture>
+        <texture colordiffuse="dark.quiet">icons/spark.png</texture>
       </control>
       <control type="label">
         <width>auto</width>
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31821]</label>
       </control>
     </control>
@@ -168,8 +173,8 @@
       <height>56</height>
       <label>&#x2003;&#x2002;$LOCALIZE[31824]</label>
       <font>label</font>
-      <textcolor>clock</textcolor>
-      <focusedcolor>ink</focusedcolor>
+      <textcolor>dark.clock</textcolor>
+      <focusedcolor>dark.ink</focusedcolor>
       <textoffsetx>20</textoffsetx>
       <aligny>center</aligny>
       <pulseonselect>false</pulseonselect>
@@ -259,7 +264,7 @@
         <height>30</height>
         <aligny>center</aligny>
         <font>metasmall</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.span)]</label>
       </control>
       <control type="textbox">
@@ -268,7 +273,7 @@
         <width>544</width>
         <height>648</height>
         <font>bodysmall</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.text)]</label>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
         <visible>$EXP[MissedReady]</visible>
@@ -278,7 +283,7 @@
         <left>1328</left>
         <top>218</top>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),loading)</visible>
-        <include content="SubtitleSearchDots"><param name="colour" value="text"/></include>
+        <include content="SubtitleSearchDots"><param name="colour" value="dark.text"/></include>
         <control type="label">
           <left>54</left>
           <top>-14</top>
@@ -286,7 +291,7 @@
           <height>36</height>
           <aligny>center</aligny>
           <font>bodysmall</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>$VAR[MissedBusyLine]</label>
         </control>
       </control>
@@ -296,7 +301,7 @@
         <width>544</width>
         <height>144</height>
         <font>bodysmall</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.message)]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),message)</visible>
       </control>
@@ -314,7 +319,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$VAR[MissedBackLine]</label>
       </control>
     </control>

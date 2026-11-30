@@ -25,7 +25,7 @@
         <top>20</top>
         <width>16</width>
         <height>16</height>
-        <texture colordiffuse="text">masks/circle.png</texture>
+        <texture colordiffuse="dark.text">masks/circle.png</texture>
         <animation type="Conditional" condition="true" loop="true" reversible="false">
           <effect type="fade" start="25" end="100" time="240" delay="0"/>
           <effect type="fade" start="100" end="25" time="240" delay="240"/>
@@ -37,7 +37,7 @@
         <top>20</top>
         <width>16</width>
         <height>16</height>
-        <texture colordiffuse="text">masks/circle.png</texture>
+        <texture colordiffuse="dark.text">masks/circle.png</texture>
         <animation type="Conditional" condition="true" loop="true" reversible="false">
           <effect type="fade" start="25" end="100" time="240" delay="240"/>
           <effect type="fade" start="100" end="25" time="240" delay="480"/>
@@ -49,7 +49,7 @@
         <top>20</top>
         <width>16</width>
         <height>16</height>
-        <texture colordiffuse="text">masks/circle.png</texture>
+        <texture colordiffuse="dark.text">masks/circle.png</texture>
         <animation type="Conditional" condition="true" loop="true" reversible="false">
           <effect type="fade" start="25" end="100" time="240" delay="480"/>
           <effect type="fade" start="100" end="25" time="240" delay="720"/>

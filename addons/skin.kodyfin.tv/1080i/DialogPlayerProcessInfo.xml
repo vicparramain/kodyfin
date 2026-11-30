@@ -32,12 +32,12 @@
       <include content="ProcessFact">
         <param name="top" value="192"/>
         <param name="label" value="$LOCALIZE[31641]"/>
-        <param name="value" value="$INFO[Player.Process(videowidth)]$INFO[Player.Process(videoheight), × ]$INFO[Player.Process(videofps),[COLOR meta] · , fps[/COLOR]]"/>
+        <param name="value" value="$INFO[Player.Process(videowidth)]$INFO[Player.Process(videoheight), × ]$INFO[Player.Process(videofps),[COLOR dark.meta] · , fps[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
         <param name="top" value="240"/>
         <param name="label" value="$LOCALIZE[31642]"/>
-        <param name="value" value="$INFO[Player.Process(videodecoder)][COLOR meta] · $VAR[ProcessDecoding][/COLOR]"/>
+        <param name="value" value="$INFO[Player.Process(videodecoder)][COLOR dark.meta] · $VAR[ProcessDecoding][/COLOR]"/>
       </include>
       <include content="ProcessFact">
         <param name="top" value="288"/>
@@ -47,7 +47,7 @@
       <include content="ProcessFact">
         <param name="top" value="336"/>
         <param name="label" value="$LOCALIZE[31644]"/>
-        <param name="value" value="$INFO[Player.Process(pixformat)]$VAR[ProcessScan,[COLOR meta] · ,[/COLOR]]"/>
+        <param name="value" value="$INFO[Player.Process(pixformat)]$VAR[ProcessScan,[COLOR dark.meta] · ,[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
         <param name="top" value="384"/>
@@ -59,7 +59,7 @@
       <include content="ProcessFact">
         <param name="top" value="488"/>
         <param name="label" value="$LOCALIZE[31642]"/>
-        <param name="value" value="$INFO[VideoPlayer.AudioCodec]$VAR[ProcessChannels,[COLOR meta] · ,[/COLOR]]$INFO[Player.Process(audiosamplerate),[COLOR meta] · , Hz[/COLOR]]"/>
+        <param name="value" value="$INFO[VideoPlayer.AudioCodec]$VAR[ProcessChannels,[COLOR dark.meta] · ,[/COLOR]]$INFO[Player.Process(audiosamplerate),[COLOR dark.meta] · , Hz[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
         <param name="top" value="536"/>
@@ -85,7 +85,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31033]</label>
       </control>
     </control>
