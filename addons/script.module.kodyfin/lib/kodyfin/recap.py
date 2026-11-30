@@ -32,6 +32,7 @@ import datetime
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
 from collections import namedtuple
@@ -530,7 +531,8 @@ def subtitles_for(client, store, item, source_id, languages, fetch=True):
     candidates; a track of signs only, often left unflagged, passed over: full). One the device
     keeps comes first, whatever its place, so nothing is asked when anything full is kept; else, with
     fetch, first_full() fetches the candidates in order (the first request makes the server extract
-    every text track of the file, the next take 0.2 s). asked: whether the server was asked."""
+    every text track of the file, the next take 0.2 s), one caller at a time per item. asked:
+    whether the server was asked."""
     source = subtitletext.media_source(item, source_id)
     order = subtitletext.ranked(subtitletext.text_tracks(source), languages)
     minutes = subtitletext.minutes_of(item)
@@ -544,13 +546,32 @@ def subtitles_for(client, store, item, source_id, languages, fetch=True):
                 return found, False
     if not fetch or client is None:
         return None, False
-    try:
-        found = subtitletext.first_full(client, store, item, source_id, languages)
-    except subtitletext.SubtitleError:
-        return None, any(track.index not in kept for track in order)
+    with _fetching(item_id):
+        # Another caller (the recaps and the end panel's credits read the same file) may have
+        # fetched it while this one waited
+        for track in order:
+            if track.index not in kept:
+                found = store.get(item_id, source.get("Id"), track.index)
+                if found is not None and subtitletext.full(found.cues, minutes):
+                    return found, False
+        try:
+            found = subtitletext.first_full(client, store, item, source_id, languages)
+        except subtitletext.SubtitleError:
+            return None, any(track.index not in kept for track in order)
     places = [track.index for track in order]
     tried = order[:places.index(found.index) + 1] if found.index in places else order
     return found, any(track.index not in kept for track in tried)
+
+
+_FETCHES = {}  # item id -> its lock: one fetch of a file's dialogue at a time
+_FETCHES_LOCK = threading.Lock()
+
+
+def _fetching(item_id):
+    """The lock held while an item's dialogue is fetched: a second caller waits for the first and
+    then finds it kept, so the server is asked once (its first answer can take two minutes)."""
+    with _FETCHES_LOCK:
+        return _FETCHES.setdefault(item_id, threading.Lock())
 
 
 # ----- the recaps kept on the device -------------------------------------------------------

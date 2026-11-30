@@ -220,6 +220,18 @@ def test_a_new_season_and_no_card_for_a_film_or_the_last_episode():
     assert playing.properties()["next.from"] == ""
 
 
+def test_without_a_mark_the_card_follows_the_dialogue():
+    playing, _ = session(INTRO)
+    assert playing.properties()["next.from"] == "3040"  # the last 20 s, until it is read
+    playing.lines = [(2900.0 + 4 * n, 2902.0 + 4 * n) for n in range(10)]  # the last line ends at 2938 s
+    values = playing.properties()
+    assert values["next.from"] == "2943" and values["next.count"] == ""  # no countdown without a sure mark
+    assert playing.next_in(2950.0) == 3060 - skipping.END_LEAD - 2950.0  # the next starts at the end
+    # Words after a long silence at the very end: a scene after the credits, the card after it
+    playing.lines = [(2800.0 + 4 * n, 2802.0 + 4 * n) for n in range(10)] + [(3000.0, 3003.0), (3005.0, 3008.0)]
+    assert playing.properties()["next.from"] == "3013"
+
+
 def test_ver_creditos_hides_the_card_and_the_next_starts_at_the_end():
     playing, _ = session(INTRO, CREDITS)
     play(playing, 2950.0, 2955.0)
@@ -370,11 +382,12 @@ def test_the_end_panel_opens_at_a_films_credits():
     assert end(playing.properties()) == [("5980", "6301"), ("", "")]
     assert playing.properties()["end.preload"] == "5890"  # its pictures load a minute and a half ahead
     assert playing.properties()["next.from"] == ""  # a film gets no next-episode card
-    # A probable mark, or none: for the last minute
+    # A probable mark near the end, while the dialogue is not known: from it (kodyfin.endcredits)
     playing, _ = session(Mark("credits", 5980, 6300, False, "introdb"), episode=False, following=None, length=FILM)
-    assert end(playing.properties())[0] == ("6240", "6301")
+    assert end(playing.properties())[0] == ("5980", "6301")
+    # None: 7 % of the film before its end, early rather than late
     playing, _ = session(episode=False, following=None, length=FILM)
-    assert end(playing.properties())[0] == ("6240", "6301")
+    assert end(playing.properties())[0] == ("5859", "6301")
     # Al acabar una película: No mostrar
     playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM,
                          settings=skipping.settings({"film_end": "hide"}))
@@ -401,9 +414,40 @@ def test_the_end_panel_steps_aside_for_a_scene():
     # A scene to the end: the panel goes as it starts
     playing, _ = session(Mark("credits", 5900, 6100, True, "chapters"), episode=False, following=None, length=FILM)
     assert end(playing.properties()) == [("5900", "6100"), ("", "")]
-    # The last minute falls in the scene: nothing over it
+    # A probable mark taken, with the plan's scene after it
     playing, _ = session(Mark("credits", 5900, 6100, False, "introdb"), episode=False, following=None, length=FILM)
-    assert end(playing.properties()) == [("", ""), ("", "")]
+    assert end(playing.properties()) == [("5900", "6100"), ("", "")]
+
+
+def test_the_end_panel_follows_the_dialogue_without_a_sure_mark():
+    playing, _ = session(episode=False, following=None, length=FILM)
+    assert end(playing.properties())[0] == ("5859", "6301")  # the share of the length, until it is read
+    # The last line ends at 5954 s: the credits 5 s after it; a scene with words at the very end
+    playing.lines = [(5900.0 + 4 * n, 5902.0 + 4 * n) for n in range(14)] + [(6270.0, 6272.0), (6275.0, 6280.0)]
+    values = playing.properties()
+    assert end(values) == [("5959", "6260"), ("6285", "6301")]
+    assert values["end.preload"] == "5869"
+    # A probable mark soon after the last line says where exactly; one from the chapters always
+    playing, _ = session(Mark("credits", 5990, 6300, False, "theintrodb"), episode=False, following=None,
+                         length=FILM)
+    playing.lines = [(5900.0 + 4 * n, 5902.0 + 4 * n) for n in range(14)]
+    assert end(playing.properties())[0] == ("5990", "6301")
+    playing, _ = session(Mark("credits", 5800, 6300, False, "chapters"), episode=False, following=None, length=FILM)
+    playing.lines = [(5900.0 + 4 * n, 5902.0 + 4 * n) for n in range(14)]
+    assert end(playing.properties())[0] == ("5800", "6301")
+    # A sure mark goes first, whatever the dialogue says
+    playing, _ = session(FILM_CREDITS, episode=False, following=None, length=FILM)
+    playing.lines = [(5900.0 + 4 * n, 5902.0 + 4 * n) for n in range(14)]
+    assert end(playing.properties())[0] == ("5980", "6301")
+
+
+def test_a_series_last_episode_without_a_mark_follows_its_dialogue_else_its_last_minute():
+    facts = skipping.Facts(True, None, None, False, False, True)
+    playing = skipping.Session(plan(INTRO), DEFAULT, facts)
+    playing.start(0.0, now=0.0)
+    assert end(playing.properties())[0] == ("3000", "3061")
+    playing.lines = [(2900.0 + 4 * n, 2902.0 + 4 * n) for n in range(10)]
+    assert end(playing.properties())[0] == ("2943", "3061")
 
 
 def test_back_hides_the_end_panel_until_a_seek_before_it():

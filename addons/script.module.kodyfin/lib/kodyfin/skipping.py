@@ -16,22 +16,24 @@ acts where Python must: the seeks, the next episode, the binge memory.
   or with Saltar sola; the recap when the episode before ended under 12 hours ago, or with Saltar
   sola. What follows at once and would skip by itself too goes in the same jump. After a skip made
   by itself, "Intro saltada · Ver la intro" for 5 s (mockup 62): back to the start, the binge over.
-- The card (mockups 63 and 64) shows at the credits (a sure or probable mark), else for the last
-  20 s; a scene after the credits is never covered. Its countdown, 10 s of playback by default,
-  runs only on a sure mark and never earlier than 5 minutes before the end; a pause holds it, a
-  seek back before the credits hides the card until they come again. Without a countdown the next
-  episode starts as this one ends, unless the setting has no countdown (no automatic play).
+- The card (mockups 63 and 64) shows at the credits (a sure or probable mark), else just after
+  the last line of dialogue (kodyfin.endcredits), else for the last 20 s; a scene after the
+  credits is never covered. Its countdown, 10 s of playback by default, runs only on a sure mark
+  and never earlier than 5 minutes before the end; a pause holds it, a seek back before the
+  credits hides the card until they come again. Without a countdown the next episode starts as
+  this one ends, unless the setting has no countdown (no automatic play).
 - ¿Sigues ahí? and Apagar al terminar come from the service (kodyfin.watching): the card asks
   instead of counting, or does not show, and nothing follows by itself.
 - The end panel (mockups 38 and 39, kodyfin.filmend): for a film, and for a series' last episode
-  (no next one on the server), from a sure credits mark, else for the last minute, to the end; it
-  steps aside while a scene after the credits plays, and Back hides it. Al acabar una película
-  (film_end) turns it off.
+  (no next one on the server), from a sure credits mark, else from where kodyfin.endcredits puts
+  the credits (the file's chapters, just after the last line of dialogue, a probable mark, or a
+  share of a film's length), to the end; it steps aside while a scene after the credits plays,
+  and Back hides it. Al acabar una película (film_end) turns it off.
 """
 
 from collections import namedtuple
 
-from . import present, segments
+from . import endcredits, present, segments
 
 # Ajustes › Reproducción › Saltos (mockups 66 and 67), kept in the plugin's settings
 INTRO_MODES = ("binge", "ask", "auto", "off")  # Preguntar, y sola al ver seguidos (default) ...
@@ -44,7 +46,7 @@ DEFAULTS = {"intro_skip": "binge", "recap_skip": "recent", "next_countdown": "10
 BUTTON_FOR = 10.0  # s of playback the button stays
 UNDO_FOR = 5.0  # s of playback "Intro saltada · Ver la intro" stays
 FRESH = 2.0  # s: a segment reached this recently by playing, not by a seek, may skip by itself
-CARD_LAST = 20.0  # s: with no credits mark the card shows for the end's last 20 s
+CARD_LAST = 20.0  # s: with no credits mark nor dialogue the card shows for the end's last 20 s
 COUNT_FROM_END = 300.0  # s: no countdown earlier than this before the end
 END_LEAD = 1.5  # s: the next episode starts this close to the end (as Apagar al terminar stops)
 BINGE_HOURS = 6  # the intro skips by itself this long after Saltar intro in the series
@@ -52,7 +54,6 @@ RECENT_HOURS = 12  # the recap skips by itself when the episode before ended thi
 UNDONE = 30.0  # s: a seek back into the intro this soon after Saltar intro takes it back
 JUMP = 1.5  # s of slack between two readings of the position, past what the time between them allows
 MOST_COUNT = 15  # the longest countdown, s: as many thresholds are published
-END_LAST = 60.0  # s: without a sure credits mark the end panel shows for the last minute
 END_SHORTEST = 5.0  # s: a window of the end panel shorter than this (left by a scene) is none
 END_PRELOAD = 90.0  # s: the end panel's pictures load out of sight this long before it opens
 
@@ -130,6 +131,7 @@ class Session(object):
         self.undo = None  # (kind, from, until)
         self.card_dismissed = False
         self.end_dismissed = False  # Back on the end panel
+        self.lines = None  # the dialogue's lines [(start, end)] (kodyfin.endcredits.lines), once read
         self.count_from = None  # where the countdown starts, when a seek moved it
         self.next_asked = False
         self.credits_reached = False
@@ -169,15 +171,22 @@ class Session(object):
         return False
 
     def card_from(self):
-        """When the card shows: at the credits, after a scene that follows them (its tail), or
-        for the last 20 s without a mark; None for a film, without a next episode, or when the
+        """When the card shows: at the credits, after a scene that follows them (its tail);
+        without a mark just after the last line of dialogue (or after a scene with words at the
+        very end), else for the last 20 s; None for a film, without a next episode, or when the
         scene runs to the end."""
         if not self.facts.episode or not self.facts.next or not self.length:
             return None
         if self.plan.scene:
             return self.plan.tail[0] if self.plan.tail else None
         credits = self.plan.marks.get("credits")
-        return credits.start if credits else max(0.0, self.length - CARD_LAST)
+        if credits:
+            return credits.start
+        ended = endcredits.film_end(self.lines, self.length)
+        if ended:
+            last, scenes = ended
+            return scenes[-1][1] if scenes else min(last + endcredits.OFFSET, self.length)
+        return max(0.0, self.length - CARD_LAST)
 
     def counting(self):
         """Whether the card counts down: a countdown set, a sure credits mark no earlier than 5
@@ -190,23 +199,32 @@ class Session(object):
 
     def end_windows(self, dismissed=None):
         """When the end panel shows, [(from, until)] in playback seconds, at most two: for a film or
-        a series' last episode, from a sure credits mark (else for the last minute) to the end,
-        stepping aside while a scene after the credits plays, and back for the credits after it;
-        none with Al acabar una película off, or once Back hid it."""
+        a series' last episode, from a sure credits mark (else from kodyfin.endcredits' guess) to
+        the end, stepping aside while a scene after the credits plays, and back for the credits
+        after it; none with Al acabar una película off, or once Back hid it."""
         if dismissed is None:
             dismissed = self.end_dismissed
         if dismissed or not self.settings.film_end or not self.length:
             return []
         if self.facts.episode and not self.facts.last:
             return []
-        credits = self.plan.marks.get("credits")
-        start = credits.start if credits and credits.sure else max(0.0, self.length - END_LAST)
+        start, scenes = self.credits_start()
         end = self.length + 1
-        windows = [(start, end)]
-        if self.plan.scene:
-            scene_start, scene_end = self.plan.scene
-            windows = [(start, min(scene_start, end)), (max(scene_end, start), end)]
+        windows = []
+        for scene_start, scene_end in scenes:
+            windows.append((start, min(scene_start, end)))
+            start = max(scene_end, start)
+        windows.append((start, end))
         return [window for window in windows if window[1] - window[0] >= END_SHORTEST][:2]
+
+    def credits_start(self):
+        """(where the credits start, [(from, until)] of the scenes after them): a sure mark's, else
+        kodyfin.endcredits' guess from the plan's probable mark, the dialogue and the length."""
+        credits = self.plan.marks.get("credits")
+        if credits and credits.sure:
+            return credits.start, [self.plan.scene] if self.plan.scene else []
+        ending = endcredits.guess(self.length, credits, self.plan.scene, self.lines, film=not self.facts.episode)
+        return ending.start, ending.scenes
 
     def autoplay(self):
         return bool(self.settings.countdown and self.facts.episode and self.facts.next
