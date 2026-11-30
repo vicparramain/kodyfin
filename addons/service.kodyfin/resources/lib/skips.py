@@ -364,10 +364,13 @@ class Skips(object):
             heard, self.heard = self.heard, None
         if heard and heard[0] == playing_id == self.item_id:
             self.dialogue = heard
-            self.session.lines = heard[1]
-            start, _ = self.session.credits_start()
-            log("{}: {} lines of dialogue, the credits at {:.0f} s of {:.0f}".format(
-                playing_id[:8], len(heard[1]), start, self.session.length))
+            session = self.session
+            session.lines = heard[1]
+            card = session.facts.episode and session.facts.next
+            start = session.card_from() if card else session.credits_start()[0]
+            log("{}: {} lines of dialogue, the {} from {} s of {:.0f}".format(
+                playing_id[:8], len(heard[1]), "card" if card else "credits",
+                "-" if start is None else "{:.0f}".format(start), session.length))
         if self.dialogue_asked or not self.known or self.item_id != playing_id:
             return
         if self.dialogue_from is None or position < self.dialogue_from:
