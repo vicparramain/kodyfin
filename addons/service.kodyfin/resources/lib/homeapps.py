@@ -101,6 +101,7 @@ class HomeApps(object):
         self.asked_at = -SYNC_GAP  # monotonic: we asked it to
         self.launched = None  # (package, wall clock): the last tile opened
         self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
+        self.returned_at = 0.0  # wall clock: when it came back
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
         self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
         self.today = None  # the date the control centre shows, as last published
@@ -251,7 +252,7 @@ class HomeApps(object):
         log("Kodi came back ({})".format(reason))
         self.back_at = time.monotonic()
         if self.from_app():
-            self.returning = True
+            self.returning, self.returned_at = True, time.time()
             self.focus_until = time.monotonic() + FOCUS_FOR
         try:
             rpc("Input.ExecuteAction", action="noop")
@@ -259,9 +260,12 @@ class HomeApps(object):
             log("noop: {}".format(error), xbmc.LOGWARNING)
 
     def from_app(self):
-        """Kodi was left for the app opened from its tile and nothing was pressed in Kodi since."""
-        return self.returning or (self.launched is not None
-                                  and xbmc.getGlobalIdleTime() + 2 >= time.time() - self.launched[1])
+        """Kodi was left for the app opened from its tile, and nothing was pressed in Kodi since it
+        opened, or since Kodi came back from it (the noop then counts as no key)."""
+        idle, now = xbmc.getGlobalIdleTime() + 2, time.time()
+        if self.returning:
+            return idle >= now - self.returned_at
+        return self.launched is not None and idle >= now - self.launched[1]
 
     def focus_last_tile(self, now):
         """Once, within FOCUS_FOR of coming back: Inicio on show with nothing over it and no key since,
