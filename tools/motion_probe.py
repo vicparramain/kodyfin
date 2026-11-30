@@ -392,6 +392,17 @@ def scenarios():
         "movie-more": s("Leer más opens the whole plot, Back closes it",
                         "mark:open; okbutton:more; still:800; mark:close; action:back; still:800",
                         setup=HOME + "; " + MOVIE + "; pagebutton:more; still:600", needs=("movie",)),
+        # Ponme al día's dialog, with a recap set by hand as ready for this title: the service sees it
+        # ready and asks Gemini nothing (recaps.py's recap_asked)
+        "movie-recap": s("Ponme al día's dialog opens over the page with its text, and Back",
+                         "mark:open; builtin:ActivateWindow(1190); still:1000; mark:close; action:back; still:900",
+                         setup=HOME + "; " + MOVIE + "; property:kodyfin.recap.want={movie}; property:kodyfin.recap.for="
+                         "{movie}; property:kodyfin.recap.title=Prueba; property:kodyfin.recap.point=Hasta el minuto 35; "
+                         "property:kodyfin.recap.text=Una línea de prueba para ver cómo entra el texto. Otra más.; "
+                         "property:kodyfin.recap.lines=2; property:kodyfin.recap.state=ready",
+                         after="property:kodyfin.recap.want=; property:kodyfin.recap.for=; property:kodyfin.recap.state=; "
+                         "property:kodyfin.recap.text=; property:kodyfin.recap.lines=; property:kodyfin.recap.title=; "
+                         "property:kodyfin.recap.point=", needs=("movie",)),
         "movie-buttons": s("Right along a film's buttons and back", "mark:walk; key:right; wait:350; key:right; "
                            "wait:350; key:right; wait:350; key:left; wait:350; key:left; wait:350; key:left; still:800",
                            setup=HOME + "; " + MOVIE, needs=("movie",)),
