@@ -130,6 +130,11 @@ FOLLOWING_TEXT_IDS = {"episode": 30484, "season": 30485, "today": 30486, "tomorr
                       "date": 30489, "date_year": 30490, "weekdays": 30491, "months": 30492, "reference": 30493,
                       "one": 30494, "one_season": 30495, "two": 30496, "more": 30497}
 MYLIST = os.path.join(PROFILE, "mylist.json")  # kodyfin.mylist.FILENAME: when kodyfin added each title
+# kodyfin.filler: the anime's filler and recap episodes by MyAnimeList's flags, kept by service.kodyfin
+FILLER = os.path.join(PROFILE, "filler.json")  # filler.FILENAME
+FILLER_TEXT_IDS = {"filler": 30750, "recap": 30751, "skipped": 30752, "filler_skipped": 30753, "recap_skipped": 30754,
+                   "filler_source": 30755, "recap_source": 30756, "episode": 30757, "episodes": 30758,
+                   "episode_ref": 30005}
 RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: what kodyfin rated
 # Set on the dev computer only (tools/dev.py dryrun): ratings and Me encanta's favourite are logged,
 # not sent, as the server is a friend's
@@ -261,6 +266,69 @@ def keep_for_screensaver(row, items):
     page's own cache, Top 10 from top10.json). Only what a slide needs: a few hundred bytes a title."""
     from kodyfin import screensaver
     remember(row, {"items": [screensaver.trim(item) for item in items]})
+
+
+# ----- filler and recap episodes (kodyfin.filler) -----------------------------------------------
+
+def filler_texts():
+    from kodyfin import filler
+    words = filler.Texts()
+    for name, string_id in FILLER_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    return words
+
+
+def filler_series(api, series_id):
+    """The series' entry in the marks file (its marks and runs), or None: no file yet, no anime, another
+    user's."""
+    from kodyfin import filler, serverindex
+    if not os.path.exists(FILLER):
+        return None
+    return filler.load(FILLER, serverindex.fingerprint(api)).get(series_id)
+
+
+def filler_skip_on():
+    """Saltar episodios de relleno (Ajustes, Reproducción), off by default."""
+    try:
+        return ADDON.getSettingBool("filler_skip")
+    except TypeError:  # a profile from before the setting
+        return False
+
+
+def past_filler(api, items):
+    """Seguir viendo's next episodes and the series page's Seguir con with Saltar episodios de relleno
+    on: each one that starts a run of filler or recaps, coming from the episode before it, which the
+    viewer saw last, gives way to the first episode after the run (kodyfin.filler.run_from), all of
+    them asked for in one request. Returns (the items, {its id: the run skipped})."""
+    from kodyfin import filler, serverindex
+    if not items or not filler_skip_on() or not os.path.exists(FILLER):
+        return items, {}
+    marks = filler.load(FILLER, serverindex.fingerprint(api))
+    runs = {}
+    for item in items:
+        run = filler.run_from(marks.get(item.get("SeriesId")), item.get("Id"))
+        if run and not (item.get("UserData") or {}).get("PlaybackPositionTicks"):
+            runs[item["Id"]] = run
+    if not runs:
+        return items, {}
+    try:
+        found = {item["Id"]: item for item in api.items([run["after"] for run in runs.values()])}
+    except jellyfin.JellyfinError as error:  # the row shows the episodes as they come
+        log("filler: {}".format(error), xbmc.LOGWARNING)
+        return items, {}
+    swapped, skipped = [], {}
+    for item in items:
+        run = runs.get(item.get("Id"))
+        after = found.get(run["after"]) if run else None
+        if after and after.get("SeriesId") == item.get("SeriesId"):
+            after.setdefault("Genres", item.get("Genres"))
+            swapped.append(after)
+            skipped[after["Id"]] = run
+        else:
+            swapped.append(item)
+    return swapped, skipped
 
 
 # ----- the series the user watches (kodyfin.following) ----------------------------------------
@@ -464,6 +532,8 @@ def continue_entries(api):
     resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT, since)
     played = jobs.Job(api.played, "Episode", 0, rows.PLAYED_WINDOW)  # the slowest: the others meanwhile
     in_progress, upcoming = resume.result(), next_up.result()
+    # Saltar episodios de relleno: a next episode that starts a run of filler gives way to the one after
+    upcoming, _ = past_filler(api, upcoming)
     # Episodes carry no genres; their series do, fetched together in one call
     episodes = [item for item in in_progress + upcoming if item.get("Type") == "Episode" and item.get("SeriesId")
                 and not item.get("Genres")]
@@ -1372,14 +1442,24 @@ def episode_row(api, params):
     cached = recall("episodes-" + params["season"])
     items = cached if cached is not None else api.episodes(params["series"], params["season"])
     localised = texts()
+    from kodyfin import filler
+    marks = filler.marks_of(filler_series(api, params["series"]))
+    words = filler_texts() if marks else None
     listed = []
     for item, episode in zip(items, pages.episodes(items, localised, api.image_url)):
         entry = xbmcgui.ListItem(episode.title, episode.meta, offscreen=True)
         if episode.thumb:
             entry.setArt({"thumb": episode.thumb, "landscape": episode.thumb})
+        # MyAnimeList's filler and recap flags (kodyfin.filler): the chip, and where the mark comes from
+        # after the air date
+        kind = marks.get(episode.id)
+        tag = filler.label(kind, words) if kind else ""
+        aired = localised.separator.join(part for part in (episode.aired, filler.source_text(kind, words) if kind
+                                                           else "") if part)
         entry.setProperties({"id": episode.id, "kind": "episode", "plot": fit.clamp(episode.plot, *fit.EPISODE)[0],
-                             "plotfull": episode.plot, "aired": episode.aired,
+                             "plotfull": episode.plot, "aired": aired,
                              "percent": str(episode.percent), "watched": "true" if episode.seen else "",
+                             "tag": tag, "tagw": str(filler.tag_width(tag)) if tag else "",
                              "tone": episode.tone, "menu": menu.describe(item, localised)})
         tag = entry.getVideoInfoTag()
         tag.setMediaType("episode")
@@ -1828,7 +1908,12 @@ def build_page(api, params):
     if item.get("Type") == "Series":
         seasons = early["seasons"].result()
         remember("seasons-" + item["Id"], seasons)
-        page = pages.series_page(item, seasons, early["next"].result(), texts(), api.image_url, dark)
+        next_episode = early["next"].result()
+        # Saltar episodios de relleno: Seguir con past the filler after the last episode seen (mockup 122)
+        swapped, skipped = past_filler(api, [next_episode] if next_episode else [])
+        next_episode = swapped[0] if swapped else next_episode
+        page = pages.series_page(item, seasons, next_episode, texts(), api.image_url, dark,
+                                 skipped=filler_texts().skipped if skipped else "")
         episode_index = 0
         if page.current_season:
             season = api.episodes(item["Id"], page.current_season)
