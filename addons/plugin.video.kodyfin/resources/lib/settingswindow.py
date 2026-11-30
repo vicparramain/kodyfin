@@ -61,15 +61,16 @@ GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
+AI_SUBTITLES = 2310  # Traducir con IA si faltan (the service's aisubs.py), shown with a Gemini key
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
 # row the plugin's setting it shows (kodyfin.skipping reads them), and its value's property
 SKIP_ROWS = {2305: "intro_skip", 2308: "recap_skip", 2306: "next_countdown", 2309: "film_end"}
 SKIP_PROPERTIES = {"intro_skip": "skip", "recap_skip": "recap", "next_countdown": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
-SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
+SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_SUBTITLES: "ai_subtitles"}
 # Saltar episodios de relleno (Saltos): an anime's next episode past the filler and recaps MyAnimeList
 # flags (kodyfin.filler), the plugin's filler_skip, which the plugin and the service read
-FILLER_SKIP = 2310
+FILLER_SKIP = 2311
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
 SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
 
@@ -467,6 +468,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         shown_in = preferences.subtitle_language(language, xbmc.getLanguage(xbmc.ENGLISH_NAME))
         self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
         self.set("remember", "true" if service_bool("remember_series") else "")
+        self.set("aisubtitles", "true" if service_bool("ai_subtitles") else "")
         self.set("stillthere", "true" if service_bool("still_there") else "")
         self.set("fillerskip", "true" if addon.getSettingBool("filler_skip") else "")
         for setting, name in SKIP_PROPERTIES.items():

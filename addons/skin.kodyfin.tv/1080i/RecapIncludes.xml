@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118), written by Gemini from what the
+     household saw (kodyfin.recap; service.kodyfin's resources/lib/recaps.py fills the properties).
+     - Ponme al día: the item pages' button (Includes.xml's PageButtonPlace: $PARAM[id]89 labelled,
+       99 round), the item menu's line (the plugin's open_recap) and the offer at playback
+       (Custom_1191_RecapOffer.xml) open Custom_1190_Recap.xml on its busy dots; its onload asks the
+       service, which publishes kodyfin.recap.* (state loading, ready or message; text, lines, point,
+       message, for: the title it is for, want: the title asked for, title and logo).
+     - ¿Qué me he perdido?: the OSD's pill after Info (9209, VideoOSD.xml) pauses the video and opens
+       the side panel (9440, its focus 9441) on its busy dots; the service publishes kodyfin.missed.*
+       (state, text, lines, span, message). Back goes back to the pill, the video still paused. -->
+<includes>
+
+  <!-- ===== The item pages' button (mockup 115) ===== -->
+
+  <!-- OK on it: the dialog at once on its busy dots, with the page's title and logo -->
+  <include name="RecapOpen">
+    <onclick>SetProperty(kodyfin.recap.want,$INFO[Container.Property(kodyfin.id)],home)</onclick>
+    <onclick>SetProperty(kodyfin.recap.title,"$INFO[Container.Property(kodyfin.title)]",home)</onclick>
+    <onclick>SetProperty(kodyfin.recap.logo,"$INFO[Container.Property(kodyfin.clearlogo)]",home)</onclick>
+    <onclick>ClearProperty(kodyfin.recap.for,home)</onclick>
+    <onclick>ClearProperty(kodyfin.recap.text,home)</onclick>
+    <onclick>ClearProperty(kodyfin.recap.lines,home)</onclick>
+    <onclick>ClearProperty(kodyfin.recap.point,home)</onclick>
+    <onclick>ClearProperty(kodyfin.recap.message,home)</onclick>
+    <onclick>SetProperty(kodyfin.recap.state,loading,home)</onclick>
+    <onclick>ActivateWindow(1190)</onclick>
+  </include>
+
+  <!-- Labelled, as PageButtonSlot: the sparkle in the left border -->
+  <include name="PageRecapSlot">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show" default="true"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>auto</width>
+        <height>64</height>
+        <label>$INFO[Container.Property(kodyfin.b$PARAM[n])]</label>
+        <font>button</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus border="60,16,26,16">buttons/recap-focus.png</texturefocus>
+        <texturenofocus border="60,16,26,16">buttons/recap-nofocus.png</texturenofocus>
+        <include>RecapOpen</include>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),recap)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Round, in a full row (mockup 37): the line below names it -->
+  <include name="PageRoundRecap">
+    <param name="id"/>
+    <param name="n"/>
+    <param name="show"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <pulseonselect>false</pulseonselect>
+        <width>64</width>
+        <height>64</height>
+        <label></label>
+        <texturefocus>buttons/round-recap-focus.png</texturefocus>
+        <texturenofocus>buttons/round-recap-nofocus.png</texturenofocus>
+        <include>RecapOpen</include>
+        <onback condition="$EXP[PageBackRelay]">9902</onback>
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),recap)</visible>
+      </control>
+    </definition>
+  </include>
+
+  <!-- ===== The recap (Custom_1190_Recap.xml, mockup 116) ===== -->
+
+  <expression name="RecapReady">String.IsEqual(Window(Home).Property(kodyfin.recap.state),ready)</expression>
+  <expression name="RecapLoading">String.IsEqual(Window(Home).Property(kodyfin.recap.state),loading)</expression>
+  <!-- The busy line: what the service says (the first time takes longer), else ours -->
+  <variable name="RecapBusyLine">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.recap.message))">$INFO[Window(Home).Property(kodyfin.recap.message)]</value>
+    <value>$LOCALIZE[31823]</value>
+  </variable>
+
+  <!-- The block centred on the screen for its lines of text (the service's kodyfin.recap.lines, a
+       blank one between paragraphs): written for 12, as the busy dots and a message sit, and moved
+       by half a line (19.5 px) for each line more or less once the text is there -->
+  <include name="RecapShift">
+    <param name="lines"/>
+    <param name="y"/>
+    <definition>
+      <animation effect="slide" end="0,$PARAM[y]" time="240" tween="cubic" easing="out" condition="$EXP[RecapReady] + String.IsEqual(Window(Home).Property(kodyfin.recap.lines),$PARAM[lines])">Conditional</animation>
+    </definition>
+  </include>
+  <include name="RecapCentred">
+    <include content="RecapShift"><param name="lines" value="1"/><param name="y" value="214"/></include>
+    <include content="RecapShift"><param name="lines" value="2"/><param name="y" value="195"/></include>
+    <include content="RecapShift"><param name="lines" value="3"/><param name="y" value="175"/></include>
+    <include content="RecapShift"><param name="lines" value="4"/><param name="y" value="156"/></include>
+    <include content="RecapShift"><param name="lines" value="5"/><param name="y" value="136"/></include>
+    <include content="RecapShift"><param name="lines" value="6"/><param name="y" value="117"/></include>
+    <include content="RecapShift"><param name="lines" value="7"/><param name="y" value="97"/></include>
+    <include content="RecapShift"><param name="lines" value="8"/><param name="y" value="78"/></include>
+    <include content="RecapShift"><param name="lines" value="9"/><param name="y" value="58"/></include>
+    <include content="RecapShift"><param name="lines" value="10"/><param name="y" value="39"/></include>
+    <include content="RecapShift"><param name="lines" value="11"/><param name="y" value="19"/></include>
+    <include content="RecapShift"><param name="lines" value="13"/><param name="y" value="-19"/></include>
+    <include content="RecapShift"><param name="lines" value="14"/><param name="y" value="-39"/></include>
+    <include content="RecapShift"><param name="lines" value="15"/><param name="y" value="-58"/></include>
+  </include>
+  <!-- "✦ con Gemini" right under the text: written for 12 lines, a line (39 px) up or down for each -->
+  <include name="RecapCreditAt">
+    <include content="RecapShift"><param name="lines" value="1"/><param name="y" value="-429"/></include>
+    <include content="RecapShift"><param name="lines" value="2"/><param name="y" value="-390"/></include>
+    <include content="RecapShift"><param name="lines" value="3"/><param name="y" value="-351"/></include>
+    <include content="RecapShift"><param name="lines" value="4"/><param name="y" value="-312"/></include>
+    <include content="RecapShift"><param name="lines" value="5"/><param name="y" value="-273"/></include>
+    <include content="RecapShift"><param name="lines" value="6"/><param name="y" value="-234"/></include>
+    <include content="RecapShift"><param name="lines" value="7"/><param name="y" value="-195"/></include>
+    <include content="RecapShift"><param name="lines" value="8"/><param name="y" value="-156"/></include>
+    <include content="RecapShift"><param name="lines" value="9"/><param name="y" value="-117"/></include>
+    <include content="RecapShift"><param name="lines" value="10"/><param name="y" value="-78"/></include>
+    <include content="RecapShift"><param name="lines" value="11"/><param name="y" value="-39"/></include>
+    <include content="RecapShift"><param name="lines" value="13"/><param name="y" value="39"/></include>
+    <include content="RecapShift"><param name="lines" value="14"/><param name="y" value="78"/></include>
+    <include content="RecapShift"><param name="lines" value="15"/><param name="y" value="117"/></include>
+  </include>
+
+  <!-- "✦ con Gemini": the sparkle quiet at 16 px, then the words in the hint font -->
+  <include name="WithGemini">
+    <control type="grouplist">
+      <width>400</width>
+      <height>24</height>
+      <orientation>horizontal</orientation>
+      <itemgap>7</itemgap>
+      <usecontrolcoords>true</usecontrolcoords>
+      <control type="image">
+        <top>4</top>
+        <width>16</width>
+        <height>16</height>
+        <texture colordiffuse="quiet">icons/spark.png</texture>
+      </control>
+      <control type="label">
+        <width>auto</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31821]</label>
+      </control>
+    </control>
+  </include>
+
+  <!-- ===== The offer at playback (Custom_1191_RecapOffer.xml, mockup 117) ===== -->
+
+  <expression name="RecapOfferOpens">!String.IsEmpty(Window(Home).Property(kodyfin.offer.from)) + String.IsEmpty(Window(Home).Property(kodyfin.offer.gone)) + Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.offer.from)) + Integer.IsLess(Player.Time(secs),Window(Home).Property(kodyfin.offer.until))</expression>
+
+  <!-- ===== ¿Qué me he perdido? in the OSD (mockup 118) ===== -->
+
+  <!-- The pill, as OsdPill with the sparkle: a file with text subtitles, a Gemini key (the service's
+       kodyfin.missed.on). OK pauses the video (only if it plays: Kodi reads every condition before the
+       first action runs), empties the panel to its busy dots and asks the service -->
+  <include name="OsdMissedPill">
+    <control type="button" id="9209">
+      <width>auto</width>
+      <height>56</height>
+      <label>&#x2003;&#x2002;$LOCALIZE[31824]</label>
+      <font>label</font>
+      <textcolor>clock</textcolor>
+      <focusedcolor>ink</focusedcolor>
+      <textoffsetx>20</textoffsetx>
+      <aligny>center</aligny>
+      <pulseonselect>false</pulseonselect>
+      <texturefocus border="56,0,28,0">osd/pill-spark-focus.png</texturefocus>
+      <texturenofocus border="56,0,28,0">osd/pill-spark-nofocus.png</texturenofocus>
+      <onclick condition="!Player.Paused">PlayerControl(Play)</onclick>
+      <onclick>ClearProperty(kodyfin.missed.text,home)</onclick>
+      <onclick>ClearProperty(kodyfin.missed.message,home)</onclick>
+      <onclick>SetProperty(kodyfin.missed.state,loading,home)</onclick>
+      <onclick>NotifyAll(service.kodyfin,missed)</onclick>
+      <onclick>SetFocus(9441)</onclick>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.missed.on))</visible>
+    </control>
+  </include>
+
+  <expression name="MissedReady">String.IsEqual(Window(Home).Property(kodyfin.missed.state),ready)</expression>
+  <variable name="MissedBusyLine">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.missed.message))">$INFO[Window(Home).Property(kodyfin.missed.message)]</value>
+    <value>$LOCALIZE[31825]</value>
+  </variable>
+  <!-- "✦ con Gemini" under the panel's text: written for 18 lines of Inter 24 (Kodi sets them 36 px
+       apart), up a line for each one fewer -->
+  <include name="MissedLine">
+    <param name="lines"/>
+    <param name="y"/>
+    <definition>
+      <animation effect="slide" end="0,$PARAM[y]" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.missed.lines),$PARAM[lines])">Conditional</animation>
+    </definition>
+  </include>
+  <include name="MissedCreditAt">
+    <include content="MissedLine"><param name="lines" value="1"/><param name="y" value="-612"/></include>
+    <include content="MissedLine"><param name="lines" value="2"/><param name="y" value="-576"/></include>
+    <include content="MissedLine"><param name="lines" value="3"/><param name="y" value="-540"/></include>
+    <include content="MissedLine"><param name="lines" value="4"/><param name="y" value="-504"/></include>
+    <include content="MissedLine"><param name="lines" value="5"/><param name="y" value="-468"/></include>
+    <include content="MissedLine"><param name="lines" value="6"/><param name="y" value="-432"/></include>
+    <include content="MissedLine"><param name="lines" value="7"/><param name="y" value="-396"/></include>
+    <include content="MissedLine"><param name="lines" value="8"/><param name="y" value="-360"/></include>
+    <include content="MissedLine"><param name="lines" value="9"/><param name="y" value="-324"/></include>
+    <include content="MissedLine"><param name="lines" value="10"/><param name="y" value="-288"/></include>
+    <include content="MissedLine"><param name="lines" value="11"/><param name="y" value="-252"/></include>
+    <include content="MissedLine"><param name="lines" value="12"/><param name="y" value="-216"/></include>
+    <include content="MissedLine"><param name="lines" value="13"/><param name="y" value="-180"/></include>
+    <include content="MissedLine"><param name="lines" value="14"/><param name="y" value="-144"/></include>
+    <include content="MissedLine"><param name="lines" value="15"/><param name="y" value="-108"/></include>
+    <include content="MissedLine"><param name="lines" value="16"/><param name="y" value="-72"/></include>
+    <include content="MissedLine"><param name="lines" value="17"/><param name="y" value="-36"/></include>
+  </include>
+
+  <!-- The panel, as Info's (mockup 17): the eyebrow (what plays), ¿Qué me he perdido?, the minutes
+       it tells, then the text, or the busy dots, or why there is none -->
+  <include name="OsdMissedPanel">
+    <include content="OsdPanelDim"><param name="group" value="9440"/></include>
+    <control type="group" id="9440">
+      <visible allowhiddenfocus="true">ControlGroup(9440).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31824]"/></include>
+      <!-- The panel's focus: the text fits (kodyfin.recap.MISSED_BOX), so the keys do nothing but Back -->
+      <control type="button" id="9441">
+        <left>1328</left>
+        <top>56</top>
+        <width>544</width>
+        <height>8</height>
+        <label/>
+        <texturefocus/>
+        <texturenofocus/>
+        <pulseonselect>false</pulseonselect>
+        <onclick>noop</onclick>
+        <onback>9209</onback>
+        <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
+        <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>150</top>
+        <width>544</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>metasmall</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.missed.span)]</label>
+      </control>
+      <control type="textbox">
+        <left>1328</left>
+        <top>204</top>
+        <width>544</width>
+        <height>648</height>
+        <font>bodysmall</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.missed.text)]</label>
+        <animation effect="fade" start="0" end="100" time="240">Visible</animation>
+        <visible>$EXP[MissedReady]</visible>
+      </control>
+      <!-- Busy: the dots and the line beside them -->
+      <control type="group">
+        <left>1328</left>
+        <top>218</top>
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),loading)</visible>
+        <include content="SubtitleSearchDots"><param name="colour" value="text"/></include>
+        <control type="label">
+          <left>54</left>
+          <top>-14</top>
+          <width>490</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>bodysmall</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[MissedBusyLine]</label>
+        </control>
+      </control>
+      <control type="textbox">
+        <left>1328</left>
+        <top>204</top>
+        <width>544</width>
+        <height>144</height>
+        <font>bodysmall</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.missed.message)]</label>
+        <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),message)</visible>
+      </control>
+      <control type="group">
+        <left>1328</left>
+        <top>876</top>
+        <include>MissedCreditAt</include>
+        <visible>$EXP[MissedReady]</visible>
+        <include>WithGemini</include>
+      </control>
+      <control type="label">
+        <left>1328</left>
+        <top>1008</top>
+        <width>544</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31826]</label>
+      </control>
+    </control>
+  </include>
+</includes>

@@ -82,9 +82,10 @@ ENDPOINTS = [
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
     # The player's Siguiente episodio: from the episode on (startItemId), seasons included, with the
     # ids and chapters the skips need and the episode's own image for the next-episode card. Trakt to
-    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids. The
-    # player's Episodios panel reads a season (seasonId) with its images and the user's data only
-    ("Episodes, up next, Trakt to Jellyfin", "get", "/Shows/{seriesId}/Episodes",
+    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids, and
+    # Ponme al día with their summaries (Overview). The player's Episodios panel reads a season
+    # (seasonId) with its images and the user's data only
+    ("Episodes, up next, Trakt to Jellyfin, Ponme al día", "get", "/Shows/{seriesId}/Episodes",
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
       "imageTypeLimit", "isMissing", "enableImages"]),
     ("Genre tiles", "get", "/Genres", ["userId", "parentId", "includeItemTypes"]),
@@ -92,6 +93,11 @@ ENDPOINTS = [
     # Buscar's Personas: each person TMDb finds is kept only when the server knows them by name
     ("Person by name (Personas, person page)", "get", "/Persons/{name}", ["userId"]),
     ("Segment marks and skips", "get", "/MediaSegments/{itemId}", ["includeSegmentTypes"]),
+    # A subtitle track's text (kodyfin.subtitletext: the AI translation, the recaps): .srt converted
+    # by the server, .ass as it is. The first request for an embedded track makes the server extract
+    # the file's text tracks (a read: 16 s for an episode, two minutes for a film)
+    ("Subtitle text (AI translation, recaps)", "get",
+     "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", []),
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
      ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
@@ -164,7 +170,10 @@ FIELDS = {
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
     "MediaUrl": ["Url", "Name"],
     "MediaSourceInfo": ["Id", "Name", "MediaStreams", "Size", "Bitrate"],
-    "MediaStream": ["Type", "Width", "Height", "VideoRange", "VideoRangeType", "Codec", "DisplayTitle"],
+    "MediaStream": ["Type", "Width", "Height", "VideoRange", "VideoRangeType", "Codec", "DisplayTitle",
+                    # A subtitle track to read (kodyfin.subtitletext): its place, language, title and kind
+                    "Index", "Language", "Title", "IsTextSubtitleStream", "IsForced", "IsHearingImpaired",
+                    "IsExternal", "IsDefault"],
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
     "MediaSegmentDtoQueryResult": ["Items"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],
@@ -197,6 +206,13 @@ TMDB_ENDPOINTS = [
     # for series only
     ("Ver trailer of a film not on the server", "/3/movie/{movie_id}/videos", ["language"]),
     ("Ver trailer of a series not on the server", "/3/tv/{series_id}/videos", ["language"]),
+    # Buscar's AI row: a query that is a title TMDb knows well stays away from Gemini, and the title
+    # Gemini recognised is looked up by its name, then in the server index by TMDb id, else IMDb id
+    ("Buscar's AI row: is the query a known title?", "/3/search/multi", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: the film Gemini recognised", "/3/search/movie", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: the series Gemini recognised", "/3/search/tv", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: a film's IMDb id", "/3/movie/{movie_id}/external_ids", []),
+    ("Buscar's AI row: a series' IMDb id", "/3/tv/{series_id}/external_ids", []),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
@@ -231,6 +247,16 @@ TMDB_FIELDS = {
                                    "results.official"],
     "/3/tv/{series_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
                                  "results.official"],
+    # Only the names and votes count here (the year is the title search's): the document declares no
+    # first_air_date for its results, though series come with one
+    "/3/search/multi": ["results.id", "results.media_type", "results.title", "results.original_title",
+                        "results.name", "results.original_name", "results.vote_count"],
+    "/3/search/movie": ["results.id", "results.title", "results.original_title", "results.release_date",
+                        "results.vote_count"],
+    "/3/search/tv": ["results.id", "results.name", "results.original_name", "results.first_air_date",
+                     "results.vote_count"],
+    "/3/movie/{movie_id}/external_ids": ["imdb_id"],
+    "/3/tv/{series_id}/external_ids": ["imdb_id"],
 }
 
 # Segment databases (service.kodyfin's skips and next episode), each checked against the API

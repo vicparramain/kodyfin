@@ -1119,60 +1119,12 @@ msgid "Recommendations with AI"
 msgstr "Recomendaciones con IA"
 
 msgctxt "#31675"
-msgid "Chosen for you, the themed rows, why for the carousel and Tell me what you feel like in Search"
-msgstr "Elegidas para ti, las filas temáticas, el porqué del carrusel y Dime qué te apetece en Buscar"
+msgid "Chosen for you, the themed rows, why for the carousel and the AI row in Search"
+msgstr "Elegidas para ti, las filas temáticas, el porqué del carrusel y la fila de la IA en Buscar"
 
 msgctxt "#31676"
 msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
 msgstr "IA: Gemini, de Google, con lo que pides y título, año y géneros de lo visto y lo disponible. Puede equivocarse."
-
-msgctxt "#31677"
-msgid "Tell me what you feel like"
-msgstr "Dime qué te apetece"
-
-msgctxt "#31678"
-msgid "Tell me what you feel like…"
-msgstr "Dime qué te apetece…"
-
-msgctxt "#31679"
-msgid "Ask"
-msgstr "Preguntar"
-
-msgctxt "#31680"
-msgid "Write it in your own words, or say it with the mic. The AI will choose among what is available and tell you why."
-msgstr "Escríbelo con tus palabras, o dilo con el micro. La IA elegirá entre lo disponible y os dirá por qué."
-
-msgctxt "#31681"
-msgid "For example"
-msgstr "Por ejemplo"
-
-msgctxt "#31682"
-msgid "“something scary and short”"
-msgstr "«algo de miedo cortito»"
-
-msgctxt "#31683"
-msgid "“a series like Arcane”"
-msgstr "«una serie como Arcane»"
-
-msgctxt "#31684"
-msgid "“a film to watch with my mother”"
-msgstr "«una peli para ver con mi madre»"
-
-msgctxt "#31685"
-msgid "Gemini, Google's AI, gets what you ask for and the title, year and genres of what you have watched and of what is available. It can be wrong."
-msgstr "Gemini, la IA de Google, recibe lo que pides y el título, el año y los géneros de lo que habéis visto y de lo disponible. Puede equivocarse."
-
-msgctxt "#31686"
-msgid "Back returns to searching by title"
-msgstr "Atrás vuelve a buscar por título"
-
-msgctxt "#31687"
-msgid "It will choose among what is available and tell you why"
-msgstr "Elegirá entre lo disponible y os dirá por qué"
-
-msgctxt "#31688"
-msgid "To use the AI, add your Gemini key in Settings, Accounts."
-msgstr "Para usar la IA, pon tu clave de Gemini en Ajustes, Cuentas."
 
 msgctxt "#31712"
 msgid "Picked from what you usually watch"
@@ -1185,6 +1137,37 @@ msgstr "Ver ficha"
 msgctxt "#31714"
 msgid "Carousel at the top"
 msgstr "Carrusel de Inicio"
+
+# Ponme al día and ¿Qué me he perdido? (mockups 115 to 118, RecapIncludes.xml): the recap's eyebrow,
+# its credit, the busy lines, the OSD's pill and panel, the offer at playback
+
+msgctxt "#31820"
+msgid "CATCH ME UP"
+msgstr "PONME AL DÍA"
+
+msgctxt "#31821"
+msgid "with Gemini"
+msgstr "con Gemini"
+
+msgctxt "#31823"
+msgid "Going over what you've watched…"
+msgstr "Repasando lo que habéis visto…"
+
+msgctxt "#31824"
+msgid "What did I miss?"
+msgstr "¿Qué me he perdido?"
+
+msgctxt "#31825"
+msgid "Going over the last minutes…"
+msgstr "Repasando los últimos minutos…"
+
+msgctxt "#31826"
+msgid "Back goes to the video, paused"
+msgstr "Atrás vuelve al vídeo, en pausa"
+
+msgctxt "#31827"
+msgid "Catch me up"
+msgstr "Ponme al día"
 
 msgctxt "#31730"
 msgid "OK opens their page · the video waits, paused"
@@ -1213,6 +1196,18 @@ msgstr "Ahora"
 msgctxt "#31800"
 msgid "Themed rows"
 msgstr "Filas temáticas"
+
+msgctxt "#31780"
+msgid "A title, a person or what you feel like"
+msgstr "Un título, una persona o lo que os apetece"
+
+msgctxt "#31781"
+msgid "I didn't hear you"
+msgstr "No te he oído"
+
+msgctxt "#31785"
+msgid "Say a title, a person or what you feel like"
+msgstr "Di un título, una persona o lo que os apetece"
 
 # Ajustes, Reproducción, Saltos: an anime's next episode past MyAnimeList's filler and recaps
 # (kodyfin.filler, mockups 122 to 124)

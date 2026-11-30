@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Buscar, una sola búsqueda: los títulos al teclear y la fila de la IA cuando es una petición</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.key{position:absolute; display:flex; align-items:center; justify-content:center; gap:12px; height:64px; box-sizing:border-box; border-radius:12px; font:500 24px/1 'Inter', sans-serif}
+.krest{background:#15171C; border:1.5px solid #20232A; color:#C9CCD3}
+.kfocus{background:#F4F5F7; color:#0A0B0E; font-weight:600; transform:scale(1.08); z-index:3}
+.poster{position:absolute; width:240px; height:360px; overflow:hidden; border-radius:12px}
+.ph{position:absolute; width:240px; height:360px; border-radius:12px; background:linear-gradient(150deg, #17191F 0%, #131519 100%)}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid rgba(244,245,247,0.85); border-radius:5px; background:rgba(10,11,14,0.45); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:#F4F5F7}
+.chip{position:absolute; left:12px; bottom:12px; height:27px; padding:0 9px; box-sizing:border-box; border-radius:5px; background:rgba(10,11,14,0.72); font:600 15px/27px 'JetBrains Mono', monospace; color:#F4F5F7}
+.reason{position:absolute; width:240px; margin:0; font:400 19px/24px 'Inter', sans-serif; color:#A3A7B0}
+.rowtitle{position:absolute; left:688px; height:40px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{display:flex; align-items:center; gap:12px; font:600 32px/40px 'Inter', sans-serif; color:#F4F5F7}
+.rowtitle i{display:flex; align-items:center; gap:7px; font:500 17px/40px 'JetBrains Mono', monospace; font-style:normal; color:#8A8F99}
+.hint{position:absolute; left:96px; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99}
+</style>
+</helmet>
+<div class="screen">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 78% 30%, rgba(47,154,168,0.14) 0%, rgba(47,154,168,0) 38%)"></div>
+
+<!-- ===== The keyboard side: one search, no mode and no sparkle key ===== -->
+<!-- A query that fits stays in one line of Inter SemiBold 56; a longer one (a request, often dictated
+     or sent from the phone) is written in two lines of 34, losing its start to an ellipsis -->
+<sc-if value="{{!long}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:96px; top:151px; height:76px; display:flex; align-items:center"><span style="font:600 56px/76px 'Inter', sans-serif">{{query}}</span><span style="margin-left:10px; width:3px; height:52px; background:#F4F5F7"></span></div>
+</sc-if>
+<sc-if value="{{long}}" hint-placeholder-val="{{true}}">
+<p class="abs" style="left:96px; top:151px; width:496px; height:76px; margin:0; font:600 34px/38px 'Inter', sans-serif; color:#F4F5F7">{{query}}<span style="display:inline-block; margin-left:6px; width:3px; height:32px; background:#F4F5F7; vertical-align:-5px"></span></p>
+</sc-if>
+<div class="abs" style="left:96px; top:225px; width:496px; height:2px; background:#2E323B"></div>
+
+<!-- Mic, Espacio and Borrar, as before the AI mode (board 49) -->
+<div class="key krest" style="left:96px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></div>
+<div class="key krest" style="left:168px; top:256px; width:208px">Espacio</div>
+<div class="key krest" style="left:384px; top:256px; width:208px">Borrar</div>
+<sc-for list="{{keys}}" as="k">
+<div class="key {{k.cls}}" style="left:{{k.x}}px; top:{{k.y}}px; width:64px">{{k.c}}</div>
+</sc-for>
+<!-- The hint says the search takes a request too (with a Gemini key; without one, as before) -->
+<p class="hint" style="top:636px">Un título, una persona o lo que os apetece</p>
+<p class="hint" style="top:664px">O escribe desde el móvil, con Kore o Yatse</p>
+
+<!-- ===== The results side, from 688: rows under the fixed count line ===== -->
+<sc-if value="{{count}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:688px; top:118px; margin:0; font:500 21px/26px 'JetBrains Mono', monospace; color:#8A8F99">{{count}}</p>
+</sc-if>
+
+<!-- Not available: one line over the rows, where a row's title goes -->
+<sc-if value="{{line}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:688px; top:160px; width:1180px; margin:0; font:600 32px/40px 'Inter', sans-serif; color:#C9CCD3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{line}}</p>
+</sc-if>
+
+<sc-for list="{{rows}}" as="r">
+<div class="rowtitle" style="top:{{r.y}}px"><b><sc-if value="{{r.ai}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="{{spark}}" fill="#5EE6B8"></path></svg></sc-if>{{r.title}}</b><sc-if value="{{r.note}}" hint-placeholder-val="{{false}}"><i><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="{{spark}}" fill="#8A8F99"></path></svg>con Gemini</i></sc-if></div>
+<sc-for list="{{r.cards}}" as="p">
+<sc-if value="{{p.ph}}" hint-placeholder-val="{{false}}"><div class="ph" style="left:{{p.x}}px; top:{{r.y + 64}}px"></div></sc-if>
+<sc-if value="{{!p.ph}}" hint-placeholder-val="{{true}}">
+<div class="poster" style="left:{{p.x}}px; top:{{r.y + 64}}px; background:{{p.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle" style="bottom:{{p.series ? 52 : 22}}px">{{p.title}}</span>
+<sc-if value="{{p.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+<sc-if value="{{p.series}}" hint-placeholder-val="{{false}}"><span class="chip">SERIE</span></sc-if>
+</div>
+<sc-if value="{{p.reason}}" hint-placeholder-val="{{false}}"><p class="reason" style="left:{{p.x}}px; top:{{r.y + 438}}px">{{p.reason}}</p></sc-if>
+<!-- The title found: one card, and beside it its line and plot (as the hero's), so it is told at a glance -->
+<sc-if value="{{p.plot}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:{{p.x + 280}}px; top:{{r.y + 72}}px; margin:0; font:500 24px/30px 'JetBrains Mono', monospace; color:#C9CCD3">{{p.meta}}</p>
+<p class="abs" style="left:{{p.x + 280}}px; top:{{r.y + 124}}px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">{{p.plot}}</p>
+</sc-if>
+</sc-if>
+</sc-for>
+</sc-for>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; z-index:10"><dc-import name="BarraSuperior" option="a" current="search" inicio="true" clock="21:52" hint-size="1920px,1080px"></dc-import></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["request","found","missing","busy","title"],"default":"request","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const view = this.props.view ?? 'request';
+    // The key last typed keeps the focus: an answer never takes it
+    const focusKey = { request: 'o', found: 'a', missing: 'a', busy: 'o', title: 'a' }[view];
+    const rows = ['abcdefg', 'hijklmn', 'ñopqrst', 'uvwxyz'];
+    const keys = [];
+    rows.forEach((row, r) => {
+      const chars = row.split('');
+      if (r === 3) chars.push('123');
+      chars.forEach((c, i) => keys.push({ c: c, x: 96 + i * 72, y: 328 + r * 72, cls: c === focusKey ? 'kfocus' : 'krest' }));
+    });
+    const A = {
+      night: 'linear-gradient(185deg, #0c1a2a 0%, #1d3a52 40%, #3d6b78 60%, #c9a27a 75%, #0e0c0b 100%)',
+      violet: 'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)',
+      steel: 'linear-gradient(180deg, #6d7c91 0%, #3b4657 50%, #161b24 100%)',
+      coral: 'linear-gradient(165deg, #ffcf9e 0%, #ff8a65 45%, #8a2f3c 100%)',
+      sepia: 'linear-gradient(170deg, #ddd0b4 0%, #8f7d5e 50%, #2b241a 100%)',
+      snow: 'linear-gradient(180deg, #dfe8ef 0%, #9fb4c4 38%, #4b5f73 70%, #1a2230 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      dune: 'linear-gradient(160deg, #e9b98a 0%, #b9764c 50%, #4a2618 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)'
+    };
+    const cards = (list) => list.map((t, i) => ({ title: t[0], reason: t[1], art: t[2], series: !!t[3], is4k: !!t[4],
+                                                  x: 688 + i * 264, ph: false }));
+    const placeholders = [0, 1, 2, 3, 4].map((i) => ({ x: 688 + i * 264, ph: true }));
+    const scary = cards([
+      ['Noche de lobos', 'Para pasar miedo sin trasnochar', A.night, false, true],
+      ['El faro negro', 'Si os gustó El faro de las ánimas', A.violet],
+      ['Casa Vela', 'Terror en serie, para ir poco a poco', A.steel, true],
+      ['La última vigilia', 'Sustos de los buenos, en hora y media', A.coral],
+      ['Hielo y ceniza', 'Suspense frío para apagar la luz', A.sepia, false, true]]);
+    const alike = cards([
+      ['Otra vez lunes', 'Otro día que no se acaba, con humor', A.coral],
+      ['El día doce', 'Repetir el día hasta hacerlo bien', A.sea, false, true],
+      ['Bucle', 'Atrapados en un día, en clave de serie', A.violet, true],
+      ['Noche sin fin', 'Comedia con un giro fantástico', A.dune],
+      ['Mañana es hoy', 'Para reír con el tiempo del revés', A.teal]]);
+    const film = cards([['Atrapado en el tiempo', '', A.snow]]);
+    film[0].meta = 'Película · 1993 · 1 h 41 min · Comedia · Fantasía';
+    film[0].plot = 'Un hombre del tiempo de la tele, cínico y engreído, va a cubrir la fiesta de la marmota en un pueblo de Pensilvania y se queda atrapado en ese mismo día, que se repite cada mañana…';
+    const title = { request: 'algo de miedo cortito', found: 'la peli en la que un tío revive el mismo día',
+                    missing: 'la peli en la que un tío revive el mismo día', busy: 'algo de miedo cortito',
+                    title: 'la casa' }[view];
+    let shown = [], line = '', count = '';
+    if (view === 'request') {
+      shown = [{ y: 160, ai: true, note: true, title: 'Para «algo de miedo cortito»', cards: scary }];
+    } else if (view === 'busy') {
+      count = '';
+      shown = [{ y: 160, ai: true, note: true, title: 'Para «algo de miedo cortito»', cards: placeholders }];
+    } else if (view === 'found') {
+      shown = [{ y: 160, ai: true, note: true, title: 'Es esta: Atrapado en el tiempo (1993)', cards: film },
+               { y: 620, ai: true, note: false, title: 'Parecidas a «Atrapado en el tiempo»', cards: alike }];
+    } else if (view === 'missing') {
+      line = 'Es «Atrapado en el tiempo» (1993), pero no está disponible';
+      shown = [{ y: 224, ai: true, note: true, title: 'Parecidas a «Atrapado en el tiempo»', cards: alike }];
+    } else {
+      count = '3 películas · 1 serie';
+      const films = [['La casa del acantilado', '', A.sea, false, true], ['La casa de las olas', '', A.dune],
+                     ['La casa sin ventanas', '', A.steel]];
+      shown = [{ y: 160, title: 'Películas', cards: cards(films) },
+               { y: 620, title: 'Series', cards: cards([['La casa Vela', '', A.violet]]) }];
+      shown[1].cards.forEach((card) => { card.series = false; });
+    }
+    // A plain title shows no reasons: its rows are the library's, 460 apart
+    if (view === 'title') {
+      shown.forEach((row) => row.cards.forEach((card) => { card.reason = ''; }));
+    }
+    return {
+      keys: keys, rows: shown, line: line, count: count, query: title,
+      long: title.length > 16,
+      spark: 'M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z'
+    };
+  }
+}
+</script>
+</body>
+</html>
