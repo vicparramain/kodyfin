@@ -557,9 +557,8 @@ def fetch_anime(monitor):
 
 
 def filler_wanted():
-    """The filler marks are missing or a day old."""
-    made = filler.made(xbmcvfs.translatePath(FILLER_PATH))
-    return made is None or time.time() - made >= FILLER_EVERY
+    """The filler marks are missing or a day old, or Jikan failed last time (within the hour)."""
+    return filler.due(xbmcvfs.translatePath(FILLER_PATH), every=FILLER_EVERY)
 
 
 def jikan_pace(monitor):

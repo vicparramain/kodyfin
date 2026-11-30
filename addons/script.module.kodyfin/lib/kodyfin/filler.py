@@ -446,7 +446,8 @@ def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None
     its MyAnimeList entries from Jikan when due (paced by pace(), which also stops the run: True), and
     the marks file written whole. The service runs it in its idle daily work. Returns a Summary; state
     is "ok", "limited" (Jikan said 429: the rest waits for the next run), "stopped" (pace said stop:
-    nothing written) or "partial" (MOST_REQUESTS reached)."""
+    nothing written), "failed" (a request failed: no more this run) or "partial" (MOST_REQUESTS
+    reached). Any of those but stopped asks the next run within the hour (retry)."""
     now = time.time() if now is None else now
     cache = Cache(cache_path)
     wanted = [item_id for item_id in dict.fromkeys(series_ids) if item_id]
@@ -489,6 +490,8 @@ def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None
             cache.put(mal, entry)
             if entry["state"] == LIMITED:
                 state = "limited"
+            elif entry["state"] == FAILED:
+                state = "failed"  # Jikan down or failing: the rest is asked within the hour
         if state == "stopped":
             break
         lists = {mal: cache.episodes(mal) for mal in mals if cache.episodes(mal)}
@@ -499,9 +502,29 @@ def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None
         return Summary(len(wanted), len(anime), 0, requests, jikan, state)
     cache.keep_only(needed)
     cache.save()
-    write(path, {"version": VERSION, "source": source, "made": int(now), "series": series})
+    data = {"version": VERSION, "source": source, "made": int(now), "series": series}
+    # A list Jikan failed to give, or that waits for the next run: the next look within the hour
+    if any(cache.due(mal, now + KEEP_FAILED) for mal in set(needed)):
+        data["retry"] = int(now + KEEP_FAILED)
+    write(path, data)
     marked = sum(len(entry["marks"]) for entry in series.values())
     return Summary(len(wanted), len(anime), marked, requests, jikan, state)
+
+
+def due(path, now=None, every=86400):
+    """Whether the daily work should make the marks again: none yet, a day old, or a list Jikan did
+    not give last time (its retry, within the hour)."""
+    now = time.time() if now is None else now
+    try:
+        with open(path, encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return True
+    if not isinstance(data, dict) or data.get("version") != VERSION:
+        return True
+    if now - (data.get("made") or 0) >= every:
+        return True
+    return bool(data.get("retry")) and now >= data["retry"]
 
 
 def made(path):
