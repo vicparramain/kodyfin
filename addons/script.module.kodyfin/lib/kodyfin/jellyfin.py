@@ -80,7 +80,7 @@ class JellyfinError(Exception):
 
 
 class Client:
-    def __init__(self, base_url, token, user_id, device_id, device="Kodi", client="kodyfin", version="0.1.0",
+    def __init__(self, base_url, token, user_id, device_id, device="Kodi", client="Kodyfin", version="0.1.0",
                  timeout=20):
         self.base = base_url.rstrip("/")
         parts = urllib.parse.urlsplit(self.base)

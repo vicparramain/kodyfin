@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin
+# Addon Name: Kodyfin
 # Addon id: plugin.video.kodyfin
 msgid ""
 msgstr ""
@@ -560,7 +560,7 @@ msgid "Black"
 msgstr ""
 
 msgctxt "#30279"
-msgid "kodyfin's covers"
+msgid "Kodyfin's covers"
 msgstr ""
 
 msgctxt "#30280"
@@ -701,7 +701,7 @@ msgid "Client ID of your Trakt app"
 msgstr ""
 
 msgctxt "#30448"
-msgid "kodyfin will stop writing what you watch to Trakt. What is already there stays. Disconnect?"
+msgid "Kodyfin will stop writing what you watch to Trakt. What is already there stays. Disconnect?"
 msgstr ""
 
 msgctxt "#30449"

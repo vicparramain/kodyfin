@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin TV
+# Addon Name: Kodyfin TV
 # Addon id: skin.kodyfin.tv
 msgid ""
 msgstr ""
@@ -371,7 +371,7 @@ msgstr ""
 
 # Acerca de: the dialog's title
 msgctxt "#31134"
-msgid "About kodyfin"
+msgid "About Kodyfin"
 msgstr ""
 
 # Acerca de: TMDb's notice, which its terms of use require
@@ -673,7 +673,7 @@ msgstr ""
 
 # The skin's own settings window (SkinSettings.xml): they are in Ajustes
 msgctxt "#31341"
-msgid "kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
+msgid "Kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
 msgstr ""
 
 msgctxt "#31342"
@@ -955,7 +955,7 @@ msgid "Disconnect"
 msgstr ""
 
 msgctxt "#31546"
-msgid "kodyfin stops writing to Trakt; what is there stays"
+msgid "Kodyfin stops writing to Trakt; what is there stays"
 msgstr ""
 
 msgctxt "#31547"
@@ -967,7 +967,7 @@ msgid "The Client ID of your app at developer.trakt.tv"
 msgstr ""
 
 msgctxt "#31549"
-msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
+msgid "Kodyfin uses Trakt but is not endorsed or certified by Trakt."
 msgstr ""
 
 # Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)

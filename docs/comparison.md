@@ -1,15 +1,15 @@
-# kodyfin frente a la app oficial de Jellyfin y Nuvio
+# Kodyfin frente a la app oficial de Jellyfin y Nuvio
 
 Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de noviembre de 2026, de una investigación con las fuentes listadas al final. «Previsto» significa que está en la especificación pero aún no construido.
 
 **Versiones**
-- **kodyfin 0.1.0**, en desarrollo, sobre Kodi 22 RC2 (instalado a mano) y JellyCon 1.1.0.
+- **Kodyfin 0.1.0**, en desarrollo, sobre Kodi 22 RC2 (instalado a mano) y JellyCon 1.1.0.
 - **Jellyfin para Android TV 0.20.1** (26/11/2026). Exige servidor 10.11 o posterior.
 - **NuvioTV 1.1.1** (21/11/2026), con beta 1.2.0. Es un cliente de add-ons de Stremio; su soporte de Jellyfin es «experimental» desde la 1.1.0.
 
 **El aparato:** el Streamer decodifica HEVC, AV1, Dolby Vision, HDR10, HDR10+ y HLG. No envía TrueHD, DTS-HD MA ni DTS:X sin decodificar a la barra de sonido, y ninguna app puede cambiarlo. Sí envía Dolby Digital, Dolby Digital Plus (por donde va el Atmos en streaming) y el núcleo DTS.
 
-| Área | kodyfin | Jellyfin oficial | Nuvio |
+| Área | Kodyfin | Jellyfin oficial | Nuvio |
 |---|---|---|---|
 | Reproducción | **Mejor:** Kodi reproduce casi todo tal cual; el servidor apenas convierte | Directa si el aparato lo admite; si no, convierte (regresión de DV abierta, #5093) | Directa (ExoPlayer o mpv) o convertida |
 | Códecs y HDR | HEVC, AV1, DV y HDR10; DV perfil 7 a 8.1 en Kodi 21+; HDR10+ sin verificar | HDR mejorado en 0.19–0.20; DV exige servidor 10.11+ | DV7 a 8.1, HDR10+ en AV1, HLG |
@@ -32,10 +32,10 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 | Duplicados entre bibliotecas | **Mejor:** una entrada por título, 4K, mejor versión, Elegir versión y vistos en todas las copias | Cada copia aparte | Las copias como fuentes de un título |
 | Perfiles | Un usuario con Quick Connect (decidido: la casa comparte usuario) | Varios usuarios y Quick Connect | **Mejor:** perfiles con PIN |
 | Ajustes | Pantalla propia, color de acento, filas de Inicio a elegir y los ajustes de Kodi con nuestro estilo | Muchos ajustes (rediseñados en 0.20) | **Mejor:** muy personalizable |
-| Instalación | Más pasos, pero con asistente: un solo código de Quick Connect para kodyfin y JellyCon, claves escritas desde el móvil con un QR y todos los ajustes de Kodi de una vez | **Mejor:** Play Store y Quick Connect | APK de GitHub |
+| Instalación | Más pasos, pero con asistente: un solo código de Quick Connect para Kodyfin y JellyCon, claves escritas desde el móvil con un QR y todos los ajustes de Kodi de una vez | **Mejor:** Play Store y Quick Connect | APK de GitHub |
 | Riesgos | Depende de JellyCon, que usa rutas antiguas; Kodi 22 aún en RC | **Mejor:** solo depende del servidor | Proyecto joven; Jellyfin experimental (#4789) |
 
-## Qué hace kodyfin mejor que las dos
+## Qué hace Kodyfin mejor que las dos
 
 - **Duplicados:** una tarjeta por título en las 13 bibliotecas, con 4K, la mejor versión por defecto, Elegir versión y el visto en todas las copias.
 - **Inicio y descubrimiento:** filas diarias calculadas cuando la tele está libre, con títulos disponibles y sin ver; abrir Inicio no cuesta nada.
@@ -43,21 +43,21 @@ Tres formas de ver el Jellyfin del amigo en el Google TV Streamer. Datos a 29 de
 - **Reproductor:** Kodi reproduce casi todo sin convertir, con subtítulos completos; saltos de 10 s que se suman y paneles sin parar el vídeo.
 - **Todo en el cliente:** no toca el servidor, y el español está cuidado.
 
-## Dónde kodyfin es peor o está sin hacer
+## Dónde Kodyfin es peor o está sin hacer
 
 - **Arranque:** Kodi en frío tarda más que una app nativa (por medir en el Streamer).
 - **Puesta en marcha:** Kodi 22 RC2 instalado a mano y un repositorio que añadir antes del asistente; las claves (TMDb, Trakt, OpenSubtitles) se escriben una vez, desde el móvil.
 - **Por probar en la tele:** casi todo lo construido el 29 de noviembre se ha probado solo en el Kodi del ordenador.
 - **JellyCon:** de él dependen reproducir, el progreso y reanudar; usa rutas antiguas, así que una actualización del servidor podría romperlo.
 
-## Quejas habituales de las otras dos, y si kodyfin las resuelve
+## Quejas habituales de las otras dos, y si Kodyfin las resuelve
 
 - **Jellyfin oficial:** copias repetidas (resuelto); saltar intro exige plugins en el servidor (resuelto en el cliente); conversiones innecesarias por DV, ASS o PGS (resuelto con Kodi); sin sincronía de audio y subtítulos (resuelto); no recuerda el audio entre episodios (resuelto); Inicio pobre (resuelto).
-- **Nuvio:** Jellyfin como simple fuente, sin cuadrícula ni letras (resuelto); no usa Seguir viendo ni favoritos del servidor (resuelto); contraseña con el mando (resuelto con Quick Connect); no elige versión (resuelto); sin memoria de pistas ni segmentos del servidor (resuelto); betas inestables (kodyfin tampoco está maduro).
+- **Nuvio:** Jellyfin como simple fuente, sin cuadrícula ni letras (resuelto); no usa Seguir viendo ni favoritos del servidor (resuelto); contraseña con el mando (resuelto con Quick Connect); no elige versión (resuelto); sin memoria de pistas ni segmentos del servidor (resuelto); betas inestables (Kodyfin tampoco está maduro).
 
 ## Trakt
 
-La cuenta gratuita de Trakt permite una sola app conectada. La cuenta de Trakt de la casa será solo para kodyfin, así que no hay conflicto con Nuvio.
+La cuenta gratuita de Trakt permite una sola app conectada. La cuenta de Trakt de la casa será solo para Kodyfin, así que no hay conflicto con Nuvio.
 
 ## Fuentes
 
