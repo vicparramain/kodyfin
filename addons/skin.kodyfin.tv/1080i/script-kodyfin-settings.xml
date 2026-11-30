@@ -522,7 +522,7 @@
             <itemgap>14</itemgap>
             <onup>2501</onup>
             <ondown>2504</ondown>
-            <onleft>2501</onleft>
+            <onleft>100</onleft>
             <onright>noop</onright>
             <include content="AjustesAppButton"><param name="id" value="2502"/><param name="label" value="$LOCALIZE[32312]"/><param name="note" value="$LOCALIZE[32311]"/></include>
             <include content="AjustesAppButton"><param name="id" value="2503"/><param name="label" value="$LOCALIZE[32319]"/><param name="note" value="$LOCALIZE[32321]"/></include>
