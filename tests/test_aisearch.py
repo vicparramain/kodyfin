@@ -201,7 +201,7 @@ class Spanish(aisearch.Texts):
     ([match("Palm Springs", "k2", 2020), match("Atrapado en el tiempo")], False, aisearch.UNSURE, "¿Es esta?",
      "No disponible: «Atrapado en el tiempo» (1993)", "Para «algo de miedo»"),
     ([match("A"), match("B", year=2004), match("C", year=None)], False, aisearch.UNSURE, "",
-     "Puede ser «A» (1993), «B» (2004) o «C», pero no están disponibles", "Para «algo de miedo»"),
+     "Puede ser «A» (1993), «B» (2004) o «C», pero no están disponibles", "Parecidas a «A»"),
 ])
 def test_what_an_answer_says(matches, sure, kind, top, line, row):
     result = aisearch.outcome(matches, sure)
@@ -223,3 +223,11 @@ def test_a_long_title_loses_its_end_inside_its_quotes():
     line = aisearch.fit_to(500, "inter-semibold", 32, "Es «{title}»{year}, pero no está disponible",
                            title="Un título muy largo de verdad", year=" (1993)")
     assert line.endswith("…» (1993), pero no está disponible")
+
+
+def test_tmdbs_recommendations_fill_the_row_with_what_is_available():
+    films = catalog()
+    recommended = [("Movie", "587792"), ("Movie", "999"), ("Movie", "137"), ("Movie", "11686"), ("Movie", "587792")]
+    assert aisearch.alike_keys(films, recommended, skip={"Movie:atrapado"}) == ["Movie:palm"]
+    assert aisearch.alike_keys(films, recommended) == ["Movie:palm", "Movie:atrapado"]  # hidden and unknown out
+    assert aisearch.alike_keys(films, recommended, count=1) == ["Movie:palm"]
