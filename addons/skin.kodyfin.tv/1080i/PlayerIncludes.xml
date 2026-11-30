@@ -1494,7 +1494,8 @@
        it (NotifyAll season.previous and season.next); the OSD closing brings back the season
        playing. Season tabs as the series page's would not fit 544 px whole. The service
        publishes the row (kodyfin.np.season, seasonsub, sprev, snext) and the episodes (e1 to e60
-       with .meta, .thumb, .percent, .seen, .playing, .id and .ticks; ecount; eat, the place of
+       with .meta, .thumb, .percent, .seen, .playing, .id, .ticks, and .tag and .tagw for an
+       anime's filler and recaps, mockup 123; ecount; eat, the place of
        the one playing, which the panel opens on). OK on an episode puts it on through the
        service (episode.N): from where it was left, under the cover the next episode starts
        with (Skips.switch_to); on the one playing, the panel closes. A row: 544x88 with 8 between,
@@ -1685,6 +1686,7 @@
         <label>$INFO[ListItem.Label2]</label>
         <visible>$PARAM[focused]</visible>
       </control>
+      <include content="OsdEpisodeTag"><param name="focused" value="$PARAM[focused]"/></include>
       <control type="image">
         <left>504</left>
         <top>34</top>
@@ -1704,6 +1706,200 @@
     </definition>
   </include>
 
+  <!-- RELLENO and RESUMEN on a row (mockup 123, kodyfin.filler): the age badge's quiet look, its
+       outline and text (ink on the focused row), at the right of the meta line, clear of the still's
+       mark and bar; on the episode playing, left of its level meter. The outline is one of four
+       widths the service picks for the text (tagw): Kodi sizes no image to its text. Written by a
+       script from these places and widths; edit with care. -->
+  <include name="OsdEpisodeTag">
+    <param name="focused"/>
+    <definition>
+      <control type="group">
+        <visible>!String.IsEmpty(ListItem.Property(tag))</visible>
+        <control type="image">
+          <left>460</left>
+          <top>48</top>
+          <width>64</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
+        </control>
+        <control type="image">
+          <left>444</left>
+          <top>48</top>
+          <width>80</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
+        </control>
+        <control type="image">
+          <left>428</left>
+          <top>48</top>
+          <width>96</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
+        </control>
+        <control type="image">
+          <left>412</left>
+          <top>48</top>
+          <width>112</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
+        </control>
+        <control type="image">
+          <left>424</left>
+          <top>48</top>
+          <width>64</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
+        </control>
+        <control type="image">
+          <left>408</left>
+          <top>48</top>
+          <width>80</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
+        </control>
+        <control type="image">
+          <left>392</left>
+          <top>48</top>
+          <width>96</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
+        </control>
+        <control type="image">
+          <left>376</left>
+          <top>48</top>
+          <width>112</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
+        </control>
+        <control type="image">
+          <left>460</left>
+          <top>48</top>
+          <width>64</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
+        </control>
+        <control type="image">
+          <left>444</left>
+          <top>48</top>
+          <width>80</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
+        </control>
+        <control type="image">
+          <left>428</left>
+          <top>48</top>
+          <width>96</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
+        </control>
+        <control type="image">
+          <left>412</left>
+          <top>48</top>
+          <width>112</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
+        </control>
+        <control type="image">
+          <left>424</left>
+          <top>48</top>
+          <width>64</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
+        </control>
+        <control type="image">
+          <left>408</left>
+          <top>48</top>
+          <width>80</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
+        </control>
+        <control type="image">
+          <left>392</left>
+          <top>48</top>
+          <width>96</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
+        </control>
+        <control type="image">
+          <left>376</left>
+          <top>48</top>
+          <width>112</width>
+          <height>26</height>
+          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
+        </control>
+        <control type="label">
+          <left>396</left>
+          <top>48</top>
+          <width>120</width>
+          <height>26</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>badge</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[ListItem.Property(tag)]</label>
+          <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true)</visible>
+        </control>
+        <control type="label">
+          <left>360</left>
+          <top>48</top>
+          <width>120</width>
+          <height>26</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>badge</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[ListItem.Property(tag)]</label>
+          <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true)</visible>
+        </control>
+        <control type="label">
+          <left>396</left>
+          <top>48</top>
+          <width>120</width>
+          <height>26</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>badge</font>
+          <textcolor>inksub</textcolor>
+          <label>$INFO[ListItem.Property(tag)]</label>
+          <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true)</visible>
+        </control>
+        <control type="label">
+          <left>360</left>
+          <top>48</top>
+          <width>120</width>
+          <height>26</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>badge</font>
+          <textcolor>inksub</textcolor>
+          <label>$INFO[ListItem.Property(tag)]</label>
+          <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true)</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+
   <include name="OsdEpisodeItem">
     <param name="n"/>
     <definition>
@@ -1716,6 +1912,8 @@
         <property name="percent">$INFO[Window(Home).Property(kodyfin.np.e$PARAM[n].percent)]</property>
         <property name="seen">$INFO[Window(Home).Property(kodyfin.np.e$PARAM[n].seen)]</property>
         <property name="playing">$INFO[Window(Home).Property(kodyfin.np.e$PARAM[n].playing)]</property>
+        <property name="tag">$INFO[Window(Home).Property(kodyfin.np.e$PARAM[n].tag)]</property>
+        <property name="tagw">$INFO[Window(Home).Property(kodyfin.np.e$PARAM[n].tagw)]</property>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.e$PARAM[n]))</visible>
       </item>
     </definition>

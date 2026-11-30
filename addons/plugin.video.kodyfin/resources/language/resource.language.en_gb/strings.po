@@ -929,3 +929,44 @@ msgstr ""
 msgctxt "#30690"
 msgid "{first} or {second}"
 msgstr ""
+
+# Filler and recap episodes of an anime, by MyAnimeList's flags (mockups 122 and 123): the chips
+msgctxt "#30750"
+msgid "FILLER"
+msgstr ""
+
+msgctxt "#30751"
+msgid "RECAP"
+msgstr ""
+
+# Seguir con's quiet value, past the filler (Saltar episodios de relleno)
+msgctxt "#30752"
+msgid "filler skipped"
+msgstr ""
+
+# The next-episode card's quiet line past filler (mockup 124)
+msgctxt "#30753"
+msgid "Filler skipped: {episodes}"
+msgstr ""
+
+msgctxt "#30754"
+msgid "Recap skipped: {episodes}"
+msgstr ""
+
+# After an episode's air date on the series page: where the mark comes from
+msgctxt "#30755"
+msgid "filler, according to MyAnimeList"
+msgstr ""
+
+msgctxt "#30756"
+msgid "recap, according to MyAnimeList"
+msgstr ""
+
+# The episodes skipped: one, or a stretch of a season
+msgctxt "#30757"
+msgid "E{episode}"
+msgstr ""
+
+msgctxt "#30758"
+msgid "E{first}–E{last}"
+msgstr ""

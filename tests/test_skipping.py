@@ -420,3 +420,16 @@ def test_the_film_end_setting_is_read():
     assert DEFAULT.film_end is True
     assert skipping.settings({"film_end": "hide"}).film_end is False
     assert skipping.settings({"film_end": "maybe"}).film_end is True
+
+
+def test_the_next_episode_past_filler(spanish):
+    """Mockup 124: the card's next episode is the one past the filler, its quiet line saying so."""
+    image = lambda item_id, kind, tag, **size: "img://" + item_id  # noqa: E731
+    canon = {"Id": "e48", "Name": "La isla del faro", "ParentIndexNumber": 3, "IndexNumber": 48,
+             "RunTimeTicks": 24 * 60 * 10 ** 7, "ImageTags": {"Primary": "t48"}, "UserData": {}}
+    playing_now = {"Id": "e44", "ParentIndexNumber": 3, "IndexNumber": 44}
+    upcoming = skipping.next_of(canon, playing_now, spanish, image, skipped="Relleno saltado: E45–E47")
+    assert upcoming.line == "T3 · E48 · 24 min" and upcoming.skipped == "Relleno saltado: E45–E47"
+    assert upcoming.new_season is False
+    assert skipping.next_of(canon, playing_now, spanish, image).skipped == ""
+    assert NEXT.skipped == ""  # made before the field, as the service's old values were

@@ -200,6 +200,14 @@
             <heading>30260</heading>
           </control>
         </setting>
+        <!-- Saltar episodios de relleno (Reproducción): an anime's next episode past the filler and
+             recaps MyAnimeList flags (kodyfin.filler), in the player, Seguir viendo and Seguir con -->
+        <setting id="filler_skip" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>false</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <!-- Recomendaciones con IA (Cuentas): the AI's switch, on while there is a key -->
         <setting id="ai_on" type="boolean" label="30260" help="">
           <level>0</level>

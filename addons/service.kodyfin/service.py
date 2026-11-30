@@ -75,6 +75,10 @@ the focus on its first card, as Netflix does (kodyfin.freshstart, fresh_inicio).
 The series the user watches (kodyfin.following): the daily work keeps their ledger, and after an
 episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes.
 
+Filler and recap episodes (kodyfin.filler): once a day, while Kodi is idle, the anime among the
+series the ledger holds get MyAnimeList's per-episode flags through Jikan (a page every 1.5 s at
+most, each entry's list kept a month), matched to the server's episodes (fetch_filler).
+
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
 chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
 (kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
@@ -100,7 +104,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import freshstart, jellyfin, segmentsources, serverindex
+from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex
 from resources.lib import aipass, recaps, traktservice
 from resources.lib.nowplaying import NowPlaying
 
@@ -118,6 +122,9 @@ LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router
 RATINGS_PATH = PROFILE + "ratings.json"  # what kodyfin rated (kodyfin.ratings.FILENAME): the taste
 ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
 ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
+FILLER_PATH = PROFILE + filler.FILENAME  # the anime's filler and recap marks, which the plugin reads
+JIKAN_PATH = PROFILE + filler.CACHE  # Jikan's answers behind them, a month each
+FILLER_EVERY = 24 * 3600
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
 # (kodyfin.screensaver.AWAY)
 SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
@@ -526,6 +533,8 @@ def index_loop(session=None, state=None, recapper=None):
         # Looked at with the rows (hourly), not on every minute's look for Trakt
         if worked and not monitor.abortRequested() and anime_wanted():
             fetch_anime(monitor)
+        if worked and not monitor.abortRequested() and filler_wanted():
+            fetch_filler(monitor)
         if worked:
             gc.collect()  # what the big jobs left in cycles goes at once, not in a later full collection
         # Seguir viendo's recaps, made ahead while Kodi is idle (Ponme al día)
@@ -566,6 +575,60 @@ def fetch_anime(monitor):
         log("anime map: " + str(error), xbmc.LOGWARNING)
         return
     log("anime map: {} rows in {:.1f} s".format(len(rows), time.monotonic() - started))
+
+
+def filler_wanted():
+    """The filler marks are missing or a day old, or Jikan failed last time (within the hour)."""
+    return filler.due(xbmcvfs.translatePath(FILLER_PATH), every=FILLER_EVERY)
+
+
+def jikan_pace(monitor):
+    """Before each request to Jikan: JIKAN_GAP since the last one (its limits are 3 a second and 60 a
+    minute), and nothing while someone uses Kodi or something plays. True once Kodi closes."""
+    last = [0.0]
+
+    def pace():
+        wait = filler.JIKAN_GAP - (time.monotonic() - last[0])
+        if wait > 0 and monitor.waitForAbort(wait):
+            return True
+        if (xbmc.getGlobalIdleTime() < BUSY or xbmc.Player().isPlaying()) and not quiet(monitor):
+            return True
+        last[0] = time.monotonic()
+        return False
+    return pace
+
+
+def fetch_filler(monitor):
+    """The filler and recap marks of the anime the household follows (kodyfin.filler): the series of
+    the ledger (played in the last year or in Mi lista: Seguir viendo's, Mi lista's and those played
+    lately) that Fribb's map knows as anime, MyAnimeList's flags for them through Jikan, matched to the
+    server's episodes. Once a day while Kodi is quiet, after the anime map; nothing without them."""
+    from kodyfin import following
+    api = plugin_client()
+    anime = xbmcvfs.translatePath(ANIME_PATH)
+    if not api or not os.path.exists(anime):
+        return
+    source = serverindex.fingerprint(api)
+    ledger = following.load(xbmcvfs.translatePath(FOLLOWING_PATH), source)
+    if not ledger or not quiet(monitor):
+        return
+    try:
+        with open(anime, encoding="utf-8") as stored:
+            data = json.load(stored)
+        amap = segmentsources.AnimeMap(data.get("rows") if isinstance(data, dict) else None)
+        started = time.monotonic()
+        summary = filler.refresh(api, list(ledger), amap, xbmcvfs.translatePath(FILLER_PATH),
+                                 xbmcvfs.translatePath(JIKAN_PATH), source, pace=jikan_pace(monitor),
+                                 pause=pause_for(monitor, gentle=True))
+    except (jellyfin.JellyfinError, OSError, ValueError) as error:
+        log("filler: " + str(error), xbmc.LOGWARNING)
+        return
+    except Exception:  # a bug must not end the daily work
+        log("filler: " + traceback.format_exc(), xbmc.LOGERROR)
+        return
+    log("filler: {} of {} followed series are anime, {} episodes marked; {} requests to the server, {} to Jikan, "
+        "{:.0f} s ({})".format(summary.anime, summary.followed, summary.marked, summary.requests, summary.jikan,
+                               time.monotonic() - started, summary.state))
 
 
 def after_playback(item_id, credits=False):

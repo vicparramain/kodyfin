@@ -321,7 +321,21 @@ def test_the_episodios_panel_as_in_mockup_125(spanish):
     assert rows["e7.percent"] == "38" and rows["e7.meta"] == "50 min · quedan 31 min"
     assert rows["e7.ticks"] == str(19 * 60 * T) and rows["e7.playing"] == ""
     assert rows["e8.thumb"] == "img://s2e8" and rows["e8.id"] == "s2e8" and rows["e9"] == ""
-    assert len(rows) == 2 + 8 * playing.EPISODE_ROWS
+    assert len(rows) == 2 + 10 * playing.EPISODE_ROWS
+
+
+def test_filler_and_recaps_in_the_episodios_panel(spanish):
+    """Mockup 123: RELLENO and RESUMEN on the rows MyAnimeList flags (kodyfin.filler's marks)."""
+    from kodyfin import filler
+    words = filler.Texts()
+    words.filler, words.recap = "RELLENO", "RESUMEN"
+    marks = {"s2e7": "filler", "s2e8": "recap", "elsewhere": "filler"}
+    rows = playing.episode_rows(season_items(), spanish, lambda *args, **size: "", "s2e6", marks, words)
+    assert (rows["e7.tag"], rows["e7.tagw"]) == ("RELLENO", "80")
+    assert (rows["e8.tag"], rows["e8.tagw"]) == ("RESUMEN", "80")
+    assert rows["e6.tag"] == rows["e6.tagw"] == "" and rows["e9.tag"] == ""
+    # Without marks or their texts, nothing
+    assert playing.episode_rows(season_items(), spanish, lambda *args, **size: "", "s2e6", marks)["e7.tag"] == ""
 
 
 def test_a_finished_episode_starts_over_and_long_titles_fit(spanish):
