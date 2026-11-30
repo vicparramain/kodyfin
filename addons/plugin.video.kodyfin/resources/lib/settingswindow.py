@@ -104,7 +104,11 @@ SKIP_HEADINGS = {"intro_skip": 31327, "recap_skip": 31410, "next_countdown": 313
 FORCED_ONLY, MEDIA_DEFAULT, ORIGINAL, NONE, INTERFACE, SIGN_OUT_LABEL, CANCEL, MINUTES = (13207, 307, 308, 231,
                                                                                          309, 20126, 222, 14044)
 SUBTITLES_LABEL, SCREENSAVER_LABEL = 287, 360
-ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER}
+# The looks' names (kodyfin.palette's modes and accents)
+DARK_MODE, BLACK_MODE, LIGHT_MODE, CORAL, PINK, LIME, NEUTRAL = range(30380, 30387)
+MODE_NAMES = {"dark": DARK_MODE, "black": BLACK_MODE, "light": LIGHT_MODE}
+ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER, "coral": CORAL, "pink": PINK,
+                "lime": LIME, "neutral": NEUTRAL}
 SCREENSAVER_NAMES = {"screensaver.kodyfin": COVERS, "screensaver.xbmc.builtin.dim": DIM,
                      "screensaver.xbmc.builtin.black": BLACK}
 QUICK_CONNECT_POLL = 2  # s
@@ -481,9 +485,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("delay", words.minutes.format(int(minutes or 0)))
         clock = self.clock_choice()
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
-        accent = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
-        self.set("accent", string(ACCENT_NAMES[accent.key]))
-        self.set("accentcolor", accent.color)
+        _, accent = preferences.look_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+        self.set("accent", string(ACCENT_NAMES[accent]))
+        self.set("accentcolor", "swatch." + accent)  # the skin's colour of that accent in this mode
 
     def wizard_value(self):
         """"Terminado" once the setup wizard went through every step, else "Sin terminar"."""
@@ -641,16 +645,18 @@ class SettingsWindow(xbmcgui.WindowXML):
             set_kodi_setting("locale.use24hourclock", preferences.CLOCK_VALUES[choice])
 
     def pick_accent(self):
-        current = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
-        labels = [self.addon.getLocalizedString(ACCENT_NAMES[accent.key]) for accent in preferences.ACCENTS]
+        theme = kodi_setting("lookandfeel.skincolors", "SKINDEFAULT")
+        _, current = preferences.look_of(theme)
+        labels = [self.addon.getLocalizedString(ACCENT_NAMES[accent]) for accent in preferences.ACCENTS]
         chosen = self.choose(kodi_string(ACCENT_LABEL), labels, preferences.ACCENTS.index(current))
-        if chosen is None or preferences.ACCENTS[chosen] == current:
+        wanted = None if chosen is None else preferences.pick_theme(theme, accent=preferences.ACCENTS[chosen])
+        if not wanted:
             return
         # Kodi reloads the skin for a new colour theme, and with it the controls of a window on
         # show, which Python would still hold: Ajustes leaves first, and run() sets the theme
         # and opens it again on this row
         self.reload_at = ("display", ACCENT)
-        self.theme = preferences.ACCENTS[chosen].theme
+        self.theme = wanted
         self.leave()
 
     def tmdb_key(self):
