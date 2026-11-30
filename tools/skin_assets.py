@@ -35,6 +35,8 @@ recap         the sparkle on Ponme al día's page button and item-menu icon, the
               and ¿Qué me he perdido?'s OSD pill (mockups 115 to 118)
 notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
               the mask that rounds an add-on's icon (DialogNotification.xml)
+apps          Inicio's Aplicaciones (boards L21 to L28): the tile's mask and surface, the Play Store's
+              own tile, ÚLTIMA's mark and Mover's arrows (media/apps)
 themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
               from kodyfin.palette
 light         Claro's copies of the textures whose colours are baked in (media/light/), after
@@ -308,6 +310,15 @@ ACTION_ICONS = {
     "remove": ([("line", [(6.5, 6.5), (17.5, 17.5)]), ("line", [(17.5, 6.5), (6.5, 17.5)])], 2, []),
     # Leer más: lines of text, the last one shorter
     "more": ([("line", [(5, 7), (19, 7)]), ("line", [(5, 12), (19, 12)]), ("line", [(5, 17), (13, 17)])], 2, []),
+    # An app's menu (board L21): Abrir (the play triangle's outline), Mover (both ways along the row),
+    # Quitar de Inicio (a minus: the app stays installed) and Ordenar en Ajustes (the sliders)
+    "open": ([("line", [(7, 5.5), (7, 18.5), (17.5, 12), (7, 5.5)])], 1.8, []),
+    "move": ([("line", [(7, 8), (3, 12), (7, 16)]), ("line", [(17, 8), (21, 12), (17, 16)]),
+              ("line", [(3, 12), (21, 12)])], 1.8, []),
+    "minus": ([("line", [(5, 12), (19, 12)])], 1.8, []),
+    "order": ([("line", [(4, 7), (13, 7)]), ("line", [(17, 7), (20, 7)]), ("line", [(4, 12), (7, 12)]),
+               ("line", [(11, 12), (20, 12)]), ("line", [(4, 17), (15, 17)]), ("line", [(19, 17), (20, 17)])],
+              1.8, []),
     # Mi lista (mockup 37): the heart empty while the title is not in it, full once it is
     "heart": (ICONS["heart"], 2, []),
     "heartfull": (ICONS["heart"], 2, [heart_outline()]),
@@ -837,6 +848,18 @@ def theme_row(n):
                PLUGIN_ROW + "theme&n={}".format(n) + watched(list_id) + AI, None, HIDE_ROW("themes"))
 CAROUSEL_PATH = PLUGIN_ROW + "pick" + watched(PICK_LIST) + AI
 CAROUSEL_HIDE = "kodyfin.hiderow.pick"
+# Aplicaciones (boards L21 to L28): the TV's apps, the first row, right under the carousel
+# (?row=apps, kodyfin.apps; AppsIncludes.xml). Its path carries Window(Home)'s kodyfin.apps, which the
+# service and the plugin change with the row; it lists from a file in the profile and asks no server,
+# so it is never held. While it has the focus the carousel stays on show above it (CarouselOn), as
+# the boards draw it; the hero comes with Seguir viendo. OK opens the app from the skin itself:
+# StartAndroidActivity with the tile's own parameters (its launch property), the service told first
+# (NotifyAll), so the app opens as OK is let go, with no Python in between; on a computer only the
+# service hears of it.
+APPS_LIST = 5020
+APPS_PATH = PLUGIN_ROW + "apps&v=$INFO[Window(Home).Property(kodyfin.apps)]"
+APPS_OPEN = ("NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])",
+             "StartAndroidActivity($INFO[ListItem.Property(launch)])")
 
 
 def library_tile(j, field):
@@ -855,6 +878,7 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # nobody presses a key). One with nothing folds away, and Up and Down pass over it: Kodi follows an
 # unfocusable control's own navigation. hide: the skin bool that hides it, as if it had nothing.
 INICIO = (
+    Row(APPS_LIST, "apps", "$LOCALIZE[32300]", APPS_PATH, None, None),
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + watched(CHOSEN_LIST) + AI, None, HIDE_ROW("chosen")),
@@ -884,6 +908,11 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
+    # The apps (board L25): tiles of 208x117, 20 px apart, title to title 207 (L27: the title at 548,
+    # Seguir viendo's at 755). Eight show whole, the eighth ending at 1900: the focus walks along
+    # them all before the row slides (movement 7), as the boards draw it, the tile in focus
+    # wherever it is
+    "apps": (50, 125, 207, 7, "AppLayouts"),
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
@@ -895,7 +924,8 @@ INICIO_KINDS = {
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
 INICIO_AHEAD = 4
-INICIO_FIRST = 5
+# The apps (a file, no server) and the five rows after them, as before the apps came
+INICIO_FIRST = 6
 # What reloads a row: Home's properties that the service and the plugin bump (kodyfin.watched, the
 # row's own kodyfin.w.<list id>, kodyfin.ai). A row's path carries copies of them instead
 # (kodyfin.held.<list id>.<name>), so it loads again only when Timers.xml copies the new values: at
@@ -935,7 +965,8 @@ def held_path(spec):
 ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=$INFO[ListItem.Property(id)]"
              "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)],return)")
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
-INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE, "posters": ITEM_PAGE,
+INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
+               "posters": ITEM_PAGE,
                "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
@@ -1030,9 +1061,12 @@ def inicio(lines):
     lines.append("       has not turned it off; on, while it is the place last in focus (lastrow), which Inicio")
     lines.append("       opens on. Its list feeds the carousel (CarouselIncludes.xml) from off screen. ===== -->")
     lines.append('  <expression name="CarouselShown">[{} + !{}]</expression>'.format(has(PICK_LIST), carousel_hidden))
-    lines.append('  <expression name="CarouselOn">[String.IsEqual(Window.Property(lastrow),{}) + $EXP[CarouselShown]]</expression>'.format(PICK_LIST))
+    # On show while it or the apps under it (L27) are the place last in focus
+    lines.append('  <expression name="CarouselOn">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEqual(Window.Property(lastrow),{})] + $EXP[CarouselShown]]</expression>'.format(
+        PICK_LIST, APPS_LIST))
     # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet
-    lines.append('  <expression name="CarouselTakes">[$EXP[CarouselOn] | [String.IsEmpty(Window.Property(lastrow)) + $EXP[CarouselShown]]]</expression>')
+    lines.append('  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEmpty(Window.Property(lastrow))] + $EXP[CarouselShown]]</expression>'.format(
+        PICK_LIST))
     lines.append('  <variable name="CarouselPath"><value condition="!{}">{}</value></variable>'.format(
         carousel_hidden, escape(CAROUSEL_PATH)))
     lines.append('  <include name="CarouselList">')
@@ -1284,8 +1318,13 @@ def inicio(lines):
         out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
         if k:
             out.append('    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(list_id, INICIO_TO_FIRST))
-        condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
-        out += ['    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])),
+        if kind == "apps":
+            out += ['    <onclick>{}</onclick>'.format(escape(APPS_OPEN[0])),
+                    '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
+        else:
+            condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
+            out.append('    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])))
+        out += [
                 '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
                 '    <include content="{}"><param name="list" value="{}"/></include>'.format(layouts, list_id),
                 '    <content target="videos">{}</content>'.format(escape(path)),
@@ -1374,7 +1413,7 @@ def row_hint(kind, list_id=None):
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
 # Ver ficha's place on the carousel (mockup 108)
-CAROUSEL_BUTTON_TOP = 510
+CAROUSEL_BUTTON_TOP = 440
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -1394,8 +1433,10 @@ def build_rows():
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
-    # expressions can join them with "or". Inicio's first row is the one shown when no other is.
-    first, others = INICIO[0].id, [spec.id for spec in INICIO[1:]]
+    # expressions can join them with "or". Seguir viendo's is the one shown when no other is (the
+    # apps, first, have a hero only without the carousel: their name and what OK does).
+    first = next(spec.id for spec in INICIO if spec.kind == "cards")
+    others = [spec.id for spec in INICIO if spec.id != first]
     cases = [("String.IsEqual({},{})".format(lastrow, i), row(i)) for i in others]
     cases.append((" + ".join("!String.IsEqual({},{})".format(lastrow, i) for i in others), row(first)))
 
@@ -1526,6 +1567,73 @@ def write_inicio_timers(conditions):
     begin, end = text.index(TIMERS_BEGIN), text.index(TIMERS_END) + len(TIMERS_END)
     timers.write_text(text[:begin] + "\n".join(lines) + text[end:], encoding="utf-8", newline="\n")
     print("Inicio's timers written to", timers.relative_to(REPO))
+
+
+# ----- the apps row (boards L21 to L28; AppsIncludes.xml) ----------------------------------
+
+# A tile (board L25): 208x117, 16:9 as Android TV's banners, radius 14. It lies on the carousel's art,
+# so what it draws stays dark in every mode (dark.surface, dark.line)
+APP_TILE, APP_RADIUS = (208, 117), 14
+APP_SURFACE, APP_LINE = (0x15, 0x17, 0x1C), (0x2E, 0x32, 0x3B)
+# The Play Store's own tile, where no listing gave its banner: the board's gradient (150deg, #2b3139 to
+# #1b1f25), its line, the play triangle's outline and its name, centred together
+PLAY_STORE_TILE = [(0, "#2b3139"), (1, "#1b1f25")]
+PLAY_TRIANGLE = "M6 3.8v16.4L20 12z"
+# ÚLTIMA's mark: the way back (board L27)
+LAST_ARROW = "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"
+# Mover's arrows beside the tile that moves (board L22): white discs of 44 with a dark chevron
+MOVE_DISC = 44
+MOVE_CHEVRONS = {"left": "M15 5l-7 7 7 7", "right": "M9 5l7 7-7 7"}
+
+
+def tile_texture(fill, w, h, r, line, line_color):
+    """A rounded tile: an RGB fill inside a line of line px, the shape in the alpha (a colour pasted
+    through a mask onto clear black would keep a dark rim on a light page)."""
+    rgb = np.asarray(fill.convert("RGB"), np.float32)
+    outer = np.asarray(rounded_mask(w, h, r), np.float32) / 255
+    inner = np.asarray(rounded_mask(w, h, r - line, inset=line), np.float32) / 255
+    ring = np.clip(outer - inner, 0, 1)[..., None]
+    rgb = rgb * (1 - ring) + np.array(line_color, np.float32) * ring
+    tile = Image.fromarray(rgb.round().astype(np.uint8), "RGB").convert("RGBA")
+    tile.putalpha(rounded_mask(w, h, r))
+    return tile
+
+
+def build_apps():
+    from PIL import ImageFont
+    w, h = APP_TILE
+    save(white(rounded_mask(w, h, APP_RADIUS)), "masks/app.png")
+    # An app with only an icon: the surface inside its line, the icon and the name over it (the skin)
+    save(tile_texture(Image.new("RGB", (w, h), APP_SURFACE), w, h, APP_RADIUS, 1.5, APP_LINE), "apps/surface.png")
+    # The Play Store's tile: the glyph 30 px and the name in Inter SemiBold 20, 9 px apart
+    tile = tile_texture(linear_gradient(w * SS, h * SS, 150, PLAY_STORE_TILE).resize((w, h), Image.LANCZOS),
+                        w, h, APP_RADIUS, 1.5, APP_LINE)
+    font = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), 20 * SS)
+    label = "Play Store"
+    glyph_size, gap = 30, 9
+    text_w = font.getlength(label) / SS
+    left = (w - (glyph_size + gap + text_w)) / 2
+    glyph = path_icon(glyph_size, PLAY_TRIANGLE, 1.9)
+    tile.alpha_composite(tinted(glyph, TEXT_INK), (round(left), (h - glyph_size) // 2))
+    ink = Image.new("L", (w * SS, h * SS), 0)
+    ascent, descent = font.getmetrics()
+    ImageDraw.Draw(ink).text(((left + glyph_size + gap) * SS, (h * SS - (ascent + descent)) / 2 + SS), label,
+                             font=font, fill=255)
+    words = Image.new("RGBA", (w, h), TEXT_INK + (0,))
+    words.putalpha(downsample(ink, (w, h)))
+    tile.alpha_composite(words)
+    save(tile, "apps/playstore.png")
+    # ÚLTIMA's way back, 12 px, a 3 px line as the board draws it
+    save(path_icon(12, LAST_ARROW, 3), "apps/last.png")
+    # Mover's arrows: the disc white, the chevron in the ink, each whole in its own pixels
+    disc = rounded_mask(MOVE_DISC, MOVE_DISC, MOVE_DISC / 2)
+    for side, d in MOVE_CHEVRONS.items():
+        chevron = path_icon(22, d, 2.6)
+        face = Image.new("RGBA", (MOVE_DISC, MOVE_DISC), TEXT_INK + (255,))
+        face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - 22) // 2, (MOVE_DISC - 22) // 2))
+        face.putalpha(disc)
+        save(face, "apps/move-{}.png".format(side))
+    print("apps' textures written")
 
 
 # ----- player (mockups 07 to 09 and 17) ----------------------------------------------------
@@ -2914,7 +3022,7 @@ def build_themes():
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications", "themes", "light"]
+                             "notifications", "apps", "themes", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2922,7 +3030,8 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
+         "notifications": build_notifications, "themes": build_themes, "light": build_light,
+         "apps": build_apps}[step]()
 
 
 if __name__ == "__main__":

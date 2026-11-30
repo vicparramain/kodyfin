@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Inicio's Aplicaciones (boards L21 to L28; the tiles and their focus, L25): the TV's apps as tiles
+     of 208x117, 20 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
+     app's own banner (the companion's 352x198 picture, art thumb), or its icon on the surface with its
+     name under it (art surface and icon, property name), or the Play Store's tile of ours (thumb
+     apps/playstore.png): the plugin gives each kind its art, so the tile draws them all with no
+     condition, only what it has. Every tile lies on the carousel's art and stays dark in every mode;
+     its ring and zoom are the rows'. NUEVA (a new install not yet opened) and ÚLTIMA (the app opened
+     last, where the focus waits on coming back) sit bottom left, where Kodyfin puts its chips. -->
+<includes>
+  <include name="AppTile">
+    <control type="image">
+      <width>208</width>
+      <height>117</height>
+      <texture>$INFO[ListItem.Art(surface)]</texture>
+    </control>
+    <control type="image">
+      <left>52</left>
+      <top>16</top>
+      <width>104</width>
+      <height>56</height>
+      <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label">
+      <left>12</left>
+      <top>76</top>
+      <width>184</width>
+      <height>28</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>name</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(name)]</label>
+    </control>
+    <control type="image">
+      <width>208</width>
+      <height>117</height>
+      <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+    <include>AppMarks</include>
+  </include>
+
+  <!-- NUEVA in the accent after its dot, ÚLTIMA in white after the way back, on the chip's dark fill:
+       24 px, 10 px in from the tile's bottom left (board L27). Kodi sizes no image to its text: each
+       chip is as wide as its label in Spanish or English (JetBrains Mono SemiBold 15, 9 px a letter),
+       picked as the skin loads -->
+  <include name="AppMarks">
+    <control type="group">
+      <left>10</left>
+      <top>83</top>
+      <visible>String.IsEqual(ListItem.Property(new),true)</visible>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="74"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="56"/></include>
+      <control type="image">
+        <left>8</left>
+        <top>8</top>
+        <width>8</width>
+        <height>8</height>
+        <texture colordiffuse="dark.accent">shapes/dot.png</texture>
+      </control>
+      <control type="label">
+        <left>22</left>
+        <width>80</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>badge</font>
+        <textcolor>dark.accent</textcolor>
+        <label>$LOCALIZE[32301]</label>
+      </control>
+    </control>
+    <control type="group">
+      <left>10</left>
+      <top>83</top>
+      <visible>String.IsEqual(ListItem.Property(last),true)</visible>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="88"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="70"/></include>
+      <control type="image">
+        <left>8</left>
+        <top>6</top>
+        <width>12</width>
+        <height>12</height>
+        <texture colordiffuse="dark.text">apps/last.png</texture>
+      </control>
+      <control type="label">
+        <left>26</left>
+        <width>80</width>
+        <height>24</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>badge</font>
+        <textcolor>dark.text</textcolor>
+        <label>$LOCALIZE[32302]</label>
+      </control>
+    </control>
+  </include>
+  <include name="AppChipFill">
+    <param name="w"/>
+    <definition>
+      <control type="image">
+        <width>$PARAM[w]</width>
+        <height>24</height>
+        <texture border="7" colordiffuse="chip">shapes/r5.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- The row's layouts: 228x125, the tile at 4,4 for the ring (4 px round, zoom 1.06 about its
+       centre, 160 ms), as the other rows' cards -->
+  <include name="AppLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="228" height="125">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>AppTile</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="228" height="125">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="108,62"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>AppTile</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>216</width>
+            <height>125</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+</includes>

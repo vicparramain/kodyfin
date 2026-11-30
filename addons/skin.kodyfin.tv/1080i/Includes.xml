@@ -28,6 +28,8 @@
   <include file="CarouselIncludes.xml"/>
   <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
   <include file="RecapIncludes.xml"/>
+  <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
+  <include file="AppsIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
