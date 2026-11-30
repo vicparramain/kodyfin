@@ -61,6 +61,16 @@
   <color name="carouseldot">47111318</color>
   <!-- The current dot's track under its fill -->
   <color name="carouseltrack">3D111318</color>
+  <!-- The hero's rank badge, its line (N.º 1 de la semana) -->
+  <color name="rankline">B3111318</color>
+  <!-- Top 10's large numbers: their fill -->
+  <color name="rankfill">FFDCDFE5</color>
+  <!-- Top 10's large numbers: their outline -->
+  <color name="rankedge">FFA5ABB5</color>
+  <!-- Kodi's settings: the category on show while its settings have the focus -->
+  <color name="selectedstrong">1F111318</color>
+  <!-- A thin progress line's track in a toast -->
+  <color name="tracksoft">1A111318</color>
   <!-- Dark in every mode: the player, the screensaver and text over artwork (the page's colours as the dark mode draws them) -->
   <color name="dark.accent">FF6CB6FF</color>
   <!-- Ajustes' Color de acento: each accent as drawn in this mode -->

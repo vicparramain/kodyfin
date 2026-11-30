@@ -381,7 +381,7 @@
         <top>$PARAM[top]</top>
         <width>72</width>
         <height>32</height>
-        <texture>settings/switch-off.png</texture>
+        <include content="LookImage"><param name="texture" value="settings/switch-off.png"/></include>
         <visible>![$PARAM[on]] + !Control.HasFocus($PARAM[id])</visible>
       </control>
       <control type="image">
@@ -389,7 +389,7 @@
         <top>$PARAM[top]</top>
         <width>72</width>
         <height>32</height>
-        <texture>settings/switch-off-focus.png</texture>
+        <include content="LookImage"><param name="texture" value="settings/switch-off-focus.png"/></include>
         <visible>![$PARAM[on]] + Control.HasFocus($PARAM[id])</visible>
       </control>
     </definition>
@@ -459,7 +459,7 @@
           <top>-4</top>
           <width>334</width>
           <height>208</height>
-          <texture border="20">shapes/ring-r14.png</texture>
+          <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
           <visible>Control.HasFocus($PARAM[id])</visible>
           <animation effect="fade" start="0" end="100" time="160">Visible</animation>
         </control>
@@ -488,8 +488,11 @@
     <control type="button" id="7">
       <description>Lists, actions and paths: the value and a chevron</description>
       <include>SettingRowCommon</include>
-      <texturefocus border="16,16,28,16">settings/row-more-focus.png</texturefocus>
-      <texturenofocus border="16,16,28,16">settings/row-more.png</texturenofocus>
+      <include content="LookButton">
+        <param name="focus" value="settings/row-more-focus.png"/>
+        <param name="nofocus" value="settings/row-more.png"/>
+        <param name="border" value="16,16,28,16"/>
+      </include>
     </control>
     <control type="radiobutton" id="8">
       <description>Toggles: a switch, 24 px from the right (its image carries 16 px of the 24)</description>
@@ -499,8 +502,10 @@
       <radioheight>32</radioheight>
       <textureradioonfocus colordiffuse="accent">settings/switch-on.png</textureradioonfocus>
       <textureradioonnofocus colordiffuse="accent">settings/switch-on.png</textureradioonnofocus>
-      <textureradioofffocus>settings/switch-off-focus.png</textureradioofffocus>
-      <textureradiooffnofocus>settings/switch-off.png</textureradiooffnofocus>
+      <include content="LookRadioOff">
+        <param name="focus" value="settings/switch-off-focus.png"/>
+        <param name="nofocus" value="settings/switch-off.png"/>
+      </include>
       <textureradioondisabled colordiffuse="66FFFFFF">settings/switch-on.png</textureradioondisabled>
       <textureradiooffdisabled colordiffuse="66FFFFFF">settings/switch-off.png</textureradiooffdisabled>
     </control>
@@ -591,7 +596,7 @@
   <expression name="SettingsCategoriesFocused">![ControlGroup(5).HasFocus | Control.HasFocus(20) | ControlGroup(9000).HasFocus | Control.HasFocus(60)]</expression>
   <variable name="SettingsCategoryFill">
     <value condition="$EXP[SettingsCategoriesFocused]">text</value>
-    <value>33F4F5F7</value>
+    <value>selectedstrong</value>
   </variable>
   <variable name="SettingsCategoryLabel">
     <value condition="$EXP[SettingsCategoriesFocused]">ink</value>
@@ -638,8 +643,11 @@
         <font>label</font>
         <textcolor>body</textcolor>
         <focusedcolor>ink</focusedcolor>
-        <texturefocus border="60,16,16,16">settings/level-focus.png</texturefocus>
-        <texturenofocus border="60,16,16,16">settings/level.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="settings/level-focus.png"/>
+          <param name="nofocus" value="settings/level.png"/>
+          <param name="border" value="60,16,16,16"/>
+        </include>
         <pulseonselect>false</pulseonselect>
         <onclick>SettingsLevelChange</onclick>
         <onup>$PARAM[up]</onup>
@@ -955,8 +963,10 @@
         <radioheight>32</radioheight>
         <textureradioonfocus colordiffuse="accent">settings/switch-on.png</textureradioonfocus>
         <textureradioonnofocus colordiffuse="accent">settings/switch-on.png</textureradioonnofocus>
-        <textureradioofffocus>settings/switch-off-focus.png</textureradioofffocus>
-        <textureradiooffnofocus>settings/switch-off.png</textureradiooffnofocus>
+        <include content="LookRadioOff">
+          <param name="focus" value="settings/switch-off-focus.png"/>
+          <param name="nofocus" value="settings/switch-off.png"/>
+        </include>
         <pulseonselect>false</pulseonselect>
         <visible>Control.IsEnabled($PARAM[id])</visible>
       </control>

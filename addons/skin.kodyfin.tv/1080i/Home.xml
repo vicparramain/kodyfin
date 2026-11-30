@@ -57,14 +57,14 @@
           <top>0</top>
           <width>860</width>
           <height>820</height>
-          <texture>scrims/hero-left.png</texture>
+          <texture colordiffuse="ground">scrims/hero-left.png</texture>
         </control>
         <control type="image">
           <left>0</left>
           <top>400</top>
           <width>1920</width>
           <height>420</height>
-          <texture>scrims/hero-bottom.png</texture>
+          <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
 
         <!-- Hero title: the clear logo, or the name in the display font. The logo keeps clear of the

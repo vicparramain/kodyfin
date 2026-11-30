@@ -25,7 +25,7 @@
       <top>0</top>
       <width>568</width>
       <height>616</height>
-      <texture border="24">settings/dialog.png</texture>
+      <include content="LookImage"><param name="texture" value="settings/dialog.png"/><param name="border" value="24"/></include>
     </control>
     <control type="grouplist" id="996">
       <left>24</left>

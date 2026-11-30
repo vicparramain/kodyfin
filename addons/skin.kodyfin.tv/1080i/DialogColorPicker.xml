@@ -75,7 +75,7 @@
               <top>4</top>
               <width>96</width>
               <height>72</height>
-              <texture border="18">shapes/ring-r12.png</texture>
+              <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
               <visible>Control.HasFocus(6)</visible>
             </control>
           </control>

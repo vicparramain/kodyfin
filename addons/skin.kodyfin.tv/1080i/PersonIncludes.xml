@@ -110,7 +110,7 @@
               <align>center</align>
               <aligny>center</aligny>
               <font>display44</font>
-              <textcolor>text</textcolor>
+              <textcolor>dark.text</textcolor>
               <label>$INFO[Container.Property(kodyfin.initials)]</label>
               <visible>String.IsEmpty(Container.Property(kodyfin.photo))</visible>
             </control>
@@ -231,8 +231,11 @@
               <focusedcolor>text</focusedcolor>
               <textoffsetx>24</textoffsetx>
               <aligny>center</aligny>
-              <texturenofocus border="58,24,28,24">pills/more.png</texturenofocus>
-              <texturefocus border="58,24,28,24">pills/more-focus.png</texturefocus>
+              <include content="LookButton">
+                <param name="focus" value="pills/more-focus.png"/>
+                <param name="nofocus" value="pills/more.png"/>
+                <param name="border" value="58,24,28,24"/>
+              </include>
               <onclick>SetFocus(9720)</onclick>
               <onfocus>ClearProperty(kodyfin.personfocus,videos)</onfocus>
               <visible>!String.IsEmpty(Container.Property(kodyfin.pillmore))</visible>
@@ -460,10 +463,16 @@
         <focusedcolor>$PARAM[focus]</focusedcolor>
         <textoffsetx>24</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="$PARAM[border],24,28,24">pills/$PARAM[kind].png</texturenofocus>
-        <texturefocus border="$PARAM[border],24,28,24">pills/$PARAM[kind]-focus.png</texturefocus>
-        <alttexturenofocus border="$PARAM[border],24,28,24">pills/$PARAM[kind]-on.png</alttexturenofocus>
-        <alttexturefocus border="$PARAM[border],24,28,24">pills/$PARAM[kind]-on-focus.png</alttexturefocus>
+        <include content="LookButton">
+          <param name="focus" value="pills/$PARAM[kind]-focus.png"/>
+          <param name="nofocus" value="pills/$PARAM[kind].png"/>
+          <param name="border" value="$PARAM[border],24,28,24"/>
+        </include>
+        <include content="LookAlt">
+          <param name="focus" value="pills/$PARAM[kind]-on-focus.png"/>
+          <param name="nofocus" value="pills/$PARAM[kind]-on.png"/>
+          <param name="border" value="$PARAM[border],24,28,24"/>
+        </include>
         <usealttexture>$PARAM[active]</usealttexture>
         <onclick>SetProperty(kodyfin.filter,$PARAM[filter],videos)</onclick>
         <onclick>SetProperty(kodyfin.filterfor,$INFO[Container.Property(kodyfin.filterkey)],videos)</onclick>
@@ -530,7 +539,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$INFO[ListItem.Property(tag)]</label>
         </control>
       </control>
@@ -602,7 +611,7 @@
             <top>0</top>
             <width>248</width>
             <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>

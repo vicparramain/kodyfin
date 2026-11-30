@@ -39,7 +39,7 @@
             <top>0</top>
             <width>248</width>
             <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -98,7 +98,7 @@
             <top>0</top>
             <width>248</width>
             <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
