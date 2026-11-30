@@ -19,6 +19,9 @@ What goes to Google is only what passes three checks, so a title being typed nev
 AskPacer decides when: SETTLE seconds with no key at all (arrows count: on the remote, letters are
 far apart), sooner for text that came whole (the mic, a phone). Answers are kept by plain query.
 
+The candidates go with their cards (cards(): the runtime, seasons and episodes, the premise), and
+each reason ties its title to the request with one of them (kodyfin.reasons.settle).
+
 Then, for a recognised title: TMDb's search by the title Gemini gave (pick_result), its TMDb id in
 the server index, else its IMDb id (TMDb's external ids), else its name and year (by_name), so a
 copy under a Spanish title is found too. outcome() and headlines() say what the window shows.
@@ -150,6 +153,22 @@ def wish(pool, text):
     would bring titles named so when it describes one title."""
     found = pool.wish(text)
     return found._replace(words=()) if describes(text) else found
+
+
+def cards(pool, keys, wish, api):
+    """The candidates as Gemini is told of them (kodyfin.ai.Pool.entries), each with its card from the
+    server (kodyfin.reasons.facts_of: the runtime, a series' seasons and episodes, the premise, the
+    country; no people, the heavy part), so each reason can tie the title to the request with
+    something of its own: "Hora y media de tensión en una casa encantada", not "Terror cortito para
+    esta noche" (kodyfin.reasons.Check leaves out the request's words as a hook). The cards come in
+    requests of 100 at once (0.3 s for 150 on the PC), kept for the window's other questions; a short
+    wish has them already (Pool.short). Without an answer the candidates go as before."""
+    from . import jellyfin
+    try:
+        pool.fetch(pool.shown(keys), api)
+    except (jellyfin.JellyfinError, OSError, ValueError):
+        pass  # the cards are a refinement
+    return pool.entries(keys, wish)
 
 
 def title_names(names):

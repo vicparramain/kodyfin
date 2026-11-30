@@ -71,6 +71,10 @@ class FakeApi(object):
         self.calls.append("items " + str(image_types))
         return [self.by_id.get(item_id, {"Id": item_id}) for item_id in item_ids]
 
+    def facts(self, item_ids, people=True):
+        self.calls.append("facts")
+        return [self.by_id.get(item_id, {"Id": item_id}) for item_id in item_ids]
+
     def similar(self, item_id, limit=12, fields=None):
         self.calls.append("similar")
         return self.suggestions.get(item_id, [])
