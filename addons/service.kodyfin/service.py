@@ -79,10 +79,11 @@ Filler and recap episodes (kodyfin.filler): once a day, while Kodi is idle, the 
 series the ledger holds get MyAnimeList's per-episode flags through Jikan (a page every 1.5 s at
 most, each entry's list kept a month), matched to the server's episodes (fetch_filler).
 
-Mi lista para todo (kodyfin.elsewhere, kodyfin.providers): once a day, while Kodi is idle, Mi lista's
-titles from elsewhere get their details and where to watch them in Spain again (TMDb, JustWatch's
-data: one request a title, a pause between them), and the TV's apps are noted, so Mi lista says which
-app OK opens without asking anything as it loads (fetch_where).
+Mis servicios and Mi lista para todo (kodyfin.providers, kodyfin.elsewhere): once a day, while Kodi is
+idle, the TV's apps are noted (their services count by default), TMDb's logos of the providers asked
+again after a month, and Mi lista's titles from elsewhere get their details and where to watch them in
+Spain again (TMDb, JustWatch's data: one request a title, a pause between them), so the pages ask for
+nothing of it as they load (fetch_where).
 
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
 chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
@@ -691,15 +692,14 @@ def fetch_filler(monitor):
 
 
 def fetch_where(monitor):
-    """Mi lista para todo: its titles from elsewhere whose details and offers are a day old (or were
-    never had) asked of TMDb again, one request each with where to watch appended, a pause before each
-    and nothing while Kodi is in use (pause_for); and on Android the TV's apps (Kodi's androidapp://
-    listing), so Mi lista's hero says which app OK opens. Into kodyfin.providers' cache, which the plugin
-    reads as Mi lista loads: a page never asks for them. Nothing without such titles."""
+    """Mis servicios and Mi lista para todo, once a day while Kodi is idle: on Android the TV's apps (Kodi's
+    androidapp:// listing), whose services count by default; TMDb's logos of the providers, a month; and Mi
+    lista's titles from elsewhere whose details and offers are a day old (or were never had), asked of TMDb
+    again, one request each with where to watch appended, a pause before each and nothing while Kodi is in
+    use (pause_for). Into kodyfin.providers' cache, which the plugin reads as its pages load: a page never
+    asks for them."""
     from kodyfin import elsewhere, providers, tmdb
     others = elsewhere.load(xbmcvfs.translatePath(ELSEWHERE_PATH))
-    if not others:
-        return
     path = xbmcvfs.translatePath(WATCH_PATH)
     cache, now = providers.load(path), time.time()
     due = [other for other in others
@@ -708,7 +708,8 @@ def fetch_where(monitor):
     apps_due = (xbmc.getCondVisibility("System.Platform.Android")
                 and not 0 <= now - (cache["apps"].get("at") or 0) < providers.DAY)
     key = tmdb_key()
-    if not (apps_due or (due and key)) or not quiet(monitor):
+    logos_due = bool(key) and providers.logos_of(cache, now=now, fresh=providers.MONTH) is None
+    if not (apps_due or logos_due or (due and key)) or not quiet(monitor):
         return
     started, learnt = time.monotonic(), {}
     try:
@@ -717,6 +718,14 @@ def fetch_where(monitor):
             installed = providers.installed_apps(listing.get("files"))
             if installed:
                 providers.merge(path, apps={"at": int(time.time()), "installed": installed})
+        if logos_due:
+            client = tmdb.Client(key)
+            try:
+                providers.merge(path, logos=providers.catalog(client.providers("movie"), client.providers("tv")))
+            except (tmdb.TmdbError, ValueError) as error:
+                log("logos: " + str(error), xbmc.LOGWARNING)
+            finally:
+                client.close()
         if due and key:
             client, pause = tmdb.Client(key), pause_for(monitor, gentle=True)
             try:
@@ -740,8 +749,9 @@ def fetch_where(monitor):
     except Exception:  # a bug must not end the daily work
         log("where to watch: " + traceback.format_exc(), xbmc.LOGERROR)
         return
-    log("where to watch: {} of {} titles from elsewhere asked again{}, {:.1f} s".format(
-        len(learnt), len(others), ", the TV's apps noted" if apps_due else "", time.monotonic() - started))
+    log("where to watch: {} of {} titles from elsewhere asked again{}{}, {:.1f} s".format(
+        len(learnt), len(others), ", the TV's apps noted" if apps_due else "",
+        ", the providers' logos" if logos_due else "", time.monotonic() - started))
 
 
 def after_playback(item_id, credits=False):

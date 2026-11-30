@@ -221,6 +221,16 @@ TMDB_ENDPOINTS = [
     # person page's posters not on the server, and the same appended to Mi lista's details
     ("Person page and Mi lista: where to watch a film", "/3/movie/{movie_id}/watch/providers", []),
     ("Person page and Mi lista: where to watch a series", "/3/tv/{series_id}/watch/providers", []),
+    # Mis servicios: the providers' logos, a month (kodyfin.providers.catalog)
+    ("Mis servicios: the providers of films in Spain, with their logos", "/3/watch/providers/movie",
+     ["watch_region", "language"]),
+    ("Mis servicios: the providers of series in Spain, with their logos", "/3/watch/providers/tv",
+     ["watch_region", "language"]),
+    # The person page's films on the user's services: a request per service, not one per film. language
+    # is left out (the ids alone are read); discover/tv has no with_people, so series go one by one
+    ("Person page: a person's films on one of the user's services", "/3/discover/movie",
+     ["with_people", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
+      "sort_by", "page"]),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -253,7 +263,10 @@ TMDB_FIELDS = {
         "results.ES.rent.provider_id", "results.ES.buy.provider_id", "results.ES.ads.provider_id"],
     "/3/tv/{series_id}/watch/providers": [
         "results.ES.flatrate.provider_id", "results.ES.flatrate.provider_name",
-        "results.ES.flatrate.display_priority"],
+        "results.ES.flatrate.display_priority", "results.ES.flatrate.logo_path"],
+    "/3/watch/providers/movie": ["results.provider_id", "results.provider_name", "results.logo_path"],
+    "/3/watch/providers/tv": ["results.provider_id", "results.provider_name", "results.logo_path"],
+    "/3/discover/movie": ["results.id", "total_pages"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
     # The document declares next_episode_to_air with no shape (its example is null): it has

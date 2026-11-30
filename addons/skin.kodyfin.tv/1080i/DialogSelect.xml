@@ -485,58 +485,58 @@
         <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>373</top>
+        <top>371</top>
         <width>760</width>
-        <height>334</height>
+        <height>338</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>373</top>
+        <top>371</top>
         <width>760</width>
-        <height>334</height>
+        <height>338</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>337</top>
+        <top>335</top>
         <width>760</width>
-        <height>406</height>
+        <height>410</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>337</top>
+        <top>335</top>
         <width>760</width>
-        <height>406</height>
+        <height>410</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>301</top>
+        <top>299</top>
         <width>760</width>
-        <height>478</height>
+        <height>482</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>301</top>
+        <top>299</top>
         <width>760</width>
-        <height>478</height>
+        <height>482</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>265</top>
+        <top>263</top>
         <width>760</width>
-        <height>550</height>
+        <height>554</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
       <control type="image">
-        <top>265</top>
+        <top>263</top>
         <width>760</width>
-        <height>550</height>
+        <height>554</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
         <visible>[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
       </control>
@@ -574,10 +574,10 @@
         <animation effect="slide" end="0,141" time="0" condition="[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)]">Conditional</animation>
         <animation effect="slide" end="0,101" time="0" condition="[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + [Control.IsVisible(5) | Control.IsVisible(8)]">Conditional</animation>
         <animation effect="slide" end="0,336" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
-        <animation effect="slide" end="0,373" time="0" condition="[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
-        <animation effect="slide" end="0,337" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
-        <animation effect="slide" end="0,301" time="0" condition="[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
-        <animation effect="slide" end="0,265" time="0" condition="[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,371" time="0" condition="[Integer.IsEqual(Container(3).NumItems,1) | Integer.IsEqual(Container(6).NumItems,1)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,335" time="0" condition="[Integer.IsEqual(Container(3).NumItems,2) | Integer.IsEqual(Container(6).NumItems,2)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,299" time="0" condition="[Integer.IsEqual(Container(3).NumItems,3) | Integer.IsEqual(Container(6).NumItems,3)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,263" time="0" condition="[Integer.IsEqual(Container(3).NumItems,4) | Integer.IsEqual(Container(6).NumItems,4)] + !String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow)) + ![Control.IsVisible(5) | Control.IsVisible(8)] + String.IsEmpty(Window(Home).Property(kodyfin.menu.progress)) + !String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
       <control type="label">
         <left>40</left>
         <top>38</top>
@@ -618,26 +618,36 @@
           <label>$INFO[Window(Home).Property(kodyfin.menu.progress)]</label>
         </control>
       </control>
-      <!-- A title not here (mockup L32): where to watch it, after its app's mark (media/sources) -->
+      <!-- A title from elsewhere (mockup L32): where to watch it, after its service's official logo
+           (TMDb's, kodyfin.menu.mark; the mask and edge of media/sources) -->
       <control type="grouplist">
         <left>40</left>
-        <top>128</top>
+        <top>126</top>
         <width>680</width>
-        <height>26</height>
+        <height>30</height>
         <orientation>horizontal</orientation>
-        <itemgap>10</itemgap>
+        <itemgap>12</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))</visible>
-        <control type="image">
-          <width>36</width>
-          <height>26</height>
-          <texture>$INFO[Window(Home).Property(kodyfin.menu.mark),sources/,-26.png]</texture>
-          <aspectratio align="left">keep</aspectratio>
+        <control type="group">
+          <width>30</width>
+          <height>30</height>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.menu.mark))</visible>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture diffuse="masks/logo.png" background="true">$INFO[Window(Home).Property(kodyfin.menu.mark)]</texture>
+            <aspectratio>stretch</aspectratio>
+          </control>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture>sources/edge-30.png</texture>
+          </control>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>30</height>
           <aligny>center</aligny>
           <font>mono19</font>
           <textcolor>body</textcolor>
@@ -654,7 +664,7 @@
         <scrolltime tween="cubic" easing="out">200</scrolltime>
         <ondown>9001</ondown>
         <animation effect="slide" end="0,41" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
-        <animation effect="slide" end="0,40" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,44" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
         <animation effect="slide" end="0,-36" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))">Conditional</animation>
         <itemlayout width="680" height="72">
           <control type="image">
@@ -805,7 +815,7 @@
         <scrolltime tween="cubic" easing="out">200</scrolltime>
         <ondown>9001</ondown>
         <animation effect="slide" end="0,41" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
-        <animation effect="slide" end="0,40" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,44" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
         <animation effect="slide" end="0,-36" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))">Conditional</animation>
         <itemlayout width="680" height="72">
           <control type="image">
@@ -1176,7 +1186,7 @@
         <onleft condition="Control.IsVisible(6)">6</onleft>
         <visible>[Integer.IsGreater(Container(3).NumItems,8) | Integer.IsGreater(Container(6).NumItems,8)]</visible>
         <animation effect="slide" end="0,41" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
-        <animation effect="slide" end="0,40" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,44" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
         <animation effect="slide" end="0,-36" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))">Conditional</animation>
       </control>
       <control type="group">
@@ -1190,7 +1200,7 @@
         <animation effect="slide" end="0,432" time="0" condition="[Integer.IsEqual(Container(3).NumItems,7) | Integer.IsEqual(Container(6).NumItems,7)]">Conditional</animation>
         <animation effect="slide" end="0,504" time="0" condition="[Integer.IsGreater(Container(3).NumItems,7) | Integer.IsGreater(Container(6).NumItems,7)]">Conditional</animation>
         <animation effect="slide" end="0,41" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))">Conditional</animation>
-        <animation effect="slide" end="0,40" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
+        <animation effect="slide" end="0,44" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))">Conditional</animation>
         <animation effect="slide" end="0,-36" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))">Conditional</animation>
         <control type="grouplist" id="9001">
           <width>680</width>

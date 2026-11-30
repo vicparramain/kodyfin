@@ -349,16 +349,6 @@ msgctxt "#31168"
 msgid "My list"
 msgstr ""
 
-# Person page: the row of the titles on the server (the UI never says server)
-msgctxt "#31130"
-msgid "Available"
-msgstr ""
-
-# Person page: the row of the titles the server lacks
-msgctxt "#31131"
-msgid "Not available"
-msgstr ""
-
 # Person page: TMDb's credit for the filmography and the photo, and JustWatch's for where to watch
 # the titles not here (TMDb's terms ask for both)
 msgctxt "#31132"
@@ -1421,6 +1411,46 @@ msgstr ""
 
 msgctxt "#31485"
 msgid "max"
+msgstr ""
+
+# Person page: the row of the titles Jellyfin has (the UI says Kodyfin, never server)
+msgctxt "#31951"
+msgid "On Kodyfin"
+msgstr ""
+
+# Person page: the row of the titles one of the user's services has (Mis servicios)
+msgctxt "#31952"
+msgid "On your services"
+msgstr ""
+
+# Ajustes: the section of the user's streaming services, and its heading
+msgctxt "#31953"
+msgid "My services"
+msgstr ""
+
+# Ajustes, Mis servicios: the line under its heading
+msgctxt "#31954"
+msgid "Kodyfin's own titles first, then only what you can watch on these"
+msgstr ""
+
+# Ajustes, Mis servicios: the services' group, above their switches
+msgctxt "#31955"
+msgid "Your services"
+msgstr ""
+
+# Ajustes, Mis servicios: the group of the switch below
+msgctxt "#31956"
+msgid "Rent and buy"
+msgstr ""
+
+# Ajustes, Mis servicios: the switch for rentals and purchases
+msgctxt "#31957"
+msgid "Show rentals and purchases"
+msgstr ""
+
+# Ajustes, Mis servicios: its help
+msgctxt "#31958"
+msgid "Titles you can rent or buy on your services, too"
 msgstr ""
 
 # Acerca de: the weather beside the clock, its data (Open-Meteo's, under CC BY 4.0), its places (GeoNames, through Open-Meteo's geocoding) and the network's place (GeoJS), and its icons (Lucide's, ISC)

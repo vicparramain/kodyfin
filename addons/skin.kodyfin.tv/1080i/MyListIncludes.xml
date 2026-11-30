@@ -19,8 +19,9 @@
        the focus; Back there comes through the relay 9902, and view 57 gives the focus back to the
        row it was on (kodyfin.listrow), at the same title.
      - A title from elsewhere (Mi lista para todo, L31: ListItem.Property(kind) elsewhere) carries its
-       app's mark where the server's titles carry Kodyfin's K. (SourceMark in Includes.xml); OK opens it
-       in that app (RunPlugin: the page stays as it is), a long press its dialog.
+       service's official logo where the server's titles carry Kodyfin's K. (SourceMark in Includes.xml),
+       and comes after them all (Jellyfin first); only those on the user's services show. OK opens it in
+       that service's app (RunPlugin: the page stays as it is), a long press its dialog.
      The window's kodyfin.listrow belongs to the opening kodyfin.listfor names (the page's t). -->
 <includes>
 
@@ -74,8 +75,8 @@
     <value>$INFO[Container(7100).ListItem.Property(upcomingref)]</value>
   </variable>
   <expression name="ListHeroHasUpcoming">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(upcoming))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(upcoming))]</expression>
-  <!-- Mi lista para todo (L31): a title from elsewhere says where to watch it above its name, with its
-       app's mark, and under its plot the next offer, what OK does and JustWatch's credit; its name,
+  <!-- Mi lista para todo (L31): a title from elsewhere says where to watch it above its name, after its
+       service's official logo, and under its plot the next offer, what OK does and JustWatch's credit; its name,
        line and plot sit lower to make room (the board's 158, 236 and 284). The plugin gives the lines
        its plot takes (plotlines), so the hint follows the last one. -->
   <variable name="ListHeroWhere">
@@ -83,15 +84,15 @@
     <value>$INFO[Container(7100).ListItem.Property(where)]</value>
   </variable>
   <variable name="ListHeroWhereMark">
-    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(source),sources/,-30.png]</value>
-    <value>$INFO[Container(7100).ListItem.Property(source),sources/,-30.png]</value>
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(logo)]</value>
+    <value>$INFO[Container(7100).ListItem.Property(logo)]</value>
   </variable>
   <variable name="ListHeroHint">
     <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(hint)]</value>
     <value>$INFO[Container(7100).ListItem.Property(hint)]</value>
   </variable>
   <expression name="ListHeroElsewhere">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(where))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(where))]</expression>
-  <expression name="ListHeroHasMark">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(source))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(source))]</expression>
+  <expression name="ListHeroHasMark">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(logo))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(logo))]</expression>
   <expression name="ListHeroPlot2">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),2)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),2)]</expression>
   <expression name="ListHeroPlot1">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),1)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),1)]</expression>
   <expression name="ListHeroPlot0">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),0)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),0)]</expression>
@@ -169,8 +170,8 @@
           <fadetime>300</fadetime>
           <visible>$EXP[ListHeroHasLogo]</visible>
         </control>
-        <!-- A title from elsewhere: where to watch it, after its app's mark (the plugin's where and
-             source), where the board puts the AI's reasons on Inicio -->
+        <!-- A title from elsewhere: where to watch it, after its service's logo (the plugin's where and
+             logo), where the board puts the AI's reasons on Inicio -->
         <control type="grouplist">
           <left>96</left>
           <top>112</top>
@@ -180,13 +181,21 @@
           <itemgap>12</itemgap>
           <usecontrolcoords>true</usecontrolcoords>
           <visible>$EXP[ListHeroElsewhere]</visible>
-          <control type="image">
-            <top>2</top>
-            <width>36</width>
-            <height>30</height>
-            <texture>$VAR[ListHeroWhereMark]</texture>
-            <aspectratio align="left">keep</aspectratio>
+          <control type="group">
+            <width>34</width>
+            <height>34</height>
             <visible>$EXP[ListHeroHasMark]</visible>
+            <control type="image">
+              <width>34</width>
+              <height>34</height>
+              <texture diffuse="masks/logo.png" background="true">$VAR[ListHeroWhereMark]</texture>
+              <aspectratio>stretch</aspectratio>
+            </control>
+            <control type="image">
+              <width>34</width>
+              <height>34</height>
+              <texture>sources/edge-34.png</texture>
+            </control>
           </control>
           <control type="label">
             <width>auto</width>

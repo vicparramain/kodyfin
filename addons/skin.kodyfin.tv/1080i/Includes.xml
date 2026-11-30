@@ -436,8 +436,8 @@
 
   <!-- Watched (the server's state; a series once all its episodes are): a white check in a dark
        circle, 32 px, at the top left of posters, cards, grid cells and episodes (mockup 29). Each
-       corner holds one thing: watched top left, 4K top right, chips such as SERIE and NO DISPONIBLE
-       bottom left (PosterTag), progress along the bottom; a rewatch shows the check and the bar.
+       corner holds one thing: watched top left, 4K top right, chips such as SERIE bottom left
+       (PosterTag), progress along the bottom; a rewatch shows the check and the bar.
        On posters it sits at 12,10, level with the 4K badge; on cards and episodes at 12,12. -->
   <include name="WatchedMark">
     <param name="left" default="12"/>
@@ -736,30 +736,49 @@
     <include content="NewTag"><param name="top" value="319"/></include>
   </include>
 
-  <!-- Where a title is, in Mi lista (L31, Mi lista para todo): Kodyfin's K. or the mark of the app that
-       has it (ListItem.Property(source): kodyfin, netflix, prime, disney, other; media/sources, from
-       tools/skin_assets.py sources), at the watched mark's place. Mi lista's rows alone set it, and
-       leave a watched title its watched mark instead (only Kodyfin's are ever watched). The marks keep
-       their own width (32 to 36 px): Kodi draws each at its size in the box. K.'s dot is the accent. -->
+  <!-- Where a title is (L31, Mi lista para todo), at the watched mark's place: in Mi lista, Kodyfin's K.
+       on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
+       sources), its dot the accent, and on the titles from elsewhere their service's official logo
+       (ListItem.Property(logo): TMDb's, at w45), cut to the chip's corners with a faint edge; the person
+       page's titles on the user's services carry their logo too. Only these rows set them; a watched
+       title of the server keeps its watched mark instead (only Kodyfin's are ever watched). -->
   <include name="SourceMark">
     <control type="group">
       <visible>!String.IsEmpty(ListItem.Property(source))</visible>
-      <control type="image">
-        <left>12</left>
-        <top>12</top>
-        <width>48</width>
-        <height>32</height>
-        <texture>$INFO[ListItem.Property(source),sources/,.png]</texture>
-        <aspectratio align="left" aligny="top">keep</aspectratio>
+      <control type="group">
+        <visible>String.IsEqual(ListItem.Property(source),kodyfin)</visible>
+        <control type="image">
+          <left>12</left>
+          <top>12</top>
+          <width>48</width>
+          <height>32</height>
+          <texture>sources/kodyfin.png</texture>
+          <aspectratio align="left" aligny="top">keep</aspectratio>
+        </control>
+        <control type="image">
+          <left>12</left>
+          <top>12</top>
+          <width>48</width>
+          <height>32</height>
+          <texture colordiffuse="dark.accent">sources/kodyfin-dot.png</texture>
+          <aspectratio align="left" aligny="top">keep</aspectratio>
+        </control>
       </control>
       <control type="image">
         <left>12</left>
         <top>12</top>
-        <width>48</width>
+        <width>32</width>
         <height>32</height>
-        <texture colordiffuse="dark.accent">sources/kodyfin-dot.png</texture>
-        <aspectratio align="left" aligny="top">keep</aspectratio>
-        <visible>String.IsEqual(ListItem.Property(source),kodyfin)</visible>
+        <texture diffuse="masks/logo.png" background="true">$INFO[ListItem.Property(logo)]</texture>
+        <aspectratio>stretch</aspectratio>
+      </control>
+      <control type="image">
+        <left>12</left>
+        <top>12</top>
+        <width>32</width>
+        <height>32</height>
+        <texture>sources/edge-32.png</texture>
+        <visible>!String.IsEmpty(ListItem.Property(logo))</visible>
       </control>
     </control>
   </include>
