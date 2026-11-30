@@ -185,8 +185,7 @@ PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "direct
                    "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
                    "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091, "as_role": 30030,
                    **ROLE_TEXT_IDS}
-# The person page's own texts (30121, Disponible · n, 30125 and 30126, No disponible, went with the titles
-# nobody can watch: the user's rule)
+# The person page's own texts: Todo with its count, Películas, Series, and Reparto for the eyebrow
 ALL_COUNT, MOVIES_PILL, SHOWS_PILL, CAST_LABEL = 30120, 30122, 30123, 30124
 
 
@@ -995,7 +994,7 @@ PHOTO_SIZE, POSTER_SIZE = "h632", "w342"
 BACKDROP_SIZE = "w1280"
 # What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
 PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
-# A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
+# A poster's chip (SERIE) is a label on a pill of one of these widths (PersonIncludes.xml):
 # JetBrains Mono SemiBold 15 is 9 px a character, with 8 px each side
 TAG_WIDTHS = (64, 80, 96, 112, 128, 144)
 
