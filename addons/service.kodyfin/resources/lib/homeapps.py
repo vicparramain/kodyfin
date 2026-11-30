@@ -1,0 +1,291 @@
+"""Inicio's Aplicaciones and the companion APK, Kodyfin Home, from the service (kodyfin.apps; spec:
+Inicio, the apps row).
+
+- The row's file kept in step with what is installed: at the service's start, when Kodi comes back
+  to the front (the loop stood still while Android froze Kodi behind another app, or the device
+  slept), and when the companion says it looked again (Other.updated). Its apps.json when it can be
+  read; else Kodi's own listing of Android apps through JSON-RPC (androidapp://sources/apps/, which
+  Kodi reads again after each return to the front), in a thread. A change lists the row again
+  (Window(Home)'s kodyfin.apps); nothing is reordered.
+- The companion asked to look again (its SyncActivity) when Kodi comes back and it said nothing
+  itself within COMPANION_WAIT, or at start when its file is older than STALE: never while a video
+  plays, never over the screensaver (Kodi pauses as an activity starts over it), at most every
+  SYNC_GAP.
+- A tile opened (the skin's NotifyAll(service.kodyfin,app.<package>)): the last app opened, its new
+  mark gone; on a computer nothing opens, and this says so.
+- Coming back from an app opened from its tile: the focus waits on that tile, as it was, or put
+  back there when Kodi left none or the companion's Home brings Inicio up. After hours away
+  kodyfin.freshstart starts Inicio from its top instead (fresh_due).
+- The companion's handshake (Window(Home)'s kodyfin.homeapp, 1 while the service answers its
+  messages) and its messages, sender kodyfin.home: home (the remote's Home: Inicio), play (a card of
+  its own Seguir viendo: our play route, the id checked) and updated (its files are new).
+"""
+
+import json
+import os
+import re
+import threading
+import time
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcvfs
+
+from kodyfin import apps
+
+PLUGIN = "plugin.video.kodyfin"
+PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
+HOME_ID = 10000
+COMPANION_SENDER = "kodyfin.home"
+OWN_SENDER = "service.kodyfin"
+HANDSHAKE = "kodyfin.homeapp"
+ROW_VERSION = "kodyfin.apps"
+APPS_LIST = 5020
+# Home's 5091: Inicio from its start (every row at its first title, the focus on the carousel)
+INICIO_FROM_START = 5091
+AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
+COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
+SYNC_GAP = 60.0  # s between two asks to the companion
+STALE = 600.0  # s: at start, a companion's file older than this is asked to look again
+FOCUS_FOR = 8.0  # s after coming back while the focus may still be put on the last app's tile
+ITEM_ID = re.compile(r"^[0-9a-fA-F]{32}$")
+NOTHING_OVER = "!System.ScreenSaverActive + !System.HasActiveModalDialog"
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-service: apps: " + message, level)
+
+
+def rpc(method, **params):
+    answer = json.loads(xbmc.executeJSONRPC(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method,
+                                                         "params": params})))
+    if "error" in answer:
+        raise RuntimeError("{}: {}".format(method, answer["error"]))
+    return answer.get("result") or {}
+
+
+def join_on():
+    """Ajustes' Apps nuevas a la fila (the plugin's apps_join), read fresh: Ajustes changes it."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSettingBool("apps_join")
+    except (RuntimeError, TypeError):
+        return True
+
+
+class HomeApps(object):
+    """The service's part of the apps row. tick() runs on every turn of the service's loop (a wall clock
+    compared, nothing more), on_notification() with the service's Monitor; the looks at the apps run in
+    threads of their own."""
+
+    def __init__(self, fresh_due=lambda: False):
+        self.android = xbmc.getCondVisibility("System.Platform.Android")
+        profile = xbmcvfs.translatePath(PROFILE)
+        self.path = os.path.join(profile, apps.FILENAME)
+        self.folder = apps.companion_folder(self.android, profile)
+        self.home = xbmcgui.Window(HOME_ID)
+        self.fresh_due = fresh_due
+        self.lock = threading.Lock()  # one look at a time, and the file's writes in order
+        self.last_tick = time.time()
+        self.back_at = None  # monotonic: Kodi came back to the front
+        self.heard_at = 0.0  # monotonic: the companion said it looked
+        self.asked_at = -SYNC_GAP  # monotonic: we asked it to
+        self.launched = None  # (package, wall clock): the last tile opened
+        self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
+        self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
+
+    # ----- start ---------------------------------------------------------------------------
+
+    def start(self):
+        self.home.setProperty(HANDSHAKE, "1")
+        threading.Thread(target=self.look, args=("start", True), name="kodyfin-apps", daemon=True).start()
+
+    def stop(self):
+        self.home.clearProperty(HANDSHAKE)
+
+    # ----- the looks at the installed apps ------------------------------------------------
+
+    def listing(self):
+        """What is installed: the companion's file, else (on Android) Kodi's own listing."""
+        listing = apps.read_companion(self.folder)
+        if listing is not None or not self.android:
+            return listing
+        try:
+            files = rpc("Files.GetDirectory", directory="androidapp://sources/apps/", media="files").get("files")
+        except RuntimeError as error:
+            log("Kodi's listing of the apps: {}".format(error), xbmc.LOGWARNING)
+            return None
+        return apps.from_kodi(files) if files else None
+
+    def look(self, reason, ask_if_stale=False):
+        """One look at the apps: the row's file reconciled with them, the row listed again if anything
+        on it changed. Returns the listing (None when there is nothing to look at)."""
+        with self.lock:
+            started = time.perf_counter()
+            listing = self.listing()
+            if listing is None:
+                if os.path.isdir(self.folder) or self.android:
+                    log("{}: nothing to read (the companion's files: {})".format(reason, self.folder),
+                        xbmc.LOGWARNING)
+                return None
+            state = apps.load(self.path)
+            changed_state, changed = apps.reconcile(state, listing, time.time(), join_on())
+            if changed_state != state:
+                apps.save(self.path, changed_state)
+            if changed:
+                self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
+            log("{}: {} apps from {}, {} on the row{}, {:.0f} ms".format(
+                reason, len(listing.apps), listing.source, len(changed_state["order"]),
+                ", listed again" if changed else "", (time.perf_counter() - started) * 1000))
+        if ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE:
+            self.ask_companion("its file is {:.0f} min old".format((time.time() - listing.written / 1000.0) / 60))
+        return listing
+
+    def look_soon(self, reason):
+        threading.Thread(target=self.look, args=(reason,), name="kodyfin-apps", daemon=True).start()
+
+    def companion_known(self):
+        return self.android and (os.path.exists(os.path.join(self.folder, apps.COMPANION_FILE))
+                                 or apps.load(self.path)["companion"])
+
+    def ask_companion(self, reason):
+        """The companion's SyncActivity: it reads the apps again and says Other.updated when anything
+        changed. Starting it pauses Kodi for a moment (an invisible activity over it)."""
+        if not self.companion_known() or time.monotonic() - self.asked_at < SYNC_GAP:
+            return
+        if xbmc.Player().isPlayingVideo() or xbmc.getCondVisibility("System.ScreenSaverActive"):
+            return
+        self.asked_at = time.monotonic()
+        xbmc.executebuiltin("StartAndroidActivity({})".format(apps.SYNC))
+        log("the companion asked to look again ({})".format(reason))
+
+    # ----- the service's loop ---------------------------------------------------------------
+
+    def tick(self):
+        wall, now = time.time(), time.monotonic()
+        gap, self.last_tick = wall - self.last_tick, wall
+        if gap >= AWAY:
+            self.came_back("the loop stood still {:.0f} s".format(gap))
+        if self.back_at is not None and now - self.back_at >= COMPANION_WAIT:
+            self.back_at = None
+            if self.heard_at < now - COMPANION_WAIT:  # the companion said nothing since
+                if self.companion_known():
+                    self.ask_companion("Kodi came back")
+                else:
+                    self.look_soon("Kodi came back")
+        if self.focus_until:
+            self.focus_last_tile(now)
+
+    def came_back(self, reason):
+        """Kodi is in front again after a while away: the row is looked at again soon (the companion
+        first), and the focus waits on the tile of the app opened from Inicio. Kodi counts its idle time
+        through the while away, so its screensaver would start the moment it is back: a noop input
+        counts as the household's (Kodi's JSON-RPC input resets both), as they are here again."""
+        log("Kodi came back ({})".format(reason))
+        self.back_at = time.monotonic()
+        if self.from_app():
+            self.returning = True
+            self.focus_until = time.monotonic() + FOCUS_FOR
+        try:
+            rpc("Input.ExecuteAction", action="noop")
+        except RuntimeError as error:
+            log("noop: {}".format(error), xbmc.LOGWARNING)
+
+    def from_app(self):
+        """Kodi was left for the app opened from its tile and nothing was pressed in Kodi since."""
+        return self.returning or (self.launched is not None
+                                  and xbmc.getGlobalIdleTime() + 2 >= time.time() - self.launched[1])
+
+    def focus_last_tile(self, now):
+        """Once, within FOCUS_FOR of coming back: Inicio on show with nothing over it and no key since,
+        the focus on the tile of the app opened last from it, unless it is there already."""
+        if now > self.focus_until or self.fresh_due() or not self.returning:
+            self.focus_until = 0.0
+            return
+        if not xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER):
+            return
+        if xbmc.getGlobalIdleTime() + 1 < FOCUS_FOR - (self.focus_until - now):
+            self.focus_until = 0.0  # a key came since Kodi came back: the household moved on
+            return
+        self.focus_until = 0.0
+        self.focus_tile()
+
+    def focus_tile(self):
+        state = apps.load(self.path)
+        index = apps.position(state, state["last"]) if state["last"] else None
+        if index is None:
+            return False
+        if (xbmc.getCondVisibility("Control.HasFocus({})".format(APPS_LIST))
+                and xbmc.getInfoLabel("Container({}).CurrentItem".format(APPS_LIST)) == str(index + 1)):
+            return True
+        xbmc.executebuiltin("SetFocus({},{},absolute)".format(APPS_LIST, index))
+        log("the focus waits on {}'s tile".format(state["last"]))
+        return True
+
+    # ----- notifications --------------------------------------------------------------------
+
+    def on_notification(self, sender, method, data):
+        if sender == OWN_SENDER and method.startswith("Other.app."):
+            self.opened(method[len("Other.app."):])
+        elif sender == OWN_SENDER and method == "Other.android.settings":
+            self.launched = None  # Ajustes de Android: on coming back Ajustes is where it was
+        elif sender == "xbmc" and method == "System.OnWake":
+            self.came_back("the device woke")
+        elif sender == COMPANION_SENDER:
+            self.heard_at = time.monotonic()
+            if method == "Other.updated":
+                self.look_soon("the companion looked again")
+            elif method == "Other.home":
+                self.home_pressed()
+            elif method == "Other.play":
+                self.play(data)
+
+    def opened(self, package):
+        """A tile opened its app (or its menu's Abrir did): the last app, no longer new."""
+        if not apps.is_package(package):
+            return
+        self.launched, self.returning = (package, time.time()), False
+        with self.lock:
+            state = apps.load(self.path)
+            if package in state["order"]:
+                apps.save(self.path, apps.opened(state, package, time.time()))
+                self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
+        log("{} opened{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
+
+    def home_pressed(self):
+        """The remote's Home, through the companion (Kodyfin is the TV's home): Inicio. Back from an
+        app opened from its tile, Inicio with the focus waiting on that tile; else Inicio from its start,
+        as the top bar's Inicio. Whatever plays stops first, as Home leaves any app."""
+        self.look("the companion's Home")  # its file is new: it looked before it said so
+        if xbmc.Player().isPlaying():
+            xbmc.executebuiltin("PlayerControl(Stop)")
+            log("Home: playback stopped")
+        from_app = self.from_app() and not self.fresh_due()
+        self.returning = False
+        if xbmc.getCondVisibility("System.HasActiveModalDialog"):
+            xbmc.executebuiltin("Dialog.Close(all,true)")
+        if not xbmc.getCondVisibility("Window.IsActive(home)"):
+            # Home's 9900 puts the focus back on the row and title left (the apps, on the app's tile);
+            # 5091 starts Inicio from its top
+            if not from_app:
+                self.home.setProperty("kodyfin.homefocus", str(INICIO_FROM_START))
+            xbmc.executebuiltin("ActivateWindow(home)")
+        elif from_app:
+            self.focus_tile()
+        else:
+            xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
+        log("Home: Inicio{}".format(" on the last app's tile" if from_app else " from its start"))
+
+    def play(self, data):
+        """A card of the companion's own Seguir viendo (its fallback launcher): our play route, from
+        where it was left, the id checked as a Jellyfin id."""
+        try:
+            payload = json.loads(data) if isinstance(data, str) else (data or {})
+            item_id, ticks = str(payload.get("id") or ""), int(payload.get("ticks") or 0)
+        except (ValueError, TypeError, AttributeError):
+            item_id, ticks = "", 0
+        if not ITEM_ID.match(item_id):
+            log("play: not a Jellyfin id, nothing played", xbmc.LOGWARNING)
+            return
+        xbmc.executebuiltin("RunPlugin(plugin://{}/?action=play&id={}&ticks={})".format(PLUGIN, item_id, max(0, ticks)))
+        log("play: {} from the companion".format(item_id))
