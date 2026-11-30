@@ -112,11 +112,20 @@ def test_the_best_rated_of_each_year():
     (FILM, "Del director de «Hielo fino»", "Del director de «Hielo fino»"),
     (FILM, "Del director de Hielo fino (2024)", "Del director de «Hielo fino»"),
     (FILM, "Del director de «Orilla Norte»", ""),  # no such link
-    (FILM, "Porque os encantó «Hielo fino»", "Porque visteis «Hielo fino»"),  # Me gusta is no Me encanta
-    (FILM, "Si os gustó «Hielo fino», esta también", "Si os gustó «Hielo fino», esta también"),
-    (FILM, "Porque visteis «Mar de fondo»", ""),  # not watched
-    (FILM, "Porque visteis «Ruta 66 al norte»", ""),  # nothing like it: no genre in common, no link
-    (FILM, "Os enganchó «Hielo fino»", ""),  # how they lived it is not for kodyfin to say
+    (FILM, "Porque te encantó «Hielo fino»", "Porque viste «Hielo fino»"),  # Me gusta is no Me encanta
+    (FILM, "Si te gustó «Hielo fino», esta también", "Si te gustó «Hielo fino», esta también"),
+    (FILM, "Porque viste «Mar de fondo»", ""),  # not watched
+    (FILM, "Porque viste «Ruta 66 al norte»", ""),  # nothing like it: no genre in common, no link
+    (FILM, "Si ya has visto «Mar de fondo»", ""),
+    (FILM, "Te enganchó «Hielo fino»", ""),  # how the viewer lived it is not for kodyfin to say
+    (FILM, "Disfrutaste «Hielo fino»", ""),
+    # The plural kodyfin spoke in before 30 November 2026: checked all the same, and in the singular
+    (FILM, "Porque os encantó «Hielo fino»", "Porque viste «Hielo fino»"),
+    (FILM, "Si os gustó «Hielo fino», esta también", "Si te gustó «Hielo fino», esta también"),
+    (FILM, "Porque visteis «Mar de fondo»", ""),
+    (FILM, "Os enganchó «Hielo fino»", ""),
+    # "Viste" of dressing claims nothing watched
+    (FILM, "Una familia que se viste de luto en el acantilado", "Una familia que se viste de luto en el acantilado"),
     # People: of the card, in their role
     (FILM, "Con Lena Ortiz, como en «El faro de las ánimas»", "Con Lena Ortiz, como en «El faro de las ánimas»"),
     (FILM, "Con Lena Ortiz, como en «Hielo fino»", ""),  # she links another title
@@ -147,16 +156,18 @@ def test_the_best_rated_of_each_year():
     # Praise, awards, superlatives
     (FILM, "Una joya del terror", ""),
     (FILM, "Ganadora de premios en Sitges", ""),
-    (FILM, "La mejor valorada de 2024 que tenéis", ""),  # not the best of its year
-    (dict(FILM, best=True), "La mejor valorada de 2024 que tenéis", "La mejor valorada de 2024 que tenéis"),
+    (FILM, "La mejor valorada de 2024 que tienes", ""),  # not the best of its year
+    (dict(FILM, best=True), "La mejor valorada de 2024 que tienes", "La mejor valorada de 2024 que tienes"),
+    (dict(FILM, best=True), "La mejor valorada de 2024 que tenéis", "La mejor valorada de 2024 que tienes"),
     (FILM, "La más terrorífica del año", ""),
     # A hook: genres, kinds and promises alone go
     (FILM, "Misterio y terror", ""),
+    (FILM, "Te va a encantar", ""),
     (FILM, "Os va a encantar", ""),
     (FILM, "Perfecta para una noche de manta", ""),
     (FILM, "Mareas que traen voces del más allá", "Mareas que traen voces del más allá"),
     # Its own title, banned words, a reason cut
-    (FILM, "La casa del acantilado, en vuestra lista", ""),
+    (FILM, "La casa del acantilado, en tu lista", ""),
     (FILM, "Una " + "historia muy larga " * 6, ""),
 ])
 def test_a_reason_says_only_what_was_sent(entry, reason, kept):
@@ -168,8 +179,8 @@ def test_a_title_without_its_card_needs_more_than_genres():
     bare = {"title": "Casa Vela", "year": 2026, "kind": "Series", "genres": ["Terror", "Misterio"]}
     assert reasons.check("Terror y misterio para esta noche", bare, HISTORY) == ""
     assert reasons.check("Un faro que no deja de llamar", bare, HISTORY) == "Un faro que no deja de llamar"
-    assert reasons.check("Porque visteis El faro de las ánimas", bare, HISTORY) == \
-        "Porque visteis «El faro de las ánimas»"
+    assert reasons.check("Porque viste El faro de las ánimas", bare, HISTORY) == \
+        "Porque viste «El faro de las ánimas»"
 
 
 def test_buscar_s_reasons_tie_the_title_to_the_request_never_repeat_it():
@@ -198,10 +209,10 @@ def _row(count, kind="Movie"):
 
 def test_no_form_takes_more_than_a_third_of_a_row():
     row = _row(9)
-    written = ["Si os gustó «Hielo fino», esta también", "Porque visteis «Orilla Norte»",
-               "Porque os encantó «Orilla Norte»", "Porque visteis «Hielo fino»", "Como visteis «Hielo fino», más",
-               "Porque visteis «Hielo fino»", "Si os gustó «Hielo fino»", "Porque visteis «El faro de las ánimas»",
-               "Porque visteis «Orilla Norte»"]
+    written = ["Si te gustó «Hielo fino», esta también", "Porque viste «Orilla Norte»",
+               "Porque te encantó «Orilla Norte»", "Porque viste «Hielo fino»", "Como viste «Hielo fino», más",
+               "Porque viste «Hielo fino»", "Si te gustó «Hielo fino»", "Porque viste «El faro de las ánimas»",
+               "Porque viste «Orilla Norte»"]
     found = reasons.settle(list(zip(row, written)), HISTORY)
     said = [reason for _, reason in found]
     assert said[:3] == written[:3]
@@ -222,7 +233,7 @@ def test_a_reason_that_fails_gives_way_to_a_safe_one_of_its_card():
 
 
 def test_a_reason_fits_its_place_or_another_does():
-    long_one = "Con Lena Ortiz, a la que visteis en «El faro de las ánimas»"
+    long_one = "Con Lena Ortiz, a la que viste en «El faro de las ánimas»"
     assert reasons.check(long_one, FILM, HISTORY) == long_one
     found = reasons.settle([(FILM, long_one)], HISTORY, fits=lambda text: len(text) <= 45)
     assert found == [(FILM, "De Inés Galván, como «Hielo fino»")]
@@ -238,7 +249,9 @@ def test_a_true_reason_stays_when_no_safe_one_is_left():
 
 
 @pytest.mark.parametrize("reason, form", [
-    ("Porque visteis «Hielo fino»", "visto"), ("Si os gustó «Hielo fino», esta también", "visto"),
+    ("Porque viste «Hielo fino»", "visto"), ("Si te gustó «Hielo fino», esta también", "visto"),
+    ("Si ya has visto «Hielo fino»", "visto"), ("Te encantó «Orilla Norte»", "visto"),
+    ("Porque visteis «Hielo fino»", "visto"), ("Si os gustó «Hielo fino», esta también", "visto"),  # as before
     ("Con Lena Ortiz, que sale en «El faro de las ánimas»", "vinculo"), ("Con Lena Ortiz y Iker Mora", "con"),
     ("Del director de «Hielo fino»", "autor"), ("Dirigida por Inés Galván", "autor"),
     ("Hora y media de terror", "formato"), ("12 episodios de lunas", "formato"), ("Un 7,4 en TMDb", "nota"),
@@ -260,7 +273,7 @@ def test_the_forms_of_a_reason(reason, form):
     (FILM, "Terror gallego en Europa", ""),
     (FILM, "Terror gallego de dos mil diecinueve", ""),
     # The best rated is of its year, said so
-    (dict(FILM, best=True), "La mejor nota de vuestras películas", ""),
+    (dict(FILM, best=True), "La mejor nota de tus películas", ""),
     (dict(FILM, best=True), "La mejor nota de su año en un acantilado", "La mejor nota de su año en un acantilado"),
     # A country by its name: the card's, or a place of the premise
     (FILM, "Terror desde España, junto al mar", "Terror desde España, junto al mar"),
@@ -275,6 +288,32 @@ def test_the_forms_of_a_reason(reason, form):
 def test_numbers_years_and_countries_in_words(entry, reason, kept):
     check = reasons.Check(reason, entry, HISTORY)
     assert check.ok() == kept, check.why
+
+
+# ----- the singular -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("plural, singular", [
+    ("Porque visteis «Orilla Norte»", "Porque viste «Orilla Norte»"),
+    ("Si os gustó «Hielo fino», esta también", "Si te gustó «Hielo fino», esta también"),
+    ("Os encantó «Hielo fino»: aquí hay más", "Te encantó «Hielo fino»: aquí hay más"),
+    ("La mejor nota de 2019 que tenéis", "La mejor nota de 2019 que tienes"),
+    ("Lo dejasteis cuando la voz dijo el nombre de Tomás.", "Lo dejaste cuando la voz dijo el nombre de Tomás."),
+    ("Habíais visto cómo Inés subía. Estabais en el faro.", "Habías visto cómo Inés subía. Estabas en el faro."),
+    ("Si ya habéis visto «X», veréis que no es lo que parece", "Si ya has visto «X», verás que no es lo que parece"),
+    ("Series de misterio para vuestras tardes", "Series de misterio para tus tardes"),
+    ("Mejor que la vuestra", "Mejor que la tuya"), ("Esta es vuestra.", "Esta es tuya."),
+    ("Lo mejor del suspense para vosotros", "Lo mejor del suspense para ti"), ("Con vosotros, siempre", "Contigo, siempre"),
+    ("Para engancharos un finde", "Para engancharte un finde"), ("Si os quedáis con ganas", "Si te quedas con ganas"),
+    # As written: a character's words, a name, an acronym, nothing in the plural, the singular
+    ("Tomás dice: «Os estaba esperando». Lo dejasteis ahí.", "Tomás dice: «Os estaba esperando». Lo dejaste ahí."),
+    ("Un disco de Os Mutantes", "Un disco de Os Mutantes"), ("El ANDROID OS", "El ANDROID OS"),
+    ("Siete samuráis en París", "Siete samuráis en París"), ("Seis episodios de faros", "Seis episodios de faros"),
+    ("Porque viste «Orilla Norte»", "Porque viste «Orilla Norte»"), ("", ""),
+    # A verb of the plural not known here: whole, rather than half turned ("Si te acercáis")
+    ("Si os acercáis al faro", "Si os acercáis al faro"), ("No os perdáis el final", "No os perdáis el final"),
+])
+def test_the_plural_turns_to_the_singular(plural, singular):
+    assert reasons.singular(plural) == singular
 
 
 def test_a_reason_that_says_more_than_its_form_stays_over_the_form_s_share():

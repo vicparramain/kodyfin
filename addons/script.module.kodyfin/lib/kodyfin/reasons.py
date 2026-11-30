@@ -22,15 +22,18 @@ The checks (check): what the model forgets, caught here. A reason may name only 
 - a country, a continent, "anime", "coreana" or "japonesa" only when the card says so, and as where
   the title comes from: where it happens only the premise tells;
 - a proper name only of the card, the premise or the history;
-- "os encantó" only for Me encanta, "os gustó" for Me gusta (or Trakt's), else it says "visteis";
-  how they lived a title ("os enganchó", "disfrutasteis") goes;
+- "te encantó" only for Me encanta, "te gustó" for Me gusta (or Trakt's), else it says "viste";
+  how the viewer lived a title ("te enganchó", "disfrutaste") goes;
 - no awards, critics, praise or superlatives, but "the best rated of its year" when it is.
+kodyfin speaks to the viewer in the singular, tú, never vosotros (the user's rule, 30 November 2026):
+the plural the model may still write turns to the singular in place, as do the texts kept from before
+(singular: "Porque visteis «X»" reads "Porque viste «X»"); the checks know both.
 And every reason holds a hook: a watched title, a person, a count, the rating, the country or a word
 of the premise (for Buscar, not a word of the request), so a reason that only names genres or says
 the request again goes. On the way a count or a year in words goes in digits and a name the card
 writes in capitals gets them back. A reason that fails is replaced with a safe one made of the card
 (safe_reasons: "Del director de «Hielo fino»", "Una temporada, 8 episodios", "Hora y media de
-terror"), and no form ("Porque visteis …", "Con …", the count first) takes more than a third of a row
+terror"), and no form ("Porque viste …", "Con …", the count first) takes more than a third of a row
 but one that says more than its form; past its share, a count first turns last ("Terror en una
 galería: 76 minutos") while that form has room (settle).
 
@@ -365,7 +368,7 @@ def describe(entry):
     if entry.get("score"):
         parts.append("TMDb {}".format(score_text(entry["score"])))
     if entry.get("best"):
-        parts.append("la mejor nota de {} entre vuestras {}".format(
+        parts.append("la mejor nota de {} entre tus {}".format(
             entry.get("year"), "series" if entry.get("kind") == "Series" else "películas"))
     if entry.get("anime"):
         parts.append("anime")
@@ -426,18 +429,21 @@ def clean(text, limit=REASON_LIMIT):
     return text[:1].upper() + text[1:]
 
 
-# What was watched, said of a title (plain text)
-WATCHED_WORDS = re.compile(r"\b(visteis|vistes|habeis visto|os gusto|os encanto|os gustaron|os encantaron|tras ver|"
-                           r"despues de ver|como os gusto|igual que)\b")
-LOVED = re.compile(r"\bos (?:encanto|encantaron)\b")
-LIKED = re.compile(r"\bos (?:gusto|gustaron)\b")
-# How they lived a title: not for kodyfin to say (the past only: "os atrapará" is a promise)
-FELT = re.compile(r"\bos (engancho|engancharon|flipo|fliparon|chiflo|chiflaron|fascino|fascinaron|atrapo|atraparon|"
-                  r"emociono|emocionaron|conquisto|conquistaron|marco|marcaron|dejo|dejaron|hizo|hicieron|asusto|"
-                  r"asustaron|divirtio|divirtieron|sorprendio|sorprendieron|enamoro|enamoraron|volo|volaron|"
+# What was watched, said of a title (plain text): in the singular kodyfin speaks in, and in the plural
+# it spoke in before ("viste" of dressing, "se viste de", is no watching)
+WATCHED_WORDS = re.compile(r"\b(visteis|vistes|habeis visto|has visto|(?<!\bse )viste(?! de\b)|"
+                           r"(?:os|te) (?:gusto|encanto|gustaron|encantaron|ha gustado|ha encantado|han gustado|"
+                           r"han encantado)|tras ver|despues de ver|igual que)\b")
+LOVED = re.compile(r"\b(?:os|te) (?:encanto|encantaron|ha encantado|han encantado)\b")
+LIKED = re.compile(r"\b(?:os|te) (?:gusto|gustaron|ha gustado|han gustado)\b")
+# How the viewer lived a title: not for kodyfin to say (the past only: "te atrapará" is a promise)
+FELT = re.compile(r"\b(?:os|te) (engancho|engancharon|flipo|fliparon|chiflo|chiflaron|fascino|fascinaron|atrapo|"
+                  r"atraparon|emociono|emocionaron|conquisto|conquistaron|marco|marcaron|dejo|dejaron|hizo|hicieron|"
+                  r"asusto|asustaron|divirtio|divirtieron|sorprendio|sorprendieron|enamoro|enamoraron|volo|volaron|"
                   r"entusiasmo|entusiasmaron|encandilo|encandilaron)\b|\b(disfrutasteis|adorasteis|flipasteis|"
                   r"llorasteis|reisteis|gozasteis|devorasteis|amasteis|odiasteis|sufristeis|temblasteis|"
-                  r"alucinasteis|vibrasteis|saltasteis|gritasteis)\b")
+                  r"alucinasteis|vibrasteis|saltasteis|gritasteis|disfrutaste|adoraste|flipaste|lloraste|reiste|"
+                  r"gozaste|devoraste|amaste|odiaste|sufriste|temblaste|alucinaste|vibraste|saltaste|gritaste)\b")
 AWARDS = re.compile(r"\b(oscar|oscars|goya|goyas|emmy|emmys|globos? de oro|cannes|berlinale|sundance|premios?|"
                     r"premiad[ao]s?|galardon\w*|nominad[ao]s?|nominaciones?|la critica|los criticos|criticos|"
                     r"aclamad[ao]s?|rotten|taquiller[ao]s?|de culto|obras? maestras?|joyas?|imprescindibles?|"
@@ -485,8 +491,9 @@ este esto estos estas fue gran grande grandes ha hace hacia han hasta hay la las
 mismo misma mucha mucho muchas muchos muy nada ni no nos o os otra otro otras otros para pero poco por porque
 pues que quien se sea ser si sin sobre solo su sus tal tambien tan tanto te tiene tienen todo toda todos todas
 tras tu tus un una uno unos unas va vais van vez y ya
-vuestro vuestra vuestros vuestras vosotros vosotras juntos juntas pareja
+vuestro vuestra vuestros vuestras vosotros vosotras juntos juntas pareja tuyo tuya tuyos tuyas ti
 ver veis visteis vereis mirar disfrutar disfrutad pasar pasareis dejar dejara deja hara haran haceros tener
+ves viste vistes veras disfruta pasaras hacerte engancharte tienes
 encanta encantan encantar encantara encantaran gusta gustan gustar gustara gustaran enganchar enganchara
 engancharos sorprender sorprendera sorprenderan atrapar atrapara mantener mantendra mantendran ofrecer ofrecera
 peli pelis pelicula peliculas serie series miniserie film filme cine historia historias
@@ -617,9 +624,10 @@ CARD_FIELDS = ("premise", "directors", "creators", "cast", "minutes", "seasons",
 class Check(object):
     """One reason against what was sent of its title. Check(reason, entry, history, request).ok()
     is the reason to show, or "" when it says what the data does not (why: what failed). On the
-    way a watched title loses the year the model added and goes in «», and an "os encantó" or "os
-    gustó" the ratings do not back says "visteis". kinds: its hooks (watched, person, count, rating,
-    country, best, premise); a reason with none goes. request: Buscar's, whose words are no hook."""
+    way the plural turns to the singular (singular), a watched title loses the year the model added
+    and goes in «», and a "te encantó" or "te gustó" the ratings do not back says "viste". kinds: its
+    hooks (watched, person, count, rating, country, best, premise); a reason with none goes. request:
+    Buscar's, whose words are no hook."""
 
     def __init__(self, reason, entry, history=(), request=None):
         self.entry, self.history, self.request = entry, [seen for seen in history or () if seen.get("title")], request
@@ -680,10 +688,11 @@ class Check(object):
     # ----- on the way -----
 
     def _tidy(self, text):
-        """The years the model adds to a watched title go, a watched title written bare goes in «», a
-        name the card writes in capitals gets them back ("desde argentina"), and a count of 13 or more
-        said in words before its unit is written in digits ("setenta y ocho minutos": 78 minutos)."""
-        text = self._recased(text)
+        """The plural turns to the singular, the years the model adds to a watched title go, a watched
+        title written bare goes in «», a name the card writes in capitals gets them back ("desde
+        argentina"), and a count of 13 or more said in words before its unit is written in digits
+        ("setenta y ocho minutos": 78 minutos)."""
+        text = self._recased(singular(text))
         text = self._digits(text)
         for seen in self.history:
             title = seen["title"]
@@ -834,7 +843,7 @@ class Check(object):
         return True
 
     def _ratings(self, text, named):
-        """ "os encantó" for a title rated Me encanta, "os gustó" for Me gusta or more: else "visteis"."""
+        """ "te encantó" for a title rated Me encanta, "te gustó" for Me gusta or more: else "viste"."""
         for pattern, needed in ((LOVED, ("love",)), (LIKED, ("love", "like"))):
             folded = fold(text)
             for match in reversed(list(pattern.finditer(folded))):
@@ -845,7 +854,7 @@ class Check(object):
                     self.why = "a liking of nothing watched"
                     return ""
                 if liking(target) not in needed:
-                    word = "Visteis" if text[match.start()].isupper() else "visteis"
+                    word = "Viste" if text[match.start()].isupper() else "viste"
                     text = text[:match.start()] + word + text[match.end():]
         return text
 
@@ -1019,12 +1028,13 @@ def check(reason, entry, history=(), request=None):
 # ----- the patterns, and safe reasons ----------------------------------------------------------------
 
 def pattern(reason):
-    """The form a reason takes, for variety: "visto" (Porque visteis …, Si os gustó …), "vinculo" (Con
+    """The form a reason takes, for variety: "visto" (Porque viste …, Si te gustó …), "vinculo" (Con
     X, que sale en …), "con", "autor" (Del director de …, Dirigida por …), "otra", "como", "formato" (a
     length, seasons), "nota", "pais", or None for one of its own."""
     text = plain(reason)
-    if re.match(r"(porque|si|como|tras|despues de|ya que|igual que)\b(\s+\w+){0,2}?\s+(visteis|os gusto|os encanto|"
-                r"os gustaron|os encantaron|ver)\b", text) or re.match(r"(visteis|os gusto|os encanto)\b", text):
+    if re.match(r"(porque|si|como|tras|despues de|ya que|igual que)\b(\s+\w+){0,2}?\s+(visteis|viste|has visto|"
+                r"(?:os|te) (?:gusto|encanto|gustaron|encantaron)|ver)\b", text) \
+            or re.match(r"(visteis|viste|(?:os|te) (?:gusto|encanto))\b", text):
         return "visto"
     if re.search(r"\b(sale en|salia en|que dirigio|que creo|dirigio|creo)\b", text):
         return "vinculo"  # "Con X, que sale en «Y»", "X dirigió «Y»"
@@ -1121,7 +1131,7 @@ def safe_reasons(entry, history=()):
     elif entry.get("minutes") and noun:
         found.append(("formato", "{} de {}".format(_length(entry["minutes"]), noun)))
     if entry.get("best") and entry.get("year"):
-        found.append(("nota", "La mejor nota de {} que tenéis".format(entry["year"])))
+        found.append(("nota", "La mejor nota de {} que tienes".format(entry["year"])))
     countries = entry.get("countries") or []
     if countries and countries[0] in FEMININE and countries[0] != "Estados Unidos":
         kind = "Serie" if entry.get("kind") == "Series" else "Película"
@@ -1192,3 +1202,94 @@ def settle(pairs, history=(), request=None, count=None, fits=None):
 
 def _watched_in(reason, history):
     return [seen["title"] for seen in history or () if seen.get("title") and "«{}»".format(seen["title"]) in reason]
+
+
+# ----- the singular -------------------------------------------------------------------------------
+
+# kodyfin speaks to the viewer in the singular, tú, never vosotros (the user's rule, 30 November 2026).
+# The plural's words and verbs, as a reason, a row's name or a recap may say them, with their tú: the
+# preterite, the imperfect and the conditional turn by their ending instead (SINGULAR_ENDINGS)
+SINGULAR = {
+    "os": "te", "vosotros": "tú", "vosotras": "tú", "vuestro": "tu", "vuestra": "tu", "vuestros": "tus",
+    "vuestras": "tus",
+    "habéis": "has", "hayáis": "hayas", "sois": "eres", "seáis": "seas", "estáis": "estás", "estéis": "estés",
+    "tenéis": "tienes", "tengáis": "tengas", "podéis": "puedes", "podáis": "puedas", "queréis": "quieres",
+    "queráis": "quieras", "sabéis": "sabes", "vais": "vas", "vayáis": "vayas", "veis": "ves", "veáis": "veas",
+    "hacéis": "haces", "dais": "das", "decís": "dices", "venís": "vienes", "seguís": "sigues", "volvéis": "vuelves",
+    "buscáis": "buscas", "miráis": "miras", "dejáis": "dejas", "quedáis": "quedas", "pasáis": "pasas",
+    "disfrutáis": "disfrutas", "recordáis": "recuerdas", "conocéis": "conoces",
+    "veréis": "verás", "tendréis": "tendrás", "podréis": "podrás", "querréis": "querrás", "sabréis": "sabrás",
+    "habréis": "habrás", "haréis": "harás", "diréis": "dirás", "pasaréis": "pasarás", "disfrutaréis": "disfrutarás",
+    "reiréis": "reirás", "recordaréis": "recordarás",
+    "haceros": "hacerte", "engancharos": "engancharte", "encantaros": "encantarte", "gustaros": "gustarte",
+    "sorprenderos": "sorprenderte", "dejaros": "dejarte", "atraparos": "atraparte", "recordaros": "recordarte",
+}
+SINGULAR_ENDINGS = (("steis", "ste"), ("abais", "abas"), ("íais", "ías"))  # visteis, estabais, habíais
+# Words that end as a plural verb but are none: a verb of the plural not known here leaves a text whole
+NOT_VERBS = {"samuráis", "bonsáis", "jerséis", "espráis", "país", "parís", "anís"}
+_QUOTED = re.compile(r"«[^«»]*»|\"[^\"]*\"|“[^”]*”")  # a title, a character's words: as written
+_LETTERS = re.compile(r"[^\W\d_]+")
+_OPENERS = ".!?¿¡…:;—–(\"«“"  # after these a word starts a sentence of its own
+_WITH_YOU = re.compile(r"\b([Cc])on vosotr(?:os|as)\b")
+_TO_YOU = re.compile(r"\b(para|a|de|en|sin|por|sobre|hacia|desde|hasta|ante|tras) vosotr(?:os|as)\b", re.I)
+_THE_YOURS = re.compile(r"\b(el|la|lo|los|las) vuestr(o|a|os|as)\b", re.I)
+
+
+def _cased(old, new):
+    return new[:1].upper() + new[1:] if old[:1].isupper() else new
+
+
+def _singular_stretch(stretch, opens):
+    """A stretch of text outside quotes in the singular, or None when it holds a verb of the plural
+    not known here. opens: the stretch begins a sentence."""
+    stretch = _WITH_YOU.sub(lambda match: match.group(1) + "ontigo", stretch)
+    stretch = _TO_YOU.sub(lambda match: match.group(1) + " ti", stretch)
+    stretch = _THE_YOURS.sub(lambda match: match.group(1) + " tuy" + match.group(2).lower(), stretch)
+    unknown = []
+
+    def word(match):
+        found = match.group(0)
+        lower = found.lower()
+        before = stretch[:match.start()].rstrip()
+        if found.isupper() and len(found) > 1:
+            return found  # a word in capitals: an acronym ("OS")
+        if found[:1].isupper() and not (before[-1:] in _OPENERS if before else opens):
+            return found  # a name mid-sentence ("Os Mutantes")
+        if lower in SINGULAR and lower.startswith("vuestr") and not re.match(r"\s+[^\W\d_]", stretch[match.end():]):
+            new = "tuy" + lower[6:]  # "es vuestra": "es tuya"
+        elif lower in SINGULAR:
+            new = SINGULAR[lower]
+        else:
+            new = next((lower[:-len(old)] + ending for old, ending in SINGULAR_ENDINGS
+                        if lower.endswith(old) and len(lower) > len(old) + 1), None)
+        if new is None:
+            if lower.endswith(("áis", "éis", "ís")) and lower not in NOT_VERBS:
+                unknown.append(found)
+            return found
+        return _cased(found, new)
+    turned = _LETTERS.sub(word, stretch)
+    return None if unknown else turned
+
+
+def singular(text):
+    """A text that speaks to the viewer in the plural, in the singular: "Porque visteis «X»" ->
+    "Porque viste «X»", "Si os gustó" -> "Si te gustó", "La mejor nota de 2019 que tenéis" -> "… que
+    tienes", "Lo dejasteis cuando…" -> "Lo dejaste cuando…", "para vuestras tardes" -> "para tus
+    tardes", "con vosotros" -> "contigo". Whole words, outside «» and quotes; a capitalised word mid-
+    sentence is a name and stays. A text with a verb of the plural not known here ("No os perdáis")
+    stays whole rather than half turned; one in the singular comes back as it was."""
+    text = text or ""
+    parts, last = [], 0
+    for match in _QUOTED.finditer(text):
+        parts += [(text[last:match.start()], False), (match.group(0), True)]
+        last = match.end()
+    parts.append((text[last:], False))
+    said = ""
+    for part, quoted in parts:
+        if part and not quoted:
+            before = said.rstrip()
+            part = _singular_stretch(part, not before or before[-1] in _OPENERS)
+            if part is None:
+                return text
+        said += part
+    return said
