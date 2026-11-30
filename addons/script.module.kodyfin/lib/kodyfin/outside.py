@@ -45,6 +45,7 @@ LOOKUPS = 50  # titles asked of TMDb a day (their details, with where to watch t
 TRIES = 12  # titles asked for one row at most, so one row never spends the day's...
 TOP_TRIES = 6  # ...and fewer for Top 10: this week's trending titles are often in cinemas, on none of theirs
 DISCOVER_PAGES = 5  # De tus géneros: pages of TMDb's discover a kind at most, the server having the first
+THEMES = 12  # the themed rows' candidates of the user's services, from what the rows left (kodyfin.themes)
 # A suggestion of the user's services, a ranking aside: rated this well by this many votes on TMDb
 MIN_RATING, MIN_VOTES = 6.0, 50
 GENRES_ASKED = 3  # De tus géneros asks TMDb for the user's favourite three genres
