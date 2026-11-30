@@ -91,6 +91,11 @@ chooses Elegidas para ti, writes the reasons of the carousel's picks and names t
 the next minute's look when Ajustes gets a new key or the switch goes on. ai.json, never on Home
 load.
 
+Inicio's Aplicaciones (resources/lib/homeapps.py, kodyfin.apps): the row's file kept in step with what is
+installed (the companion APK's apps.json, else Kodi's own listing of Android apps) at start, when Kodi comes
+back to the front and when the companion says it looked again; the companion's handshake and messages
+(Home, a card to play, its files new); the focus waiting on an app's tile as Kodi comes back from it.
+
 Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py, kodyfin.recap): what plays gets its
 dialogue fetched in the background and the OSD's pill; the pill and the recap dialog ask through
 NotifyAll; the offer at playback after a week; and hourly, while Kodi is idle, the recaps of Seguir
@@ -116,7 +121,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, recaps, traktservice, weatherservice
+from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -987,6 +992,7 @@ class Monitor(xbmc.Monitor):
         super().__init__()
         self.now = now
         self.recaps = recapper
+        self.apps = None  # Inicio's Aplicaciones and the companion APK (resources/lib/homeapps.py)
         self.weather = weather
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
@@ -1005,6 +1011,8 @@ class Monitor(xbmc.Monitor):
             self.now.on_notification(sender, method, data)
             if self.recaps:
                 self.recaps.on_notification(sender, method, data)
+            if self.apps:
+                self.apps.on_notification(sender, method, data)
             if self.weather:
                 self.weather.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -1092,6 +1100,11 @@ def main():
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
     weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP)
     monitor = Monitor(now, recapper, weather)
+    # Inicio's Aplicaciones: the row kept in step with what is installed, the companion's handshake
+    # and messages, the focus on the app's tile when Kodi comes back from it
+    home_apps = homeapps.HomeApps(fresh_due=lambda: monitor.fresh.due)
+    monitor.apps = home_apps
+    home_apps.start()
     indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
     indexer.start()
     skies = threading.Thread(target=weather.run, name="kodyfin-weather")
@@ -1142,6 +1155,10 @@ def main():
             except Exception:  # a bug here must not stop the rest
                 monitor.woke_at = None
                 log("wake: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            home_apps.tick()
+        except Exception:  # a bug here must not stop the rest
+            log("apps: " + traceback.format_exc(), xbmc.LOGERROR)
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
@@ -1154,6 +1171,7 @@ def main():
             now.passthrough.restore("the service stops")
         except Exception:  # Kodi may be closing
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
+    home_apps.stop()
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most

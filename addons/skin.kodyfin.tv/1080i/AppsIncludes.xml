@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Inicio's Aplicaciones (boards L21 to L28; the tiles and their focus, L25): the TV's apps as tiles
+     of 320x180 (Android TV's banner size, so a banner shows 1:1), 24 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
+     app's own banner (the companion's 352x198 picture, taken from the installed app: art thumb), or,
+     without one, its launcher icon on the surface with its name under it (art surface and icon,
+     property name), or its name alone on the surface when no picture came (property title), or the
+     Play Store's tile of ours (thumb apps/playstore.png): the plugin gives each kind its art
+     (appsrow.tile_art), so the tile draws them all with no condition, only what it has. Every tile lies on the carousel's art and stays dark in every mode;
+     its ring and zoom are the rows'. NUEVA (a new install not yet opened) and ÚLTIMA (the app opened
+     last, where the focus waits on coming back) sit bottom left, where Kodyfin puts its chips. -->
+<includes>
+  <include name="AppTile">
+    <control type="image">
+      <width>320</width>
+      <height>180</height>
+      <texture>$INFO[ListItem.Art(surface)]</texture>
+    </control>
+    <!-- An icon above its name, both clear of the chips' corner (from 134) -->
+    <control type="image">
+      <left>80</left>
+      <top>18</top>
+      <width>160</width>
+      <height>76</height>
+      <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label">
+      <left>16</left>
+      <top>96</top>
+      <width>288</width>
+      <height>36</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>tilename</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(name)]</label>
+    </control>
+    <!-- No picture at all (none came, or none could be read): the name alone in the middle -->
+    <control type="label">
+      <left>16</left>
+      <top>0</top>
+      <width>288</width>
+      <height>180</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>row</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(title)]</label>
+    </control>
+    <control type="image">
+      <width>320</width>
+      <height>180</height>
+      <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+    <include>AppMarks</include>
+  </include>
+
+  <!-- NUEVA in the accent after its dot, ÚLTIMA in white after the way back, on the chip's dark fill:
+       32 px, 14 px in from the tile's bottom left (board L27's, grown with the tile). Kodi sizes no
+       image to its text: each chip is as wide as its label in Spanish or English (JetBrains Mono
+       SemiBold 20, 12 px a letter), picked as the skin loads -->
+  <include name="AppMarks">
+    <control type="group">
+      <left>14</left>
+      <top>134</top>
+      <visible>String.IsEqual(ListItem.Property(new),true)</visible>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="99"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="75"/></include>
+      <control type="image">
+        <left>11</left>
+        <top>11</top>
+        <width>10</width>
+        <height>10</height>
+        <texture colordiffuse="dark.accent">shapes/dot.png</texture>
+      </control>
+      <control type="label">
+        <left>29</left>
+        <width>100</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>badge20</font>
+        <textcolor>dark.accent</textcolor>
+        <label>$LOCALIZE[31432]</label>
+      </control>
+    </control>
+    <control type="group">
+      <left>14</left>
+      <top>134</top>
+      <visible>String.IsEqual(ListItem.Property(last),true)</visible>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="116"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="92"/></include>
+      <control type="image">
+        <left>10</left>
+        <top>8</top>
+        <width>16</width>
+        <height>16</height>
+        <texture colordiffuse="dark.text">apps/last.png</texture>
+      </control>
+      <control type="label">
+        <left>34</left>
+        <width>100</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>badge20</font>
+        <textcolor>dark.text</textcolor>
+        <label>$LOCALIZE[31433]</label>
+      </control>
+    </control>
+  </include>
+  <include name="AppChipFill">
+    <param name="w"/>
+    <definition>
+      <control type="image">
+        <width>$PARAM[w]</width>
+        <height>32</height>
+        <texture border="8" colordiffuse="chip">shapes/r6.png</texture>
+      </control>
+    </definition>
+  </include>
+
+  <!-- Ajustes' Aplicaciones (board L23): the row as it stands, tiles of 146x82 12 px apart (Inicio's
+       drawn at 146/320, their corners 7 px round, as the ring here), Añadir app last; layouts of 158x96, the tile at 4,4 for the ring. Python
+       fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
+       moves (kodyfin.set.moving), the list never has the focus and its selected tile keeps the ring. -->
+  <include name="AjustesAppLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="158" height="96">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
+          <include>AppTile</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="158" height="96">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="77,45"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
+            <include>AppTile</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>154</width>
+            <height>90</height>
+            <texture border="13" colordiffuse="text">shapes/ring-r7.png</texture>
+            <visible>Control.HasFocus($PARAM[list]) | String.IsEqual(Window.Property(kodyfin.set.moving),true)</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- The row's layouts: 344x188, the tile at 4,4 for the ring (4 px round, zoom 1.06 about its
+       centre, 160 ms), as the other rows' cards -->
+  <include name="AppLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="344" height="188">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>AppTile</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="344" height="188">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="164,94"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>AppTile</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>328</width>
+            <height>188</height>
+            <texture border="22" colordiffuse="text">shapes/ring-r16.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+</includes>
