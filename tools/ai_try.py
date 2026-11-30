@@ -19,7 +19,8 @@ Usage:
                                                          index's titles and TMDb's; no Gemini request
   python tools/ai_try.py [--dir folder] prompt daily|"text"   print what would be sent
 
---model names another model than kodyfin.ai.DEFAULT_MODEL.
+--model names another model than kodyfin.ai.DEFAULT_MODEL. --facts prints, under each reason, the card
+it rests on and what the model wrote when the checks (kodyfin.reasons) changed it, and why.
 
 Everything stays in the folder (default: kodyfin-ai in the system's temporary folder), never in
 the repo: the server index, the daily rows, the AI input and answers hold the household's titles.
@@ -38,7 +39,7 @@ from pathlib import Path
 from devenv import REPO, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import ai, aisearch, dailyrows, discovery, jellyfin, rows, serverindex, themes, tmdb  # noqa: E402
+from kodyfin import ai, aisearch, dailyrows, discovery, jellyfin, reasons, rows, serverindex, themes, tmdb  # noqa: E402
 
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "kodyfin-ai"
 
@@ -94,6 +95,29 @@ def cmd_daily(folder, env, args):
     ask_daily(folder, env, args, data)
 
 
+def card(entry):
+    """A title's card as one line, for --facts: what its reason may rest on."""
+    shown = {name: entry[name] for name in ("minutes", "seasons", "episodes", "score", "best", "anime", "mini",
+                                            "directors", "creators", "cast", "countries", "links") if entry.get(name)}
+    text = json.dumps(shown, ensure_ascii=False)
+    return text + (" · " + entry["premise"] if entry.get("premise") else "")
+
+
+def explain(args, entry, written, shown, history, request=None):
+    """Under a reason, with --facts: its card, and the model's own words when the checks changed them."""
+    if not args.facts:
+        return
+    print("      card: " + card(entry))
+    if written is not None and written != shown:
+        check = reasons.Check(written, entry, history, request)
+        print("      written: {!r} -> {}".format(written, check.ok() or "dropped ({})".format(check.why)))
+
+
+def written_by(answer, name, first, entries):
+    """{entry id: the reason as the model wrote it} of one of the answer's lists."""
+    return {entry["id"]: reason for entry, reason in ai.numbered(answer.get(name), first, entries)}
+
+
 def ask_daily(folder, env, args, data):
     """The daily request on data (the AI input), printed and kept in the folder."""
     gemini = ai.Client(env.get("GEMINI_API_KEY", ""), args.model)
@@ -105,13 +129,24 @@ def ask_daily(folder, env, args, data):
         gemini.close()
     print("Gemini {}: {:.2f} s, {} tries, tokens {}".format(answer.model, answer.seconds, answer.tries, answer.usage))
     titles = {entry["id"]: entry for entry in themes.offered(data) + data["picks"]}
+    history = data.get("history") or []
+    written = written_by(answer.data, "elegidas", 1, data["candidates"])
     print("Elegidas para ti ({}):".format(len(result["chosen"])))
     for pick in result["chosen"]:
         entry = titles[pick["id"]]
         print("  {} ({}, {}) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]], pick["reason"]))
+        explain(args, entry, written.get(pick["id"]), pick["reason"], history)
+    if args.facts:
+        chosen = {pick["id"] for pick in result["chosen"]}
+        for item_id, reason in written.items():
+            if item_id not in chosen:
+                check = reasons.Check(reason, titles[item_id], history)
+                print("  left out: {} · {!r} ({})".format(titles[item_id]["title"], reason, check.why or "a repeat"))
+    written = written_by(answer.data, "motivos", len(themes.offered(data)) + 1, data["picks"])
     print("Carousel reasons ({} of {}):".format(len(result["reasons"]), len(data["picks"])))
     for item_id, reason in result["reasons"].items():
         print("  {} · {}".format(titles[item_id]["title"], reason))
+        explain(args, titles[item_id], written.get(item_id), reason, history)
     asked = answer.data.get("temas") or []
     print("Filas temáticas: {} kept of {} proposed ({})".format(
         len(result["themes"]), len(asked), ", ".join("{} titles".format(len(theme.get("titulos") or []))
@@ -217,7 +252,10 @@ def cmd_ask(folder, env, args):
         asked, before = time.monotonic(), len(keys)
         keys = pool.short(keys, api)
         print("short: {} of {} kept, runtimes in {:.2f} s".format(len(keys), before, time.monotonic() - asked))
-    candidates = pool.entries(keys, wish)
+    carded = time.monotonic()
+    candidates = aisearch.cards(pool, keys, wish, api)  # as Buscar does: each with its card from the server
+    print("cards: {} of {} in {:.2f} s".format(sum(1 for entry in candidates if entry.get("premise") or entry.get("minutes")),
+                                               len(candidates), time.monotonic() - carded))
     print("checks and pre-filter {:.2f} s (TMDb {:.2f} s); wish: kinds {}, genres {}, like {}, years {}, short {}; "
           "{} candidates".format(time.monotonic() - started, checked, wish.kinds, wish.genres,
                                  pool.catalog.titles[wish.like].name if wish.like else None, wish.years, wish.short,
@@ -256,9 +294,11 @@ def cmd_ask(folder, env, args):
         setattr(texts, name, value)
     heads = aisearch.headlines(result, args.text, texts)
     print("top: {} | line: {} | row: {}".format(heads.top, heads.line, heads.row))
+    written = written_by(answer.data, "titulos", 1, candidates)
     for pick in reply.picks:
         entry = pick["entry"]
         print("  {} ({}, {}) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]], pick["reason"]))
+        explain(args, entry, written.get(entry["id"]), pick["reason"], data["history"], args.text)
     print("total {:.2f} s from the request, the posters' request not counted".format(time.monotonic() - started))
 
 
@@ -270,7 +310,10 @@ def cmd_prompt(folder, env, args):
         api = client(env)
         _, pool = pool_for(folder, api)
         wish = aisearch.wish(pool, args.text)
-        system, prompt, schema = ai.ask_prompt(args.text, data["history"], pool.entries(pool.candidates(wish), wish))
+        keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
+        if wish.short:
+            keys = pool.short(keys, api)
+        system, prompt, schema = ai.ask_prompt(args.text, data["history"], aisearch.cards(pool, keys, wish, api))
     print(system, "\n\n", prompt, "\n\n", json.dumps(schema, ensure_ascii=False), sep="")
 
 
@@ -279,6 +322,7 @@ def main():
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--model", default=None)
     parser.add_argument("--dry", action="store_true")
+    parser.add_argument("--facts", action="store_true", help="each reason's card, and what the model wrote")
     parser.add_argument("--avoid", default="", help="names of the last days' themed rows, joined by |")
     parser.add_argument("command", choices=("index", "daily", "again", "ask", "heuristic", "prompt"))
     parser.add_argument("text", nargs="?", default="")

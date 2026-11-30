@@ -69,7 +69,9 @@ ENDPOINTS = [
     # Mi lista lists the favourite films and series of every library with isFavorite; the daily
     # rows read them too, and what the user liked (filters=Likes) for the taste profile.
     # Dime qué te apetece (kodyfin.ai) asks for the runtimes of a short request's likeliest titles
-    # by ids, with no fields, images or user data.
+    # by ids, with no fields, images or user data. The AI's cards (Client.facts) ask by ids for the
+    # overview, production countries, original title, seasons and episodes (RecursiveItemCount comes
+    # only with enableUserData) and, for the daily pass, People.
     ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
@@ -137,7 +139,9 @@ ENUMS = {
                    "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",
                    "Width", "Height",
                    # The item menu's facts on every card: trailer and number of versions
-                   "RemoteTrailers", "MediaSourceCount"],
+                   "RemoteTrailers", "MediaSourceCount",
+                   # The AI's cards (kodyfin.reasons): countries, the original title, a series' episodes
+                   "ProductionLocations", "OriginalTitle", "RecursiveItemCount"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
     # Likes: the daily rows read what the user liked (kodyfin.ratings). Not Dislikes: on 12.4.0 it
@@ -162,7 +166,9 @@ FIELDS = {
                     # The skips: an anime series numbered in absolute order maps to AniSkip so
                     "DisplayOrder",
                     # Trakt: a double episode (S01E01-E02) goes to its history as both
-                    "IndexNumberEnd"],
+                    "IndexNumberEnd",
+                    # The AI's cards (kodyfin.reasons): countries, the original title, a series' episodes
+                    "ProductionLocations", "OriginalTitle", "RecursiveItemCount"],
     # The skips: chapter names in the file (Intro, Credits...) are segment marks
     "ChapterInfo": ["StartPositionTicks", "Name"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],

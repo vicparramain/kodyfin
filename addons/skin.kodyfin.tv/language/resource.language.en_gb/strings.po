@@ -1124,7 +1124,7 @@ msgid "Chosen for you, the themed rows, why for the carousel and the AI row in S
 msgstr ""
 
 msgctxt "#31676"
-msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
+msgid "AI: Gemini, by Google, with what you ask for, what you watched and the card of what is available (cast, plot). It can be wrong."
 msgstr ""
 
 msgctxt "#31712"
