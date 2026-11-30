@@ -241,6 +241,84 @@ msgctxt "#32272"
 msgid "What you watch here goes to Trakt, and what you watch elsewhere comes here"
 msgstr "Lo que ves aquí va a Trakt, y lo que ves en otras apps llega aquí"
 
+# AI subtitles (resources/lib/aisubs.py): the Audio y subtítulos panel's row, "Español · traducidos con IA", and its second line
+msgctxt "#32360"
+msgid "translated by AI"
+msgstr "traducidos con IA"
+
+msgctxt "#32361"
+msgid "From {language}, with Gemini"
+msgstr "Del {language}, con Gemini"
+
+msgctxt "#32362"
+msgid "With Gemini"
+msgstr "Con Gemini"
+
+msgctxt "#32363"
+msgid "Getting the translation ready…"
+msgstr "Preparando la traducción…"
+
+msgctxt "#32364"
+msgid "Translated ahead as you watch"
+msgstr "Se van traduciendo mientras ves"
+
+msgctxt "#32365"
+msgid "They were in Spanish already"
+msgstr "Ya estaban en español"
+
+msgctxt "#32366"
+msgid "Translation paused: {reason}"
+msgstr "Traducción en pausa: {reason}"
+
+msgctxt "#32367"
+msgid "Gemini does not answer"
+msgstr "Gemini no responde"
+
+msgctxt "#32368"
+msgid "no connection to Gemini"
+msgstr "sin conexión con Gemini"
+
+msgctxt "#32369"
+msgid "Gemini asks to wait"
+msgstr "Gemini pide esperar"
+
+msgctxt "#32370"
+msgid "no Gemini quota left today"
+msgstr "sin cuota de Gemini hoy"
+
+msgctxt "#32371"
+msgid "Google refuses the key"
+msgstr "Google rechaza la clave"
+
+msgctxt "#32372"
+msgid "Gemini is not offered here"
+msgstr "Gemini no se ofrece aquí"
+
+msgctxt "#32373"
+msgid "no Gemini key"
+msgstr "falta la clave de Gemini"
+
+msgctxt "#32374"
+msgid "the originals did not arrive"
+msgstr "no llegan los originales"
+
+msgctxt "#32375"
+msgid "Gemini does not take it"
+msgstr "Gemini no la acepta"
+
+# The switch (Ajustes, Reproducción): the translation starts by itself when Spanish subtitles are wanted and missing
+msgctxt "#32376"
+msgid "Translate with AI when missing"
+msgstr "Traducir con IA si faltan"
+
+msgctxt "#32377"
+msgid "No Spanish subtitles? Gemini translates others as you watch"
+msgstr "¿Sin subtítulos en español? Gemini traduce otros mientras ves"
+
+msgctxt "#32378"
+msgid "no full subtitles"
+msgstr "sin subtítulos completos"
+
 # Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py): where a recap ends, the panel's span,
 # the offer's note, the busy lines and why there is no text
 
