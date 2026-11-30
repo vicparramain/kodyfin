@@ -82,10 +82,11 @@ def default_routes(profile):
     """Inicio's rows in the order the skin loads them (Rows.xml: the carousel and the first five at
     once, then each as the focus comes near), then a movie's and a series' page with their rows."""
     import json
-    routes = ["row=pick&w=1&ai=1", "row=continue&refresh=1", "row=top10&w=1", "row=chosen&w=1&ai=1",
-              "row=because&w=1", "row=theme&n=1&w=1&ai=1", "row=recommended&w=1", "row=latest_movies&w=1",
-              "row=latest_shows&w=1", "row=theme&n=2&w=1&ai=1", "row=genres", "row=unwatched&w=1",
-              "row=theme&n=3&w=1&ai=1", "row=saga&w=1", "row=libraries&shown="]
+    routes = ["row=pick&w=1&list=5050&ai=1", "row=continue&refresh=1", "row=top10&w=1&list=5300",
+              "row=chosen&w=1&list=5350&ai=1", "row=because&w=1&list=5400", "row=theme&n=1&w=1&list=5360&ai=1",
+              "row=recommended&w=1&list=5500", "row=latest_movies&w=1&list=5100", "row=latest_shows&w=1&list=5200",
+              "row=theme&n=2&w=1&list=5370&ai=1", "row=genres", "row=unwatched&w=1&list=5700",
+              "row=theme&n=3&w=1&list=5380&ai=1", "row=saga&w=1&list=5800", "row=libraries&shown="]
 
     def cached(name):
         try:
@@ -96,7 +97,7 @@ def default_routes(profile):
     views = cached("views") or []
     movies = next((view for view in views if view.get("CollectionType") == "movies"), None)
     if movies:
-        routes.append("row=library&id={}&kind=movies&w=1".format(movies["Id"]))
+        routes.append("row=library&id={}&kind=movies&w=1&list=6000".format(movies["Id"]))
     movie = next((item for item in (cached("latest_movies") or {}).get("items") or [] if item.get("Type") == "Movie"),
                  None)
     if movie:
@@ -486,7 +487,7 @@ def short(query):
     parts = []
     for part in query.split("&"):
         key, _, value = part.partition("=")
-        if key in ("w", "ai", "t", "refresh"):
+        if key in ("w", "ai", "t", "refresh", "list"):
             continue
         parts.append(key + "=…" if key in ("id", "series", "season") else part)
     return "&".join(parts)[:40]
