@@ -40,9 +40,10 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   opensubtitles           put the OpenSubtitles.com account from .env (OPENSUBTITLES_USERNAME,
                           its username, not its email, and OPENSUBTITLES_PASSWORD) into the
                           subtitle add-on's settings, as the setup wizard will ask for it
-  dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
-                          are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
-                          restarts): the server is a friend's. Without an argument, says which
+  dryrun [on|off]         ratings, Me encanta's favourite, Mi lista's heart and the watched mark
+                          after a test video are logged instead of sent (Window(Home)'s
+                          kodyfin.dryrun, until Kodi restarts): the server is a friend's. Without
+                          an argument, says which
   trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
                           in .env), never printed; the account itself is connected in Ajustes
   gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
@@ -737,8 +738,8 @@ def cmd_password():
 
 
 def cmd_dryrun(action=""):
-    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
-    the service's watched mark log what they would send instead of sending it."""
+    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate and Mi lista
+    actions and the service's watched mark log what they would send instead of sending it."""
     if action == "on":
         print(bridge("property", "kodyfin.dryrun", "1"))
     elif action == "off":
