@@ -99,6 +99,9 @@ def test_the_accent_and_the_swatches_show(mode, accent, theme):
     c = load(theme)
     for where in (c["ground"], c["surface"], c["dialog"], over(c["herotrack"], c["ground"])):
         assert contrast(c["accent"], where) >= GRAPHIC, where
+    # On a dialog or a toast, on its own track
+    for where in (c["dialog"], over(c["card"], c["ground"])):
+        assert contrast(c["accent"], over(c["dialogtrack"], where)) >= GRAPHIC, where
     # A switch that is on, on a row at rest and on the focused row
     assert contrast(c["accent"], over(c["panelrow"], c["ground"])) >= GRAPHIC
     # Color de acento: each swatch on its row's plate (panelrow, focused or not), its check (the

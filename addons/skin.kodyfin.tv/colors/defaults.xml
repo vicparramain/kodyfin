@@ -43,6 +43,8 @@
   <color name="selected">1AF4F5F7</color>
   <!-- A progress line's track on the page (in Claro lighter than the page, so the accent holds 3:1 against it) -->
   <color name="herotrack">33F4F5F7</color>
+  <!-- A progress line's track on a dialog or a toast -->
+  <color name="dialogtrack">33F4F5F7</color>
   <!-- The grid's letter of the poster in focus -->
   <color name="lettercurrent">1FF4F5F7</color>
   <!-- Rows at rest in Ajustes and the panels -->
@@ -133,6 +135,7 @@
   <color name="dark.accent">FF5EE6B8</color>
   <color name="dark.selected">1AF4F5F7</color>
   <color name="dark.herotrack">33F4F5F7</color>
+  <color name="dark.dialogtrack">33F4F5F7</color>
   <color name="dark.lettercurrent">1FF4F5F7</color>
   <color name="dark.panelrow">0AF4F5F7</color>
   <color name="dark.ageline">FF5A5F69</color>
