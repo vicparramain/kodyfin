@@ -61,6 +61,10 @@ def _set_timeout(connection, timeout):
 # group copies before the server index exists.
 SEARCH_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
 
+# What the AI is told of the titles that get a reason (Client.facts; kodyfin.reasons): the premise, the
+# countries, the original title's script, a series' seasons and episodes; People on top for the daily pass
+FACT_FIELDS = "Overview,ProductionLocations,OriginalTitle,ChildCount,RecursiveItemCount"
+
 # The server index needs little: Id, Name, Type, ProductionYear and CommunityRating come anyway.
 # Genres feed the grids and the daily rows; DateLastMediaAdded tells when a series got its newest
 # episode, which the grids sort series by.
@@ -319,6 +323,17 @@ class Client:
         found = self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="", enableImages="false",
                          enableUserData="false", enableTotalRecordCount="false").get("Items", [])
         return {item["Id"]: item.get("RunTimeTicks") or 0 for item in found if item.get("Id")}
+
+    def facts(self, item_ids, people=True):
+        """Several items with what the AI is told of them (kodyfin.reasons.facts_of): the overview,
+        the production countries, the original title, the runtime, a series' seasons and episodes
+        (RecursiveItemCount comes only with the user's data) and, with people, its directors, creators
+        and cast: the heavy part (2.3 s for 150 items on this server, 0.3 s without)."""
+        if not item_ids:
+            return []
+        return self.get("/Items", userId=self.user_id, ids=",".join(item_ids),
+                        fields=FACT_FIELDS + (",People" if people else ""), enableImages="false",
+                        enableUserData="true", enableTotalRecordCount="false").get("Items", [])
 
     def seasons(self, series_id):
         return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",

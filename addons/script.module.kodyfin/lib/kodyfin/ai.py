@@ -10,15 +10,20 @@ Gemini is asked through Client.generate() and a JSON schema for its answer:
 
 What is sent is what the user approved, and nothing else: the title, year, genres and type
 (film or series) of about 50 titles the household finished or rated lately, with the rating
-where there is one (Me encanta, Me gusta, No me gusta, or Trakt's), the same fields of the
-candidates, the names Gemini gave the last days' themed rows (so it gives new ones), and for Dime
-qué te apetece the request itself. Never the server's address, user names, tokens, ids or file
-details: candidates go as local numbers (1..N), mapped back here, and whatever number Gemini gives
-outside the list is dropped, as only what is on the server may show. Logs name counts, tokens and
-times, never a title or a request.
+where there is one (Me encanta, Me gusta, No me gusta, or Trakt's), and the director or actor a
+candidate shares with one of them; the same fields of the candidates, and for those that get a
+reason their card from the server's metadata (kodyfin.reasons: runtime or seasons and episodes,
+TMDb's rating, director or creator and three actors, the country, the premise in a sentence, the
+links to what was watched); the names Gemini gave the last days' themed rows (so it gives new
+ones), and for Buscar the request itself. Never the server's address, user names, tokens, ids or
+file details: candidates go as local numbers (1..N), mapped back here, and whatever number Gemini
+gives outside the list is dropped, as only what is on the server may show. Every reason is checked
+against what was sent (kodyfin.reasons.settle). Logs name counts, tokens and times, never a title
+or a request.
 
 The key travels in the x-goog-api-key header, never in a URL. The model is a setting
-(DEFAULT_MODEL). 429 and 503 are retried with back-off within the caller's time budget.
+(DEFAULT_MODEL). 429 and 503 are retried with back-off within the caller's time budget. The
+service's requests take turns (TURN).
 
 Pure: no Kodi imports. The service calls daily() once a day, the plugin ask() from Buscar.
 """
@@ -33,7 +38,7 @@ import time
 import unicodedata
 from collections import namedtuple
 
-from . import discovery, present
+from . import discovery, present, reasons
 
 HOST = "generativelanguage.googleapis.com"
 API = "/v1beta"
@@ -57,12 +62,12 @@ SERIES_SHARE = 0.3  # at least this share of the candidates are series, when the
 PER_GENRE = 8  # at most this many candidates led by one genre
 ASK_CANDIDATES = 150  # Dime qué te apetece: titles sent with a request
 # A short one: its runtime, which the index lacks, is asked of the server for this many of the likeliest
-# (Client.items), and a film of up to SHORT_FILM minutes or a series of episodes up to SHORT_EPISODE kept.
-# The runtime stays here: Gemini is sent the request, and only titles that are short.
+# (Client.facts, with their cards), and a film of up to SHORT_FILM minutes or a series of episodes up to
+# SHORT_EPISODE kept: "corta" as the reasons' check reads it too (kodyfin.reasons).
 SHORT_POOL = 300
 SHORT_CHUNK = 100  # ids a request, the requests at once
-SHORT_FILM = 100
-SHORT_EPISODE = 30
+SHORT_FILM = reasons.SHORT_FILM
+SHORT_EPISODE = reasons.SHORT_EPISODE
 ASK_HISTORY = 30  # and of the history, only the most recent
 ASK_LIMIT = 20  # titles it answers at most
 REQUEST_LIMIT = 200  # characters of a request
@@ -84,10 +89,6 @@ DAILY_TIMEOUT = 45
 ASK_TIMEOUT = 10
 BACKOFF = (1.0, 3.0, 8.0)  # waits between tries after a 503 or a 500, while the budget lasts
 
-# One request to Gemini at a time from a process: the service's translation of subtitles
-# (kodyfin.aisubs) and its recaps (kodyfin.recap) share the user's key and the free tier's quota per
-# minute, so each holds this turn around its request
-TURN = threading.Lock()
 
 # Why Gemini gave nothing
 KEY, QUOTA, BUSY, REGION, BLOCKED, ANSWER, NETWORK, MODEL, REQUEST = (
@@ -105,6 +106,53 @@ class AiError(Exception):
     def __init__(self, kind, message, status=None, retry_after=None, daily=False):
         super().__init__(message)
         self.kind, self.status, self.retry_after, self.daily = kind, status, retry_after, daily
+
+
+TURN_GAP = 4.0  # seconds from the end of one of the service's requests to the start of the next
+TURN_WAIT = 10.0  # the longest a turn waits for its time; a longer wait is Google's 429, said at once
+
+
+class Turn(object):
+    """The service's turn to ask Gemini (TURN): the daily pass (kodyfin.ai.daily), the translation of
+    subtitles (kodyfin.aisubs) and the recaps (kodyfin.recap) share the user's key and the free
+    tier's quota per minute, so each holds the turn around its request (`with ai.TURN:`): one
+    request at a time in the interpreter, TURN_GAP seconds after the last one ended (fifteen a
+    minute at most); a per-minute 429 that ends a turn holds the next ones back for Google's wait,
+    and a turn that would wait longer than TURN_WAIT raises that 429 at once (an AiError QUOTA with
+    the seconds left), so no thread sleeps long. Buscar, in the plugin's interpreter, never takes
+    it: a question goes at once. clock and sleep: for tests."""
+
+    def __init__(self, gap=TURN_GAP, wait=TURN_WAIT, clock=None, sleep=None):
+        self._lock = threading.Lock()
+        self.gap, self.wait = gap, wait
+        self.clock = clock or time.monotonic
+        self.sleep = sleep or time.sleep
+        self.next_at = None  # when the next turn may start (the clock's time), None: at once
+
+    def locked(self):
+        return self._lock.locked()
+
+    def __enter__(self):
+        self._lock.acquire()
+        left = (self.next_at - self.clock()) if self.next_at is not None else 0.0
+        if left > self.wait:
+            self._lock.release()
+            raise AiError(QUOTA, "the service's turn: Google's minute quota, {:.0f} s more".format(left), 429, left)
+        if left > 0:
+            self.sleep(left)
+        return self
+
+    def __exit__(self, kind, error, trace):
+        moment = self.clock()
+        later = moment + self.gap
+        if isinstance(error, AiError) and error.kind == QUOTA and not error.daily and error.retry_after:
+            later = max(later, moment + error.retry_after)
+        self.next_at = later if self.next_at is None else max(self.next_at, later)
+        self._lock.release()
+        return False
+
+
+TURN = Turn()
 
 
 # data: the parsed JSON; usage: {"prompt", "output", "thoughts", "total"} tokens; seconds: from the
@@ -351,14 +399,23 @@ def title_entry(title, copy_id=None, first=()):
     return entry
 
 
-def line(entry, number=None, rating=None):
-    """One title as the prompt names it: "12. Hielo fino (2024) · película · Drama, Suspense"."""
+def line(entry, number=None, rating=None, facts=True, linked=()):
+    """One title as the prompt names it: "12. Hielo fino (2024) · película · Drama, Suspense", and
+    with facts its card (kodyfin.reasons.describe: "98 min · nota 7,3 en TMDb · …"). A history line
+    names only its people a candidate's link needs (linked: [(name, role)])."""
     parts = [entry["title"] + (" ({})".format(entry["year"]) if entry.get("year") else ""),
              KIND_WORDS.get(entry.get("kind"), "película")]
     if entry.get("genres"):
         parts.append(", ".join(entry["genres"]))
     if rating:
         parts.append(rating)
+    for role in ("director", "creator", "actor"):
+        names = [name for name, said in linked if said == role]
+        if names:
+            parts.append({"director": "dirige ", "creator": "creada por ", "actor": "con "}[role] + ", ".join(names))
+    card = reasons.describe(entry) if facts else ""
+    if card:
+        parts.append(card)
     return ("{}. ".format(number) if number is not None else "- ") + " · ".join(parts)
 
 
@@ -372,12 +429,12 @@ def rating_word(entry):
     return None
 
 
-def history_sample(catalog, found, rated=None, trakt=None, count=HISTORY, rated_count=HISTORY_RATED):
+def history_sample(catalog, found, rated=None, trakt=None, count=HISTORY, rated_count=HISTORY_RATED, keyed=False):
     """What Gemini is told of the household's taste: the titles they finished or rated, the most
     recent first, the rated ones (kodyfin's three buttons, else Trakt's) sure to go. found:
     discovery.History; rated: {item id: "love", "up" or "down"} (kodyfin.ratings.states_of);
     trakt: [{"kind", "tmdb", "rating", "at"}] while an account is connected. Titles the index
-    does not know are left out."""
+    does not know are left out. keyed: [(title key, entry)], for their people (add_facts)."""
     said, scored, when = {}, {}, {}
     for item_id, rating in (rated or {}).items():
         key = catalog.group_of.get(item_id)
@@ -408,7 +465,7 @@ def history_sample(catalog, found, rated=None, trakt=None, count=HISTORY, rated_
             entry["rating"] = said[key]
         elif key in scored:
             entry["trakt"] = scored[key]
-        sample.append(entry)
+        sample.append((key, entry) if keyed else entry)
     return sample
 
 
@@ -445,8 +502,44 @@ def varied(catalog, profile, scored, count, per_genre=PER_GENRE, series_share=SE
     return keys
 
 
+def add_facts(catalog, entries, history, facts, anime=(), shown=None, mini=()):
+    """The cards of the titles that get a reason (entries: title_entry()'s with an id) and the people
+    of the history's (history: [(title key, entry)]), from the server: facts(ids) gives its items with
+    kodyfin.jellyfin.FACT_FIELDS and People. Then the links between them (kodyfin.reasons.link), the
+    TMDb rating the index has, and the best rated of its year. anime and mini: the title keys with a
+    copy in an anime or a miniseries library; shown(key): the copy to ask about for a history title."""
+    shown = shown or (lambda key: catalog.shown_copy(key, False))
+    best = reasons.best_of_year(catalog.titles, discovery.credible)
+    asked = list(dict.fromkeys([entry["id"] for entry in entries if entry.get("id")]
+                               + [shown(key) for key, _ in history]))
+    items = {item.get("Id"): item for item in facts(asked) or () if item.get("Id")} if asked else {}
+    cards = {}
+    for entry in entries:
+        title = catalog.titles.get(entry.get("key"))
+        if title is None:
+            continue
+        item = items.get(entry.get("id"))
+        cards[entry["id"]] = reasons.facts_of(item, title.genres, entry["key"] in anime) if item else {}
+        reasons.attach(entry, cards[entry["id"]])
+        score = discovery.credible(title.rating)
+        if score:
+            entry["score"] = round(score, 1)
+        if best.get((title.kind, title.year)) == title.key:
+            entry["best"] = True
+        if title.kind == "Series" and title.key in mini:
+            entry["mini"] = True
+    for key, entry in history:
+        item = items.get(shown(key))
+        card = reasons.facts_of(item, catalog.titles[key].genres) if item else {}
+        for field in ("directors", "creators", "cast"):
+            if card.get(field):
+                entry[field] = card[field]
+    reasons.link(entries, [entry for _, entry in history], cards)
+    return entries
+
+
 def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=(), rated=None, trakt=None,
-                picks=(), shown=None, count=CANDIDATES, uhd=None):
+                picks=(), shown=None, count=CANDIDATES, uhd=None, facts=None, anime=(), mini=()):
     """What the daily pass knows before it asks (the service keeps it in ai.json, so a retry needs no
     new rows): the history sample, the candidates for Elegidas para ti (the best of the daily scoring
     the other rows left, never begun, never disliked, in a library the recommendation rows take, else
@@ -454,7 +547,9 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
     libraries), today's carousel picks ([(key, the copy its card shows)]), what the other rows show
     ("elsewhere", title keys: a themed row carried to another day leaves them out), and for Buscar's
     AI mode what to leave out (begun or disliked) and the taste profile. shown(key, strict): the copy
-    a card shows; uhd(key): whether a title has a 4K copy, for the badge ("4k", never sent)."""
+    a card shows; uhd(key): whether a title has a 4K copy, for the badge ("4k", never sent). With
+    facts (add_facts'), the candidates and the picks get their cards and the history its people;
+    anime and mini: the title keys of the anime and the miniseries libraries."""
     from . import themes
     shown = shown or (lambda key, strict: catalog.shown_copy(key, strict))
     uhd = uhd or (lambda key: False)
@@ -469,10 +564,13 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
     more = [title_entry(catalog.titles[key], shown(key, True))
             for key in (themes.pool(catalog, profile, scored, keys) if strict else ())]
     picks = [title_entry(catalog.titles[key], copy_id) for key, copy_id in picks if key in catalog.titles]
+    history = history_sample(catalog, found, rated, trakt, keyed=True)
+    if facts:
+        add_facts(catalog, candidates + picks, history, facts, set(anime), lambda key: shown(key, False), set(mini))
     return {
         "day": day.isoformat(),
         "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "history": history_sample(catalog, found, rated, trakt),
+        "history": [entry for _, entry in history],
         "candidates": candidates,
         "more": more,
         "picks": picks,
@@ -486,15 +584,25 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
 
 # ----- the prompts ------------------------------------------------------------------------
 
-SYSTEM_RULES = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele.
+SYSTEM_RULES = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele. Escribes los motivos como un amigo que sabe mucho de cine y series: concretos, variados y honestos.
 Reglas:
 1. {first}
 2. Escribe en español de España y habla a la pareja en plural («os», «vuestro»).
-3. Cada motivo es una frase corta y natural, como las de Netflix: de 15 a 45 caracteres, sin punto final.
-4. Basa cada motivo solo en los datos que te damos: el título, el año, los géneros y el tipo de cada uno, lo que la pareja ha visto o valorado y lo que pide. No cuentes el argumento ni des spoilers. No menciones actores, directores, creadores, premios, críticas ni cuánto dura, ni digas que es una obra maestra o una joya: no te lo hemos dado.
-5. Si un motivo nombra algo que vieron, que sea un título de lo que han visto, escrito igual pero sin el año, y nunca el título que recomiendas. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no lo valoraron, «visteis». No digas cómo lo vivieron.
-6. Siempre que comparta géneros con algo que vieron, une el título a eso: «Porque visteis …», o si lo valoraron, «Porque os encantó …» o «Si os gustó …». Si no, di con tus palabras qué les va a dar. Nunca te limites a nombrar géneros, el tipo o el año: «Drama de 2021» o «Acción y drama en una película» no valen. No repitas ningún motivo.
-7. No uses las palabras «servidor», «catálogo», «candidato» ni «lista»."""
+3. Cada motivo es una frase corta y natural, sin punto final, del largo que pide cada tarea.
+4. Cada motivo da un gancho concreto de su título, sacado de su ficha. Los mejores: un vínculo con algo que vieron (la misma dirección, alguien del reparto) o algo concreto de qué va, en pocas palabras y con las tuyas (un lugar, una situación, un personaje). También valen cuánto dura o cuántos episodios tiene, de dónde es, su nota o que es la mejor valorada de su año, mejor junto a algo de qué va que solos. Cambia de tipo de gancho de un título a otro.
+5. Di solo lo que está en los datos: la ficha de cada título y lo que la pareja ha visto o valorado. No inventes nada: ni nombres, ni cifras, ni lugares, ni premios, ni críticas. Del argumento, como mucho lo que cuenta «de qué va», sin destripar nada. Nada de «obra maestra», «joya», «imprescindible» ni superlativos.
+6. Nunca te limites a nombrar géneros, el tipo o el año («Misterio y ciencia ficción», «Drama de 2021»), ni a decir con otras palabras lo que piden («Terror cortito para esta noche»), ni a prometer sin decir por qué («Os va a encantar», «Perfecta para esta noche»).
+7. Varía la forma: ninguna, como «Porque visteis …», «Si os gustó …» o «Con …», en más de un tercio de los motivos de una tarea, y ningún título visto en más de dos.
+8. Si nombras algo que vieron, escríbelo como en lo que han visto, entre comillas latinas y sin el año («Hielo fino»), nunca el título que recomiendas, y solo si de verdad se parecen. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no, «visteis». No digas cómo lo vivieron.
+9. Las cifras, como en la ficha: los minutos, las temporadas y los episodios, la nota de TMDb con su decimal («un 7,8 en TMDb»).
+10. No uses las palabras «servidor», «catálogo», «candidato», «lista» ni «número».
+Motivos del tipo que buscamos (no los copies):
+- Del director de «Hielo fino»
+- Con Ana Torres, como en «Orilla Norte»
+- Hora y media de tensión en una casa encantada
+- Anime corto: 12 episodios
+- Un pueblo aislado por la nieve y un secreto
+- La mejor nota de 2019 que tenéis"""
 FIRST_RULE = ("Elige solo entre los títulos numerados que te damos, por su número. No nombres ningún título que no "
               "esté en lo que te damos.")
 # Buscar's request may describe a title that is not among them: only «busca» may name it
@@ -506,11 +614,13 @@ ASK_SYSTEM = SYSTEM_RULES.format(first=ASK_FIRST_RULE)
 
 HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente primero:"
 NO_HISTORY = "Aún no han visto ni valorado nada."
-CANDIDATES_HEADING = "Disponibles y sin ver:"
+CANDIDATES_HEADING = ("Disponibles y sin ver, con su ficha cuando la hay (duración, temporadas y episodios disponibles, "
+                      "nota de TMDb, dirección o creación, reparto, país si no es Estados Unidos, vínculos con lo que "
+                      "han visto y de qué va):")
 PICKS_HEADING = "Hoy, en «¿No sabes qué ver?»:"
 
-CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno."
-PICKS_TASK = "«¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}."
+CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Para cada uno, un motivo de 20 a 45 caracteres (va en dos líneas bajo el póster) con su gancho concreto."
+PICKS_TASK = "«¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}, de 25 a 60 caracteres (una línea junto a su título), con su gancho concreto."
 DAILY_TASK = "Tareas:\n- " + CHOSEN_TASK + "\n- " + PICKS_TASK
 DAILY_TASK_NO_PICKS = "Tarea: " + CHOSEN_TASK
 # With the themed rows (kodyfin.themes.task), whose part follows
@@ -519,8 +629,8 @@ DAILY_TASK_THEMES = "Tareas:\n- " + CHOSEN_TASK
 ASK_TASK = """Piden: «{request}»
 
 Primero decide qué piden («pide»):
-- «titulo» si buscan una película o serie concreta que existe: la describen sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o dan su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describen encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo que diga en qué se le parece, sin nombrarla ni hablar de lo que vieron.
-- «ganas» si dicen lo que les apetece ver: un género, un plan, con quién lo verán, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que piden, el que mejor encaje primero, con un motivo que lo una a lo que piden o a lo que han visto. Si ninguno encaja, no elijas ninguno."""
+- «titulo» si buscan una película o serie concreta que existe: la describen sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o dan su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describen encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo de 20 a 45 caracteres que diga con un dato de su ficha en qué se le parece, sin nombrarla ni hablar de lo que vieron.
+- «ganas» si dicen lo que les apetece ver: un género, un plan, con quién lo verán, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que piden, el que mejor encaje primero. Cada motivo, de 20 a 45 caracteres, une el título a lo que piden con un dato concreto de su ficha (cuánto dura, de qué va, quién sale, de dónde es, su nota) o con algo que vieron, sin repetir ni parafrasear la petición: para «algo de miedo cortito», «Hora y media de tensión en una casa encantada», no «Terror cortito para esta noche». Si ninguno encaja, no elijas ninguno."""
 
 
 def _picked(maximum, count):
@@ -532,8 +642,12 @@ def _picked(maximum, count):
                       "required": ["n", "motivo"]}}
 
 
-def history_block(history, count=HISTORY):
-    lines = [line(entry, rating=rating_word(entry)) for entry in (history or [])[:count]]
+def history_block(history, count=HISTORY, linked=None):
+    """The history's lines: each title with its rating, and the people a candidate's link names
+    (linked: kodyfin.reasons.linked_people's), never the rest of its people."""
+    linked = linked or {}
+    lines = [line(entry, rating=rating_word(entry), facts=False, linked=linked.get(entry.get("title"), ()))
+             for entry in (history or [])[:count]]
     return HISTORY_HEADING + "\n" + ("\n".join(lines) if lines else NO_HISTORY)
 
 
@@ -546,7 +660,8 @@ def daily_prompt(data, chosen=CHOSEN):
     offered = themes.offered(data)
     themed = themes.wanted(data)
     numbered = [line(entry, number) for number, entry in enumerate(offered, 1)]
-    parts = [history_block(data.get("history")), CANDIDATES_HEADING + "\n" + "\n".join(numbered)]
+    parts = [history_block(data.get("history"), linked=reasons.linked_people(candidates + picks)),
+             CANDIDATES_HEADING + "\n" + "\n".join(numbered)]
     schema = {"type": "object", "properties": {"elegidas": _picked(len(candidates), chosen + 3)},
               "required": ["elegidas"]}
     told = dict(chosen=min(chosen, len(candidates)), last=len(candidates))
@@ -569,9 +684,13 @@ def daily_prompt(data, chosen=CHOSEN):
 
 
 def clean_reason(text):
-    """A reason as it may show: one line, no quotes around it nor a full stop after it, at most
-    REASON_LIMIT characters; "" when it has a banned word or nothing left."""
-    text = " ".join(str(text or "").split()).strip(" \"'«»“”")
+    """A short text of the model's (a reason, a clue) as it may show: one line, no quotes around it
+    nor a full stop after it, at most REASON_LIMIT characters; "" when it has a banned word or nothing
+    left. A «title» at either end keeps its quotes."""
+    text = " ".join(str(text or "").split())
+    if text.count("«") != text.count("»") or (text.startswith("«") and text.endswith("»") and text.count("«") == 1):
+        text = text.strip(" «»")
+    text = text.strip(" \"'“”")
     if text.endswith(".") and not text.endswith("..."):
         text = text[:-1].rstrip()
     if not text or BANNED.search(text):
@@ -599,77 +718,10 @@ def plausible(reason, entry, seen):
     return True
 
 
-def seen_names(history):
-    """The plain names of the history's titles, for plausible()."""
-    return [plain(entry.get("title")) for entry in history or () if len(plain(entry.get("title"))) >= 2]
-
-
-LOVED_WORDS = re.compile(r"\bos encant\w*\s+(.+)")
-LIKED_WORDS = re.compile(r"\bos gust\w*\s+(.+)")
-
-
-def liking(entry):
-    """What the household said of a history title: "love" (Me encanta, Trakt 9 or 10), "like" (Me gusta,
-    Trakt 6 to 8) or None."""
-    if entry.get("rating") == "love" or (isinstance(entry.get("trakt"), int) and entry["trakt"] >= 9):
-        return "love"
-    if entry.get("rating") == "up" or (isinstance(entry.get("trakt"), int) and entry["trakt"] >= 6):
-        return "like"
-    return None
-
-
-def honest(reason, history):
-    """A reason as the history allows it: a watched title named without the year the model added
-    ("Bates Motel de 2013"), and "os encantó" or "os gustó" only for a title rated so; one that
-    claims more than the rating says becomes "Porque visteis <title>". The model was told; this
-    catches the times it forgets."""
-    for entry in history or ():
-        title = entry.get("title") or ""
-        if len(title) >= 2:
-            reason = re.sub(re.escape(title) + r"\s*(?:de\s+|\()(?:19|20)\d\d\)?", title, reason, flags=re.I)
-    text = plain(reason)
-    for pattern, needed in ((LOVED_WORDS, ("love",)), (LIKED_WORDS, ("love", "like"))):
-        found = pattern.search(text)
-        if not found:
-            continue
-        for entry in history or ():
-            name = plain(entry.get("title"))
-            if name and found.group(1).startswith(name):
-                if liking(entry) not in needed:
-                    return "Porque visteis " + entry["title"]
-                break
-    return reason
-
-
-SAME_TITLE = 2  # reasons that may name the same title the household watched
-
-
-def varied_reasons(pairs, seen):
-    """[(entry, reason)] with some reasons made "": one naming a title the household watched once it
-    has been named SAME_TITLE times (as Netflix's "Porque viste" repeats, but a whole row of it reads
-    as a fault), and one naming none that was said before. The model was told not to repeat itself."""
-    said, named, kept = set(), {}, []
-    for entry, reason in pairs:
-        text = plain(reason)
-        names = [name for name in seen if re.search(r"\b" + re.escape(name) + r"\b", text)] if reason else []
-        if names:
-            if any(named.get(name, 0) >= SAME_TITLE for name in names):
-                reason = ""
-            else:
-                for name in names:
-                    named[name] = named.get(name, 0) + 1
-        elif text in said:
-            reason = ""
-        said.add(text)
-        kept.append((entry, reason))
-    return kept
-
-
-def numbered(picks, first, entries, seen=None, history=None):
-    """[(entry, reason)] of the model's picks ([{"n", "motivo"}]) whose number names one of entries
-    (numbered from first), each once and in the model's order; anything else is dropped. With seen
-    (seen_names of the history), a reason that is not plausible() becomes ""; with history, each is
-    made honest()."""
+def numbered(picks, first, entries):
+    """[(entry, reason as written)] of the model's picks ([{"n", "motivo"}]) whose number names one
+    of entries (numbered from first), each once and in the model's order; anything else is dropped.
+    kodyfin.reasons.settle checks the reasons."""
     kept, taken = [], set()
     for pick in picks or ():
         if not isinstance(pick, dict):
@@ -683,31 +735,43 @@ def numbered(picks, first, entries, seen=None, history=None):
         if place < 0 or place >= len(entries) or place in taken:
             continue
         taken.add(place)
-        reason = clean_reason(pick.get("motivo"))
-        if reason and history:
-            reason = honest(reason, history)
-        if reason and seen is not None and not plausible(reason, entries[place], seen):
-            reason = ""
-        kept.append((entries[place], reason))
+        reason = pick.get("motivo")
+        kept.append((entries[place], reason if isinstance(reason, str) else ""))
     return kept
+
+
+# Where a reason shows, as the plugin draws it (router.REASON_BOX and PICK_REASON_BOX, searchwindow's
+# AI_REASON): two lines of Inter 19 in 240 px under a poster, one of Inter SemiBold 24 in 1100 px
+# beside the carousel's title. A reason that does not fit would lose its end, often its point.
+CARD_REASON = ("inter-regular", 19, 240, 2)
+PICK_REASON = ("inter-semibold", 24, 1100, 1)
+
+
+def fits_in(box):
+    """fits(reason) for kodyfin.reasons.settle: whether it fits box whole."""
+    from . import fit
+    font, size, width, lines = box
+    return lambda reason: fit.fits(reason, font, size, width, lines)
 
 
 def daily_result(answer, data, chosen=CHOSEN):
     """What the daily answer gives the plugin: {"chosen": [{"id", "reason"}], "reasons": {pick's
-    copy id: reason}, "themes": [{"name", "ids", "keys", "4k", "short"?}]}. A pick without a reason
-    is left out of Elegidas para ti; the themed rows (kodyfin.themes.read) repeat none of its titles."""
+    copy id: reason}, "themes": [{"name", "ids", "keys", "4k", "short"?}]}. The reasons are checked
+    against what was sent and varied (kodyfin.reasons.settle): one that fails gives way to one made of
+    the title's card, and every carousel pick gets one so when the model gave none. A title of
+    Elegidas para ti left without one is left out; the themed rows (kodyfin.themes.read) repeat none
+    of its titles."""
     from . import themes
     candidates, picks = data.get("candidates") or [], data.get("picks") or []
-    history = data.get("history")
-    seen = seen_names(history)
-    kept = [{"id": entry["id"], "reason": reason}
-            for entry, reason in varied_reasons(numbered(answer.get("elegidas"), 1, candidates, seen, history), seen)
-            if reason][:chosen + 3]
-    reasons = {entry["id"]: reason
-               for entry, reason in numbered(answer.get("motivos"), len(themes.offered(data)) + 1, picks, seen,
-                                             history)
-               if reason}
-    return {"chosen": kept, "reasons": reasons,
+    history = data.get("history") or []
+    found = reasons.settle(numbered(answer.get("elegidas"), 1, candidates), history,
+                           count=min(chosen, len(candidates)), fits=fits_in(CARD_REASON))
+    kept = [{"id": entry["id"], "reason": reason} for entry, reason in found if reason][:chosen + 3]
+    given = {entry["id"]: reason for entry, reason in numbered(answer.get("motivos"), len(themes.offered(data)) + 1,
+                                                               picks)}
+    lines = reasons.settle([(entry, given.get(entry["id"], "")) for entry in picks], history,
+                           fits=fits_in(PICK_REASON))
+    return {"chosen": kept, "reasons": {entry["id"]: reason for entry, reason in lines if reason},
             "themes": themes.read(answer.get("temas"), data, [pick["id"] for pick in kept])}
 
 
@@ -830,11 +894,14 @@ def read_wish(request, titles=None, today=None):
 class Pool(object):
     """The titles Dime qué te apetece may offer: every title of the server index in a library
     kodyfin shows, but those begun or disliked (the daily pass's record). catalog: a
-    discovery.Catalog; started and disliked: title keys; profile: the taste profile."""
+    discovery.Catalog; started and disliked: title keys; profile: the taste profile. cards: the
+    server's items of the copies asked about (fetch), kept for the window's other questions."""
 
     def __init__(self, catalog, started=(), disliked=(), profile=None, hidden=(), skipped=()):
         self.catalog, self.profile = catalog, profile or {}
         self.hidden, self.skipped = set(hidden), set(skipped)
+        self.cards = {}
+        self._best = None
         left_out = set(started) | set(disliked)
         self.keys = [key for key, title in catalog.titles.items() if title.visible and key not in left_out]
         self.names, self.words = {}, {}
@@ -915,24 +982,49 @@ class Pool(object):
         """The copy each key's card shows, for asking the server about them."""
         return [self.catalog.shown_copy(key, False, self.hidden, self.skipped) for key in keys]
 
-    def short(self, keys, api):
-        """short_only() with the runtimes asked of the server (jellyfin.Client.runtimes), the
-        requests at once."""
+    def fetch(self, copies, api):
+        """The server's items of these copies with what their cards need (jellyfin.Client.facts,
+        without people: the heavy part), those not kept yet, SHORT_CHUNK a request, the requests at
+        once. A copy the server leaves out is kept as asked, with nothing."""
         from . import jobs
+        missing = [copy for copy in dict.fromkeys(copies) if copy and copy not in self.cards]
+        chunks = [missing[start:start + SHORT_CHUNK] for start in range(0, len(missing), SHORT_CHUNK)]
+        for found in jobs.each(lambda chunk: api.facts(chunk, people=False), chunks, at_once=len(chunks) or 1):
+            for item in found or ():
+                if item.get("Id"):
+                    self.cards[item["Id"]] = item
+        for copy in missing:
+            self.cards.setdefault(copy, {})
+
+    def short(self, keys, api):
+        """short_only() with the runtimes the server gives (fetch: the cards come with them)."""
         copies = self.shown(keys)
-        chunks = [copies[start:start + SHORT_CHUNK] for start in range(0, len(copies), SHORT_CHUNK)]
-        runtimes = {}
-        for found in jobs.each(api.runtimes, chunks, at_once=len(chunks) or 1):
-            runtimes.update(found)
-        return self.short_only(keys, runtimes)
+        self.fetch(copies, api)
+        return self.short_only(keys, {copy: (self.cards.get(copy) or {}).get("RunTimeTicks") or 0 for copy in copies})
 
     def entries(self, keys, wish=None):
-        """What is sent of each title, the genres the wish names first."""
+        """What is sent of each title, the genres the wish names first, with its card when the
+        server's item is kept (fetch; kodyfin.reasons.facts_of), its TMDb rating and whether it is
+        the best rated of its year."""
         first = set(wish.genres) if wish else ()
         if wish and wish.like and wish.like in self.catalog.titles:
             first = set(first) | set(self.catalog.titles[wish.like].genres)
-        return [title_entry(self.catalog.titles[key], self.catalog.shown_copy(key, False, self.hidden, self.skipped),
-                            first) for key in keys]
+        if self._best is None:
+            self._best = reasons.best_of_year(self.catalog.titles, discovery.credible)
+        found = []
+        for key in keys:
+            title = self.catalog.titles[key]
+            copy = self.catalog.shown_copy(key, False, self.hidden, self.skipped)
+            entry = title_entry(title, copy, first)
+            if self.cards.get(copy):
+                reasons.attach(entry, reasons.facts_of(self.cards[copy], title.genres))
+            score = discovery.credible(title.rating)
+            if score:
+                entry["score"] = round(score, 1)
+            if self._best.get((title.kind, title.year)) == key:
+                entry["best"] = True
+            found.append(entry)
+        return found
 
 
 # Buscar's query field for a query too long for one line of Inter SemiBold 56 (mockups 113 and 114):
@@ -1030,11 +1122,10 @@ def ask(client, request, history, candidates, budget=ASK_BUDGET):
     with no candidates still goes: it may name a title."""
     system, prompt, schema = ask_prompt(request, history, candidates)
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
-    seen = seen_names(history)
     guesses = guesses_of(answer.data, request=request)
     picks = [{"id": entry["id"], "reason": reason, "entry": entry}
-             for entry, reason in varied_reasons(numbered(answer.data.get("titulos"), 1, candidates, seen, history),
-                                                 seen)]
+             for entry, reason in reasons.settle(numbered(answer.data.get("titulos"), 1, candidates), history,
+                                                 request=request, fits=fits_in(CARD_REASON))]
     limit = SIMILAR_LIMIT if guesses else ASK_LIMIT
     return Reply(picks[:limit], guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
 

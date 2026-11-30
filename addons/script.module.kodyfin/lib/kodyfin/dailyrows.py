@@ -22,8 +22,9 @@ again, as the server cannot list dislikes; the server's answer wins.
 
 The Summary also carries what the AI's daily pass will ask Gemini about (kodyfin.ai.daily_input:
 the history sample, the candidates the rows left, today's picks), worked out from what the rows
-read already, with no request: the service asks Gemini afterwards, and again within the day should
-that fail.
+read already, and the cards of the titles that get a reason with the history's people (a request
+per 50, about 2 s in all: kodyfin.reasons): the service asks Gemini afterwards, and again within the
+day should that fail.
 
 No Kodi imports: the service passes the clients, the paths and the pause.
 """
@@ -38,6 +39,7 @@ from . import ai, discovery, following, jellyfin, present, ratings, rows, server
 from . import tmdb as tmdb_api
 
 PAGE = 500  # played items per request
+FACT_CHUNK = 50  # ids per request for the AI's cards: with People, the heaviest answers
 CHUNK = 100  # ids per /Items?ids= request
 TRENDING_PAGES = 5  # at most; two usually give the ten
 SIMILAR = 40  # Porque viste asks for this many suggestions...
@@ -353,12 +355,24 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         picker.take("pick", find_pick)
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
-        # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left
+        # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left, each
+        # with its card from the server (kodyfin.reasons), and the history with its people for the links
+        def facts(ids):
+            try:
+                return [item for chunk in _chunks(ids, FACT_CHUNK) for item in ask(api.facts, chunk)]
+            except jellyfin.JellyfinError as error:
+                log("AI cards: {}; the titles go without them".format(error))
+                return []
+
+        def held(ids):
+            return {key for key, title in catalog.titles.items() if any(copy.library in ids for copy in title.copies)}
         ai_input = ai.daily_input(catalog, found, profile, day, now, boosted, picker.taken, rest | novedades, rated,
                                   (trakt or {}).get("ratings"),
                                   list(zip(picker.rows["pick"], picker.ids("pick"))) if "pick" in picker.rows else (),
                                   lambda key, strict: catalog.shown_copy(key, strict, hidden, skipped),
-                                  uhd=lambda key: catalog.is4k(key, hidden))
+                                  uhd=lambda key: catalog.is4k(key, hidden), facts=facts,
+                                  anime=held(rows.named_ids(views, "anime")),
+                                  mini=held(rows.named_ids(views, "miniseries")))
 
         # Explorar por género: one request for the backdrops every tile may show
         tiles = discovery.genre_tiles(catalog, profile, day)
