@@ -89,7 +89,7 @@ def card_values(item, texts, image_url, is4k=False, dark_logos=()):
     card = present.card(item, texts, image_url, dark_logos=dark_logos, is4k=is4k)
     return {"": card.title, ".id": card.item_id, ".kind": "series" if card.kind == "series" else "movie",
             ".meta": card_line(item, texts), ".art": card.art.get("landscape", ""),
-            ".logo": card.art.get("clearlogo", "") if card.title_mode == "logo" else "",
+            ".logo": card.art.get("cardlogo", "") if card.title_mode == "logo" else "",
             ".mode": card.title_mode, ".tone": card.tone, ".is4k": "true" if card.is4k else ""}
 
 

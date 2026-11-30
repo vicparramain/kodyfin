@@ -116,6 +116,10 @@ REFRESH_DELAY = 3.0
 # meanwhile (a key, a phone), stops it or starts another file ends that, so a pause made by hand
 # after it holds.
 PAUSED_BY = "kodyfin.pausedby"
+# Ajustes' cover over a change of look (the plugin's settingswindow.py, the skin's
+# Custom_1150_Cover.xml): should the script that raised it stop before it lifts it, the screen would
+# stay covered, so a cover still up after COVER_LIMIT s goes. Looked at every COVER_EVERY s.
+COVER, COVER_LIMIT, COVER_EVERY = "kodyfin.cover", 20.0, 5.0
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -921,6 +925,28 @@ class Monitor(xbmc.Monitor):
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
 
+class CoverWatch:
+    """Lifts Ajustes' cover when nothing else will (COVER)."""
+
+    def __init__(self):
+        self.next, self.since = 0.0, None
+
+    def tick(self, now):
+        if now < self.next:
+            return
+        self.next = now + COVER_EVERY
+        home = xbmcgui.Window(HOME_WINDOW)
+        if not home.getProperty(COVER):
+            self.since = None
+        elif self.since is None:
+            self.since = now
+        elif now - self.since > COVER_LIMIT:
+            for name in (COVER, COVER + ".back", COVER + ".loaded"):
+                home.clearProperty(name)
+            self.since = None
+            log("Ajustes' cover was still up: lifted", xbmc.LOGWARNING)
+
+
 def main():
     ensure_keymap()
     try:
@@ -951,6 +977,7 @@ def main():
     # plugin's calls share)
     gc.freeze()
     log("started")
+    cover = CoverWatch()
     while not monitor.abortRequested():
         hint = None
         try:
@@ -976,6 +1003,10 @@ def main():
         except Exception:  # a bug here must not stop the rest
             monitor.fresh.done()
             log("fresh Inicio: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            cover.tick(time.monotonic())
+        except Exception:  # a bug here must not stop the rest
+            log("cover: " + traceback.format_exc(), xbmc.LOGERROR)
         if monitor.woke_at:
             try:
                 focus_after_wake(monitor)

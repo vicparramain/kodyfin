@@ -122,14 +122,14 @@
           <top>0</top>
           <width>860</width>
           <height>820</height>
-          <texture>scrims/hero-left.png</texture>
+          <texture colordiffuse="ground">scrims/hero-left.png</texture>
         </control>
         <control type="image">
           <left>0</left>
           <top>400</top>
           <width>1920</width>
           <height>420</height>
-          <texture>scrims/hero-bottom.png</texture>
+          <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
         <!-- The clear logo, or the name in the display font. Kodi sets text lower in its box than CSS
              does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of the top bar,

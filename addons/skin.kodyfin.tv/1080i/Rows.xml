@@ -342,8 +342,7 @@
       <textoffsetx>26</textoffsetx>
       <aligny>center</aligny>
       <pulseonselect>false</pulseonselect>
-      <texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>
-      <texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>
+      <include content="LookButton"><param name="focus" value="buttons/info-focus.png"/><param name="nofocus" value="buttons/info-nofocus.png"/><param name="border" value="60,16,26,16"/></include>
       <visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>
       <enable>$EXP[CarouselShown]</enable>
       <animation effect="fade" start="0" end="100" time="240">Visible</animation>

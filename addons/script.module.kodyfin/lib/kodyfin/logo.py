@@ -1,4 +1,5 @@
-"""Is a clear logo too dark for our dark hero? Measured from a small PNG.
+"""Does a clear logo vanish where it is drawn: too dark for our dark ground, or too light for Claro's
+light one? Measured from a small PNG.
 
 Pure Python with zlib only, because Kodi's Python has no imaging library.
 Logos are requested as small PNGs from the server, so this stays fast.
@@ -7,8 +8,10 @@ Logos are requested as small PNGs from the server, so this stays fast.
 import struct
 import zlib
 
-# Mean luma of the opaque pixels below which a logo vanishes on the ground colour.
+# Mean luma of the opaque pixels below which a logo vanishes on the dark ground colour, and above
+# which it vanishes on Claro's light page (#EDEFF3, luma 0.94): about as far from each ground.
 DARK = 0.30
+LIGHT = 0.65
 
 _SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}

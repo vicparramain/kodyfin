@@ -137,8 +137,9 @@ def layout(tag, focused, detailed):
              '          <control type="image">',
              "            <width>{}</width>".format(ROW_W),
              "            <height>64</height>",
-             '            <texture border="16" colordiffuse="{}">{}</texture>'.format(
-                 "text" if focused else "line", "shapes/r14.png" if focused else "shapes/outline-r14.png"),
+             # 2 px of nothing at the sides (settings/row*.png): the layout box clips what it holds
+             '            <texture border="20,16,20,16" colordiffuse="{}">{}</texture>'.format(
+                 "text" if focused else "line", "settings/row.png" if focused else "settings/row-outline.png"),
              "          </control>"]
     lines += image(right - 24, 20, 24, "settings/check.png", "ink" if focused else "accent", visible=SELECTED)
     if not detailed:
@@ -198,8 +199,8 @@ def dialog_button(control_id):
         "            <font>button22</font>",
         "            <textcolor>body</textcolor>",
         "            <focusedcolor>ink</focusedcolor>",
-        '            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>',
-        '            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>',
+        '            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>',
+        '            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>',
         "            <pulseonselect>false</pulseonselect>",
         "          </control>"])
 
@@ -257,7 +258,7 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
           <top>7</top>
           <width>320</width>
           <height>6</height>
-          <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
+          <texturebg border="3" colordiffuse="dialogtrack">shapes/bar.png</texturebg>
           <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
           <info>Container(6).ListItemAbsolute(0).PercentPlayed</info>
         </control>

@@ -962,3 +962,31 @@ msgstr "E{episode}"
 msgctxt "#30758"
 msgid "E{first}–E{last}"
 msgstr "E{first}–E{last}"
+
+msgctxt "#30380"
+msgid "Dark"
+msgstr "Oscuro"
+
+msgctxt "#30381"
+msgid "Black"
+msgstr "Negro"
+
+msgctxt "#30382"
+msgid "Light"
+msgstr "Claro"
+
+msgctxt "#30383"
+msgid "Coral"
+msgstr "Coral"
+
+msgctxt "#30384"
+msgid "Pink"
+msgstr "Rosa"
+
+msgctxt "#30385"
+msgid "Lime"
+msgstr "Lima"
+
+msgctxt "#30386"
+msgid "Neutral"
+msgstr "Neutro"

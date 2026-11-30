@@ -255,21 +255,21 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture>scrims/carousel-left.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-left.png</texture>
       </control>
       <control type="image">
         <left>0</left>
         <top>0</top>
         <width>1920</width>
         <height>200</height>
-        <texture>scrims/carousel-top.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-top.png</texture>
       </control>
       <control type="image">
         <left>0</left>
         <top>560</top>
         <width>1920</width>
         <height>340</height>
-        <texture>scrims/carousel-bottom.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-bottom.png</texture>
       </control>
       <control type="group">
         <include>CarouselKeySlide</include>

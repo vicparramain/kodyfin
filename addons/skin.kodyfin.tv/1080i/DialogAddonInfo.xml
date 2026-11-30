@@ -123,8 +123,10 @@
           <radioheight>32</radioheight>
           <textureradioonfocus colordiffuse="accent">settings/switch-on.png</textureradioonfocus>
           <textureradioonnofocus colordiffuse="accent">settings/switch-on.png</textureradioonnofocus>
-          <textureradioofffocus>settings/switch-off-focus.png</textureradioofffocus>
-          <textureradiooffnofocus>settings/switch-off.png</textureradiooffnofocus>
+          <include content="LookRadioOff">
+            <param name="focus" value="settings/switch-off-focus.png"/>
+            <param name="nofocus" value="settings/switch-off.png"/>
+          </include>
           <pulseonselect>false</pulseonselect>
           <visible>Control.IsEnabled(13)</visible>
         </control>

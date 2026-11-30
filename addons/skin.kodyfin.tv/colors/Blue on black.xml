@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written by tools/skin_assets.py themes from kodyfin.palette: edit the table there and run it again. AARRGGBB. -->
+<!-- Colour theme Blue on black: Ajustes' Modo black with Color de acento blue (Pantalla); Kodi's lookandfeel.skincolors. Kodi takes every colour not here from defaults.xml. -->
+<colors>
+  <!-- The page: follows the mode -->
+  <!-- The page: backgrounds, and the fades of artwork into it -->
+  <color name="ground">FF000000</color>
+  <!-- Keys, tiles, Kodi's settings rows -->
+  <color name="surface">FF131418</color>
+  <!-- Side panels -->
+  <color name="panel">FF0A0B0D</color>
+  <!-- Dialogs, menus, notifications -->
+  <color name="dialog">FF101115</color>
+  <!-- Where a picture is still to come: a photo's, a still's circle -->
+  <color name="avatar">FF191B21</color>
+  <!-- Borders, a field's underline, outlined buttons -->
+  <color name="line">FF2B2F37</color>
+  <!-- A dialog's edge and its rows' outlines -->
+  <color name="dialogline">FF202329</color>
+  <!-- The thin rule between values on a line -->
+  <color name="separator">FF373B44</color>
+  <!-- Buscar's keys: their 1 px edge -->
+  <color name="keyline">FF1D1F25</color>
+  <!-- A panel's edge, Ajustes' divider -->
+  <color name="panelline">FF1B1D22</color>
+  <!-- Text on the focus's fill -->
+  <color name="ink">FF000000</color>
+  <!-- Progress, availability, "new", a switch that is on -->
+  <color name="accent">FF6CB6FF</color>
+  <!-- Rows at rest in Ajustes and the panels -->
+  <color name="panelrow">0DF4F5F7</color>
+  <!-- Under a side panel on the page -->
+  <color name="dim">8C000000</color>
+  <!-- Under a dialog -->
+  <color name="dialogdim">B3000000</color>
+  <!-- A toast: volume, background tasks -->
+  <color name="card">F5101115</color>
+  <!-- Dark in every mode: the player, the screensaver and text over artwork (the page's colours as the dark mode draws them) -->
+  <color name="dark.accent">FF6CB6FF</color>
+  <!-- Ajustes' Modo: a preview of each mode, with this theme's accent -->
+  <color name="look.dark.accent">FF6CB6FF</color>
+  <color name="look.black.accent">FF6CB6FF</color>
+  <color name="look.light.accent">FF3F89CF</color>
+</colors>

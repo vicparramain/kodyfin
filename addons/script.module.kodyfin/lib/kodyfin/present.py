@@ -153,12 +153,26 @@ def logo_ref(item):
     return item.get("Id"), (item.get("ImageTags") or {}).get("Logo")
 
 
+class Logos(frozenset):
+    """The clear logos that vanish where they are drawn, by tag: the set itself, those too dark for
+    the dark scrim over artwork (a card's backdrop); page, those that vanish on the page in the mode in
+    use (the hero's, a page's title): the same dark ones in Oscuro and Negro, the light ones in Claro."""
+
+    def __new__(cls, dark=(), page=None):
+        logos = super().__new__(cls, dark)
+        logos.page = logos if page is None else frozenset(page)
+        return logos
+
+
 def artwork(item, image_url, dark_logos=()):
     """Netflix-style art: poster, landscape for cards, fanart for the hero, clear logo.
 
     Episodes use their series' art. Returns (art dict, landscape_kind) where
     landscape_kind is "thumb" (art that usually carries the title), "backdrop",
-    "still" or None.
+    "still" or None. The clear logo comes twice: clearlogo for the page (the hero, a page's title),
+    without the logos that vanish on the page in the mode in use, and cardlogo for a card's
+    backdrop, without those too dark for its scrim (dark_logos: a Logos, or a plain set of the dark
+    ones, which then rules both).
     """
     episode = item.get("Type") == "Episode"
     tags = item.get("ImageTags") or {}
@@ -199,8 +213,12 @@ def artwork(item, image_url, dark_logos=()):
             art["fanart"] = image_url(poster[0], "Primary", poster[1], **BLURRED)
         elif kind == "still":
             art["fanart"] = image_url(item["Id"], "Primary", tags["Primary"], **BACKDROP)
-    if all(logo) and logo[1] not in dark_logos:  # a dark logo vanishes on our ground
-        art["clearlogo"] = image_url(logo[0], "Logo", logo[1], **LOGO)
+    if all(logo):
+        address = image_url(logo[0], "Logo", logo[1], **LOGO)
+        if logo[1] not in getattr(dark_logos, "page", dark_logos):  # it would vanish on the page
+            art["clearlogo"] = address
+        if logo[1] not in dark_logos:  # a dark logo vanishes on a card's dark scrim
+            art["cardlogo"] = address
     if "landscape" in art:
         art["thumb"] = art["landscape"]
     return art, kind
@@ -301,7 +319,7 @@ def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False, in_co
     art, landscape_kind = artwork(item, image_url, dark_logos)
     if landscape_kind == "thumb":
         title_mode = "none"
-    elif art.get("clearlogo"):
+    elif art.get("cardlogo"):  # the card's backdrop carries the logo (CardBody)
         title_mode = "logo"
     else:
         title_mode = "text"

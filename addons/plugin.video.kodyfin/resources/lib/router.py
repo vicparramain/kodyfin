@@ -221,8 +221,16 @@ def cached_views(api):
 
 # ----- logos ----------------------------------------------------------------------
 
+def light_page():
+    """Is the page light (Claro)? The mode comes with Kodi's colour theme, and a new one reloads the
+    skin, so every list asks again."""
+    from kodyfin import palette
+    return palette.parse_theme(xbmc.getInfoLabel("Skin.CurrentColourTheme"))[0] == "light"
+
+
 def dark_logos(api, items):
-    """Logo tags too dark for our ground. Each logo is measured once, then cached."""
+    """The logos that vanish where they are drawn (present.Logos): too dark for our dark ground, and
+    on the page in Claro too light for it. Each logo is measured once, then cached."""
     try:
         with open(LOGO_CACHE, encoding="utf-8") as cached:
             measured = json.load(cached)
@@ -244,7 +252,10 @@ def dark_logos(api, items):
         os.makedirs(PROFILE, exist_ok=True)
         with open(LOGO_CACHE, "w", encoding="utf-8") as cache:
             json.dump(measured, cache)
-    return {tag for tag, value in measured.items() if value is not None and value < logo.DARK}
+    dark = {tag for tag, value in measured.items() if value is not None and value < logo.DARK}
+    if not light_page():
+        return present.Logos(dark)
+    return present.Logos(dark, {tag for tag, value in measured.items() if value is not None and value > logo.LIGHT})
 
 
 # ----- page cache: the page call keeps what its rows need a moment later ------------------

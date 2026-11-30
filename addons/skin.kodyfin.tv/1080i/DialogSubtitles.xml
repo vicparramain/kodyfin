@@ -55,21 +55,21 @@
           <width>44</width>
           <height>8</height>
           <visible>String.EndsWith(Control.GetLabel(140),...)</visible>
-          <include content="SubtitleSearchDots"/>
+          <include content="SubtitleSearchDots"><param name="colour" value="dark.text"/></include>
         </control>
         <control type="label" id="140">
           <width>auto</width>
           <height>30</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
         </control>
         <control type="label">
           <width>auto</width>
           <height>30</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>ageline</textcolor>
+          <textcolor>dark.ageline</textcolor>
           <label>·</label>
           <visible>!String.IsEmpty(Control.GetLabel(100))</visible>
         </control>
@@ -78,7 +78,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
         </control>
       </control>
       <control type="image" id="110">
@@ -116,13 +116,13 @@
         <height>64</height>
         <label>$LOCALIZE[31632]</label>
         <font>button</font>
-        <textcolor>text</textcolor>
-        <focusedcolor>ink</focusedcolor>
+        <textcolor>dark.text</textcolor>
+        <focusedcolor>dark.ink</focusedcolor>
         <textoffsetx>60</textoffsetx>
         <aligny>center</aligny>
         <pulseonselect>false</pulseonselect>
-        <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
-        <texturenofocus border="14" colordiffuse="line">shapes/outline-r12.png</texturenofocus>
+        <texturefocus border="14" colordiffuse="dark.text">shapes/r12.png</texturefocus>
+        <texturenofocus border="14" colordiffuse="dark.line">shapes/outline-r12.png</texturenofocus>
         <onup>120</onup>
         <ondown>150</ondown>
         <onleft>noop</onleft>
@@ -133,7 +133,7 @@
         <top>892</top>
         <width>24</width>
         <height>24</height>
-        <texture colordiffuse="text">osd/icons/search.png</texture>
+        <texture colordiffuse="dark.text">osd/icons/search.png</texture>
         <visible>!Control.HasFocus(160)</visible>
       </control>
       <control type="image">
@@ -141,7 +141,7 @@
         <top>892</top>
         <width>24</width>
         <height>24</height>
-        <texture colordiffuse="ink">osd/icons/search.png</texture>
+        <texture colordiffuse="dark.ink">osd/icons/search.png</texture>
         <visible>Control.HasFocus(160)</visible>
       </control>
 

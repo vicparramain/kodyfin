@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Colour theme Blue: Ajustes' Color de acento (Pantalla), Kodi's lookandfeel.skincolors.
-     Only the accent changes; Kodi takes every other colour from defaults.xml. The colours are
-     kodyfin.preferences.ACCENTS'. -->
+<!-- Written by tools/skin_assets.py themes from kodyfin.palette: edit the table there and run it again. AARRGGBB. -->
+<!-- Colour theme Blue: Ajustes' Modo dark with Color de acento blue (Pantalla); Kodi's lookandfeel.skincolors. Kodi takes every colour not here from defaults.xml. -->
 <colors>
+  <!-- The page: follows the mode -->
+  <!-- Progress, availability, "new", a switch that is on -->
   <color name="accent">FF6CB6FF</color>
+  <!-- Dark in every mode: the player, the screensaver and text over artwork (the page's colours as the dark mode draws them) -->
+  <color name="dark.accent">FF6CB6FF</color>
+  <!-- Ajustes' Modo: a preview of each mode, with this theme's accent -->
+  <color name="look.dark.accent">FF6CB6FF</color>
+  <color name="look.black.accent">FF6CB6FF</color>
+  <color name="look.light.accent">FF3F89CF</color>
 </colors>

@@ -56,7 +56,7 @@
         <top>73</top>
         <width>492</width>
         <height>3</height>
-        <texturebg colordiffuse="1FF4F5F7">white.png</texturebg>
+        <texturebg colordiffuse="tracksoft">white.png</texturebg>
         <midtexture colordiffuse="accent">white.png</midtexture>
       </control>
     </control>

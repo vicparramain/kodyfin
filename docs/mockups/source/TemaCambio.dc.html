@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cambiar de modo sin saltos: una capa del color de la página cubre la recarga</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.sheet{position:relative; width:1920px; height:1080px; overflow:hidden; background:#24272D; font-family:'Inter', system-ui, sans-serif}
+.frame{position:absolute; width:956px; height:536px; overflow:hidden}
+.frame iframe{position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform:scale(0.497917); transform-origin:0 0}
+.cover{position:absolute; left:0; top:0; width:956px; height:536px}
+.dots{position:absolute; left:448px; top:262px; display:flex; gap:8px}
+.dots span{width:10px; height:10px; border-radius:5px}
+.caption{position:absolute; left:16px; bottom:14px; max-width:880px; padding:8px 14px; border-radius:10px; background:rgba(10,11,14,0.82); color:#F4F5F7; font:500 19px/26px 'Inter', sans-serif}
+.caption b{font-weight:700; margin-right:8px}
+</style>
+</helmet>
+<!-- Changing the mode or the accent (Ajustes, Pantalla): Kodi reloads the whole skin for a colour
+     theme, so a cover in the page's colour comes first and the reload happens behind it -->
+<div class="sheet">
+<sc-for list="{{frames}}" as="f">
+<div class="frame" style="left:{{f.x}}px; top:{{f.y}}px">
+<iframe src="{{f.src}}" scrolling="no" title="{{f.title}}"></iframe>
+<sc-if value="{{f.cover > 0}}" hint-placeholder-val="{{false}}">
+<div class="cover" style="background:{{f.coverColour}}; opacity:{{f.cover}}"></div>
+</sc-if>
+<sc-if value="{{f.dots}}" hint-placeholder-val="{{false}}">
+<div class="dots"><span style="background:{{f.dotColour}}; opacity:1"></span><span style="background:{{f.dotColour}}; opacity:0.45"></span><span style="background:{{f.dotColour}}; opacity:0.25"></span></div>
+</sc-if>
+<p class="caption" style="margin:0"><b>{{f.step}}</b>{{f.text}}</p>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"from":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"to":{"editor":"enum","options":["dark","black","light"],"default":"light","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const from = this.props.from ?? 'dark';
+    const to = this.props.to ?? 'light';
+    const old = T.modes[from];
+    const page = (mode) => 'Tema.dc.html?screen=ajustes&mode=' + mode + '&focus=mode:' + to;
+    const frames = [
+      { step: '1', text: 'OK en Claro. Ajustes guarda dónde está el foco.', src: page(from), cover: 0 },
+      { step: '2', text: 'Una capa del color de la página sube en 200 ms; nada se mueve.', src: page(from), cover: 0.55,
+        coverColour: old.ground },
+      { step: '3', text: 'Detrás, Kodi carga el nuevo tema y Ajustes vuelve a la misma fila. Tras 0,7 s, los tres puntos.',
+        src: page(to), cover: 1, coverColour: old.ground, dots: true, dotColour: old.text },
+      { step: '4', text: 'La capa se desvanece en 250 ms: el nuevo aspecto, con el foco donde estaba.', src: page(to),
+        cover: 0.35, coverColour: old.ground }
+    ].map((f, i) => Object.assign(f, { x: (i % 2) * 964, y: Math.floor(i / 2) * 544, title: 'Paso ' + f.step }));
+    return { frames: frames };
+  }
+}
+</script>
+</body>
+</html>

@@ -73,7 +73,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>clock</font>
-      <textcolor>clock</textcolor>
+      <textcolor>dark.clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
       <visible>!Window.IsActive(fullscreenvideo)</visible>
     </control>
@@ -85,7 +85,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>clock</font>
-      <textcolor>clock</textcolor>
+      <textcolor>dark.clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
       <visible>Window.IsActive(fullscreenvideo)</visible>
     </control>
@@ -102,7 +102,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>caption</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31820]</label>
       </control>
       <!-- The clear logo sits on the line under it; without one, the name in the display font -->
@@ -120,7 +120,7 @@
         <height>72</height>
         <aligny>center</aligny>
         <font>display60</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.recap.title)]</label>
         <visible>String.IsEmpty(Window(Home).Property(kodyfin.recap.logo))</visible>
       </control>
@@ -130,7 +130,7 @@
         <height>30</height>
         <aligny>center</aligny>
         <font>meta</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.recap.point)]</label>
       </control>
       <!-- Up to fifteen lines of Inter 26, Kodi's 39 px apart, a blank one between paragraphs (the
@@ -140,7 +140,7 @@
         <width>860</width>
         <height>585</height>
         <font>body</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.recap.text)]</label>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
         <visible>$EXP[RecapReady]</visible>
@@ -149,7 +149,7 @@
       <control type="group">
         <top>198</top>
         <visible>$EXP[RecapLoading]</visible>
-        <include content="SubtitleSearchDots"><param name="colour" value="text"/></include>
+        <include content="SubtitleSearchDots"><param name="colour" value="dark.text"/></include>
         <control type="label">
           <left>54</left>
           <top>-16</top>
@@ -157,7 +157,7 @@
           <height>39</height>
           <aligny>center</aligny>
           <font>body</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>$VAR[RecapBusyLine]</label>
         </control>
       </control>
@@ -167,7 +167,7 @@
         <width>860</width>
         <height>117</height>
         <font>body</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.recap.message)]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.recap.state),message)</visible>
       </control>
@@ -187,7 +187,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>hint</font>
-      <textcolor>quiet</textcolor>
+      <textcolor>dark.quiet</textcolor>
       <label>$LOCALIZE[31033]</label>
     </control>
   </controls>

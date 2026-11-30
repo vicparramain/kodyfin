@@ -970,3 +970,31 @@ msgstr ""
 msgctxt "#30758"
 msgid "E{first}–E{last}"
 msgstr ""
+
+msgctxt "#30380"
+msgid "Dark"
+msgstr ""
+
+msgctxt "#30381"
+msgid "Black"
+msgstr ""
+
+msgctxt "#30382"
+msgid "Light"
+msgstr ""
+
+msgctxt "#30383"
+msgid "Coral"
+msgstr ""
+
+msgctxt "#30384"
+msgid "Pink"
+msgstr ""
+
+msgctxt "#30385"
+msgid "Lime"
+msgstr ""
+
+msgctxt "#30386"
+msgid "Neutral"
+msgstr ""
