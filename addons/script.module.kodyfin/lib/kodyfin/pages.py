@@ -10,11 +10,13 @@ import math
 import re
 from collections import namedtuple
 
-from . import genres, metrics, ratings, roles
+from . import fit, genres, metrics, ratings, roles
 from .present import (LANDSCAPE, TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text,
                       series_years, title_size, tone)
 
-Button = namedtuple("Button", "kind label value")
+# alike: the other labels the button takes on the same page (Marcar como vista and no vista): it is
+# as wide as the widest of them, so the buttons after it never move as it changes (button_text)
+Button = namedtuple("Button", "kind label value alike", defaults=((),))
 Person = namedtuple("Person", "id name role photo initials tone")
 # id: the media source; label: its resolution, for Elegir versión ('1080p'); item_id: the copy (a
 # film can sit in several libraries), None for one copy; quality: as the rest of kodyfin says it
@@ -51,12 +53,41 @@ def _spaces(pixels, size=24):
     return " " * max(1, int(round(pixels / space)))
 
 
-def button_text(label, value=""):
-    """A page button's label: room for its icon, the label, and the value in a quieter colour."""
+def button_text(label, value="", alike=()):
+    """A page button's label: room for its icon, the label, and the value in a quieter colour; then,
+    when the button takes other labels on the same page (alike), spaces up to the widest one's width
+    as Kodi draws it, so the button keeps one width and the buttons after it never move."""
     text = _spaces(BUTTON_ICON_ROOM) + label
     if value:
         text += _spaces(BUTTON_VALUE_GAP) + "[COLOR quiet]" + value + "[/COLOR]"
+    if alike:
+        text += _padding(max(_drawn(button_text(other)) for other in alike) - _drawn(text))
     return text
+
+
+# The skin's button font (Font.xml's button), and the spaces a label is padded with, widest first:
+# a space, a thin and a hair space (6, 4 and 2 px at 24 px in Kodi)
+BUTTON_FONT, BUTTON_SIZE = "inter-semibold", 24
+PAD_SPACES = (" ", "\u2009", "\u200a")
+
+
+def _drawn(text):
+    """A button label's width as Kodi draws it, its colour tags left out."""
+    return fit.kodi_width(_COLOUR_TAGS.sub("", text), BUTTON_FONT, BUTTON_SIZE)
+
+
+def _padding(pixels):
+    """Spaces as wide as pixels as Kodi draws them (a pixel short at most where their widths cannot
+    add up to it); none for nothing or less."""
+    out = ""
+    for space in PAD_SPACES:
+        if pixels <= 0:
+            break
+        step = fit.kodi_width(space, BUTTON_FONT, BUTTON_SIZE)
+        count = pixels // step
+        out += space * count
+        pixels -= count * step
+    return out
 
 
 # The page's row of buttons (MyVideoNav.xml): 1700 px wide, buttons 16 apart, each 26 px of padding
@@ -68,9 +99,9 @@ ROUND_BUTTON = 64
 _COLOUR_TAGS = re.compile(r"\[/?COLOR[^\]]*\]")
 
 
-def button_width(label, value=""):
-    """How wide Kodi draws a page button with this label and value."""
-    text = _COLOUR_TAGS.sub("", button_text(label, value))
+def button_width(label, value="", alike=()):
+    """How wide Kodi draws a page button with this label and value (and the labels alike)."""
+    text = _COLOUR_TAGS.sub("", button_text(label, value, alike))
     return metrics.text_width(text, "inter-semibold", 24) * KODI_WIDER + BUTTON_PADDING
 
 
@@ -80,7 +111,8 @@ def round_buttons(buttons, room=BUTTON_ROW):
     name on the line below, as Netflix and Prime Video do."""
     if len(buttons) < 2:
         return False
-    return sum(button_width(button.label, button.value) for button in buttons) + BUTTON_GAP * (len(buttons) - 1) > room
+    return (sum(button_width(button.label, button.value, button.alike) for button in buttons)
+            + BUTTON_GAP * (len(buttons) - 1) > room)
 
 
 def tab_width(label, count, fresh=False, watched=False):
@@ -320,7 +352,9 @@ def movie_page(item, texts, image_url, dark_logos=(), copies=(), library_of=None
     # Valorar (mockup 75): the rating of any copy, the opened one's first
     buttons.append(Button("rate", texts.rate, ""))
     played = any((copy.get("UserData") or {}).get("Played") for copy in copies)
-    buttons.append(Button("unseen", texts.mark_unseen, "") if played else Button("seen", texts.mark_seen, ""))
+    # Marcar como vista and no vista, which a press turns into the other: one width for both
+    buttons.append(Button("unseen", texts.mark_unseen, "", (texts.mark_seen,)) if played
+                   else Button("seen", texts.mark_seen, "", (texts.mark_unseen,)))
 
     # Play: the best version, in its own copy; the media source only when there is a choice
     best = found[0] if found else None

@@ -44,6 +44,16 @@ def width(text, font, size):
 _width = width
 
 
+def kodi_width(text, font, size):
+    """How wide Kodi sets a line of text in one of metrics.FONTS at size px, to the pixel: each
+    glyph's advance as FreeType scales it (26.6 fixed point, light hinting) rounded to whole pixels,
+    added up with no kerning, as HarfBuzz's advances go unused (CGUIFontTTF::GetTextWidthInternal).
+    Kodi counts the last glyph's ink where it reaches past its advance, which advances do not tell."""
+    units_per_em, missing, widths = metrics.FONTS[font]
+    scale = (int(size * 64 + 0.5) * 65536 + units_per_em // 2) // units_per_em  # FT_DivFix
+    return sum((((widths.get(ch, missing) * scale + 0x8000) >> 16) + 32) >> 6 for ch in text or "")
+
+
 def first_fitting(candidates, font, size, room):
     """The first of the texts that fits in one line of `room` px; when none does, the last one
     with as many whole words as fit and an ellipsis. Candidates go from the fullest to the

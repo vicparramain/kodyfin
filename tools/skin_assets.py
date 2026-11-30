@@ -627,6 +627,9 @@ METRIC_FONTS = {"inter-semibold": "Inter-SemiBold.ttf", "inter-regular": "Inter-
                 "archivo-expanded": "Archivo-ExpandedExtraBold.ttf"}  # library tiles' names
 # Latin-1, Latin Extended-A and the punctuation our texts use
 METRIC_CHARS = [chr(c) for c in list(range(0x20, 0x7F)) + list(range(0xA0, 0x180))] + list("–—‘’“”«»…·•−")
+# The spaces that pad a label to a width (kodyfin.pages): the thin and the hair space. Measured
+# too, but left out of the width of a character missing, which the others give
+PAD_CHARS = ["\u2009", "\u200a"]
 
 
 def build_metrics():
@@ -643,6 +646,7 @@ def build_metrics():
         cmap, metrics = font.getBestCmap(), font["hmtx"].metrics
         widths = {ch: metrics[cmap[ord(ch)]][0] for ch in METRIC_CHARS if ord(ch) in cmap}
         average = round(sum(widths.values()) / len(widths))
+        widths.update((ch, metrics[cmap[ord(ch)]][0]) for ch in PAD_CHARS if ord(ch) in cmap)
         body = ", ".join("{!r}: {}".format(ch, width) for ch, width in widths.items())
         lines.append("    {!r}: ({}, {}, {{{}}}),".format(key, font["head"].unitsPerEm, average, body))
     lines += ["}", "", "",
