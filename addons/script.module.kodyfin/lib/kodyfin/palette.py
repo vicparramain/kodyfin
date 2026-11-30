@@ -54,7 +54,7 @@ PAGE = (
     ("text", "FFF4F5F7", "FFF4F5F7", "FF111318", "Titles, labels; the focus's fill"),
     ("body", "FFC9CCD3", "FFC9CCD3", "FF353B45", "Plots, values"),
     ("meta", "FFA3A7B0", "FFA3A7B0", "FF4C525E", "Meta lines, help"),
-    ("quiet", "FF8A8F99", "FF8A8F99", "FF5D6470", "Hints, captions, counts"),
+    ("quiet", "FF8A8F99", "FF8A8F99", "FF58606C", "Hints, captions, counts"),
     ("clock", "FFE6E8EC", "FFE6E8EC", "FF22262D", "The clock"),
     ("ink", "FF0A0B0E", "FF000000", "FFFFFFFF", "Text on the focus's fill"),
     ("inksub", "FF4A4F59", "FF4A4F59", "FFAAAFB9", "Quieter text on the focus's fill"),
@@ -62,7 +62,8 @@ PAGE = (
     ("accent", "accent", "accent", "accent", "Progress, availability, \"new\", a switch that is on"),
     # Translucent layers
     ("selected", "1AF4F5F7", "1AF4F5F7", "14111318", "The place on show while the focus is elsewhere"),
-    ("herotrack", "33F4F5F7", "33F4F5F7", "24111318", "A progress line's track on the page"),
+    ("herotrack", "33F4F5F7", "33F4F5F7", "B3FFFFFF", "A progress line's track on the page (in Claro lighter than "
+     "the page, so the accent holds 3:1 against it)"),
     ("lettercurrent", "1FF4F5F7", "1FF4F5F7", "1A111318", "The grid's letter of the poster in focus"),
     ("panelrow", "0AF4F5F7", "0DF4F5F7", "CCFFFFFF", "Rows at rest in Ajustes and the panels"),
     ("ageline", "FF5A5F69", "FF5A5F69", "FF8F96A0", "The age badge's outline"),
