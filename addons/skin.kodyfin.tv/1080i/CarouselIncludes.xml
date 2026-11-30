@@ -20,9 +20,16 @@
      carousel dimmed at 35 % after a second press (the user's "grayed out"). -->
 <includes>
   <expression name="CarouselFading">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
-  <!-- The current dot fills over the 8 s: with the focus on Ver ficha, a second after the last key,
-       and not while a fade is under way -->
-  <expression name="CarouselFilling">Control.HasFocus(5052) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + Integer.IsGreater(Container(5050).NumItems,1)</expression>
+  <!-- The current dot fills over the 8 s, with the focus on Ver ficha, from a second after the last
+       key, and not while a fade is under way: Timers.xml's carouselfill counts the seconds. It fills
+       an eighth a second, each a glide of 240 ms, and Kodi draws nothing in between: filled over the
+       whole 8 s, it had Kodi draw every frame (on the Streamer, 29 % of the CPU on the carousel
+       against 12 % on a row). Past the eighth second (a fade waiting for a row that loads) it stays
+       full. The timer's own conditions again, read every frame: Kodi looks at timers every half
+       second, and a key must empty the dot at once. -->
+  <expression name="CarouselFilling">Skin.TimerIsRunning(carouselfill) + Control.HasFocus(5052) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
+  <!-- The fill has reached the pill's right end: the last step's glide is over, or the fade waits -->
+  <expression name="CarouselFilled">$EXP[CarouselFilling] + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carouselfill),7)</expression>
 
   <!-- A pick's backdrop, from the top of the screen to where Seguir viendo starts; a tone where the
        server has none -->
@@ -310,24 +317,96 @@
         <animation effect="slide" end="100,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,6)">Conditional</animation>
         <animation effect="slide" end="120,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,7)">Conditional</animation>
         <animation effect="slide" end="140,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,8)">Conditional</animation>
+        <!-- The pill: its track and its fill each a round end, a middle and a round end (the dot's
+             halves, 1:1), so the fill's ends stay round at every width. Where an end of the fill lies
+             over one of the track's, the track's leaves: two anti-aliased curves over each other add
+             up into a light rim. -->
         <control type="image">
           <left>0</left>
           <top>0</top>
-          <width>44</width>
+          <width>5</width>
           <height>10</height>
-          <texture border="5" colordiffuse="carouseltrack">shapes/r5.png</texture>
+          <texture colordiffuse="carouseltrack">shapes/dot-left.png</texture>
+          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[CarouselFilling]">Conditional</animation>
         </control>
         <control type="image">
-          <left>0</left>
+          <left>5</left>
           <top>0</top>
-          <width>44</width>
+          <width>34</width>
           <height>10</height>
-          <texture border="5" colordiffuse="text">shapes/r5.png</texture>
-          <animation effect="zoom" start="100,100" end="0,100" center="0,5" time="0" condition="!$EXP[CarouselFilling]">Conditional</animation>
-          <animation effect="zoom" start="0,100" end="100,100" center="0,5" time="8000" reversible="false" condition="$EXP[CarouselFilling]">Conditional</animation>
+          <texture colordiffuse="carouseltrack">white.png</texture>
+        </control>
+        <control type="image">
+          <left>39</left>
+          <top>0</top>
+          <width>5</width>
+          <height>10</height>
+          <texture colordiffuse="carouseltrack">shapes/dot-right.png</texture>
+          <animation effect="fade" start="100" end="0" time="0" delay="240" reversible="false" condition="$EXP[CarouselFilled]">Conditional</animation>
+        </control>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[CarouselFilling]">Conditional</animation>
+          <!-- Drawn first, 1 px under each end: the fill is opaque, so no pixel the rounding of a
+               glide leaves between them shows the track -->
+          <control type="image">
+            <left>4</left>
+            <top>0</top>
+            <width>36</width>
+            <height>10</height>
+            <texture colordiffuse="text">white.png</texture>
+            <include content="CarouselFillMiddle"><param name="second" value="0"/><param name="from" value="5.556"/><param name="to" value="16.667"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="1"/><param name="from" value="16.667"/><param name="to" value="30.556"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="2"/><param name="from" value="30.556"/><param name="to" value="41.667"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="3"/><param name="from" value="41.667"/><param name="to" value="52.778"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="4"/><param name="from" value="52.778"/><param name="to" value="63.889"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="5"/><param name="from" value="63.889"/><param name="to" value="77.778"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="6"/><param name="from" value="77.778"/><param name="to" value="88.889"/></include>
+            <include content="CarouselFillMiddle"><param name="second" value="7"/><param name="from" value="88.889"/><param name="to" value="100"/></include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>5</width>
+            <height>10</height>
+            <texture colordiffuse="text">shapes/dot-left.png</texture>
+          </control>
+          <control type="image">
+            <left>39</left>
+            <top>0</top>
+            <width>5</width>
+            <height>10</height>
+            <texture colordiffuse="text">shapes/dot-right.png</texture>
+            <include content="CarouselFillEnd"><param name="second" value="0"/><param name="from" value="-34"/><param name="to" value="-30"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="1"/><param name="from" value="-30"/><param name="to" value="-25"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="2"/><param name="from" value="-25"/><param name="to" value="-21"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="3"/><param name="from" value="-21"/><param name="to" value="-17"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="4"/><param name="from" value="-17"/><param name="to" value="-13"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="5"/><param name="from" value="-13"/><param name="to" value="-8"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="6"/><param name="from" value="-8"/><param name="to" value="-4"/></include>
+            <include content="CarouselFillEnd"><param name="second" value="7"/><param name="from" value="-4"/><param name="to" value="0"/></include>
+          </control>
         </control>
       </control>
     </control>
+  </include>
+  <!-- A second of the fill (carouselfill counts them): the middle grows by an eighth of the 34 px
+       between the ends, in whole pixels, and the right end slides with it, the same 240 ms glide. Not
+       reversible: as the count moves on, the step drops at once and the next starts where it ended. -->
+  <include name="CarouselFillMiddle">
+    <param name="second"/>
+    <param name="from"/>
+    <param name="to"/>
+    <definition>
+      <animation effect="zoom" start="$PARAM[from],100" end="$PARAM[to],100" center="4,5" time="240" tween="cubic" easing="out" reversible="false" condition="$EXP[CarouselFilling] + Integer.IsEqual(Skin.TimerElapsedSecs(carouselfill),$PARAM[second])">Conditional</animation>
+    </definition>
+  </include>
+  <include name="CarouselFillEnd">
+    <param name="second"/>
+    <param name="from"/>
+    <param name="to"/>
+    <definition>
+      <animation effect="slide" start="$PARAM[from],0" end="$PARAM[to],0" time="240" tween="cubic" easing="out" reversible="false" condition="$EXP[CarouselFilling] + Integer.IsEqual(Skin.TimerElapsedSecs(carouselfill),$PARAM[second])">Conditional</animation>
+    </definition>
   </include>
   <!-- Dot n: a dot while another pick shows, the pill's room while this one does -->
   <include name="CarouselDot">
@@ -336,7 +415,7 @@
       <control type="image">
         <width>10</width>
         <height>10</height>
-        <texture colordiffuse="carouseldot">masks/circle.png</texture>
+        <texture colordiffuse="carouseldot">shapes/dot.png</texture>
         <visible>Integer.IsGreaterOrEqual(Container(5050).NumItems,$PARAM[n]) + !Integer.IsEqual(Container(5050).CurrentItem,$PARAM[n])</visible>
       </control>
       <control type="image">

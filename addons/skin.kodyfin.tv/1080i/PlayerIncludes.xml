@@ -1513,6 +1513,22 @@
        service (episode.N): from where it was left, under the cover the next episode starts
        with (Skips.switch_to); on the one playing, the panel closes. A row: 544x88 with 8 between,
        the still 128x72 with the watched mark and the bar of a begun episode. -->
+  <!-- A step of an Episodios row's bar: the fill from the still's rounded corner (9-slice, its left
+       6 px the curve) to a straight end -->
+  <include name="OsdEpisodeFill">
+    <param name="width"/>
+    <param name="shown"/>
+    <definition>
+      <control type="image">
+        <left>8</left>
+        <top>76</top>
+        <width>$PARAM[width]</width>
+        <height>4</height>
+        <texture border="6,0,0,0" colordiffuse="accent">shapes/still-bar-left.png</texture>
+        <visible>$PARAM[shown]</visible>
+      </control>
+    </definition>
+  </include>
   <include name="OsdEpisodeRow">
     <param name="focused"/>
     <definition>
@@ -1528,20 +1544,59 @@
         <texture border="16" colordiffuse="text">shapes/r14.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
+      <!-- The still, 1:1 (masks/still-row.png), cut by its bar as Seguir viendo's cards are (CardPicture):
+           from 5 % without the bar's left corner, which the fill's first step covers and draws
+           alone; from 95 % down to the bar, which the fill draws whole -->
       <control type="image">
         <left>8</left>
         <top>8</top>
         <width>128</width>
         <height>72</height>
-        <texture diffuse="masks/still.png" colordiffuse="avatar">white.png</texture>
+        <texture diffuse="masks/still-row.png" colordiffuse="avatar">white.png</texture>
+        <visible>Integer.IsLess(ListItem.Property(percent),5)</visible>
       </control>
       <control type="image">
         <left>8</left>
         <top>8</top>
         <width>128</width>
         <height>72</height>
-        <texture diffuse="masks/still.png" background="true">$INFO[ListItem.Property(still)]</texture>
+        <texture diffuse="masks/still-row.png" background="true">$INFO[ListItem.Property(still)]</texture>
         <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>Integer.IsLess(ListItem.Property(percent),5)</visible>
+      </control>
+      <control type="image">
+        <left>8</left>
+        <top>8</top>
+        <width>128</width>
+        <height>72</height>
+        <texture diffuse="masks/still-row-cut.png" colordiffuse="avatar">white.png</texture>
+        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),95)</visible>
+      </control>
+      <control type="image">
+        <left>8</left>
+        <top>8</top>
+        <width>128</width>
+        <height>72</height>
+        <texture diffuse="masks/still-row-cut.png" background="true">$INFO[ListItem.Property(still)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),95)</visible>
+      </control>
+      <control type="image">
+        <left>8</left>
+        <top>8</top>
+        <width>128</width>
+        <height>72</height>
+        <texture diffuse="masks/still-row-top.png" colordiffuse="avatar">white.png</texture>
+        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
+      </control>
+      <control type="image">
+        <left>8</left>
+        <top>8</top>
+        <width>128</width>
+        <height>72</height>
+        <texture diffuse="masks/still-row-top.png" background="true">$INFO[ListItem.Property(still)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
       </control>
       <control type="image">
         <left>14</left>
@@ -1556,87 +1611,32 @@
         <top>76</top>
         <width>128</width>
         <height>4</height>
-        <texture colordiffuse="herotrack">white.png</texture>
-        <visible>!String.IsEmpty(ListItem.Property(percent))</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>13</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),15)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>26</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),15) + Integer.IsLess(ListItem.Property(percent),25)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>38</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),25) + Integer.IsLess(ListItem.Property(percent),35)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>51</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),35) + Integer.IsLess(ListItem.Property(percent),45)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>64</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),45) + Integer.IsLess(ListItem.Property(percent),55)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>77</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),55) + Integer.IsLess(ListItem.Property(percent),65)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>90</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),65) + Integer.IsLess(ListItem.Property(percent),75)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>102</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),75) + Integer.IsLess(ListItem.Property(percent),85)</visible>
-      </control>
-      <control type="image">
-        <left>8</left>
-        <top>76</top>
-        <width>115</width>
-        <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
-        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),85) + Integer.IsLess(ListItem.Property(percent),95)</visible>
+        <texture colordiffuse="herotrack">shapes/still-bar.png</texture>
+        <visible>!String.IsEmpty(ListItem.Property(percent)) + Integer.IsLess(ListItem.Property(percent),5)</visible>
       </control>
       <control type="image">
         <left>8</left>
         <top>76</top>
         <width>128</width>
         <height>4</height>
-        <texture colordiffuse="accent">white.png</texture>
+        <texture colordiffuse="herotrack">shapes/still-bar-track.png</texture>
+        <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),95)</visible>
+      </control>
+      <include content="OsdEpisodeFill"><param name="width" value="13"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),15)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="26"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),15) + Integer.IsLess(ListItem.Property(percent),25)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="38"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),25) + Integer.IsLess(ListItem.Property(percent),35)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="51"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),35) + Integer.IsLess(ListItem.Property(percent),45)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="64"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),45) + Integer.IsLess(ListItem.Property(percent),55)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="77"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),55) + Integer.IsLess(ListItem.Property(percent),65)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="90"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),65) + Integer.IsLess(ListItem.Property(percent),75)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="102"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),75) + Integer.IsLess(ListItem.Property(percent),85)"/></include>
+      <include content="OsdEpisodeFill"><param name="width" value="115"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),85) + Integer.IsLess(ListItem.Property(percent),95)"/></include>
+      <control type="image">
+        <left>8</left>
+        <top>76</top>
+        <width>128</width>
+        <height>4</height>
+        <texture colordiffuse="accent">shapes/still-bar.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
       </control>
       <control type="label">
