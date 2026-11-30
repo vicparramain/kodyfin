@@ -194,6 +194,22 @@ class Client(object):
         media = "movie" if kind == "Movie" else "tv"
         return self.get("/{}/{}/watch/providers".format(media, tmdb_id), language=None)
 
+    def providers(self, media, region="ES"):
+        """TMDb's providers of films (media "movie") or series ("tv") in a region, each with its logo:
+        TMDb's answer as it comes (kodyfin.providers.catalog reads it)."""
+        return self.get("/watch/providers/{}".format(media), watch_region=region)
+
+    def discover_movies(self, person_id, provider_ids, kinds, region="ES", page=1):
+        """A person's films (cast or crew) that one of provider_ids offers in region as one of kinds
+        (flatrate, free, ads, rent, buy): ([TMDb id], how many pages). The person page's films on the
+        user's services, a request per service, instead of a request per film."""
+        data = self.get("/discover/movie", with_people=person_id, watch_region=region,
+                        with_watch_providers="|".join(str(provider) for provider in provider_ids),
+                        with_watch_monetization_types="|".join(kinds), include_adult="false",
+                        sort_by="popularity.desc", page=page if page > 1 else None, language=None)
+        return ([str(result["id"]) for result in data.get("results") or [] if result.get("id")],
+                data.get("total_pages") or 1)
+
     def details(self, kind, tmdb_id):
         """A film's or series' details in Spanish with where to watch it appended, in one request:
         TMDb's answer as it comes (kodyfin.providers.about and offers read it). Mi lista's titles from

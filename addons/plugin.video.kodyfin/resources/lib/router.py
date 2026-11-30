@@ -39,15 +39,15 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
                                    the row>, and without tmdb when the server has no TMDb id: then
                                    with name and match=<type>:<id>; from the player's Reparto with
                                    player=1 too (kodyfin.playing.person_path): Back returns to the video
-  ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
+  ?row=person&key=..&part=server|services&filter=..&t=..  the person page's two rows
   ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the top bar
   ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
                                    page kept (v: their version); top10 while the list is empty
 Actions:
   ?action=play&id=..&ticks=..[&source=..][&ask=1]   through JellyCon; ask=1 asks where to start
   ?action=trailer&video=..         a YouTube trailer
-  ?action=missing&kind=..&tmdb=..&title=..&year=..  a title not on the server: its dialog (mockup L32):
-                                   where to watch it, Añadir a Mi lista (or Quitar), Ver en <app>, its trailer
+  ?action=missing&kind=..&tmdb=..&title=..&year=..  a title from the user's services: its dialog (mockup
+                                   L32): where to watch it, Añadir a Mi lista (or Quitar), Ver en <app>, its trailer
   ?action=elsewhere&kind=..&tmdb=..&title=..&year=..  OK on a title from elsewhere in Mi lista: opens it
                                    in its app (Mi lista para todo), else its dialog
   ?action=version&id=..            pick a version, then play it
@@ -147,17 +147,18 @@ RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: wha
 DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
 # Mi lista para todo (kodyfin.elsewhere, kodyfin.providers): the titles from elsewhere it keeps, and where
-# each title the server lacks can be watched in Spain (JustWatch's data through TMDb)
+# each title the server lacks can be watched in Spain on the user's services (Mis servicios; JustWatch's
+# data through TMDb). Jellyfin first, always, and a title no one can watch is never shown.
 ELSEWHERE = os.path.join(PROFILE, "elsewhere.json")  # kodyfin.elsewhere.FILENAME
 WATCH = os.path.join(PROFILE, "watch.json")  # kodyfin.providers.FILENAME
 WHERE_TEXT_IDS = {"flatrate": 30800, "free": 30801, "ads": 30802, "rent": 30803, "buy": 30804, "also": 30805,
-                  "chip": 30806, "nowhere": 30125, "nowhere_hint": 30807, "opens": 30808, "source": 30809}
+                  "opens": 30808, "source": 30809}
 WATCH_ON, WITH_WHERE, WHERE_HINT, LIST_SAVED, LIST_LEFT = 30810, 30811, 30812, 30814, 30815
-# Threads asking TMDb where a person page's titles are, once the row has listed them: each keeps one
-# connection for its share
+# Threads asking TMDb which of a person's titles are on the user's services, each with one connection for its
+# share; and the person's series looked at one by one (TMDb finds no series by person on a service), the most
+# popular alone
 WHERE_AT_ONCE = 4
-# What a call does once Kodi has its listing (run): the page never waits for it
-AFTER_LISTING = []
+SERIES_LOOKUPS = 12
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
                                                                                   30048, 30049)
 
@@ -184,8 +185,8 @@ PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "direct
                    "director_male": 30084, "directing": 30085, "writing": 30086, "production": 30087,
                    "creator": 30088, "sound": 30089, "camera": 30090, "editing": 30091, "as_role": 30030,
                    **ROLE_TEXT_IDS}
-# The person page's own texts
-ALL_COUNT, SERVER_COUNT, MOVIES_PILL, SHOWS_PILL, CAST_LABEL, NOT_HERE, NOT_ON_SERVER = range(30120, 30127)
+# The person page's own texts: Todo with its count, Películas, Series, and Reparto for the eyebrow
+ALL_COUNT, MOVIES_PILL, SHOWS_PILL, CAST_LABEL = 30120, 30122, 30123, 30124
 
 
 def people_texts():
@@ -995,10 +996,9 @@ PHOTO_SIZE, POSTER_SIZE = "h632", "w342"
 BACKDROP_SIZE = "w1280"
 # What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
 PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
-# A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
+# A poster's chip (SERIE) is a label on a pill of one of these widths (PersonIncludes.xml):
 # JetBrains Mono SemiBold 15 is 9 px a character, with 8 px each side
 TAG_WIDTHS = (64, 80, 96, 112, 128, 144)
-TAG_CHARS = 14  # what the widest pill holds: EN PRIME VIDEO, NO DISPONIBLE
 
 
 def tmdb_client():
@@ -1115,36 +1115,44 @@ def server_only(api, params):
 
 
 def person_page(handle, api, params):
-    """The person page (mockup 06): photo, name, meta line and bio from TMDb, the filter pills
-    with their counts, and two rows (?row=person) of the titles the server has and those it
-    lacks. It lists one item, the person. Its rows read what this call keeps (recall
-    "person-<key>"): a filter (chosen in the skin) asks the server only for its posters."""
+    """The person page (mockup 06): photo, name, meta line and bio from TMDb, the filter pills with their
+    counts, and two rows (?row=person): En Kodyfin, the titles the server has, then En tus servicios, those
+    one of the user's services has (Mis servicios). Jellyfin first, always (a title the server has is its,
+    whatever service has it too), and a title nobody can watch is not shown (the user's rules, 30 November
+    2026). It lists one item, the person. Its rows read what this call keeps (recall "person-<key>"): a
+    filter (chosen in the skin) asks the server only for its posters."""
     import zlib
 
-    from kodyfin import metrics, people, tmdb
+    from kodyfin import metrics, people, providers, tmdb
     if not (params.get("tmdb") or params.get("name")):
         return []
     localised, words = texts(), people_texts()
     data, tmdb_id = find_person(params)
+    setup = my_services()
     if data:
         titles = people.credits(data, time.strftime("%Y-%m-%d"))
         found = server_titles(api, titles, params)
         key = str(tmdb_id)
+        elsewhere_found = on_services(titles, found, tmdb_id, setup)
     else:
         titles, found = server_only(api, params)
         key = "s" + (params.get("person") or str(zlib.crc32(params.get("name", "").encode("utf-8"))))
-    shown = people.rows(titles, set(found))
-    counts = people.counts(titles, set(found))
+        elsewhere_found = {}
+    shown = people.rows(titles, set(found), set(elsewhere_found))
+    counts = people.counts(titles, set(found), set(elsewhere_found))
 
     def server_entry(title):
         copy = found[(title.kind, title.tmdb)]
         return {"id": copy.id, "is4k": copy.is4k, "line": people.line(title, words, localised.show)}
 
+    def service_entry(title):
+        return {"kind": title.kind, "tmdb": title.tmdb, "title": title.title, "year": title.year,
+                "poster": title.poster, "line": people.line(title, words, localised.show),
+                "service": elsewhere_found[(title.kind, title.tmdb)]}
+
     state = {"key": key, "rows": {
         name: {"server": [server_entry(title) for title in part.server],
-               "missing": [{"kind": title.kind, "tmdb": title.tmdb, "title": title.title, "year": title.year,
-                            "poster": title.poster, "line": people.line(title, words, localised.show)}
-                           for title in part.missing]}
+               "services": [service_entry(title) for title in part.services]}
         for name, part in shown.items()}}
     remember("person-" + key, state)
 
@@ -1157,11 +1165,10 @@ def person_page(handle, api, params):
         person = server_person(api, params)
         tag = (person.get("ImageTags") or {}).get("Primary")
         photo = api.image_url(person["Id"], "Primary", tag, **people.PHOTO) if tag else ""
-    # Room before a pill's label (the pills' font, Inter 21): the accent dot of Disponible
-    # (10 px and a 10 px gap), the icon of Leer más (24 px and a 10 px gap)
+
+    # Room before a pill's label (the pills' font, Inter 21): the icon of Leer más (24 px and a 10 px gap)
     def room(pixels):
         return " " * max(1, int(round(pixels / metrics.text_width(" ", "inter-semibold", 21))))
-    dot = room(20)
 
     def count(value):
         return present.count_text(value, localised)
@@ -1177,7 +1184,6 @@ def person_page(handle, api, params):
         "photo": photo, "initials": pages.initials(name), "tone": present.tone({"Id": "person:" + key}),
         # The pills: Todo always, the others while they find something
         "pillall": string(ALL_COUNT).format(count=count(counts["all"])),
-        "pillserver": dot + string(SERVER_COUNT).format(count=count(counts["server"])) if counts["server"] else "",
         "pillmovies": string(MOVIES_PILL) if counts["movies"] else "",
         "pillshows": string(SHOWS_PILL) if counts["shows"] else "",
         "pillmore": room(34) + string(READ_MORE) if cut else "",
@@ -1185,14 +1191,14 @@ def person_page(handle, api, params):
     # Each pill's label when it is the filter on show (the togglebutton's altlabel): a no-break
     # space longer, so switching state changes the label's width, which makes Kodi size the
     # button's other textures again (PersonIncludes.xml)
-    for pill in ("pillall", "pillserver", "pillmovies", "pillshows"):
-        properties[pill + "on"] = properties[pill] + " " if properties[pill] else ""
+    for pill in ("pillall", "pillmovies", "pillshows"):
+        properties[pill + "on"] = properties[pill] + " " if properties[pill] else ""
     # Each row's count for each filter: shown in its heading (n), and for the skin's choices (c)
     for filter_name, part in shown.items():
         properties["n1" + filter_name] = count(part.server_total)
         properties["c1" + filter_name] = str(part.server_total)
-        properties["n2" + filter_name] = count(part.missing_total)
-        properties["c2" + filter_name] = str(part.missing_total)
+        properties["n2" + filter_name] = count(part.services_total)
+        properties["c2" + filter_name] = str(part.services_total)
     for prop, value in properties.items():
         xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
     xbmcplugin.setPluginCategory(handle, name)
@@ -1201,14 +1207,111 @@ def person_page(handle, api, params):
     return [(url(action="noop"), entry, False)]
 
 
+def on_services(titles, found, person_id, setup):
+    """{(kind, TMDb id): service key} of a person's titles the server lacks that one of the user's services
+    has (setup: my_services). Films come from TMDb's discover, a request per service for all the person's
+    films at once (kept a week, PEOPLE_CACHE/<id>-services.json), its stores only with rentals and purchases
+    on (providers.discover_ids); what the cache of where each title is says of a film itself, when it has
+    it, wins over discover's match. Series one by one (TMDb finds no series by person on a service), the
+    SERIES_LOOKUPS most popular, from that cache (a week) or asked now. All in WHERE_AT_ONCE threads, a
+    connection each."""
+    from kodyfin import providers, tmdb
+    services, rent_buy, _, _ = setup
+    candidates = [title for title in titles if (title.kind, title.tmdb) not in found]
+    key = ADDON.getSetting("tmdb_key").strip()
+    if not services or not candidates or not key:
+        return {}
+    kinds = providers.KINDS if rent_buy else tuple(kind for kind in providers.KINDS if kind not in providers.STORE)
+    order = [entry for entry in providers.SERVICES if entry.key in services]
+    asking = [entry for entry in order if providers.discover_ids(entry, rent_buy)]
+    # 2: since the stores went in only with rentals and purchases on
+    signature = "2|{}|{}".format(",".join(entry.key for entry in order), int(rent_buy))
+    path = os.path.join(PEOPLE_CACHE, "{}-services.json".format(int(person_id)))
+    stored = None
+    try:
+        if 0 <= time.time() - os.path.getmtime(path) < PERSON_TTL:
+            with open(path, encoding="utf-8") as cached:
+                stored = json.load(cached)
+    except (OSError, ValueError):
+        stored = None
+    films = stored.get("films") if isinstance(stored, dict) and stored.get("signature") == signature else None
+    cache = providers.load(WATCH)
+    series, asked = {}, []
+    # The person's most popular series alone: a page opened again asks for nothing more
+    for title in [title for title in candidates if title.kind == "Series"][:SERIES_LOOKUPS]:
+        known = providers.known(cache, providers.key("Series", title.tmdb))
+        if known is None:
+            asked.append(title.tmdb)
+        else:
+            series[title.tmdb] = providers.mine(known, services, rent_buy)
+    tasks = ([("film", entry) for entry in asking] if films is None else []) + [("series", tmdb_id) for tmdb_id in asked]
+
+    def share(part):
+        made, out = tmdb.Client(key), []
+        try:
+            for task, what in part:
+                try:
+                    if task == "film":
+                        ids, pages_ = made.discover_movies(person_id, providers.discover_ids(what, rent_buy), kinds)
+                        if pages_ > 1:
+                            ids += made.discover_movies(person_id, providers.discover_ids(what, rent_buy), kinds,
+                                                        page=2)[0]
+                        out.append((task, what.key, ids))
+                    else:
+                        out.append((task, what, providers.offers(made.watch_providers("Series", what))))
+                except (tmdb.TmdbError, ValueError) as error:
+                    log("person page: {}".format(error), xbmc.LOGWARNING)
+        finally:
+            made.close()
+        return out
+    learnt = {}
+    if tasks:
+        parts = [tasks[n::WHERE_AT_ONCE] for n in range(WHERE_AT_ONCE) if tasks[n::WHERE_AT_ONCE]]
+        answers = [answer for part in jobs.each(share, parts, at_once=WHERE_AT_ONCE) for answer in part]
+        if films is None:
+            answered = {service_key: ids for task, service_key, ids in answers if task == "film"}
+            films = {}
+            # A film on several of the user's services goes with the first in Mis servicios' order
+            for entry in order:
+                for film_id in answered.get(entry.key) or ():
+                    films.setdefault(film_id, entry.key)
+            if len(answered) == len(asking):  # kept only whole: a service TMDb did not answer for is asked again
+                try:
+                    os.makedirs(PEOPLE_CACHE, exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as kept:
+                        json.dump({"signature": signature, "films": films}, kept)
+                except OSError as error:
+                    log("person page: {}".format(error), xbmc.LOGWARNING)
+        for task, tmdb_id, found_offers in answers:
+            if task == "series":
+                learnt[providers.key("Series", tmdb_id)] = providers.entry(found_offers)
+                series[tmdb_id] = providers.mine(found_offers, services, rent_buy)
+        if learnt:
+            try:
+                providers.merge(WATCH, learnt)
+            except OSError as error:
+                log("where to watch: {}".format(error), xbmc.LOGWARNING)
+    out = {}
+    for title in candidates:
+        if title.kind == "Movie":
+            known = providers.known(cache, providers.key("Movie", title.tmdb))
+            if known is not None:
+                mine = providers.mine(known, services, rent_buy)
+                if mine:
+                    out[("Movie", title.tmdb)] = providers.SERVICE_OF[mine[0].provider].key
+            elif (films or {}).get(title.tmdb):
+                out[("Movie", title.tmdb)] = films[title.tmdb]
+        elif title.kind == "Series" and series.get(title.tmdb):
+            out[("Series", title.tmdb)] = providers.SERVICE_OF[series[title.tmdb][0].provider].key
+    return out
+
+
 def person_row(api, params):
-    """A row of the person page for one filter: part "server", the server's posters, which open
-    their page (from=person brings Back to them), or "missing", TMDb's, dimmed (OK: action=missing).
-    The server's posters come in one request, with the user's data: the row reloads when
-    something is watched (w), and its marks are the server's own. A missing poster's chip says where
-    to watch it (EN NETFLIX, NO DISPONIBLE: kodyfin.providers' cache); those TMDb has not been asked
-    about yet go without one, and once Kodi has the row they are asked for (fetch_where), and the row
-    loads again with them (p, kodyfin.where)."""
+    """A row of the person page for one filter: part "server", En Kodyfin, the server's posters, which open
+    their page (from=person brings Back to them), or "services", En tus servicios, TMDb's posters of the
+    titles the user's services have, each with its service's official logo (OK: action=missing, their dialog).
+    The server's posters come in one request, with the user's data: the row reloads when something is
+    watched (w), and its marks are the server's own."""
     from kodyfin import people, providers, tmdb
     state = recall("person-" + params["key"]) or {}
     name = params.get("filter") if params.get("filter") in people.FILTERS else "all"
@@ -1241,65 +1344,63 @@ def person_row(api, params):
             # among the new ones, so it stays at its first title (Kodi keeps a poster it finds)
             listed.append((card_url(card) + "&from=person&f=" + name, listed_item, True))
         return listed
-    words = where_texts()
-    cache = providers.load(WATCH) if entries else {}
-    unknown = []
+    if part != "services":
+        return listed
+    # The services' logos, TMDb's: asked here should the plugin have none (a month), as the page has shown
+    logos = tmdb_logos(providers.load(WATCH)) if entries else None
+    series_tag = localised.show.upper()
     for entry in entries:
         listed_item = xbmcgui.ListItem(entry["title"], offscreen=True)
         poster = tmdb.image_url(entry["poster"], POSTER_SIZE)
         if poster:
             listed_item.setArt({"poster": poster})
         year = str(entry["year"] or "")
-        found = providers.known(cache, providers.key(entry["kind"], entry["tmdb"]))
-        if found is None:
-            unknown.append((entry["kind"], entry["tmdb"]))
-        tag = providers.chip(found, words, limit=TAG_CHARS) if found is not None else ""
+        tag = series_tag if entry["kind"] == "Series" else ""
+        service = providers.service(entry.get("service") or "")
+        logo = providers.service_logo(service, logos or {}) if service else ""
         listed_item.setProperties({
-            "kind": "missing", "type": entry["kind"], "tmdb": entry["tmdb"], "year": year, "line": entry["line"],
+            "kind": "elsewhere", "type": entry["kind"], "tmdb": entry["tmdb"], "year": year, "line": entry["line"],
             "tone": present.tone({"Id": entry["kind"] + entry["tmdb"]}), "postertitle": "" if poster else "true",
-            "posterpath": entry["poster"] or "", "tag": tag, "tagw": str(tag_width(tag)) if tag else ""})
+            "posterpath": entry["poster"] or "", "tag": tag, "tagw": str(tag_width(tag)) if tag else "",
+            # Its service's official logo where Mi lista puts it (SourceMark)
+            "source": "service", "logo": providers.logo_url(logo)})
         address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
                       poster=entry["poster"] or "", f=name)
         listed.append((address, listed_item, False))
-    if unknown:
-        AFTER_LISTING.append(lambda: fetch_where(unknown))
     return listed
 
 
-def fetch_where(titles):
-    """Where each of titles ([(kind, TMDb id)]) can be watched in Spain, asked of TMDb by WHERE_AT_ONCE
-    threads, each with one connection for its share, and kept in the cache (WATCH): a person page's
-    missing row, once Kodi has listed it. The row then loads again with its chips: kodyfin.where is in
-    its path (PersonIncludes.xml), set through Kodi's own loop, as a listing never touches a window."""
-    from kodyfin import providers, tmdb
-    key = ADDON.getSetting("tmdb_key").strip()
-    if not key or not titles:
-        return
+def my_services(cache=None):
+    """(services, rent_buy, installed, logos): the user's services (Mis servicios, kodyfin.providers.chosen:
+    each switch, else on where its app is on the TV, as the service last noted the apps), whether their
+    rentals and purchases count (Mostrar alquiler y compra), the TV's apps, TMDb's logos of the providers as
+    the cache has them (the service asks again monthly; an offer also comes with its own)."""
+    from kodyfin import providers
+    cache = providers.load(WATCH) if cache is None else cache
+    installed = providers.installed_of(cache)
+    services = providers.chosen(providers.parse_choices(ADDON.getSetting("services")), installed)
+    return services, ADDON.getSettingBool("rent_buy"), installed, providers.logos_of(cache)
 
-    def share(part):
-        client, found = tmdb.Client(key), {}
-        try:
-            for kind, tmdb_id in part:
-                try:
-                    found[providers.key(kind, tmdb_id)] = providers.entry(
-                        providers.offers(client.watch_providers(kind, tmdb_id)))
-                except (tmdb.TmdbError, ValueError) as error:
-                    log("where to watch: {}".format(error), xbmc.LOGWARNING)
-        finally:
-            client.close()
+
+def tmdb_logos(cache):
+    """TMDb's logos of the providers ({provider id: path}): the cache's while under a month old, else asked
+    now (two requests) and kept; the cache's, however old, when TMDb cannot answer."""
+    from kodyfin import providers, tmdb
+    found = providers.logos_of(cache, fresh=providers.MONTH)
+    if found:
         return found
-    parts = [titles[n::WHERE_AT_ONCE] for n in range(WHERE_AT_ONCE) if titles[n::WHERE_AT_ONCE]]
-    learnt = {}
-    for found in jobs.each(share, parts, at_once=WHERE_AT_ONCE):
-        learnt.update(found)
-    if not learnt:
-        return
+    client = tmdb_client()
+    if client is None:
+        return providers.logos_of(cache)
     try:
-        providers.merge(WATCH, learnt)
-    except OSError as error:
-        log("where to watch: {}".format(error), xbmc.LOGWARNING)
-        return
-    xbmc.executebuiltin("SetProperty(kodyfin.where,{},home)".format(int(time.time() * 1000)))
+        found = providers.catalog(client.providers("movie"), client.providers("tv"))
+        providers.merge(WATCH, logos=found)
+        return found
+    except (tmdb.TmdbError, ValueError, OSError) as error:
+        log("logos: {}".format(error), xbmc.LOGWARNING)
+        return providers.logos_of(cache)
+    finally:
+        client.close()
 
 
 def trailer_of(kind, tmdb_id):
@@ -1431,10 +1532,11 @@ def list_changed(text_id):
 
 
 def missing_title(params):
-    """A title not on the server (OK or a long press on the person page's No disponible; a long press on
-    one of Mi lista's titles from elsewhere): a small dialog in the item menu's style (mockup L32) that
-    says where to watch it in Spain (Dónde verla, según JustWatch), and offers Añadir a Mi lista (or
-    Quitar), Ver en <its app> when an app of the TV has it, and Ver tráiler when TMDb has a trailer."""
+    """A title from elsewhere (OK or a long press on the person page's En tus servicios; a long press on one
+    of Mi lista's titles from elsewhere): a small dialog in the item menu's style (mockup L32) that says
+    where to watch it in Spain on the user's services, after the first one's logo (Dónde verla, según
+    JustWatch), and offers Añadir a Mi lista (only for a title their services have, the only ones they
+    see) or Quitar, Ver en <its app> when an app of the TV has it, and Ver tráiler when TMDb has one."""
     from kodyfin import elsewhere, providers
     localised, words = texts(), where_texts()
     kind = "Series" if params.get("kind") == "Series" else "Movie"
@@ -1442,7 +1544,8 @@ def missing_title(params):
     if not tmdb_id.isdigit():
         return
     cache = providers.load(WATCH)
-    found = where_now(kind, tmdb_id, cache, providers.WEEK)
+    services, rent_buy, _, logos = my_services(cache)
+    found = providers.mine(where_now(kind, tmdb_id, cache, providers.WEEK), services, rent_buy)
     _, app = providers.opener(found, tv_apps(cache))
     title_key = providers.key(kind, tmdb_id)
     saved = elsewhere.has(elsewhere.load(ELSEWHERE), title_key)
@@ -1451,8 +1554,8 @@ def missing_title(params):
     if saved:
         options.append((string(LIST_REMOVE), "heartfull", ""))
         actions.append(lambda: unsave_elsewhere(title_key))
-    else:
-        options.append((string(LIST_ADD), "heart", string(WITH_WHERE) if found else ""))
+    elif found:
+        options.append((string(LIST_ADD), "heart", string(WITH_WHERE)))
         actions.append(lambda: save_elsewhere(kind, tmdb_id, title, year, params.get("poster", "")))
     if app:
         options.append((string(WATCH_ON).format(name=app.name), "play", "↗"))
@@ -1460,23 +1563,27 @@ def missing_title(params):
     if video:
         options.append((string(WATCH_TRAILER), "trailer", ""))
         actions.append(lambda: trailer({"video": video}))
-    eyebrow = elsewhere.eyebrow({"kind": kind, "year": year}, localised, string(NOT_HERE))
-    choice = ask(title, options, eyebrow=eyebrow, where=providers.both(found, words), mark=providers.mark(found),
+    if not options:
+        return
+    eyebrow = elsewhere.eyebrow({"kind": kind, "year": year}, localised)
+    mark = providers.logo_url(providers.logo_path(found[0], logos)) if found else ""
+    choice = ask(title, options, eyebrow=eyebrow, where=providers.both(found, words), mark=mark,
                  hint=string(WHERE_HINT))
     if choice is not None:
         actions[choice]()
 
 
 def open_elsewhere(params):
-    """OK on one of Mi lista's titles from elsewhere: opened in the first app of the TV that has it
-    (L31: "OK la abre en Netflix"); with none, its dialog."""
+    """OK on one of Mi lista's titles from elsewhere: opened in the first app of the TV, of the user's
+    services, that has it (L31: "OK la abre en Netflix"); with none, its dialog."""
     from kodyfin import providers
     kind = "Series" if params.get("kind") == "Series" else "Movie"
     tmdb_id = params.get("tmdb", "")
     if not tmdb_id.isdigit():
         return
     cache = providers.load(WATCH)
-    found = where_now(kind, tmdb_id, cache, providers.WEEK)
+    services, rent_buy, _, _ = my_services(cache)
+    found = providers.mine(where_now(kind, tmdb_id, cache, providers.WEEK), services, rent_buy)
     _, app = providers.opener(found, tv_apps(cache))
     if app:
         open_in(app, params.get("title", ""))
@@ -1494,9 +1601,10 @@ def mylist_page(handle, api, params):
     when it changed. When nothing is saved, the page says how to save (mockup 36) over this week's
     Top 10. It lists one item, the page's own.
 
-    Mi lista para todo (L31): the titles saved from elsewhere (kodyfin.elsewhere) take their place by
-    date, each with where to watch it, from kodyfin.providers' cache (the service refreshes it daily),
-    so they cost two small files and no request; one the server has since shows as its card."""
+    Mi lista para todo (L31): the titles saved from elsewhere (kodyfin.elsewhere) come after the server's
+    (Jellyfin first, always), each with where to watch it on the user's services, from kodyfin.providers'
+    cache (the service refreshes it daily), so they cost two small files and no request. One none of their
+    services has now is not shown, though it stays in the list; one the server has since shows as its card."""
     from kodyfin import elsewhere, mylist, serverindex
     others = elsewhere.load(ELSEWHERE)
     index = serverindex.open_ready(SERVER_INDEX, api)  # None until the service has built it
@@ -1522,6 +1630,9 @@ def mylist_page(handle, api, params):
                     dates[found.id] = other.get("added") or 0
             items += [item for item in asked.result() if mylist.kind_of(item) and item["Id"] not in listed_ids]
             others = [other for other in others if (other["kind"], other["tmdb"]) not in arrived]
+        # Only those one of the user's services has: the others wait, unseen, for a service or the server
+        described = elsewhere_cards(others) if others else {}
+        others = [other for other in others if described.get(elsewhere.key_of(other))]
         order = mylist.mixed(items, dates, others)
         shown = {}
         for kind, _ in mylist.KINDS:
@@ -1533,16 +1644,11 @@ def mylist_page(handle, api, params):
                 if source == "server" and entry["Id"] in kept_ids and mylist.kind_of(entry) == kind:
                     part.append(mylist.trim(entry))
                 elif source == "elsewhere" and mylist.kind_of_other(entry) == kind:
-                    part.append({"elsewhere": entry})
+                    part.append({"elsewhere": described[elsewhere.key_of(entry)]})
             shown[kind] = {"items": part[:mylist.LIMIT], "4k": sorted(badged)}
     finally:
         if index:
             index.close()
-    if others:
-        described = elsewhere_cards(others)
-        for part in shown.values():
-            part["items"] = [{"elsewhere": described[elsewhere.key_of(item["elsewhere"])]} if "elsewhere" in item
-                             else item for item in part["items"]]
     dark = dark_logos(api, [item for part in shown.values() for item in part["items"] if "elsewhere" not in item])
     version = mylist.version(shown)
     remember("mylist", {"rows": shown, "dark": sorted(dark), "v": version})
@@ -1595,24 +1701,25 @@ def mylist_row(api, params):
 
 
 def elsewhere_cards(others):
-    """{key: what a card and the hero show} of Mi lista's titles from elsewhere: TMDb's details and
-    where to watch each (kodyfin.providers' cache: the service refreshes it daily, and an addition asks
-    at once), its mark, and the hero's lines. A title never asked about yet has no line of where."""
+    """{key: what a card and the hero show, or None} of Mi lista's titles from elsewhere: TMDb's details and
+    where to watch each on the user's services (kodyfin.providers' cache: the service refreshes it daily, and
+    an addition asks at once), its service's logo, and the hero's lines; None for one none of their services
+    has (kodyfin.elsewhere.described), which is not shown."""
     from kodyfin import elsewhere, providers
     cache = providers.load(WATCH)
-    installed = providers.installed_of(cache)
+    services, rent_buy, installed, logos = my_services(cache)
     localised, words = texts(), where_texts()
     return {elsewhere.key_of(other): elsewhere.described(other, cache["titles"].get(elsewhere.key_of(other)),
-                                                        installed, localised, words)
+                                                        installed, localised, words, services, rent_buy, logos)
             for other in others}
 
 
 def elsewhere_item(other, suffix):
-    """A card of Mi lista for a title from elsewhere (L31): TMDb's poster, its app's mark where the
-    server's titles have Kodyfin's K., and for the hero its backdrop, the line of where to watch it with
-    the mark, and under the plot the next offer, what OK does and JustWatch's credit. OK opens it in its
-    app (action=elsewhere); a long press, its dialog (missing_title)."""
-    from kodyfin import tmdb
+    """A card of Mi lista for a title from elsewhere (L31): TMDb's poster, its service's official logo where
+    the server's titles have Kodyfin's K., and for the hero its backdrop, the line of where to watch it after
+    the logo, and under the plot the next offer, what OK does and JustWatch's credit. OK opens it in its
+    service's app (action=elsewhere); a long press, its dialog (missing_title)."""
+    from kodyfin import providers, tmdb
     item = xbmcgui.ListItem(other["title"], offscreen=True)
     art = {}
     if other.get("poster"):
@@ -1625,7 +1732,9 @@ def elsewhere_item(other, suffix):
         "kind": "elsewhere", "type": other["kind"], "tmdb": other["tmdb"], "year": str(other.get("year") or ""),
         "posterpath": other.get("poster") or "", "postertitle": "" if other.get("poster") else "true",
         "tone": present.tone({"Id": other["key"]}), "titlesize": other["size"], "titlemode": "text",
-        "source": other.get("mark") or "", "where": other.get("where") or "", "hint": other.get("hint") or "",
+        # Its service's official logo where the server's titles have Kodyfin's K. (SourceMark), and in the hero
+        "source": "service", "logo": providers.logo_url(other.get("logo") or ""),
+        "where": other.get("where") or "", "hint": other.get("hint") or "",
         "meta": other.get("meta") or "", "rating": other.get("rating") or "", "plot": plot,
         # The lines the plot takes: the hint under it follows the last (MyListIncludes.xml)
         "plotlines": str(len(fit.wrap(plot, *fit.HERO[:3])) if plot else 0)})
@@ -2948,12 +3057,6 @@ def run(argv):
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
     if params.get("row") and params.get("list", "").isdigit():
         note_shown(params["list"], listed)
-    # Kodi shows the listing as soon as it ends: what is left runs meanwhile
-    while AFTER_LISTING:
-        try:
-            AFTER_LISTING.pop(0)()
-        except Exception as error:  # a bug here must not look like the row's
-            log("after the listing: {!r}".format(error), xbmc.LOGWARNING)
 
 
 def note_shown(list_id, listed):

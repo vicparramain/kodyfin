@@ -28,8 +28,9 @@ resources/lib/askai.py asks Gemini in a thread this window polls in tick, unless
 (of the server index, or one TMDb knows well): the AI row then comes by itself, "Para «…»" with
 placeholder cards while it asks and Gemini's titles with their reasons after, before the library's
 rows or, when they match the query strongly, after them. A title Gemini recognised goes at the very
-top: "Es esta: …" (870) or "¿Es alguna de estas?" (871), and what is not available is one line over
-the rows. An answer never takes the focus, and the keys never wait for one.
+top: "Es esta: …" (870) or "¿Es alguna de estas?" (871); one the server lacks is never named, as no
+title nobody can watch is (its row of titles like it says "Parecidas a «…»"). An answer never takes
+the focus, and the keys never wait for one.
 
 The phone as keyboard: Kore and Yatse send text with JSON-RPC's Input.SendText, which Kodi hands
 to its keyboard dialog when one is open and otherwise to the focused control (GUI_MSG_SET_TEXT),
@@ -97,15 +98,12 @@ COUNT_TEXT_IDS = {"movies_count": 30061, "one_movie": 30062, "shows_count": 3006
                   "people_count": 30150, "one_person": 30151}
 NO_RESULTS = 30152
 # The AI row's words (kodyfin.aisearch.Texts), and why Gemini gave no answer
-AI_TEXT_IDS = {"for_request": 30582, "found": 30680, "alike": 30681, "missing": 30682, "maybe_missing": 30683,
-               "maybe_missing_many": 30684, "which": 30685, "which_one": 30686, "not_available": 30687,
-               "not_available_many": 30688, "quoted": 30689, "either": 30690}
+AI_TEXT_IDS = {"for_request": 30582, "found": 30680, "alike": 30681, "which": 30685, "which_one": 30686}
 AI_QUOTA, AI_KEY, AI_FAILED, AI_REGION = 30579, 30580, 30581, 30586
 AI_REASON = ("inter-regular", 19, 240, 2)  # a reason under a poster (AiIncludes.xml)
 FOUND_PLOT = ("inter-regular", 26, 860, 3)  # the plot beside the title recognised (FoundLayouts)
-ROW_FONT = ("inter-semibold", 32)  # a row's title, and the line over the rows
+ROW_FONT = ("inter-semibold", 32)  # a row's title
 TITLE_WIDTH = 1040  # an AI row's title, beside its sparkle and "con Gemini"
-LINE_WIDTH = 1180
 
 HOME = xbmcgui.Window(HOME_ID)
 
@@ -635,19 +633,18 @@ class SearchWindow(xbmcgui.WindowXML):
 
     @staticmethod
     def fit_text(place, template, **values):
-        """A row's title ("top", "row") or the line over the rows ("line"), in one line of its place."""
-        return aisearch.fit_to(LINE_WIDTH if place == "line" else TITLE_WIDTH, ROW_FONT[0], ROW_FONT[1], template,
-                               **values)
+        """A row's title ("top", "row"), in one line of its place."""
+        return aisearch.fit_to(TITLE_WIDTH, ROW_FONT[0], ROW_FONT[1], template, **values)
 
     def clear_ai(self):
-        """No AI row: its lists, titles, line and placeholders go. Nothing happens while there was none, as
+        """No AI row: its lists, titles and placeholders go. Nothing happens while there was none, as
         when a title is typed."""
         had_error, self.ai_error = self.ai_error, None
         self.ai_shown = None
         if self.ai_on_show or self.getProperty("kodyfin.search.aibusy"):
             for list_id in AI_ROWS:
                 self.fill(list_id, [])
-            for key in ("aitop", "aititle", "ailine", "ainote", "aibusy"):
+            for key in ("aitop", "aititle", "ainote", "aibusy"):
                 self.set(key, "")
             self.ai_on_show = False
             self.keep_focus()
@@ -667,9 +664,8 @@ class SearchWindow(xbmcgui.WindowXML):
         self.show_none()
 
     def fill_ai(self):
-        """The answer on show in its rows: what Gemini recognised at the top, the line of what is not
-        available, and its row of titles before the library's rows or, when they match the query
-        strongly, after them."""
+        """The answer on show in its rows: what Gemini recognised at the top, when available, and its row
+        of titles before the library's rows or, when they match the query strongly, after them."""
         text, answer = self.ai_shown
         result = answer.outcome
         names = {}
@@ -688,7 +684,6 @@ class SearchWindow(xbmcgui.WindowXML):
             self.fill(WHICH_ROW, top)
             self.fill(FOUND_ROW, [])
         self.set("aitop", heads.top if top else "")
-        self.set("ailine", heads.line)
         self.set("ainote", "top" if top else "row")
         self.ai_on_show = True
         self.place_ai()

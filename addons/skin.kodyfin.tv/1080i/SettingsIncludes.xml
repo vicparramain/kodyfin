@@ -70,7 +70,7 @@
 
   <variable name="AjustesHint">
     <value condition="String.IsEqual(Container(100).ListItem.Property(id),android)">$LOCALIZE[31463]</value>
-    <value condition="Control.HasFocus(2501)">$LOCALIZE[31448]</value>
+    <value condition="Control.HasFocus(2601)">$LOCALIZE[31448]</value>
     <value condition="String.IsEqual(Window.Property(kodyfin.set.moving),true)">$LOCALIZE[31464]</value>
     <value condition="Control.HasFocus(100) + [String.IsEqual(Container(100).ListItem.Property(id),kodi) | String.IsEqual(Container(100).ListItem.Property(id),about)]">$LOCALIZE[31340]</value>
     <value condition="Control.HasFocus(100)">$LOCALIZE[31331]</value>
@@ -668,6 +668,59 @@
         <include content="AjustesSwitch">
           <param name="id" value="$PARAM[id]"/>
           <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.row.$PARAM[row]),true)"/>
+          <param name="top" value="16"/>
+        </include>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A service of Mis servicios and its switch: its official logo (TMDb's, kodyfin.set.logo.<key>; the mask
+       and edge of the services' marks), its name, one line, 64 tall -->
+  <include name="AjustesServiceRow">
+    <param name="id"/>
+    <param name="key"/>
+    <param name="label"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <definition>
+      <control type="group" id="1$PARAM[id]">
+        <width>1120</width>
+        <height>64</height>
+        <control type="button" id="$PARAM[id]">
+          <width>1120</width>
+          <height>64</height>
+          <label>$PARAM[label]</label>
+          <textoffsetx>88</textoffsetx>
+          <aligny>center</aligny>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <focusedcolor>ink</focusedcolor>
+          <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+          <texturenofocus border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texturenofocus>
+          <pulseonselect>false</pulseonselect>
+          <onleft>100</onleft>
+          <onup>$PARAM[up]</onup>
+          <ondown>$PARAM[down]</ondown>
+        </control>
+        <control type="image">
+          <left>24</left>
+          <top>10</top>
+          <width>44</width>
+          <height>44</height>
+          <texture diffuse="masks/logo.png" background="true">$INFO[Window.Property(kodyfin.set.logo.$PARAM[key])]</texture>
+          <aspectratio>stretch</aspectratio>
+        </control>
+        <control type="image">
+          <left>24</left>
+          <top>10</top>
+          <width>44</width>
+          <height>44</height>
+          <texture>sources/edge-44.png</texture>
+          <visible>!String.IsEmpty(Window.Property(kodyfin.set.logo.$PARAM[key]))</visible>
+        </control>
+        <include content="AjustesSwitch">
+          <param name="id" value="$PARAM[id]"/>
+          <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.service.$PARAM[key]),true)"/>
           <param name="top" value="16"/>
         </include>
       </control>

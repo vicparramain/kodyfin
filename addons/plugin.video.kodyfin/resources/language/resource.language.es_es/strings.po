@@ -371,11 +371,6 @@ msgctxt "#30120"
 msgid "All · {count}"
 msgstr "Todo · {count}"
 
-# Person page: the filter pill for the titles on the server (the UI says available), with how many
-msgctxt "#30121"
-msgid "Available · {count}"
-msgstr "Disponible · {count}"
-
 # Person page: the filter pill for films
 msgctxt "#30122"
 msgid "Movies"
@@ -390,16 +385,6 @@ msgstr "Series"
 msgctxt "#30124"
 msgid "Cast"
 msgstr "Reparto"
-
-# Person page: the chip on a title not on the server (shown in capitals)
-msgctxt "#30125"
-msgid "Not available"
-msgstr "No disponible"
-
-# Dialog of a title not on the server, when it has no trailer
-msgctxt "#30126"
-msgid "Not available"
-msgstr "No disponible"
 
 # Inicio's hero for a library or genre tile: its newest titles (Lo último: A, B y C.)
 msgctxt "#30180"
@@ -886,18 +871,6 @@ msgctxt "#30681"
 msgid "Like “{title}”"
 msgstr "Parecidas a «{title}»"
 
-msgctxt "#30682"
-msgid "It's “{title}”{year}, but it isn't available"
-msgstr "Es «{title}»{year}, pero no está disponible"
-
-msgctxt "#30683"
-msgid "It may be {titles}, but it isn't available"
-msgstr "Puede ser {titles}, pero no está disponible"
-
-msgctxt "#30684"
-msgid "It may be {titles}, but they aren't available"
-msgstr "Puede ser {titles}, pero no están disponibles"
-
 msgctxt "#30685"
 msgid "Is it one of these?"
 msgstr "¿Es alguna de estas?"
@@ -905,22 +878,6 @@ msgstr "¿Es alguna de estas?"
 msgctxt "#30686"
 msgid "Is it this one?"
 msgstr "¿Es esta?"
-
-msgctxt "#30687"
-msgid "Not available: {titles}"
-msgstr "No disponible: {titles}"
-
-msgctxt "#30688"
-msgid "Not available: {titles}"
-msgstr "No disponibles: {titles}"
-
-msgctxt "#30689"
-msgid "“{title}”"
-msgstr "«{title}»"
-
-msgctxt "#30690"
-msgid "{first} or {second}"
-msgstr "{first} o {second}"
 
 # Filler and recap episodes of an anime, by MyAnimeList's flags (mockups 122 and 123): the chips
 msgctxt "#30750"
@@ -1020,16 +977,6 @@ msgstr "A la venta en {name}"
 msgctxt "#30805"
 msgid "also {offer}"
 msgstr "también {offer}"
-
-# A poster's chip on the person page (shown in capitals): where to watch it
-msgctxt "#30806"
-msgid "On {name}"
-msgstr "En {name}"
-
-# Mi lista's hero, for a title no app offers in Spain
-msgctxt "#30807"
-msgid "No app has it in Spain for now"
-msgstr "Por ahora ninguna app la tiene en España"
 
 # Mi lista's hero: what OK does on a title from elsewhere
 msgctxt "#30808"

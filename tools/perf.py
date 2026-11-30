@@ -44,7 +44,7 @@ CODE = os.environ.get("KODYFIN_PERF_CODE") or REPO
 PLUGIN = os.path.join(CODE, "addons", "plugin.video.kodyfin")
 MODULE = os.path.join(CODE, "addons", "script.module.kodyfin", "lib")
 LOGIN = ("server_url", "token", "user_id", "device_id")
-SETTINGS_KEPT = LOGIN + ("tmdb_key", "ai_on", "hidden_libraries")
+SETTINGS_KEPT = LOGIN + ("tmdb_key", "ai_on", "hidden_libraries", "services", "rent_buy")
 ENV_PREFIX = "KODYFIN_PERF_"
 
 

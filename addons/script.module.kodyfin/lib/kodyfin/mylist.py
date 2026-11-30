@@ -10,7 +10,7 @@ The record also knows the favourites the last listing saw, so the item menu can 
 episode's series is in the list without asking the server (listed).
 
 Mi lista also keeps titles the server does not have (kodyfin.elsewhere, Mi lista para todo), each
-with when it was added: mixed puts them among the favourites by that date.
+with when it was added: mixed puts them after the server's titles, Jellyfin first, the last added first.
 
 add() and remove() change a favourite on the server and keep the record. The plugin calls them
 (the item pages' heart, the item menu), and so can anything else that saves a title, such as the
@@ -90,19 +90,12 @@ def ordered(items, records):
 
 
 def mixed(items, records, others):
-    """Mi lista's titles in order: the server's (items, in the server's order: favourites, and the
-    titles from elsewhere the server has since, under their dates) and those from elsewhere (others,
-    kodyfin.elsewhere's, each with when it was added). Those with a date first, the last added first,
-    then the favourites added in another app in the server's order. [("server", item) or ("elsewhere",
-    entry)]."""
-    dated, undated = [], []
-    for position, item in enumerate(items):
-        when = records.get(item.get("Id"), 0)
-        (dated if when else undated).append((when, position, ("server", item)))
-    for position, entry in enumerate(others):
-        dated.append((entry.get("added") or 0, len(items) + position, ("elsewhere", entry)))
-    dated.sort(key=lambda found: (-found[0], found[1]))
-    return [found[2] for found in dated + undated]
+    """Mi lista's titles in order, Jellyfin's first, always (the user's rule): the server's (items, in the
+    server's order: favourites, and the titles from elsewhere the server has since, under their dates) as
+    ordered() has them, then those from elsewhere (others, kodyfin.elsewhere's), the last added first.
+    [("server", item) or ("elsewhere", entry)]."""
+    later = sorted(enumerate(others), key=lambda found: (-(found[1].get("added") or 0), found[0]))
+    return [("server", item) for item in ordered(items, records)] + [("elsewhere", entry) for _, entry in later]
 
 
 def kind_of(item):
