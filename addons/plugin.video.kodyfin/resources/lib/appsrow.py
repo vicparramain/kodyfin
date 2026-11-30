@@ -1,0 +1,220 @@
+"""Inicio's Aplicaciones from the plugin (kodyfin.apps; spec: Inicio, the apps row).
+
+- ?row=apps&v=..: the row's tiles, from the row's file in the profile alone (the service keeps it
+  in step with what is installed). default.py runs this without the router's imports: the row is
+  listed on every Inicio and must cost little more than Python's start.
+- RunPlugin(?action=menu) on a tile (the long press of OK, L21): Abrir, Mover, Quitar de Inicio and
+  Ordenar en Ajustes, in our item menu's dialog.
+- What the menu, Ajustes' Aplicaciones and the Mover window do to the row: each change is written to
+  the row's file and Window(Home)'s kodyfin.apps (in the row's path) lists it again.
+
+A tile opens its app from the skin itself (Rows.xml: StartAndroidActivity with the tile's launch
+property, the service told through NotifyAll(service.kodyfin,app.<package>)), so OK opens it with no
+Python in between. On a computer nothing opens: the service logs it.
+"""
+
+import os
+import time
+import zlib
+
+import xbmc
+import xbmcaddon
+import xbmcgui
+import xbmcplugin
+import xbmcvfs
+
+from kodyfin import apps
+
+PLUGIN = "plugin.video.kodyfin"
+BASE = "plugin://{}/".format(PLUGIN)
+HOME = xbmcgui.Window(10000)
+# Window(Home)'s property in the row's path (Rows.xml): a new value lists the row again
+ROW_VERSION = "kodyfin.apps"
+# Home's list of the row (tools/skin_assets.py's APPS_LIST)
+APPS_LIST = 5020
+TONES = 12
+ANDROID = "System.Platform.Android"
+# Ajustes' section (settingswindow.py): Ordenar en Ajustes opens it there
+SECTION = "apps"
+
+# The plugin's strings (resources/language)
+(APP_EYEBROW, OPEN, MOVE, MOVE_NOTE, REMOVE, REMOVE_NOTE, ARRANGE, ARRANGE_NOTE, APP_META, APP_HINT,
+ NEW_META) = range(30900, 30911)
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-apps: " + message, level)
+
+
+def profile():
+    return xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
+
+
+def state_path():
+    return os.path.join(profile(), apps.FILENAME)
+
+
+def load():
+    return apps.load(state_path())
+
+
+def save(state, reason):
+    """The row's file, and the row on Inicio listed again with it."""
+    apps.save(state_path(), state)
+    HOME.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
+    log(reason)
+
+
+def tone(package):
+    return "{:02d}".format(zlib.crc32(package.encode("utf-8")) % TONES)
+
+
+# The skin's own pictures for a tile (AppsIncludes.xml): an icon's surface, the Play Store's tile
+SURFACE, STORE_TILE = "apps/surface.png", "apps/playstore.png"
+
+
+def tile_art(tile):
+    """Each kind of tile its art, so the skin draws what a tile has with no condition: a banner
+    fills it (thumb); an icon sits on the surface with its name (surface, icon); the Play Store
+    without a banner is the skin's own tile."""
+    if tile.kind == apps.BANNER:
+        return {"thumb": tile.image}
+    if tile.kind == apps.STORE:
+        return {"thumb": STORE_TILE}
+    return {"surface": SURFACE, "icon": tile.image}
+
+
+# ----- ?row=apps ---------------------------------------------------------------------------
+
+def run(argv):
+    """The row's tiles: label, picture (the app's banner, or its icon drawn on a tile), the marks
+    (new: NUEVA; last: ÚLTIMA) and how OK opens it (launch: StartAndroidActivity's parameters). The
+    hero's fields serve Inicio without the carousel, where the apps row is the first under the hero."""
+    handle = int(argv[1])
+    state = load()
+    tiles = apps.tiles(state)
+    listed = []
+    if tiles:
+        string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+        meta, new_meta, hint = string(APP_META), string(NEW_META), string(APP_HINT)
+        for tile in tiles:
+            item = xbmcgui.ListItem(tile.label, offscreen=True)
+            item.setArt(tile_art(tile))
+            item.setProperties({"kind": "app", "package": tile.package, "tile": tile.kind, "launch": tile.launch,
+                                "name": tile.label if tile.kind == apps.ICON else "",
+                                "new": "true" if tile.new else "", "last": "true" if tile.last else "",
+                                "meta": new_meta if tile.new else meta, "plot": hint, "tone": tone(tile.package),
+                                "titlesize": "l" if len(tile.label) <= 14 else "m" if len(tile.label) <= 22 else "s"})
+            # A path of its own: a row listed again keeps the focus on the same app
+            listed.append((BASE + "?action=noop&app=" + tile.package, item, False))
+    xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
+    xbmcplugin.addDirectoryItems(handle, listed)
+    xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+
+
+# ----- opening -----------------------------------------------------------------------------
+
+def open_app(package, launch):
+    """Open an app as its tile does: the service hears of it first (the last app, its new mark),
+    then Android opens it. On a computer nothing opens (the service logs it)."""
+    xbmc.executebuiltin("NotifyAll(service.kodyfin,app.{})".format(package))
+    if xbmc.getCondVisibility(ANDROID):
+        xbmc.executebuiltin("StartAndroidActivity({})".format(launch))
+
+
+def open_android_settings(page=None):
+    """Ajustes de Android (L33), or one of its pages: through the companion when there is one."""
+    launch = apps.settings_launch(load()["companion"], page)
+    xbmc.executebuiltin("NotifyAll(service.kodyfin,android.settings)")
+    if xbmc.getCondVisibility(ANDROID):
+        xbmc.executebuiltin("StartAndroidActivity({})".format(launch))
+    else:
+        log("Android's settings{}: nothing to open on this platform".format(" ({})".format(page) if page else ""))
+
+
+# ----- the tile's menu (L21) ---------------------------------------------------------------
+
+def focused_tile():
+    """The package of the tile with the focus on Inicio, or ""."""
+    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus({})".format(APPS_LIST)):
+        return ""
+    source = "Container({}).ListItem.Property".format(APPS_LIST)
+    return xbmc.getInfoLabel(source + "(package)") if xbmc.getInfoLabel(source + "(kind)") == "app" else ""
+
+
+def ask(heading, options, eyebrow=""):
+    """Our item menu's dialog (DialogSelect.xml in its detailed form, as router.ask): options are
+    (label, icon, value). The index picked, or None."""
+    HOME.setProperty("kodyfin.menu.eyebrow", eyebrow)
+    HOME.setProperty("kodyfin.menu.progress", "")
+    HOME.setProperty("kodyfin.menu", "true")
+    entries = []
+    for label, icon, value in options:
+        entry = xbmcgui.ListItem(label, value, offscreen=True)
+        entry.setProperty("icon", icon)
+        entries.append(entry)
+    try:
+        choice = xbmcgui.Dialog().select(heading, entries, useDetails=True)
+    finally:
+        for key in ("eyebrow", "progress"):
+            HOME.clearProperty("kodyfin.menu." + key)
+        HOME.clearProperty("kodyfin.menu")
+    return None if choice < 0 else choice
+
+
+def menu(package=None):
+    """The long press of OK on a tile: Abrir, Mover (the Mover window, L22), Quitar de Inicio (the
+    app stays installed; never the Play Store) and Ordenar en Ajustes (Ajustes' Aplicaciones)."""
+    package = package or focused_tile()
+    state = load()
+    index = apps.position(state, package)
+    if index is None:
+        return
+    tile = apps.tiles(state)[index]
+    string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+    choices = [("open", string(OPEN), "open", ""), ("move", string(MOVE), "move", string(MOVE_NOTE))]
+    if apps.removable(package):
+        choices.append(("remove", string(REMOVE), "minus", string(REMOVE_NOTE)))
+    choices.append(("arrange", string(ARRANGE), "order", string(ARRANGE_NOTE)))
+    # In capitals, as the item menu's line over a title (L21: APLICACIÓN · 3 DE 6 EN INICIO)
+    eyebrow = string(APP_EYEBROW).format(n=index + 1, total=len(state["order"])).upper()
+    picked = ask(tile.label, [choice[1:] for choice in choices], eyebrow=eyebrow)
+    if picked is None:
+        return
+    action = choices[picked][0]
+    if action == "open":
+        open_app(package, tile.launch)
+    elif action == "move":
+        from resources.lib import appmove
+        xbmc.sleep(200)  # our menu's dialog is still closing: the window opens once it has gone
+        appmove.run(package)
+    elif action == "remove":
+        remove(package)
+    elif action == "arrange":
+        xbmc.executebuiltin("RunScript({},settings,{})".format(PLUGIN, SECTION))
+
+
+def remove(package):
+    """Quitar de Inicio. The focus stays on the row, on the tile that takes the place."""
+    state = load()
+    changed = apps.remove(state, package)
+    if changed is not state:
+        save(changed, "{} off Inicio".format(package))
+    return changed
+
+
+def move(package, index):
+    state = load()
+    changed = apps.move(state, package, index)
+    if changed["order"] != state["order"]:
+        save(changed, "{} moved to place {}".format(package, index + 1))
+    return changed
+
+
+def add(package):
+    """Añadir app: at the end of the household's apps."""
+    state = load()
+    changed = apps.add(state, package)
+    if changed is not state:
+        save(changed, "{} added to Inicio".format(package))
+    return changed

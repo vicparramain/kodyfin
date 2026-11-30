@@ -990,3 +990,58 @@ msgstr "Lima"
 msgctxt "#30386"
 msgid "Neutral"
 msgstr "Neutro"
+
+# Inicio's Aplicaciones (boards L21 to L28): the long press on a tile, its menu's line over the app's name
+msgctxt "#30900"
+msgid "App · {n} of {total} on Home"
+msgstr "Aplicación · {n} de {total} en Inicio"
+
+msgctxt "#30901"
+msgid "Open"
+msgstr "Abrir"
+
+msgctxt "#30902"
+msgid "Move"
+msgstr "Mover"
+
+msgctxt "#30903"
+msgid "◀ ▶ along the row"
+msgstr "◀ ▶ en la fila"
+
+msgctxt "#30904"
+msgid "Remove from Home"
+msgstr "Quitar de Inicio"
+
+msgctxt "#30905"
+msgid "stays installed"
+msgstr "sigue instalada"
+
+msgctxt "#30906"
+msgid "Arrange in Settings"
+msgstr "Ordenar en Ajustes"
+
+msgctxt "#30907"
+msgid "Apps"
+msgstr "Aplicaciones"
+
+# The hero of an app's tile, when Inicio has no carousel: its line and its plot
+msgctxt "#30908"
+msgid "App"
+msgstr "Aplicación"
+
+msgctxt "#30909"
+msgid "OK opens it. Hold OK to move it or remove it from Home."
+msgstr "OK la abre. Mantén pulsado OK para moverla o quitarla de Inicio."
+
+msgctxt "#30910"
+msgid "App · New"
+msgstr "Aplicación · Nueva"
+
+# Mover (board L22): the row's title while an app's tile moves, and the line beside it
+msgctxt "#30911"
+msgid "Moving {name}"
+msgstr "Moviendo {name}"
+
+msgctxt "#30912"
+msgid "{n} of {total} · ◀ ▶ moves it · OK leaves it here · Back, as it was"
+msgstr "{n} de {total} · ◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba"
