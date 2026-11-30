@@ -23,7 +23,9 @@ the router's imports, shown first), every thread counted, as on the TV a call is
 the network aside; the imports (-X importtime's own times: the router's, then those made on the way); the
 requests (how many, and the time the network took, connecting included, overlapping requests
 counted once); the profile files read (how many, their size, the time in json.load). --files
-lists the lazy imports and the files of each route. A route is a plugin query string; by default,
+lists the lazy imports and the files of each route. After: what the call did once its listing was
+done (Kodi shows the row meanwhile: router.AFTER_LISTING, such as the person page's where to watch),
+its CPU counted with the rest. A route is a plugin query string; by default,
 Inicio's rows in the order they load, then a movie's and a series' page with their rows.
 
 The PC is several times faster than the Streamer: compare routes with each other, and a route
@@ -206,9 +208,14 @@ def install_stubs(profile, settings):
            setPluginCategory=lambda handle, name: None, setResolvedUrl=lambda *args: None,
            addDirectoryItems=lambda handle, items, total=0: listed.extend(items),
            addDirectoryItem=lambda handle, url, item, isFolder=False, totalItems=0: listed.append(url),
-           endOfDirectory=lambda handle, succeeded=True, cacheToDisc=True, updateListing=False: None)
+           # When Kodi has the listing: what the call does after it (router.AFTER_LISTING) is not waited for
+           endOfDirectory=lambda handle, succeeded=True, cacheToDisc=True, updateListing=False:
+           LISTED.append(time.perf_counter()))
     module("xbmcvfs", translatePath=lambda path: path, exists=os.path.exists)
     return listed
+
+
+LISTED = []  # when the call ended its listing (endOfDirectory)
 
 
 def one(profile, query):
@@ -236,7 +243,9 @@ def one(profile, query):
     done = time.perf_counter()
     sys.stderr.write("perf-mark end\n")
     sys.stderr.flush()
-    measures = {"cpu": time.process_time(), "total": done - started, "setup": before_import - started,
+    listed_at = LISTED[0] if LISTED else done
+    measures = {"cpu": time.process_time(), "total": listed_at - started, "after": done - listed_at,
+                "setup": before_import - started,
                 "router": imported - before_import,
                 "route": done - imported, "requests": len(network), "network": union(network),
                 "files": len(opened), "bytes": sum(size for _, size in opened), "json": sum(parsed),
@@ -408,9 +417,9 @@ def routes(argv):
     profile = copy_profile(fresh)
     settings = read_settings(profile)
     chosen = chosen or default_routes(profile)
-    print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5}".format(
+    print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5} {:>6}".format(
         "route (best of {}, ms)".format(runs), "call", "cpu", "import", "lazy", "requests", "files", "json",
-        "items"))
+        "items", "after"))
     # What every call pays before its route: the interpreter, the stubs and the router's imports
     baseline = sum(run_route(profile, settings, "action=noop")["cpu"] for _ in range(runs)) / runs
     print("{:<40} {:>6} {:5.0f}  (subtracted from cpu below)".format("action=noop: start and router imports", "",
@@ -429,10 +438,10 @@ def routes(argv):
         cpu = sum(m["cpu"] for m in measured) / len(measured)  # a mean: Windows counts CPU in 15.6 ms ticks
         totals.append(median("total"))
         cpus.append(cpu - baseline)
-        print("{:<40} {:6.0f} {:5.0f} {:6.0f} {:5.0f} {:>3} {:6.0f} {:>3} {:6.0f}K {:6.1f} {:5.0f}".format(
+        print("{:<40} {:6.0f} {:5.0f} {:6.0f} {:5.0f} {:>3} {:6.0f} {:>3} {:6.0f}K {:6.1f} {:5.0f} {:6.0f}".format(
             short(query), median("total") * 1000, (cpu - baseline) * 1000, median("router_imports") * 1000,
             median("route_imports") * 1000, int(median("requests")), median("network") * 1000, int(median("files")),
-            median("bytes") / 1024, median("json") * 1000, median("items")))
+            median("bytes") / 1024, median("json") * 1000, median("items"), median("after") * 1000))
         if show:
             print("    lazy imports: " + ", ".join(name for name in measured[-1]["lazy"] if "." not in name or
                                                    name.startswith("kodyfin."))[:400])

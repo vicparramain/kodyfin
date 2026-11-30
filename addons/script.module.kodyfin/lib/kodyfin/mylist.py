@@ -9,6 +9,9 @@ the server first (list them sorted by DateCreated, descending).
 The record also knows the favourites the last listing saw, so the item menu can say whether an
 episode's series is in the list without asking the server (listed).
 
+Mi lista also keeps titles the server does not have (kodyfin.elsewhere, Mi lista para todo), each
+with when it was added: mixed puts them among the favourites by that date.
+
 add() and remove() change a favourite on the server and keep the record. The plugin calls them
 (the item pages' heart, the item menu), and so can anything else that saves a title, such as the
 end-of-film rating's Me encanta. The rest is pure: the caller passes the record.
@@ -86,9 +89,30 @@ def ordered(items, records):
     return [item for _, item in sorted(enumerate(items), key=key)]
 
 
+def mixed(items, records, others):
+    """Mi lista's titles in order: the server's (items, in the server's order: favourites, and the
+    titles from elsewhere the server has since, under their dates) and those from elsewhere (others,
+    kodyfin.elsewhere's, each with when it was added). Those with a date first, the last added first,
+    then the favourites added in another app in the server's order. [("server", item) or ("elsewhere",
+    entry)]."""
+    dated, undated = [], []
+    for position, item in enumerate(items):
+        when = records.get(item.get("Id"), 0)
+        (dated if when else undated).append((when, position, ("server", item)))
+    for position, entry in enumerate(others):
+        dated.append((entry.get("added") or 0, len(items) + position, ("elsewhere", entry)))
+    dated.sort(key=lambda found: (-found[0], found[1]))
+    return [found[2] for found in dated + undated]
+
+
 def kind_of(item):
     """'movies' or 'shows' for a film or a series, else None (an episode a favourite elsewhere)."""
     return next((kind for kind, item_type in KINDS if item.get("Type") == item_type), None)
+
+
+def kind_of_other(entry):
+    """'movies' or 'shows' for a title from elsewhere (kodyfin.elsewhere)."""
+    return next((kind for kind, item_type in KINDS if entry.get("kind") == item_type), None)
 
 
 def trim(item):
@@ -103,12 +127,17 @@ def trim(item):
 
 def version(rows):
     """A short stamp of what the rows show: their titles in order, and what marks them (watched,
-    4K). Mi lista's rows carry it in their paths, so they load again only when it changes."""
+    4K; for a title from elsewhere, what is said of where to watch it). Mi lista's rows carry it in
+    their paths, so they load again only when it changes."""
     parts = []
     for kind, _ in KINDS:
         part = rows.get(kind) or {}
         badged = set(part.get("4k") or ())
         for item in part.get("items") or ():
+            other = item.get("elsewhere")
+            if other:
+                parts.append("{}:{}:{}".format(kind, other.get("key"), json.dumps(other, sort_keys=True)))
+                continue
             played = bool((item.get("UserData") or {}).get("Played"))
             parts.append("{}:{}:{}:{}".format(kind, item.get("Id"), int(played), int(item.get("Id") in badged)))
     return "{:08x}".format(zlib.crc32("|".join(parts).encode("utf-8")))
