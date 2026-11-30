@@ -82,15 +82,85 @@ def finish(state, now=None):
     return dict(state, finished=int(now or time.time()))
 
 
+def begin(state, now=None):
+    """The state once the user pressed Empezar on the welcome: from then on the wizard comes back
+    at Kodi's next start until it is finished, signed in or not."""
+    return state if started(state) else dict(state, started=int(now or time.time()))
+
+
+def started(state):
+    return bool(state.get("started"))
+
+
 def first_open(steps, state):
     """Where the wizard starts: the first step neither done nor skipped (None: all are)."""
     return next((step for step in steps if outcome(state, step) == PENDING), None)
 
 
 def should_start(state, signed_in):
-    """The wizard opens by itself (its service, as Kodi starts or right after installing it) on a
-    device it never finished on and where kodyfin has no login yet."""
-    return not finished(state) and not signed_in
+    """The wizard opens by itself (its service, as Kodi starts or right after installing it) until
+    it is finished: on a device where kodyfin has no login yet, or where the user began it (signed
+    in by it, then left before the end). The TV and the PC, signed in by hand, never began it."""
+    return not finished(state) and (not signed_in or started(state))
+
+
+def resumes(steps, state):
+    """The welcome says "where you left off" rather than "welcome": the user began the setup here
+    and some step after the language and the look is done or skipped."""
+    return started(state) and any(outcome(state, step) != PENDING for step in steps if step != "look")
+
+
+def needs(steps, state):
+    """What the welcome asks to have at hand for the steps still to do, in order: "jellyfin" (the
+    Jellyfin app to approve the code), "tmdb" (the key), and the accounts as one line:
+    "trakt+opensubtitles", "trakt" or "opensubtitles"."""
+    todo = [step for step in steps if outcome(state, step) == PENDING]
+    found = [step for step in ("jellyfin", "tmdb") if step in todo]
+    accounts = [step for step in ("trakt", "opensubtitles") if step in todo]
+    if accounts:
+        found.append("+".join(accounts))
+    return found
+
+
+# ----- what went wrong, for the screen -------------------------------------------------------
+
+def address_problem(causes, has_network):
+    """Why no Jellyfin answered at a typed address, from the errors under each try (the OSError a
+    JellyfinError was raised from, or None for an answer that was not Jellyfin's): "nonetwork"
+    when the TV has no address on a network, "notfound" when the name did not resolve (a typo, or
+    no internet), else "noanswer"."""
+    import socket
+    if not has_network:
+        return "nonetwork"
+    if causes and all(isinstance(cause, socket.gaierror) for cause in causes):
+        return "notfound"
+    return "noanswer"
+
+
+def opensubtitles_verdict(status):
+    """The OpenSubtitles add-on's account_status after its own test (test_connection.py, in
+    English): "ok", "refused" (401: user name or password), "email" (400: an email where the user
+    name goes), "busy" (429), "unreachable", or "unknown"."""
+    text = (status or "").strip()
+    if text.startswith("OK"):
+        return "ok"
+    if "401" in text:
+        return "refused"
+    if "400" in text:
+        return "email"
+    if "429" in text:
+        return "busy"
+    if text.startswith("Error"):
+        return "unreachable"
+    return "unknown"
+
+
+def looks_like_client_id(text):
+    """A Trakt app's Client ID as pasted or typed: one word of 20 characters or more (Trakt's are
+    64 hexadecimal characters, or 43 of letters, digits, - and _); Trakt itself says whether it
+    knows it."""
+    text = (text or "").strip()
+    return len(text) >= 20 and not any(c.isspace() for c in text) and all(c.isalnum() or c in "-_." for c in text)
 
 
 def position(steps, step):
