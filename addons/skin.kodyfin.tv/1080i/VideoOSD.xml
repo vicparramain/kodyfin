@@ -137,8 +137,9 @@
 
         <!-- Pills, right-aligned. Audio y subtítulos (one button, as Netflix has, its name only:
              mockup 73) opens its panel on the audio track in use, Reparto the cast panel, Info the
-             Info panel (on Elegir otra versión when it offers one); Siguiente episodio plays the next
-             episode the service found, from where it was left. -->
+             Info panel (on Elegir otra versión when it offers one); ¿Qué me he perdido? (mockup 118,
+             RecapIncludes.xml) pauses and tells the last ten minutes in its panel; Siguiente episodio
+             plays the next episode the service found, from where it was left. -->
         <control type="grouplist" id="9200">
           <left>336</left>
           <top>980</top>
@@ -175,6 +176,7 @@
             <param name="click2_if" value="$EXP[OsdOffersVersion]"/>
             <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.id))"/>
           </include>
+          <include>OsdMissedPill</include>
           <include content="OsdPill">
             <param name="id" value="9205"/>
             <param name="icon" value="next"/>
@@ -190,6 +192,7 @@
       <include>OsdTracksPanel</include>
       <include>OsdCastPanel</include>
       <include>OsdInfoPanel</include>
+      <include>OsdMissedPanel</include>
     </control>
   </controls>
 </window>
