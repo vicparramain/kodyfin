@@ -80,8 +80,12 @@ def is_package(value):
 # Android's settings and the Play Store without the companion (the feasibility notes)
 SETTINGS_FALLBACK = "com.android.tv.settings,android.settings.SETTINGS"
 PLAY_STORE_FALLBACK = PLAY_STORE
-# The companion's pages of Android's settings (target=settings&page=...)
+# The companion's pages of Android's settings (target=settings&page=...), and the standard action of
+# each, which Google TV's settings answer, for a TV without the companion
 SETTINGS_PAGES = ("wifi", "bluetooth", "display", "sound", "apps", "screensaver", "date", "accessibility")
+SETTINGS_ACTIONS = {"wifi": "WIFI_SETTINGS", "bluetooth": "BLUETOOTH_SETTINGS", "display": "DISPLAY_SETTINGS",
+                    "sound": "SOUND_SETTINGS", "apps": "MANAGE_APPLICATIONS_SETTINGS", "screensaver": "DREAM_SETTINGS",
+                    "date": "DATE_SETTINGS", "accessibility": "ACCESSIBILITY_SETTINGS"}
 
 
 def companion_target(target, **query):
@@ -106,9 +110,12 @@ def launch(package, companion):
 
 
 def settings_launch(companion, page=None):
-    """Ajustes de Android (L33): the companion's settings, a page of them, else Android's own."""
+    """Ajustes de Android (L33), or one of its pages (the control centre's Wi-Fi and sound): through the
+    companion, else Google TV's settings by the standard action."""
     if companion:
         return companion_target("settings", **({"page": page} if page in SETTINGS_PAGES else {}))
+    if page in SETTINGS_ACTIONS:
+        return "com.android.tv.settings,android.settings." + SETTINGS_ACTIONS[page]
     return SETTINGS_FALLBACK
 
 

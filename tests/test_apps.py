@@ -138,6 +138,8 @@ def test_android_settings_open_through_the_companion_or_android_itself():
     assert "page=wifi" in apps.settings_launch(True, "wifi")
     assert "page" not in apps.settings_launch(True, "nowhere")
     assert apps.settings_launch(False) == "com.android.tv.settings,android.settings.SETTINGS"
+    assert apps.settings_launch(False, "wifi") == "com.android.tv.settings,android.settings.WIFI_SETTINGS"
+    assert apps.settings_launch(False, "sound") == "com.android.tv.settings,android.settings.SOUND_SETTINGS"
     # Kodi splits a builtin's parameters on commas: a target never holds one
     assert "," not in apps.companion_target("sleep", minutes=30).split(",,,")[1].split(",,,,,")[0]
 
