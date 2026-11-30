@@ -78,12 +78,15 @@
        window does not take Back afterwards. away: when the bar fades out (200 ms), as the focus
        leaves the screen's first row (mockup 46); it comes back with it, and while it has the focus.
        Group 9000, grouplist 9010; Buscar 9001, Mi lista 9002, Inicio 9003, Ajustes 9005.
-       Kodi buttons as wide as their labels in a grouplist. A button draws no icon, so each look's
-       texture holds it in its left border (media/bar, tools/skin_assets.py bar) and the label
-       starts past an em, an en and a hair space of Inter at 22 px (35 px). A button has one font
-       too, so the looks in Inter SemiBold, focus and here, are disabled buttons of their own
-       (TopBarLooks), shown instead of the one that takes the keys, in Inter Medium (TopBarRest):
-       that one hides while it has the focus, and keeps it (allowhiddenfocus). -->
+       The bar never moves, as Netflix's: each pill keeps one width whatever its look (TopBarPill),
+       so none pushes the next as the place on show or the focus changes, and every window draws
+       the bar (and the clock) outside its opening animation, so it never slides or fades in with
+       the page. A button draws no icon, so each look's texture holds it in its left border
+       (media/bar, tools/skin_assets.py bar). A button has one font too, so the looks in Inter
+       SemiBold, focus and here, are disabled buttons of their own (TopBarLooks), shown instead of
+       the one that takes the keys, in Inter Medium (TopBarRest): that one hides while it has the
+       focus, and keeps it (allowhiddenfocus). Each place passes its pill's width in Spanish (es) and
+       in English (en), which tools/lint_skin.py checks against its label. -->
 
   <include name="TopBar">
     <param name="search_here" default="false"/>
@@ -111,19 +114,19 @@
           <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
           <!-- Buscar: the plugin's script opens it, or brings back the one still open -->
           <control type="button" id="9001">
-            <include content="TopBarRest"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/></include>
+            <include content="TopBarRest"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/><param name="es" value="154"/><param name="en" value="154"/></include>
             <onclick>$PARAM[search_click]</onclick>
           </control>
-          <include content="TopBarLooks"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/></include>
+          <include content="TopBarLooks"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/><param name="es" value="154"/><param name="en" value="154"/></include>
           <!-- Inicio from its start, every row at its first title (Home's 5091): on Home at once,
                elsewhere through Home's 9900 as it opens (kodyfin.homefocus) -->
           <control type="button" id="9003">
-            <include content="TopBarRest"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/></include>
+            <include content="TopBarRest"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/><param name="es" value="136"/><param name="en" value="141"/></include>
             <onclick condition="$PARAM[home_here]">SetFocus(5091)</onclick>
             <onclick condition="![$PARAM[home_here]]">SetProperty(kodyfin.homefocus,5091,home)</onclick>
             <onclick condition="![$PARAM[home_here]]">ActivateWindow(home)</onclick>
           </control>
-          <include content="TopBarLooks"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/></include>
+          <include content="TopBarLooks"><param name="id" value="9003"/><param name="place" value="home"/><param name="label" value="$LOCALIZE[31350]"/><param name="here" value="$PARAM[home_here]"/><param name="es" value="136"/><param name="en" value="141"/></include>
           <!-- Mi lista, the one way in (mockup 37): back into it while it is on show; in the video
                window over the page on show, through that page's view so that Mi lista's view gets
                the focus (kodyfin.back and kodyfin.leaving keep the old view from passing it on);
@@ -131,7 +134,7 @@
                its own path (the time): with a path it has seen, Kodi's "return" would keep the
                window where it was left. -->
           <control type="button" id="9002">
-            <include content="TopBarRest"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/></include>
+            <include content="TopBarRest"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/><param name="es" value="156"/><param name="en" value="150"/></include>
             <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.back,1,videos)</onclick>
             <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.leaving,1,videos)</onclick>
@@ -141,17 +144,17 @@
             <onclick condition="![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.leaving,videos)</onclick>
             <onclick condition="![$PARAM[mylist_here]] + !Window.IsActive(videos)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
           </control>
-          <include content="TopBarLooks"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/></include>
+          <include content="TopBarLooks"><param name="id" value="9002"/><param name="place" value="mylist"/><param name="label" value="$LOCALIZE[31168]"/><param name="here" value="$PARAM[mylist_here]"/><param name="es" value="156"/><param name="en" value="150"/></include>
           <!-- Ajustes, our settings screen ($VAR[AjustesAction] in SettingsIncludes.xml: the
                plugin's script opens it, or brings back the one still open, as from Kodi's own
                settings, which are part of it: settings_here). On Ajustes itself OK goes down to
                its sections. -->
           <control type="button" id="9005">
-            <include content="TopBarRest"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/></include>
+            <include content="TopBarRest"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/><param name="es" value="159"/><param name="en" value="167"/></include>
             <onclick condition="Window.IsActive(script-kodyfin-settings.xml)">SetFocus($PARAM[down])</onclick>
             <onclick condition="!Window.IsActive(script-kodyfin-settings.xml)">$VAR[AjustesAction]</onclick>
           </control>
-          <include content="TopBarLooks"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/></include>
+          <include content="TopBarLooks"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/><param name="es" value="159"/><param name="en" value="167"/></include>
         </control>
       </control>
     </definition>
@@ -164,17 +167,16 @@
     <param name="place"/>
     <param name="label"/>
     <param name="here"/>
+    <param name="es"/>
+    <param name="en"/>
     <definition>
       <visible allowhiddenfocus="true">!Control.HasFocus($PARAM[id]) + ![$PARAM[here]]</visible>
       <pulseonselect>false</pulseonselect>
-      <width>auto</width>
-      <height>52</height>
-      <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+      <include content="TopBarPill"><param name="es" value="$PARAM[es]"/><param name="en" value="$PARAM[en]"/></include>
+      <label>$PARAM[label]</label>
       <font>label22</font>
       <textcolor>meta</textcolor>
       <focusedcolor>ink</focusedcolor>
-      <textoffsetx>22</textoffsetx>
-      <aligny>center</aligny>
       <texturenofocus border="56,0,26,0">bar/$PARAM[place]-rest.png</texturenofocus>
       <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
     </definition>
@@ -188,33 +190,54 @@
     <param name="place"/>
     <param name="label"/>
     <param name="here"/>
+    <param name="es"/>
+    <param name="en"/>
     <definition>
       <control type="button" id="$PARAM[id]1">
         <visible>Control.HasFocus($PARAM[id])</visible>
         <enable>false</enable>
-        <width>auto</width>
-        <height>52</height>
-        <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+        <include content="TopBarPill"><param name="es" value="$PARAM[es]"/><param name="en" value="$PARAM[en]"/></include>
+        <label>$PARAM[label]</label>
         <font>button22</font>
         <disabledcolor>ink</disabledcolor>
-        <textoffsetx>22</textoffsetx>
-        <aligny>center</aligny>
         <texturenofocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturenofocus>
         <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
       </control>
       <control type="button" id="$PARAM[id]2">
         <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
         <enable>false</enable>
-        <width>auto</width>
-        <height>52</height>
-        <label>&#x2003;&#x2002;&#x200A;$PARAM[label]</label>
+        <include content="TopBarPill"><param name="es" value="$PARAM[es]"/><param name="en" value="$PARAM[en]"/></include>
+        <label>$PARAM[label]</label>
         <font>button22</font>
         <disabledcolor>text</disabledcolor>
-        <textoffsetx>22</textoffsetx>
-        <aligny>center</aligny>
         <texturenofocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturenofocus>
         <texturefocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturefocus>
       </control>
+    </definition>
+  </include>
+
+  <!-- A place's pill, one width in all its looks, so the bar never moves: 57 px for the round end
+       and the icon (the texture's left border), the label in Inter SemiBold at 22 px as Kodi
+       measures it (each glyph's advance in whole pixels, no kerning) and 22 px after it. The label
+       starts at 57 in every look (the button's text offset; textwidth only keeps Kodi from
+       cutting it at the offset taken twice). The skin's strings are Spanish when Kodi is (its
+       language add-on's English name), English otherwise. -->
+  <include name="TopBarPill">
+    <param name="es"/>
+    <param name="en"/>
+    <definition>
+      <include content="TopBarPillWidth" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="$PARAM[es]"/></include>
+      <include content="TopBarPillWidth" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="$PARAM[en]"/></include>
+      <height>52</height>
+      <textoffsetx>57</textoffsetx>
+      <textwidth>300</textwidth>
+      <aligny>center</aligny>
+    </definition>
+  </include>
+  <include name="TopBarPillWidth">
+    <param name="w"/>
+    <definition>
+      <width>$PARAM[w]</width>
     </definition>
   </include>
 

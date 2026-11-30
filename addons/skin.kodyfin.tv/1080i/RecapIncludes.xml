@@ -8,7 +8,8 @@
        message, for: the title it is for, want: the title asked for, title and logo).
      - ¿Qué me he perdido?: the OSD's pill after Info (9209, VideoOSD.xml) pauses the video and opens
        the side panel (9440, its focus 9441) on its busy dots; the service publishes kodyfin.missed.*
-       (state, text, lines, span, message). Back goes back to the pill, the video still paused. -->
+       (state, text, lines, span, message). Back goes back to the pill and plays the video again if
+       the pill paused it (kodyfin.pausedby missed: PlayerIncludes.xml's side panels). -->
 <includes>
 
   <!-- ===== The item pages' button (mockup 115) ===== -->
@@ -159,7 +160,8 @@
 
   <!-- The pill, as OsdPill with the sparkle: a file with text subtitles, a Gemini key (the service's
        kodyfin.missed.on). OK pauses the video (only if it plays: Kodi reads every condition before the
-       first action runs), empties the panel to its busy dots and asks the service -->
+       first action runs) and notes so (kodyfin.pausedby missed, which Back reads), empties the panel
+       to its busy dots and asks the service -->
   <include name="OsdMissedPill">
     <control type="button" id="9209">
       <width>auto</width>
@@ -173,6 +175,8 @@
       <pulseonselect>false</pulseonselect>
       <texturefocus border="56,0,28,0">osd/pill-spark-focus.png</texturefocus>
       <texturenofocus border="56,0,28,0">osd/pill-spark-nofocus.png</texturenofocus>
+      <onclick condition="!Player.Paused">SetProperty(kodyfin.pausedby,missed,home)</onclick>
+      <onclick condition="Player.Paused">ClearProperty(kodyfin.pausedby,home)</onclick>
       <onclick condition="!Player.Paused">PlayerControl(Play)</onclick>
       <onclick>ClearProperty(kodyfin.missed.text,home)</onclick>
       <onclick>ClearProperty(kodyfin.missed.message,home)</onclick>
@@ -225,7 +229,9 @@
       <visible allowhiddenfocus="true">ControlGroup(9440).HasFocus</visible>
       <include>OsdPanelSlide</include>
       <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31824]"/></include>
-      <!-- The panel's focus: the text fits (kodyfin.recap.MISSED_BOX), so the keys do nothing but Back -->
+      <!-- The panel's focus: the text fits (kodyfin.recap.MISSED_BOX), so the keys do nothing but
+           Back, which goes back to the pill and plays the video again if the pill paused it (only
+           while it is still paused: PlayerControl(Play) toggles) -->
       <control type="button" id="9441">
         <left>1328</left>
         <top>56</top>
@@ -236,6 +242,8 @@
         <texturenofocus/>
         <pulseonselect>false</pulseonselect>
         <onclick>noop</onclick>
+        <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),missed) + Player.Paused">PlayerControl(Play)</onback>
+        <onback condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),missed)">ClearProperty(kodyfin.pausedby,home)</onback>
         <onback>9209</onback>
         <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
         <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
@@ -307,8 +315,16 @@
         <aligny>center</aligny>
         <font>hint</font>
         <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31826]</label>
+        <label>$VAR[MissedBackLine]</label>
       </control>
     </control>
   </include>
+
+  <!-- What Back does: "Atrás para seguir viendo" when the pill paused the video (and while it plays,
+       so the line holds as the panel slides out over the video playing again), "Atrás vuelve al
+       vídeo, en pausa" when it was paused already -->
+  <variable name="MissedBackLine">
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),missed) | !Player.Paused">$LOCALIZE[31828]</value>
+    <value>$LOCALIZE[31826]</value>
+  </variable>
 </includes>
