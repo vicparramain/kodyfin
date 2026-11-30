@@ -15,7 +15,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import metrics  # noqa: E402 (the fonts' advance widths, written by skin_assets.py)
+from kodyfin import fit  # noqa: E402 (Kodi's text widths, from the fonts' advances: fit.kodi_width)
 
 TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midtexture", "lefttexture",
                 "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
@@ -55,15 +55,6 @@ def descender_bottom(label, fonts):
     if (label.findtext("aligny") or "").strip() == "center":
         return (height - (ascent + depth) * size) / 2 + (ascent + deepest) * size
     return (ascent + deepest) * size
-
-
-def kodi_text_width(text, font, size):
-    """How wide Kodi sets a line of text, in px: each glyph's advance as FreeType scales it (26.6
-    fixed point, light hinting) rounded to whole pixels, added up with no kerning
-    (CGUIFontTTF::GetTextWidthInternal)."""
-    units_per_em, missing, widths = metrics.FONTS[font]
-    scale = (int(size * 64 + 0.5) * 65536 + units_per_em // 2) // units_per_em  # FT_DivFix
-    return sum((((widths.get(ch, missing) * scale + 0x8000) >> 16) + 32) >> 6 for ch in text)
 
 
 def po_texts(path):
@@ -149,7 +140,7 @@ def main():
             return
         for language, texts in bar_texts.items():
             label = texts.get(int(number.group(1)), "")
-            need = BAR_BEFORE + kodi_text_width(label, BAR_FONT, BAR_SIZE) + BAR_AFTER
+            need = BAR_BEFORE + fit.kodi_width(label, BAR_FONT, BAR_SIZE) + BAR_AFTER
             width = params.get(language, "")
             if not (width.isdigit() and need <= int(width) <= need + 1):
                 problem(path, f"top bar pill {params.get('id')} ({label}): width {language}={width or 'none'}, "
