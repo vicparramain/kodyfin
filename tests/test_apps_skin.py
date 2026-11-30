@@ -17,8 +17,7 @@ APPS = 5020
 def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     first = LISTS[0]
     assert int(first.get("id")) == APPS and int(LISTS[1].get("id")) == 5000
-    assert first.findtext("content").startswith("plugin://plugin.video.kodyfin/?row=apps&amp;v=") or \
-        first.findtext("content").startswith("plugin://plugin.video.kodyfin/?row=apps&v=")
+    assert first.findtext("content") == "plugin://plugin.video.kodyfin/?row=apps&v=$INFO[Window(Home).Property(kodyfin.apps)]"
     clicks = [(c.get("condition"), c.text) for c in first.findall("onclick")]
     assert clicks[0] == (None, "NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])")
     assert clicks[1] == ("System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])")
