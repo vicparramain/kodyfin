@@ -23,7 +23,7 @@ Button Mapper (de flar2, en Play Store) cambia lo que hace un botón del mando, 
 2. Dale el permiso que pide: **Ajustes › Sistema › Accesibilidad › Button Mapper**, activado.
 3. Elige el botón, luego **Pulsación larga** (o doble pulsación), **Aplicación** y **Kodi**.
 
-Un aviso: Button Mapper funciona con un servicio de accesibilidad que lee cada pulsación del mando antes que la tele, y en el propio Google TV Streamer se ha visto que eso retrasa las pulsaciones y hace que el desplazamiento por las filas dé saltos. Como en kodyfin la fluidez va primero, úsalo solo si la opción 1 no sirve, para un solo botón, y si el mando empieza a ir lento, desinstálalo. Los botones de YouTube y Netflix los gestiona Google TV, y Button Mapper no siempre consigue cambiarlos.
+Un aviso: Button Mapper funciona con un servicio de accesibilidad que lee cada pulsación del mando antes que la tele, y en el propio Google TV Streamer se ha visto que eso retrasa las pulsaciones y hace que el desplazamiento por las filas dé saltos. Como en Kodyfin la fluidez va primero, úsalo solo si la opción 1 no sirve, para un solo botón, y si el mando empieza a ir lento, desinstálalo. Los botones de YouTube y Netflix los gestiona Google TV, y Button Mapper no siempre consigue cambiarlos.
 
 ## Fuentes
 

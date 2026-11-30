@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="service.kodyfin" name="kodyfin service" version="0.1.0" provider-name="kodyfin">
+<addon id="service.kodyfin" name="Kodyfin service" version="0.1.0" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
     <import addon="script.module.kodyfin" version="0.1.0"/>
   </requires>
   <extension point="xbmc.service" library="service.py" start="login"/>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">kodyfin playback service</summary>
-    <description lang="en_GB">Refreshes kodyfin's rows when playback stops, keeps the index of the server's films and series, with which the rows merge duplicates, and tells the player's OSD what plays: its texts, segment marks, chapters, next episode and tracks. It passes only multichannel sound at 48 kHz to a soundbar undecoded, remembers each series' audio, subtitles and delays, sets subtitles by itself, and stops at the end of an episode when asked or after three in a row without a key. Later it also skips segments and scrobbles to Trakt.</description>
+    <summary lang="en_GB">Kodyfin playback service</summary>
+    <description lang="en_GB">Refreshes Kodyfin's rows when playback stops, keeps the index of the server's films and series, with which the rows merge duplicates, and tells the player's OSD what plays: its texts, segment marks, chapters, next episode and tracks. It passes only multichannel sound at 48 kHz to a soundbar undecoded, remembers each series' audio, subtitles and delays, sets subtitles by itself, and stops at the end of an episode when asked or after three in a row without a key. Later it also skips segments and scrobbles to Trakt.</description>
     <platform>all</platform>
   </extension>
 </addon>

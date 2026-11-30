@@ -21,7 +21,7 @@
       <height>52</height>
       <font>font13</font>
       <textcolor>FFF4F5F7</textcolor>
-      <label>kodyfin</label>
+      <label>Kodyfin</label>
     </control>
     <control type="list" id="100">
       <left>96</left>

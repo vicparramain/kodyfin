@@ -354,7 +354,7 @@ class NowPlaying(object):
             self.texts = plugin_texts()
         self.choices.decimal = self.texts.decimal
         now = jellycon_now(playing_file)
-        self.skips.begin(now.get("item_id") if now else None, player)
+        self.skips.begin(now.get("item_id") if now else None, player, now.get("source_id") if now else None)
         self.choices.reset(jellycon=bool(now))
         self.passthrough.forget()
         self.ai.reset()

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Two sources in one repository, so installing kodyfin pulls in everything it needs:
+<!-- Two sources in one repository, so installing Kodyfin pulls in everything it needs:
      ours (GitHub Pages) and Jellyfin's official one (JellyCon).
      Jellyfin's server answers only to Kodi's User-Agent: test its URLs as Kodi. -->
-<addon id="repository.kodyfin" name="kodyfin repository" version="0.1.2" provider-name="kodyfin">
+<addon id="repository.kodyfin" name="Kodyfin repository" version="0.1.2" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.addon" version="12.0.0"/>
   </requires>
-  <extension point="xbmc.addon.repository" name="kodyfin repository">
+  <extension point="xbmc.addon.repository" name="Kodyfin repository">
     <dir>
       <info compressed="false">https://vicparramain.github.io/kodyfin/addons.xml</info>
       <checksum>https://vicparramain.github.io/kodyfin/addons.xml.md5</checksum>
@@ -19,8 +19,8 @@
     </dir>
   </extension>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">kodyfin add-ons, with JellyCon</summary>
-    <description lang="en_GB">Installs and updates kodyfin, and through it JellyCon (from Jellyfin's repository).</description>
+    <summary lang="en_GB">Kodyfin add-ons, with JellyCon</summary>
+    <description lang="en_GB">Installs and updates Kodyfin, and through it JellyCon (from Jellyfin's repository).</description>
     <platform>all</platform>
     <assets>
       <icon>resources/icon.png</icon>

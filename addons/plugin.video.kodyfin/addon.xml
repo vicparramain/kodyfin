@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="plugin.video.kodyfin" name="kodyfin" version="0.1.0" provider-name="kodyfin">
+<addon id="plugin.video.kodyfin" name="Kodyfin" version="0.1.0" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
     <import addon="script.module.kodyfin" version="0.1.0"/>
@@ -12,8 +12,8 @@
        login for the setup wizard, RunScript(plugin.video.kodyfin,trakt) -->
   <extension point="xbmc.python.script" library="default.py"/>
   <extension point="xbmc.addon.metadata">
-    <summary lang="en_GB">kodyfin rows for the skin</summary>
-    <description lang="en_GB">Builds kodyfin's rows from a Jellyfin server and hands playback to JellyCon.</description>
+    <summary lang="en_GB">Kodyfin rows for the skin</summary>
+    <description lang="en_GB">Builds Kodyfin's rows from a Jellyfin server and hands playback to JellyCon.</description>
     <platform>all</platform>
     <!-- Off on purpose: Kodi 21 and 22 keep one interpreter and give its plugin handle to every
          listing that asks before it is reused (GetReusablePluginHandle), so two rows that load

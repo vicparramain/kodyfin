@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin setup
+# Addon Name: Kodyfin setup
 # Addon id: script.kodyfin.setup
 msgid ""
 msgstr ""
@@ -98,7 +98,7 @@ msgid "Welcome"
 msgstr ""
 
 msgctxt "#32031"
-msgid "Welcome to kodyfin"
+msgid "Welcome to Kodyfin"
 msgstr ""
 
 msgctxt "#32032"
@@ -151,7 +151,7 @@ msgstr ""
 
 # The language and the look
 msgctxt "#32045"
-msgid "kodyfin's look did not stay"
+msgid "Kodyfin's look did not stay"
 msgstr ""
 
 msgctxt "#32046"
@@ -167,7 +167,7 @@ msgid "Kodi will ask whether to keep the new look: say Yes."
 msgstr ""
 
 msgctxt "#32049"
-msgid "Getting Spanish and kodyfin's look ready"
+msgid "Getting Spanish and Kodyfin's look ready"
 msgstr ""
 
 # Jellyfin (mockup 89)
@@ -184,7 +184,7 @@ msgid "Waiting for your approval"
 msgstr ""
 
 msgctxt "#32053"
-msgid "One approval signs in kodyfin and JellyCon, which plays the videos."
+msgid "One approval signs in Kodyfin and JellyCon, which plays the videos."
 msgstr ""
 
 msgctxt "#32054"
@@ -327,7 +327,7 @@ msgid "Your Trakt app"
 msgstr ""
 
 msgctxt "#32104"
-msgid "kodyfin connects as an app of yours on Trakt: its Client ID, once. It is at developer.trakt.tv, in your app, under Credentials."
+msgid "Kodyfin connects as an app of yours on Trakt: its Client ID, once. It is at developer.trakt.tv, in your app, under Credentials."
 msgstr ""
 
 msgctxt "#32105"
@@ -343,7 +343,7 @@ msgid "Connect"
 msgstr ""
 
 msgctxt "#32191"
-msgid "What you watch, your ratings and your history, in step with Trakt. You approve a code at trakt.tv/activate; the first time, kodyfin asks for your Trakt app's Client ID."
+msgid "What you watch, your ratings and your history, in step with Trakt. You approve a code at trakt.tv/activate; the first time, Kodyfin asks for your Trakt app's Client ID."
 msgstr ""
 
 msgctxt "#32192"
@@ -405,11 +405,11 @@ msgstr ""
 
 # Kodi's settings (mockup 91)
 msgctxt "#32120"
-msgid "Kodi, ready for kodyfin"
+msgid "Kodi, ready for Kodyfin"
 msgstr ""
 
 msgctxt "#32121"
-msgid "What kodyfin needs from Kodi, without searching the menus. All of it can be changed later."
+msgid "What Kodyfin needs from Kodi, without searching the menus. All of it can be changed later."
 msgstr ""
 
 msgctxt "#32122"
@@ -477,7 +477,7 @@ msgid "this device does not offer it"
 msgstr ""
 
 msgctxt "#32138"
-msgid "kodyfin's screensaver"
+msgid "Kodyfin's screensaver"
 msgstr ""
 
 msgctxt "#32139"
@@ -563,7 +563,7 @@ msgid "All set"
 msgstr ""
 
 msgctxt "#32172"
-msgid "kodyfin has what it needs. If you want to use your phone as a remote, now is the time."
+msgid "Kodyfin has what it needs. If you want to use your phone as a remote, now is the time."
 msgstr ""
 
 msgctxt "#32173"
