@@ -637,10 +637,39 @@
       </control>
     </control>
     <include>WatchedMark</include>
+    <include>SourceMark</include>
     <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml), or the
          label of a series that got something new -->
     <include>PosterTag</include>
     <include content="NewTag"><param name="top" value="319"/></include>
+  </include>
+
+  <!-- Where a title is, in Mi lista (L31, Mi lista para todo): Kodyfin's K. or the mark of the app that
+       has it (ListItem.Property(source): kodyfin, netflix, prime, disney, other; media/sources, from
+       tools/skin_assets.py sources), at the watched mark's place. Mi lista's rows alone set it, and
+       leave a watched title its watched mark instead (only Kodyfin's are ever watched). The marks keep
+       their own width (32 to 36 px): Kodi draws each at its size in the box. K.'s dot is the accent. -->
+  <include name="SourceMark">
+    <control type="group">
+      <visible>!String.IsEmpty(ListItem.Property(source))</visible>
+      <control type="image">
+        <left>12</left>
+        <top>12</top>
+        <width>48</width>
+        <height>32</height>
+        <texture>$INFO[ListItem.Property(source),sources/,.png]</texture>
+        <aspectratio align="left" aligny="top">keep</aspectratio>
+      </control>
+      <control type="image">
+        <left>12</left>
+        <top>12</top>
+        <width>48</width>
+        <height>32</height>
+        <texture colordiffuse="dark.accent">sources/kodyfin-dot.png</texture>
+        <aspectratio align="left" aligny="top">keep</aspectratio>
+        <visible>String.IsEqual(ListItem.Property(source),kodyfin)</visible>
+      </control>
+    </control>
   </include>
 
   <!-- A row of posters: layouts of 264x368 (24 px apart), the poster at 4,4 for the focus

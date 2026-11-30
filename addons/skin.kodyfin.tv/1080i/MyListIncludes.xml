@@ -18,6 +18,9 @@
      - A poster opens its item page (from=mylist), through view 57 so that the item page's view gets
        the focus; Back there comes through the relay 9902, and view 57 gives the focus back to the
        row it was on (kodyfin.listrow), at the same title.
+     - A title from elsewhere (Mi lista para todo, L31: ListItem.Property(kind) elsewhere) carries its
+       app's mark where the server's titles carry Kodyfin's K. (SourceMark in Includes.xml); OK opens it
+       in that app (RunPlugin: the page stays as it is), a long press its dialog.
      The window's kodyfin.listrow belongs to the opening kodyfin.listfor names (the page's t). -->
 <includes>
 
@@ -71,6 +74,27 @@
     <value>$INFO[Container(7100).ListItem.Property(upcomingref)]</value>
   </variable>
   <expression name="ListHeroHasUpcoming">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(upcoming))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(upcoming))]</expression>
+  <!-- Mi lista para todo (L31): a title from elsewhere says where to watch it above its name, with its
+       app's mark, and under its plot the next offer, what OK does and JustWatch's credit; its name,
+       line and plot sit lower to make room (the board's 158, 236 and 284). The plugin gives the lines
+       its plot takes (plotlines), so the hint follows the last one. -->
+  <variable name="ListHeroWhere">
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(where)]</value>
+    <value>$INFO[Container(7100).ListItem.Property(where)]</value>
+  </variable>
+  <variable name="ListHeroWhereMark">
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(source),sources/,-30.png]</value>
+    <value>$INFO[Container(7100).ListItem.Property(source),sources/,-30.png]</value>
+  </variable>
+  <variable name="ListHeroHint">
+    <value condition="$EXP[ListHeroShows]">$INFO[Container(7200).ListItem.Property(hint)]</value>
+    <value>$INFO[Container(7100).ListItem.Property(hint)]</value>
+  </variable>
+  <expression name="ListHeroElsewhere">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(where))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(where))]</expression>
+  <expression name="ListHeroHasMark">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(source))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(source))]</expression>
+  <expression name="ListHeroPlot2">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),2)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),2)]</expression>
+  <expression name="ListHeroPlot1">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),1)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),1)]</expression>
+  <expression name="ListHeroPlot0">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),0)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),0)]</expression>
   <expression name="ListHeroHasLogo">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Art(clearlogo))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Art(clearlogo))]</expression>
   <expression name="ListHeroHasRating">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(rating))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(rating))]</expression>
   <expression name="ListHeroTitleLarge">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(titlesize),l)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(titlesize),l)]</expression>
@@ -144,35 +168,66 @@
           <fadetime>300</fadetime>
           <visible>$EXP[ListHeroHasLogo]</visible>
         </control>
-        <control type="label">
+        <!-- A title from elsewhere: where to watch it, after its app's mark (the plugin's where and
+             source), where the board puts the AI's reasons on Inicio -->
+        <control type="grouplist">
           <left>96</left>
-          <top>94</top>
+          <top>112</top>
           <width>1100</width>
-          <height>96</height>
-          <font>display84</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[ListHeroTitle]</label>
-          <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleLarge]</visible>
+          <height>34</height>
+          <orientation>horizontal</orientation>
+          <itemgap>12</itemgap>
+          <usecontrolcoords>true</usecontrolcoords>
+          <visible>$EXP[ListHeroElsewhere]</visible>
+          <control type="image">
+            <top>2</top>
+            <width>36</width>
+            <height>30</height>
+            <texture>$VAR[ListHeroWhereMark]</texture>
+            <aspectratio align="left">keep</aspectratio>
+            <visible>$EXP[ListHeroHasMark]</visible>
+          </control>
+          <control type="label">
+            <width>auto</width>
+            <height>34</height>
+            <aligny>center</aligny>
+            <font>label</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[ListHeroWhere]</label>
+          </control>
         </control>
-        <control type="label">
-          <left>96</left>
-          <top>122</top>
-          <width>1100</width>
-          <height>70</height>
-          <font>display60</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[ListHeroTitle]</label>
-          <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleMedium]</visible>
-        </control>
-        <control type="label">
-          <left>96</left>
-          <top>140</top>
-          <width>1100</width>
-          <height>52</height>
-          <font>display44</font>
-          <textcolor>text</textcolor>
-          <label>$VAR[ListHeroTitle]</label>
-          <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleSmall]</visible>
+        <control type="group">
+          <animation effect="slide" end="0,10" time="0" condition="$EXP[ListHeroElsewhere]">Conditional</animation>
+          <control type="label">
+            <left>96</left>
+            <top>94</top>
+            <width>1100</width>
+            <height>96</height>
+            <font>display84</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[ListHeroTitle]</label>
+            <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleLarge]</visible>
+          </control>
+          <control type="label">
+            <left>96</left>
+            <top>122</top>
+            <width>1100</width>
+            <height>70</height>
+            <font>display60</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[ListHeroTitle]</label>
+            <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleMedium]</visible>
+          </control>
+          <control type="label">
+            <left>96</left>
+            <top>140</top>
+            <width>1100</width>
+            <height>52</height>
+            <font>display44</font>
+            <textcolor>text</textcolor>
+            <label>$VAR[ListHeroTitle]</label>
+            <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleSmall]</visible>
+          </control>
         </control>
         <control type="grouplist">
           <left>96</left>
@@ -182,6 +237,7 @@
           <orientation>horizontal</orientation>
           <itemgap>0</itemgap>
           <usecontrolcoords>true</usecontrolcoords>
+          <animation effect="slide" end="0,19" time="0" condition="$EXP[ListHeroElsewhere]">Conditional</animation>
           <control type="image">
             <top>3</top>
             <width>24</width>
@@ -257,6 +313,23 @@
           <textcolor>body</textcolor>
           <label>$VAR[ListHeroPlot]</label>
           <animation effect="slide" end="0,39" time="0" condition="$EXP[ListHeroHasUpcoming]">Conditional</animation>
+          <animation effect="slide" end="0,16" time="0" condition="$EXP[ListHeroElsewhere]">Conditional</animation>
+        </control>
+        <!-- Under the plot's last line: the next offer, what OK does, JustWatch's credit -->
+        <control type="label">
+          <left>96</left>
+          <top>410</top>
+          <width>1300</width>
+          <height>22</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$VAR[ListHeroHint]</label>
+          <visible>$EXP[ListHeroElsewhere]</visible>
+          <animation effect="slide" end="0,-39" time="0" condition="$EXP[ListHeroPlot2]">Conditional</animation>
+          <animation effect="slide" end="0,-78" time="0" condition="$EXP[ListHeroPlot1]">Conditional</animation>
+          <animation effect="slide" end="0,-117" time="0" condition="$EXP[ListHeroPlot0]">Conditional</animation>
         </control>
       </control>
 
@@ -480,10 +553,12 @@
       <onfocus>ClearProperty(kodyfin.listfocus,videos)</onfocus>
       <onleft>noop</onleft>
       <onright>noop</onright>
-      <onclick>SetProperty(kodyfin.listleaving,1,videos)</onclick>
-      <onclick>SetFocus(57)</onclick>
-      <onclick>ClearProperty(kodyfin.listleaving,videos)</onclick>
-      <onclick>Container.Update($INFO[Container($PARAM[id]).ListItem.FileNameAndPath])</onclick>
+      <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.listleaving,1,videos)</onclick>
+      <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">SetFocus(57)</onclick>
+      <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">ClearProperty(kodyfin.listleaving,videos)</onclick>
+      <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">Container.Update($INFO[Container($PARAM[id]).ListItem.FileNameAndPath])</onclick>
+      <!-- A title from elsewhere (Mi lista para todo): OK opens it in its app, or its dialog; the page stays -->
+      <onclick condition="String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">RunPlugin($INFO[Container($PARAM[id]).ListItem.FileNameAndPath])</onclick>
       <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container($PARAM[id]).NumItems,0)">Conditional</animation>
       <include content="PosterLayouts"><param name="list" value="$PARAM[id]"/></include>
     </definition>

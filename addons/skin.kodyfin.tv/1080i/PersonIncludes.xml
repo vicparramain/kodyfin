@@ -42,12 +42,13 @@
     <value>all</value>
   </variable>
   <!-- Only on a person page: Kodi loads hidden lists too, and an empty path starts no plugin.
-       They reload when something is watched (w), as Inicio's rows do. -->
+       They reload when something is watched (w), as Inicio's rows do; No disponible also once TMDb
+       has said where to watch the titles it listed without a chip (p: the plugin's fetch_where). -->
   <variable name="PersonServerPath">
     <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=server&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
   </variable>
   <variable name="PersonMissingPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=missing&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=missing&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]&amp;p=$INFO[Window(Home).Property(kodyfin.where)]</value>
   </variable>
   <variable name="PersonCount1">
     <value condition="$EXP[PersonServer]">$INFO[Container.Property(kodyfin.n1server)]</value>
@@ -370,7 +371,9 @@
               <visible>Control.HasFocus(830)</visible>
             </control>
           </control>
-          <!-- TMDb's posters, dimmed, with the NO DISPONIBLE chip. OK opens a small dialog (Ver tráiler) -->
+          <!-- TMDb's posters, dimmed, each with its chip of where to watch it (EN NETFLIX, NO DISPONIBLE;
+               JustWatch's data, credited on the line by the pills). OK opens a small dialog: Añadir a
+               Mi lista, Ver en its app, Ver tráiler (mockup L32) -->
           <control type="list" id="830">
             <left>92</left>
             <top>947</top>
@@ -547,7 +550,8 @@
   </include>
 
   <!-- A title not on the server: TMDb's poster dimmed and cooled (Kodi draws no greyscale), the
-       name over its tone when there is none, and the NO DISPONIBLE chip. It is never marked watched. -->
+       name over its tone when there is none, and the chip of where to watch it (EN NETFLIX, NO
+       DISPONIBLE). It is never marked watched. -->
   <include name="MissingPosterBody">
     <control type="image">
       <left>0</left>

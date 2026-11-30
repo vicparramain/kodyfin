@@ -18,6 +18,9 @@ search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
 mylist        Mi lista's hearts (page button, item menu, the empty list's), a full row's round
               buttons and the empty list's glow
+sources       the marks of where a title is (Mi lista para todo, L31 and L32): Kodyfin's K., Netflix's
+              N, Prime Video's PV, Disney+'s D+ and another app's arrow, at the cards', the hero's and
+              the dialog's heights (media/sources)
 settings      Ajustes and Kodi's settings windows (media/settings): section and tile icons,
               rows, switches, slider, the context menu's panel and the glow
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
@@ -1976,6 +1979,102 @@ def build_mylist():
     print("Mi lista textures written to", MEDIA)
 
 
+# ----- Mi lista para todo: where a title is (L31, L32) ------------------------------------------
+
+# A title's mark (MiListaTodo.dc.html's .src): a chip as high as its row needs, at least as wide, its
+# short name in white, centred, 7 px either side (at 32), on its app's colour: Kodyfin's K. on the dark
+# ground with a faint edge, Netflix's N, Prime Video's PV, Disney+'s D+ with a light edge (never their
+# logos), and another app's mark, an arrow out, as the dark K. (the hero names the app). Fixed colours,
+# as everything on artwork: the same in every mode. Kodyfin's dot is a layer of its own (-dot), white,
+# which the skin tints with the accent.
+# (key, text, font, size at 32 px, fill RGBA, edge RGBA or None, edge width at 32 px)
+SOURCE_DARK, SOURCE_DARK_EDGE = (10, 11, 14, 255), (244, 245, 247, 77)
+SOURCE_MARKS = (
+    ("netflix", "N", "inter", 19, (0xE5, 0x09, 0x14, 255), None, 0),
+    ("prime", "PV", "inter", 15, (0x1D, 0x8F, 0xE1, 255), None, 0),
+    ("disney", "D+", "inter", 15, (0x13, 0x24, 0x6B, 255), (120, 170, 255, 128), 1.0),
+    ("kodyfin", "K.", "archivo", 16, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
+    ("other", None, None, 0, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
+)
+# Heights and their names: Mi lista's cards (32, at the watched mark's place), the hero's line (30), the
+# dialog of a title not here (26); the corner's radius at each (the boards': 8, 8 and 7). Kodyfin's K.
+# shows on cards alone.
+SOURCE_SIZES = ((32, "", 8), (30, "-30", 8), (26, "-26", 7))
+SOURCE_PAD = 7
+# The arrow out (the dialog's Ver en Netflix, "M7 17L17 7M9 7h8v8"), its strokes 2 wide in 24 units
+ARROW_OUT = [("line", [(7, 17), (17, 7)]), ("line", [(9, 7), (17, 7), (17, 15)])]
+
+
+def source_font(name, size):
+    """Inter ExtraBold (made here from the variable font: the skin bundles no 800) or the display font."""
+    from io import BytesIO
+    from PIL import ImageFont
+    if name == "archivo":
+        return ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), size)
+    data = BytesIO()
+    instancer.instantiateVariableFont(TTFont(fetch("inter", FONT_SOURCES["inter"][0])),
+                                      {"opsz": 14, "wght": 800}).save(data)
+    return ImageFont.truetype(BytesIO(data.getvalue()), size)
+
+
+def source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius):
+    """(chip, dot or None) of one mark at one height: RGBA images of the same size. Each layer is a
+    mask drawn 8 times larger and brought down alone, then laid in its colour: no fringe where a
+    transparent pixel's colour would bleed."""
+    scale = height / 32.0
+    font = source_font(font_name, round(size32 * scale) * SS) if text else None
+    ink = text.rstrip(".") if text else ""
+    advance = font.getlength(text) / SS if text else 0
+    width = max(height, math.ceil(advance + 2 * SOURCE_PAD * scale))
+    big_w, big_h = width * SS, height * SS
+
+    def layer(mask, colour):
+        alpha = np.asarray(downsample(mask, (width, height)), np.float32) / 255 * colour[3] / 255
+        image = Image.new("RGBA", (width, height), colour[:3] + (0,))
+        image.putalpha(Image.fromarray((alpha * 255).round().astype(np.uint8), "L"))
+        return image
+
+    shape = Image.new("L", (big_w, big_h), 0)
+    ImageDraw.Draw(shape).rounded_rectangle([0, 0, big_w - 1, big_h - 1], radius=radius * SS, fill=255)
+    chip = layer(shape, fill)
+    if edge:
+        line = edge32 * scale * SS
+        ring = shape.copy()
+        ImageDraw.Draw(ring).rounded_rectangle([line, line, big_w - 1 - line, big_h - 1 - line],
+                                               radius=max(0, radius * SS - line), fill=0)
+        chip = Image.alpha_composite(chip, layer(ring, edge))
+    ink_mask, dot = Image.new("L", (big_w, big_h), 0), None
+    if text:
+        # Capitals centred as CSS centres Inter's (line-height 1): the cap height's middle on the chip's
+        cap = font.getbbox("H", anchor="ls")
+        baseline = big_h / 2 + (cap[3] - cap[1]) / 2
+        left = (big_w - font.getlength(text)) / 2
+        ImageDraw.Draw(ink_mask).text((left, baseline), ink, font=font, fill=255, anchor="ls")
+        if text.endswith("."):
+            mark = Image.new("L", (big_w, big_h), 0)
+            ImageDraw.Draw(mark).text((left + font.getlength(ink), baseline), ".", font=font, fill=255, anchor="ls")
+            dot = layer(mark, (255, 255, 255, 255))
+    else:
+        side = round(18 * scale) * SS
+        arrow = icon(side, ARROW_OUT, width=2.2).getchannel("A")
+        ink_mask.paste(arrow, ((big_w - side) // 2, (big_h - side) // 2))
+    chip = Image.alpha_composite(chip, layer(ink_mask, (255, 255, 255, 255)))
+    return chip, dot
+
+
+def build_sources():
+    """media/sources: the marks of where a title is (Mi lista para todo, L31 and L32)."""
+    for key, text, font_name, size32, fill, edge, edge32 in SOURCE_MARKS:
+        for height, suffix, radius in SOURCE_SIZES:
+            if key == "kodyfin" and suffix:
+                continue
+            chip, dot = source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius)
+            save(chip, "sources/{}{}.png".format(key, suffix))
+            if dot is not None:
+                save(dot, "sources/{}-dot{}.png".format(key, suffix))
+    print("where-a-title-is marks written to", MEDIA / "sources")
+
+
 # ----- discovery (mockups 83 to 87) ---------------------------------------------------------
 
 # Próximamente (mockups 84 and 85): the calendar, 24 px before the line that says when the next
@@ -2913,13 +3012,14 @@ def build_themes():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
+                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
                              "notifications", "themes", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
+         "mylist": build_mylist, "sources": build_sources, "bar": build_bar, "settings": build_settings,
+         "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
