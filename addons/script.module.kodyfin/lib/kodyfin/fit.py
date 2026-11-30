@@ -55,32 +55,61 @@ def first_fitting(candidates, font, size, room):
     return clamp(candidates[-1], font, size, room, 1)[0]
 
 
-def wrap(text, font, size, width):
-    """The lines Kodi's textbox makes of text: whole words, a word wider than a line broken."""
+def _meter(font, size):
+    """(units, pixels): units(text) is what width() adds up for text, in whole numbers that add up
+    word by word; pixels(total) is the width of that total, the very sum width() makes."""
+    if font in MONOSPACE:
+        units_per_em, advance, _ = metrics.FONTS[font]
+        advance = advance * size / float(units_per_em)
+        step = max(round(advance), advance * KODI_WIDER)
+        return len, lambda total: total * step
+    units_per_em, missing, widths = metrics.FONTS[font]
+    get = widths.get
+    return (lambda text: sum(get(ch, missing) for ch in text),
+            lambda total: total * size / float(units_per_em) * KODI_WIDER)
+
+
+def wrap(text, font, size, width, limit=None):
+    """The lines Kodi's textbox makes of text: whole words, a word wider than a line broken.
+
+    Each word is measured once and a line's width grows with it (a plot is cut on every card of a
+    row, and measuring each line again for every word took half a row's time). limit: stop once
+    that many lines are made, the first ones as they would be."""
+    units, pixels = _meter(font, size)
+    space = units(" ")
     lines = []
     for paragraph in (text or "").splitlines() or [""]:
-        line = ""
+        line, line_units = "", 0
         for word in paragraph.split():
-            candidate = line + " " + word if line else word
-            if _width(candidate, font, size) <= width:
-                line = candidate
+            word_units = units(word)
+            candidate = line_units + space + word_units if line else word_units
+            if pixels(candidate) <= width:
+                line = line + " " + word if line else word
+                line_units = candidate
                 continue
             if line:
                 lines.append(line)
-            while _width(word, font, size) > width and len(word) > 1:
+                if limit and len(lines) >= limit:
+                    return lines
+            while pixels(word_units) > width and len(word) > 1:
                 cut = len(word) - 1
-                while cut > 1 and _width(word[:cut], font, size) > width:
+                while cut > 1 and pixels(units(word[:cut])) > width:
                     cut -= 1
                 lines.append(word[:cut])
+                if limit and len(lines) >= limit:
+                    return lines
                 word = word[cut:]
-            line = word
+                word_units = units(word)
+            line, line_units = word, word_units
         lines.append(line)
+        if limit and len(lines) >= limit:
+            return lines
     return lines
 
 
 def fits(text, font, size, width, lines):
     """Whether text, as one paragraph, takes no more than `lines` lines of `width` px."""
-    return len(wrap(" ".join((text or "").split()), font, size, width)) <= lines
+    return len(wrap(" ".join((text or "").split()), font, size, width, limit=lines + 1)) <= lines
 
 
 def clamp(text, font, size, width, lines):
@@ -89,7 +118,7 @@ def clamp(text, font, size, width, lines):
     When it does not fit, the last line keeps the words that fit with an ellipsis after them.
     """
     flat = " ".join((text or "").split())
-    rows = wrap(flat, font, size, width)
+    rows = wrap(flat, font, size, width, limit=lines + 1)
     if len(rows) <= lines:
         return flat, False
     words = rows[lines - 1].split(" ")
