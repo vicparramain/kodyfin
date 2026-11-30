@@ -87,6 +87,7 @@ NotifyAll; the offer at playback after a week; and hourly, while Kodi is idle, t
 viendo's first titles, made ahead.
 """
 
+import gc
 import json
 import os
 import sqlite3
@@ -525,6 +526,8 @@ def index_loop(session=None, state=None, recapper=None):
         # Looked at with the rows (hourly), not on every minute's look for Trakt
         if worked and not monitor.abortRequested() and anime_wanted():
             fetch_anime(monitor)
+        if worked:
+            gc.collect()  # what the big jobs left in cycles goes at once, not in a later full collection
         # Seguir viendo's recaps, made ahead while Kodi is idle (Ponme al día)
         if recapper and time.monotonic() >= next_recaps and not monitor.abortRequested():
             next_recaps = time.monotonic() + RECAPS_EVERY
@@ -848,6 +851,10 @@ def main():
     monitor = Monitor(now, recapper)
     indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
     indexer.start()
+    # The service lives as long as Kodi: what it loaded to start (some 25,000 objects) never goes,
+    # so the collector need not walk it again at each full collection (holding the GIL the
+    # plugin's calls share)
+    gc.freeze()
     log("started")
     while not monitor.abortRequested():
         hint = None
