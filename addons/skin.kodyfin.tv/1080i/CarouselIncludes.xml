@@ -249,6 +249,29 @@
         <include>CarouselNextFade</include>
         <include content="CarouselArt"><param name="item" value="Container(5050).ListItem(1)"/></include>
       </control>
+      <!-- Coming back to Inicio (Home's onunload set kodyfin.car.cover; Timers.xml's carouselcover
+           takes it away 2 to 3 s later): Kodi freed the pictures as Inicio left, so the backdrop
+           arrives a moment after the text. The page's ground covers the layers under it and the
+           pick's backdrop fades in over it as it loads; then the cover goes, the same picture under. -->
+      <control type="group">
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.car.cover))</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>900</height>
+          <texture colordiffuse="ground">white.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>1920</width>
+          <height>900</height>
+          <texture background="true">$INFO[Container(5050).ListItem.Art(fanart)]</texture>
+          <aspectratio>scale</aspectratio>
+          <fadetime>300</fadetime>
+        </control>
+      </control>
       <!-- The scrims: the left for the text, the top for the bar and the clock, the foot into the
            ground where Seguir viendo starts -->
       <control type="image">

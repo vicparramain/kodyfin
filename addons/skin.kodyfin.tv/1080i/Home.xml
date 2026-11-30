@@ -8,6 +8,10 @@
      server's artwork. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
+  <!-- Kodi frees Home's pictures as it leaves (its resources go with any window's): coming back, the
+       carousel's backdrop arrives a moment late, so its cover fades it in (CarouselIncludes.xml,
+       Timers.xml's carouselcover) -->
+  <onunload>SetProperty(kodyfin.car.cover,1,home)</onunload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <control type="image">
@@ -26,6 +30,9 @@
       <animation type="WindowOpen" reversible="false">
         <effect type="fade" start="0" end="100" time="200"/>
       </animation>
+      <!-- Out as Inicio leaves for a page, Mi lista, Buscar or Ajustes (Kodi plays it before it opens
+           the next window), where it went in one frame; the bar and the clock stay -->
+      <include>PageClose</include>
 
       <!-- The hero of the title in focus in the rows. While the carousel is on show it is not drawn
            (its picture is not even loaded): the carousel is the top of Inicio then. -->
@@ -77,7 +84,6 @@
           <height>96</height>
           <texture background="true">$VAR[HeroLogo]</texture>
           <aspectratio align="left" aligny="bottom">keep</aspectratio>
-          <fadetime>300</fadetime>
           <visible>$EXP[HeroHasLogo]</visible>
         </control>
         <control type="label">
