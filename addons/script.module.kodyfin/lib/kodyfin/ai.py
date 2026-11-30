@@ -28,6 +28,7 @@ import json
 import os
 import random
 import re
+import threading
 import time
 import unicodedata
 from collections import namedtuple
@@ -82,6 +83,11 @@ ASK_BUDGET = 12.0
 DAILY_TIMEOUT = 45
 ASK_TIMEOUT = 10
 BACKOFF = (1.0, 3.0, 8.0)  # waits between tries after a 503 or a 500, while the budget lasts
+
+# One request to Gemini at a time from a process: the service's translation of subtitles
+# (kodyfin.aisubs) and its recaps (kodyfin.recap) share the user's key and the free tier's quota per
+# minute, so each holds this turn around its request
+TURN = threading.Lock()
 
 # Why Gemini gave nothing
 KEY, QUOTA, BUSY, REGION, BLOCKED, ANSWER, NETWORK, MODEL, REQUEST = (
@@ -199,12 +205,15 @@ class Client(object):
                 return False
             raise
 
-    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET):
+    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET, temperature=None):
         """Ask the model with its answer as JSON of the schema. Returns an Answer; AiError when there
         is none. A 503 or 500 is tried again after BACKOFF's waits, and a per-minute 429 after the
-        wait Google names, while the budget (seconds) lasts."""
+        wait Google names, while the budget (seconds) lasts. temperature: the model's own (1.0 for
+        Gemini 3) unless given; the recaps ask for less, to keep to the text (kodyfin.recap)."""
         config = {"responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
                   "maxOutputTokens": max_output}
+        if temperature is not None:
+            config["temperature"] = temperature
         level = thinking_for(self.model)
         if level:
             config["thinkingConfig"] = {"thinkingLevel": level}

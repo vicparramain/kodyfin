@@ -30,6 +30,8 @@ rating        No me gusta, Me gusta and Me encanta: the end panel's buttons (med
               scrim, Valorar's page and round buttons and the three it opens (media/buttons)
 ai            the AI's sparkle (mockups 100 to 104): Elegidas para ti's note, the pick's reason,
               Buscar's key, Preguntar and Pregúntale a la IA
+recap         the sparkle on Ponme al día's page button and item-menu icon, the offer at playback
+              and ¿Qué me he perdido?'s OSD pill (mockups 115 to 118)
 notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
               the mask that rounds an add-on's icon (DialogNotification.xml)
 
@@ -1679,6 +1681,36 @@ def build_ai():
     print("AI icons written to", MEDIA)
 
 
+def build_recap():
+    """Ponme al día and ¿Qué me he perdido? (mockups 115 to 118): the sparkle on Ponme al día's page
+    button, labelled and round (mockup 115), and in the item menu; on the offer at playback, Saltar
+    intro's 72 px button (mockup 117, border="72,0,40,0"); and on the OSD's pill (mockup 118)."""
+    star = [point for line in svg_polylines(SPARK) for point in line]
+    spec = ([], 2, [star])
+    save(icon(24, [], fills=[star]), "icons/action-recap.png")
+    for focused in (True, False):
+        state = PAGE_BUTTON_STATES[focused]
+        save(page_button(spec, focused), "buttons/recap-{}.png".format(state))
+        save(round_button(spec, focused), "buttons/round-recap-{}.png".format(state))
+    for state, fill, ink in (("focus", (0xF4, 0xF5, 0xF7, 255), (0x0A, 0x0B, 0x0E)),
+                             ("nofocus", (0xF4, 0xF5, 0xF7, 26), (0xE6, 0xE8, 0xEC))):
+        pill = Image.new("RGBA", (PILL_W, PILL_H), (0, 0, 0, 0))
+        pill.paste(Image.new("RGBA", (PILL_W, PILL_H), fill), (0, 0), rounded_mask(PILL_W, PILL_H, PILL_H // 2))
+        pill.alpha_composite(tinted_icon(spec, 24, ink), (20, (PILL_H - 24) // 2))
+        save(pill, "osd/pill-spark-{}.png".format(state))
+    size = (120, 80)
+    for state in ("focus", "nofocus"):
+        if state == "focus":
+            image, colour = ringed(size, (0, 0, 120, 80), 40, (4, 4, 112, 72), 36), SKIP_INK
+        else:
+            image = pill_layer(size, (4, 4, 112, 72), 36, SKIP_INK, 140)
+            image.alpha_composite(pill_layer(size, (4, 4, 112, 72), 36, SKIP_TEXT, 140, outline=1.5))
+            colour = SKIP_TEXT
+        image.alpha_composite(tinted_icon(spec, 26, colour), (31, 27))
+        save(image, "osd/recap72-{}.png".format(state))
+    print("recap textures written to", MEDIA)
+
+
 # ----- notifications (DialogNotification.xml) -------------------------------------------------
 
 # Kodi's toast names an icon for each kind it has: DefaultIconInfo.png, DefaultIconWarning.png and
@@ -2378,14 +2410,16 @@ def build_rating():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "notifications"]
+                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
+                             "notifications"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
-         "discovery": build_discovery, "ai": build_ai, "notifications": build_notifications}[step]()
+         "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
+         "notifications": build_notifications}[step]()
 
 
 if __name__ == "__main__":

@@ -371,6 +371,13 @@ class Client:
         return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, fields="ProviderIds",
                         isMissing="false", enableUserData="true", enableImages="false").get("Items", [])
 
+    def story(self, series_id):
+        """Every episode of a series the server has, with its summary (Overview), its numbers and the
+        user's data, without images: Ponme al día (kodyfin.recap) finds where the household is and
+        tells the episodes before it by their summaries."""
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, fields="Overview",
+                        isMissing="false", enableUserData="true", enableImages="false").get("Items", [])
+
     def brief(self, item_id):
         """One item without its heavy parts (people, streams): name, genres, rating and age, and
         its ids on TVDb and the other databases (a series': the segment databases ask by them)."""

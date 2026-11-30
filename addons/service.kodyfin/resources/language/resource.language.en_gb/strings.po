@@ -318,3 +318,86 @@ msgstr ""
 msgctxt "#32378"
 msgid "no full subtitles"
 msgstr ""
+
+# Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py): where a recap ends, the panel's span,
+# the offer's note, the busy lines and why there is no text
+
+msgctxt "#32410"
+msgid "Up to {ref}, minute {minute}"
+msgstr ""
+
+msgctxt "#32411"
+msgid "Up to the end of {ref}"
+msgstr ""
+
+msgctxt "#32412"
+msgid "Up to minute {minute}"
+msgstr ""
+
+msgctxt "#32413"
+msgid "S{season} · E{episode}"
+msgstr ""
+
+msgctxt "#32414"
+msgid "The last {minutes} minutes"
+msgstr ""
+
+msgctxt "#32415"
+msgid "From the start"
+msgstr ""
+
+msgctxt "#32416"
+msgid "You left it {count} days ago"
+msgstr ""
+
+msgctxt "#32417"
+msgid "You left it {count} weeks ago"
+msgstr ""
+
+msgctxt "#32418"
+msgid "You left it {count} months ago"
+msgstr ""
+
+msgctxt "#32419"
+msgid "Going over what you've watched…"
+msgstr ""
+
+msgctxt "#32420"
+msgid "Going over the last minutes…"
+msgstr ""
+
+msgctxt "#32421"
+msgid "Reading the subtitles for the first time: it can take a couple of minutes"
+msgstr ""
+
+msgctxt "#32422"
+msgid "Hardly a word is said in the last {minutes} minutes."
+msgstr ""
+
+msgctxt "#32423"
+msgid "There's nothing to tell yet: nothing of it has been watched."
+msgstr ""
+
+msgctxt "#32424"
+msgid "Without subtitles there's nothing to go on."
+msgstr ""
+
+msgctxt "#32425"
+msgid "Gemini's quota for today is used up. Try again tomorrow."
+msgstr ""
+
+msgctxt "#32426"
+msgid "Google doesn't accept the Gemini key (Ajustes › Cuentas)."
+msgstr ""
+
+msgctxt "#32427"
+msgid "It didn't work out. Try again in a moment."
+msgstr ""
+
+msgctxt "#32428"
+msgid "Add a Gemini key in Ajustes › Cuentas."
+msgstr ""
+
+msgctxt "#32429"
+msgid "Still reading the subtitles: try again in a minute."
+msgstr ""
