@@ -128,6 +128,7 @@ class Skips(object):
         self.kind = None
         self.session = None
         self.following = None  # the next episode as Jellyfin gave it, for the look-ahead
+        self.skipped = ""  # the filler it comes past, for a look-up again (kodyfin.filler)
         self.series_item = None
         self.ahead_for = None
         self.own_seek = None
@@ -206,16 +207,17 @@ class Skips(object):
                                               time.monotonic() - started) if states else ""))
         return plan
 
-    def look_up(self, api, item, series, following, texts, length=None):
+    def look_up(self, api, item, series, following, texts, length=None, skipped=""):
         """From NowPlaying's look-up thread: the plan for what plays and the card's next episode.
-        length: the file Kodi plays (seconds), else the server's."""
+        length: the file Kodi plays (seconds), else the server's. skipped: the card's quiet line when
+        the next episode comes past filler (Saltar episodios de relleno)."""
         try:
             self.texts = texts
             length = length or length_of(item)
             if not length:
                 return
             plan = self.find(api, item, series, length)
-            upcoming = skipping.next_of(following, item, texts, api.image_url) if following else None
+            upcoming = skipping.next_of(following, item, texts, api.image_url, skipped) if following else None
             with self.lock:
                 self.found = Found(item, plan, upcoming, following, series)
         except Exception:  # a bug here must not end the service
@@ -259,12 +261,14 @@ class Skips(object):
             # The look-up after a prepared start: the same plan, now with the card's episode
             self.session.facts = self.session.facts._replace(next=upcoming, last=last)
             self.following, self.series_item = found.following, found.series
+            self.skipped = upcoming.skipped if upcoming else ""
             return
         self.item_id = found.item_id
         self.item = item
         self.kind = "episode" if item.get("Type") == "Episode" else "movie"
         self.series = item.get("SeriesId") if self.kind == "episode" else None
         self.following = found.following
+        self.skipped = upcoming.skipped if upcoming else ""
         self.series_item = found.series
         now = time.time()
         facts = skipping.Facts(self.kind == "episode", upcoming,
@@ -328,7 +332,7 @@ class Skips(object):
             log("{}: the file plays {:.0f} s, the plan was for {:.0f} s".format(self.item_id[:8], total,
                                                                              self.session.length))
             threading.Thread(target=self.look_up, args=(api, self.item, self.series_item, self.following,
-                                                        self.texts, total),
+                                                        self.texts, total, self.skipped),
                              name="kodyfin-skips-length", daemon=True).start()
 
     def ahead(self, position):
@@ -481,7 +485,7 @@ class Skips(object):
 
     def properties(self, position):
         """{full property name: value} for this moment: the Session's (kodyfin.seg.*, skip.*,
-        next.*), the card's episode, and for the seek bar kodyfin.np.segments (its marks),
+        next.*), the card's episode (and the filler it comes past, next.skipped), and for the seek bar kodyfin.np.segments (its marks),
         credits, the label at its start (mark, markstart, markend, markx0 to markx10) and skip and
         skipleft, the segment playing and its time left (the button's note)."""
         values = {}
@@ -493,6 +497,8 @@ class Skips(object):
             values[PREFIX + "next.line"] = upcoming.line if upcoming else ""
             values[PREFIX + "next.image"] = upcoming.image if upcoming else ""
             values[PREFIX + "next.season"] = str(upcoming.season) if upcoming and upcoming.season is not None else ""
+            # The card one quiet line taller past filler (mockup 124)
+            values[PREFIX + "next.skipped"] = upcoming.skipped if upcoming else ""
             plan = session.plan
         else:
             plan = segments.EMPTY
@@ -541,6 +547,6 @@ class Skips(object):
         """Every property this module writes, to clear them when playback stops."""
         probe = skipping.Session(segments.EMPTY, skipping.settings({}), skipping.Facts(False, None, None, False, False))
         names = [PREFIX + key for key in probe.properties()]
-        names += [PREFIX + "next." + key for key in ("title", "line", "image", "season")]
+        names += [PREFIX + "next." + key for key in ("title", "line", "image", "season", "skipped")]
         names += [NP + key for key in ("segments", "credits", "skip", "skipleft") + LABEL_KEYS]
         return names

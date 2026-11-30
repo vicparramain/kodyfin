@@ -18,7 +18,10 @@
   (Kodi 22's Player.GetChapters; Kodi 21 gives the starts alone); OK there jumps to one.
 - The OSD's Episodios panel: the season of the episode playing, a request ahead with the rest of
   the look-up; Left and Right on its season row show another season, one request each, kept while
-  the episode plays; OK on an episode puts it on under the skips' cover (Skips.switch_to).
+  the episode plays; OK on an episode puts it on under the skips' cover (Skips.switch_to). Its rows
+  say RELLENO or RESUMEN where MyAnimeList flags an anime's episode (kodyfin.filler's marks).
+- Saltar episodios de relleno (the plugin's filler_skip): after an episode that is not filler, the
+  next one is the first past the filler and recaps that follow it, the card saying so.
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
 - The end of a film and of a series' last episode (endpanel.py): the rating and Más como esta,
   worked out half way through, for the end panel over the credits.
@@ -44,8 +47,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (chapters, jellyfin, jobs, logo, pages, playing, present, rows, serverindex, trackmemory, tracks,
-                     trakt, watching)
+from kodyfin import (chapters, filler, jellyfin, jobs, logo, pages, playing, present, rows, serverindex, trackmemory,
+                     tracks, trakt, watching)
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
 from resources.lib.passthrough import Passthrough
@@ -61,6 +64,7 @@ PLUGIN_PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PLUGIN_PROFILE + serverindex.FILENAME
 VIEWS_PATH = PLUGIN_PROFILE + "pages/views.json"  # the plugin's copy of the user's libraries
 LOGOS_PATH = PLUGIN_PROFILE + "logos.json"  # clear logos measured once (the plugin's dark_logos)
+FILLER_PATH = PLUGIN_PROFILE + filler.FILENAME  # the anime's filler and recap marks (the daily work's)
 PREFIX = "kodyfin.np."
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "heading2", "rating", "meta", "age", "agew",
               "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
@@ -70,7 +74,8 @@ DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "he
 # The Episodios panel (mockup 125): the season row and its episodes (kodyfin.playing.episode_rows)
 EPISODES = (("season", "seasonsub", "sprev", "snext", "ecount", "eat")
             + tuple("e{}{}".format(place, part) for place in range(1, playing.EPISODE_ROWS + 1)
-                    for part in ("", ".meta", ".thumb", ".percent", ".seen", ".playing", ".id", ".ticks")))
+                    for part in ("", ".meta", ".thumb", ".percent", ".seen", ".playing", ".id", ".ticks", ".tag",
+                                 ".tagw")))
 # The seek bar's chapter ticks (its segment marks are skips.py's), the Capítulos panel (mockup 126)
 # and chat, the place of the chapter playing in it (0 first), which the panel opens on
 MARKS = (("chapters", "ccount", "chat")
@@ -108,6 +113,10 @@ PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode
                 # The Episodios and Capítulos panels, the episodes as the series page names them
                 "season": 30019, "specials": 30020, "episode_label": 30023, "remaining": 30009,
                 "watching_now": 30630, "episodes_count": 30631, "one_episode": 30632, "chapter_number": 30633}
+# kodyfin.filler.Texts: the marks and what the next-episode card says past them (the plugin's strings)
+FILLER_TEXT_IDS = {"filler": 30750, "recap": 30751, "skipped": 30752, "filler_skipped": 30753, "recap_skipped": 30754,
+                   "filler_source": 30755, "recap_source": 30756, "episode": 30757, "episodes": 30758,
+                   "episode_ref": 30005}
 # Our strings (resources/language): tracks.Words, then the names of tracks.LANGUAGES in its order
 WORD_IDS = {"off": 32000, "full": 32001, "forced_only": 32002, "forced": 32003, "deaf": 32004, "description": 32005,
             "original": 32006, "track": 32007, "mono": 32008}
@@ -129,6 +138,27 @@ def plugin_texts():
         if value:
             setattr(localised, name, value)
     return localised
+
+
+def filler_texts():
+    localised = filler.Texts()
+    try:
+        plugin = xbmcaddon.Addon(PLUGIN)
+    except RuntimeError:
+        return localised
+    for name, string_id in FILLER_TEXT_IDS.items():
+        value = plugin.getLocalizedString(string_id)
+        if value:
+            setattr(localised, name, value)
+    return localised
+
+
+def filler_skip_on():
+    """Saltar episodios de relleno (Ajustes, the plugin's filler_skip), off by default."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSettingBool("filler_skip")
+    except (RuntimeError, TypeError):
+        return False
 
 
 def track_words():
@@ -224,6 +254,8 @@ class NowPlaying(object):
         self.seasons = []
         self.season_shown = self.season_playing = -1
         self.season_items = {}
+        self.filler_marks = {}  # the series' filler and recap episodes (kodyfin.filler), for its rows
+        self.filler_words = None
 
     def tick(self, player):
         """The loop's look. Returns the seconds until the skips have something to do (the loop
@@ -361,14 +393,18 @@ class NowPlaying(object):
             season_id = item.get("SeasonId") if series_id else None
             seasons = jobs.Job(api.seasons, series_id) if season_id else None
             season_items = jobs.Job(api.season_episodes, series_id, season_id) if season_id else None
+            marks = None
             if series_id:
                 series = jobs.Job(api.brief, series_id)
                 following = jobs.Job(api.episodes_from, series_id, item_id)
                 next_episode = playing.following(following.result(), item_id)
+                entry = filler.load(xbmcvfs.translatePath(FILLER_PATH), serverindex.fingerprint(api)).get(series_id)
+                marks = filler.marks_of(entry)
+                next_episode, skipped = self.past_filler(api, entry, series_id, item_id, next_episode)
                 threading.Thread(target=self.skips.look_up, args=(api, item, series.result(), next_episode, self.texts,
-                                                                  total), name="kodyfin-skips", daemon=True).start()
+                                                                  total, skipped), name="kodyfin-skips", daemon=True).start()
                 values = playing.describe(item, self.texts, series.result())
-                next_id, ticks = playing.next_episode(following.result(), item_id)
+                next_id, ticks = playing.resume_point(next_episode)
                 next_line = playing.episode_line(next_episode, self.texts)
                 self.end.prepare(item, series.result(), last=next_episode is None)
             else:
@@ -384,8 +420,9 @@ class NowPlaying(object):
             values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
+            values["_filler"] = marks or {}
             if season_id:
-                values["_episodes"] = self.episodes_panel(api, item, seasons, season_items)
+                values["_episodes"] = self.episodes_panel(api, item, seasons, season_items, marks)
         except jellyfin.JellyfinError as error:
             log("now playing: " + str(error), xbmc.LOGWARNING)
             return
@@ -395,6 +432,26 @@ class NowPlaying(object):
         with self.lock:
             self.found = (item_id, values, search)
         log("now playing: described in {:.2f} s".format(time.monotonic() - started))
+
+    def past_filler(self, api, entry, series_id, item_id, next_episode):
+        """With Saltar episodios de relleno on: (the next episode, the card's quiet line) past the filler
+        and recaps that follow the episode playing, when it is not one itself (kodyfin.filler's runs);
+        else (next_episode, ""). The server is asked for the episodes between, which must be the run's
+        as the daily work saw them: should they differ, nothing is skipped."""
+        run = filler.run_after(entry, item_id) if next_episode else None
+        if not run or run["ids"][0] != next_episode.get("Id") or not filler_skip_on():
+            return next_episode, ""
+        try:
+            listed = api.episodes_from(series_id, item_id, limit=len(run["ids"]) + 2)
+        except jellyfin.JellyfinError as error:
+            log("filler: " + str(error), xbmc.LOGWARNING)
+            return next_episode, ""
+        ids = [episode.get("Id") for episode in listed]
+        if ids[1:] != run["ids"] + [run["after"]]:
+            log("filler: the series' episodes changed since the marks were made: nothing skipped")
+            return next_episode, ""
+        log("filler: {} episodes skipped, next {}".format(len(run["ids"]), run["after"][:8]))
+        return listed[-1], filler.skipped_text(run, filler_texts())
 
     def tell_kodi(self, search, player):
         """The item's ids, year and original title in the video tag of what plays, for Kodi's
@@ -494,10 +551,11 @@ class NowPlaying(object):
         hidden = rows.hidden_ids(views) if isinstance(views, list) else set()
         return len([member for member in members if member.id != item_id and member.library not in hidden])
 
-    def episodes_panel(self, api, item, seasons, items):
+    def episodes_panel(self, api, item, seasons, items, marks=None):
         """The Episodios panel's first values: the season of the episode playing (the look-up's
-        thread, from its two requests). The seasons and episodes are kept for Left and Right on its
-        season row. None when the server did not answer: the rest of the description stands."""
+        thread, from its two requests), with RELLENO and RESUMEN where marks say (kodyfin.filler). The
+        seasons and episodes are kept for Left and Right on its season row. None when the server did
+        not answer: the rest of the description stands."""
         try:
             seasons, items = seasons.result(), items.result()
         except jellyfin.JellyfinError as error:
@@ -507,12 +565,15 @@ class NowPlaying(object):
         ids = [season.id for season in listed]
         at = ids.index(item.get("SeasonId")) if item.get("SeasonId") in ids else -1
         values = playing.season_row(listed, at, self.texts)
-        values.update(playing.episode_rows(items, self.texts, api.image_url, item.get("Id")))
+        if marks and self.filler_words is None:
+            self.filler_words = filler_texts()
+        values.update(playing.episode_rows(items, self.texts, api.image_url, item.get("Id"), marks, self.filler_words))
         return listed, at, items, values
 
     def publish(self, values):
         for key in DESCRIBED:
             self.set(key, values.get(key, ""))
+        self.filler_marks = values.get("_filler") or {}
         panel = values.get("_episodes")
         if panel:
             self.seasons, self.season_playing, items, rows = panel
@@ -593,7 +654,10 @@ class NowPlaying(object):
             self.season_shown = before
             return
         rows = playing.season_row(seasons, target, self.texts)
-        rows.update(playing.episode_rows(items, self.texts, api.image_url, item_id))
+        if self.filler_marks and self.filler_words is None:
+            self.filler_words = filler_texts()
+        rows.update(playing.episode_rows(items, self.texts, api.image_url, item_id, self.filler_marks,
+                                         self.filler_words))
         for key in EPISODES:
             self.set(key, rows.get(key, ""))
 
@@ -808,6 +872,7 @@ class NowPlaying(object):
             HOME.clearProperty(PREFIX + key)
         self.seasons, self.season_items = [], {}
         self.season_shown = self.season_playing = -1
+        self.filler_marks = {}
         self.end.clear()
         self.item_id = None
         self.trakt_ref = None
