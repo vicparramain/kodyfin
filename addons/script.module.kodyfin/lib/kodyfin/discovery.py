@@ -27,7 +27,6 @@ the rows with write(); the plugin reads them back with read().
 import datetime
 import json
 import os
-import random
 import zlib
 from collections import namedtuple
 
@@ -121,7 +120,7 @@ def recency(when, now):
 
 def when_played(item):
     """The item's last play (naive UTC datetime) from its user data, or None."""
-    from .serverindex import parse
+    from .stamps import parse
     return parse((item.get("UserData") or {}).get("LastPlayedDate"))
 
 
@@ -315,7 +314,7 @@ def add_trakt(found, catalog, ratings=(), watched=(), now=None):
     it); and every title rated or watched on Trakt is begun, so no row offers it. ratings:
     [{"kind", "tmdb", "rating", "at"}]; watched: [(kind, TMDb id)]. Titles the server lacks are
     left out."""
-    from .serverindex import utcnow
+    from .stamps import utcnow
     from .trakt import choice_of
     now = now or utcnow()
     weights = {"love": FINISHED, "like": WATCHED_PART, "dislike": DROPPED}
@@ -504,6 +503,7 @@ def seeds(catalog, found, day, now, allow=eligible):
         scored.append((weight, key))
     scored.sort(key=lambda pair: (-pair[0], pair[1]))
     pool = scored[:SEED_POOL]
+    import random  # the service's scoring only: the plugin's rows read discovery.json without it
     chosen = set(random.Random("seeds|" + day.isoformat()).sample(range(len(pool)), min(SEEDS, len(pool))))
     return [(key, weight) for position, (weight, key) in enumerate(pool) if position in chosen]
 
@@ -603,6 +603,7 @@ def genre_tiles(catalog, profile, day, kind="Movie"):
     names = [name for name, count in counts.items() if count >= TILE_MINIMUM and name not in TILE_SKIP]
     names.sort(key=lambda name: (-profile.get(name, 0.0), -counts[name], name))
     tiles = []
+    import random  # the service's scoring only
     for name in names[:LIMIT]:
         best = [key for _, key in sorted(rated.get(name, []), key=lambda pair: (-pair[0], pair[1]))[:LIMIT]]
         random.Random("tile|{}|{}".format(day.isoformat(), name)).shuffle(best)

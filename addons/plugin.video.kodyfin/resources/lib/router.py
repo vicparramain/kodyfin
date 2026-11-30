@@ -280,9 +280,9 @@ class Marks(object):
     ledger and what the row already has, with no request."""
 
     def __init__(self, api):
-        from kodyfin import serverindex
-        self.ledger = following.load(FOLLOWING, serverindex.fingerprint(api))
-        self.now = serverindex.utcnow()
+        from kodyfin import stamps  # not serverindex: no sqlite3 for a row that never opens the index
+        self.ledger = following.load(FOLLOWING, stamps.fingerprint(api))
+        self.now = stamps.utcnow()
         self.today = datetime.date.today()
         self.words = following_texts() if self.ledger else None
         self.labels = {"episode": string(NEW_EPISODE), "season": string(NEW_SEASON)}
@@ -602,8 +602,8 @@ def merge_copies(index, items, limit, page_id=None, hidden=()):
 
 def daily_rows(api):
     """What the service made today for this server and user (kodyfin.discovery), or None."""
-    from kodyfin import discovery, serverindex
-    return discovery.read(DAILY_ROWS, serverindex.fingerprint(api))
+    from kodyfin import discovery, stamps
+    return discovery.read(DAILY_ROWS, stamps.fingerprint(api))
 
 
 def daily_row(api, row):
@@ -643,8 +643,8 @@ def daily_row(api, row):
 
 def ai_picks(api):
     """What the AI's daily pass made today for this server and user (kodyfin.ai), or None."""
-    from kodyfin import ai, serverindex
-    return ai.read(AI_PICKS, serverindex.fingerprint(api))
+    from kodyfin import ai, stamps
+    return ai.read(AI_PICKS, stamps.fingerprint(api))
 
 
 def ai_reason(picked, item_id):
