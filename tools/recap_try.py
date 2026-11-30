@@ -48,7 +48,7 @@ STOP = set(("a al algo ante antes así aun aunque bien cada casa cómo como con 
             "hay la las le les lo los más me mi mis mucho muy nada ni no nos o otra otro para pero poco por porque "
             "que qué se sé si sí sin sobre son su sus también te tiene tienen todo todos tu tú un una uno unos y ya "
             "yo the and you that this what with have for not are your was but they he she his her them will just "
-            "dejasteis justo cuando mientras luego después tras ahora momento").split())
+            "dejaste dejasteis justo cuando mientras luego después tras ahora momento").split())
 
 
 def client(env):

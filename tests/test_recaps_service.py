@@ -22,8 +22,8 @@ SERVICE = ROOT / "addons" / "service.kodyfin" / "resources" / "lib" / "recaps.py
 NOW = datetime.datetime(2026, 11, 30, 21, 0)
 STRINGS = {32410: "Hasta {ref}, minuto {minute}", 32411: "Hasta el final de {ref}", 32412: "Hasta el minuto {minute}",
            32413: "T{season} · E{episode}", 32414: "Los últimos {minutes} minutos", 32415: "Desde el principio",
-           32416: "La dejasteis hace {count} días", 32417: "La dejasteis hace {count} semanas",
-           32418: "La dejasteis hace {count} meses", 32420: "Repasando los últimos minutos…",
+           32416: "La dejaste hace {count} días", 32417: "La dejaste hace {count} semanas",
+           32418: "La dejaste hace {count} meses", 32420: "Repasando los últimos minutos…",
            32424: "Sin subtítulos no hay de dónde sacarlo.", 32425: "Se ha agotado la cuota de Gemini de hoy.",
            32428: "Añade una clave de Gemini en Ajustes › Cuentas."}
 
@@ -282,7 +282,7 @@ def test_the_offer_comes_after_a_week_once_nothing_else_shows(kodi):
     kodi.position = 2124.6
     kodi.recaps.tick(kodi.player)
     assert (kodi.home["kodyfin.offer.from"], kodi.home["kodyfin.offer.until"]) == ("2124", "2134")
-    assert kodi.home["kodyfin.offer.note"] == "La dejasteis hace 2 semanas"
+    assert kodi.home["kodyfin.offer.note"] == "La dejaste hace 2 semanas"
     assert kodi.home["kodyfin.recap.state"] == "ready" and kodi.home["kodyfin.recap.want"] == "series-orilla"
     before = len(kodi.asked)
     kodi.recaps.on_notification("service.kodyfin", "Other.recap", "")  # the dialog's onload: shown already
