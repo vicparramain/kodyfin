@@ -17,6 +17,9 @@ alongside, and reports, frame by frame:
   flash    an area that changes and comes back within a second: a list or a page loaded again, a
            control hidden and shown again, the ground showing through
   focus    System.CurrentControlId empty, back and forth, or not where an expect step says
+  stall    a frame that came 60 ms or more later than the run's usual: PrintWindow waits for Kodi's
+           window, so its drawing thread was held up (a page's listing: Kodi waits for it up to
+           100 ms before the busy dialog) and whatever moved then jumped
 Each finding keeps a strip of the frames around it, the area outlined in red, and every run a
 timeline, in captures/motion/<time>-<name>/ (git ignores captures/). Areas are % of the screen,
 places in the TV's 1920x1080 pixels, times in ms from the step marked as the action.
@@ -88,6 +91,7 @@ FLASH = 24.0       # an excursion this large...
 BACK = 4.0         # ...that comes back to within this...
 FLASH_FRAMES = 30  # ...within this many frames (a second) is a flash
 MIN_AREA = 1.5     # % of the screen a finding covers to count; smaller ones are minor
+STALL = 0.06       # s a frame comes later than usual to count as Kodi's drawing thread held up
 PLAY_ICONS = ("play", "restart", "recap")  # never pressed by okbutton: they play or ask Gemini
 
 PAGE_ROWS = {"movie": 8000, "series": 8100}
@@ -712,8 +716,25 @@ class Run:
                     "detail": "back after {:.0f} ms{}".format((self.times[min(n - 1, s + lag)] - self.times[s]) * 1000,
                                                              ", went dark" if dark else "")})
         self._focus_findings()
+        self._stall_findings()
         self.findings.sort(key=lambda found: found["time"] if "time" in found else self.times[found["frame"]])
         return minor
+
+    def _stall_findings(self):
+        """Frames that came late: PrintWindow waits for Kodi's window, so a gap between two frames is
+        Kodi's drawing thread waiting (a page's listing: CGUIDialogBusy::WaitOnEvent holds it up to
+        100 ms before the busy dialog), whatever was moving then jumped. Gaps under STALL beyond the
+        run's usual one are the machine's own noise."""
+        if len(self.times) < 3:
+            return
+        gaps = sorted(later - earlier for earlier, later in zip(self.times, self.times[1:]))
+        usual = gaps[len(gaps) // 2]
+        start = self.marks[0][0] if self.marks else self.times[0]
+        for earlier, later in zip(self.times, self.times[1:]):
+            if earlier >= start - 0.05 and later - earlier - usual >= STALL:
+                self.findings.append({"kind": "stall", "time": earlier, "gap": later - earlier,
+                                      "detail": "no frame for {:.0f} ms (usually {:.0f}): Kodi drew nothing".format(
+                                          (later - earlier) * 1000, usual * 1000)})
 
     def _signatures(self, light):
         """Each cell as the mean of its four quarters: enough to tell a look from another."""
