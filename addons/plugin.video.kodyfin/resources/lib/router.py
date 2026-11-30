@@ -139,8 +139,8 @@ FILLER_TEXT_IDS = {"filler": 30750, "recap": 30751, "skipped": 30752, "filler_sk
                    "filler_source": 30755, "recap_source": 30756, "episode": 30757, "episodes": 30758,
                    "episode_ref": 30005}
 RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: what kodyfin rated
-# Set on the dev computer only (tools/dev.py dryrun): ratings and Me encanta's favourite are logged,
-# not sent, as the server is a friend's
+# Set on the dev computer only (tools/dev.py dryrun): ratings, Me encanta's favourite and Mi lista's
+# heart are logged, not sent, as the server is a friend's
 DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
@@ -1327,11 +1327,15 @@ def set_in_list(api, params):
         return
     try:
         if on:
-            mylist.add(api, MYLIST, item_id)
             changed = [item_id]
         else:
             group, _ = copy_group(api, item_id)
             changed = list(dict.fromkeys([item_id] + group))
+        if HOME.getProperty(DRY_RUN) == "1":  # the dev computer: the skin shows it, the server never hears
+            log("Mi lista: {} {} (dry run)".format("add" if on else "remove", ", ".join(changed)))
+        elif on:
+            mylist.add(api, MYLIST, item_id)
+        else:
             mylist.remove(api, MYLIST, changed)
     except jellyfin.JellyfinError:
         if HOME.getProperty("kodyfin.favfor") == item_id:  # the page's heart switched at once: back
@@ -1378,7 +1382,7 @@ def rate_title(api, params):
         raise
     HOME.setProperty("kodyfin.ratefor", item_id)
     HOME.setProperty("kodyfin.rate", after or "none")
-    if after == ratings.DOWN:
+    if after == ratings.DOWN and not dry_run:  # a dry run leaves today's rows as they are too
         drop_from_daily_rows(group or [item_id])
     if change.favourite is not None:  # Me encanta's favourite: Mi lista and the hearts follow
         on = "1" if change.favourite else "0"
@@ -2021,13 +2025,11 @@ def list_page(handle, api, page, item, episode_index):
     if place:
         properties["rateid"] = "{}{}".format(BUTTON_ROWS[page.kind] + 10 * place, "90" if properties["round"] else "0")
     for index, button in enumerate(buttons, 1):
-        properties["b{}".format(index)] = pages.button_text(button.label, button.value)
+        properties["b{}".format(index)] = pages.button_text(button.label, button.value, button.alike)
         properties["b{}name".format(index)] = button.label
         properties["b{}note".format(index)] = button.value
         properties["b{}icon".format(index)] = BUTTON_ICONS[button.kind]
         properties["b{}action".format(index)] = BUTTON_ACTIONS[button.kind](page)
-        if button.kind == "mylist":  # a togglebutton: its other label is a hair space longer (PageHeartSlot)
-            properties["b{}alt".format(index)] = properties["b{}".format(index)] + "\u200a"
     for key, value in properties.items():
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
     xbmcplugin.setPluginCategory(handle, page.title)
