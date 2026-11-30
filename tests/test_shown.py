@@ -42,15 +42,27 @@ def test_a_list_id_is_an_id_never_a_path(tmp_path):
 
 def test_every_row_that_reloads_on_watched_carries_its_own_property_and_list():
     """Rows.xml (tools/skin_assets.py rows): a row whose path carries kodyfin.watched also carries
-    kodyfin.w.<its list id> and list=<its list id>, so the service can reload it alone."""
+    kodyfin.w.<its list id> and list=<its list id>, so the service can reload it alone. Inicio's rows
+    carry copies of both (kodyfin.held.<list id>.watched and .w), which Timers.xml's steps copy over
+    from the live ones, the row's own included (test_inicio_loading.py)."""
+    import xml.etree.ElementTree as ET
     text = ROWS.read_text(encoding="utf-8")
+    copies = {v.get("name"): [value.text for value in v.findall("value")]
+              for v in ET.parse(ROWS).getroot().iter("variable")
+              if v.get("name") in ("InicioNearCopyW", "InicioPreloadCopyW")}
     paths = re.findall(r'<variable name="(?:InicioRow(\d+)|(CarouselPath))"><value[^>]*>([^<]*)</value>', text)
     checked = 0
     for list_id, carousel, path in paths:
-        if "kodyfin.watched" not in path:
-            continue
         list_id = list_id or "5050"
-        assert "Property(kodyfin.w.{})".format(list_id) in path, list_id
+        live = "Property(kodyfin.watched)" in path
+        held = "Property(kodyfin.held.{}.watched)".format(list_id) in path
+        if not (live or held):
+            continue
+        own = "Property(kodyfin.w.{})" if live else "Property(kodyfin.held.{}.w)"
+        assert own.format(list_id) in path, list_id
         assert "&amp;list={}&amp;".format(list_id) in path + "&amp;", list_id
+        if held:
+            for values in copies.values():
+                assert "kodyfin.held.{0}.w,$INFO[Window(Home).Property(kodyfin.w.{0})]".format(list_id) in values, list_id
         checked += 1
-    assert checked >= 28  # the carousel, eleven rows and sixteen library rows
+    assert len(copies) == 2 and checked >= 28  # the carousel, eleven rows and sixteen library rows
