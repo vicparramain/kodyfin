@@ -51,7 +51,7 @@ ROUTES = {
     ("row", "saga"): ("id",),
     ("row", "seasons"): ("id",),
     ("row", "episodes"): ("series", "season"),
-    ("row", "person"): ("key", "part", "filter", "p"),
+    ("row", "person"): ("key", "part", "filter"),
 }
 # Listings that show the household's marks, whose entries ROWS ends; the others end only by EPOCH or
 # by forget (a page of a title)

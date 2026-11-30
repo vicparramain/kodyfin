@@ -40,9 +40,11 @@ def test_what_says_how_a_page_opened_never_names_another_entry():
     assert pagecache.key(dict(row, w="1796062986.803")) == pagecache.key(row)
     assert pagecache.key({"row": "episodes", "series": ID, "season": "a"}) != \
         pagecache.key({"row": "episodes", "series": ID, "season": "b"})
-    # Where to watch the missing titles came: their chips are another listing (p)
-    missing = {"row": "person", "key": "6384", "part": "missing", "filter": "all"}
-    assert pagecache.key(dict(missing, p="1")) != pagecache.key(dict(missing, p="2"))
+    # A person's two rows, and each filter, are listings of their own; the opening (t) is none
+    server = {"row": "person", "key": "6384", "part": "server", "filter": "all"}
+    assert pagecache.key(dict(server, part="services")) != pagecache.key(server)
+    assert pagecache.key(dict(server, filter="movies")) != pagecache.key(server)
+    assert pagecache.key(dict(server, t="1", w="2")) == pagecache.key(dict(server, t="3"))
 
 
 def test_a_grid_keeps_its_whole_query_as_its_items_carry_its_opening():
@@ -71,7 +73,7 @@ def test_names_are_stable_across_runs():
 @pytest.mark.parametrize("query", [
     "page=item&id=abc&t=12%3A34%3A56",
     "page=person&tmdb=6384&name=Pen%C3%A9lope+Cruz&from=REPARTO+DE+%C2%ABVOLVER%C2%BB&ci=2",
-    "row=person&key=s%C3%B1&part=missing&filter=all&t=&p=",
+    "row=person&key=s%C3%B1&part=services&filter=all&t=&p=",
     "?page=genre&name=Ciencia%20ficci%C3%B3n&kind=movies&a=%2&b=%zz&c=%",
     "page=library&id=x&gridurl=a%3Db%26c",
 ])
