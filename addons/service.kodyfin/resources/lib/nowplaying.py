@@ -571,27 +571,29 @@ class NowPlaying(object):
         target = self.season_playing if step == 0 else self.season_shown + step
         if not 0 <= target < len(self.seasons) or target == self.season_shown:
             return
-        self.season_shown = target
-        threading.Thread(target=self.publish_season, args=(target, self.item_id), name="kodyfin-season",
-                         daemon=True).start()
+        before, self.season_shown = self.season_shown, target
+        threading.Thread(target=self.publish_season, args=(self.seasons, target, before, self.item_id),
+                         name="kodyfin-season", daemon=True).start()
 
-    def publish_season(self, target, item_id):
-        season = self.seasons[target]
-        items = self.season_items.get(season.id)
-        if items is None:
-            api = self.client()
-            if not api:
-                return
+    def publish_season(self, seasons, target, before, item_id):
+        """The season at `target` of `seasons` on the panel; should the server not answer, the
+        season row stays where it was (`before`)."""
+        season_id = seasons[target].id
+        items = self.season_items.get(season_id)
+        api = self.client()
+        if items is None and api:
             try:
-                items = api.season_episodes(self.series, season.id)
+                items = api.season_episodes(self.series, season_id)
+                self.season_items[season_id] = items
             except jellyfin.JellyfinError as error:
                 log("episodes panel: " + str(error), xbmc.LOGWARNING)
-                return
-            self.season_items[season.id] = items
         if target != self.season_shown or item_id != self.item_id:
             return  # another press, or another episode, came meanwhile
-        rows = playing.season_row(self.seasons, target, self.texts)
-        rows.update(playing.episode_rows(items, self.texts, self.client().image_url, item_id))
+        if items is None or not api:
+            self.season_shown = before
+            return
+        rows = playing.season_row(seasons, target, self.texts)
+        rows.update(playing.episode_rows(items, self.texts, api.image_url, item_id))
         for key in EPISODES:
             self.set(key, rows.get(key, ""))
 
