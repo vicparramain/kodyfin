@@ -32,7 +32,7 @@ Ajustes › Cuentas › **Sincronizar lo visto con Trakt** está apagado al prin
 - **De Trakt a Kodyfin:** lo que viste en otras apps y Trakt tiene apuntado se marca como visto en Jellyfin, con la fecha de Trakt y en todas sus copias. Solo lo que seguro es lo mismo: las películas por sus ids, los capítulos por los suyos propios, y por temporada y número solo cuando la serie se numera igual en los dos sitios. Lo dudoso (el anime numerado de corrido, por ejemplo) se queda sin marcar: mejor que falte una marca a que sobre una equivocada. Lo que viste fuera y aún no está en Jellyfin (un capítulo visto el día que salió) espera y se marca cuando llegue. Nunca desmarca nada ni borra nada de Trakt.
 - **De Kodyfin a Trakt:** lo que Jellyfin tiene como visto y Trakt no, cada cosa con su fecha. Lo que Trakt ya tiene no se repite, aunque lo haya enviado otro aparato, y lo que vino de Trakt no vuelve.
 
-La primera vez se pasan los dos historiales, poco a poco y cuando nadie usa la tele. Después, al encender Kodi, al despertar la tele y cada tres horas, solo lo nuevo; así entra también lo que veáis en el móvil.
+La primera vez se pasan los dos historiales, poco a poco y cuando nadie usa la tele. Después, al encender Kodi, al despertar la tele y cada tres horas, solo lo nuevo; así entra también lo que veas en el móvil.
 
 Antes de encenderlo puedes ver qué haría, sin tocar nada: en el ordenador, `python tools/trakt_login.py` (conecta el ordenador) y `python tools/trakt_login.py --plan`. El 29 de noviembre de 2026 decía: marcar en Jellyfin 32 películas y 176 capítulos vistos en otras apps, y mandar a Trakt 111 películas y 60 capítulos.
 

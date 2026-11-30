@@ -348,19 +348,19 @@ msgstr "Desde el principio"
 
 msgctxt "#32416"
 msgid "You left it {count} days ago"
-msgstr "La dejasteis hace {count} días"
+msgstr "La dejaste hace {count} días"
 
 msgctxt "#32417"
 msgid "You left it {count} weeks ago"
-msgstr "La dejasteis hace {count} semanas"
+msgstr "La dejaste hace {count} semanas"
 
 msgctxt "#32418"
 msgid "You left it {count} months ago"
-msgstr "La dejasteis hace {count} meses"
+msgstr "La dejaste hace {count} meses"
 
 msgctxt "#32419"
 msgid "Going over what you've watched…"
-msgstr "Repasando lo que habéis visto…"
+msgstr "Repasando lo que has visto…"
 
 msgctxt "#32420"
 msgid "Going over the last minutes…"
@@ -376,7 +376,7 @@ msgstr "En los últimos {minutes} minutos apenas se habla."
 
 msgctxt "#32423"
 msgid "There's nothing to tell yet: nothing of it has been watched."
-msgstr "Aún no hay nada que contar: no habéis visto nada."
+msgstr "Aún no hay nada que contar: no has visto nada."
 
 msgctxt "#32424"
 msgid "Without subtitles there's nothing to go on."

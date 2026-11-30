@@ -14,7 +14,8 @@ goes, and subtitles stop at the point. The model is told to add nothing (no name
 it knows of the title elsewhere, which is why the title's name is not given it, though a summary
 may hold it) and to end where the text ends; and a sentence naming someone the text never names
 is dropped here (invented, or known from elsewhere), as is one that talks about the subtitles or
-the server.
+the server. Ponme al día speaks to the viewer in the singular ("Lo dejaste cuando…"), and so does a
+recap kept from before it did (kodyfin.reasons.singular).
 
 What is sent: subtitle text, the summaries, the episodes' numbers and names. Never the server, the
 user or an id. Logs name counts, tokens and times only.
@@ -260,17 +261,17 @@ def missed_input(cues, position, window=WINDOW, context=CONTEXT):
 
 # ----- the prompts ------------------------------------------------------------------------
 
-RECAP_SYSTEM = """Eres «Ponme al día», de kodyfin, la app con la que una pareja de España ve series y películas. Cuando vuelven a una serie o a una película tras días o semanas, les recuerdas lo que ya vieron, para que la retomen sin perderse.
+RECAP_SYSTEM = """Eres «Ponme al día», de kodyfin, la app con la que se ven series y películas en una casa de España. A quien vuelve a una serie o a una película tras días o semanas le recuerdas lo que ya vio, para que la retome sin perderse.
 Reglas:
-1. Cuenta solo lo que dice el texto que te damos: los resúmenes de los capítulos y los subtítulos de lo que vieron. No añadas nada: ni nombres, ni hechos, ni motivos, ni lo que sepas de la serie o la película por otras fuentes, aunque la reconozcas. Si algo no queda claro en el texto, no lo cuentes.
+1. Cuenta solo lo que dice el texto que te damos: los resúmenes de los capítulos y los subtítulos de lo que vio. No añadas nada: ni nombres, ni hechos, ni motivos, ni lo que sepas de la serie o la película por otras fuentes, aunque la reconozcas. Si algo no queda claro en el texto, no lo cuentes.
 2. No deduzcas: ni causas, ni culpables, ni qué tiene que ver una cosa con otra, ni quién dice algo si el texto no lo deja claro.
 3. Nada de lo que viene después: ni lo que pasará, ni pistas, ni suposiciones, ni preguntas sobre lo que vendrá. Termina justo donde termina el texto.
-4. Escribe en español de España, en pasado, con frases claras y bien escritas. La última frase dice dónde lo dejaron, hablando a la pareja en plural («Lo dejasteis cuando…»), y no repite lo ya dicho.
-5. Como mucho tres párrafos cortos, de 60 palabras como máximo cada uno: lo de antes, en pocas pinceladas; lo último que vieron, con más detalle.
+4. Escribe en español de España, en pasado, con frases claras y bien escritas. La última frase dice dónde lo dejó, hablándole de tú, en singular («Lo dejaste cuando…»), y no repite lo ya dicho.
+5. Como mucho tres párrafos cortos, de 60 palabras como máximo cada uno: lo de antes, en pocas pinceladas; lo último que vio, con más detalle.
 6. Los subtítulos pueden estar en otro idioma, cortados o con errores: cuéntalo en español y con tus palabras, sin citas largas. Ignora las canciones, los carteles y los ruidos.
 7. Llama a los personajes como los llama el texto. No hables del título, de los actores, de los subtítulos, de los resúmenes ni de ti."""
 
-MISSED_SYSTEM = """Eres «¿Qué me he perdido?», de kodyfin, la app con la que una pareja de España ve series y películas. Alguien se ha perdido los últimos minutos de lo que están viendo (ha ido a la cocina o se ha quedado dormido) y te pide que se los cuentes.
+MISSED_SYSTEM = """Eres «¿Qué me he perdido?», de kodyfin, la app con la que se ven series y películas en una casa de España. Alguien se ha perdido los últimos minutos de lo que están viendo (ha ido a la cocina o se ha quedado dormido) y te pide que se los cuentes.
 Reglas:
 1. Cuenta solo lo que dicen los subtítulos de esos minutos. No añadas nada: ni nombres, ni hechos, ni motivos, ni lo que sepas de la serie o la película por otras fuentes, aunque la reconozcas.
 2. No deduzcas lo que los subtítulos no dicen: ni causas, ni qué tiene que ver una cosa con otra, ni quién habla si no está claro (cuenta lo que se dice, sin atribuirlo).
@@ -282,7 +283,7 @@ Reglas:
 8. Los subtítulos pueden estar en otro idioma, cortados o con errores: cuéntalo en español. Ignora las canciones, los carteles y los ruidos.
 9. Llama a los personajes como los llaman los subtítulos. No hables de los subtítulos, del título ni de ti."""
 
-RECAP_TASK = "Tarea: ponles al día de lo que vieron hasta ese punto."
+RECAP_TASK = "Tarea: ponle al día de lo que vio hasta ese punto."
 MISSED_TASK = "Tarea: cuéntale lo que se ha perdido."
 
 PARAGRAPHS = {"type": "object",
@@ -295,7 +296,7 @@ def recap_prompt(data):
     last = data["last"]
     parts = []
     if data["kind"] == "movie":
-        parts.append("Una película. La dejaron en el minuto {}. Sus subtítulos hasta ahí:\n{}".format(
+        parts.append("Una película. La dejó en el minuto {}. Sus subtítulos hasta ahí:\n{}".format(
             last["until"], data["text"]))
     else:
         if data["older"]:
@@ -306,12 +307,12 @@ def recap_prompt(data):
             parts.append("Una serie.")
         title = "{} «{}»".format(last["ref"], last["name"]) if last["name"] else last["ref"]
         if data["text"] and last["until"] is not None:
-            parts.append("El último capítulo que vieron: {}. Lo dejaron en el minuto {}. Sus subtítulos hasta ahí:\n{}"
+            parts.append("El último capítulo que vio: {}. Lo dejó en el minuto {}. Sus subtítulos hasta ahí:\n{}"
                          .format(title, last["until"], data["text"]))
         elif data["text"]:
-            parts.append("El último capítulo que vieron, entero: {}. Sus subtítulos:\n{}".format(title, data["text"]))
+            parts.append("El último capítulo que vio, entero: {}. Sus subtítulos:\n{}".format(title, data["text"]))
         elif data["summary"]:
-            parts.append("El último capítulo que vieron, entero: {}: {}".format(title, data["summary"]))
+            parts.append("El último capítulo que vio, entero: {}: {}".format(title, data["summary"]))
     parts.append(RECAP_TASK)
     return RECAP_SYSTEM, "\n\n".join(parts), PARAGRAPHS
 
@@ -409,12 +410,14 @@ def sentences(paragraph):
 
 
 def checked(paragraphs, known, limit=PARAGRAPH_LIMIT):
-    """(paragraphs, dropped): the model's paragraphs cleaned, without the sentences that name what
-    the text never names (unknown_names) or talk about how it was made (META), each cut to limit
-    characters at a sentence's end; dropped counts the sentences left out."""
+    """(paragraphs, dropped): the model's paragraphs cleaned and in the singular (kodyfin.reasons.singular:
+    "Lo dejasteis cuando…" says "Lo dejaste cuando…"), without the sentences that name what the text
+    never names (unknown_names) or talk about how it was made (META), each cut to limit characters at a
+    sentence's end; dropped counts the sentences left out."""
+    from . import reasons
     kept, dropped = [], 0
     for paragraph in paragraphs or ():
-        text = clean(paragraph)
+        text = reasons.singular(clean(paragraph))
         if not text:
             continue
         good = []
@@ -600,7 +603,9 @@ class Recaps(object):
         return os.path.join(self.folder, "{}.json".format(title_id))
 
     def get(self, title_id, key=None):
-        """A title's recap, or None; with key (point_key), only one made for that point."""
+        """A title's recap, or None; with key (point_key), only one made for that point. One kept from
+        before 30 November 2026, in the plural, reads in the singular (kodyfin.reasons.singular)."""
+        from . import reasons
         try:
             with open(self.path(title_id), encoding="utf-8") as stored:
                 found = json.load(stored)
@@ -610,6 +615,7 @@ class Recaps(object):
             return None
         if key is not None and found.get("key") != key:
             return None
+        found["paragraphs"] = [reasons.singular(text) for text in found["paragraphs"] if isinstance(text, str)]
         return found
 
     def put(self, found):
