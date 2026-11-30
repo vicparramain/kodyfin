@@ -15,7 +15,11 @@ from kodyfin import jellyfin, kodisettings, wizard
 from . import kodi
 
 PROFILE = "special://profile/addon_data/plugin.video.jellycon/"
-KEPT, SIGNED, INSTALLED, FAILED = "kept", "signed", "installed", "failed"
+KEPT, SIGNED, INSTALLED = "kept", "signed", "installed"
+# Why it is not ready: no session of its own (the server did not take its request), or not
+# installed: refused (No to Kodi's question), unavailable (no repository offers it) or failed
+NO_SESSION, REFUSED, UNAVAILABLE, FAILED = "nosession", kodi.REFUSED, kodi.UNAVAILABLE, kodi.FAILED
+READY = (KEPT, SIGNED, INSTALLED)
 
 
 def profile(*parts):
@@ -88,9 +92,20 @@ def write(address, user_name, user_id, token):
         kodi.write_text(settings, wizard.merged_settings(kodi.read_text(settings), values))
 
 
+def ready(address, user_name):
+    """JellyCon installed and signed in on this address as this user, as far as its files say
+    (no request): the setup wizard's Jellyfin step offers to get it ready otherwise."""
+    if not kodi.installed(wizard.JELLYCON):
+        return False
+    return bool(wizard.jellycon_session(current_settings(), kodi.read_text(profile(wizard.JELLYCON_AUTH)), address,
+                                        user_name))
+
+
 def sign_in(address, kodyfin_api, user_name, user_id, monitor):
     """JellyCon signed in on this address as this user: its session kept when it still works,
-    else a new one; installed after its files when missing. KEPT, SIGNED, INSTALLED or FAILED."""
+    else a new one; installed after its files when missing. KEPT, SIGNED or INSTALLED when it is
+    ready; NO_SESSION, REFUSED, UNAVAILABLE or FAILED when not. Run again, it picks up where it
+    stopped: a session written before an install that failed is kept."""
     token = wizard.jellycon_session(current_settings(), kodi.read_text(profile(wizard.JELLYCON_AUTH)), address,
                                     user_name)
     outcome = KEPT
@@ -99,12 +114,13 @@ def sign_in(address, kodyfin_api, user_name, user_id, monitor):
             token = new_session(address, kodyfin_api, user_name)
         except (jellyfin.JellyfinError, KeyError, TypeError) as error:
             kodi.log("JellyCon: {}".format(error))
-            return FAILED
+            return NO_SESSION
         outcome = SIGNED
     write(address, user_name, user_id, token)
     if not kodi.installed(wizard.JELLYCON):
-        if not kodi.install(wizard.JELLYCON, monitor):
-            kodi.log("JellyCon: not installed")
-            return FAILED
+        installed = kodi.install(wizard.JELLYCON, monitor)
+        if installed != kodi.INSTALLED:
+            kodi.log("JellyCon: not installed ({})".format(installed))
+            return installed
         outcome = INSTALLED
     return outcome

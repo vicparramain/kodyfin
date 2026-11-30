@@ -991,6 +991,81 @@ msgctxt "#30386"
 msgid "Neutral"
 msgstr "Neutro"
 
+# Mi lista para todo: where to watch a title the server lacks, in Spain (JustWatch's data). Its first offer: a subscription
+msgctxt "#30800"
+msgid "On {name}"
+msgstr "En {name}"
+
+# Its first offer: free
+msgctxt "#30801"
+msgid "Free on {name}"
+msgstr "Gratis en {name}"
+
+# Its first offer: free with ads
+msgctxt "#30802"
+msgid "Free with ads on {name}"
+msgstr "Gratis con anuncios en {name}"
+
+# Its first offer: to rent
+msgctxt "#30803"
+msgid "To rent on {name}"
+msgstr "En alquiler en {name}"
+
+# Its first offer: to buy
+msgctxt "#30804"
+msgid "To buy on {name}"
+msgstr "A la venta en {name}"
+
+# The next offer, after the first: {offer} is one of the lines above, its first letter in lower case
+msgctxt "#30805"
+msgid "also {offer}"
+msgstr "también {offer}"
+
+# A poster's chip on the person page (shown in capitals): where to watch it
+msgctxt "#30806"
+msgid "On {name}"
+msgstr "En {name}"
+
+# Mi lista's hero, for a title no app offers in Spain
+msgctxt "#30807"
+msgid "No app has it in Spain for now"
+msgstr "Por ahora ninguna app la tiene en España"
+
+# Mi lista's hero: what OK does on a title from elsewhere
+msgctxt "#30808"
+msgid "OK opens it in {name}"
+msgstr "OK la abre en {name}"
+
+# Where the lines of where to watch come from, as TMDb's terms ask
+msgctxt "#30809"
+msgid "Source: JustWatch"
+msgstr "Fuente: JustWatch"
+
+# The dialog of a title not here: open it in its app
+msgctxt "#30810"
+msgid "Watch on {name}"
+msgstr "Ver en {name}"
+
+# The dialog of a title not here: what Añadir a Mi lista keeps with it
+msgctxt "#30811"
+msgid "with where to watch it"
+msgstr "con dónde verla"
+
+# The dialog of a title not here: the line under its options
+msgctxt "#30812"
+msgid "Where to watch it in Spain, from JustWatch · Back to close"
+msgstr "Dónde verla en España, según JustWatch · Atrás para cerrar"
+
+# A toast: a title from elsewhere was saved in Mi lista
+msgctxt "#30814"
+msgid "Saved in My list"
+msgstr "Guardada en Mi lista"
+
+# A toast: a title from elsewhere left Mi lista
+msgctxt "#30815"
+msgid "Removed from My list"
+msgstr "Quitada de Mi lista"
+
 # Ajustes, Pantalla, El tiempo (settingswindow.py's pick_weather): the city of the weather beside the clock
 msgctxt "#30790"
 msgid "From the network"

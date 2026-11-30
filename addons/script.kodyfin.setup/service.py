@@ -1,7 +1,8 @@
-"""Opens the setup wizard by itself once, on a device it never finished on where kodyfin has no
-login yet: right after it is installed (Kodi starts a service as it installs it) or as Kodi starts.
-It only starts the wizard's script and ends: a service must never own a window, as Kodi stops a
-service when it updates (CLAUDE.md)."""
+"""Opens the setup wizard by itself on a device where it never finished (wizard.should_start): where
+kodyfin has no login yet, or where the user began the setup and left it halfway, which then goes
+on from the first step left. Right after it is installed (Kodi starts a service as it installs it)
+or as Kodi starts. It only starts the wizard's script and ends: a service must never own a window,
+as Kodi stops a service when it updates (CLAUDE.md)."""
 
 import xbmc
 import xbmcaddon
