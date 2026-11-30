@@ -452,7 +452,7 @@
        opens on. Its list feeds the carousel (CarouselIncludes.xml) from off screen. ===== -->
   <expression name="CarouselShown">[Integer.IsGreater(Container(5050).NumItems,0) + !Skin.HasSetting(kodyfin.hiderow.pick)]</expression>
   <expression name="CarouselOn">[[String.IsEqual(Window.Property(lastrow),5050) | String.IsEqual(Window.Property(lastrow),5020)] + $EXP[CarouselShown]]</expression>
-  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),5050) | String.IsEmpty(Window.Property(lastrow))] + $EXP[CarouselShown]]</expression>
+  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),5050) | [String.IsEmpty(Window.Property(lastrow)) + ![Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating]]] + $EXP[CarouselShown]]</expression>
   <variable name="CarouselPath"><value condition="!Skin.HasSetting(kodyfin.hiderow.pick)">plugin://plugin.video.kodyfin/?row=pick&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]$INFO[Window(Home).Property(kodyfin.w.5050)]&amp;list=5050&amp;ai=$INFO[Window(Home).Property(kodyfin.ai)]</value></variable>
   <include name="CarouselList">
     <!-- Never focused: should anything focus it, Ver ficha takes it. Visible but off screen,
@@ -2571,7 +2571,8 @@
   </include>
   <include name="InicioFocus">
     <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + $EXP[CarouselTakes]">SetFocus(5052)</onfocus>
-    <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + [String.IsEmpty(Window.Property(lastrow)) | String.IsEqual(Window.Property(lastrow),5050)] + !$EXP[CarouselShown] + !Skin.HasSetting(kodyfin.hiderow.pick)">SetProperty(kodyfin.carwant,1,home)</onfocus>
+    <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + String.IsEmpty(Window.Property(lastrow)) + [Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating]">SetFocus(5020,0,absolute)</onfocus>
+    <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + [[String.IsEmpty(Window.Property(lastrow)) + ![Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating]] | String.IsEqual(Window.Property(lastrow),5050)] + !$EXP[CarouselShown] + !Skin.HasSetting(kodyfin.hiderow.pick)">SetProperty(kodyfin.carwant,1,home)</onfocus>
     <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + String.IsEqual(Window.Property(lastrow),5020) + Integer.IsGreater(Container(5020).NumItems,0)">SetFocus(5020)</onfocus>
     <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + String.IsEqual(Window.Property(lastrow),5000) + Integer.IsGreater(Container(5000).NumItems,0)">SetFocus(5000)</onfocus>
     <onfocus condition="String.IsEmpty(Window.Property(kodyfin.homefocus)) + String.IsEqual(Window.Property(lastrow),5300) + Integer.IsGreater(Container(5300).NumItems,0) + !Skin.HasSetting(kodyfin.hiderow.top10)">SetFocus(5300)</onfocus>
@@ -2766,7 +2767,9 @@
     <onfocus condition="Integer.IsGreater(Container(5050).CurrentItem,1)">Control.Move(5050,-$INFO[Container(5050).CurrentItem])</onfocus>
     <onfocus condition="Integer.IsGreater(Container(5050).NumItems,0) + !Integer.IsEqual(Container(5050).CurrentItem,1)">Control.Move(5050,1)</onfocus>
     <onfocus>ClearProperty(kodyfin.car.fade,home)</onfocus>
-    <onfocus condition="$EXP[CarouselShown]">SetProperty(lastrow,5050)</onfocus>
-    <onfocus condition="!$EXP[CarouselShown] + !Skin.HasSetting(kodyfin.hiderow.pick)">SetProperty(kodyfin.carwant,1,home)</onfocus>
+    <onfocus condition="$EXP[CarouselShown] + ![Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating]">SetProperty(lastrow,5050)</onfocus>
+    <onfocus condition="[Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating] + !$EXP[InicioFirst5020]">SetProperty(lastrow,5020)</onfocus>
+    <onfocus condition="[Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating] + !$EXP[InicioFirst5020]">SetProperty(kodyfin.home.row,0)</onfocus>
+    <onfocus condition="![Integer.IsGreater(Container(5020).NumItems,0) | Container(5020).IsUpdating] + !$EXP[CarouselShown] + !Skin.HasSetting(kodyfin.hiderow.pick)">SetProperty(kodyfin.carwant,1,home)</onfocus>
   </include>
 </includes>

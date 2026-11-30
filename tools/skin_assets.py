@@ -1071,9 +1071,10 @@ def inicio(lines):
     # On show while it or the apps under it (L27) are the place last in focus
     lines.append('  <expression name="CarouselOn">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEqual(Window.Property(lastrow),{})] + $EXP[CarouselShown]]</expression>'.format(
         PICK_LIST, APPS_LIST))
-    # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet
-    lines.append('  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEmpty(Window.Property(lastrow))] + $EXP[CarouselShown]]</expression>'.format(
-        PICK_LIST))
+    # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet where
+    # there are no apps (Inicio opens on the first of them)
+    lines.append('  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),{}) | [String.IsEmpty(Window.Property(lastrow)) + !{}]] + $EXP[CarouselShown]]</expression>'.format(
+        PICK_LIST, APPS_THERE))
     lines.append('  <variable name="CarouselPath"><value condition="!{}">{}</value></variable>'.format(
         carousel_hidden, escape(CAROUSEL_PATH)))
     lines.append('  <include name="CarouselList">')
@@ -1360,11 +1361,14 @@ def inicio(lines):
     guard = "String.IsEmpty({})".format(HOME_FOCUS)
     lines.append('  <include name="InicioFocus">')
     lines.append('    <onfocus condition="{} + $EXP[CarouselTakes]">SetFocus({})</onfocus>'.format(guard, PICK_CARD))
-    # Opening on the carousel before its picks have loaded (Kodi's start, a skin reload): the first
-    # row takes the focus meanwhile, and Timers.xml's carouselfirst gives it to the carousel once
-    # they have, unless a key came first
-    lines.append('    <onfocus condition="{} + [String.IsEmpty(Window.Property(lastrow)) | String.IsEqual(Window.Property(lastrow),{})] + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(
-        guard, PICK_LIST, carousel_hidden))
+    # Kodi's start: the apps' first tile, loaded or loading, straight away (never Ver ficha first)
+    lines.append('    <onfocus condition="{} + String.IsEmpty(Window.Property(lastrow)) + {}">SetFocus({},0,absolute)</onfocus>'.format(
+        guard, APPS_THERE, APPS_LIST))
+    # Opening on the carousel before its picks have loaded (a skin reload; Kodi's start without apps):
+    # the first row takes the focus meanwhile, and Timers.xml's carouselfirst gives it to the carousel
+    # once they have, unless a key came first
+    lines.append('    <onfocus condition="{} + [[String.IsEmpty(Window.Property(lastrow)) + !{}] | String.IsEqual(Window.Property(lastrow),{})] + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(
+        guard, APPS_THERE, PICK_LIST, carousel_hidden))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
             guard, list_id, shown(list_id), focus[list_id]))
@@ -1386,12 +1390,15 @@ def inicio(lines):
         lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,{})</onfocus>'.format(list_id, k))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(lastrow,{})</onfocus>'.format(ids[0]))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(kodyfin.home.row,0)</onfocus>')
-    # The carousel, last, so its lastrow wins: back to its first pick, and the place Inicio shows
+    # The carousel, last: back to its first pick; the place Inicio shows where there are no apps (with
+    # them, the apps' first tile, the first row with something, takes the focus under the carousel)
     lines.append('    <onfocus condition="Integer.IsGreater(Container({0}).CurrentItem,1)">Control.Move({0},-$INFO[Container({0}).CurrentItem])</onfocus>'.format(PICK_LIST))
     lines.append('    <onfocus condition="{1} + !Integer.IsEqual(Container({0}).CurrentItem,1)">Control.Move({0},1)</onfocus>'.format(PICK_LIST, has(PICK_LIST)))
     lines.append('    <onfocus>ClearProperty(kodyfin.car.fade,home)</onfocus>')
-    lines.append('    <onfocus condition="$EXP[CarouselShown]">SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST))
-    lines.append('    <onfocus condition="!$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(carousel_hidden))
+    lines.append('    <onfocus condition="$EXP[CarouselShown] + !{}">SetProperty(lastrow,{})</onfocus>'.format(APPS_THERE, PICK_LIST))
+    lines.append('    <onfocus condition="{} + !$EXP[InicioFirst{}]">SetProperty(lastrow,{})</onfocus>'.format(APPS_THERE, APPS_LIST, APPS_LIST))
+    lines.append('    <onfocus condition="{} + !$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,0)</onfocus>'.format(APPS_THERE, APPS_LIST))
+    lines.append('    <onfocus condition="!{} + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(APPS_THERE, carousel_hidden))
     lines.append("  </include>")
     return timer_conditions
 
@@ -1523,11 +1530,16 @@ def build_rows():
     write_inicio_timers(conditions)
 
 
-# Inicio's carousel moves on by itself (Timers.xml's carousel): with Ver ficha focused, the picks
-# loaded and no fade under way, outside a dialog or the screensaver
-CAROUSEL_COUNTS = ("Window.IsActive(home) + Control.HasFocus({}) + Integer.IsGreater(Container({}).NumItems,1) + "
+# Inicio's carousel moves on by itself (Timers.xml's carousel): with Ver ficha or the apps under it
+# focused, the picks loaded and no fade under way, outside a dialog or the screensaver
+CAROUSEL_COUNTS = ("Window.IsActive(home) + [Control.HasFocus({}) | Control.HasFocus({})] + "
+                   "Integer.IsGreater(Container({}).NumItems,1) + "
                    "String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + "
-                   "!System.ScreenSaverActive").format(PICK_CARD, PICK_LIST)
+                   "!System.ScreenSaverActive").format(PICK_CARD, APPS_LIST, PICK_LIST)
+# The apps under the carousel have something, or are loading it: Inicio from its start (the remote's
+# Home, Kodi's start, the reset after hours) puts the focus on their first tile, not on Ver ficha (the
+# user's choice, 1 December 2026); a list that loads can take the focus
+APPS_THERE = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format(APPS_LIST)
 # How long a pick stays before the next fades in (the user's 15 s, 1 December 2026; 8 before)
 CAROUSEL_SECONDS = 15
 # Not while the carousel fades, nor in the second before a fade is due (CAROUSEL_SECONDS on the pick,

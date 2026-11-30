@@ -184,8 +184,8 @@ WAKE_FOCUS = (1.0, 8.0)
 # Inicio fresh after hours asleep (kodyfin.freshstart): a second after it is due, as for the focus
 # above, and then Seguir viendo has this long to load again before the focus goes on its first card
 FRESH_AFTER, FRESH_RELOAD = 1.0, 10.0
-# Home's 5091: Inicio from its start, every row at its first title, the focus on the carousel (else the
-# first row with titles)
+# Home's 5091: Inicio from its start, every row at its first title, the focus on the apps' first tile (the
+# carousel where there are no apps, else the first row with titles)
 INICIO_FROM_START = 5091
 # Nothing in the way of a fresh Inicio: no screensaver, no dialog over the window, no busy dots
 NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Window.IsVisible(busydialog)"
