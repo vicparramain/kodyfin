@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Mover (board L22): an app's tile lifted out of Inicio's Aplicaciones, moved with Left and Right,
+     put down with OK; Back puts it back where it was. The Python dialog of the plugin's appmove.py,
+     opened from the tile's menu (L21). It draws its own copy of the row where Inicio draws it
+     (group 10, placed by Python: the title at 548 under the carousel, 454 without), on a band of the
+     page's ground that hides the row under it, with the rest of Inicio dimmed. Python moves the
+     tiles in its list at once, with no plugin call, and the row on Inicio takes the new order as OK
+     puts the tile down. The list never has the focus: the hidden button 50 keeps it, so Left and
+     Right move nothing by themselves and reach Python's onAction; the list draws its selected item
+     (the tile that moves) lifted 8 px and zoomed, its ring round it, and Python puts the arrows
+     beside it (group 20). -->
+<window type="dialog">
+  <defaultcontrol always="true">50</defaultcontrol>
+  <animation type="WindowOpen" reversible="false">
+    <effect type="fade" start="0" end="100" time="160"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="160"/>
+  </animation>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="dialogdim">white.png</texture>
+    </control>
+    <control type="button" id="50">
+      <visible allowhiddenfocus="true">false</visible>
+      <onleft>noop</onleft>
+      <onright>noop</onright>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+    </control>
+    <control type="group" id="10">
+      <left>0</left>
+      <top>548</top>
+      <control type="image">
+        <left>0</left>
+        <top>-18</top>
+        <width>1920</width>
+        <height>214</height>
+        <texture colordiffuse="ground">white.png</texture>
+      </control>
+      <control type="grouplist">
+        <left>96</left>
+        <top>0</top>
+        <width>1700</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>18</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="label">
+          <width>auto</width>
+          <height>40</height>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Window.Property(kodyfin.move.title)]</label>
+        </control>
+        <control type="label">
+          <top>14</top>
+          <width>auto</width>
+          <height>26</height>
+          <font>hint</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Window.Property(kodyfin.move.line)]</label>
+        </control>
+      </control>
+      <!-- The row: Inicio's layouts 8 px taller, the tiles at rest 8 px lower in them, so the one that
+           moves rises inside its box (Kodi cuts an item at its box) -->
+      <control type="fixedlist" id="100">
+        <left>92</left>
+        <top>42</top>
+        <width>1828</width>
+        <height>133</height>
+        <orientation>horizontal</orientation>
+        <focusposition>0</focusposition>
+        <movement>7</movement>
+        <scrolltime tween="cubic" easing="out">160</scrolltime>
+        <itemlayout width="228" height="133">
+          <control type="group">
+            <left>4</left>
+            <top>12</top>
+            <include>AppTile</include>
+          </control>
+        </itemlayout>
+        <focusedlayout width="228" height="133">
+          <control type="group">
+            <animation effect="zoom" start="106" end="106" center="108,62" time="0" condition="true">Conditional</animation>
+            <control type="group">
+              <left>4</left>
+              <top>4</top>
+              <include>AppTile</include>
+            </control>
+            <control type="image">
+              <left>0</left>
+              <top>0</top>
+              <width>216</width>
+              <height>125</height>
+              <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            </control>
+          </control>
+        </focusedlayout>
+      </control>
+      <!-- ◀ ▶ beside the tile that moves (Python places them) -->
+      <control type="group" id="20">
+        <left>66</left>
+        <top>82</top>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>44</width>
+          <height>44</height>
+          <texture>apps/move-left.png</texture>
+        </control>
+        <control type="image">
+          <left>224</left>
+          <top>0</top>
+          <width>44</width>
+          <height>44</height>
+          <texture>apps/move-right.png</texture>
+        </control>
+      </control>
+    </control>
+  </controls>
+</window>

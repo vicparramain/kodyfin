@@ -57,14 +57,15 @@
   </include>
 
   <!-- A pick's text: the AI's reason after the accent sparkle (or how it was picked), the clear logo
-       or the name in the display font at the hero's sizes, the hero's line and the plot in three
-       lines, the hero's own 88 px lower (mockup 108) -->
+       or the name in the display font at the hero's sizes, the hero's line and the plot in two lines
+       (board L27: shorter than mockup 108's three, so the apps and the whole of Seguir viendo fit
+       under it) -->
   <include name="CarouselText">
     <param name="item"/>
     <definition>
       <control type="image">
         <left>96</left>
-        <top>152</top>
+        <top>138</top>
         <width>22</width>
         <height>22</height>
         <texture colordiffuse="accent">icons/spark.png</texture>
@@ -72,7 +73,7 @@
       </control>
       <control type="label">
         <left>130</left>
-        <top>146</top>
+        <top>132</top>
         <width>1100</width>
         <height>34</height>
         <aligny>center</aligny>
@@ -84,7 +85,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>146</top>
+        <top>132</top>
         <width>1100</width>
         <height>34</height>
         <aligny>center</aligny>
@@ -96,7 +97,7 @@
       </control>
       <control type="image">
         <left>96</left>
-        <top>192</top>
+        <top>178</top>
         <width>900</width>
         <height>96</height>
         <texture background="true">$INFO[$PARAM[item].Art(clearlogo)]</texture>
@@ -105,7 +106,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>182</top>
+        <top>168</top>
         <width>1100</width>
         <height>96</height>
         <font>display84</font>
@@ -115,7 +116,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>210</top>
+        <top>196</top>
         <width>1100</width>
         <height>70</height>
         <font>display60</font>
@@ -125,7 +126,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>228</top>
+        <top>214</top>
         <width>1100</width>
         <height>52</height>
         <font>display44</font>
@@ -135,7 +136,7 @@
       </control>
       <control type="grouplist">
         <left>96</left>
-        <top>305</top>
+        <top>279</top>
         <width>1500</width>
         <height>34</height>
         <orientation>horizontal</orientation>
@@ -203,9 +204,9 @@
       </control>
       <control type="textbox">
         <left>96</left>
-        <top>356</top>
+        <top>330</top>
         <width>860</width>
-        <height>120</height>
+        <height>80</height>
         <font>body</font>
         <textcolor>body</textcolor>
         <label>$INFO[$PARAM[item].Property(plot)]</label>
@@ -293,7 +294,7 @@
       <visible>Integer.IsGreater(Container(5050).NumItems,1)</visible>
       <control type="grouplist">
         <left>332</left>
-        <top>537</top>
+        <top>467</top>
         <width>400</width>
         <height>10</height>
         <orientation>horizontal</orientation>
@@ -309,7 +310,7 @@
       </control>
       <control type="group">
         <left>332</left>
-        <top>537</top>
+        <top>467</top>
         <animation effect="slide" end="20,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,2)">Conditional</animation>
         <animation effect="slide" end="40,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,3)">Conditional</animation>
         <animation effect="slide" end="60,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,4)">Conditional</animation>

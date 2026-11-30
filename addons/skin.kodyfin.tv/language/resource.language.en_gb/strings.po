@@ -1237,3 +1237,16 @@ msgstr ""
 msgctxt "#31901"
 msgid "Dark, black for OLED screens, or light. The player stays dark."
 msgstr ""
+
+# Inicio's Aplicaciones (boards L21 to L28): the row's title and its tiles' marks
+msgctxt "#32300"
+msgid "Apps"
+msgstr ""
+
+msgctxt "#32301"
+msgid "NEW"
+msgstr ""
+
+msgctxt "#32302"
+msgid "LAST"
+msgstr ""

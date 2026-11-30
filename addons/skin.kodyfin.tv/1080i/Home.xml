@@ -298,9 +298,10 @@
            (a tile per library) and a row per library (spec: Inicio rows), written out by
            tools/skin_assets.py (Rows.xml): a row with nothing folds away and Up and Down pass
            over it. -->
-      <!-- The rows sit lower while the carousel is on show: Seguir viendo's title at 650 (mockup 108) -->
+      <!-- The rows sit lower while the carousel is on show (it or the apps have the focus): the
+           first row's title at 548, the apps' (board L27), Seguir viendo's when there are none -->
       <control type="group">
-        <animation effect="slide" end="0,196" time="240" tween="cubic" easing="inout" condition="$EXP[CarouselOn]">Conditional</animation>
+        <animation effect="slide" end="0,94" time="240" tween="cubic" easing="inout" condition="$EXP[CarouselOn]">Conditional</animation>
         <include>InicioRows</include>
       </control>
     </control>
