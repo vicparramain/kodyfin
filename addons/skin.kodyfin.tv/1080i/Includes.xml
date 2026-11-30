@@ -28,6 +28,8 @@
   <include file="CarouselIncludes.xml"/>
   <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
   <include file="RecapIncludes.xml"/>
+  <!-- The weather beside the clock (boards L34 to L37): its badge and what the service publishes -->
+  <include file="WeatherIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
