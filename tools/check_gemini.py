@@ -10,9 +10,10 @@ Usage: python tools/check_gemini.py [--discovery local_copy.json] [--model name]
    describes it to this key: that it exists, takes generateContent, and its token limits. Reading
    a model's description spends no quota.
 3. With --live: one small daily request (invented titles), to see the key, the model and the
-   JSON answer working, with its tokens and time. It spends one request of the day's quota.
-   --record file keeps Google's whole answer, which holds invented titles only (the tests'
-   tests/fixtures/gemini_daily.json comes from it).
+   JSON answer working, with its tokens and time: Elegidas para ti, the picks' reasons and the
+   themed rows. It spends one request of the day's quota. --record file keeps Google's whole
+   answer, which holds invented titles only (the tests' tests/fixtures/gemini_themes.json comes
+   from it; gemini_daily.json, from before the themed rows, from LIVE_INPUT alone).
 
 Read-only. The key goes in the x-goog-api-key header and is never printed.
 """
@@ -32,7 +33,7 @@ DISCOVERY = "https://generativelanguage.googleapis.com/$discovery/rest?version=v
 
 # (purpose, method name under resources.models.methods, HTTP method, path)
 METHODS = [
-    ("Every request: Elegidas para ti, the picks' reasons, Dime qué te apetece", "generateContent", "POST",
+    ("Every request: Elegidas para ti, the picks' reasons, the themed rows, Dime qué te apetece", "generateContent", "POST",
      "v1beta/{+model}:generateContent"),
     ("The key's check (Ajustes, the setup wizard) and this tool: the model's description", "get", "GET",
      "v1beta/{+name}"),
@@ -160,6 +161,46 @@ LIVE_INPUT = {
 }
 
 
+def invented(prefix, rows):
+    return [{"id": "{}{}".format(prefix, n), "key": "{}{}".format(prefix, n), "title": title, "year": year,
+             "kind": "Series" if kind == "s" else "Movie", "genres": list(genres)}
+            for n, (title, year, kind, genres) in enumerate(rows, 1)]
+
+
+# The themed rows' own candidates (kodyfin.themes), invented: clusters a theme can be made of
+MORE = invented("t", [
+    ("Andén 4", 2024, "m", ("Suspense", "Crimen")), ("Ciudad dormida", 2023, "s", ("Suspense", "Drama")),
+    ("Línea roja en Bilbao", 2022, "m", ("Suspense", "Acción")), ("Niebla en Lugo", 2025, "s", ("Misterio", "Suspense")),
+    ("Cuarenta horas", 2021, "m", ("Suspense", "Crimen")), ("El testigo del faro", 2020, "m", ("Misterio", "Suspense")),
+    ("Marea baja", 2024, "s", ("Crimen", "Suspense")), ("Frontera de sal", 2019, "m", ("Suspense", "Acción")),
+    ("El último tren a Soria", 2023, "m", ("Suspense",)), ("Sombras en Triana", 2022, "s", ("Crimen", "Misterio")),
+    ("Código Ámbar", 2025, "m", ("Suspense", "Acción")), ("La décima llamada", 2021, "m", ("Suspense", "Terror")),
+    ("Puerto Escondido 7", 2026, "s", ("Crimen", "Suspense")), ("Ojos de cristal", 2018, "m", ("Suspense", "Misterio")),
+]) + invented("h", [
+    ("Mi suegra y otros desastres", 2022, "m", ("Comedia",)), ("Vecinos de rellano", 2021, "s", ("Comedia",)),
+    ("La boda de Paqui", 2023, "m", ("Comedia", "Romance")), ("El gran atasco", 2019, "m", ("Comedia",)),
+    ("Pisos compartidos", 2024, "s", ("Comedia",)), ("Domingo de paella", 2020, "m", ("Comedia", "Familia")),
+    ("Casi famosos en Cuenca", 2023, "m", ("Comedia",)), ("La oficina de Lucas", 2022, "s", ("Comedia",)),
+    ("Un verano en Peñíscola", 2018, "m", ("Comedia", "Romance")), ("Turno de noche", 2025, "s", ("Comedia",)),
+    ("Abuelos al poder", 2021, "m", ("Comedia",)), ("El karaoke de los martes", 2024, "m", ("Comedia", "Música")),
+    ("Tres bodas y un perro", 2020, "m", ("Comedia", "Romance")), ("Club de lectura", 2026, "s", ("Comedia", "Drama")),
+    ("Pueblo pequeño, lío grande", 2023, "s", ("Comedia",)),
+]) + invented("a", [
+    ("Hoshikaze", 2023, "s", ("Animación", "Aventura", "Fantasía")), ("Kitsune no Michi", 2021, "s", ("Animación", "Fantasía")),
+    ("Ryūsei Brigade", 2024, "s", ("Animación", "Acción", "Ciencia ficción")),
+    ("Tsuki to Ame", 2022, "s", ("Animación", "Drama", "Romance")), ("Kōtetsu Hearts", 2025, "s", ("Animación", "Acción")),
+    ("Shiroi Neko Café", 2020, "s", ("Animación", "Comedia")), ("Yume no Kakera", 2019, "m", ("Animación", "Fantasía", "Drama")),
+    ("Hibana Academy", 2023, "s", ("Animación", "Acción", "Comedia")), ("Sora no Tsubasa", 2026, "s", ("Animación", "Aventura")),
+    ("Kagerō Station", 2021, "m", ("Animación", "Ciencia ficción")), ("Mangetsu Hunters", 2024, "s", ("Animación", "Acción", "Terror")),
+    ("Umi no Uta", 2022, "m", ("Animación", "Drama", "Música")),
+])
+# The daily input with the themed rows: an anime the household loved, the themes' candidates after
+# Elegidas para ti's, and a name of the last days the model must not say again
+THEMES_INPUT = dict(LIVE_INPUT, history=LIVE_INPUT["history"] + [
+    {"title": "Kaze no Tabibito", "year": 2023, "kind": "Series", "genres": ["Animación", "Aventura"], "rating": "love"}],
+    more=MORE, avoid=["Para una noche de lluvia"], day="2026-11-30")
+
+
 def sanitised(answer):
     """Google's answer without its request's own tokens (thoughtSignature, responseId), which say
     nothing the tests need."""
@@ -172,8 +213,8 @@ def sanitised(answer):
 
 
 def check_live(key, model, record=None):
-    """One daily request on LIVE_INPUT; record: a file for Google's whole answer (invented titles
-    only), which the tests replay."""
+    """One daily request on THEMES_INPUT (Elegidas para ti, the picks' reasons and the themed rows);
+    record: a file for Google's whole answer (invented titles only), which the tests replay."""
     client = ai.Client(key, model, timeout=30)
     if record:
         def recording(method, target, headers, body, send=client.transport):
@@ -184,19 +225,23 @@ def check_live(key, model, record=None):
         client.transport = recording
     started = time.monotonic()
     try:
-        result, answer = ai.daily(client, LIVE_INPUT)
+        result, answer = ai.daily(client, THEMES_INPUT)
     except ai.AiError as error:
         print("  FAILED  generateContent: {} ({}), {:.1f} s".format(error.kind, error, time.monotonic() - started))
         return 1
     finally:
         client.close()
-    titles = {entry["id"]: entry["title"] for entry in LIVE_INPUT["candidates"] + LIVE_INPUT["picks"]}
-    print("  ok      generateContent with {}: {} chosen of 10 and {} of 2 reasons, {:.2f} s ({} tries), tokens {}".format(
-        answer.model, len(result["chosen"]), len(result["reasons"]), answer.seconds, answer.tries, answer.usage))
+    titles = {entry["id"]: entry["title"] for entry in THEMES_INPUT["candidates"] + MORE + THEMES_INPUT["picks"]}
+    print("  ok      generateContent with {}: {} chosen of 10, {} of 2 reasons, {} themed rows of {} proposed, "
+          "{:.2f} s ({} tries), tokens {}".format(answer.model, len(result["chosen"]), len(result["reasons"]),
+                                                 len(result["themes"]), len(answer.data.get("temas") or []),
+                                                 answer.seconds, answer.tries, answer.usage))
     for pick in result["chosen"]:
         print("          {} · {}".format(titles[pick["id"]], pick["reason"]))
     for item_id, reason in result["reasons"].items():
-        print("          ¿No sabes qué ver? {} · {}".format(titles[item_id], reason))
+        print("          carousel {} · {}".format(titles[item_id], reason))
+    for theme in result["themes"]:
+        print("          «{}»: {}".format(theme["name"], ", ".join(titles[item_id] for item_id in theme["ids"])))
     return 0
 
 
