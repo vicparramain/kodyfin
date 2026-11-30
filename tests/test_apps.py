@@ -166,7 +166,7 @@ def test_the_companions_file_is_read_and_anything_odd_left_out(tmp_path):
     assert found.apps[3].image == "" and found.apps[3].label == DISNEY and found.apps[3].kind == apps.TEXT
     assert found.last_app == NETFLIX and found.written == 1764500000000 and found.source == "companion"
     assert found.system == {"settings": "com.android.tv.settings/.MainSettings"}
-    assert found.cards[0]["title"] == "Una serie"
+    assert found.cards == [apps.Card("netflix", NETFLIX, 3, "continue", "Una serie", "", "", None, "", 1)]
 
 
 def test_a_banner_listed_but_not_there_makes_a_tile_of_the_name_alone(tmp_path):
@@ -197,8 +197,47 @@ def test_a_missing_unreadable_or_unknown_companion_file_is_none(tmp_path):
     assert apps.read_companion(str(tmp_path)) is None
     (tmp_path / "apps.json").write_text("{half", encoding="utf-8")
     assert apps.read_companion(str(tmp_path)) is None
-    (tmp_path / "apps.json").write_text(json.dumps({"version": 2, "apps": []}), encoding="utf-8")
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 3, "apps": []}), encoding="utf-8")
     assert apps.read_companion(str(tmp_path)) is None
+    (tmp_path / "apps.json").write_text(json.dumps({"version": True, "apps": []}), encoding="utf-8")
+    assert apps.read_companion(str(tmp_path)) is None
+
+
+MOVISTAR = "es.plus.movistar.tv"
+
+
+def test_version_two_reads_as_one_does_and_gives_each_service_its_cards(tmp_path):
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 2, "apps": [
+        {"package": NETFLIX, "label": "Netflix", "image": "", "kind": "banner"}], "continue": [
+        {"source": "netflix", "package": NETFLIX, "row": 2, "kind": "continue", "title": "Una serie",
+         "episode": "T2 · E5", "label": "quedan 17 min", "progress": 0.4, "image": "cards/1.png", "last": 5},
+        {"source": MOVISTAR, "package": MOVISTAR, "row": 0, "kind": "next", "title": "Otra",
+         "progress": 40, "image": "https://example.org/a.jpg", "last": 9},
+        {"source": "jellyfin", "package": "org.jellyfin.androidtv", "title": "De Jellyfin", "last": 7},
+        {"source": "kodyfin", "package": apps.COMPANION, "title": "Propia", "last": 8},
+        {"source": "netflix", "package": NETFLIX, "kind": "odd", "title": "", "last": 3},
+        {"source": "netflix", "package": NETFLIX, "kind": "odd", "title": "Sin fila", "image": "../x.png",
+         "last": True}]}), encoding="utf-8")
+    found = apps.read_companion(str(tmp_path))
+    assert [app.package for app in found.apps] == [NETFLIX]
+    serie, other, plain = found.cards
+    assert serie == apps.Card("netflix", NETFLIX, 2, "continue", "Una serie", "T2 · E5", "quedan 17 min", 0.4,
+                              str(tmp_path / "cards" / "1.png"), 5)
+    assert (other.kind, other.progress, other.image) == ("next", 0.4, "https://example.org/a.jpg")
+    assert (plain.kind, plain.row, plain.image, plain.last) == ("continue", None, "", 0)
+    assert apps.card_launch(serie) == ("com.kodyfin.home,,,kodyfin-home://launch?target=watchnext&package="
+                                       "com.netflix.ninja&row=2,,,,,com.kodyfin.home.LaunchActivity")
+    assert "row=" not in apps.card_launch(plain)
+
+
+def test_the_household_sees_its_services_cards_less_what_jellyfin_shows_latest_first():
+    cards = [apps.Card("netflix", NETFLIX, 0, "continue", "Hielo fino (2024)", "", "", None, "", 4),
+             apps.Card("netflix", NETFLIX, 1, "continue", "La Casa de Papel", "", "", None, "", 9),
+             apps.Card(MOVISTAR, MOVISTAR, 0, "next", "Rapa", "", "", None, "", 6),
+             apps.Card("max", "com.wbd.stream", 0, "continue", "The Last of Us", "", "", None, "", 8)]
+    kept = apps.service_cards(cards, {"netflix", MOVISTAR}, shown_titles=["Hielo Fino"])
+    assert [card.title for card in kept] == ["La Casa de Papel", "Rapa"]
+    assert apps.title_key("¡Él, el Último Verano! (2023)") == apps.title_key("el el ultimo verano")
 
 
 def test_kodis_own_listing_gives_each_app_its_icon():
