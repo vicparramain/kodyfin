@@ -120,6 +120,8 @@ FOLLOWING_PATH = PROFILE + "following.json"  # kodyfin.following.FILENAME: the s
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
 RATINGS_PATH = PROFILE + "ratings.json"  # what kodyfin rated (kodyfin.ratings.FILENAME): the taste
+SEARCH_PATH = PROFILE + "aisearch.json"  # kodyfin.searchpool.FILENAME: Buscar's AI row's pool, ready
+SEARCH_TRIED = []  # a pass of the daily rows ran since Kodi started (search_wanted)
 ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
 ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
 FILLER_PATH = PROFILE + filler.FILENAME  # the anime's filler and recap marks, which the plugin reads
@@ -389,8 +391,15 @@ def tmdb_key():
 
 def rows_wanted(api):
     """The daily rows are due (made_rows_wanted), or the AI's input has never been made, or comes from
-    before the themed rows: an update brings Elegidas para ti and the themed rows within the hour."""
-    return made_rows_wanted(api) or aipass.wants_input()
+    before the themed rows, or Buscar's AI row has no pool prepared: an update brings Elegidas para ti,
+    the themed rows and Buscar's pool within the hour."""
+    return made_rows_wanted(api) or aipass.wants_input() or search_wanted()
+
+
+def search_wanted():
+    """Buscar's AI row has no pool prepared (kodyfin.searchpool), and no pass of the rows tried to make
+    it since Kodi started: one that could not waits for the next day's, never the next hour's."""
+    return not SEARCH_TRIED and not os.path.exists(xbmcvfs.translatePath(SEARCH_PATH))
 
 
 def made_rows_wanted(api):
@@ -424,6 +433,7 @@ def make_rows(monitor, after_sync=False):
     if not index:  # the sync under way makes them when it ends
         return
     from kodyfin import dailyrows
+    SEARCH_TRIED.append(True)
     try:
         summary = dailyrows.make(api, index, xbmcvfs.translatePath(ROWS_PATH), tmdb_key=tmdb_key(),
                                  tmdb_cache=xbmcvfs.translatePath(TMDB_CACHE_PATH),
@@ -432,7 +442,7 @@ def make_rows(monitor, after_sync=False):
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
                                  ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
-                                 trakt=traktservice.rows_data())
+                                 trakt=traktservice.rows_data(), search_path=xbmcvfs.translatePath(SEARCH_PATH))
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
         return
@@ -445,10 +455,12 @@ def make_rows(monitor, after_sync=False):
         log("daily rows: stopped as Kodi closes")
         return
     aipass.new_input(serverindex.fingerprint(api), summary.ai)
-    # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed
-    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s".format(
+    # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed; Buscar:
+    # the titles its AI row may offer and how many have their card
+    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s; Buscar: {}".format(
         ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.genres,
-        summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds))
+        summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds,
+        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not prepared"))
 
 
 def trakt_work(monitor, session, state):
