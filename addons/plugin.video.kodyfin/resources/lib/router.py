@@ -2499,7 +2499,8 @@ def build_page(api, params):
                                  skipped=filler_texts().skipped if skipped else "")
         episode_index = 0
         if page.current_season:
-            season = api.episodes(item["Id"], page.current_season)
+            asked = fastpage.taken("episodes", page.current_season)
+            season = asked.result() if asked else api.episodes(item["Id"], page.current_season)
             remember("episodes-" + page.current_season, season)
             ids = [episode["Id"] for episode in season]
             episode_index = ids.index(page.next_episode_id) if page.next_episode_id in ids else 0
