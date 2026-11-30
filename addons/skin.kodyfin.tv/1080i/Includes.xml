@@ -30,6 +30,8 @@
   <include file="RecapIncludes.xml"/>
   <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
   <include file="AppsIncludes.xml"/>
+  <!-- The control centre: the panel the clock opens (boards L29, L30) -->
+  <include file="ControlIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -222,10 +224,11 @@
           <orientation>horizontal</orientation>
           <itemgap>8</itemgap>
           <onleft>noop</onleft>
-          <onright>noop</onright>
           <onup>noop</onup>
           <ondown>$PARAM[down]</ondown>
           <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
+          <!-- Right from the last place: the clock, the bar's last stop -->
+          <onright>9006</onright>
           <!-- Buscar: the plugin's script opens it, or brings back the one still open -->
           <control type="button" id="9001">
             <include content="TopBarRest"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/><param name="es" value="154"/><param name="en" value="154"/></include>
@@ -269,6 +272,54 @@
             <onclick condition="!Window.IsActive(script-kodyfin-settings.xml)">$VAR[AjustesAction]</onclick>
           </control>
           <include content="TopBarLooks"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/><param name="es" value="159"/><param name="en" value="167"/></include>
+        </control>
+        <!-- The clock, the bar's last stop (board L29): Right from Ajustes reaches it. At rest the
+             window's Clock draws the time and nothing else shows; focused, a pill of 52 px wraps it,
+             the digits in the ink exactly where they always are, Centro de control under it, and OK
+             opens the control centre (Custom_1160_Control.xml). The button only holds the focus. -->
+        <control type="button" id="9006">
+          <left>1720</left>
+          <top>42</top>
+          <width>146</width>
+          <height>52</height>
+          <visible allowhiddenfocus="true">false</visible>
+          <onleft>9005</onleft>
+          <onright>noop</onright>
+          <onup>noop</onup>
+          <ondown>$PARAM[down]</ondown>
+          <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
+          <onclick>ActivateWindow(1160)</onclick>
+        </control>
+        <control type="group">
+          <visible>Control.HasFocus(9006)</visible>
+          <control type="image">
+            <left>1720</left>
+            <top>42</top>
+            <width>146</width>
+            <height>52</height>
+            <texture border="26,0,26,0" colordiffuse="text">bar/clock-pill.png</texture>
+          </control>
+          <control type="label">
+            <right>72</right>
+            <top>46</top>
+            <width>300</width>
+            <height>44</height>
+            <align>right</align>
+            <font>clock</font>
+            <textcolor>ink</textcolor>
+            <label>$INFO[System.Time(hh:mm)]</label>
+          </control>
+          <control type="label">
+            <left>1643</left>
+            <top>102</top>
+            <width>300</width>
+            <height>30</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <font>pill19strong</font>
+            <textcolor>text</textcolor>
+            <label>$LOCALIZE[32340]</label>
+          </control>
         </control>
       </control>
     </definition>

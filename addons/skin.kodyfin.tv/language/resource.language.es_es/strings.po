@@ -1351,3 +1351,53 @@ msgstr "OK para abrir los ajustes de Google TV · Atrás o el botón Inicio vuel
 msgctxt "#32334"
 msgid "◀ ▶ moves it · OK leaves it here · Back, as it was"
 msgstr "◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba"
+
+# The control centre (boards L29, L30): the clock's stop on the top bar, the panel's sections and rows
+msgctxt "#32340"
+msgid "Control centre"
+msgstr "Centro de control"
+
+msgctxt "#32341"
+msgid "Network"
+msgstr "Red"
+
+msgctxt "#32342"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "#32343"
+msgid "Sound"
+msgstr "Sonido"
+
+msgctxt "#32344"
+msgid "More sound settings"
+msgstr "Más ajustes de sonido"
+
+msgctxt "#32345"
+msgid "Switch off in…"
+msgstr "Apagar en…"
+
+msgctxt "#32346"
+msgid "No"
+msgstr "No"
+
+msgctxt "#32348"
+msgid "At the end of the episode"
+msgstr "Al acabar el capítulo"
+
+msgctxt "#32349"
+msgid "The TV switches off at"
+msgstr "La tele se apaga a las"
+
+msgctxt "#32350"
+msgid "The TV switches off at the end of the episode"
+msgstr "La tele se apaga al acabar el capítulo"
+
+msgctxt "#32351"
+msgid "Back to close"
+msgstr "Atrás para cerrar"
+
+# The control centre's date, the day's and the month's names Kodi's own
+msgctxt "#32352"
+msgid "{weekday}, {day} {month}"
+msgstr "{weekday}, {day} de {month}"
