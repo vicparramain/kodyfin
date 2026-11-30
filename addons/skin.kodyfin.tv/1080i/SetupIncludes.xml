@@ -118,17 +118,10 @@
     </control>
   </include>
 
-  <!-- A kind's content comes in as the step changes: fade, 200 ms -->
-  <include name="SetupKindMotion">
-    <animation type="Visible" reversible="false">
-      <effect type="fade" start="0" end="100" time="200"/>
-    </animation>
-  </include>
-
-  <!-- Welcome: one thing to have at hand, its icon and its line (need1 to need3) -->
+  <!-- Welcome: one thing to have at hand, its icon (needicon1 to 3: setup/need-<icon>.png) and its
+       line (need1 to need3), for the steps still to do -->
   <include name="SetupNeed">
     <param name="top"/>
-    <param name="icon"/>
     <param name="n"/>
     <definition>
       <control type="image">
@@ -136,7 +129,8 @@
         <top>$PARAM[top]</top>
         <width>26</width>
         <height>26</height>
-        <texture colordiffuse="body">setup/need-$PARAM[icon].png</texture>
+        <texture colordiffuse="body">$INFO[Window.Property(kodyfin.setup.needicon$PARAM[n]),setup/need-,.png]</texture>
+        <visible>!String.IsEmpty(Window.Property(kodyfin.setup.needicon$PARAM[n]))</visible>
       </control>
       <control type="label">
         <left>684</left>

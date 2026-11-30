@@ -319,22 +319,35 @@ def matrix(text, level="M", mask=None):
     return grid.dark
 
 
-def png(modules, scale=8, border=4, dark=(0x0A, 0x0B, 0x0E), light=(0xFF, 0xFF, 0xFF)):
+def fitting_scale(modules, canvas, border=4):
+    """The largest whole number of pixels a module that fits the code and its quiet zone in a
+    canvas of that many pixels (at least 1)."""
+    return max(1, canvas // (len(modules) + 2 * border))
+
+
+def png(modules, scale=8, border=4, dark=(0x0A, 0x0B, 0x0E), light=(0xFF, 0xFF, 0xFF), canvas=None):
     """A PNG of the modules: scale pixels a module and border modules of quiet zone round them,
-    dark modules on light, as phones read them best."""
-    size = (len(modules) + 2 * border) * scale
+    dark modules on light, as phones read them best. canvas: the PNG's side in pixels, the code
+    centred on it with more light round it, so an image control of that size draws every module
+    on whole pixels (Kodi would scale a smaller PNG up, and soften it)."""
+    code = (len(modules) + 2 * border) * scale
+    size = max(code, canvas or 0)
+    before = (size - code) // 2
+    after = size - code - before
     light_row = bytes(light) * size
-    rows = []
+    rows = [b"\x00" + light_row] * before
     for y in range(-border, len(modules) + border):
         if 0 <= y < len(modules):
-            line = bytearray()
+            line = bytearray(bytes(light) * before)
             for x in range(-border, len(modules) + border):
                 on = 0 <= x < len(modules) and modules[y][x]
                 line += bytes(dark if on else light) * scale
+            line += bytes(light) * after
             row = bytes(line)
         else:
             row = light_row
         rows += [b"\x00" + row] * scale  # filter type 0 for every row
+    rows += [b"\x00" + light_row] * after
 
     def chunk(kind, payload):
         body = kind + payload

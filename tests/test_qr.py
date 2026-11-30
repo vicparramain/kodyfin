@@ -89,3 +89,21 @@ def test_the_png_is_whole_pixels_with_its_quiet_zone():
         for x in range(len(modules)):
             expected = (0x0A, 0x0B, 0x0E) if modules[y][x] else (255, 255, 255)
             assert image.getpixel(((x + 4) * 8 + 7, (y + 4) * 8 + 7)) == expected
+
+
+def test_the_png_fills_its_canvas_with_every_module_on_whole_pixels():
+    # The wizard's image control is 296 px: a PNG of that size is drawn 1:1, the code centred
+    modules = qr.matrix("http://192.168.1.50:8095/k7vqm3")
+    scale = qr.fitting_scale(modules, 296)
+    assert scale == 296 // (len(modules) + 8)
+    image = Image.open(io.BytesIO(qr.png(modules, scale=scale, canvas=296))).convert("RGB")
+    assert image.size == (296, 296)
+    offset = (296 - (len(modules) + 8) * scale) // 2 + 4 * scale
+    for y in range(len(modules)):
+        for x in range(len(modules)):
+            expected = (0x0A, 0x0B, 0x0E) if modules[y][x] else (255, 255, 255)
+            for dx, dy in ((0, 0), (scale - 1, scale - 1)):
+                assert image.getpixel((offset + x * scale + dx, offset + y * scale + dy)) == expected
+    assert image.getpixel((0, 295)) == (255, 255, 255) and image.getpixel((295, 0)) == (255, 255, 255)
+    # Never smaller than the code: a canvas too small leaves the PNG at the code's own size
+    assert Image.open(io.BytesIO(qr.png(modules, scale=8, canvas=10))).size == ((len(modules) + 8) * 8,) * 2
