@@ -1,0 +1,350 @@
+"""Inicio's Aplicaciones (boards L21 to L28): the TV's apps as tiles under the carousel, in the
+household's own order, opened with OK (spec: Inicio, the apps row).
+
+Where the apps come from:
+- Kodyfin Home, the companion APK (COMPANION), keeps COMPANION_FILE in its folder of shared storage
+  (COMPANION_FOLDER): version 1, apps[{package, label, image, kind}] (the apps with a TV entry),
+  last_app (the app in front last), written (ms), system (what it can open) and, for later steps,
+  continue[] (Netflix's Seguir viendo) and youtube; beside it banners/<package>.png, 352x198 (the
+  app's own TV banner, or its icon letterboxed: kind says which). Kodi reads it with its All files
+  access; unreadable, it counts as missing.
+- Without it, Kodi's own listing of Android apps (androidapp://sources/apps/: a label and an icon
+  per app with a launcher entry, phone or TV; CAndroidAppDirectory). from_kodi turns it into the
+  same Listing.
+
+The row's state is one file in the plugin's profile (FILENAME), written by the service as it looks
+at the apps and by the plugin as the user moves, removes or adds one: the order (never reshuffled),
+the apps taken off Inicio, the new ones (NUEVA until first opened), every app installed at the last
+look (a package not among them is a new install), the app opened last (ÚLTIMA) and what the last
+look said of each app, so the plugin lists the row from this file alone.
+
+The Play Store is always there: it moves, it never leaves, and new apps join before it while it
+closes the row. Android's settings are no tile: they open from Kodyfin's Ajustes (L33). Pure: no
+Kodi imports.
+"""
+
+import json
+import os
+import re
+import urllib.parse
+from collections import namedtuple
+
+FILENAME = "approw.json"
+VERSION = 1
+
+# The companion APK and what it hands over (its Handoff.kt and Entries.kt)
+COMPANION = "com.kodyfin.home"
+COMPANION_FOLDER = "/storage/emulated/0/Android/media/com.kodyfin.home/kodyfin"
+COMPANION_FILE = "apps.json"
+COMPANION_VERSION = 1
+# The PC's stand-in for the companion's folder, in the plugin's profile: tools/dev.py apps writes it
+DEV_FOLDER = "devapps"
+
+PLAY_STORE = "com.android.vending"
+# Never a tile, never offered: Kodi itself, the companion (Kodyfin is its home), the TVs' own
+# launchers and setup, and Android's settings, which open from Kodyfin's Ajustes (L33): nothing
+# shows twice
+EXCLUDED = frozenset((
+    "org.xbmc.kodi", COMPANION,
+    "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.google.android.leanbacklauncher",
+    "com.google.android.tungsten.setupwraith", "com.google.android.apps.tv.dreamx",
+    "com.android.tv.settings", "com.google.android.tv.settings", "com.android.settings",
+))
+# The default row's first apps, in this order (the user's: Netflix, YouTube, then the rest); the
+# other apps follow by name, and the Play Store closes the row
+FIRST = ("com.netflix.ninja", "com.google.android.youtube.tv", "com.amazon.amazonvideo.livingroom",
+         "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow", "com.apple.atve.androidtv.appletv")
+
+# Kinds of tile: the app's own 16:9 banner, its icon (drawn on a surface with its name), and the
+# Play Store's own tile where no listing gave it art (the skin draws it)
+BANNER, ICON, STORE = "banner", "icon", "store"
+PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+App = namedtuple("App", "package label image kind")
+# What a look at the apps found. source: "companion", "kodi" or "dev"; last_app and written (ms)
+# come from the companion; system: its targets; cards: its continue[] for Seguir viendo (a later
+# step), parsed so they are at hand
+Listing = namedtuple("Listing", "apps source last_app written system cards")
+Tile = namedtuple("Tile", "package label image kind new last launch")
+
+
+def is_package(value):
+    return isinstance(value, str) and bool(PACKAGE.match(value))
+
+
+# ----- how Kodyfin opens things: StartAndroidActivity's parameters -------------------------
+# StartAndroidActivity(package[,intent,dataType,dataURI,flags,extras,action,category,className]):
+# Kodi prefers the package's leanback (TV) entry. The companion opens what needs knowing the device
+# (LaunchActivity, its data URI free of commas, as Kodi splits a builtin's parameters on them).
+
+# Android's settings and the Play Store without the companion (the feasibility notes)
+SETTINGS_FALLBACK = "com.android.tv.settings,android.settings.SETTINGS"
+PLAY_STORE_FALLBACK = PLAY_STORE
+# The companion's pages of Android's settings (target=settings&page=...)
+SETTINGS_PAGES = ("wifi", "bluetooth", "display", "sound", "apps", "screensaver", "date", "accessibility")
+
+
+def companion_target(target, **query):
+    """StartAndroidActivity's parameters for one of the companion's targets (Entries.kt's
+    LaunchActivity): app, watchnext, preview, settings, playstore, sleep, kodyfin."""
+    pairs = [("target", target)] + sorted((key, str(value)) for key, value in query.items())
+    uri = "kodyfin-home://launch?" + urllib.parse.urlencode(pairs)
+    return "{0},,,{1},,,,,{0}.LaunchActivity".format(COMPANION, uri)
+
+
+# The companion's sync: it reads the apps again, writes apps.json when anything changed and tells
+# the service (Other.updated over JSON-RPC)
+SYNC = "{0},,,,,,,,{0}.SyncActivity".format(COMPANION)
+
+
+def launch(package, companion):
+    """How a tile opens its app: by package (Kodi takes its TV entry); the Play Store through the
+    companion when there is one, which knows its TV activity."""
+    if package == PLAY_STORE and companion:
+        return companion_target("playstore")
+    return package
+
+
+def settings_launch(companion, page=None):
+    """Ajustes de Android (L33): the companion's settings, a page of them, else Android's own."""
+    if companion:
+        return companion_target("settings", **({"page": page} if page in SETTINGS_PAGES else {}))
+    return SETTINGS_FALLBACK
+
+
+# ----- reading the listings ----------------------------------------------------------------
+
+def read_companion(folder):
+    """The companion's apps.json in folder as a Listing, or None when there is none, it cannot be
+    read (Kodi without All files access) or it is not a version this knows."""
+    try:
+        with open(os.path.join(folder, COMPANION_FILE), encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return None
+    return parse_companion(data, folder)
+
+
+def parse_companion(data, folder):
+    if not isinstance(data, dict) or data.get("version") != COMPANION_VERSION or not isinstance(data.get("apps"), list):
+        return None
+    apps = []
+    for entry in data["apps"]:
+        if not isinstance(entry, dict) or not is_package(entry.get("package")):
+            continue
+        image = entry.get("image")
+        image = os.path.join(folder, *image.split("/")) if isinstance(image, str) and image and ".." not in image else ""
+        kind = entry.get("kind") if entry.get("kind") in (BANNER, ICON) else ICON
+        apps.append(App(entry["package"], str(entry.get("label") or entry["package"]), image, kind if image else ICON))
+    last_app = data.get("last_app") if is_package(data.get("last_app")) else None
+    written = data.get("written") if isinstance(data.get("written"), (int, float)) else 0
+    system = {key: value for key, value in (data.get("system") or {}).items()
+              if isinstance(key, str) and isinstance(value, str)} if isinstance(data.get("system"), dict) else {}
+    cards = [card for card in data.get("continue") or [] if isinstance(card, dict)] \
+        if isinstance(data.get("continue"), list) else []
+    return Listing(apps, "companion", last_app, written, system, cards)
+
+
+def from_kodi(files):
+    """Files.GetDirectory's files for androidapp://sources/apps/ as a Listing: each app's icon is
+    Kodi's own (androidapp://sources/apps/<package>.png, read from the app as Kodi draws it)."""
+    apps = []
+    for entry in files or []:
+        if not isinstance(entry, dict):
+            continue
+        path = str(entry.get("file") or "").rstrip("/")
+        package = path.rsplit("/", 1)[-1]
+        if not path.startswith("androidapp://") or not is_package(package):
+            continue
+        apps.append(App(package, str(entry.get("label") or package), path + ".png", ICON))
+    return Listing(apps, "kodi", None, 0, {}, [])
+
+
+# ----- the row's state ---------------------------------------------------------------------
+
+def empty():
+    return {"version": VERSION, "order": [], "removed": [], "new": [], "known": [], "last": "", "last_at": 0.0,
+            "apps": {}, "companion": False, "source": "", "seeded": 0.0, "checked": 0.0}
+
+
+def load(path):
+    """The row's state, or an empty one (no row yet: the service makes it at its first look)."""
+    try:
+        with open(path, encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return empty()
+    state = empty()
+    if not isinstance(data, dict) or data.get("version") != VERSION:
+        return state
+    for key in ("order", "removed", "new", "known"):
+        values = data.get(key)
+        state[key] = [value for value in values if is_package(value)] if isinstance(values, list) else []
+    state["last"] = data.get("last") if is_package(data.get("last")) else ""
+    for key in ("last_at", "seeded", "checked"):
+        state[key] = float(data.get(key) or 0) if isinstance(data.get(key), (int, float)) else 0.0
+    apps = data.get("apps") if isinstance(data.get("apps"), dict) else {}
+    state["apps"] = {package: {"label": str(info.get("label") or package), "image": str(info.get("image") or ""),
+                               "kind": info.get("kind") if info.get("kind") in (BANNER, ICON, STORE) else ICON}
+                     for package, info in apps.items() if is_package(package) and isinstance(info, dict)}
+    state["companion"] = data.get("companion") is True
+    state["source"] = str(data.get("source") or "")
+    return state
+
+
+def save(path, state):
+    """Written whole through a temporary file: a plugin call may read it meanwhile."""
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as stored:
+        json.dump(state, stored, ensure_ascii=False, separators=(",", ":"))
+    os.replace(temporary, path)
+
+
+def _sort_key(app):
+    return (FIRST.index(app.package) if app.package in FIRST else len(FIRST), app.label.casefold(), app.package)
+
+
+def default_order(apps):
+    """The first row: the installed apps (Netflix, YouTube and the other big ones first, the rest by
+    name), then the Play Store."""
+    order = [app.package for app in sorted(apps, key=_sort_key) if app.package != PLAY_STORE]
+    return order + [PLAY_STORE]
+
+
+def _store_info(apps):
+    """The Play Store's tile: what the listing gave it, else the skin's own."""
+    found = apps.get(PLAY_STORE)
+    if found and found.image:
+        return {"label": found.label, "image": found.image, "kind": found.kind}
+    return {"label": found.label if found else "Play Store", "image": "", "kind": STORE}
+
+
+def _insert(order, package):
+    """A package at the end of the user's apps: before the Play Store while it closes the row."""
+    if order and order[-1] == PLAY_STORE:
+        return order[:-1] + [package, PLAY_STORE]
+    return order + [package]
+
+
+def reconcile(state, listing, now, join=True):
+    """The state after a look at the installed apps (listing). The first look makes the default row;
+    later ones drop the apps no longer installed and, with join (Ajustes' Apps nuevas a la fila, on by
+    default), add a new install at the end of the user's apps, marked new. Nothing is reordered.
+    Returns (state, changed): changed when the row would list anything else."""
+    apps = {app.package: app for app in listing.apps if app.package not in EXCLUDED}
+    before = tiles(state)
+    out = dict(state)
+    if not state["seeded"]:
+        order, new = default_order(apps.values()), []
+        out["seeded"] = float(now)
+    else:
+        order = [package for package in state["order"] if package in apps or package == PLAY_STORE]
+        known, removed = set(state["known"]), set(state["removed"])
+        arrivals = sorted((app for package, app in apps.items()
+                           if package not in known and package not in removed and package not in order),
+                          key=lambda app: (app.label.casefold(), app.package))
+        new = [package for package in state["new"] if package in order]
+        if join:
+            for app in arrivals:
+                order = _insert(order, app.package)
+                new.append(app.package)
+    if PLAY_STORE not in order:
+        order = order + [PLAY_STORE]
+    out["order"] = order
+    out["new"] = new
+    # Apps taken off Inicio stay off while installed; one uninstalled and installed again is a new one
+    out["removed"] = [package for package in state["removed"] if package in apps and package not in order]
+    out["known"] = sorted(apps)
+    info = {package: {"label": app.label, "image": app.image, "kind": app.kind} for package, app in apps.items()}
+    info[PLAY_STORE] = _store_info(apps)
+    out["apps"] = info
+    out["source"] = listing.source
+    out["companion"] = listing.source == "companion" or (COMPANION in {app.package for app in listing.apps})
+    out["checked"] = float(now)
+    # The app in front last, as the companion saw it, when that is newer than Kodyfin's own record
+    if listing.last_app and listing.written / 1000.0 > out["last_at"] and listing.last_app in apps:
+        out["last"] = listing.last_app
+        out["last_at"] = listing.written / 1000.0
+    if out["last"] in out["new"]:
+        out["new"] = [package for package in out["new"] if package != out["last"]]
+    return out, tiles(out) != before
+
+
+def opened(state, package, now):
+    """An app opened from its tile: the last one opened (ÚLTIMA), no longer new."""
+    out = dict(state)
+    out["last"], out["last_at"] = package, float(now)
+    out["new"] = [other for other in state["new"] if other != package]
+    return out
+
+
+def move(state, package, index):
+    """The app put at index of the row (clamped); the others keep their order."""
+    if package not in state["order"]:
+        return state
+    order = [other for other in state["order"] if other != package]
+    index = max(0, min(int(index), len(order)))
+    out = dict(state)
+    out["order"] = order[:index] + [package] + order[index:]
+    return out
+
+
+def remove(state, package):
+    """Quitar de Inicio: the app leaves the row and stays installed (Añadir app offers it again).
+    The Play Store never leaves."""
+    if package == PLAY_STORE or package not in state["order"]:
+        return state
+    out = dict(state)
+    out["order"] = [other for other in state["order"] if other != package]
+    out["new"] = [other for other in state["new"] if other != package]
+    out["removed"] = state["removed"] + [package] if package not in state["removed"] else list(state["removed"])
+    return out
+
+
+def add(state, package):
+    """Añadir app: at the end of the user's apps, before the Play Store while it closes the row."""
+    if package in state["order"] or package not in state["apps"] or package in EXCLUDED:
+        return state
+    out = dict(state)
+    out["order"] = _insert(state["order"], package)
+    out["removed"] = [other for other in state["removed"] if other != package]
+    return out
+
+
+def addable(state):
+    """The installed apps not on the row, by name, for Añadir app (L24)."""
+    return sorted((App(package, info["label"], info["image"], info["kind"]) for package, info in state["apps"].items()
+                   if package not in state["order"] and package not in EXCLUDED and package in state["known"]),
+                  key=lambda app: (app.label.casefold(), app.package))
+
+
+def tiles(state):
+    """The row as the plugin lists it: the order, each app with its label, picture and marks."""
+    out = []
+    for package in state["order"]:
+        info = state["apps"].get(package)
+        if info is None:
+            if package != PLAY_STORE:
+                continue
+            info = {"label": "Play Store", "image": "", "kind": STORE}
+        out.append(Tile(package, info["label"], info["image"], info["kind"], package in state["new"],
+                        package == state["last"], launch(package, state["companion"])))
+    return out
+
+
+def position(state, package):
+    """Where package is on the row (0 first), or None."""
+    return state["order"].index(package) if package in state["order"] else None
+
+
+def removable(package):
+    return package != PLAY_STORE
+
+
+def companion_folder(platform_android, profile):
+    """Where the companion's files are: its folder on the TV; on the computer, the dev stand-in in
+    the plugin's profile (tools/dev.py apps), so the row can be built and tested there."""
+    return COMPANION_FOLDER if platform_android else os.path.join(profile, DEV_FOLDER)

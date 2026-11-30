@@ -1,0 +1,204 @@
+"""Inicio's Aplicaciones (kodyfin.apps): the row's order is the household's, never reshuffled; new
+installs join at the end of their apps, before the Play Store, marked new until opened; the Play
+Store never leaves; Android's settings are no tile."""
+
+import json
+
+from kodyfin import apps
+
+NETFLIX, YOUTUBE, PRIME, DISNEY = ("com.netflix.ninja", "com.google.android.youtube.tv",
+                                   "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus")
+ATRES, SENDFILES, RTVE = "com.atresmedia.atresplayertv", "com.yablio.sendfilestotv", "com.rtve.androidtv"
+STORE = apps.PLAY_STORE
+
+
+def listing(*packages, last_app=None, written=0, source="companion"):
+    labels = {NETFLIX: "Netflix", YOUTUBE: "YouTube", PRIME: "Prime Video", DISNEY: "Disney+",
+              ATRES: "atresplayer", SENDFILES: "Send Files to TV", RTVE: "RTVE Play", STORE: "Google Play Store",
+              "com.android.tv.settings": "Ajustes", "org.xbmc.kodi": "Kodi", apps.COMPANION: "Kodyfin Home"}
+    found = [apps.App(package, labels.get(package, package), "/banners/{}.png".format(package), apps.BANNER)
+             for package in packages]
+    return apps.Listing(found, source, last_app, written, {}, [])
+
+
+def seeded(*packages):
+    state, _ = apps.reconcile(apps.empty(), listing(*packages), 1000)
+    return state
+
+
+def order(state):
+    return [tile.package for tile in apps.tiles(state)]
+
+
+def test_the_first_row_puts_the_big_apps_first_the_rest_by_name_and_the_play_store_last():
+    state = seeded(SENDFILES, STORE, ATRES, YOUTUBE, DISNEY, NETFLIX, PRIME)
+    assert order(state) == [NETFLIX, YOUTUBE, PRIME, DISNEY, ATRES, SENDFILES, STORE]
+
+
+def test_kodi_the_companion_and_android_settings_are_never_tiles():
+    state = seeded(NETFLIX, "org.xbmc.kodi", apps.COMPANION, "com.android.tv.settings", STORE)
+    assert order(state) == [NETFLIX, STORE]
+    assert [app.package for app in apps.addable(state)] == []
+
+
+def test_the_play_store_is_always_there_even_unlisted_with_its_own_tile():
+    state = seeded(NETFLIX)
+    tiles = apps.tiles(state)
+    assert [tile.package for tile in tiles] == [NETFLIX, STORE]
+    assert tiles[-1].kind == apps.STORE and tiles[-1].image == "" and tiles[-1].label == "Play Store"
+
+
+def test_a_new_install_joins_before_the_play_store_marked_new_and_nothing_moves():
+    state = apps.move(seeded(NETFLIX, YOUTUBE, PRIME, STORE), PRIME, 0)
+    assert order(state) == [PRIME, NETFLIX, YOUTUBE, STORE]
+    state, changed = apps.reconcile(state, listing(NETFLIX, YOUTUBE, PRIME, STORE, RTVE), 2000)
+    assert changed and order(state) == [PRIME, NETFLIX, YOUTUBE, RTVE, STORE]
+    assert [tile.package for tile in apps.tiles(state) if tile.new] == [RTVE]
+
+
+def test_a_new_install_goes_last_when_the_play_store_was_moved_away_from_the_end():
+    state = apps.move(seeded(NETFLIX, YOUTUBE, STORE), STORE, 0)
+    state, _ = apps.reconcile(state, listing(NETFLIX, YOUTUBE, STORE, RTVE), 2000)
+    assert order(state) == [STORE, NETFLIX, YOUTUBE, RTVE]
+
+
+def test_with_the_switch_off_a_new_install_stays_out_and_does_not_come_later():
+    state = seeded(NETFLIX, STORE)
+    state, changed = apps.reconcile(state, listing(NETFLIX, STORE, RTVE), 2000, join=False)
+    assert not changed and order(state) == [NETFLIX, STORE]
+    assert [app.package for app in apps.addable(state)] == [RTVE]
+    state, changed = apps.reconcile(state, listing(NETFLIX, STORE, RTVE), 3000, join=True)
+    assert not changed and order(state) == [NETFLIX, STORE]
+
+
+def test_an_uninstalled_app_leaves_and_comes_back_new_when_installed_again():
+    state = seeded(NETFLIX, YOUTUBE, STORE)
+    state, changed = apps.reconcile(state, listing(NETFLIX, STORE), 2000)
+    assert changed and order(state) == [NETFLIX, STORE]
+    state, _ = apps.reconcile(state, listing(NETFLIX, STORE, YOUTUBE), 3000)
+    assert order(state) == [NETFLIX, YOUTUBE, STORE] and apps.tiles(state)[1].new
+
+
+def test_opening_a_new_app_takes_its_mark_and_makes_it_the_last():
+    state, _ = apps.reconcile(seeded(NETFLIX, STORE), listing(NETFLIX, STORE, RTVE), 2000)
+    state = apps.opened(state, RTVE, 2500)
+    tile = apps.tiles(state)[1]
+    assert tile.package == RTVE and not tile.new and tile.last
+    assert not apps.tiles(state)[0].last
+
+
+def test_the_companion_names_the_last_app_only_when_it_looked_after_kodyfin_opened_one():
+    state = apps.opened(seeded(NETFLIX, YOUTUBE, STORE), NETFLIX, 2000)
+    stale, _ = apps.reconcile(state, listing(NETFLIX, YOUTUBE, STORE, last_app=YOUTUBE, written=1500 * 1000), 2100)
+    assert stale["last"] == NETFLIX
+    fresh, changed = apps.reconcile(state, listing(NETFLIX, YOUTUBE, STORE, last_app=YOUTUBE, written=2050 * 1000), 2100)
+    assert changed and fresh["last"] == YOUTUBE
+
+
+def test_an_app_opened_elsewhere_loses_its_new_mark_by_the_companions_last_app():
+    state, _ = apps.reconcile(seeded(NETFLIX, STORE), listing(NETFLIX, STORE, RTVE), 2000)
+    state, _ = apps.reconcile(state, listing(NETFLIX, STORE, RTVE, last_app=RTVE, written=2500 * 1000), 2600)
+    assert not any(tile.new for tile in apps.tiles(state)) and state["last"] == RTVE
+
+
+def test_removing_keeps_it_off_while_installed_and_the_play_store_never_leaves():
+    state = apps.remove(seeded(NETFLIX, YOUTUBE, STORE), YOUTUBE)
+    assert order(state) == [NETFLIX, STORE]
+    assert apps.remove(state, STORE) == state
+    state, changed = apps.reconcile(state, listing(NETFLIX, YOUTUBE, STORE), 2000)
+    assert not changed and order(state) == [NETFLIX, STORE]
+    assert [app.package for app in apps.addable(state)] == [YOUTUBE]
+    state = apps.add(state, YOUTUBE)
+    assert order(state) == [NETFLIX, YOUTUBE, STORE] and state["removed"] == []
+
+
+def test_moving_clamps_and_keeps_the_others_in_order():
+    state = seeded(NETFLIX, YOUTUBE, PRIME, STORE)
+    assert order(apps.move(state, NETFLIX, 2)) == [YOUTUBE, PRIME, NETFLIX, STORE]
+    assert order(apps.move(state, STORE, -4)) == [STORE, NETFLIX, YOUTUBE, PRIME]
+    assert order(apps.move(state, NETFLIX, 99)) == [YOUTUBE, PRIME, STORE, NETFLIX]
+    assert apps.move(state, RTVE, 0) == state
+
+
+def test_the_play_store_opens_through_the_companion_when_there_is_one():
+    alone = seeded(NETFLIX, STORE)
+    assert alone["companion"] is True  # the listing came from the companion
+    assert apps.tiles(alone)[-1].launch == ("com.kodyfin.home,,,kodyfin-home://launch?target=playstore,,,,,"
+                                            "com.kodyfin.home.LaunchActivity")
+    assert apps.tiles(alone)[0].launch == NETFLIX
+    kodi, _ = apps.reconcile(apps.empty(), listing(NETFLIX, STORE, source="kodi"), 1000)
+    assert kodi["companion"] is False and apps.tiles(kodi)[-1].launch == STORE
+    installed, _ = apps.reconcile(apps.empty(), listing(NETFLIX, apps.COMPANION, source="kodi"), 1000)
+    assert installed["companion"] is True
+
+
+def test_android_settings_open_through_the_companion_or_android_itself():
+    assert apps.settings_launch(True) == ("com.kodyfin.home,,,kodyfin-home://launch?target=settings,,,,,"
+                                          "com.kodyfin.home.LaunchActivity")
+    assert "page=wifi" in apps.settings_launch(True, "wifi")
+    assert "page" not in apps.settings_launch(True, "nowhere")
+    assert apps.settings_launch(False) == "com.android.tv.settings,android.settings.SETTINGS"
+    # Kodi splits a builtin's parameters on commas: a target never holds one
+    assert "," not in apps.companion_target("sleep", minutes=30).split(",,,")[1].split(",,,,,")[0]
+
+
+def test_the_companions_file_is_read_and_anything_odd_left_out(tmp_path):
+    (tmp_path / "apps.json").write_text(json.dumps({
+        "version": 1, "written": 1764500000000, "listings": True, "last_app": NETFLIX,
+        "apps": [{"package": NETFLIX, "label": "Netflix", "image": "banners/com.netflix.ninja.png", "kind": "banner"},
+                 {"package": RTVE, "label": "RTVE Play", "image": "banners/com.rtve.androidtv.png", "kind": "icon"},
+                 {"package": "bad package", "label": "x"}, {"package": PRIME, "label": "Prime", "image": None,
+                                                           "kind": None},
+                 {"package": DISNEY, "image": "../../etc/passwd", "kind": "banner"}],
+        "continue": [{"source": "netflix", "package": NETFLIX, "row": 3, "title": "Una serie", "last": 1}],
+        "youtube": None, "system": {"settings": "com.android.tv.settings/.MainSettings", "playstore": 7}}),
+        encoding="utf-8")
+    found = apps.read_companion(str(tmp_path))
+    assert [app.package for app in found.apps] == [NETFLIX, RTVE, PRIME, DISNEY]
+    assert found.apps[0].image == str(tmp_path / "banners" / "com.netflix.ninja.png")
+    assert found.apps[0].kind == apps.BANNER and found.apps[1].kind == apps.ICON
+    assert found.apps[2].image == "" and found.apps[2].kind == apps.ICON
+    assert found.apps[3].image == "" and found.apps[3].label == DISNEY
+    assert found.last_app == NETFLIX and found.written == 1764500000000 and found.source == "companion"
+    assert found.system == {"settings": "com.android.tv.settings/.MainSettings"}
+    assert found.cards[0]["title"] == "Una serie"
+
+
+def test_a_missing_unreadable_or_unknown_companion_file_is_none(tmp_path):
+    assert apps.read_companion(str(tmp_path)) is None
+    (tmp_path / "apps.json").write_text("{half", encoding="utf-8")
+    assert apps.read_companion(str(tmp_path)) is None
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 2, "apps": []}), encoding="utf-8")
+    assert apps.read_companion(str(tmp_path)) is None
+
+
+def test_kodis_own_listing_gives_each_app_its_icon():
+    found = apps.from_kodi([
+        {"file": "androidapp://sources/apps/com.netflix.ninja", "label": "Netflix", "filetype": "file"},
+        {"file": "androidapp://sources/apps/com.android.vending/", "label": "Google Play Store"},
+        {"file": "/storage/emulated/0/x.apk", "label": "Not an app"}, "junk"])
+    assert [(app.package, app.image, app.kind) for app in found.apps] == [
+        (NETFLIX, "androidapp://sources/apps/com.netflix.ninja.png", apps.ICON),
+        (STORE, "androidapp://sources/apps/com.android.vending.png", apps.ICON)]
+    state, _ = apps.reconcile(apps.empty(), found, 1000)
+    store = apps.tiles(state)[-1]
+    assert store.package == STORE and store.image.endswith("com.android.vending.png") and store.kind == apps.ICON
+
+
+def test_the_state_survives_a_round_trip_and_a_broken_file_starts_empty(tmp_path):
+    path = str(tmp_path / "profile" / apps.FILENAME)
+    state, _ = apps.reconcile(apps.empty(), listing(NETFLIX, YOUTUBE, STORE), 1000)
+    state = apps.opened(apps.remove(state, YOUTUBE), NETFLIX, 1200)
+    apps.save(path, state)
+    assert apps.load(path) == state
+    (tmp_path / "profile" / apps.FILENAME).write_text('{"version": 1, "order": ["ok.app", "no good"], "apps": 3}',
+                                                      encoding="utf-8")
+    loaded = apps.load(path)
+    assert loaded["order"] == ["ok.app"] and loaded["apps"] == {}
+    assert apps.load(str(tmp_path / "missing.json")) == apps.empty()
+
+
+def test_reconcile_says_nothing_changed_when_the_row_would_list_the_same():
+    state = seeded(NETFLIX, YOUTUBE, STORE)
+    _, changed = apps.reconcile(state, listing(YOUTUBE, NETFLIX, STORE), 2000)
+    assert not changed
