@@ -218,10 +218,10 @@ body{margin:0}
      opens on the episode playing; Up from the first episode reaches the season row, Down returns.
      OK on another episode puts it on, from where it was left (as Seguir viendo does), under the
      cover the next episode starts with; on the one playing it closes the panel. ===== -->
-<sc-if value="{{view === 'episodes'}}" hint-placeholder-val="{{false}}">
+<sc-if value="{{view === 'episodes' || view === 'fillers'}}" hint-placeholder-val="{{false}}">
 <div class="row" style="top:150px; background:rgba(244,245,247,0.04)">
 <span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px; align-items:center"><span style="font:600 24px/28px 'Inter', sans-serif">Temporada 2</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">2 de 4 · 8 episodios</span></span>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px; align-items:center"><span style="font:600 24px/28px 'Inter', sans-serif">{{seasonName}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">{{seasonSub}}</span></span>
 <span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
 </div>
 <sc-for list="{{episodes}}" as="e">
@@ -232,6 +232,9 @@ body{margin:0}
 </div>
 <p style="position:absolute; left:152px; top:16px; margin:0; font:600 24px/28px 'Inter', sans-serif; color:{{e.fg}}; white-space:nowrap">{{e.title}}</p>
 <p style="position:absolute; left:152px; top:50px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:{{e.sub}}">{{e.meta}}</p>
+<!-- Relleno and Resumen (MyAnimeList's flags, the fillers view): the age badge's quiet look, its
+     outline and text, at the right of the meta line, clear of the still's mark and bar -->
+<sc-if value="{{e.tag}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:{{e.playing ? 56 : 20}}px; top:48px; height:26px; box-sizing:border-box; padding:0 8px; border:1.5px solid {{e.tagline}}; border-radius:5px; display:flex; align-items:center; font:600 15px/1 'JetBrains Mono', monospace; color:{{e.tagfg}}">{{e.tag}}</span></sc-if>
 <sc-if value="{{e.playing}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:20px; top:34px; display:flex; align-items:flex-end; gap:3px; height:20px"><span style="width:4px; height:12px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:20px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:8px; border-radius:2px; background:{{e.mark}}"></span></span></sc-if>
 </div>
 </sc-for>
@@ -275,7 +278,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners","episodes","chapterlist"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners","episodes","chapterlist","fillers"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'sleep';
@@ -356,17 +359,28 @@ class Component extends DCLogic {
       'linear-gradient(180deg, #16243f 0%, #3b3a63 60%, #8c5b74 100%)',
       'linear-gradient(180deg, #c7ccd2 0%, #6a7378 100%)',
       'linear-gradient(180deg, #3b3a63 0%, #e59a63 70%, #1f3d47 71%)'];
-    const episodes = [
-      ['E1 · Despertar', '49 min', true, 0], ['E2 · La casa del puerto', '52 min', true, 0],
-      ['E3 · Lo que dijo el mar', '50 min', true, 0], ['E4 · Bajamar', '51 min', true, 0],
-      ['E5 · El faro', '52 min', true, 0], ['E6 · La niebla', 'Viendo ahora', false, 0],
-      ['E7 · Mar de fondo', 'quedan 31 min', false, 42], ['E8 · La subasta', '49 min', false, 0]
-    ].map((e, i) => {
-      const focused = i === 5;
-      return { title: e[0], meta: e[1], seen: e[2], percent: e[3], playing: i === 5, y: 230 + i * 96,
+    // fillers: an anime's third season, E44 playing, E45 and E46 filler and E47 a recap by
+    // MyAnimeList's flags (mockup 123)
+    const fillers = view === 'fillers';
+    const episodes = (fillers ? [
+      ['E41 · La tormenta de sal', '24 min', true, 0, ''], ['E42 · Fuego en el muelle', '24 min', true, 0, ''],
+      ['E43 · Sin bandera', '24 min', true, 0, ''], ['E44 · El trato del almirante', 'Viendo ahora', false, 0, ''],
+      ['E45 · Un día en la playa', '24 min', false, 0, 'RELLENO'],
+      ['E46 · El torneo de pesca', '24 min', false, 0, 'RELLENO'],
+      ['E47 · Lo que hemos navegado', '24 min', false, 0, 'RESUMEN'], ['E48 · La isla del faro', '24 min', false, 0, '']
+    ] : [
+      ['E1 · Despertar', '49 min', true, 0, ''], ['E2 · La casa del puerto', '52 min', true, 0, ''],
+      ['E3 · Lo que dijo el mar', '50 min', true, 0, ''], ['E4 · Bajamar', '51 min', true, 0, ''],
+      ['E5 · El faro', '52 min', true, 0, ''], ['E6 · La niebla', 'Viendo ahora', false, 0, ''],
+      ['E7 · Mar de fondo', 'quedan 31 min', false, 42, ''], ['E8 · La subasta', '49 min', false, 0, '']
+    ]).map((e, i) => {
+      const at = fillers ? 3 : 5;
+      const focused = i === at;
+      return { title: e[0], meta: e[1], seen: e[2], percent: e[3], tag: e[4], playing: i === at, y: 230 + i * 96,
         art: arts[i % arts.length], bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)',
         fg: focused ? '#0A0B0E' : '#F4F5F7', sub: focused ? '#4A4F59' : '#A3A7B0',
-        mark: focused ? '#0A0B0E' : '#5EE6B8' };
+        mark: focused ? '#0A0B0E' : '#5EE6B8',
+        tagline: focused ? '#4A4F59' : '#5A5F69', tagfg: focused ? '#4A4F59' : '#C9CCD3' };
     });
     // Capítulos: Ámbar's eight, the third playing (24:10)
     const chapterRows = [
@@ -385,8 +399,10 @@ class Component extends DCLogic {
       status: loading ? 'Descargando subtítulos...' : '7 subtítulos encontrados', results: results, facts: facts,
       processHint: top + 20,
       view: view, converting: converting, episode: !film,
-      title: film ? 'Ámbar' : 'Orilla Norte',
-      line: film ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla',
+      seasonName: fillers ? 'Temporada 3' : 'Temporada 2',
+      seasonSub: fillers ? '3 de 4 · 64 episodios' : '2 de 4 · 8 episodios',
+      title: film ? 'Ámbar' : fillers ? 'Mar de Ceniza' : 'Orilla Norte',
+      line: film ? '2023 · 1 h 52 min' : fillers ? 'T3 · E44 · El trato del almirante' : 'T2 · E6 · La niebla',
       tracks: view === 'subpicked' ? picked : tracks, delays: delays, switches: switches,
       marks: film ? marks : [],
       progress: Math.round(24 * 60 / total * 1728 + 10 / total * 1728),
@@ -394,10 +410,10 @@ class Component extends DCLogic {
       elapsed: '24:10', remaining: '−1:27:50',
       ends: view === 'sleep' ? 'termina a las 18:21 y se apaga' : 'termina a las 19:10',
       pillBg: 'rgba(244,245,247,0.10)', pillFg: '#E6E8EC',
-      eyebrow: film ? 'PELÍCULA' : 'ORILLA NORTE · T2 E6',
+      eyebrow: film ? 'PELÍCULA' : fillers ? 'MAR DE CENIZA · T3 E44' : 'ORILLA NORTE · T2 E6',
       heading: view === 'info' ? 'La niebla' : view === 'process' ? 'Detalles técnicos'
         : view === 'subsearch' || view === 'subdownload' ? 'Buscar subtítulos'
-        : view === 'episodes' ? 'Episodios' : view === 'chapterlist' ? 'Capítulos' : 'Audio y subtítulos',
+        : view === 'episodes' || fillers ? 'Episodios' : view === 'chapterlist' ? 'Capítulos' : 'Audio y subtítulos',
       method: converting ? 'Convirtiendo' : 'Reproducción directa',
       quality: converting ? ' · 1080p' : ' · 4K HDR',
       hintTop: converting ? 712 : 560

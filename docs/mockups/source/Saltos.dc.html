@@ -98,17 +98,22 @@ body{margin:0}
 </div>
 </sc-if>
 
-<!-- ===== The next episode, over the credits (bottom right, 800 x 208, the dialog's surface) ===== -->
+<!-- ===== The next episode, over the credits (bottom right, 800 x 208, the dialog's surface). With
+     filler skipped (Saltar episodios de relleno, an anime) it grows by one quiet line under the
+     episode's, 240 tall, its foot where it was: "Relleno saltado: E45–E47" ===== -->
 <sc-if value="{{next}}" hint-placeholder-val="{{false}}">
-<div class="abs" style="right:96px; top:{{nextTop}}px; width:800px; height:208px; box-sizing:border-box; border-radius:20px; overflow:hidden; background:rgba(18,20,25,0.96); border:1.5px solid #23262D; box-shadow:0 24px 60px rgba(0,0,0,0.55)">
-<div style="position:absolute; left:24px; top:22px; width:288px; height:162px; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 70% 30%, rgba(255,226,170,0.85) 0%, rgba(255,226,170,0) 18%), linear-gradient(170deg, #2b3b5c 0%, #45507a 38%, #c98a66 70%, #1d2a30 71%, #0d1519 100%)">
+<div class="abs" style="right:96px; top:{{nextTop}}px; width:800px; height:{{next.skipped ? 240 : 208}}px; box-sizing:border-box; border-radius:20px; overflow:hidden; background:rgba(18,20,25,0.96); border:1.5px solid #23262D; box-shadow:0 24px 60px rgba(0,0,0,0.55)">
+<div style="position:absolute; left:24px; top:{{next.skipped ? 38 : 22}}px; width:288px; height:162px; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 70% 30%, rgba(255,226,170,0.85) 0%, rgba(255,226,170,0) 18%), linear-gradient(170deg, #2b3b5c 0%, #45507a 38%, #c98a66 70%, #1d2a30 71%, #0d1519 100%)">
 <div style="position:absolute; left:188px; top:40px; width:18px; height:110px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
 <div style="position:absolute; left:0; top:126px; width:288px; height:36px; background:#0b1418; clip-path:polygon(0 100%, 0 60%, 40% 30%, 100% 10%, 100% 100%)"></div>
 </div>
 <p class="abs mono" style="left:340px; top:24px; margin:0; height:26px; display:flex; align-items:center; font-weight:500; font-size:19px; letter-spacing:0.14em; color:#8A8F99">{{next.eyebrow}}</p>
 <p class="abs" style="left:340px; top:52px; margin:0; height:40px; display:flex; align-items:center; font:600 28px/1 'Inter', sans-serif; color:#F4F5F7">{{next.title}}</p>
 <p class="abs mono" style="left:340px; top:94px; margin:0; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#C9CCD3">{{next.meta}}</p>
-<div class="abs" style="left:340px; top:132px; display:flex; gap:12px">
+<sc-if value="{{next.skipped}}" hint-placeholder-val="{{false}}">
+<p class="abs mono" style="left:340px; top:126px; margin:0; height:24px; display:flex; align-items:center; gap:8px; font-weight:500; font-size:19px; color:#8A8F99"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg>{{next.skipped}}</p>
+</sc-if>
+<div class="abs" style="left:340px; top:{{next.skipped ? 164 : 132}}px; display:flex; gap:12px">
 <sc-for list="{{next.buttons}}" as="b">
 <span class="btn" style="background:{{b.focused ? '#F4F5F7' : 'transparent'}}; color:{{b.focused ? '#0A0B0E' : '#C9CCD3'}}; border:{{b.focused ? '0' : '1.5px solid #2E323B'}}; padding:{{b.icon ? '0 26px 0 20px' : '0 24px'}}">
 <sc-if value="{{b.icon}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"></path></svg></sc-if>{{b.label}}</span>
@@ -136,7 +141,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["intro","osd","auto","next","recap"],"default":"intro","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["intro","osd","auto","next","recap","filler"],"default":"intro","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const state = this.props.state ?? 'intro';
@@ -193,6 +198,20 @@ class Component extends DCLogic {
       };
       keys = 'OK lo pone ya · Atrás o Ver créditos la oculta · la cuenta solo corre mientras se reproduce';
     }
+    // An anime with Saltar episodios de relleno on (Ajustes › Reproducción): after E44 the card offers
+    // E48, the next episode MyAnimeList marks neither filler nor recap
+    if (state === 'filler') {
+      credits = true;
+      next = {
+        eyebrow: 'SIGUIENTE EPISODIO EN 7 S',
+        title: 'La isla del faro',
+        meta: 'T3 · E48 · 24 min',
+        skipped: 'Relleno saltado: E45–E47',
+        progress: Math.round(800 * 3 / 10),
+        buttons: [{ label: 'Ver ahora', icon: true, focused: true }, { label: 'Ver créditos', icon: false, focused: false }]
+      };
+      keys = 'Con «Saltar episodios de relleno» en Ajustes › Reproducción · relleno y resúmenes según MyAnimeList · un capítulo que eliges tú nunca se salta';
+    }
     const rolling = [
       ['GUION', 'Ana Rubio · Teo Marín', 0.35], ['DIRECCIÓN', 'Julia Benet', 0.75], ['MÚSICA', 'Óscar Vidal', 1],
       ['MONTAJE', 'Sara Llorente', 1], ['DIRECCIÓN DE FOTOGRAFÍA', 'Lucía Ferrer', 1], ['VESTUARIO', 'Elena Robles', 0.6]
@@ -211,7 +230,7 @@ class Component extends DCLogic {
       skip: skip,
       skipTop: osd ? 788 : 912,
       next: next,
-      nextTop: 776,
+      nextTop: next && next.skipped ? 744 : 776,
       undo: undo,
       keys: keys
     };
