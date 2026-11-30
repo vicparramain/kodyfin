@@ -401,3 +401,112 @@ msgstr ""
 msgctxt "#32429"
 msgid "Still reading the subtitles: try again in a minute."
 msgstr ""
+
+# The weather beside the clock (resources/lib/weatherservice.py): the sky in words, by Open-Meteo's WMO code
+msgctxt "#32460"
+msgid "Clear"
+msgstr ""
+
+msgctxt "#32461"
+msgid "Mainly clear"
+msgstr ""
+
+msgctxt "#32462"
+msgid "Partly cloudy"
+msgstr ""
+
+msgctxt "#32463"
+msgid "Overcast"
+msgstr ""
+
+msgctxt "#32464"
+msgid "Fog"
+msgstr ""
+
+msgctxt "#32465"
+msgid "Freezing fog"
+msgstr ""
+
+msgctxt "#32466"
+msgid "Light drizzle"
+msgstr ""
+
+msgctxt "#32467"
+msgid "Drizzle"
+msgstr ""
+
+msgctxt "#32468"
+msgid "Heavy drizzle"
+msgstr ""
+
+msgctxt "#32469"
+msgid "Freezing drizzle"
+msgstr ""
+
+msgctxt "#32470"
+msgid "Light rain"
+msgstr ""
+
+msgctxt "#32471"
+msgid "Rain"
+msgstr ""
+
+msgctxt "#32472"
+msgid "Heavy rain"
+msgstr ""
+
+msgctxt "#32473"
+msgid "Freezing rain"
+msgstr ""
+
+msgctxt "#32474"
+msgid "Heavy freezing rain"
+msgstr ""
+
+msgctxt "#32475"
+msgid "Light snow"
+msgstr ""
+
+msgctxt "#32476"
+msgid "Snow"
+msgstr ""
+
+msgctxt "#32477"
+msgid "Heavy snow"
+msgstr ""
+
+msgctxt "#32478"
+msgid "Snow grains"
+msgstr ""
+
+msgctxt "#32479"
+msgid "Light showers"
+msgstr ""
+
+msgctxt "#32480"
+msgid "Showers"
+msgstr ""
+
+msgctxt "#32481"
+msgid "Heavy showers"
+msgstr ""
+
+msgctxt "#32482"
+msgid "Snow showers"
+msgstr ""
+
+msgctxt "#32483"
+msgid "Heavy snow showers"
+msgstr ""
+
+msgctxt "#32484"
+msgid "Thunderstorm"
+msgstr ""
+
+msgctxt "#32485"
+msgid "Thunderstorm with hail"
+msgstr ""
+
+msgctxt "#32486"
+msgid "Thunderstorm with heavy hail"
+msgstr ""
