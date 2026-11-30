@@ -83,6 +83,7 @@ class Asker(object):
         self.pool, self.history, self.names, self.imdb_keys = None, [], [], {}
         self.hidden, self.skipped = set(), set()
         self.cache = aisearch.Cache()
+        self._passing = {}  # plain query: an answer said once and not kept (Gemini busy, no network)
         self._pool_ready = threading.Event()
         self._lock = threading.Lock()
         self._preparing = False
@@ -144,16 +145,20 @@ class Asker(object):
 
     def state(self, text):
         """(stage, answer) for text: CHECKING or ASKING while its request is in flight, else None; its
-        Answer once it has one, else None."""
+        Answer once it has one, else None. An answer not kept (lasting False) is given once: the same
+        query asks again later."""
         plain = ai.plain(text)
         with self._lock:
             stage = self._stage if self._running == plain else None
-        return stage, self.cache.get(text)
+            passing = self._passing.pop(plain, None)
+        return stage, self.cache.get(text) or passing
 
     def _settle(self, text, answer, lasting=True):
-        if lasting:
-            self.cache.put(text, answer)
         with self._lock:
+            if lasting:
+                self.cache.put(text, answer)
+            else:
+                self._passing[ai.plain(text)] = answer
             self._running, self._stage = None, None
             pending, self._pending = self._pending, None
         if pending and self.cache.get(pending[0]) is None:
