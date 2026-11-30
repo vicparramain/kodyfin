@@ -35,7 +35,8 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
                                    A Reparto person comes with person=<server id> and ci=<place in
                                    the row>, and without tmdb when the server has no TMDb id: then
-                                   with name and match=<type>:<id>
+                                   with name and match=<type>:<id>; from the player's Reparto with
+                                   player=1 too (kodyfin.playing.person_path): Back returns to the video
   ?row=person&key=..&part=server|missing&filter=..&t=..  the person page's two rows
   ?page=mylist&t=..                Mi lista (mockups 34 and 36), from the top bar
   ?row=mylist&kind=movies|shows|top10&t=..&v=..  its rows: Películas and Series, from what the
@@ -996,6 +997,8 @@ def person_page(handle, api, params):
         "filterkey": "{}|{}".format(key, params.get("t", "")),
         "eyebrow": params.get("from", ""), "meta": people.meta(data, words) if data else "",
         "castindex": params.get("ci", ""),  # the Reparto place Back returns to (MyVideoNav.xml, 9903)
+        # Opened from the player's Reparto: Back returns to the video, paused (MyVideoNav.xml, 9903)
+        "fromplayer": "true" if params.get("player") else "",
         "bio": bio, "biofull": bio_full, "biocut": "true" if cut else "",
         "photo": photo, "initials": pages.initials(name), "tone": present.tone({"Id": "person:" + key}),
         # The pills: Todo always, the others while they find something
