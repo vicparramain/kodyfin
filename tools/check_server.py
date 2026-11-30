@@ -25,22 +25,28 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
    auth.trakt.tv), the request fields it sends and the answer's fields it reads, against Trakt's
    API document. With --trakt-live and TRAKT_CLIENT_ID in .env, one device code is asked for (it
    expires unused): Trakt takes the app with its Client ID alone.
+7. The weather beside the clock (kodyfin.weather): Open-Meteo's forecast and geocoding against their
+   API documents (YAML, in their repositories: needs PyYAML, else skipped), their hosts, the query
+   parameters and variables kodyfin asks for and the answer's fields it reads, then one live call
+   each for a public place (Madrid); and GeoJS, which publishes no document, by one live call whose
+   fields are checked and never printed: its answer is this computer's place.
 
 Read-only: it only sends GET requests, but for --trakt-live's device code, which changes nothing.
-Secrets are never printed, nor request URLs.
+Secrets are never printed, nor request URLs, nor the place GeoJS gives.
 """
 
 import argparse
 import json
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 from devenv import REPO, Jellyfin, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import tmdb  # noqa: E402
+from kodyfin import tmdb, weather  # noqa: E402
 
 # (purpose, method, path, query parameters we send)
 ENDPOINTS = [
@@ -397,6 +403,22 @@ TRAKT_UNDOCUMENTED = {("/scrobble/start", "show"), ("/scrobble/pause", "show"), 
 TRAKT_QUERY = {"/sync/watched/{type}": ["page", "limit"], "/sync/history/{type}/{id}": ["page", "limit", "start_at"],
                "/sync/ratings/{type}/{rating}": ["page", "limit"]}
 
+# The weather beside the clock (kodyfin.weather): Open-Meteo's two API documents, each with the route
+# kodyfin calls (its address: host and path), the query parameters it sends, the variables it asks for
+# (query parameter: kodyfin's names, each in the parameter's enum) and the answer's fields it reads
+OPEN_METEO_APIS = [
+    ("Open-Meteo forecast", "https://raw.githubusercontent.com/open-meteo/open-meteo/main/openapi/forecast.yml",
+     weather.FORECAST, ["latitude", "longitude", "current", "hourly", "daily", "timezone", "forecast_days",
+                        "timeformat"],
+     {"current": weather.CURRENT, "hourly": weather.HOURLY, "daily": weather.DAILY, "timeformat": ("unixtime",)},
+     ["current.time"] + ["current." + name for name in weather.CURRENT] + ["hourly.time"]
+     + ["hourly." + name for name in weather.HOURLY] + ["daily.time"] + ["daily." + name for name in weather.DAILY]),
+    ("Open-Meteo geocoding (Ajustes' city)",
+     "https://raw.githubusercontent.com/open-meteo/geocoding-api/main/openapi/geocoding.yml",
+     weather.GEOCODING, ["name", "count", "language", "format"], {"format": ("json",)},
+     ["results.name", "results.latitude", "results.longitude", "results.admin1", "results.country"]),
+]
+
 # Routes JellyCon 1.1.0 calls that are no longer in the OpenAPI document
 JELLYCON_LEGACY = [
     "/Users/{id}/Items",
@@ -716,6 +738,85 @@ def check_trakt_live(client_id):
     return 0
 
 
+def check_open_meteo_document(name, url, address, sent, variables, fields):
+    """One of Open-Meteo's API documents: kodyfin's route on its host, what it sends, the variables it
+    asks for among each parameter's enum, the answer's fields."""
+    try:
+        spec = load_document(url, "yaml")
+    except ImportError:
+        print(f"  skipped {name}: its API document is YAML (pip install pyyaml)")
+        return 0
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        print(f"  WARN    {name}: API document not read ({error})")
+        return 1
+    parts = urllib.parse.urlsplit(address)
+    entry = (spec.get("paths") or {}).get(parts.path) or {}
+    operation = entry.get("get")
+    print(f"  {name} API document {spec.get('info', {}).get('version')}, {len(spec.get('paths') or {})} paths")
+    if not operation:
+        print(f"  MISSING GET  {parts.path}")
+        return 1
+    hosts = {server.get("url", "").rstrip("/") for server in entry.get("servers") or spec.get("servers") or []}
+    notes = [] if f"{parts.scheme}://{parts.hostname}" in hosts else [f"not on {parts.hostname}"]
+    parameters = {p.get("name"): p for p in (_resolve(p, spec) for p in operation.get("parameters") or [])
+                  if p.get("in") == "query"}
+    notes += [f"no {p}" for p in sent if p not in parameters]
+    for parameter, wanted in variables.items():
+        schema = _resolve((parameters.get(parameter) or {}).get("schema") or {}, spec)
+        allowed = schema.get("enum") or _resolve(schema.get("items") or {}, spec).get("enum") or []
+        notes += [f"no {value} in {parameter}" for value in wanted if value not in allowed]
+    responses = operation.get("responses") or {}
+    try:
+        schema = (responses.get("200") or responses.get(200))["content"]["application/json"]["schema"]
+    except (KeyError, TypeError):
+        schema = {}
+    notes += [f"no field {f}" for f in fields if not _field_in(schema, f.split("."), spec)]
+    print(f"  {'WARN' if notes else 'ok':7} GET  {parts.hostname}{parts.path}" + (f"  ({', '.join(notes)})" if notes else ""))
+    return 1 if notes else 0
+
+
+def check_weather():
+    """Open-Meteo's documents, then one live call each: the forecast and the geocoding for Madrid (a
+    public place, never this computer's), and GeoJS, whose answer is this computer's place: only
+    whether it holds what kodyfin reads is said, never what."""
+    import time
+    problems = sum(check_open_meteo_document(*api) for api in OPEN_METEO_APIS)
+    madrid = weather.capital_of("Europe/Madrid")
+    try:
+        kept = weather.forecast(madrid, time.time())
+        print(f"  ok      Open-Meteo: a forecast for Madrid with {len(kept['hourly'])} hours and {len(kept['daily'])} "
+              f"days, now {'given' if kept['current'] else 'MISSING'}")
+        problems += not kept["current"]
+        unknown = sorted({row[2] for row in kept["hourly"]} - set(weather.CODES))
+        if unknown:
+            problems += 1
+            print(f"  WARN    Open-Meteo: WMO codes kodyfin has no icon for: {unknown}")
+    except weather.WeatherError as error:
+        problems += 1
+        print(f"  WARN    {error}")
+    try:
+        places = weather.search("Madrid")
+        found = bool(places) and places[0]["city"] == "Madrid" and places[0].get("country") == "España"
+        problems += not found
+        print(f"  {'ok' if found else 'WARN':7} Open-Meteo's geocoding: {len(places)} places for Madrid, the first "
+              f"{'Madrid, España' if found else 'another'}")
+    except weather.WeatherError as error:
+        problems += 1
+        print(f"  WARN    {error}")
+    try:
+        data = weather._get(weather.GEOJS)
+    except weather.WeatherError as error:
+        print(f"  WARN    {error}")
+        return problems + 1
+    kinds = {"city": str, "latitude": str, "longitude": str}
+    missing = [field for field, kind in kinds.items() if not isinstance((data or {}).get(field), kind)]
+    placed = weather.place_from_geojs(data) is not None
+    print(f"  {'ok' if placed and not missing else 'WARN':7} GeoJS answers with "
+          + ("a city and its coordinates (not shown: this computer's place)" if placed and not missing
+             else f"no usable place (missing or odd: {', '.join(missing) or 'coordinates'})"))
+    return problems + (0 if placed and not missing else 1)
+
+
 FRIBB = "https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json"
 # What kodyfin.segmentsources.anime_rows reads of each entry
 FRIBB_FIELDS = ("type", "mal_id", "tvdb_id", "themoviedb_id", "season", "episode_offset")
@@ -802,6 +903,9 @@ def main():
         problems += check_trakt_live(client_id)
     elif args.trakt_live:
         print("  Live call skipped: no TRAKT_CLIENT_ID in .env.")
+
+    print("\n7. The weather (Open-Meteo, GeoJS)")
+    problems += check_weather()
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)

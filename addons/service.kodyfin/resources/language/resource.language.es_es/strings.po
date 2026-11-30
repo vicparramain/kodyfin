@@ -401,3 +401,112 @@ msgstr "Añade una clave de Gemini en Ajustes › Cuentas."
 msgctxt "#32429"
 msgid "Still reading the subtitles: try again in a minute."
 msgstr "Aún estoy leyendo los subtítulos: prueba en un minuto."
+
+# The weather beside the clock (resources/lib/weatherservice.py): the sky in words, by Open-Meteo's WMO code
+msgctxt "#32460"
+msgid "Clear"
+msgstr "Despejado"
+
+msgctxt "#32461"
+msgid "Mainly clear"
+msgstr "Poco nuboso"
+
+msgctxt "#32462"
+msgid "Partly cloudy"
+msgstr "Intervalos nubosos"
+
+msgctxt "#32463"
+msgid "Overcast"
+msgstr "Nublado"
+
+msgctxt "#32464"
+msgid "Fog"
+msgstr "Niebla"
+
+msgctxt "#32465"
+msgid "Freezing fog"
+msgstr "Niebla helada"
+
+msgctxt "#32466"
+msgid "Light drizzle"
+msgstr "Llovizna débil"
+
+msgctxt "#32467"
+msgid "Drizzle"
+msgstr "Llovizna"
+
+msgctxt "#32468"
+msgid "Heavy drizzle"
+msgstr "Llovizna intensa"
+
+msgctxt "#32469"
+msgid "Freezing drizzle"
+msgstr "Llovizna helada"
+
+msgctxt "#32470"
+msgid "Light rain"
+msgstr "Lluvia débil"
+
+msgctxt "#32471"
+msgid "Rain"
+msgstr "Lluvia"
+
+msgctxt "#32472"
+msgid "Heavy rain"
+msgstr "Lluvia fuerte"
+
+msgctxt "#32473"
+msgid "Freezing rain"
+msgstr "Lluvia helada"
+
+msgctxt "#32474"
+msgid "Heavy freezing rain"
+msgstr "Lluvia helada fuerte"
+
+msgctxt "#32475"
+msgid "Light snow"
+msgstr "Nevada débil"
+
+msgctxt "#32476"
+msgid "Snow"
+msgstr "Nieve"
+
+msgctxt "#32477"
+msgid "Heavy snow"
+msgstr "Nevada fuerte"
+
+msgctxt "#32478"
+msgid "Snow grains"
+msgstr "Nieve granulada"
+
+msgctxt "#32479"
+msgid "Light showers"
+msgstr "Chubascos débiles"
+
+msgctxt "#32480"
+msgid "Showers"
+msgstr "Chubascos"
+
+msgctxt "#32481"
+msgid "Heavy showers"
+msgstr "Chubascos fuertes"
+
+msgctxt "#32482"
+msgid "Snow showers"
+msgstr "Chubascos de nieve"
+
+msgctxt "#32483"
+msgid "Heavy snow showers"
+msgstr "Chubascos de nieve fuertes"
+
+msgctxt "#32484"
+msgid "Thunderstorm"
+msgstr "Tormenta"
+
+msgctxt "#32485"
+msgid "Thunderstorm with hail"
+msgstr "Tormenta con granizo"
+
+msgctxt "#32486"
+msgid "Thunderstorm with heavy hail"
+msgstr "Tormenta con granizo fuerte"

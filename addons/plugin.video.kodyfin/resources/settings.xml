@@ -125,7 +125,9 @@
          off), next_countdown (5, 10 or 15 s, or off: no countdown and no automatic play) and
          film_end (show or hide); new ids, as Ajustes' first draft stored skip_intro (ask, auto or
          never) and next_episode_auto, which a device that ran it keeps. The player's own switches,
-         ¿Sigues ahí? among them, are the service's settings. -->
+         ¿Sigues ahí? among them, are the service's settings. weather_city and weather_place: the city
+         typed in Pantalla for the weather beside the clock and the place picked for it (kodyfin.weather's
+         stored_place: its name and coordinates), which service.kodyfin reads; empty, the network's. -->
     <category id="ajustes" label="30260" help="">
       <group id="1">
         <setting id="user_name" type="string" label="30260" help="">
@@ -155,6 +157,28 @@
           <default>false</default>
           <visible>false</visible>
           <control type="toggle"/>
+        </setting>
+        <setting id="weather_city" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <setting id="weather_place" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
         </setting>
         <setting id="intro_skip" type="string" label="30260" help="">
           <level>0</level>

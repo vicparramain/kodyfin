@@ -34,7 +34,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, wizard
+from kodyfin import ai, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, weather, wizard
 from resources.lib import traktlogin
 
 PLUGIN = "plugin.video.kodyfin"
@@ -86,10 +86,15 @@ SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_
 # flags (kodyfin.filler), the plugin's filler_skip, which the plugin and the service read
 FILLER_SKIP = 2311
 SCREENSAVER, DELAY, CLOCK = 2401, 2402, 2404
+# El tiempo: the city of the weather beside the clock (the plugin's weather_city and weather_place, which
+# service.kodyfin reads; kodyfin.weather), the network's while none is typed
+WEATHER = 2405
+WEATHER_NETWORK, WEATHER_TYPE, WEATHER_HEADING, WEATHER_SAVED, WEATHER_NONE, WEATHER_LATER, WEATHER_OTHER = \
+    range(30790, 30797)
 # Aspecto (mockup 130): Modo's cards and Color de acento's swatches, lists this window fills
 MODE_PICKER, ACCENT_PICKER = 2407, 2408
 SECTION_OF_ROW = {MODE_PICKER: "display", ACCENT_PICKER: "display", CLOCK: "display", SCREENSAVER: "display",
-                  DELAY: "display"}
+                  DELAY: "display", WEATHER: "display"}
 # Mis servicios: a row per service, in kodyfin.providers.SERVICES' order (script-kodyfin-settings.xml's
 # 2501 on), and Mostrar alquiler y compra
 SERVICE_ROWS = dict(zip(range(2501, 2501 + len(providers.SERVICES)), (entry.key for entry in providers.SERVICES)))
@@ -396,6 +401,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_delay()
         elif control_id == CLOCK:
             self.pick_clock()
+        elif control_id == WEATHER:
+            self.pick_weather()
         elif control_id == MODE_PICKER:
             self.pick_look(control_id, mode=preferences.MODES[self.getControl(control_id).getSelectedPosition()])
         elif control_id == ACCENT_PICKER:
@@ -562,6 +569,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("delay", words.minutes.format(int(minutes or 0)))
         clock = self.clock_choice()
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
+        self.set("weather", addon.getSetting("weather_city").strip() or string(WEATHER_NETWORK))
         self.mark_pickers()
         self.show_services(addon)
 
@@ -753,6 +761,54 @@ class SettingsWindow(xbmcgui.WindowXML):
         skin_bool("kodyfin.noclock", choice == "hidden")
         if choice != "hidden":
             set_kodi_setting("locale.use24hourclock", preferences.CLOCK_VALUES[choice])
+
+    def pick_weather(self):
+        """El tiempo's city: Según la red (the network's approximate place), or one typed in Kodi's
+        keyboard (text sent from the phone reaches it too) and looked up with Open-Meteo's geocoding as
+        it is saved, its namesakes offered in our select dialog. The service hears of it at once
+        (NotifyAll) and shows that city's weather; a search that fails keeps the name, which the
+        service looks up later. The city never reaches the log."""
+        string = self.addon.getLocalizedString
+        city = self.addon.getSetting("weather_city").strip()
+        labels = [string(WEATHER_NETWORK)] + ([city, string(WEATHER_OTHER)] if city else [string(WEATHER_TYPE)])
+        chosen = self.choose(string(WEATHER_HEADING), labels, 1 if city else 0)
+        if chosen is None or (city and chosen == 1):
+            return
+        if chosen == 0:
+            if city:
+                self.save_weather("", "")
+            return
+        typed = (xbmcgui.Dialog().input(string(WEATHER_HEADING), defaultt=city, type=xbmcgui.INPUT_ALPHANUM)
+                 or "").strip()
+        if not typed:
+            return
+        try:
+            places = weather.search(typed)
+        except weather.WeatherError as error:
+            log("weather: {}".format(error), xbmc.LOGWARNING)
+            self.save_weather(typed, "")  # the service looks it up once it can
+            xbmcgui.Dialog().notification(string(WEATHER_HEADING), string(WEATHER_LATER), xbmcgui.NOTIFICATION_INFO,
+                                          4000, False)
+            return
+        if not places:
+            xbmcgui.Dialog().notification(string(WEATHER_HEADING), string(WEATHER_NONE).format(name=typed),
+                                          xbmcgui.NOTIFICATION_INFO, 4000, False)
+            return
+        picked = 0
+        if len(places) > 1:
+            picked = self.choose(string(WEATHER_HEADING), [weather.place_label(place) for place in places], None)
+            if picked is None:
+                return
+        place = places[picked]
+        self.save_weather(place["city"], weather.stored_place(place))
+        xbmcgui.Dialog().notification(string(WEATHER_HEADING), string(WEATHER_SAVED).format(city=place["city"]),
+                                      xbmcgui.NOTIFICATION_INFO, 3000, False)
+
+    def save_weather(self, city, stored):
+        self.addon.setSetting("weather_city", city)
+        self.addon.setSetting("weather_place", stored)
+        xbmc.executebuiltin("NotifyAll(service.kodyfin,weather)")  # the service asks at once
+        log("weather: {}".format("a city typed" if city else "the network's place"))
 
     # ----- Aspecto: the look ------------------------------------------------------------
 

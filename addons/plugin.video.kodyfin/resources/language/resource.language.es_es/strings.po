@@ -1040,3 +1040,32 @@ msgstr "Guardada en Mi lista"
 msgctxt "#30815"
 msgid "Removed from My list"
 msgstr "Quitada de Mi lista"
+
+# Ajustes, Pantalla, El tiempo (settingswindow.py's pick_weather): the city of the weather beside the clock
+msgctxt "#30790"
+msgid "From the network"
+msgstr "Según la red"
+
+msgctxt "#30791"
+msgid "Type a city…"
+msgstr "Escribir una ciudad…"
+
+msgctxt "#30792"
+msgid "Weather city"
+msgstr "Ciudad del tiempo"
+
+msgctxt "#30793"
+msgid "Now the weather of {city}"
+msgstr "Ahora, el tiempo de {city}"
+
+msgctxt "#30794"
+msgid "Nowhere is called «{name}»"
+msgstr "No encuentro ningún sitio llamado «{name}»"
+
+msgctxt "#30795"
+msgid "Kept: it will be looked up once there is a connection"
+msgstr "Guardada: se buscará en cuanto haya conexión"
+
+msgctxt "#30796"
+msgid "Type another city…"
+msgstr "Escribir otra ciudad…"
