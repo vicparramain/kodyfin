@@ -56,10 +56,6 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           install: RTVE Play arrives (a new install); uninstall and last change the
                           file as the companion would; each tells the service (Other.updated). clear
                           takes the stand-in and the row's file away; show prints the row
-  cpu [walks]             --pc only: Kodi's CPU on Inicio (psutil), idle 10 s with the focus on the carousel
-                          and on the row under it, then over walks of 12 keys (6 Down and 6 Up, 1.3 s
-                          apart): the whole process and its busiest thread, Kodi's main one, which draws.
-                          The PC is fast: compare two skins in turns, never the PC with the TV
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -923,67 +919,6 @@ def cmd_apps(action="fake", package=""):
     print("(* new, < last opened); source:", state["source"], "; companion:", state["companion"])
 
 
-def kodi_process():
-    import psutil
-    for process in psutil.process_iter(["name"]):
-        if (process.info["name"] or "").lower() == "kodi.exe":
-            return process
-    sys.exit("Kodi is not running")
-
-
-def cpu_over(process, action):
-    """CPU seconds of Kodi's process and of its busiest thread while action runs."""
-    def threads():
-        return {thread.id: thread.user_time + thread.system_time for thread in process.threads()}
-    before, total = threads(), sum(process.cpu_times()[:2])
-    started = time.perf_counter()
-    action()
-    wall = time.perf_counter() - started
-    after = threads()
-    busiest = max(after[tid] - before.get(tid, 0.0) for tid in after)
-    return busiest, sum(process.cpu_times()[:2]) - total, wall
-
-
-def cmd_cpu(walks="4"):
-    if not isinstance(TARGET, Pc):
-        sys.exit("cpu works on the computer only (--pc)")
-    process = kodi_process()
-
-    def focus(control):
-        bridge("builtin", "SetFocus({})".format(control))
-        time.sleep(1.5)
-
-    def idle():
-        time.sleep(10)
-
-    def walk():
-        for button in ["Input.Down"] * 6 + ["Input.Up"] * 6:
-            rpc(button)
-            time.sleep(1.3)
-    rpc("GUI.ActivateWindow", {"window": "home"})
-    time.sleep(2)
-    bridge("builtin", "SetFocus(5091)")  # Inicio from its start: the carousel
-    time.sleep(3)
-    for name, control in (("carousel", 5052), ("first row", 9900)):
-        if control == 9900:
-            rpc("Input.Down")
-            time.sleep(1.5)
-        main, whole, wall = cpu_over(process, idle)
-        print("idle on the {:<9} 10 s: main thread {:5.2f} s ({:4.1f} % of a core), Kodi {:5.2f} s".format(
-            name, main, main / wall * 100, whole))
-    rpc("Input.Up")
-    time.sleep(2)
-    mains = []
-    for _ in range(int(walks)):
-        bridge("builtin", "SetFocus(5091)")
-        time.sleep(3)
-        main, whole, wall = cpu_over(process, walk)
-        mains.append(main)
-        print("walk of 12 keys ({:.1f} s): main thread {:5.2f} s, Kodi {:5.2f} s".format(wall, main, whole))
-    print("walks' main thread: mean {:.2f} s, from {:.2f} to {:.2f} s".format(sum(mains) / len(mains), min(mains),
-                                                                          max(mains)))
-
-
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -1005,7 +940,6 @@ COMMANDS = {
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
     "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
     "trakt": cmd_trakt, "opensubtitles": cmd_opensubtitles, "gemini": cmd_gemini, "apps": cmd_apps,
-    "cpu": cmd_cpu,
 }
 
 
