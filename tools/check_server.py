@@ -199,13 +199,22 @@ TMDB_ENDPOINTS = [
     ("Key check (Ajustes, as the key is typed, and this tool)", "/3/authentication", []),
     # page is answered, as on TMDb's other lists, though the document leaves it out here
     ("Top 10: trending this week", "/3/trending/all/{time_window}", ["language", "page"]),
-    ("Termina la saga: a film's collection; Recomendado: with its recommendations appended",
-     "/3/movie/{movie_id}", ["language", "append_to_response"]),
+    # Mi lista's titles from elsewhere ask for their details with watch/providers appended (as one is
+    # added, then daily): an endpoint within the film's namespace, as append_to_response documents
+    ("Termina la saga: a film's collection; Recomendado: with its recommendations appended; Mi lista: "
+     "a film from elsewhere, with where to watch it", "/3/movie/{movie_id}", ["language", "append_to_response"]),
     ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
     # The film page's saga row too, which takes the collection's name from the same answer
     ("Termina la saga, a film's saga: a collection's name and films", "/3/collection/{collection_id}", ["language"]),
-    # Próximamente: when the next episode of a series the user follows airs (the daily work)
-    ("Proximamente: a series' next episode", "/3/tv/{series_id}", ["language"]),
+    # Próximamente: when the next episode of a series the user follows airs (the daily work); Mi lista:
+    # a series from elsewhere, with where to watch it appended
+    ("Proximamente: a series' next episode; Mi lista: a series from elsewhere", "/3/tv/{series_id}",
+     ["language", "append_to_response"]),
+    # Where a title the server lacks can be watched in Spain (kodyfin.providers): every country comes
+    # at once and Spain's is kept. JustWatch's data, credited wherever it shows (TMDb's terms). The
+    # person page's posters not on the server, and the same appended to Mi lista's details
+    ("Person page and Mi lista: where to watch a film", "/3/movie/{movie_id}/watch/providers", []),
+    ("Person page and Mi lista: where to watch a series", "/3/tv/{series_id}/watch/providers", []),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -228,13 +237,25 @@ TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
 TMDB_FIELDS = {
     "/3/trending/all/{time_window}": ["total_pages", "results.id", "results.media_type"],
-    "/3/movie/{movie_id}": ["belongs_to_collection.id"],
+    "/3/movie/{movie_id}": ["belongs_to_collection.id", "title", "original_title", "release_date", "runtime",
+                            "genres.name", "vote_average", "vote_count", "overview", "poster_path", "backdrop_path"],
+    # Spain's offers by kind. The document's examples give Spain a film's flatrate, rent, buy and ads (free
+    # too, answered live), and a series' flatrate only, though its rent and buy come as the film's (declared
+    # for other countries: checked live 30 Nov 2026)
+    "/3/movie/{movie_id}/watch/providers": [
+        "results.ES.flatrate.provider_id", "results.ES.flatrate.provider_name", "results.ES.flatrate.display_priority",
+        "results.ES.rent.provider_id", "results.ES.buy.provider_id", "results.ES.ads.provider_id"],
+    "/3/tv/{series_id}/watch/providers": [
+        "results.ES.flatrate.provider_id", "results.ES.flatrate.provider_name",
+        "results.ES.flatrate.display_priority"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
     # The document declares next_episode_to_air with no shape (its example is null): it has
     # last_episode_to_air's, whose fields are checked (and answered so, checked live 29 Nov 2026)
     "/3/tv/{series_id}": ["next_episode_to_air", "last_episode_to_air.air_date", "last_episode_to_air.season_number",
-                          "last_episode_to_air.episode_number"],
+                          "last_episode_to_air.episode_number", "name", "original_name", "first_air_date",
+                          "last_air_date", "status", "genres.name", "vote_average", "vote_count", "overview",
+                          "poster_path", "backdrop_path"],
     "/3/search/person": ["results.id", "results.name", "results.known_for_department", "results.gender",
                          "results.profile_path", "results.popularity"],
     "/3/person/{person_id}": ["id", "name", "biography", "birthday", "place_of_birth", "known_for_department",
@@ -504,7 +525,30 @@ def check_tmdb_live(key):
     paged = bool(second) and second != first
     print(f"  ok      key accepted; trending this week: {len(first)} films and series on page 1 of {pages}, "
           f"page 2 {'differs' if paged else 'is the same'}")
-    return 0 if paged else 1
+    return (0 if paged else 1) + check_tmdb_providers(key)
+
+
+def check_tmdb_providers(key):
+    """Spain's offers of a well-known film and series (Fight Club, Game of Thrones), as
+    kodyfin.providers reads them: kinds and counts only."""
+    from kodyfin import providers
+    client = tmdb.Client(key)
+    problems = 0
+    try:
+        for kind, tmdb_id in (("Movie", 550), ("Series", 1399)):
+            answer = client.watch_providers(kind, tmdb_id)
+            region = (answer.get("results") or {}).get(providers.REGION) or {}
+            found = providers.offers(answer)
+            kinds = sorted(name for name in region if name in providers.KINDS)
+            problems += not found
+            print(f"  {'ok' if found else 'WARN':7} {kind} {tmdb_id}: Spain has {', '.join(kinds) or 'nothing'}; "
+                  f"{len(found)} offers kept, the first {found[0].kind if found else '-'}")
+    except tmdb.TmdbError as error:
+        print(f"  WARN    {error}")
+        problems += 1
+    finally:
+        client.close()
+    return problems
 
 
 def _resolve(schema, spec):
