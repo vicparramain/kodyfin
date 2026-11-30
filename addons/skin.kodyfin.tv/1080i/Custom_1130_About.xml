@@ -21,15 +21,15 @@
     </control>
     <control type="group">
       <left>580</left>
-      <top>239</top>
+      <top>227</top>
       <control type="image">
         <width>760</width>
-        <height>602</height>
+        <height>626</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
       </control>
       <control type="image">
         <width>760</width>
-        <height>602</height>
+        <height>626</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
       </control>
       <control type="label">
@@ -109,12 +109,13 @@
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31549]</label>
       </control>
-      <!-- Hint at 17 px is a label font: two labels' lines of a textbox, set 24 px apart -->
+      <!-- Hint at 17 px is a label font: labels' lines of a textbox, set 24 px apart; three, as the
+           Spanish takes them (two cut its "Puede equivocarse") -->
       <control type="textbox">
         <left>40</left>
         <top>384</top>
         <width>680</width>
-        <height>48</height>
+        <height>72</height>
         <font>hint</font>
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31676]</label>
@@ -122,7 +123,7 @@
       <!-- As the DialogButton include draws Kodi's own dialog buttons -->
       <control type="button" id="10">
         <left>40</left>
-        <top>444</top>
+        <top>468</top>
         <width>680</width>
         <height>72</height>
         <pulseonselect>false</pulseonselect>
@@ -138,7 +139,7 @@
       </control>
       <control type="label">
         <left>40</left>
-        <top>540</top>
+        <top>564</top>
         <width>680</width>
         <height>22</height>
         <font>hint</font>
