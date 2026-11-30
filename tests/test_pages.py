@@ -270,6 +270,38 @@ def test_button_text_leaves_room_for_the_icon():
     assert value == "quedan 17 min[/COLOR]"
 
 
+def test_marcar_como_vista_keeps_one_width(movie, spanish):
+    # A press turns Marcar como vista into Marcar como no vista on the same page (and back): both are
+    # as wide as the wider as Kodi draws them, so the buttons after it never move
+    from kodyfin import fit
+
+    def drawn(button):
+        text = pages.button_text(button.label, button.value, button.alike)
+        return fit.kodi_width(text, pages.BUTTON_FONT, pages.BUTTON_SIZE)
+
+    seen = pages.movie_page(movie, spanish, fake_image_url).buttons[-1]
+    movie["UserData"] = {"Played": True}
+    unseen = pages.movie_page(movie, spanish, fake_image_url).buttons[-1]
+    assert (seen.kind, unseen.kind) == ("seen", "unseen")
+    assert drawn(seen) == drawn(unseen) == fit.kodi_width(pages.button_text(unseen.label), "inter-semibold", 24)
+    assert pages.button_text(seen.label, "", seen.alike).startswith(pages.button_text(seen.label))
+    # The English labels too
+    watched, unwatched = (pages.Button("seen", "Mark as watched", "", ("Mark as unwatched",)),
+                          pages.Button("unseen", "Mark as unwatched", "", ("Mark as watched",)))
+    assert drawn(watched) == drawn(unwatched)
+    # The other buttons are left as they are
+    assert pages.button_text("Mi lista") == pages.button_text("Mi lista", "", ())
+
+
+def test_padding_comes_within_a_pixel_and_never_over():
+    from kodyfin import fit
+    for pixels in range(-3, 60):
+        padding = pages._padding(pixels)
+        drawn = fit.kodi_width(padding, pages.BUTTON_FONT, pages.BUTTON_SIZE)
+        assert drawn == 0 if pixels <= 0 else pixels - 1 <= drawn <= pixels
+        assert set(padding) <= set(pages.PAD_SPACES)
+
+
 def test_tab_widths_follow_the_mockup():
     # Mockup 14 draws "Temporada 2 · 8" as a 183 px pill; the skin's text is larger (Inter 21),
     # so the pill is too. The fresh dot adds 20 px.

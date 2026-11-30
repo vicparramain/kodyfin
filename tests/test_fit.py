@@ -5,6 +5,14 @@ LONG = ("Tras el ataque a Pearl Harbor, cuatro estrellas del fútbol americano r
         "juegan un mítico partido en plena guerra que, para muchos, fue el más importante de su vida.")
 
 
+def test_kodi_width_adds_whole_pixel_advances():
+    # Kodi rounds each glyph's advance to whole pixels and adds them up, no kerning: the top bar's
+    # Buscar at 22 px is 15 + 13 + 12 + 13 + 13 + 9, where the advances' sum is 74.2
+    assert fit.kodi_width("Buscar", "inter-semibold", 22) == 75
+    assert [fit.kodi_width(space, "inter-semibold", 24) for space in (" ", "\u2009", "\u200a")] == [6, 4, 2]
+    assert fit.kodi_width("", "inter-semibold", 24) == 0
+
+
 def test_a_short_plot_stays_whole():
     assert fit.clamp("Una camionera y su hija.", *fit.HERO) == ("Una camionera y su hija.", False)
     assert fit.clamp("", *fit.HERO) == ("", False)
