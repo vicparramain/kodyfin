@@ -127,14 +127,17 @@ class Session(object):
         self.lock = threading.RLock()
         self.retry_at = 0.0
         self.failures = 0
-        self.seen = (None, None)  # (the account file's mtime, the account)
+        self.seen = (None, None)  # (the account file's bytes, the account)
         self.api = None
         self.checked = (0.0, False)  # (when, connected) for the scrobbler's ticks
 
     def account(self):
-        """The account file as it is now: read again whenever it changed."""
+        """The account file as it is now: parsed again whenever its bytes changed. Not by its mtime:
+        two writes within one tick of the file system's clock (the service's own renewal, then
+        Ajustes connecting) share one, and the second went unseen. The file is a few hundred bytes."""
         try:
-            stamp = os.path.getmtime(os.path.join(self.path, trakt.ACCOUNT))
+            with open(os.path.join(self.path, trakt.ACCOUNT), "rb") as handle:
+                stamp = handle.read()
         except OSError:
             stamp = None
         with self.lock:
