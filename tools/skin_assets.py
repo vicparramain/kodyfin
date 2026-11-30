@@ -859,6 +859,8 @@ INICIO_STAMPS = (("watched", "kodyfin.watched"), ("w", "kodyfin.w.{}"), ("ai", "
 # carousel is loading; a row near the focus waits for new values; the preload has a row to open or
 # to let load again
 INICIO_LOADING, INICIO_NEAR, INICIO_DUE = 5093, 5094, 5095
+# A second since Home first showed after the skin loaded (Timers.xml's inicioskin, which never stops)
+SKIN_LOADED = "Integer.IsGreater(Skin.TimerElapsedSecs(inicioskin),0)"
 
 
 def stamps(spec):
@@ -924,11 +926,13 @@ def inicio(lines):
             ["!" + hidden(spec.id)] if spec.hide and spec.id not in FEEDS_OTHERS else [])
 
     def opened(k):
-        """Row k is open: None for the first ones, open from the start."""
+        """Row k is open: None for the first ones, open from the start. The others wait for the
+        first second of Timers.xml's inicioskin, which clears the two marks as Home first shows after
+        a skin load: a reload keeps Home's properties, not what its lists hold."""
         if k < INICIO_FIRST:
             return None
-        return "[Integer.IsGreaterOrEqual({},{}) | Integer.IsGreaterOrEqual({},{})]".format(
-            reach, max(1, k - INICIO_AHEAD), preload, k)
+        return "[{} + [Integer.IsGreaterOrEqual({},{}) | Integer.IsGreaterOrEqual({},{})]]".format(
+            SKIN_LOADED, reach, max(1, k - INICIO_AHEAD), preload, k)
 
     def unchanged(spec):
         """Each value that reloads the row is the one it was last let load with."""
