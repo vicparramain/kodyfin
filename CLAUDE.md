@@ -19,6 +19,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - English for code, comments, identifiers and source strings (resource.language.en_gb). Spanish lives in resource.language.es_es.
 - No secrets or personal data in the repo: server URL, users, tokens, API keys, Trakt credentials. Local dev values go in .env, which git ignores (see .env.example).
 - Cached rows, server-resized images, no live blur, rows load only for the visible section.
+- Ponme al día and ¿Qué me he perdido? never tell anything after where the household is: only text from before the point goes to Gemini (subtitles up to it, summaries of earlier episodes, never the overview of a film or an episode not finished), and the prompt forbids adding, guessing and deducing (kodyfin.recap). Fetch subtitles ahead, in a thread with the long timeout, and few: the first request for a file's embedded track makes the friend's server read the whole file.
 
 ## Workflow
 - Analyse feasibility and agree the plan before writing code for a new part. Work in the spec's build order.
@@ -32,12 +33,14 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Small commits, one add-on per change when possible.
 - Gemini (kodyfin.ai): only the title, year, genres, type and rating of titles, and Buscar's request, ever go to Google; candidates as local numbers. python tools/check_gemini.py checks the API against its discovery document and the model (no quota spent); --live and tools/ai_try.py spend the user's free daily quota, shared with their own use: a handful of requests, never a loop. tools/ai_try.py keeps the server index and the household's titles outside the repo.
 - The Bash tool's heredocs can halve backslashes: a Python edit script holding regexes (a `\b` written as `\\b`) goes through the Write tool, or it may write a backspace into the file. Scan an edited file for control characters before committing.
+- Gemini prompts: try them first on the tests' invented series (python tools/recap_try.py invented, whose text after the point holds words no answer may), then a few live calls on real data, read only (recap_try.py list, recap, missed); each call spends the user's free quota. A text the model writes for the household to read goes at temperature 0.4: at Gemini 3's default 1.0, Flash-Lite misspelt Spanish now and then.
+- A subtitle track of signs is often left unflagged, even as the file's default (the film Smile's: 11 cues): tell the dialogue by its cues per minute of runtime (kodyfin.recap.enough); once the server has extracted a file's tracks, the others come in 0.2 s.
 - Trakt: follow developer.trakt.tv's API document (tools/check_server.py checks it; the Apiary blueprint is deprecated). Never write to the user's Trakt account to test (scrobbles, history, ratings): tests use fake answers, the PC a fake Client ID or a device code that expires unused. The first sync, both ways, runs on the TV with the user's OK (Ajustes' Sincronizar lo visto con Trakt). Trakt's watched shows no longer carry their seasons: episodes come from /sync/watched/episodes (paged, by their own ids) and /sync/history (each play with its episode's ids and its show's); match episodes by their own ids, by numbers only where the numbering surely agrees.
 
 ## Skin notes (Kodi behaviour that cost time)
 - Each list item is clipped to its layout box, zoomed with it. Leave a margin in itemlayout/focusedlayout for the focus ring and shift the list to compensate.
 - In static <content>, a value that is only digits is read as a string id ($LOCALIZE). Wrap numbers in $NUMBER[...].
-- Labels do not wrap inside list layouts; use a textbox. Kodi has no bottom alignment for text.
+- Labels do not wrap inside list layouts; use a textbox. Kodi has no bottom alignment for text, and a textbox never sizes to its text: Python publishes the lines it takes (kodyfin.fit, kodyfin.recap.lines_of) and what follows moves by them with Conditional slides (the Info panel's plotlines, Ponme al día's lines).
 - Two images with the same rounded mask add up at the anti-aliased corners and leave a light rim: draw one masked layer at a time, and keep overlays 1 px inside the curve.
 - Rendering is about 1 % wider than the browser's; leave a few px of slack where the mockups fit text exactly.
 - The Spanish language pack picks the region "Canarias (12 horas)"; set "España (24 horas)" for the 24-hour clock.
