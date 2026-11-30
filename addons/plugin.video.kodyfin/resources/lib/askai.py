@@ -15,8 +15,9 @@ window's tick (searchwindow.py):
 One request is in flight at most: a newer one waits for it, and the older answer is kept for when
 the same query comes back (answers are cached by plain query) but not shown.
 
-Nothing but the request and the titles' title, year, genres and type goes to Google; TMDb gets the
-query (as for Personas) and the title Gemini named. The log says counts and times, never a query or a
+Nothing but the request, the titles' title, year, genres and type and their cards (the runtime,
+seasons and episodes, the rating, the country and the premise: aisearch.cards) goes to Google; TMDb
+gets the query (as for Personas) and the title Gemini named. The log says counts and times, never a query or a
 title.
 """
 
@@ -232,7 +233,7 @@ class Asker(object):
         except Exception as error:  # the runtimes are a refinement: without them, the likeliest
             log("runtimes: {}".format(error), xbmc.LOGWARNING)
             keys = keys[:ai.ASK_CANDIDATES]
-        candidates = pool.entries(keys, wish)
+        candidates = aisearch.cards(pool, keys, wish, self.api)  # each with its card, for its reason
         picked = time.monotonic()
         client = ai.Client(key, model, timeout=ai.ASK_TIMEOUT)
         try:
