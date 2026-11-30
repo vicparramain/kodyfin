@@ -11,7 +11,8 @@ none that another row of Inicio shows today). Nothing more is sent than the pass
 today's are new.
 
 What the model forgets is checked here, as kodyfin.ai checks the reasons:
-- a name loses its quotes and full stop and goes when it is too short or too long, holds a banned
+- a name loses its quotes and full stop, speaks in the singular (kodyfin.reasons.singular: "para
+  vuestras tardes" says "para tus tardes"), and goes when it is too short or too long, holds a banned
   word (kodyfin.ai.BANNED) or praise ("obra maestra", "imprescindible"), names a title the
   household watched, says no more than a genre or a kind, or says how many episodes; a name said
   in the last days, or twice today, goes too;
@@ -190,13 +191,16 @@ def watched_names(history):
 
 def clean_name(text, watched=()):
     """A theme's name as it may show: one line, no quotes around it nor a full stop after it, its first
-    letter in capitals; "" when it is too short or too long, has a banned word or praise, names a
-    title the household watched (watched: watched_names) or says no more than a genre or a kind."""
+    letter in capitals, in the singular (kodyfin.reasons.singular); "" when it is too short or too long,
+    has a banned word or praise, names a title the household watched (watched: watched_names) or says
+    no more than a genre or a kind."""
+    from . import reasons
     # No brackets: Kodi reads [B] and the like in a label as formatting
     text = re.sub(r"\[/?[A-Za-z]+[^\]]*\]", " ", str(text or ""))
     text = " ".join(text.replace("[", " ").replace("]", " ").split()).strip(" \"'«»“”")
     while text.endswith(".") and not text.endswith("..."):
         text = text[:-1].rstrip()
+    text = reasons.singular(text)
     if not SHORTEST <= len(text) <= LONGEST or ai.BANNED.search(text):
         return ""
     plain = ai.plain(text)
@@ -333,12 +337,12 @@ def pool(catalog, profile, scored, first, count=POOL):
 
 # ----- the prompt ------------------------------------------------------------------------------
 
-TASK = """- «Filas temáticas»: {fewest} o {count} temas para la pareja, como las filas temáticas de Netflix, que sigan lo que han visto y valorado. Para cada tema, un nombre y de {asked} a {most} títulos del 1 al {last}, el que mejor encaje primero; ninguno de «Elegidas para ti» y ninguno en dos temas.
-  El nombre, en español de España y de 15 a 40 caracteres: evocador pero honesto, que diga un plan, un tono o un momento y no solo un género, del estilo de «Thrillers que no te dejan respirar», «Para una noche de lluvia» o «Comedias para reír juntos», sin copiarlos.
+TASK = """- «Filas temáticas»: {fewest} o {count} temas para quien ve la tele, como las filas temáticas de Netflix, que sigan lo que ha visto y valorado. Para cada tema, un nombre y de {asked} a {most} títulos del 1 al {last}, el que mejor encaje primero; ninguno de «Elegidas para ti» y ninguno en dos temas.
+  El nombre, en español de España, de tú si le habla, y de 15 a 40 caracteres: evocador pero honesto, que diga un plan, un tono o un momento y no solo un género, del estilo de «Thrillers que no te dejan respirar», «Para una noche de lluvia» o «Comedias para desconectar», sin copiarlos.
   Todo lo que diga el nombre tiene que ser cierto para cada uno de sus títulos según los datos que te damos: si dice series, películas, anime, un género, una década, clásicas o recientes, que lo sean todos. Lo comprobamos: un título que no encaje se quita, y un tema que se quede con menos de {least} se descarta. Si sus títulos no comparten un género, que el nombre hable de lo que sí compartan.
   Si dice que son cortas, que lo sean: películas de hasta 100 minutos o series de capítulos de hasta media hora. No digas cuántos capítulos o temporadas tienen.
   En el nombre, ni títulos ni personas ni premios, y nada de «obra maestra», «joya», «imprescindible» ni «lo mejor».
-  Si han visto anime, uno de los temas puede ser de anime."""
+  Si ha visto anime, uno de los temas puede ser de anime."""
 AVOID = "  Nombres de días anteriores, que no debes repetir: {names}."
 
 
@@ -365,10 +369,13 @@ def schema(last):
 
 def shown(record):
     """The themed rows on show: [{"name", "ids", "4k", "short"?}] of ai.json (kodyfin.ai): today's, or
-    the last good set's while today's answer is missing; none without a key or with the switch off."""
+    the last good set's while today's answer is missing; none without a key or with the switch off. A
+    name given in the plural before 30 November 2026 reads in the singular (kodyfin.reasons.singular)."""
+    from . import reasons
     if not record or record.get("state") in (ai.OFF, ai.NO_KEY):
         return []
-    return [theme for theme in record.get("themes") or [] if theme.get("name") and theme.get("ids")]
+    return [dict(theme, name=reasons.singular(theme["name"])) for theme in record.get("themes") or []
+            if theme.get("name") and theme.get("ids")]
 
 
 def runs_short(item):
