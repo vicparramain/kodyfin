@@ -31,6 +31,7 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),movie) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
       <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
            focus, a second step for Más como esta under the saga (nested, so going from one to the
            other only moves on) -->
@@ -172,6 +173,7 @@
         <itemgap>14</itemgap>
         <visible>Integer.IsGreater(Container(800).NumItems,0)</visible>
         <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
+        <include content="RowFresh"><param name="fresh" value="$EXP[MovieCastFresh]"/></include>
         <control type="label">
           <width>auto</width>
           <height>40</height>
@@ -197,6 +199,9 @@
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
+        <!-- Another film's people (the page left) stay in the row while this one's load: unseen, and
+             this one's fade in (as each row of a page, its items' property for) -->
+        <include content="RowFresh"><param name="fresh" value="$EXP[MovieCastFresh]"/></include>
         <!-- A row goes back to its first item as the focus leaves it, as on Inicio -->
         <onup>SetFocus(800,0,absolute)</onup>
         <onup>8000</onup>
@@ -228,7 +233,7 @@
         <orientation>horizontal</orientation>
         <itemgap>14</itemgap>
         <visible>$EXP[PageHasSaga]</visible>
-        <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+        <include content="RowFresh"><param name="fresh" value="$EXP[MovieSagaFresh]"/></include>
         <control type="label">
           <width>auto</width>
           <height>40</height>
@@ -264,7 +269,7 @@
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <onclick>SetFocus(8000)</onclick>
         <onclick condition="!String.IsEqual(Container(805).ListItem.Property(here),true)">Container.Update($INFO[Container(805).ListItem.FileNameAndPath])</onclick>
-        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(805).NumItems,0)">Conditional</animation>
+        <include content="RowFresh"><param name="fresh" value="$EXP[MovieSagaFresh]"/></include>
         <include content="PosterLayouts"><param name="list" value="805"/></include>
         <content target="videos">$VAR[SagaPath]</content>
       </control>
@@ -282,6 +287,7 @@
           <label>$LOCALIZE[31031]</label>
           <!-- Not while the saga loads: it would show in the saga's place, then go -->
           <visible>Integer.IsGreater(Container(810).NumItems,0) + !Container(805).IsUpdating</visible>
+          <include content="RowFresh"><param name="fresh" value="$EXP[MovieSimilarFresh]"/></include>
         </control>
         <control type="fixedlist" id="810">
           <left>92</left>
@@ -299,6 +305,7 @@
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8000)</onclick>
           <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
+          <include content="RowFresh"><param name="fresh" value="$EXP[MovieSimilarFresh]"/></include>
           <include content="PosterLayouts"><param name="list" value="810"/></include>
           <content target="videos">$VAR[MovieSimilarPath]</content>
         </control>
@@ -310,6 +317,7 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),series) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
       <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
            second step for Más como esta (nested, so going from one to the other only moves on) -->
       <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801) | Control.HasFocus(811)">Conditional</animation>
@@ -423,6 +431,8 @@
             <onclick>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onclick>
             <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
             <onclick>SetFocus(700,0,absolute)</onclick>
+            <!-- Another series' tabs (the page left) stay while this one's load: unseen meanwhile -->
+            <include content="RowFresh"><param name="fresh" value="$EXP[SeriesTabsFresh]"/></include>
             <include>SeasonTabLayouts</include>
             <content target="videos">$VAR[SeasonsPath]</content>
           </control>
@@ -448,6 +458,7 @@
             <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+            <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
             <itemlayout width="376" height="284">
               <include>EpisodeBody</include>
             </itemlayout>
@@ -478,6 +489,7 @@
             <font>bodysmall</font>
             <textcolor>body</textcolor>
             <label>$INFO[Container(700).ListItem.Property(plot)]</label>
+            <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
           </control>
           <control type="label">
             <left>96</left>
@@ -487,6 +499,7 @@
             <font>caption</font>
             <textcolor>quiet</textcolor>
             <label>$INFO[Container(700).ListItem.Property(aired)]</label>
+            <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
           </control>
         </control>
 
@@ -499,6 +512,7 @@
           <orientation>horizontal</orientation>
           <itemgap>14</itemgap>
           <visible>Integer.IsGreater(Container(801).NumItems,0)</visible>
+          <include content="RowFresh"><param name="fresh" value="$EXP[SeriesCastFresh]"/></include>
           <control type="label">
             <width>auto</width>
             <height>40</height>
@@ -537,6 +551,7 @@
           <onclick>SetFocus(50)</onclick>
           <onclick>Container.Update($INFO[Container(801).ListItem.FileNameAndPath]&amp;ci=$INFO[Container(801).ListItem.Property(index)]&amp;t=$INFO[System.Time(hh:mm:ss)])</onclick>
           <onclick>ClearProperty(kodyfin.back,videos)</onclick>
+          <include content="RowFresh"><param name="fresh" value="$EXP[SeriesCastFresh]"/></include>
           <include content="CastLayouts"><param name="list" value="801"/></include>
           <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=cast&amp;id=]</content>
         </control>
@@ -551,6 +566,7 @@
           <textcolor>text</textcolor>
           <label>$LOCALIZE[31031]</label>
           <visible>Integer.IsGreater(Container(811).NumItems,0)</visible>
+          <include content="RowFresh"><param name="fresh" value="$EXP[SeriesSimilarFresh]"/></include>
         </control>
         <control type="fixedlist" id="811">
           <left>92</left>
@@ -568,6 +584,7 @@
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8100)</onclick>
           <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>
+          <include content="RowFresh"><param name="fresh" value="$EXP[SeriesSimilarFresh]"/></include>
           <include content="PosterLayouts"><param name="list" value="811"/></include>
           <content target="videos">$VAR[SeriesSimilarPath]</content>
         </control>
@@ -753,6 +770,7 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
       <!-- Under the top bar while it shows, the focus on the pills or the first row; once it goes
            lower the bar fades out and the grid rises into its room, as Inicio's rows do. The
            letters stay: from 226 they would not fit lower. -->

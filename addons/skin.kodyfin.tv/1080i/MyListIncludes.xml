@@ -95,6 +95,7 @@
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
 
       <!-- The hero of the focused title, its art with the fallback tone under it -->
       <control type="group">
