@@ -6,7 +6,8 @@ candidates, today's picks) goes to ai.json in the plugin's profile, with no answ
 of another day would name titles today's rows may show. The themed rows are the exception: the
 last good set stays meanwhile, less what today's rows show or was begun or disliked since, and
 should today's request fail (kodyfin.themes.carry, a few days at most). Then, while Kodi is idle as
-the rest of the daily work, one request to Gemini, and again within the day when it failed (no
+the rest of the daily work, one request to Gemini at the service's turn (kodyfin.ai.TURN, which
+the translation of subtitles and the recaps take too), and again within the day when it failed (no
 quota, Gemini busy: kodyfin.ai.due says when, a few times a day at most). With no key or the switch
 off, the record says so and the rows fold away. A new key, model or the switch turned on asks at
 the next minute's look, once Kodi is idle.
@@ -104,7 +105,8 @@ def run(quiet, now=None):
         return record.get("state")
     client = ai.Client(key, model)
     try:
-        result, answer = ai.daily(client, record["input"])
+        with ai.TURN:  # the service's turn: the translation of subtitles and the recaps ask with the same key
+            result, answer = ai.daily(client, record["input"])
     except ai.AiError as error:
         ai.settle(record, key, model, serverindex.utcnow(), error=error)
         log("no answer ({}): {}; next try after {}; {} themed rows of {} kept meanwhile".format(
