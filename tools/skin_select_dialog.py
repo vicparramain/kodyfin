@@ -25,7 +25,7 @@ ROW_W = WIDTH - 2 * PAD
 HEADER = {True: 144, False: 108}
 TITLE = {True: 68, False: 40}
 PROGRESS = 41     # the resume question's progress row: gap 20 and 21 px
-WHERE = 40        # a title not here's line of where to watch it (mockup L32): gap 14 and 26 px
+WHERE = 44        # a title from elsewhere's line of where to watch it (mockup L32): gap 14 and 30 px
 WHERE_ROWS = 4    # its options: Añadir a Mi lista, Ver en <app>, Ver tráiler
 BUTTONS = 80      # gap 24 and Kodi's buttons, 56
 HINT_GAP = {True: 24, False: 46}
@@ -283,26 +283,36 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
           <label>$INFO[Window(Home).Property(kodyfin.menu.progress)]</label>
         </control>
       </control>
-      <!-- A title not here (mockup L32): where to watch it, after its app's mark (media/sources) -->
+      <!-- A title from elsewhere (mockup L32): where to watch it, after its service's official logo
+           (TMDb's, kodyfin.menu.mark; the mask and edge of media/sources) -->
       <control type="grouplist">
         <left>{pad}</left>
         <top>{where_top}</top>
         <width>{row_w}</width>
-        <height>26</height>
+        <height>30</height>
         <orientation>horizontal</orientation>
-        <itemgap>10</itemgap>
+        <itemgap>12</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <visible>{where_on}</visible>
-        <control type="image">
-          <width>36</width>
-          <height>26</height>
-          <texture>$INFO[Window(Home).Property(kodyfin.menu.mark),sources/,-26.png]</texture>
-          <aspectratio align="left">keep</aspectratio>
+        <control type="group">
+          <width>30</width>
+          <height>30</height>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.menu.mark))</visible>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture diffuse="masks/logo.png" background="true">$INFO[Window(Home).Property(kodyfin.menu.mark)]</texture>
+            <aspectratio>stretch</aspectratio>
+          </control>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture>sources/edge-30.png</texture>
+          </control>
         </control>
         <control type="label">
           <width>auto</width>
-          <height>26</height>
+          <height>30</height>
           <aligny>center</aligny>
           <font>mono19</font>
           <textcolor>body</textcolor>
@@ -377,7 +387,7 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
            list_h=MAX_ROWS * ROW - 8, long=LONG,
            list_slides="\n".join([slide(PROGRESS, PROGRESS_ON), slide(WHERE, WHERE_ON),
                                    slide(HEADER[False] - HEADER[True], PLAIN)]),
-           where_top=TITLE[True] + 46 + 14, where_on=WHERE_ON, hint_own=HINT_OWN,
+           where_top=TITLE[True] + 46 + 12, where_on=WHERE_ON, hint_own=HINT_OWN,
            footer=first_footer, footer_slides=footer_slides(), button5=dialog_button(5), button8=dialog_button(8),
            hint=HINT, hint_gap=HINT_GAP[False] - HINT_GAP[True], plain=PLAIN, buttons=BUTTONS,
            with_buttons=WITH_BUTTONS)

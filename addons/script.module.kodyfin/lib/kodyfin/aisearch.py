@@ -5,7 +5,8 @@ request rather than a title ("algo de miedo cortito", "terror japonés", "tío q
 día") and no key has come for SETTLE seconds, one request goes to Gemini (kodyfin.ai.ask), which
 decides itself whether the text describes one specific title or a mood. Its answer is a row of
 available titles with their reasons and, for a title it recognised, "Es esta: …" at the top
-(available) or one line saying it is not available.
+when it is available; one that is not goes unnamed but for the row of titles like it ("Parecidas a
+«…»"): a title nobody can watch is never shown, nor said to be missing (the user's rule).
 
 What goes to Google is only what passes three checks, so a title being typed never does:
 - wants_ai(text): the query's own words. A single word never; a request cue is needed: words that
@@ -381,8 +382,9 @@ def alike_keys(catalog, recommended, skip=(), count=ALIKE):
 MOOD, FOUND, MISSING, UNSURE = "mood", "found", "missing", "unsure"
 
 # kind: MOOD (no title recognised), FOUND (sure, and available: its card at the top), MISSING (sure,
-# not available: one line) or UNSURE (several, or not sure: the available ones as cards); found:
-# the title keys of the matches available, in Gemini's order; missing: the matches not available
+# not available: only the row of titles like it) or UNSURE (several, or not sure: the available ones
+# as cards); found: the title keys of the matches available, in Gemini's order; missing: the matches
+# not available, which the window never names
 Outcome = namedtuple("Outcome", "kind matches found missing")
 
 
@@ -408,37 +410,12 @@ class Texts(object):
     for_request = "For “{request}”"
     found = "It's this one: {title}"
     alike = "Like “{title}”"
-    missing = "It's “{title}”{year}, but it isn't available"
-    maybe_missing = "It may be {titles}, but it isn't available"
-    maybe_missing_many = "It may be {titles}, but they aren't available"
     which = "Is it one of these?"
     which_one = "Is it this one?"
-    not_available = "Not available: {titles}"
-    not_available_many = "Not available: {titles}"
-    quoted = "“{title}”"
     year = " ({year})"
-    either = "{first} or {second}"
-    listed = "{first}, {second}"
 
 
-def named(match, texts, quoted=True):
-    """'«Atrapado en el tiempo» (1993)', or without quotes 'Atrapado en el tiempo (1993)'."""
-    name = texts.quoted.format(title=match.name) if quoted else match.name
-    return name + (texts.year.format(year=match.year) if match.year else "")
-
-
-def listed(matches, texts):
-    """'«A» (2004) o «B» (2010)', '«A», «B» o «C»'."""
-    names = [named(match, texts) for match in matches]
-    if len(names) <= 1:
-        return "".join(names)
-    head = names[0]
-    for name in names[1:-1]:
-        head = texts.listed.format(first=head, second=name)
-    return texts.either.format(first=head, second=names[-1])
-
-
-Headlines = namedtuple("Headlines", "top line row")
+Headlines = namedtuple("Headlines", "top row")
 
 
 def plain_fit(place, template, **values):
@@ -447,30 +424,24 @@ def plain_fit(place, template, **values):
 
 
 def headlines(result, request, texts, found_names=None, fit=plain_fit):
-    """The words of an answer: top (the title of the row of what was recognised, "" for none), line
-    (what is not available, "" for nothing) and row (the AI row's title). result: an Outcome;
-    found_names: {title key: (name, year)} as the server has them, for "Es esta"; fit(place, template,
-    **values): the text of a template at its place ("top", "line" or "row"), which the window fits."""
+    """The words of an answer: top (the title of the row of what was recognised, "" for none) and row
+    (the AI row's title). What is not available is never named: a title recognised that the server
+    lacks leaves only "Parecidas a «…»", and of several it may be only the available ones show.
+    result: an Outcome; found_names: {title key: (name, year)} as the server has them, for "Es esta";
+    fit(place, template, **values): the text of a template at its place ("top" or "row"), which the
+    window fits."""
     found_names = found_names or {}
     for_request = fit("row", texts.for_request, request=request)
     if result.kind == MOOD:
-        return Headlines("", "", for_request)
+        return Headlines("", for_request)
     lead = result.matches[0]
     if result.kind == FOUND:
         name, year = found_names.get(lead.key) or (lead.name, lead.year)
-        return Headlines(fit("top", texts.found, title=name + (texts.year.format(year=year) if year else "")), "",
+        return Headlines(fit("top", texts.found, title=name + (texts.year.format(year=year) if year else "")),
                          fit("row", texts.alike, title=name))
-    if result.kind == MISSING:
-        return Headlines("", fit("line", texts.missing, title=lead.name,
-                                 year=texts.year.format(year=lead.year) if lead.year else ""),
-                         fit("row", texts.alike, title=lead.name))
     if result.found:
-        template = texts.not_available_many if len(result.missing) > 1 else texts.not_available
-        line = fit("line", template, titles=listed(result.missing, texts)) if result.missing else ""
-        return Headlines(texts.which if len(result.found) > 1 else texts.which_one, line, for_request)
-    template = texts.maybe_missing_many if len(result.missing) > 1 else texts.maybe_missing
-    return Headlines("", fit("line", template, titles=listed(result.missing, texts)),
-                     fit("row", texts.alike, title=lead.name))
+        return Headlines(texts.which if len(result.found) > 1 else texts.which_one, for_request)
+    return Headlines("", fit("row", texts.alike, title=lead.name))
 
 
 def fit_to(width, font, size, template, **values):
