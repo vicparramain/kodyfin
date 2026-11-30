@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The AI's picks (mockups 100 to 104): rows of posters with the reason Gemini wrote under each. -->
+<!-- The AI's picks (mockups 100, 113 and 114): rows of posters with the reason Gemini wrote under each. -->
 <includes>
-  <!-- Elegidas para ti (mockup 100), and Buscar's answer to Dime qué te apetece (mockup 103): PosterLayouts
+  <!-- Elegidas para ti (mockup 100), and Buscar's AI rows (mockups 113 and 114): PosterLayouts
        with the reason under the poster, two lines of Inter 19 at most (the plugin cuts it to them with an
        ellipsis: ListItem.Property(reason)), quiet, in white on the focused poster. Layouts of 264x444:
        the poster at 4,4, the reason 14 px under it; the focused poster grows by 11 px downwards, so its
