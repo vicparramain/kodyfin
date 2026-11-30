@@ -1528,11 +1528,13 @@ def build_rows():
 CAROUSEL_COUNTS = ("Window.IsActive(home) + Control.HasFocus({}) + Integer.IsGreater(Container({}).NumItems,1) + "
                    "String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + "
                    "!System.ScreenSaverActive").format(PICK_CARD, PICK_LIST)
-# Not while the carousel fades, nor in the second before a fade is due (8 s on the pick, 9 s since
-# the last key), so a row never starts loading as a fade starts; the fade itself waits for a row
-# that is loading
-CAROUSEL_FADE_DUE = ("Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),7) + "
-                     "System.IdleTime(8)")
+# How long a pick stays before the next fades in (the user's 15 s, 1 December 2026; 8 before)
+CAROUSEL_SECONDS = 15
+# Not while the carousel fades, nor in the second before a fade is due (CAROUSEL_SECONDS on the pick,
+# a second more since the last key), so a row never starts loading as a fade starts; the fade itself
+# waits for a row that is loading
+CAROUSEL_FADE_DUE = ("Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),{}) + "
+                     "System.IdleTime({})").format(CAROUSEL_SECONDS - 1, CAROUSEL_SECONDS)
 
 
 def write_inicio_timers(conditions):
@@ -1587,7 +1589,7 @@ def write_inicio_timers(conditions):
               '    <onstop>SetProperty(kodyfin.hero.key,"$VAR[HeroKey]",home)</onstop>',
               "  </timer>",
               "  <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on",
-              "       the same pick and 9 s since the last key (its dot starts filling a second after a key), the",
+              "       the same pick and {} s since the last key, the".format(CAROUSEL_SECONDS + 1),
               "       next pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and",
               "       the fade ends. Leaving the carousel, a dialog or the screensaver stops the count; Left and",
               "       Right clear a fade under way, so the move never comes twice. The user's choice: the one",
@@ -1595,10 +1597,10 @@ def write_inicio_timers(conditions):
               "       row's arrival never halts it midway. -->",
               "  <timer>",
               "    <name>carousel</name>",
-              "    <description>Fade the carousel's next pick in after 8 s with no key</description>",
+              "    <description>Fade the carousel's next pick in after {} s with no key</description>".format(CAROUSEL_SECONDS),
               '    <start reset="true">{}</start>'.format(CAROUSEL_COUNTS),
-              "    <stop>![{}] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9) + !{}]</stop>".format(
-                  CAROUSEL_COUNTS, conditions["loading"]),
+              "    <stop>![{}] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),{}) + System.IdleTime({}) + !{}]</stop>".format(
+                  CAROUSEL_COUNTS, CAROUSEL_SECONDS, CAROUSEL_SECONDS + 1, conditions["loading"]),
               '    <onstop condition="{}">SetProperty(kodyfin.car.fade,1,home)</onstop>'.format(CAROUSEL_COUNTS),
               "  </timer>",
               TIMERS_END]
