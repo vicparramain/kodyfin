@@ -120,6 +120,7 @@ FOLLOWING_PATH = PROFILE + "following.json"  # kodyfin.following.FILENAME: the s
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
 RATINGS_PATH = PROFILE + "ratings.json"  # what kodyfin rated (kodyfin.ratings.FILENAME): the taste
+SEARCH_PATH = PROFILE + "aisearch.json"  # kodyfin.searchpool.FILENAME: Buscar's AI row's pool, ready
 ANIME_PATH = PROFILE + "anime.json"  # Fribb's anime map for AniSkip (resources/lib/skips.py)
 ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plenty
 FILLER_PATH = PROFILE + filler.FILENAME  # the anime's filler and recap marks, which the plugin reads
@@ -432,7 +433,7 @@ def make_rows(monitor, after_sync=False):
                                  pause=pause_for(monitor, gentle),
                                  log=lambda message: log("daily rows: " + message, xbmc.LOGWARNING),
                                  ratings_path=xbmcvfs.translatePath(RATINGS_PATH),
-                                 trakt=traktservice.rows_data())
+                                 trakt=traktservice.rows_data(), search_path=xbmcvfs.translatePath(SEARCH_PATH))
     except (jellyfin.JellyfinError, sqlite3.Error, OSError) as error:
         log("daily rows: " + str(error), xbmc.LOGWARNING)
         return
@@ -445,10 +446,12 @@ def make_rows(monitor, after_sync=False):
         log("daily rows: stopped as Kodi closes")
         return
     aipass.new_input(serverindex.fingerprint(api), summary.ai)
-    # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed
-    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s".format(
+    # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed; Buscar:
+    # the titles its AI row may offer and how many have their card
+    log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s; Buscar: {}".format(
         ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.genres,
-        summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds))
+        summary.requests, summary.tmdb_requests, summary.tmdb, summary.seconds,
+        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not prepared"))
 
 
 def trakt_work(monitor, session, state):
