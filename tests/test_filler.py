@@ -315,6 +315,12 @@ def test_the_daily_work_gives_way(tmp_path):
     two = AnimeMap([[61, 700, 1, 0, None, None, 0], [62, 700, 2, 0, None, None, 0]])
     summary = filler.refresh(api, ["anime"], two, path, str(tmp_path / "down.json"), "src", get=down, now=NOW)
     assert summary.state == "failed" and len(tries) == 1 and filler.due(path, NOW + 3600)
+    # The daily work's pause before a request to the server says stop: nothing written, nothing asked
+    asked_before = list(api.asked)
+    summary = filler.refresh(api, ["anime"], amap, str(tmp_path / "paused.json"), str(tmp_path / "p.json"), "src",
+                             get=lambda url, timeout: (200, page), pause=lambda: True, now=NOW)
+    assert summary.state == "stopped" and api.asked == asked_before
+    assert not (tmp_path / "paused.json").exists()
     # The budget spent: the rest waits for the next run
     summary = filler.refresh(api, ["anime"], amap, path, str(tmp_path / "third.json"), "src",
                              get=lambda url, timeout: (200, page), now=NOW, most_requests=0)

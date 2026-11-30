@@ -1,7 +1,8 @@
 """Filler and recap episodes of the anime the household follows (spec: Filler episodes): MyAnimeList's
 own per-episode flags, a public list kept by its community, read through Jikan, matched to the
 server's episodes; and the next episode past them, for Saltar episodios de relleno. Pure: urllib
-only, no Kodi.
+only, no Kodi, and imported only where Jikan is asked (the service), as the plugin, which reads the
+marks, loads no HTTP module of its own (spec: Performance).
 
 - Jikan (api.jikan.moe/v4, unofficial, read-only): /anime/{id}/episodes, 100 episodes a page, each
   with its number, air date and MyAnimeList's filler and recap flags. Its limits are 3 requests a
@@ -26,8 +27,6 @@ import json
 import os
 import re
 import time
-import urllib.error
-import urllib.request
 from collections import Counter, namedtuple
 
 JIKAN = "https://api.jikan.moe/v4/anime/{mal}/episodes?page={page}"
@@ -75,6 +74,8 @@ def jikan_url(mal, page=1):
 def _get(url, timeout):
     """(HTTP status, parsed JSON or None). Raises OSError (urllib's errors among them) when Jikan
     cannot be reached."""
+    import urllib.error
+    import urllib.request
     request = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -439,12 +440,13 @@ def skipped_text(run, texts):
 Summary = namedtuple("Summary", "followed anime marked requests jikan state")
 
 
-def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None, now=None,
+def refresh(api, series_ids, amap, path, cache_path, source, pace=None, pause=None, get=None, now=None,
             most_requests=MOST_REQUESTS):
     """The marks of the anime among series_ids (the series the household follows, every copy), made
     again: the series' ids and order in one request, each anime's episodes in one more, the lists of
     its MyAnimeList entries from Jikan when due (paced by pace(), which also stops the run: True), and
-    the marks file written whole. The service runs it in its idle daily work. Returns a Summary; state
+    the marks file written whole. pause(): before each request to the server, the daily work's (True
+    stops the run too). The service runs it in its idle daily work. Returns a Summary; state
     is "ok", "limited" (Jikan said 429: the rest waits for the next run), "stopped" (pace said stop:
     nothing written), "failed" (a request failed: no more this run) or "partial" (MOST_REQUESTS
     reached). Any of those but stopped asks the next run within the hour (retry)."""
@@ -453,6 +455,8 @@ def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None
     wanted = [item_id for item_id in dict.fromkeys(series_ids) if item_id]
     items, requests = [], 0
     for start in range(0, len(wanted), 100):
+        if pause and pause():
+            return Summary(len(wanted), 0, 0, requests, 0, "stopped")
         items += api.items(wanted[start:start + 100], fields="ProviderIds", image_types="")
         requests += 1
     anime = []
@@ -472,6 +476,9 @@ def refresh(api, series_ids, amap, path, cache_path, source, pace=None, get=None
     jikan, state = 0, "ok"
     series, needed = {}, []
     for item, tvdb, tmdb in anime:
+        if pause and pause():
+            state = "stopped"
+            break
         episodes = api.series_episodes(item["Id"])
         requests += 1
         mals = mal_ids(amap, tvdb, tmdb)

@@ -14,6 +14,9 @@ from collections import namedtuple
 
 from . import roles
 
+# The page's 200x300 photo when the server has it (TMDb's comes at its h632, the smallest that covers it)
+PHOTO = {"fillWidth": 200, "fillHeight": 300}
+
 # TMDb's gender codes: 0 not set, 1 female, 2 male, 3 non-binary
 FEMALE, MALE = 1, 2
 # TMDb's departments we name, besides acting and directing -> Texts attribute

@@ -122,12 +122,12 @@ def test_the_recorded_answer_reads_back_to_the_ids_sent():
     assert ids and set(ids) <= {entry["id"] for entry in LIVE_INPUT["candidates"]}
     assert len(ids) == len(set(ids))
     assert all(pick["reason"] and len(pick["reason"]) <= ai.REASON_LIMIT for pick in result["chosen"])
-    assert set(result["reasons"]) == {"p1", "p2"}
-    # The model said "Porque os encantó Orilla Norte" four times: twice is kept, as Netflix's "Porque
-    # viste" repeats, and a generic reason said again goes
+    assert result["reasons"] == {"p1": "Más misterio, como en «Orilla Norte»", "p2": "Si os gustó «Ruta 66 al norte»"}
+    # The model said "Porque os encantó Orilla Norte" four times and "Para pasar miedo juntos" twice:
+    # each reason shows once at most, a watched title goes in «», and these titles have no card, so a
+    # reason that says no more than a genre ("Para ver ciencia ficción") goes
     reasons = [pick["reason"] for pick in result["chosen"]]
-    assert reasons.count("Porque os encantó Orilla Norte") == 2
-    assert all(reasons.count(reason) == 1 for reason in reasons if "Orilla" not in reason and "Hielo" not in reason)
+    assert reasons == ["Porque os encantó «Orilla Norte»", "Si os gustó «Hielo fino»", "Si os gustó «Ruta 66 al norte»"]
 
 
 def test_a_per_minute_quota_waits_as_google_says_once():
@@ -151,7 +151,7 @@ def test_the_days_quota_or_a_long_wait_is_not_waited_for():
 
 def test_a_busy_gemini_is_tried_again_while_the_budget_lasts():
     busy = (503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "The model is overloaded."}})
-    gemini, _, clock = client(busy, busy, (200, answer_of({"elegidas": [{"n": 1, "motivo": "Para pasar miedo"}]})))
+    gemini, _, clock = client(busy, busy, (200, answer_of({"elegidas": [{"n": 1, "motivo": "Si os gustó Hielo fino"}]})))
     result, answer = ai.daily(gemini, dict(LIVE_INPUT, picks=[]))
     assert answer.tries == 3 and len(clock.slept) == 2 and result["chosen"][0]["id"] == "c1"
     gemini, _, clock = client(busy, busy, busy, busy)
@@ -283,9 +283,9 @@ def test_numbers_outside_the_list_and_repeats_are_dropped():
               "motivos": [{"n": 1, "motivo": "No es un pick"}, {"n": 12, "motivo": "Fantasía para el finde"}]}
     result = ai.daily_result(answer, LIVE_INPUT)
     assert result["chosen"] == [{"id": "c3", "reason": "Para reír juntos"},
-                                {"id": "c2", "reason": "Más misterio, como en Orilla Norte"},
-                                {"id": "c9", "reason": "Porque os gustó Hielo fino"}]
-    assert result["reasons"] == {"p2": "Fantasía para el finde"}
+                                {"id": "c2", "reason": "Más misterio, como en «Orilla Norte»"},
+                                {"id": "c9", "reason": "Porque os gustó «Hielo fino»"}]
+    assert result["reasons"] == {}  # "Fantasía para el finde" says no more than a genre, and the picks have no card
 
 
 @pytest.mark.parametrize("reason, kept", [
@@ -294,6 +294,8 @@ def test_numbers_outside_the_list_and_repeats_are_dropped():
     ("Imprescindible en el catálogo", ""),
     ("El número uno de la lista", ""),
     ("Una " + "historia muy larga " * 6, None),
+    ("Del director de «Hielo fino».", "Del director de «Hielo fino»"),  # a title at the end keeps its quotes
+    ("«Terror en el faro»", "Terror en el faro"),
 ])
 def test_reasons_are_cleaned(reason, kept):
     cleaned = ai.clean_reason(reason)
@@ -340,7 +342,7 @@ def test_the_pool_offers_what_the_wish_names():
     # The genre named goes first in what is sent, so Gemini sees why it is there
     entry = next(entry for entry in pool.entries(scary, pool.wish("algo de miedo", TODAY)) if entry["id"] == "h2")
     assert entry["genres"] == ["Terror", "Drama", "Misterio"] and set(entry) == {"title", "year", "kind", "genres",
-                                                                                  "key", "id"}
+                                                                                  "key", "id", "score"}
     like = pool.wish("una serie como Arcane", TODAY)
     assert like.like == "Series:tmdb:arcane"
     assert pool.candidates(like)[0] == "Series:tmdb:a2" and "Series:tmdb:arcane" not in pool.candidates(like)
@@ -363,17 +365,29 @@ def test_a_short_wish_keeps_the_short_ones():
 
 
 def test_an_ask_reads_back_its_titles():
-    candidates = ai.Pool(pool_catalog()).entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
+    pool = ai.Pool(pool_catalog())
+    pool.cards = {"h1": {"Id": "h1", "Type": "Movie", "RunTimeTicks": 92 * 600000000, "ProductionLocations": ["Spain"],
+                         "Overview": "Una familia se encierra en su casa de campo mientras algo acecha en el bosque."},
+                  "h3": {"Id": "h3", "Type": "Series", "ChildCount": 1, "RecursiveItemCount": 8,
+                         "Overview": "Un faro abandonado guarda las voces de quienes lo habitaron."}}
+    candidates = pool.entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
     gemini, transport, _ = client((200, answer_of({"titulos": [{"n": 2, "motivo": "Si os gustó Arcane"},
-                                                               {"n": 1, "motivo": "Para pasar miedo juntos"},
+                                                               {"n": 1, "motivo": "Terror cortito para esta noche"},
                                                                {"n": 7, "motivo": "Fuera"}]})))
     history_ = [{"title": "Arcane", "year": 2021, "kind": "Series", "genres": ["Animación"], "rating": "up"}]
-    reply = ai.ask(gemini, "algo de «miedo»", history_, candidates)
-    assert [(pick["id"], pick["reason"]) for pick in reply.picks] == [("h3", "Si os gustó Arcane"),
-                                                                      ("h1", "Para pasar miedo juntos")]
+    reply = ai.ask(gemini, "algo de «miedo» cortito", history_, candidates)
+    # Arcane is nothing like a horror series, and the second only says the request again: each gives way
+    # to a reason made of its card
+    assert [(pick["id"], pick["reason"]) for pick in reply.picks] == [("h3", "Una temporada, 8 episodios"),
+                                                                      ("h1", "Hora y media de terror")]
+    line = next(text for text in transport.calls[0][3]["contents"][0]["parts"][0]["text"].splitlines()
+                if text.startswith("1. "))
+    assert line == ("1. Noche de lobos (2020) · película · Terror · 92 min · TMDb 7,9 · la mejor nota de 2020 "
+                    "entre vuestras películas · país: España · de qué va: Una familia se encierra en su casa de campo "
+                    "mientras algo acecha en el bosque.")
     assert reply.guesses == [] and not reply.sure  # a mood: no «pide», nothing recognised
     prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
-    assert 'Piden: «algo de "miedo"»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
+    assert 'Piden: «algo de "miedo" cortito»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
     schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
     assert list(schema["properties"]) == ["pide", "busca", "seguro", "titulos"]  # the order it answers in
     assert schema["properties"]["titulos"]["maxItems"] == ai.ASK_LIMIT
@@ -459,15 +473,19 @@ def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_chang
 
 
 @pytest.mark.parametrize("reason, honest", [
-    ("Porque os encantó Hereditario de 2018", "Porque visteis Hereditario"),  # watched, never rated
-    ("Si os gustó Ruta 66 al norte (2020)", "Si os gustó Ruta 66 al norte"),  # Trakt 8: a like
-    ("Porque os encantó Hielo fino", "Porque visteis Hielo fino"),  # Me gusta is no Me encanta
-    ("Porque os encantó Orilla Norte", "Porque os encantó Orilla Norte"),
+    ("Porque os encantó Hereditario de 2018", "Porque visteis «Hereditario»"),  # watched, never rated
+    ("Si os gustó Ruta 66 al norte (2020)", "Si os gustó «Ruta 66 al norte»"),  # Trakt 8: a like
+    ("Porque os encantó Hielo fino", "Porque visteis «Hielo fino»"),  # Me gusta is no Me encanta
+    ("Os encantó «Hielo fino»: aquí hay más", "Visteis «Hielo fino»: aquí hay más"),
+    ("Porque os encantó Orilla Norte", "Porque os encantó «Orilla Norte»"),
     ("Terror de 2018 para no dormir", "Terror de 2018 para no dormir"),
+    ("Si os encantó el terror", ""),  # a liking of nothing watched
 ])
 def test_a_reason_claims_no_more_than_the_ratings_say(reason, honest):
+    from kodyfin import reasons
     history_ = LIVE_INPUT["history"] + [{"title": "Hereditario", "year": 2018, "kind": "Movie", "genres": ["Terror"]}]
-    assert ai.honest(reason, history_) == honest
+    entry = {"title": "Casa Vela", "year": 2018, "kind": "Series", "genres": ["Terror", "Drama", "Aventura"]}
+    assert reasons.check(reason, entry, history_) == honest
 
 
 def test_a_long_request_keeps_its_end_in_two_lines():
@@ -503,3 +521,161 @@ def test_the_recorded_find_answer_reads_back_to_a_guess_and_the_ids_sent():
         ("Atrapado en el tiempo", "Groundhog Day", 1993, "Movie")]
     assert reply.guesses[0].clue == "Un meteorólogo repite la misma jornada"
     assert [pick["id"] for pick in reply.picks] == ["c7"]
+
+
+# ----- the cards of the daily input ---------------------------------------------------------------
+
+def test_the_daily_input_gives_its_titles_their_cards_and_links_to_what_was_watched():
+    rows = [copy("f{}".format(n), genres=("Terror",), rating=8.0 - n * 0.01, year=2024, name="Faro {}".format(n))
+            for n in range(30)]
+    rows += [copy("seen", genres=("Terror",), name="El faro de las ánimas", year=2021),
+             copy("anime", kind="Series", library="anime", genres=("Animación", "Drama"), rating=7.6, year=2022,
+                  name="Doce lunas")]
+    catalog = Catalog(rows)
+    found = history(finished=["Movie:tmdb:seen"])
+    people = {"f0": [{"Name": "Inés Galván", "Type": "Director"}, {"Name": "Lena Ortiz", "Type": "Actor"}],
+              "seen": [{"Name": "Inés Galván", "Type": "Director"}, {"Name": "Bruno Sal", "Type": "Actor"}]}
+    asked = []
+
+    def facts(ids):
+        asked.append(list(ids))
+        return [{"Id": item_id, "Type": "Series" if item_id == "anime" else "Movie", "RunTimeTicks": 95 * 600000000,
+                 "Overview": "Un faro guarda las voces de los náufragos. Nadie sale igual.",
+                 "People": people.get(item_id, []), "ChildCount": 1, "RecursiveItemCount": 12} for item_id in ids]
+    data = ai.daily_input(catalog, found, {"Terror": 1.0, "Animación": 0.5, "Drama": 0.5}, TODAY, NOW, facts=facts,
+                          anime={"Series:tmdb:anime"})
+    assert len(asked) == 1 and "seen" in asked[0]  # one request: the candidates and the history's copies
+    first = next(entry for entry in data["candidates"] if entry["id"] == "f0")
+    assert first["minutes"] == 95 and first["score"] == 8.0 and first["best"]  # the best of 2024
+    assert first["premise"] == "Un faro guarda las voces de los náufragos."
+    assert first["links"] == [["Inés Galván", "director", "El faro de las ánimas"]]
+    series = next(entry for entry in data["candidates"] if entry["id"] == "anime")
+    assert series["anime"] and series["episodes"] == 12 and "minutes" in series
+    seen = data["history"][0]
+    assert seen["directors"] == ["Inés Galván"] and seen["cast"] == ["Bruno Sal"]  # kept here, not all sent
+    system, prompt, _ = ai.daily_prompt(data)
+    # The history names a person only for a link; a candidate's line carries its card
+    assert "- El faro de las ánimas (2021) · película · Terror · dirige Inés Galván" in prompt
+    assert "Bruno Sal" not in prompt
+    assert "vínculo: de Inés Galván, que dirigió «El faro de las ánimas»" in prompt
+    for entry in data["candidates"]:
+        assert " {} ".format(entry["id"]) not in prompt.replace("anime ·", "") and entry["key"] not in prompt
+
+
+def test_without_cards_the_input_is_as_before():
+    rows = [copy("f{}".format(n), genres=("Terror",), rating=8.0 - n * 0.01) for n in range(30)]
+    data = ai.daily_input(Catalog(rows), history(), {"Terror": 1.0}, TODAY, NOW)
+    assert all(set(entry) <= {"title", "year", "kind", "genres", "key", "id"} for entry in data["candidates"])
+
+
+def test_the_cards_for_buscar_come_once_and_a_failure_leaves_them_out():
+    from kodyfin import aisearch, jellyfin
+
+    class Api(object):
+        def __init__(self, fail=False):
+            self.fail, self.asked = fail, []
+
+        def facts(self, ids, people=True):
+            self.asked.append((list(ids), people))
+            if self.fail:
+                raise jellyfin.JellyfinError("GET /Items: HTTP 500", 500)
+            return [{"Id": item_id, "Type": "Movie", "RunTimeTicks": 88 * 600000000,
+                     "Overview": "Una noche en el bosque."} for item_id in ids if item_id != "h2"]
+    pool = ai.Pool(pool_catalog())
+    api = Api()
+    keys = ["Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"]
+    entries = aisearch.cards(pool, keys, pool.wish("algo de miedo", TODAY), api)
+    assert [entry.get("minutes") for entry in entries] == [88, None, 88]
+    assert api.asked == [(["h1", "h2", "h3"], False)]  # without people: the heavy part
+    aisearch.cards(pool, keys, None, api)
+    assert len(api.asked) == 1  # kept for the window's other questions, the one left out too
+    broken = ai.Pool(pool_catalog())
+    assert [entry.get("minutes") for entry in aisearch.cards(broken, keys, None, Api(fail=True))] == [None] * 3
+
+
+def test_a_short_wish_takes_its_runtimes_from_the_cards():
+    class Api(object):
+        def facts(self, ids, people=True):
+            minutes = {"h1": 95, "h2": 128, "h3": 25}
+            return [{"Id": item_id, "Type": "Movie", "RunTimeTicks": minutes[item_id] * 600000000}
+                    for item_id in ids if item_id in minutes]
+    pool = ai.Pool(pool_catalog())
+    assert pool.short(["Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3", "Movie:tmdb:fam"], Api()) == [
+        "Movie:tmdb:h1", "Series:tmdb:h3"]
+    assert pool.cards["fam"] == {}  # asked about, the server had nothing
+
+
+# ----- the service's turn --------------------------------------------------------------------------
+
+def turn():
+    clock = Clock()
+    return ai.Turn(gap=4.0, wait=10.0, clock=clock, sleep=clock.sleep), clock
+
+
+def test_the_turn_paces_the_service_s_requests():
+    gate, clock = turn()
+    with gate:
+        assert gate.locked()
+        clock.now += 1.0  # the request
+    assert not gate.locked()
+    clock.now += 1.0
+    with gate:
+        pass
+    assert clock.slept == [3.0]  # four seconds after the last one ended
+    clock.now += 60.0
+    with gate:
+        pass
+    assert clock.slept == [3.0]  # long after: at once
+
+
+def test_a_minute_s_429_holds_every_later_turn_back_and_is_said_at_once():
+    gate, clock = turn()
+    with pytest.raises(ai.AiError):
+        with gate:
+            raise ai.AiError(ai.QUOTA, "429", 429, retry_after=30.0)
+    clock.now += 5.0
+    with pytest.raises(ai.AiError) as caught:
+        with gate:
+            pytest.fail("no request may go")
+    assert caught.value.kind == ai.QUOTA and 24.0 <= caught.value.retry_after <= 25.0
+    assert not gate.locked() and clock.slept == []  # nobody sleeps that long
+    clock.now += 20.0
+    with gate:
+        pass
+    assert clock.slept == [5.0]  # within the turn's wait: it waits
+    # The day's quota holds nobody back: another model may have its own
+    gate, clock = turn()
+    with pytest.raises(ai.AiError):
+        with gate:
+            raise ai.AiError(ai.QUOTA, "429", 429, retry_after=40000.0, daily=True)
+    with gate:
+        pass
+    assert clock.slept == [4.0]
+
+
+def test_the_turn_is_one_request_at_a_time():
+    import threading
+    gate = ai.Turn(gap=0.0)
+    inside, release, order = threading.Event(), threading.Event(), []
+
+    def first():
+        with gate:
+            order.append("first in")
+            inside.set()
+            release.wait(5)
+            order.append("first out")
+
+    def second():
+        with gate:
+            order.append("second in")
+    one = threading.Thread(target=first)
+    one.start()
+    inside.wait(5)
+    two = threading.Thread(target=second)
+    two.start()
+    two.join(0.2)
+    assert order == ["first in"] and two.is_alive()  # it waits for its turn
+    release.set()
+    one.join(5)
+    two.join(5)
+    assert order == ["first in", "first out", "second in"]

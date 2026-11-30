@@ -71,7 +71,9 @@ ENDPOINTS = [
     # Mi lista lists the favourite films and series of every library with isFavorite; the daily
     # rows read them too, and what the user liked (filters=Likes) for the taste profile.
     # Dime qué te apetece (kodyfin.ai) asks for the runtimes of a short request's likeliest titles
-    # by ids, with no fields, images or user data.
+    # by ids, with no fields, images or user data. The AI's cards (Client.facts) ask by ids for the
+    # overview, production countries, original title, seasons and episodes (RecursiveItemCount comes
+    # only with enableUserData) and, for the daily pass, People.
     ("Grids, search, index, daily rows, library rows, Mi lista", "get", "/Items",
      ["userId", "parentId", "recursive", "includeItemTypes", "startIndex", "limit", "sortBy", "sortOrder",
       "fields", "searchTerm", "nameStartsWith", "isPlayed", "is4K", "genres", "genreIds", "personIds",
@@ -98,8 +100,12 @@ ENDPOINTS = [
     # the file's text tracks (a read: 16 s for an episode, two minutes for a film)
     ("Subtitle text (AI translation, recaps)", "get",
      "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", []),
+    # Each picture no larger than it is drawn (spec: Performance): fill* to cover a box, max* to fit
+    # in one; blur for a poster standing in for a backdrop
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
-     ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
+     ["fillWidth", "fillHeight", "maxWidth", "maxHeight", "quality", "tag", "format", "blur"]),
+    ("Backdrops by their index, resized", "get", "/Items/{itemId}/Images/{imageType}/{imageIndex}",
+     ["fillWidth", "fillHeight", "maxWidth", "maxHeight", "quality", "tag"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
     # Trakt to Jellyfin marks what was watched elsewhere with Trakt's date, as copies are marked
     ("Marcar como vista; Trakt to Jellyfin", "post", "/UserPlayedItems/{itemId}", ["userId", "datePlayed"]),
@@ -135,7 +141,9 @@ ENUMS = {
                    "MediaStreams", "Chapters", "PrimaryImageAspectRatio", "ChildCount", "DateLastMediaAdded",
                    "Width", "Height",
                    # The item menu's facts on every card: trailer and number of versions
-                   "RemoteTrailers", "MediaSourceCount"],
+                   "RemoteTrailers", "MediaSourceCount",
+                   # The AI's cards (kodyfin.reasons): countries, the original title, a series' episodes
+                   "ProductionLocations", "OriginalTitle", "RecursiveItemCount"],
     "BaseItemKind": ["Movie", "Series", "Season", "Episode", "BoxSet", "Person"],
     "ImageType": ["Primary", "Backdrop", "Logo", "Thumb"],
     # Likes: the daily rows read what the user liked (kodyfin.ratings). Not Dislikes: on 12.4.0 it
@@ -160,7 +168,9 @@ FIELDS = {
                     # The skips: an anime series numbered in absolute order maps to AniSkip so
                     "DisplayOrder",
                     # Trakt: a double episode (S01E01-E02) goes to its history as both
-                    "IndexNumberEnd"],
+                    "IndexNumberEnd",
+                    # The AI's cards (kodyfin.reasons): countries, the original title, a series' episodes
+                    "ProductionLocations", "OriginalTitle", "RecursiveItemCount"],
     # The skips: chapter names in the file (Intro, Credits...) are segment marks
     "ChapterInfo": ["StartPositionTicks", "Name"],
     "BaseItemDtoQueryResult": ["Items", "TotalRecordCount"],

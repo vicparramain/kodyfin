@@ -123,6 +123,18 @@ def test_a_new_day_keeps_the_last_good_rows_and_a_failure_keeps_them(service, mo
     assert themes.shown(ai.read(aipass.path())) == []
 
 
+def test_the_daily_request_waits_for_the_service_s_turn(service, monkeypatch):
+    aipass, _ = service
+    aipass.new_input("server", day_input("2026-11-30"))
+    held = []
+
+    def asked(client, data):
+        held.append(ai.TURN.locked())  # the translation of subtitles and the recaps wait meanwhile
+        return answered(client, data)
+    monkeypatch.setattr(aipass.ai, "daily", asked)
+    assert aipass.run(lambda: True) == ai.OK and held == [True] and not ai.TURN.locked()
+
+
 def test_the_switch_off_or_no_key_folds_the_rows_away(service, monkeypatch):
     aipass, kodi = service
     aipass.new_input("server", day_input("2026-11-30"))

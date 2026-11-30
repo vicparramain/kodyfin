@@ -4,8 +4,9 @@ import json
 import threading
 import urllib.parse
 
-# http.client (with ssl) and urllib.request load only when a request goes out: together they
-# took 0.2 to 0.6 s of a plugin call on the TV, and some calls never use the network.
+# The transport (kodyfin.transport, with socket and ssl) loads only when a request goes out: some
+# calls never use the network. It is not http.client, whose email package alone took as long to
+# import as socket and ssl together, in every plugin call.
 
 # Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
 # MediaSourceCount (left out by the server when 1) let the item menu open without the server.
@@ -38,10 +39,9 @@ def _take(key, timeout, fresh=False):
             _IDLE.pop(key, None)
         elif idle:
             return idle.pop(), True
-    import http.client
+    from . import transport
     scheme, host, port = key
-    kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
-    return kind(host, port, timeout=timeout), False
+    return transport.Connection(scheme, host, port, timeout=timeout), False
 
 
 def _give_back(key, connection):
@@ -60,6 +60,10 @@ def _set_timeout(connection, timeout):
 # RemoteTrailers and MediaSourceCount let the item menu open without the server, ProviderIds
 # group copies before the server index exists.
 SEARCH_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
+
+# What the AI is told of the titles that get a reason (Client.facts; kodyfin.reasons): the premise, the
+# countries, the original title's script, a series' seasons and episodes; People on top for the daily pass
+FACT_FIELDS = "Overview,ProductionLocations,OriginalTitle,ChildCount,RecursiveItemCount"
 
 # The server index needs little: Id, Name, Type, ProductionYear and CommunityRating come anyway.
 # Genres feed the grids and the daily rows; DateLastMediaAdded tells when a series got its newest
@@ -104,19 +108,15 @@ class Client:
         has closed meanwhile fails at once; the request then goes once more on a new one.
         timeout: seconds this request may wait for the server instead of the client's own (a
         subtitle track the server extracts first)."""
-        import http.client
         for attempt in (0, 1):
             connection, reused = _take(self._key, timeout or self.timeout, fresh=attempt > 0)
             if timeout:
                 _set_timeout(connection, timeout)
             try:
-                if body is None:
-                    connection.request(method, target, headers=headers)
-                else:
-                    connection.request(method, target, body=body, headers=headers)
+                connection.request(method, target, body=body, headers=headers)
                 response = connection.getresponse()
-                body = response.read()
-            except (http.client.HTTPException, OSError) as error:
+                answer = response.read()
+            except OSError as error:  # the transport's errors are OSErrors, as the socket's and TLS's
                 connection.close()
                 if reused and attempt == 0:
                     continue
@@ -130,7 +130,7 @@ class Client:
             if response.status >= 400:
                 raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status),
                                     response.status)
-            return body
+            return answer
 
     def send(self, method, path, json_body=None, **params):
         """A request; json_body goes as the request's JSON body."""
@@ -319,6 +319,17 @@ class Client:
         found = self.get("/Items", userId=self.user_id, ids=",".join(item_ids), fields="", enableImages="false",
                          enableUserData="false", enableTotalRecordCount="false").get("Items", [])
         return {item["Id"]: item.get("RunTimeTicks") or 0 for item in found if item.get("Id")}
+
+    def facts(self, item_ids, people=True):
+        """Several items with what the AI is told of them (kodyfin.reasons.facts_of): the overview,
+        the production countries, the original title, the runtime, a series' seasons and episodes
+        (RecursiveItemCount comes only with the user's data) and, with people, its directors, creators
+        and cast: the heavy part (2.3 s for 150 items on this server, 0.3 s without)."""
+        if not item_ids:
+            return []
+        return self.get("/Items", userId=self.user_id, ids=",".join(item_ids),
+                        fields=FACT_FIELDS + (",People" if people else ""), enableImages="false",
+                        enableUserData="true", enableTotalRecordCount="false").get("Items", [])
 
     def seasons(self, series_id):
         return self.get("/Shows/{}/Seasons".format(series_id), userId=self.user_id, enableUserData="true",

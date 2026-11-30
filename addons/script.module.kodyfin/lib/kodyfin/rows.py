@@ -48,6 +48,12 @@ def discovery_skip_ids(views):
     return {library.id for library in libraries(views) if library.name in DISCOVERY_SKIP}
 
 
+def named_ids(views, word):
+    """The ids of the libraries whose name holds a word ("anime": Películas Anime, Series Anime;
+    "miniseries"), whatever its case: what the AI may say of their titles (kodyfin.reasons)."""
+    return {library.id for library in libraries(views) if word in (library.name or "").casefold().split()}
+
+
 def shown_libraries(views, left_out=()):
     """Inicio's Bibliotecas: every movie and series library in server order, but the hidden ones
     and those the user left out of Inicio in Ajustes (left_out: their ids)."""

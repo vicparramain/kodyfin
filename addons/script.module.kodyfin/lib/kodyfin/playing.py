@@ -143,6 +143,10 @@ def _eyebrow(title, after, texts):
     return fit.first_fitting([title.upper()], *EYEBROW, room) + tail.upper()
 
 
+# The pause screen's logo box (Custom_1170_Pause.xml): the server sends no more of it
+LOGO = {"maxWidth": 600, "maxHeight": 84}
+
+
 def logo_url(item, image_url, dark=()):
     """The clear logo for the pause screen (an episode's is its series'), resized by the server,
     or '' when there is none or it is too dark for our ground (dark: logo tags measured so)."""
@@ -150,7 +154,7 @@ def logo_url(item, image_url, dark=()):
     owner, tag = logo_ref(item)
     if not owner or not tag or tag in dark:
         return ""
-    return image_url(owner, "Logo", tag, maxWidth=640)
+    return image_url(owner, "Logo", tag, **LOGO)
 
 
 # How JellyCon plays the item (its now_playing window property's playback_type)
