@@ -69,6 +69,9 @@ import os
 import time
 import urllib.parse
 
+STARTED = time.perf_counter()  # this call's clock, from its first imports: run's debug line
+BEGUN = time.time()  # when this call began: a listing kept from it is as old as its first request
+
 import xbmc
 import xbmcaddon
 import xbmcgui
@@ -76,7 +79,10 @@ import xbmcplugin
 import xbmcvfs
 
 # Only what most calls use; the rest loads where it is needed (each import costs on the TV)
-from kodyfin import fit, following, jellyfin, jobs, menu, pages, present, rows
+from kodyfin import fit, following, jellyfin, jobs, menu, pages, pagecache, present, rows
+
+from resources.lib import fastpage
+from resources.lib.fastpage import Item
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -99,7 +105,34 @@ YOUTUBE = "plugin.video.youtube"
 LIMIT = 20
 SIMILAR = 12
 SPARE = 6  # rows that merge duplicates ask for a few more, so they stay full
-HOME = xbmcgui.Window(10000)
+
+
+class _Home(object):
+    """Window(Home), made when an action first uses it. xbmcgui.Window takes Kodi's GUI lock, which
+    the video window holds while it waits for a page's listing: made as the router loaded, it held
+    every page until the busy dialog showed, 100 ms on, whatever the page did. Listings never use it."""
+
+    window = None
+
+    def __getattr__(self, name):
+        if _Home.window is None:
+            _Home.window = xbmcgui.Window(10000)
+        return getattr(_Home.window, name)
+
+
+HOME = _Home()
+# What this call lists: the container's properties and category as data (fastpage.Listing), so that a
+# page and its rows are kept to list again at once (kodyfin.pagecache)
+LISTING = fastpage.Listing(-1)
+
+
+def publish(handle, properties):
+    """The page's container properties (kodyfin.<name>), to Kodi and to what is kept of the page."""
+    LISTING.set(properties)
+
+
+def category(handle, name):
+    LISTING.name(name)
 
 # present.Texts attribute -> string id in resources/language
 TEXT_IDS = {"movie": 30001, "show": 30002, "next_up": 30003, "season_episode": 30004, "episode_ref": 30005,
@@ -467,7 +500,7 @@ def card_item(card, menu_text="", marks=None):
     temporada on the card, and when its next episode comes in the hero, whose plot then keeps two
     lines."""
     label, (coming, reference) = marks or ("", ("", ""))
-    item = xbmcgui.ListItem(card.title, offscreen=True)
+    item = Item(card.title, offscreen=True)
     item.setArt(card.art)
     item.setProperties({
         "id": card.item_id,
@@ -866,7 +899,7 @@ def genre_row(api):
         name, count = tile["name"], tile.get("count") or 0
         path = url(page="genre", name=name, kind="movies")
         plot, lines = latest_text(tile.get("latest") or [], localised)
-        entry = xbmcgui.ListItem(name, offscreen=True)
+        entry = Item(name, offscreen=True)
         if tile.get("id") and tile.get("backdrop"):
             landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, **present.LANDSCAPE)
             entry.setArt({"landscape": landscape, "thumb": landscape,
@@ -961,7 +994,7 @@ def cast_row(api, params):
     title_tmdb = duplicates.provider_id(item, "Tmdb")
     listed = []
     for index, person in enumerate(cast):
-        entry = xbmcgui.ListItem(person.name, person.role, offscreen=True)
+        entry = Item(person.name, person.role, offscreen=True)
         if person.photo:
             entry.setArt({"thumb": person.photo, "icon": person.photo})
         # index: the person page brings Back to this place in the row (ci)
@@ -1191,10 +1224,9 @@ def person_page(handle, api, params):
         properties["c1" + filter_name] = str(part.server_total)
         properties["n2" + filter_name] = count(part.missing_total)
         properties["c2" + filter_name] = str(part.missing_total)
-    for prop, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
-    xbmcplugin.setPluginCategory(handle, name)
-    entry = xbmcgui.ListItem(name, offscreen=True)
+    publish(handle, properties)
+    category(handle, name)
+    entry = Item(name, offscreen=True)
     entry.setProperties({"kind": "person", "page": "person"})
     return [(url(action="noop"), entry, False)]
 
@@ -1224,7 +1256,7 @@ def person_row(api, params):
                 continue
             card = present.card(item, localised, api.image_url)
             tag = series_tag if card.kind == "series" else ""
-            listed_item = xbmcgui.ListItem(card.title, offscreen=True)
+            listed_item = Item(card.title, offscreen=True)
             if card.art.get("poster"):
                 listed_item.setArt({"poster": card.art["poster"]})
             listed_item.setProperties({
@@ -1243,7 +1275,7 @@ def person_row(api, params):
     cache = providers.load(WATCH) if entries else {}
     unknown = []
     for entry in entries:
-        listed_item = xbmcgui.ListItem(entry["title"], offscreen=True)
+        listed_item = Item(entry["title"], offscreen=True)
         poster = tmdb.image_url(entry["poster"], POSTER_SIZE)
         if poster:
             listed_item.setArt({"poster": poster})
@@ -1553,10 +1585,9 @@ def mylist_page(handle, api, params):
                   "cmovies": str(counts["movies"]), "cshows": str(counts["shows"]),
                   "nmovies": present.count_text(counts["movies"], localised),
                   "nshows": present.count_text(counts["shows"], localised)}
-    for key, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + key, value)
-    xbmcplugin.setPluginCategory(handle, string(30240))
-    entry = xbmcgui.ListItem(string(30240), offscreen=True)
+    publish(handle, properties)
+    category(handle, string(30240))
+    entry = Item(string(30240), offscreen=True)
     entry.setProperties({"kind": "mylist", "page": "mylist"})
     return [(url(action="noop"), entry, False)]
 
@@ -1611,7 +1642,7 @@ def elsewhere_item(other, suffix):
     the mark, and under the plot the next offer, what OK does and JustWatch's credit. OK opens it in its
     app (action=elsewhere); a long press, its dialog (missing_title)."""
     from kodyfin import tmdb
-    item = xbmcgui.ListItem(other["title"], offscreen=True)
+    item = Item(other["title"], offscreen=True)
     art = {}
     if other.get("poster"):
         art["poster"] = tmdb.image_url(other["poster"], POSTER_SIZE)
@@ -1671,6 +1702,7 @@ def set_in_list(api, params):
         if HOME.getProperty("kodyfin.favfor") == item_id:  # the page's heart switched at once: back
             HOME.setProperty("kodyfin.fav", "0" if on else "1")
         raise
+    forget_kept(changed)
     for changed_id in changed:
         HOME.setProperty("kodyfin.mylist." + changed_id, "1" if on else "0")
     HOME.setProperty("kodyfin.favfor", item_id)
@@ -1736,6 +1768,7 @@ def rate_title(api, params):
             HOME.clearProperty("kodyfin.ratefor")
             HOME.clearProperty("kodyfin.rate")
         raise
+    forget_kept(group or [item_id])
     HOME.setProperty("kodyfin.ratefor", item_id)
     HOME.setProperty("kodyfin.rate", after or "none")
     if after == ratings.DOWN and not dry_run:  # a dry run leaves today's rows as they are too
@@ -1794,7 +1827,7 @@ def season_row(api, params):
         seasons = api.seasons(params["id"])
     by_id = {season["Id"]: season for season in seasons}
     for index, season in enumerate(pages.season_list(seasons, localised)):
-        entry = xbmcgui.ListItem(season.label, str(season.count), offscreen=True)
+        entry = Item(season.label, str(season.count), offscreen=True)
         entry.setProperties({"id": season.id, "kind": "season", "index": str(index), "seriesid": params["id"],
                              "number": "" if season.number is None else str(season.number),  # seen_menu
                              "current": "true" if season.id == current else "",
@@ -1818,7 +1851,7 @@ def episode_row(api, params):
         words = filler_texts()
     listed = []
     for item, episode in zip(items, pages.episodes(items, localised, api.image_url)):
-        entry = xbmcgui.ListItem(episode.title, episode.meta, offscreen=True)
+        entry = Item(episode.title, episode.meta, offscreen=True)
         if episode.thumb:
             entry.setArt({"thumb": episode.thumb, "landscape": episode.thumb})
         # MyAnimeList's filler and recap flags (kodyfin.filler): the chip, and where the mark comes from
@@ -1907,7 +1940,7 @@ def libraries_row(api, params):
         total = counts.get(library.id, total)
         name = fit.tile_name(library.name)
         path = url(page="library", id=library.id)
-        entry = xbmcgui.ListItem(library.name, offscreen=True)
+        entry = Item(library.name, offscreen=True)
         backdrop = next((item for item in items if item.get("BackdropImageTags")), None)
         if backdrop:
             tag = backdrop["BackdropImageTags"][0]
@@ -1961,7 +1994,7 @@ def grid_item(card, letter=""):
     """A poster of the grid: lighter than card_item, as a grid holds hundreds. letter: where the
     jump by letter files it, so the letters show the focused poster's."""
     from kodyfin import grid
-    item = xbmcgui.ListItem(card.title, offscreen=True)
+    item = Item(card.title, offscreen=True)
     if card.art.get("poster"):
         item.setArt({"poster": card.art["poster"]})
     item.setProperties({"id": card.item_id, "kind": card.kind, "meta": card.meta, "rating": card.rating,
@@ -2063,9 +2096,8 @@ def grid_page(handle, api, params):
         properties["has" + kind] = "1"
         if cached.get("other"):
             properties["has" + ("shows" if kind == "movies" else "movies")] = "1"
-    for prop, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + prop, value)
-    xbmcplugin.setPluginCategory(handle, title)
+    publish(handle, properties)
+    category(handle, title)
 
     badged = set(cached.get("4k") or ())
     listed = []
@@ -2213,6 +2245,7 @@ def more(params):
         return
     state["shown"] += GRID_PAGE
     remember("grid", state)
+    forget_listing(xbmc.getInfoLabel("Container.FolderPath"))  # it lists one page more now
     xbmc.executebuiltin("Container.Refresh")
 
 
@@ -2410,13 +2443,12 @@ def list_page(handle, api, page, item, episode_index):
         properties["b{}note".format(index)] = button.value
         properties["b{}icon".format(index)] = BUTTON_ICONS[button.kind]
         properties["b{}action".format(index)] = BUTTON_ACTIONS[button.kind](page)
-    for key, value in properties.items():
-        xbmcplugin.setProperty(handle, "kodyfin." + key, value)
-    xbmcplugin.setPluginCategory(handle, page.title)
+    publish(handle, properties)
+    category(handle, page.title)
 
     # One listed item: the page's own, for the item menu (ListItem.Property(menu)) and for
     # the progress bar, which Kodi draws only from a resume point, not from a property.
-    entry = xbmcgui.ListItem(page.title, offscreen=True)
+    entry = Item(page.title, offscreen=True)
     entry.setProperties({"id": page.item_id, "kind": page.kind, "page": page.kind,
                          "menu": menu.describe(item, texts(), page=page)})
     runtime = pages.seconds(item.get("RunTimeTicks"))
@@ -2428,7 +2460,7 @@ def list_page(handle, api, page, item, episode_index):
 # ----- actions --------------------------------------------------------------------
 
 def menu_item(label, icon, value=""):
-    entry = xbmcgui.ListItem(label, value, offscreen=True)
+    entry = xbmcgui.ListItem(label, value, offscreen=True)  # Kodi's own: a dialog's option
     entry.setProperty("icon", icon)
     return entry
 
@@ -2616,6 +2648,7 @@ def refresh_after_change(item_ids=None, api=None):
     kodyfin.shown knows what each row lists; None, every row) and the page on screen show the new
     state. Only the rows that show them load again, not every row reached. api: for a series page's
     Seguir con after a mark of its own (next_in_place)."""
+    forget_kept(item_ids)
     stamp = str(xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
     HOME.setProperty("kodyfin.refresh", stamp)
     if item_ids is None:
@@ -2840,7 +2873,7 @@ def item_menu(api, params):
 def run(argv):
     # Settings through a new Addon on every call, should the interpreter ever outlive one
     # (reuselanguageinvoker, off: see addon.xml): a kept Addon keeps the settings of its time.
-    global ADDON
+    global ADDON, LISTING
     ADDON = xbmcaddon.Addon()
     handle = int(argv[1])
     params = dict(urllib.parse.parse_qsl(argv[2].lstrip("?")))
@@ -2860,6 +2893,8 @@ def run(argv):
             end_open(params)
         elif action == "recap":
             open_recap(params.get("id", ""), params.get("title", ""), params.get("logo", ""))
+        elif action == "refresh":
+            refresh(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
                        "mylist": set_in_list, "rate": rate_title}.get(action)
@@ -2873,6 +2908,35 @@ def run(argv):
                     log(str(error), xbmc.LOGWARNING)
         return
 
+    LISTING = fastpage.Listing(handle)
+    listed, done = build(params, handle)
+    if params.get("page"):
+        # The path this page was called with: the skin draws a page only while it is the window's
+        # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
+        LISTING.set({"path": argv[0] + argv[2]})
+    items = [entry.data(address, folder) for address, entry, folder in listed]
+    if done:
+        xbmcplugin.setContent(handle, "videos")
+    fastpage.finish(handle, items, content=False)
+    # Kodi's debug log dates this line: from "start processing" to here is what the window waited for
+    log("{} listed {} in {:.0f} ms".format(params.get("page") and "page=" + params["page"] or "row=" + params.get(
+        "row", ""), len(listed), (time.perf_counter() - STARTED) * 1000), xbmc.LOGDEBUG)
+    if params.get("row") and params.get("list", "").isdigit():
+        note_shown(params["list"], listed)
+    if done:  # Kodi shows the listing meanwhile
+        keep(params, items, argv[2].lstrip("?"))
+    # Kodi shows the listing as soon as it ends: what is left runs meanwhile
+    while AFTER_LISTING:
+        try:
+            AFTER_LISTING.pop(0)()
+        except Exception as error:  # a bug here must not look like the row's
+            log("after the listing: {!r}".format(error), xbmc.LOGWARNING)
+
+
+def build(params, handle):
+    """(listed, done) for a page or a row: [(url, Item, folder)], and whether its route ran to the end
+    (a server, an id, no error), the only listings kept (keep). handle -1 lists nothing to Kodi (a
+    background refresh)."""
     listed = []
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
@@ -2886,19 +2950,16 @@ def run(argv):
     missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
+    done = False
     try:
         if api and params.get("page") == "item":
             listed = item_page(handle, api, params)
-            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("page") in ("library", "genre"):
             listed = grid_page(handle, api, params)
-            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("page") == "person":
             listed = person_page(handle, api, params)
-            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("page") == "mylist":
             listed = mylist_page(handle, api, params)
-            xbmcplugin.setContent(handle, "videos")
         elif api and params.get("row"):
             row = params["row"]
             if row == "cast":
@@ -2927,13 +2988,9 @@ def run(argv):
                 listed = genre_row(api)
             else:
                 listed = card_rows(api, row, params)
-            xbmcplugin.setContent(handle, "videos")
+        done = bool(api) and bool(params.get("page") or params.get("row"))
     except jellyfin.JellyfinError as error:
         log(str(error), xbmc.LOGWARNING)
-    if params.get("page"):
-        # The path this page was called with: the skin draws a page only while it is the window's
-        # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
-        xbmcplugin.setProperty(handle, "kodyfin.path", argv[0] + argv[2])
     page_of_row = params.get("series") if params.get("row") == "episodes" else (
         params.get("id") if params.get("row") in PAGE_ROWS else None)
     if page_of_row:
@@ -2941,17 +2998,88 @@ def run(argv):
         # the skin hides them meanwhile when they are another page's (MyVideoNav.xml)
         for _, entry, _ in listed:
             entry.setProperty("for", page_of_row)
-    xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
-    xbmcplugin.addDirectoryItems(handle, listed)
-    xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
-    if params.get("row") and params.get("list", "").isdigit():
-        note_shown(params["list"], listed)
-    # Kodi shows the listing as soon as it ends: what is left runs meanwhile
-    while AFTER_LISTING:
-        try:
-            AFTER_LISTING.pop(0)()
-        except Exception as error:  # a bug here must not look like the row's
-            log("after the listing: {!r}".format(error), xbmc.LOGWARNING)
+    return listed, done
+
+
+# ----- pages listed again at once (kodyfin.pagecache, resources/lib/fastpage.py) -------------
+
+REFRESH_WAIT = 2.0  # s a background refresh lets pass first: the page's rows load meanwhile
+
+
+def keep(params, items, query):
+    """What a page or one of its rows listed, kept to list again at once (fastpage.serve), dated from
+    this call's start. Returns the entry, or None for a listing never kept."""
+    found, name = pagecache.route(params), pagecache.key(params)
+    if found is None or name is None or (found[0] == "page" and not items):
+        return None
+    kept = fastpage.folder()
+    if BEGUN <= max(pagecache.epochs(kept)):
+        return None  # a mark or a sync came while this call listed: what it got may be from before it
+    properties = {key: value for key, value in LISTING.properties.items() if key != "kodyfin.path"}
+    for key in fastpage.opening(found, params, properties):
+        properties.pop(key, None)
+    value = pagecache.entry(found, query, BEGUN, fastpage.stamp(), properties, LISTING.category, items)
+    try:
+        pagecache.save(kept, name, value)
+    except OSError as error:
+        log("kept pages: {}".format(error), xbmc.LOGWARNING)
+        return None
+    return value
+
+
+def refresh(params):
+    """A kept page listed again older than pagecache.FRESH (fastpage.serve): made again from the
+    server for the next opening, and listed again in place when what it shows changed (another device
+    watched or saved something) and it is still on show, where the window then lists the new one at
+    once. q: its query; path: the window's path it was listed for."""
+    global BEGUN, LISTING
+    query, path = params.get("q", ""), params.get("path", "")
+    inner = pagecache.parse(query)
+    found, name = pagecache.route(inner), pagecache.key(inner)
+    if found is None or name is None or xbmc.Monitor().waitForAbort(REFRESH_WAIT):
+        return
+    before = pagecache.load(fastpage.folder(), name)
+    BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+    listed, done = build(inner, -1)
+    if not done:
+        return
+    after = keep(inner, [entry.data(address, folder) for address, entry, folder in listed], query)
+    if before is None or after is None or not changed(before, after):
+        log("kept page {}={} made again, as it was".format(*found), xbmc.LOGDEBUG)
+        return
+    if xbmc.getInfoLabel("Container.FolderPath") == path:
+        log("kept page {}={} changed: listed again in place".format(*found))
+        xbmc.executebuiltin("Container.Refresh")
+
+
+def forget_kept(item_ids=None):
+    """The kept pages of these titles, and every kept list of cards, list no more (a mark, a heart or
+    a rating changed what they show); None: nothing kept does. () forgets nothing (Quitar de Seguir
+    viendo changes no page)."""
+    try:
+        if item_ids is None:
+            pagecache.touch(fastpage.folder())
+        elif item_ids:
+            pagecache.forget(fastpage.folder(), item_ids)
+    except OSError as error:
+        log("kept pages: {}".format(error), xbmc.LOGWARNING)
+
+
+def forget_listing(path):
+    """The kept listing of one path (a grid that lists a page more)."""
+    query = path.partition("?")[2]
+    name = pagecache.key(pagecache.parse(query)) if query else None
+    if name:
+        pagecache.drop(fastpage.folder(), name)
+
+
+def changed(before, after):
+    """Whether two entries of one page show something different (builtat dates each build)."""
+    def shown(value):
+        properties = dict(value.get("properties") or {})
+        properties.pop("kodyfin.builtat", None)
+        return properties, value.get("category"), value.get("items")
+    return shown(before) != shown(after)
 
 
 def note_shown(list_id, listed):
