@@ -48,6 +48,33 @@ def stamp():
                            xbmc.getInfoLabel("Skin.CurrentColourTheme"))
 
 
+SLOT = "artslot"  # in the kept listings' folder: the item page listed last and its set of pictures
+
+
+def art_slot(item_id):
+    """"a" or "b": which of an item page's two sets of pictures shows this page (Includes.xml's
+    PagePictures). A page other than the last one listed takes the other set, whose pictures Kodi
+    let go as they hid, so no picture of the last page shows on this one, even when the window goes
+    from one page to the other with no frame drawn between (Back to a kept page, which lists within
+    Kodi's wait). The same page listed again (in place) keeps its set and its pictures."""
+    path = os.path.join(folder(), SLOT)
+    try:
+        with open(path, encoding="utf-8") as stored:
+            last_id, _, last_slot = stored.read().partition(" ")
+    except OSError:
+        last_id, last_slot = "", ""
+    if last_id == item_id and last_slot in ("a", "b"):
+        return last_slot
+    slot = "b" if last_slot == "a" else "a"
+    try:
+        os.makedirs(folder(), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as stored:
+            stored.write(item_id + " " + slot)
+    except OSError:
+        pass
+    return slot
+
+
 def opening(found, params, properties):
     """The properties a page takes from how it was opened (pagecache.VOLATILE), never kept: the router's
     person and Mi lista pages set these too (person_page, mylist_page), and a kept page gets them here
@@ -252,6 +279,8 @@ def serve(argv):
     if found[0] == "page":
         # The path this call came by: the skin draws a page only while it is the window's (PageCurrent)
         properties["kodyfin.path"] = argv[0] + query
+    if found == ("page", "item"):
+        properties["kodyfin.artslot"] = art_slot(properties.get("kodyfin.id", ""))
     for prop, prop_value in properties.items():
         xbmcplugin.setProperty(handle, prop, prop_value)
     if value["category"]:
