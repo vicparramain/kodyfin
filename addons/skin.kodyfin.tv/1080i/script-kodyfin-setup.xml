@@ -367,11 +367,20 @@
               <include>SetupCheck</include>
             </focusedlayout>
           </control>
+          <!-- Busy while Kodi's settings are set: the dots after the hint, which says Un momento
+               then (One moment: also 10 characters of JetBrains Mono, 104 px at 17 px), so the
+               hint never moves; they fade in 300 ms after the screen changes -->
           <control type="group">
-            <left>96</left>
+            <left>216</left>
             <top>1004</top>
             <include>BusyDots</include>
             <visible>String.IsEqual(Window.Property(kodyfin.setup.working),true)</visible>
+            <animation type="Visible" reversible="false">
+              <effect type="fade" start="0" end="100" time="200" delay="300"/>
+            </animation>
+            <animation type="Hidden" reversible="false">
+              <effect type="fade" start="100" end="0" time="160"/>
+            </animation>
           </control>
         </control>
 
@@ -456,7 +465,6 @@
           <font>hint</font>
           <textcolor>quiet</textcolor>
           <label>$INFO[Window.Property(kodyfin.setup.hint)]</label>
-          <animation effect="slide" end="104,0" time="0" condition="String.IsEqual(Window.Property(kodyfin.setup.working),true) + String.IsEqual(Window.Property(kodyfin.setup.kind),checklist)">Conditional</animation>
         </control>
       </control>
     </control>
