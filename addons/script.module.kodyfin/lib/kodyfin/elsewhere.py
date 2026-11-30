@@ -135,3 +135,25 @@ def eyebrow(entry, texts, nowhere=""):
     word = texts.show if entry.get("kind") == "Series" else texts.movie
     parts = [word, str(entry.get("year") or ""), nowhere]
     return texts.separator.join(part for part in parts if part).upper()
+
+
+def described(entry, cached, installed, texts, words):
+    """What Mi lista's card and hero show of a title from elsewhere (L31), as its page keeps it:
+    cached is its entry in kodyfin.providers' cache (details in "about", offers), or None; installed
+    the TV's apps as last noted (None: not known); texts present.Texts, words providers.Texts. A title
+    never asked about has no line of where (not "No disponible": that is not known yet)."""
+    from . import providers
+    cached = cached or {}
+    details = cached.get("about") or {}
+    asked = "offers" in cached
+    found = providers.unpacked(cached.get("offers"))
+    title = title_of(entry, details)
+    return {
+        "key": key_of(entry), "kind": entry["kind"], "tmdb": entry["tmdb"], "title": title,
+        "year": details.get("year") or entry.get("year") or "",
+        "poster": details.get("poster") or entry.get("poster") or "", "backdrop": details.get("backdrop") or "",
+        "meta": meta(entry, details, texts), "rating": rating(details, texts), "plot": details.get("overview") or "",
+        # Its name at the hero's middle size at most: the line of where sits above it
+        "size": "s" if present.title_size(title) == "s" else "m",
+        "mark": providers.mark(found), "where": providers.where(found, words) if asked else "",
+        "hint": providers.hint(found, installed, words) if asked else ""}
