@@ -190,6 +190,27 @@ class Asker(object):
         finally:
             client.close()
 
+    def _alike(self, pool, match, skip, count):
+        """The server's items of the titles TMDb recommends with the one recognised (when Gemini gave too
+        few like it): available ones, in TMDb's order, without a reason of their own. [] when TMDb has
+        none or does not answer."""
+        client = self._tmdb()
+        if client is None or not match.tmdb:
+            return []
+        try:
+            if match.guess.kind == "Movie":  # appended to the film, as Recomendado asks (one request)
+                recommended = client.movie(match.tmdb, recommendations=True)[1]
+            else:
+                recommended = client.recommendations("Series", match.tmdb)
+            keys = aisearch.alike_keys(pool.catalog, recommended, skip, count)
+            ids = [pool.catalog.shown_copy(title_key, False, self.hidden, self.skipped) for title_key in keys]
+            return discovery.in_order(self.api.items(ids), ids) if ids else []
+        except Exception as error:  # the row keeps what Gemini gave
+            log("TMDb's recommendations: {}".format(error), xbmc.LOGWARNING)
+            return []
+        finally:
+            client.close()
+
     def _work(self, text, key, model):
         started = time.monotonic()
         self._pool_ready.wait(30)
@@ -228,6 +249,14 @@ class Asker(object):
         matches = aisearch.resolve(reply.guesses, pool.catalog, self.imdb_keys,
                                    self._tmdb if self.tmdb_key else None) if reply.guesses else []
         result = aisearch.outcome(matches, reply.sure)
+        recognised = set(result.found)
+        # Titles like the one recognised (the likeliest, when Gemini is unsure and none is available):
+        # TMDb's recommendations for it, asked meanwhile, go first, as Gemini chose its own among
+        # candidates picked before it knew the title (weak on the PC); its picks follow. When it is unsure
+        # and some are available, those are the answer: titles like one of them would be noise.
+        wants_alike = result.kind in (aisearch.FOUND, aisearch.MISSING) or (result.kind == aisearch.UNSURE
+                                                                             and not result.found)
+        alike_job = jobs.Job(self._alike, pool, result.matches[0], recognised, aisearch.ALIKE) if wants_alike else None
         found_ids = [pool.catalog.shown_copy(title_key, False, self.hidden, self.skipped) for title_key in result.found]
         try:
             shown = {item.get("Id"): item for item in self.api.items(found_ids)} if found_ids else {}
@@ -238,9 +267,18 @@ class Asker(object):
             log("posters: {}".format(error), xbmc.LOGWARNING)
             self._settle(text, answer_of(ai.NETWORK), lasting=False)
             return
-        recognised = set(result.found)
         keep = {pick["id"] for pick in reply.picks if pick["entry"].get("key") not in recognised}
         items = [item for item in items if item.get("Id") in keep]
+        if result.kind == aisearch.UNSURE and result.found:
+            items = []
+        elif alike_job is not None:
+            alike = alike_job.result()  # never raises: no recommendations is []
+            taken = {item.get("Id") for item in alike} | {pool.catalog.shown_copy(title_key, False, self.hidden,
+                                                                                  self.skipped)
+                                                          for title_key in recognised}
+            same = {pool.catalog.group_of.get(item.get("Id")) for item in alike}
+            items = (alike + [item for item in items if item.get("Id") not in taken
+                              and pool.catalog.group_of.get(item.get("Id")) not in same])[:aisearch.ALIKE]
         state = FOUND if items or found or result.kind in (aisearch.MISSING, aisearch.UNSURE) else NONE
         log("{}: {} found, {} more of {} candidates; {:.1f} s ({:.1f} s locally, Gemini {:.1f} s, then {:.1f} s; "
             "{} tokens in, {} out)".format(result.kind, len(found), len(items), len(candidates),
