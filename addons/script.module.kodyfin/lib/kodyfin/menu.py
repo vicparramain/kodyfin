@@ -23,8 +23,9 @@ left out when empty:
   s   an episode's series
   k   a season's number (0 for the specials)
   c   1 on a Seguir viendo card, which offers Quitar de Seguir viendo
-  x   a series' next episode, {"id", "l": label, "p": ticks, "v": value}, or null when
-      there is none. Absent when the lister did not know it: the menu asks the server then.
+  x   a series' next episode, {"id", "l": label, "p": ticks, "v": value, "a": 1 when some of the
+      series was seen}, or null when there is none. Absent when the lister did not know it: the
+      menu asks the server then.
   f   1 when a film or series is in Mi lista (the server's favourite) as it was listed. An
       episode's line is about its series, which the plugin looks up in kodyfin.mylist's record.
 """
@@ -57,6 +58,7 @@ class Texts(_CardTexts):
     specials_unseen = "Mark the specials as unwatched"
     list_add = "Add to My list"
     list_remove = "Remove from My list"
+    recap = "Catch me up"
 
 
 def eyebrow(item, texts):
@@ -140,6 +142,10 @@ def facts(item, texts, in_continue=False, page=None):
     if kind == "Series":
         if page is not None:
             data["x"] = _next_episode(page)
+            # Some of it seen: Ponme al día has something to tell (its own episode in progress, or
+            # any watched)
+            if data["x"] and (page.next_ticks or (user.get("PlayedPercentage") or 0) > 0):
+                data["x"]["a"] = 1
         return data
     if user.get("PlaybackPositionTicks"):
         data["p"] = user["PlaybackPositionTicks"]
@@ -222,6 +228,8 @@ def options(data, texts, series_on_show="", listed=None):
         out.append(Option("restart", texts.from_start, "restart", ""))
     else:
         out.append(Option("play", texts.play, "play", ""))
+    if recap_offered(data):
+        out.append(Option("recap", texts.recap, "recap", ""))
     if data.get("y"):
         out.append(Option("trailer", texts.watch_trailer, "trailer", ""))
     if (data.get("v") or 0) > 1:
@@ -242,6 +250,25 @@ def options(data, texts, series_on_show="", listed=None):
     if kind in ("Movie", "Episode") and (data.get("c") or in_progress):
         out.append(Option("remove", texts.remove_from_continue, "remove", ""))
     return out
+
+
+def recap_offered(data):
+    """Whether Ponme al día (kodyfin.recap) has something to tell of an item: a film in progress, an
+    episode in progress or Seguir viendo's next one (its series'), a series begun with a next episode."""
+    kind = data.get("t")
+    if kind == "Movie":
+        return bool(data.get("p")) and not data.get("w")
+    if kind == "Episode":
+        return bool(data.get("s")) and bool(data.get("p") or data.get("c"))
+    if kind == "Series":
+        return bool((data.get("x") or {}).get("a"))
+    return False
+
+
+def recap_title(data):
+    """The film or series a description's Ponme al día is about: the film, an episode's series, the
+    series."""
+    return data.get("s") if data.get("t") == "Episode" else data.get("id")
 
 
 def as_item(data):
