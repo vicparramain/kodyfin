@@ -207,14 +207,26 @@
             <textcolor>text</textcolor>
             <label>$INFO[Window.Property(kodyfin.setup.code)]</label>
           </control>
-          <!-- A 9-slice fill would draw its ends at 0 %: the fill is square and as tall as its track -->
+          <!-- The code's ten minutes as a line: the track, and over it the fill in the same 6 px
+               rounded bar (a texture of another height is scaled by the track's ratio and moved
+               down by half the difference: white.png's 8 px drew a thicker fill, off the line).
+               Python shows the fill once it is as wide as it is tall (kodyfin.setup.fill), so
+               both its ends are round. -->
+          <control type="image">
+            <left>640</left>
+            <top>556</top>
+            <width>480</width>
+            <height>6</height>
+            <texture border="3" colordiffuse="herotrack">shapes/bar.png</texture>
+          </control>
           <control type="progress" id="500">
             <left>640</left>
             <top>556</top>
             <width>480</width>
             <height>6</height>
-            <texturebg border="3" colordiffuse="herotrack">shapes/bar.png</texturebg>
-            <midtexture colordiffuse="accent">white.png</midtexture>
+            <texturebg border="3" colordiffuse="clear">shapes/bar.png</texturebg>
+            <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+            <visible>String.IsEqual(Window.Property(kodyfin.setup.fill),true)</visible>
           </control>
           <control type="label">
             <left>1144</left>
@@ -323,6 +335,8 @@
           <textcolor>text</textcolor>
           <label>$INFO[Window.Property(kodyfin.setup.status)]</label>
           <visible>String.IsEqual(Window.Property(kodyfin.setup.kind),entry) + !String.IsEmpty(Window.Property(kodyfin.setup.qr))</visible>
+          <!-- Right under the last button: one button (a required step) leaves a button's room -->
+          <animation effect="slide" end="0,-84" time="0" condition="String.IsEmpty(Window.Property(kodyfin.setup.b2))">Conditional</animation>
         </control>
         <control type="label">
           <left>640</left>
