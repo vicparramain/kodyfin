@@ -36,7 +36,9 @@ VERSION = 1
 COMPANION = "com.kodyfin.home"
 COMPANION_FOLDER = "/storage/emulated/0/Android/media/com.kodyfin.home/kodyfin"
 COMPANION_FILE = "apps.json"
-COMPANION_VERSION = 1
+# Version 2 (30 November 2026) gives its continue[] cards their fields; version 1 reads alike, so an
+# older companion keeps working
+COMPANION_VERSIONS = (1, 2)
 # The PC's stand-in for the companion's folder, in the plugin's profile: tools/dev.py apps writes it
 DEV_FOLDER = "devapps"
 
@@ -134,7 +136,8 @@ def read_companion(folder):
 
 
 def parse_companion(data, folder):
-    if not isinstance(data, dict) or data.get("version") != COMPANION_VERSION or not isinstance(data.get("apps"), list):
+    if (not isinstance(data, dict) or data.get("version") not in COMPANION_VERSIONS
+            or isinstance(data.get("version"), bool) or not isinstance(data.get("apps"), list)):
         return None
     apps = []
     for entry in data["apps"]:
@@ -150,9 +153,73 @@ def parse_companion(data, folder):
     written = data.get("written") if isinstance(data.get("written"), (int, float)) else 0
     system = {key: value for key, value in (data.get("system") or {}).items()
               if isinstance(key, str) and isinstance(value, str)} if isinstance(data.get("system"), dict) else {}
-    cards = [card for card in data.get("continue") or [] if isinstance(card, dict)] \
-        if isinstance(data.get("continue"), list) else []
-    return Listing(apps, "companion", last_app, written, system, cards)
+    return Listing(apps, "companion", last_app, written, system, parse_cards(data.get("continue"), folder))
+
+
+# ----- other services' cards for Seguir viendo (apps.json version 2's continue[]) ---------------------
+
+# What each app publishes to Android's Watch Next, as the companion reads it. source: a service's key
+# (netflix, primevideo, disneyplus, max, jellyfin, plex, youtube) or, for other apps, its package; kind:
+# continue, next, new or watchlist; progress 0 to 1; last: its last activity, epoch ms. The household's
+# own Jellyfin is Kodyfin's: its cards, and the companion's own, are left out.
+CARD_KINDS = ("continue", "next", "new", "watchlist")
+Card = namedtuple("Card", "source package row kind title episode label progress image last")
+URL = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
+
+
+def _number(value):
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def parse_cards(entries, folder):
+    cards = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict) or not is_package(entry.get("package")) or entry["package"] == COMPANION:
+            continue
+        source = str(entry.get("source") or entry["package"])
+        title = str(entry.get("title") or "").strip()
+        if source == "jellyfin" or not title:
+            continue
+        row = _number(entry.get("row"))
+        progress = _number(entry.get("progress"))
+        if progress is not None and progress > 1:  # a percentage
+            progress /= 100
+        image = entry.get("image") if isinstance(entry.get("image"), str) else ""
+        if image and not URL.match(image):
+            image = os.path.join(folder, *image.split("/")) if ".." not in image else ""
+        cards.append(Card(source, entry["package"], int(row) if row is not None else None,
+                          entry.get("kind") if entry.get("kind") in CARD_KINDS else "continue", title,
+                          str(entry.get("episode") or ""), str(entry.get("label") or ""),
+                          min(max(progress, 0.0), 1.0) if progress is not None else None, image,
+                          int(_number(entry.get("last")) or 0)))
+    return cards
+
+
+def card_launch(card):
+    """StartAndroidActivity's parameters for another service's card: the companion opens its app on
+    it, as Android's Watch Next row would."""
+    query = {"package": card.package}
+    if card.row is not None:
+        query["row"] = card.row
+    return companion_target("watchnext", **query)
+
+
+def title_key(title):
+    """A title as the merge compares them: case, accents, punctuation and a trailing "(year)" aside."""
+    import unicodedata
+    text = re.sub(r"\s*\(\d{4}\)\s*$", "", title or "")
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w\s]", " ", text.casefold()).split())
+
+
+def service_cards(cards, services, shown_titles=()):
+    """The cards of the household's services (Mis servicios: a source key or a package), less the
+    titles Jellyfin's Seguir viendo already shows, the latest first: what the merge by last activity
+    puts among Kodyfin's own cards."""
+    shown = {title_key(title) for title in shown_titles}
+    kept = [card for card in cards if (card.source in services or card.package in services)
+            and title_key(card.title) not in shown]
+    return sorted(kept, key=lambda card: -card.last)
 
 
 def from_kodi(files):
