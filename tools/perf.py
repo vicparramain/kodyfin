@@ -2,8 +2,8 @@
 
 Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [route ...]
        python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
-       python tools/perf.py compare <folder> [--runs N] [route ...]   (an older copy of the add-ons,
-                                                 such as git archive's, and this one in turns)
+       python tools/perf.py compare <folder> [--runs N] [--cold] [route ...]   (an older copy of the
+                                                 add-ons, such as git archive's, and this one in turns)
        python tools/perf.py daily [--fresh] [--memory]   (the service's daily rows: their longest
                                                  stretch of CPU between two pauses, their memory)
        python tools/perf.py aipool [--runs N]   (Buscar's AI row: its pool built from the server
@@ -244,8 +244,11 @@ def one(profile, query):
     argv = ["plugin://plugin.video.kodyfin/", "1", "?" + query]
     # As default.py does: a kept page or row lists from its file (fastpage), anything else goes on
     watch_files(profile, opened, parsed)
-    from resources.lib import fastpage
-    kept = fastpage.attempt(argv)
+    try:
+        from resources.lib import fastpage
+    except ImportError:  # an older copy of the add-ons (compare's before), from before kept listings
+        fastpage = None
+    kept = fastpage.attempt(argv) if fastpage else False
     imported = time.perf_counter()
     if not kept:
         if query.startswith("row=apps"):
@@ -503,11 +506,13 @@ def compare(argv):
     as git archive's) and this checkout's, run in turns so the machine's load weighs on both alike:
     the mean CPU and the best call of each."""
     before, rest = argv[0], argv[1:]
-    runs, chosen = 8, []
+    runs, chosen, cold = 8, [], False
     args = iter(rest)
     for arg in args:
         if arg == "--runs":
             runs = int(next(args))
+        elif arg == "--cold":
+            cold = True
         else:
             chosen.append(arg)
     profile = copy_profile()
@@ -523,7 +528,7 @@ def compare(argv):
                 run_route(profile, settings, query, code=code)
             for _ in range(runs):
                 for name, code in (("before", before), ("now", None)):
-                    measured[name].append(run_route(profile, settings, query, code=code))
+                    measured[name].append(run_route(profile, settings, query, code=code, cold=cold))
         except RuntimeError as error:
             print("{:<40} failed: {}".format(short(query), error))
             continue
