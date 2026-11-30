@@ -21,6 +21,8 @@ TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midte
                 "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
                 "alttexturefocus", "alttexturenofocus"}
 COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "selectedcolor", "invalidcolor"}
+# Elements whose text is a boolean condition (and every condition="..." attribute)
+CONDITION_TAGS = {"visible", "enable", "usealttexture", "selected", "expression", "start", "stop"}
 # Kodi's own strings: below 30000 and from 33000 (36000s for settings help, 39000s and so on);
 # 30000-30999 and 32000-32999 are add-ons', 31000-31999 the skin's
 KODI_STRINGS = set(range(0, 30000)) | set(range(33000, 40000))
@@ -170,6 +172,19 @@ def main():
                     if value and "$" not in value and not value.startswith("special://"):
                         if not (skin / "media" / value).exists():
                             problem(path, f"missing texture media/{value}")
+        # In a condition joined with + or |, Kodi's parser takes [ and ] for brackets: a $INFO[...]
+        # there (String.IsEqual's second value) breaks the whole condition ("Error parsing boolean
+        # expression", and the control never shows). Name the info bare: String.IsEqual(a,b) with b
+        # an info compares the two.
+        for element in tree.iter():
+            values = [element.get("condition")]
+            if element.tag in CONDITION_TAGS:
+                values.append(element.text)
+            for value in values:
+                value = (value or "").strip()
+                if re.search(r"\$(ESC)?INFO\[", value) and (
+                        re.search(r"[+|]", value) or element.tag == "expression"):
+                    problem(path, f"$INFO[...] in a joined condition, which Kodi cannot parse: {value[:90]}")
         # $VAR[name] or, as $INFO, $VAR[name,prefix,postfix]
         for name in re.findall(r"\$VAR\[([^\],]+)", text):
             if name not in variables:
