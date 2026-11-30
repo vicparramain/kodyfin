@@ -336,7 +336,7 @@ def pool(catalog, profile, scored, first, count=POOL):
 TASK = """- «Filas temáticas»: {fewest} o {count} temas para la pareja, como las filas temáticas de Netflix, que sigan lo que han visto y valorado. Para cada tema, un nombre y de {asked} a {most} títulos del 1 al {last}, el que mejor encaje primero; ninguno de «Elegidas para ti» y ninguno en dos temas.
   El nombre, en español de España y de 15 a 40 caracteres: evocador pero honesto, que diga un plan, un tono o un momento y no solo un género, del estilo de «Thrillers que no te dejan respirar», «Para una noche de lluvia» o «Comedias para reír juntos», sin copiarlos.
   Todo lo que diga el nombre tiene que ser cierto para cada uno de sus títulos según los datos que te damos: si dice series, películas, anime, un género, una década, clásicas o recientes, que lo sean todos. Lo comprobamos: un título que no encaje se quita, y un tema que se quede con menos de {least} se descarta. Si sus títulos no comparten un género, que el nombre hable de lo que sí compartan.
-  Si dice que son cortas, que lo sean: películas de menos de 100 minutos o series de capítulos de media hora. No digas cuántos capítulos o temporadas tienen.
+  Si dice que son cortas, que lo sean: películas de hasta 100 minutos o series de capítulos de hasta media hora. No digas cuántos capítulos o temporadas tienen.
   En el nombre, ni títulos ni personas ni premios, y nada de «obra maestra», «joya», «imprescindible» ni «lo mejor».
   Si han visto anime, uno de los temas puede ser de anime."""
 AVOID = "  Nombres de días anteriores, que no debes repetir: {names}."
