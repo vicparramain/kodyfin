@@ -1202,15 +1202,46 @@ Guess = namedtuple("Guess", "title original year kind clue")
 Reply = namedtuple("Reply", "picks guesses sure answer")
 
 
+# A request for a genre series never carry (SERIES_STAND_INS): its series come filed under others,
+# and Gemini, told only their genres, kept 8 of the PC's horror series for "serie de terror", leaving
+# out others plainly so (Kingdom, filed as Drama and Misterio)
+SERIES_NOTE = ("Las series no llevan nunca {genres} en sus datos: TMDb no {pronoun} da a ninguna, y {filed}. Decide si "
+               "una serie es de {either} por lo que sabes de ella y por de qué va, no por los géneros que lleva, y "
+               "elige todas las que lo sean y solo esas.")
+
+
+def _listed(names, last=" o "):
+    """«A», «B» o «C»."""
+    quoted = ["«{}»".format(name) for name in names]
+    return quoted[0] if len(quoted) == 1 else ", ".join(quoted[:-1]) + last + quoted[-1]
+
+
+def series_note(wish, candidates):
+    """The line a request gets when it names genres series never carry, admits series and has some
+    among its candidates (SERIES_NOTE, naming what TMDb files such series under), else ""."""
+    gaps = [name for name in (wish.genres if wish else ()) if name in SERIES_STAND_INS]
+    if not gaps or "Series" not in wish.kinds or not any(entry.get("kind") == "Series" for entry in candidates):
+        return ""
+    if len(gaps) == 1:
+        return SERIES_NOTE.format(genres="el género " + _listed(gaps), pronoun="se lo", either=_listed(gaps),
+                                  filed="las archiva como " + _listed(SERIES_STAND_INS[gaps[0]]))
+    filed = ", y ".join("las de {} como {}".format(_listed([name]), _listed(SERIES_STAND_INS[name])) for name in gaps)
+    return SERIES_NOTE.format(genres="los géneros " + _listed(gaps, " ni "), pronoun="se los",
+                              either=_listed(gaps, " o de ").replace("», «", "», de «"), filed="archiva " + filed)
+
+
 def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
     """(system, prompt, schema) of a Buscar request: Gemini says whether it describes one title
     («titulo»: which, by its own knowledge, and the numbered titles like it) or a mood («ganas»: the
-    numbered titles that fit)."""
+    numbered titles that fit). wish (read_wish's): a genre series never carry adds series_note."""
     request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
     numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
     parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
              ASK_TASK.format(request=request, limit=min(limit, len(candidates)),
                              similar=min(SIMILAR_LIMIT, len(candidates)))]
+    note = series_note(wish, candidates)
+    if note:
+        parts.append(note)
     guess = {"type": "object",
              "properties": {"titulo": {"type": "string"}, "titulo_es": {"type": "string"},
                             "año": {"type": "integer"}, "tipo": {"type": "string", "enum": ["película", "serie"]},
@@ -1260,10 +1291,11 @@ def guesses_of(data, this_year=None, request=""):
     return found
 
 
-def ask(client, request, history, candidates, budget=ASK_BUDGET):
-    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(). A request
-    with no candidates still goes: it may name a title."""
-    system, prompt, schema = ask_prompt(request, history, candidates)
+def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None):
+    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(); wish: what
+    the request was read as (aisearch.wish), for series_note. A request with no candidates still goes:
+    it may name a title."""
+    system, prompt, schema = ask_prompt(request, history, candidates, wish)
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
     guesses = guesses_of(answer.data, request=request)
     picks = [{"id": entry["id"], "reason": reason, "entry": entry}
