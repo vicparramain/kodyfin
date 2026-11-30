@@ -310,32 +310,105 @@
     </definition>
   </include>
 
+  <!-- A landscape card's picture (352x198): the server's art, else its tone (two masked layers would
+       add up at the anti-aliased corners and show a light rim), cut by mask, by its progress bar
+       (CardBar): the card's whole shape; from 4 %, without the bar's left corner, which the bar's
+       fill covers and draws alone (masks/card-cut.png); whole, down to the bar (masks/card-top.png) -->
+  <include name="CardPicture">
+    <param name="left"/>
+    <param name="top"/>
+    <param name="art"/>
+    <param name="mask"/>
+    <param name="shown"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="$PARAM[mask]">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
+        <aspectratio>stretch</aspectratio>
+        <visible>String.IsEmpty($PARAM[art]) + $PARAM[shown]</visible>
+      </control>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>$PARAM[shown]</visible>
+      </control>
+    </definition>
+  </include>
+  <!-- A landscape card's progress (mockups 03 and 25): its bottom 6 px, clipped by its own corners
+       as CSS overflow does. The fill is the whole strip, revealed up to the percentage, so its start
+       is the card's curve and its end straight; the track, faint, lies over the picture, its first
+       14 px the fill's from 4 % on (card-bar-left.png draws them below 4 %). Where the fill's curve
+       is, the picture is not (CardPicture's masks): one layer at the curve, no step where a curve
+       inset 1 px met the card's, no light rim. -->
+  <include name="CardBar">
+    <param name="left"/>
+    <param name="top"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>14</width>
+        <height>6</height>
+        <texture colordiffuse="cardtrack">shapes/card-bar-left.png</texture>
+        <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + Integer.IsLess(ListItem.PercentPlayed,4)</visible>
+      </control>
+      <control type="progress">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>352</width>
+        <height>6</height>
+        <reveal>true</reveal>
+        <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
+        <midtexture colordiffuse="accent">shapes/card-bar.png</midtexture>
+        <info>ListItem.PercentPlayed</info>
+        <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + Integer.IsLess(ListItem.PercentPlayed,100)</visible>
+      </control>
+      <!-- Whole, the fill alone, so its right end is the card's curve with nothing under it -->
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>352</width>
+        <height>6</height>
+        <texture colordiffuse="accent">shapes/card-bar.png</texture>
+        <visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)</visible>
+      </control>
+    </definition>
+  </include>
+
   <include name="CardBody">
-    <!-- Fallback tone, only when the server has no art: two masked layers would add up
-         at the anti-aliased corners and show a light rim -->
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>352</width>
-      <height>198</height>
-      <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
-      <aspectratio>stretch</aspectratio>
-      <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>352</width>
-      <height>198</height>
-      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(landscape)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-    </control>
+    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
+    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
     <control type="image">
       <left>0</left>
       <top>0</top>
       <width>352</width>
       <height>198</height>
       <texture diffuse="masks/card.png">scrims/card.png</texture>
+      <visible>Integer.IsLess(ListItem.PercentPlayed,4)</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card-cut.png">scrims/card.png</texture>
+      <visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card-top.png">scrims/card.png</texture>
+      <visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)</visible>
     </control>
     <!-- Title or clear logo at the top left; on a card watched again, right of the watched mark -->
     <control type="label">
@@ -381,17 +454,7 @@
     </control>
     <include content="WatchedMark"><param name="top" value="12"/></include>
     <include content="NewTag"><param name="top" value="157"/></include>
-    <control type="progress">
-      <left>0</left>
-      <top>192</top>
-      <width>352</width>
-      <height>6</height>
-      <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
-      <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
-      <midtexture colordiffuse="accent">shapes/card-bar-fill.png</midtexture>
-      <info>ListItem.PercentPlayed</info>
-      <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
-    </control>
+    <include content="CardBar"><param name="left" value="0"/><param name="top" value="192"/></include>
     <!-- Caption under the card, so the art (often with its own logo) stays clean -->
     <control type="label">
       <left>0</left>
@@ -1272,8 +1335,10 @@
        label starts with spaces that leave it room. The plugin sets kodyfin.bN (label, value in a
        quieter colour), kodyfin.bNicon and kodyfin.bNaction for N = 1 to 7. Kodi reads no $INFO in
        a button's textures, so each place has one button per icon and shows the one that matches;
-       a grouplist closes up the hidden ones. Mi lista's heart is a togglebutton (PageHeartSlot);
-       Valorar shows the rating given by looks of its own (PageRateSlot, EndIncludes.xml). ===== -->
+       a grouplist closes up the hidden ones. Mi lista's heart (PageHeartSlot) and Valorar (PageRateSlot,
+       EndIncludes.xml) show their state by looks of their own, with the same label, so a button
+       keeps its width as its state changes and the buttons after it stay still; Marcar como vista
+       and no vista take the wider one's width (the plugin pads the shorter: kodyfin.pages). ===== -->
 
   <include name="PageButtonPlace">
     <param name="id"/>
@@ -1387,7 +1452,8 @@
     </definition>
   </include>
 
-  <!-- Mi lista's heart, round: as PageHeartSlot -->
+  <!-- Mi lista's heart, round: as PageHeartSlot, a togglebutton here, as a round one is 64 px whatever
+       its look -->
   <include name="PageRoundHeart">
     <param name="id"/>
     <param name="n"/>
@@ -1451,41 +1517,66 @@
   <!-- Mi lista's heart (mockup 37): empty while the title is not in it, full once it is, its label
        white then. OK switches it at once (kodyfin.favfor names the title, kodyfin.fav says which way:
        Home properties, so the item menu and the page agree) and the plugin tells the server; should
-       the server say no, the plugin switches it back. One togglebutton for both states, so the focus
-       stays on it: its alternative textures are the full heart, and its altlabel the label and a
-       no-break space (kodyfin.bNalt), as a togglebutton sizes its textures only when its label's
-       width changes. -->
+       the server say no, the plugin switches it back. As Valorar (PageRateSlot), one button takes the
+       keys, the empty heart; while the title is in the list it hides, keeping the focus
+       (allowhiddenfocus), and a look of the full heart shows instead, focused or at rest: the same
+       label in the same font, so the heart keeps its width and the buttons after it stay still. (A
+       togglebutton needed another label for its other look, a hair space longer: the row moved.)
+       The looks are disabled, so Left and Right pass over them; the button is disabled where its
+       place holds no heart, or a hidden one could take the focus. -->
   <expression name="PageInList">[String.IsEqual(Window(Home).Property(kodyfin.favfor),Container.Property(kodyfin.id)) + String.IsEqual(Window(Home).Property(kodyfin.fav),1)] | [!String.IsEqual(Window(Home).Property(kodyfin.favfor),Container.Property(kodyfin.id)) + String.IsEqual(Container.Property(kodyfin.inlist),true)]</expression>
-  <variable name="PageHeartText"><value condition="$EXP[PageInList]">text</value><value>body</value></variable>
 
   <include name="PageHeartSlot">
     <param name="id"/>
     <param name="n"/>
     <param name="show" default="true"/>
     <definition>
-      <control type="togglebutton" id="$PARAM[id]">
+      <control type="button" id="$PARAM[id]">
         <pulseonselect>false</pulseonselect>
         <width>auto</width>
         <height>64</height>
         <label>$INFO[Container.Property(kodyfin.b$PARAM[n])]</label>
-        <altlabel>$INFO[Container.Property(kodyfin.b$PARAM[n]alt)]</altlabel>
         <font>button</font>
-        <textcolor>$VAR[PageHeartText]</textcolor>
+        <textcolor>body</textcolor>
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
         <texturefocus border="60,16,26,16">buttons/heart-focus.png</texturefocus>
         <texturenofocus border="60,16,26,16">buttons/heart-nofocus.png</texturenofocus>
-        <alttexturefocus border="60,16,26,16">buttons/heartfull-focus.png</alttexturefocus>
-        <alttexturenofocus border="60,16,26,16">buttons/heartfull-nofocus.png</alttexturenofocus>
-        <usealttexture>$EXP[PageInList]</usealttexture>
         <onclick condition="$EXP[PageInList]">SetProperty(kodyfin.fav,0,home)</onclick>
         <onclick condition="!$EXP[PageInList]">SetProperty(kodyfin.fav,1,home)</onclick>
         <onclick>SetProperty(kodyfin.favfor,$INFO[Container.Property(kodyfin.id)],home)</onclick>
         <onclick condition="$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=0)</onclick>
         <onclick condition="!$EXP[PageInList]">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)]&amp;on=1)</onclick>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
-        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart)</visible>
+        <enable>[$PARAM[show]] + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart)</enable>
+        <visible allowhiddenfocus="true">[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart) + !$EXP[PageInList]</visible>
+      </control>
+      <control type="button" id="$PARAM[id]1">
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart) + $EXP[PageInList] + Control.HasFocus($PARAM[id])</visible>
+        <enable>false</enable>
+        <width>auto</width>
+        <height>64</height>
+        <label>$INFO[Container.Property(kodyfin.b$PARAM[n])]</label>
+        <font>button</font>
+        <disabledcolor>ink</disabledcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <texturenofocus border="60,16,26,16">buttons/heartfull-focus.png</texturenofocus>
+        <texturefocus border="60,16,26,16">buttons/heartfull-focus.png</texturefocus>
+      </control>
+      <control type="button" id="$PARAM[id]2">
+        <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart) + $EXP[PageInList] + !Control.HasFocus($PARAM[id])</visible>
+        <enable>false</enable>
+        <width>auto</width>
+        <height>64</height>
+        <label>$INFO[Container.Property(kodyfin.b$PARAM[n])]</label>
+        <font>button</font>
+        <disabledcolor>text</disabledcolor>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <texturenofocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturenofocus>
+        <texturefocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturefocus>
       </control>
     </definition>
   </include>
@@ -1831,40 +1922,16 @@
        and the caption under it. Layout 376x284 with the card at 4,4 for the focus ring. ===== -->
 
   <include name="EpisodeBody">
-    <control type="image">
-      <left>4</left>
-      <top>4</top>
-      <width>352</width>
-      <height>198</height>
-      <texture diffuse="masks/card.png">$INFO[ListItem.Property(tone),fallback/tone-,.jpg]</texture>
-      <aspectratio>stretch</aspectratio>
-      <visible>String.IsEmpty(ListItem.Art(thumb))</visible>
-    </control>
-    <control type="image">
-      <left>4</left>
-      <top>4</top>
-      <width>352</width>
-      <height>198</height>
-      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-    </control>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
     <!-- The card sits at 4,4 in its layout: the mark at 12,12 on it -->
     <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
     <!-- RELLENO or RESUMEN, MyAnimeList's flags (kodyfin.filler, mockup 122): the chips' look in their
          corner, bottom left, 8 px over the progress bar -->
     <include content="PosterTag"><param name="left" value="16"/><param name="top" value="161"/></include>
-    <control type="progress">
-      <left>4</left>
-      <top>196</top>
-      <width>352</width>
-      <height>6</height>
-      <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
-      <lefttexture colordiffuse="accent">shapes/card-bar-left.png</lefttexture>
-      <midtexture colordiffuse="accent">shapes/card-bar-fill.png</midtexture>
-      <info>ListItem.PercentPlayed</info>
-      <!-- A rewatch shows the bar beside the check -->
-      <visible>Integer.IsGreater(ListItem.PercentPlayed,0)</visible>
-    </control>
+    <!-- A rewatch shows the bar beside the check -->
+    <include content="CardBar"><param name="left" value="4"/><param name="top" value="196"/></include>
     <control type="label">
           <scroll>false</scroll>
       <left>4</left>

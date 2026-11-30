@@ -40,9 +40,10 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   opensubtitles           put the OpenSubtitles.com account from .env (OPENSUBTITLES_USERNAME,
                           its username, not its email, and OPENSUBTITLES_PASSWORD) into the
                           subtitle add-on's settings, as the setup wizard will ask for it
-  dryrun [on|off]         ratings, Me encanta's favourite and the watched mark after a test video
-                          are logged instead of sent (Window(Home)'s kodyfin.dryrun, until Kodi
-                          restarts): the server is a friend's. Without an argument, says which
+  dryrun [on|off]         ratings, Me encanta's favourite, Mi lista's heart and the watched mark
+                          after a test video are logged instead of sent (Window(Home)'s
+                          kodyfin.dryrun, until Kodi restarts): the server is a friend's. Without
+                          an argument, says which
   trakt                   give plugin.video.kodyfin the Client ID of the Trakt app (TRAKT_CLIENT_ID
                           in .env), never printed; the account itself is connected in Ajustes
   gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
@@ -279,11 +280,22 @@ TARGET = None
 
 # ----- Kodi JSON-RPC and the dev bridge ------------------------------------------
 
+def password_key():
+    """The .env key of the target's web server password: the TV may have one of its own
+    (KODI_TV_HTTP_PASSWORD, set by `dev.py password`), the PC and the agents' worktrees keep
+    KODI_HTTP_PASSWORD."""
+    return "KODI_TV_HTTP_PASSWORD" if isinstance(TARGET, Tv) else "KODI_HTTP_PASSWORD"
+
+
+def http_password(env):
+    return env.get(password_key()) or env.get("KODI_HTTP_PASSWORD", "")
+
+
 def rpc(method, params=None, timeout=30):
     env = read_env()
     url = f"http://{TARGET.host()}:{env.get('KODI_HTTP_PORT') or '8080'}/jsonrpc"
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode("utf-8")
-    credentials = f"{env.get('KODI_HTTP_USER', 'kodi')}:{env.get('KODI_HTTP_PASSWORD', '')}".encode("utf-8")
+    credentials = f"{env.get('KODI_HTTP_USER', 'kodi')}:{http_password(env)}".encode("utf-8")
     request = urllib.request.Request(url, data=body, headers={
         "Content-Type": "application/json",
         "Authorization": "Basic " + base64.b64encode(credentials).decode("ascii"),
@@ -711,34 +723,51 @@ def cmd_kodisettings(action="apply"):
 
 def cmd_password():
     """A strong web server password in Kodi and .env together, never printed: the wizard keeps a
-    strong one, and the dev tools read it from .env. Kodi restarts its web server for it, so the
-    call that changes it may not get its answer: the new password is checked after."""
+    strong one, and the dev tools read it from .env.
+
+    The TV: Kodi on Android could not start its web server again when the password changed while it
+    ran (the server stayed off until Kodi started again), so the TV's Kodi is stopped, its settings
+    file gets the password and Kodi starts. Its password goes to KODI_TV_HTTP_PASSWORD, so the PC's
+    Kodi and the agents' worktrees keep theirs. The PC: changed over JSON-RPC, KODI_HTTP_PASSWORD."""
     from devenv import set_env_value
     kodisettings = kodisettings_module()
     env = read_env()
-    if kodisettings.strong(env.get("KODI_HTTP_PASSWORD", "")):
-        sys.exit("the password in .env is already strong")
+    key = password_key()
+    if kodisettings.strong(http_password(env)):
+        sys.exit("the password in .env for this target is already strong")
     new = kodisettings.new_password()
-    try:
-        rpc("Settings.SetSettingValue", {"setting": "services.webserverpassword", "value": new}, timeout=10)
-    except (RuntimeError, OSError) as error:
-        print("the call did not answer (Kodi restarts its web server):", type(error).__name__)
-    old = env.get("KODI_HTTP_PASSWORD", "")
-    set_env_value("KODI_HTTP_PASSWORD", new)
-    for _ in range(20):
+    old = env.get(key)
+    original = None
+    if isinstance(TARGET, Tv):
+        TARGET.stop()  # a forced stop: Kodi saves no settings over the file on its way out
+        original = TARGET.read_settings()
+        settings = set_setting(original, "services.webserverauthentication", "true")
+        TARGET.write_settings(set_setting(settings, "services.webserverpassword", new))
+        TARGET.start()
+    else:
+        try:
+            rpc("Settings.SetSettingValue", {"setting": "services.webserverpassword", "value": new}, timeout=10)
+        except (RuntimeError, OSError) as error:
+            print("the call did not answer (Kodi restarts its web server):", type(error).__name__)
+    set_env_value(key, new)
+    for _ in range(60):
         try:
             rpc("JSONRPC.Ping", timeout=3)
-            print("Kodi takes the new password, now in .env")
+            print("Kodi takes the new password, now in .env as", key)
             return
         except Exception:
-            time.sleep(1)
-    set_env_value("KODI_HTTP_PASSWORD", old)
-    sys.exit("Kodi did not answer with the new password: .env keeps the old one")
+            time.sleep(1.5)
+    set_env_value(key, old or "")
+    if original is not None:
+        TARGET.stop()
+        TARGET.write_settings(original)
+        TARGET.start()
+    sys.exit("Kodi did not answer with the new password: Kodi and .env keep the old one")
 
 
 def cmd_dryrun(action=""):
-    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate action and
-    the service's watched mark log what they would send instead of sending it."""
+    """kodyfin.dryrun on Kodi's Home window, through the dev bridge: the plugin's rate and Mi lista
+    actions and the service's watched mark log what they would send instead of sending it."""
     if action == "on":
         print(bridge("property", "kodyfin.dryrun", "1"))
     elif action == "off":
