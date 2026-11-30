@@ -17,17 +17,22 @@ The checks (check): what the model forgets, caught here. A reason may name only 
 - a person, of the title's card, in the role the card gives (a director as a director); with a
   watched title, only the person who links both;
 - a number: the runtime (5 minutes either way, or as "hora y media"), the seasons and episodes, the
-  rating, the year, a decade, or one the premise holds; "corta" only for what runs short;
-- a country or "anime", "coreana" or "japonesa" only when the card says so;
+  rating, the year, a decade, or one the premise holds, in digits or in words; "corta" only for what
+  runs short;
+- a country, a continent, "anime", "coreana" or "japonesa" only when the card says so, and as where
+  the title comes from: where it happens only the premise tells;
 - a proper name only of the card, the premise or the history;
 - "os encantó" only for Me encanta, "os gustó" for Me gusta (or Trakt's), else it says "visteis";
   how they lived a title ("os enganchó", "disfrutasteis") goes;
 - no awards, critics, praise or superlatives, but "the best rated of its year" when it is.
 And every reason holds a hook: a watched title, a person, a count, the rating, the country or a word
 of the premise (for Buscar, not a word of the request), so a reason that only names genres or says
-the request again goes. A reason that fails is replaced with a safe one made of the card (safe:
-"Del director de «Hielo fino»", "Una temporada, 8 episodios", "Hora y media de terror"), and no
-pattern ("Porque visteis …", "Con …") takes more than a third of a row (settle).
+the request again goes. On the way a count or a year in words goes in digits and a name the card
+writes in capitals gets them back. A reason that fails is replaced with a safe one made of the card
+(safe_reasons: "Del director de «Hielo fino»", "Una temporada, 8 episodios", "Hora y media de
+terror"), and no form ("Porque visteis …", "Con …", the count first) takes more than a third of a row
+but one that says more than its form; past its share, a count first turns last ("Terror en una
+galería: 76 minutos") while that form has room (settle).
 
 Pure: no Kodi imports.
 """
