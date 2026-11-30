@@ -7,8 +7,8 @@
 <timers>
   <timer>
     <name>osdhide</name>
-    <description>Hide the OSD 5 s after the last key press</description>
-    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</start>
+    <description>Hide the OSD 5 s after the last key press, not while a side panel is open (¿Qué me he perdido?'s is 9440)</description>
+    <start>Window.IsActive(videoosd) + System.IdleTime(5) + !ControlGroup(9310).HasFocus + !ControlGroup(9320).HasFocus + !ControlGroup(9330).HasFocus + !ControlGroup(9440).HasFocus + !Window.IsVisible(subtitlesearch) + !Window.IsVisible(playerprocessinfo)</start>
     <onstart>Dialog.Close(videoosd)</onstart>
     <stop>!Window.IsActive(videoosd)</stop>
   </timer>
