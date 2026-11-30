@@ -484,7 +484,9 @@
             <left>636</left>
             <top>336</top>
             <width>1110</width>
-            <height>96</height>
+            <!-- As tall as the tiles before AjustesAppLayouts' zoom: a list clips what it draws to its
+                 own rect in its items' coordinates before their zoom, which cut the tiles in half -->
+            <height>190</height>
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">200</scrolltime>
             <onup>noop</onup>

@@ -822,13 +822,14 @@ DEV_APPS = [
     # Listed with a banner the TV could not give: its tile is its name alone
     ("es.plus.movistar.tv", "Movistar Plus+", "missing", ("#0b6cd5", "#032a5c"), "M+"),
 ]
+DEV_FOLDER_NAME = "devapps"  # kodyfin.apps.DEV_FOLDER
 DEV_NEW_APP = ("com.rtve.androidtv", "RTVE Play", "banner", ("#f2662b", "#4a1408"), "RTVE Play")
 
 
 def dev_apps_folder():
     if not isinstance(TARGET, Pc):
         sys.exit("apps works on the computer only (--pc): on the TV the companion writes its own files")
-    return TARGET.home / "userdata" / "addon_data" / PLUGIN / "devapps"
+    return TARGET.home / "userdata" / "addon_data" / PLUGIN / DEV_FOLDER_NAME
 
 
 def draw_banner(path, kind, colours, text):
@@ -931,6 +932,15 @@ def cmd_apps(action="fake", *args):
         return
     elif action != "show":
         sys.exit("apps: fake, install, uninstall <package>, last <package>, clear or show")
+    if action in ("fake", "install"):
+        # Kodi keeps a picture it has cached under the same path for a day before it looks at the file
+        # again: drop the stand-in's, so new banners show at once
+        cached = rpc("Textures.GetTextures", {"properties": ["url"], "filter": {
+            "field": "url", "operator": "contains", "value": DEV_FOLDER_NAME}}).get("textures") or []
+        for texture in cached:
+            rpc("Textures.RemoveTexture", {"textureid": texture["textureid"]})
+        if cached:
+            print("{} cached pictures of the stand-in dropped".format(len(cached)))
     if action != "show":
         rpc("JSONRPC.NotifyAll", {"sender": "kodyfin.home", "message": "updated"})
         print("the stand-in written ({} apps); the service told".format(len(read_dev_apps(folder)[0])))
