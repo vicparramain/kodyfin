@@ -648,13 +648,14 @@ class SettingsWindow(xbmcgui.WindowXML):
         picked = appsrow.ask(label, [choice[1:] for choice in choices])
         if picked is None:
             return
+        # The menu's dialog is still fading out: Container(2501) would read it, so the tile is named
         if choices[picked][0] == "move":
-            self.start_moving()
+            self.start_moving(package)
         else:
-            self.remove_app()
+            self.remove_app(package)
 
-    def remove_app(self):
-        package = self.selected_app()
+    def remove_app(self, package=None):
+        package = package or self.selected_app()
         if not package or package == ADD_APP or not apps.removable(package):
             return
         names = [tile.package for tile in self.app_tiles]
@@ -679,9 +680,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             appsrow.add(choices[picked].package)
             self.fill_apps(select=choices[picked].package)
 
-    def start_moving(self):
+    def start_moving(self, package=None):
         """Mover in Ajustes: the hidden 2509 takes the focus, so Left and Right move the tile."""
-        package = self.selected_app()
+        package = package or self.selected_app()
         names = [tile.package for tile in getattr(self, "app_tiles", [])]
         if package not in names:
             return
