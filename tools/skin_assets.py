@@ -318,6 +318,10 @@ GENRE_TILE = (352, 176)
 # The clock's corner: how dark at most, and up to what share of the way out (the clock sits
 # within 0.44 of it)
 CORNER_DARK, CORNER_FROM = 0.85, 0.3
+# A landscape card (Seguir viendo, an episode) and its progress bar along its bottom; a still in the
+# player's Episodios panel and its bar (build_textures)
+CARD_SIZE, CARD_RADIUS, CARD_BAR = (352, 198), 14, 6
+STILL_ROW, STILL_ROW_RADIUS, STILL_BAR = (128, 72), 12 * 128 / 288, 4
 
 
 def build_textures():
@@ -325,19 +329,56 @@ def build_textures():
 
     # Rounded masks for artwork (Kodi's diffuse stretches a mask to the control size).
     # Posters at 240x360, larger than the mockups draw them (the user's choice, spec Visual system)
-    for name, (w, h, r) in {"poster": (240, 360, 12), "card": (352, 198, 14), "tile": (300, 225, 12),
+    for name, (w, h, r) in {"poster": (240, 360, 12), "card": CARD_SIZE + (CARD_RADIUS,), "tile": (300, 225, 12),
                             "genre": GENRE_TILE + (14,)}.items():
         save(white(rounded_mask(w, h, r)), f"masks/{name}.png")
 
-    # Card progress bar: the bottom 6 px of the card's rounded mask, so the bar follows
-    # the corners as CSS overflow does. Kodi's progress control takes no mask, so the
-    # track gets the whole strip and the fill its rounded left end.
-    # 1 px inside the card's curve, so its anti-aliased edge never lightens the card's own.
-    strip = rounded_mask(352, 198, 14, inset=1).crop((0, 192, 352, 198))
-    save(white(strip), "shapes/card-bar-track.png")
-    save(white(strip.crop((0, 0, 14, 6))), "shapes/card-bar-left.png")
-    # Fill as tall as the track: Kodi centres a taller fill on the track and it sticks out.
-    save(Image.new("RGBA", (8, 6), (255, 255, 255, 255)), "shapes/card-bar-fill.png")
+    # Card progress bar (mockups 03 and 25): the card's bottom 6 px, clipped by the card's own
+    # corners as CSS overflow does: its ends are the card's curve itself. The bar's curve 1 px
+    # inside the card's, as it was, left the card's edge stepping out where the bar starts. The fill
+    # is the whole strip, revealed by Kodi's progress control up to the percentage; the track leaves
+    # out the 14 px of the left corner, which the fill covers from 4 % on and the art leaves to it
+    # (card-cut.png), so the fill's curve is the only layer there: under it, the art's would add up
+    # into a light rim. Elsewhere the faint track lies over the art, as in the mockups (where the
+    # two meet at the right corner, too faint to add up). Below 4 % the art is whole and
+    # card-bar-left.png draws the track's start; whole, the bar has the art stop above it (card-top).
+    # The cuts leave the art the bar's first row, under the opaque fill: their edges never meet at a
+    # fractional place (the focus zoom, a row rising), where a seam would open between them.
+    card = rounded_mask(*CARD_SIZE, CARD_RADIUS)
+    w, h = CARD_SIZE
+    for name, box in (("card-cut", (0, h - CARD_BAR + 1, CARD_RADIUS, h)), ("card-top", (0, h - CARD_BAR + 1, w, h))):
+        cut = card.copy()
+        cut.paste(0, box)
+        save(white(cut), "masks/{}.png".format(name))
+    strip = card.crop((0, h - CARD_BAR, w, h))
+    save(white(strip), "shapes/card-bar.png")
+    save(white(strip.crop((0, 0, CARD_RADIUS, CARD_BAR))), "shapes/card-bar-left.png")
+    track = strip.copy()
+    track.paste(0, (0, 0, CARD_RADIUS, CARD_BAR))
+    save(white(track), "shapes/card-bar-track.png")
+    # The Episodios panel's stills (PlayerIncludes.xml): 128x72, the 288x162 still's radius 12
+    # scaled, its own mask so it is drawn 1:1, and its 4 px bar the same way, its fill in steps of
+    # 13 px from 5 %: the track (its left 6 px the fill's, cut from the still too), the fill's left
+    # end (9-slice, border 6), and from 95 % the whole strip, the still stopping above it
+    row_still = rounded_mask(*STILL_ROW, STILL_ROW_RADIUS)
+    save(white(row_still), "masks/still-row.png")
+    w, h = STILL_ROW
+    for name, box in (("still-row-cut", (0, h - STILL_BAR + 1, 6, h)), ("still-row-top", (0, h - STILL_BAR + 1, w, h))):
+        cut = row_still.copy()
+        cut.paste(0, box)
+        save(white(cut), "masks/{}.png".format(name))
+    strip = row_still.crop((0, h - STILL_BAR, w, h))
+    save(white(strip), "shapes/still-bar.png")
+    save(white(strip.crop((0, 0, 8, STILL_BAR))), "shapes/still-bar-left.png")
+    track = strip.copy()
+    track.paste(0, (0, 0, 6, STILL_BAR))
+    save(white(track), "shapes/still-bar-track.png")
+    # The carousel's dots (mockup 108): a 10 px dot drawn 1:1, and its halves, the ends of the pill
+    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width
+    dot = rounded_mask(10, 10, 5)
+    save(white(dot), "shapes/dot.png")
+    save(white(dot.crop((0, 0, 5, 10))), "shapes/dot-left.png")
+    save(white(dot.crop((5, 0, 10, 10))), "shapes/dot-right.png")
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):
