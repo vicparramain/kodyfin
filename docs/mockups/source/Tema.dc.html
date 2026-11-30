@@ -269,7 +269,7 @@ class Component extends DCLogic {
     const vars = Object.entries(P).map(([k, v]) => '--' + k + ':' + v).concat(
       Object.entries(D).map(([k, v]) => '--d' + k + ':' + v),
       ['--veil:' + (light ? 'rgba(255,255,255,0.6)' : 'rgba(10,11,14,0.4)'),
-       '--rankfill:' + (light ? '#DDE0E6' : '#1D2027'), '--rankstroke:' + (light ? '#A4AAB4' : '#5A606B')]).join('; ');
+       '--rankstroke:' + P.rankedge]).join('; ');
     // The page colour at an alpha, for the fades of artwork into the page
     const hex = P.ground.replace('#', '');
     const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
@@ -372,8 +372,8 @@ class Component extends DCLogic {
     return {
       screen: screen, vars: vars, fade: fade, coast: coast, peaks: peaks, cards: cards, top: top, cast: cast,
       bar: bar, sections: sections, swatches: swatches, modes: modes, rows: rows, menu: menu,
-      modeRowBg: focusOn.startsWith('mode:') ? P.selected : P.panelrow,
-      accentRowBg: focusOn.startsWith('mode:') ? P.panelrow : P.selected,
+      // The pickers' rows keep the rows' plate, focused or not: the focus is the ring on a choice
+      modeRowBg: P.panelrow, accentRowBg: P.panelrow,
       clock: screen === 'ajustes' ? '22:15' : '21:43'
     };
   }
