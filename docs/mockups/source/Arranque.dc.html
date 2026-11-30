@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La imagen de arranque: la K. en el centro, en el modo y el acento elegidos</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden}
+.screen svg{position:absolute; left:0; top:0}
+</style>
+</helmet>
+<!-- What Kodi shows while it loads (its splash, special://home/media/splash.png, written by
+     service.kodyfin from the skin's media/splash) and what Inicio's first frame covers itself with:
+     the add-on icon's K in the display font with a round dot in the accent, alone on the page's
+     ground, its cap 126 px tall and the pair centred on the screen. One picture per mode and
+     accent, so the ground is the page Inicio opens on and the dot the colour in use. Exact
+     geometry (tools/skin_assets.py splash draws the same): the K at 184 px with its baseline at
+     603 and its origin at 844 (its ink from 859.6 to 1014.4), the dot 36 px wide from 1024 to 1060
+     on that baseline. -->
+<div class="screen" style="background:{{ground}}">
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true">
+<g transform="translate(960 540) scale({{scale}}) translate(-960 -540)">
+<text x="844" y="603" fill="{{text}}" style="font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:184px">K</text>
+<circle cx="1042" cy="585" r="18" fill="{{accent}}"></circle>
+</g>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"scale":{"editor":"text","default":"1","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const mode = this.props.mode ?? 'dark';
+    const accent = this.props.accent ?? 'mint';
+    const look = T.modes[mode];
+    return {
+      ground: look.ground,
+      text: look.text,
+      accent: T.accents[accent][mode],
+      scale: Number(this.props.scale ?? 1) || 1
+    };
+  }
+}
+</script>
+</body>
+</html>

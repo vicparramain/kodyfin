@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Una imagen de arranque por modo y acento</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.sheet{position:relative; width:1920px; height:1080px; overflow:hidden; background:#24272D; font-family:'Inter', system-ui, sans-serif}
+.tile{position:absolute; overflow:hidden; border-radius:12px}
+.tile iframe{position:absolute; border:0; width:1920px; height:1080px; transform-origin:0 0}
+.label{position:absolute; margin:0; color:#F4F5F7; font:600 22px/28px 'Inter', sans-serif; white-space:nowrap}
+.label span{color:#A3A7B0; font-weight:500; margin-left:10px}
+.note{position:absolute; left:24px; right:24px; margin:0; color:#C9CCD3; font:500 20px/28px 'Inter', sans-serif}
+</style>
+</helmet>
+<!-- One splash per mode and accent (24, media/splash in the skin, about 10 KB each): the ground is
+     the page Inicio opens on, so neither the splash nor its hand-over to Inicio flashes, and the dot
+     is the accent as drawn in that mode. Above, the three modes with mint; below, the eight accents
+     in Oscuro, cut to the middle of the screen at half size. -->
+<div class="sheet">
+<sc-for list="{{modes}}" as="m">
+<div class="tile" style="left:{{m.x}}px; top:64px; width:600px; height:338px">
+<iframe src="{{m.src}}" scrolling="no" title="{{m.name}}" style="transform:scale(0.3125)"></iframe>
+</div>
+<p class="label" style="left:{{m.x}}px; top:22px">{{m.name}}<span>{{m.ground}}</span></p>
+</sc-for>
+<sc-for list="{{accents}}" as="a">
+<div class="tile" style="left:{{a.x}}px; top:{{a.y}}px; width:441px; height:200px">
+<iframe src="{{a.src}}" scrolling="no" title="{{a.name}}" style="left:-260px; top:-170px; transform:scale(0.5)"></iframe>
+</div>
+<p class="label" style="left:{{a.x}}px; top:{{a.y - 38}}px">{{a.name}}<span>{{a.colour}}</span></p>
+</sc-for>
+<p class="note" style="top:1010px">El reproductor, el salvapantallas y lo que va sobre las imágenes siguen oscuros en todos los modos; la imagen de arranque sigue a Inicio.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const modeNames = { dark: 'Oscuro', black: 'Negro', light: 'Claro' };
+    const accentNames = { mint: 'Menta', blue: 'Azul', lavender: 'Lavanda', amber: 'Ámbar', coral: 'Coral',
+                          pink: 'Rosa', lime: 'Lima', neutral: 'Neutro' };
+    const modes = ['dark', 'black', 'light'].map((mode, i) => ({
+      name: modeNames[mode], ground: T.modes[mode].ground, x: 24 + i * 636,
+      src: 'Arranque.dc.html?mode=' + mode + '&accent=mint'
+    }));
+    const accents = Object.keys(accentNames).map((accent, i) => ({
+      name: accentNames[accent], colour: T.accents[accent].dark,
+      x: 24 + (i % 4) * 477, y: 478 + Math.floor(i / 4) * 262,
+      src: 'Arranque.dc.html?mode=dark&accent=' + accent
+    }));
+    return { modes: modes, accents: accents };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>De la imagen de arranque a Inicio: la K. se va mientras Inicio llega</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.sheet{position:relative; width:1920px; height:1080px; overflow:hidden; background:#24272D; font-family:'Inter', system-ui, sans-serif}
+.frame{position:absolute; width:956px; height:536px; overflow:hidden}
+.frame iframe{position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform:scale(0.497917); transform-origin:0 0}
+.veil{position:absolute; left:0; right:0; top:60px; bottom:0}
+.caption{position:absolute; left:16px; bottom:14px; max-width:880px; padding:8px 14px; border-radius:10px; background:rgba(10,11,14,0.82); color:#F4F5F7; font:500 19px/26px 'Inter', sans-serif}
+.caption b{font-weight:700; margin-right:8px}
+</style>
+</helmet>
+<!-- From Kodi's splash to Inicio (Home.xml's StartupCover, StartupIncludes.xml). Kodi plays a
+     window's closing animation before it even loads the next one (CGUIWindowManager::
+     CloseWindowSync), so a fade in Startup.xml would hold Inicio back by its length: the move
+     happens in Inicio's first opening instead. Its first frame draws a layer that is the splash
+     itself (the ground, the K and the dot, from the same textures), so nothing changes when the
+     splash gives way; the layer fades out in 200 ms (linear) while the K. shrinks to 96 % about
+     the screen's centre (cubic, ease out), and Inicio opens under it as it always does (its
+     content fades in over 200 ms and rises 24 px; the top bar and the clock show through the layer).
+     Inicio is whole at 200 ms, as without it. The layer then hides: nothing of it is drawn again. -->
+<div class="sheet">
+<sc-for list="{{frames}}" as="f">
+<div class="frame" style="left:{{f.x}}px; top:{{f.y}}px; background:{{ground}}">
+<sc-if value="{{f.inicio}}" hint-placeholder-val="{{true}}">
+<iframe src="{{inicio}}" scrolling="no" title="Inicio"></iframe>
+<div class="veil" style="background:{{ground}}; opacity:{{f.veil}}"></div>
+</sc-if>
+<iframe src="{{f.cover}}" scrolling="no" title="{{f.title}}" style="opacity:{{f.coverAlpha}}"></iframe>
+<p class="caption" style="margin:0"><b>{{f.step}}</b>{{f.text}}</p>
+</div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const mode = this.props.mode ?? 'dark';
+    const accent = this.props.accent ?? 'mint';
+    const look = '&mode=' + mode + '&accent=' + accent;
+    // At t ms into Inicio's first opening: the layer's opacity, the K.'s scale and Inicio's content
+    const at = (t) => {
+      const p = Math.min(t / 200, 1);
+      return { coverAlpha: 1 - p, scale: (1 - 0.04 * (1 - Math.pow(1 - p, 3))).toFixed(4), veil: 1 - p };
+    };
+    const frames = [
+      { step: 'Arranque', t: 0, inicio: false,
+        text: 'Mientras Kodi carga, su imagen de arranque es la nuestra: la K. en el centro, sobre el fondo de Inicio, con el punto en el acento elegido.' },
+      { step: '70 ms', t: 70, inicio: true,
+        text: 'Inicio abre debajo con una capa igual a la imagen: al cambiar, nada se mueve. La capa se desvanece y la K. se encoge un poco.' },
+      { step: '140 ms', t: 140, inicio: true,
+        text: 'La barra y el reloj aparecen con la capa; el contenido de Inicio llega como siempre, subiendo 24 px.' },
+      { step: '200 ms', t: 200, inicio: true,
+        text: 'Inicio, entero al mismo tiempo que sin la capa. Las filas cargan como siempre; la capa no se vuelve a dibujar.' }
+    ].map((f, i) => {
+      const a = at(f.t);
+      return Object.assign(f, {
+        x: (i % 2) * 964, y: Math.floor(i / 2) * 544, title: f.step,
+        cover: 'Arranque.dc.html?scale=' + a.scale + look,
+        coverAlpha: f.inicio ? a.coverAlpha.toFixed(3) : 1,
+        veil: a.veil.toFixed(3)
+      });
+    });
+    return { frames: frames, ground: T.modes[mode].ground, inicio: 'Tema.dc.html?screen=inicio' + look };
+  }
+}
+</script>
+</body>
+</html>
