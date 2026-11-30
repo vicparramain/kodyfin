@@ -162,6 +162,9 @@ for _word, _countries in REGIONS.items():
         _NATIONALITY_WORDS.setdefault(_form, set()).update(_countries)
 
 
+_COUNTRY_NAMES = sorted(set(NATIONALITIES) | set(COUNTRIES.values()), key=len, reverse=True)
+
+
 def countries_of(item):
     """A server item's countries in Spanish, two at most: its production countries, or for a series
     without them its original title's script (Hangul: Corea del Sur; kana: Japón)."""
@@ -427,6 +430,7 @@ NUMBERS = {"uno": 1, "un": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco
            "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
            "dieciseis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19, "veinte": 20, "veintiuno": 21,
            "veintidos": 22, "veintitres": 23, "veinticuatro": 24, "veinticinco": 25, "veintiseis": 26,
+           "veintisiete": 27, "veintiocho": 28, "veintinueve": 29,
            "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80,
            "noventa": 90, "cien": 100}
 _COUNT = r"(\d{1,4}|" + "|".join(sorted(NUMBERS, key=len, reverse=True)) + r")"
@@ -509,6 +513,39 @@ def _numbers_in(text):
         elif word in NUMBERS and word not in ("un", "una", "uno"):
             found.append(NUMBERS[word])
     return found
+
+
+_TENS = ("treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa")
+_UNITS = ("uno", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve")
+
+
+def in_digits(text):
+    """A folded text with its numbers said in words as digits, years too: "dos mil veintitres" ->
+    "2023", "mil novecientos ochenta y cinco" -> "1985", "ciento veinte" -> "120", "noventa y cinco"
+    -> "95" (the model writes them so when asked for words). Single words ("doce") stay."""
+    text = years_in_digits(text)
+    text = re.sub(r"\bciento (?:(" + "|".join(_TENS) + r") y (" + "|".join(_UNITS) + r")|(\w+))\b",
+                  lambda match: str(100 + (NUMBERS[match.group(1)] + NUMBERS[match.group(2)] if match.group(1)
+                                           else NUMBERS.get(match.group(3), 0))) +
+                  ("" if match.group(1) or match.group(3) in NUMBERS else " " + match.group(3)), text)
+    text = re.sub(r"\b(" + "|".join(_TENS) + r") y (" + "|".join(_UNITS) + r")\b",
+                  lambda match: str(NUMBERS[match.group(1)] + NUMBERS[match.group(2)]), text)
+    return re.sub(r"\bcien\b", "100", text)
+
+
+def years_in_digits(text):
+    """A folded text with its years said in words as digits: "dos mil veintitres" -> "2023", "mil
+    novecientos ochenta y cinco" -> "1985" (the model writes them so when asked for words)."""
+    def year(match):
+        value = 2000 if match.group(1) == "dos mil" else 1900
+        words = (match.group(2) or "").split()
+        if words and words[0] in NUMBERS and NUMBERS[words[0]] >= 10 and len(words) >= 3 and words[1] == "y" \
+                and words[2] in NUMBERS and NUMBERS[words[2]] < 10:
+            return str(value + NUMBERS[words[0]] + NUMBERS[words[2]]) + " " + " ".join(words[3:])
+        if words and words[0] in NUMBERS and words[0] not in ("un", "una"):
+            return str(value + NUMBERS[words[0]]) + " " + " ".join(words[1:])
+        return str(value) + " " + " ".join(words)
+    return re.sub(r"\b(dos mil|mil novecientos)\b((?: [a-z]+){0,3})", year, text)
 
 
 def _count(word):
@@ -737,7 +774,7 @@ class Check(object):
         """Runtimes, seasons, episodes, the rating, years and decades as the card has them; any other
         number, as the premise has it."""
         entry = self.entry
-        line = " " + re.sub(r"«[^«»]*»", " ", folded) + " "  # titles hold numbers of their own
+        line = " " + in_digits(re.sub(r"«[^«»]*»", " ", folded)) + " "  # titles hold numbers of their own
         line = re.sub(r"[^\w,./]+", " ", line)
         minutes, seasons, episodes, score = (entry.get("minutes"), entry.get("seasons"), entry.get("episodes"),
                                              entry.get("score"))
@@ -759,8 +796,8 @@ class Check(object):
                     return self.no("a length not sent")
                 self.kinds.add("count")
                 line = _blank(line, match)
-        for match in list(re.finditer(r"\b(\d{1,3})\s*(?:minutos|min)\b", line)):
-            if not minutes or abs(int(match.group(1)) - minutes) > MINUTES_SLACK:
+        for match in list(re.finditer(r"\b" + _COUNT + r"\s*(?:minutos|min)\b", line)):
+            if not minutes or abs(_count(match.group(1)) - minutes) > MINUTES_SLACK:
                 return self.no("minutes not sent")
             self.kinds.add("count")
             line = _blank(line, match)
@@ -813,7 +850,7 @@ class Check(object):
             start = ERAS[era.group(1)]
         if start is not None and not any(start <= year <= start + 9 for year in [entry.get("year") or 0] + premise_years):
             return self.no("a decade not sent")
-        held = set(_numbers_in(fold(entry.get("premise"))))
+        held = set(_numbers_in(in_digits(fold(entry.get("premise")))))
         if any(number not in held for number in _numbers_in(line)):
             return self.no("a number not sent")
         return True
@@ -830,6 +867,12 @@ class Check(object):
             if not places & countries:
                 return self.no("a country not sent: " + word)
             self.kinds.add("country")
+        story = plain(entry.get("premise"))
+        for name in _COUNTRY_NAMES + sorted(countries - set(_COUNTRY_NAMES)):  # by its name: the card's or the premise's
+            if has_words(flat, plain(name)) and not has_words(story, plain(name)):
+                if name not in countries:
+                    return self.no("a country not sent: " + name)
+                self.kinds.add("country")
         if has_words(flat, "anime") or has_words(flat, "animes"):
             if not entry.get("anime"):
                 return self.no("not anime")
@@ -850,6 +893,10 @@ class Check(object):
                 return self.no("a superlative")
             if not self.entry.get("best"):
                 return self.no("not the best rated of its year")
+            year = str(self.entry.get("year") or "")
+            if not (has_words(flat, "de su ano") or has_words(flat, "del ano")
+                    or (year and year in in_digits(folded))):
+                return self.no("the best rated, not said of its year")
             self.kinds.add("best")
         return True
 
@@ -908,6 +955,12 @@ def pattern(reason):
     if re.match(r"(serie|pelicula|peli) \w+", text) and any(word in _NATIONALITY_WORDS for word in text.split()[1:2]):
         return "pais"
     return None
+
+
+# The hooks a form is made of: a reason of that form with another hook says more than the form
+FORM_KINDS = {"visto": {"watched"}, "vinculo": {"person", "watched"}, "con": {"person", "watched"},
+              "autor": {"person", "watched"}, "como": {"person", "watched"}, "otra": set(),
+              "formato": {"count", "rating"}, "nota": {"rating", "best", "count"}, "pais": {"country"}}
 
 
 def quota(count):
@@ -982,8 +1035,9 @@ def safe_reasons(entry, history=()):
 
 def settle(pairs, history=(), request=None, count=None, fits=None):
     """[(entry, reason)] of a row, each reason checked (check) and the forms varied: no pattern in
-    more than quota(count) reasons, no watched title in more than SAME_TITLE, none said twice, and
-    with fits(reason) each fits its place. A reason that fails is replaced with a safe one: of the form
+    more than quota(count) reasons (but one that says more than its form: "Veinticuatro episodios
+    en una ciudad flotante"), no watched title in more than SAME_TITLE, none said twice, and with
+    fits(reason) each fits its place. A reason that fails is replaced with a safe one: of the form
     least used yet, or for Buscar's request the likeliest (a link, then the runtime or the episodes).
     With no safe one left, a true reason of a form used up stays rather than none; else "". """
     pairs = list(pairs)
@@ -997,9 +1051,15 @@ def settle(pairs, history=(), request=None, count=None, fits=None):
         form = pattern(text)
         return (new(text) and not (form and used.get(form, 0) >= limit)
                 and not any(named.get(title, 0) >= SAME_TITLE for title in _watched_in(text, history)))
+    def rich(check, text):
+        """A true reason over its form's share that says more than the form (its own hooks)."""
+        form = pattern(text)
+        return bool(form) and new(text) and bool(check.kinds - FORM_KINDS.get(form, set())) and not any(
+            named.get(title, 0) >= SAME_TITLE for title in _watched_in(text, history))
     for entry, reason in pairs:
-        true = check(reason, entry, history, request) if reason else ""
-        good = true if true and free(true) else ""
+        checked = Check(reason, entry, history, request)
+        true = checked.ok() if reason else ""
+        good = true if true and (free(true) or rich(checked, true)) else ""
         if not good:
             options = [((used.get(form, 0) if form else 0) if request is None else 0, index, text)
                        for index, (form, text) in enumerate(safe_reasons(entry, history)) if free(text)]
