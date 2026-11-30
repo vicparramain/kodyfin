@@ -2208,6 +2208,11 @@ def build_settings():
     swatch = Image.new("L", (56, 32), 0)
     swatch.paste(rounded_mask(32, 32, 8), (0, 0))
     save(white(swatch), "settings/swatch.png")
+    # Ajustes' Color de acento (mockup 130): the focus ring round a 60 px swatch, 4 px out from it,
+    # 4 px wide, so the row shows between them
+    outer = np.asarray(rounded_mask(76, 76, 38), np.int16)
+    inner = np.asarray(rounded_mask(76, 76, 34, inset=4), np.int16)
+    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "settings/swatch-ring.png")
     save(switch(True, False), "settings/switch-on.png")
     save(switch(False, False), "settings/switch-off.png")
     save(switch(False, True), "settings/switch-off-focus.png")
