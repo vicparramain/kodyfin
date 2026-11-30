@@ -458,9 +458,9 @@ def build_textures():
 
 # The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html): a pill per place, 52 px tall and
 # round, its 26 px icon 18 px in, the label 12 px after the icon and 22 px of room after the label.
-# Kodi sizes a button to its label but draws no icon, so each look of a place is a 9-slice whose
-# left border holds the round end and the icon (BAR_BORDER: left and right borders, the middle
-# 8 px stretched); the label starts past leading spaces (TopBar in Includes.xml). Looks, as
+# A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
+# end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
+# one width in every look and its label starts 57 px in (TopBarPill in Includes.xml). Looks, as
 # (fill, icon): rest, no fill and the icon quiet; here, the place on show, white at 10 % and the
 # icon white; focus, white and the icon dark. Strokes 1.9 in the icon's 24 units, as the board's.
 BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 52, 26, 18, (56, 26), 1.9
