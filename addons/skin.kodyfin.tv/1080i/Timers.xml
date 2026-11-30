@@ -52,8 +52,24 @@
        carousel is under way, it waits a second more and opens the next row (kodyfin.home.preload) or
        copies a value that lets a row held back since a reload load again; any key stops the count,
        and nothing starts while a key came in the last second. A row it opens loads alone: the next
-       step waits for it. inicionear copies at once what a row near the focus waits for, a value a
-       step (each step two frames), so the rows in view always show their marks. -->
+       step waits for it. inicionear copies what a row near the focus waits for, a value as it starts
+       and one as it stops, so the rows in view show their marks within a second or two, one after
+       another. Kodi looks at skin timers every half second (CApplication::ProcessSlow), not every
+       frame. -->
+  <!-- Inicio's rows open again with each skin load: a reload (a new colour theme) keeps Home's
+       properties, kodyfin.home.preload and reach among them, but not what its lists hold, and every
+       row opened before would load at once. This starts as Home first shows after the skin loads and
+       never stops (a reload makes the timers anew): it clears the two, and the rows past the first
+       ones open only from its first second on (Rows.xml), when the clearing is long done. Home's
+       onload would come too late: its actions run a frame after the lists first ask. -->
+  <timer>
+    <name>inicioskin</name>
+    <description>Open Inicio's rows again from the first ones after a skin load</description>
+    <start>Window.IsActive(home)</start>
+    <onstart>ClearProperty(kodyfin.home.preload,home)</onstart>
+    <onstart>ClearProperty(kodyfin.home.reach,home)</onstart>
+    <stop>false</stop>
+  </timer>
   <timer>
     <name>iniciopreload</name>
     <description>Open Inicio's next row, or let a held row load, while nobody presses a key</description>
@@ -67,6 +83,7 @@
     <start>Window.IsActive(home) + Control.IsVisible(5094)</start>
     <onstart>SetProperty($VAR[InicioNearCopy],home)</onstart>
     <stop>true</stop>
+    <onstop condition="Window.IsActive(home) + Control.IsVisible(5094)">SetProperty($VAR[InicioNearCopy],home)</onstop>
   </timer>
   <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on the
        same pick and 9 s since the last key (its dot starts filling a second after a key), the next

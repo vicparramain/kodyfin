@@ -34,6 +34,7 @@ class Inicio:
         self.loads = []  # list ids in the order they asked for items
         self.tiles = ["plugin://lib/{}".format(j) for j in range(libraries)]
         self.carousel = None  # the seconds Timers.xml's carousel has counted, None while it stands
+        self.skin = 60.0  # Timers.xml's inicioskin
 
     # ----- Kodi's conditions -----
 
@@ -51,6 +52,8 @@ class Inicio:
             return self.tiles[j] if self.items.get(LIBRARIES) and j < len(self.tiles) else ""
         if info == "Skin.TimerElapsedSecs(carousel)":
             return str(self.carousel or 0)
+        if info == "Skin.TimerElapsedSecs(inicioskin)":  # seconds since Home first showed after the skin loaded
+            return str(self.skin)
         raise ValueError("unknown info " + info)
 
     def number(self, text):
@@ -380,6 +383,26 @@ def test_no_row_starts_loading_as_the_carousel_fades():
     assert "System.IdleTime(9) + !Control.IsVisible(5093)" in timers  # the fade waits for a row loading
 
 
+def test_after_a_skin_reload_only_the_first_rows_ask_until_the_marks_are_cleared():
+    """A reload keeps Home's properties (every row opened, here) but empties its lists: in the first
+    second only the first rows ask, inicioskin clears the marks meanwhile, then the preload goes on."""
+    inicio = started_inicio()
+    inicio.finish()
+    inicio.preload()
+    reloaded = Inicio()
+    reloaded.props = dict(inicio.props)
+    reloaded.skin = 0.3
+    reloaded.frame()
+    assert reloaded.loads == [5300, 5350, 5400, 5360]
+    assert int(reloaded.props["kodyfin.home.preload"]) > 10  # the marks are still there, yet nothing more asked
+    reloaded.props["kodyfin.home.preload"] = reloaded.props["kodyfin.home.reach"] = ""  # inicioskin's start
+    reloaded.skin = 1.2
+    reloaded.frame()
+    assert reloaded.loads == [5300, 5350, 5400, 5360]
+    reloaded.finish()
+    assert all(len(step) == 1 for step in reloaded.preload())
+
+
 def test_the_timers_read_homes_controls_and_copy_with_the_variables():
     timers = (SKIN / "Timers.xml").read_text(encoding="utf-8")
     home = (SKIN / "Home.xml").read_text(encoding="utf-8")
@@ -391,5 +414,6 @@ def test_the_timers_read_homes_controls_and_copy_with_the_variables():
         assert "Control.IsVisible({})".format(control_id) in timers
     assert "SetProperty($VAR[InicioPreloadStep],home)" in timers
     assert "SetProperty($VAR[InicioNearCopy],home)" in timers
+    assert "<name>inicioskin</name>" in timers and "ClearProperty(kodyfin.home.preload,home)" in timers
     for name in ("InicioNearCopy", "InicioPreloadStep"):
         assert VARIABLES[name][-1] == (None, "kodyfin.home.none,")  # nothing to do: a harmless copy
