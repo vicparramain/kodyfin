@@ -616,7 +616,8 @@ HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente prime
 NO_HISTORY = "Aún no han visto ni valorado nada."
 CANDIDATES_HEADING = ("Disponibles y sin ver, con su ficha cuando la hay (duración, temporadas y episodios disponibles, "
                       "nota de TMDb, dirección o creación, reparto, país si no es Estados Unidos, vínculos con lo que "
-                      "han visto y de qué va):")
+                      "han visto y de qué va). El país es de dónde es, no dónde pasa: «terror australiano», no «en "
+                      "Australia», salvo que lo diga de qué va:")
 PICKS_HEADING = "Hoy, en «¿No sabes qué ver?»:"
 
 CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Para cada uno, un motivo de cuatro a siete palabras (unos 40 caracteres: va en dos líneas bajo el póster) con su gancho concreto."

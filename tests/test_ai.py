@@ -383,7 +383,7 @@ def test_an_ask_reads_back_its_titles():
     line = next(text for text in transport.calls[0][3]["contents"][0]["parts"][0]["text"].splitlines()
                 if text.startswith("1. "))
     assert line == ("1. Noche de lobos (2020) · película · Terror · 92 min · TMDb 7,9 · la mejor nota de 2020 "
-                    "entre vuestras películas · España · de qué va: Una familia se encierra en su casa de campo "
+                    "entre vuestras películas · país: España · de qué va: Una familia se encierra en su casa de campo "
                     "mientras algo acecha en el bosque.")
     assert reply.guesses == [] and not reply.sure  # a mood: no «pide», nothing recognised
     prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]

@@ -357,7 +357,7 @@ def describe(entry):
         parts.append("con " + ", ".join(entry["cast"][:CAST]))
     countries = [name for name in entry.get("countries") or () if name != "Estados Unidos"]
     if countries:
-        parts.append(" y ".join(countries))
+        parts.append("país: " + " y ".join(countries))
     for name, role, title in entry.get("links") or ():
         said = {"director": "de {}, que dirigió «{}»", "creator": "de {}, que creó «{}»",
                 "actor": "con {}, que sale en «{}»"}[role]
@@ -931,11 +931,15 @@ class Check(object):
             if has_words(flat, plain(name)) and not has_words(story, plain(name)):
                 if not set(places) & countries:
                     return self.no("a continent not sent: " + name)
+                if has_words(flat, "en " + plain(name)):
+                    return self.no("a setting the premise does not give: " + name)
                 self.kinds.add("country")
         for name in _COUNTRY_NAMES + sorted(countries - set(_COUNTRY_NAMES)):  # by its name: the card's or the premise's
             if has_words(flat, plain(name)) and not has_words(story, plain(name)):
                 if name not in countries:
                     return self.no("a country not sent: " + name)
+                if has_words(flat, "en " + plain(name)) or has_words(flat, "en el " + plain(name)):
+                    return self.no("a setting the premise does not give: " + name)  # made there, not set there
                 self.kinds.add("country")
         if has_words(flat, "anime") or has_words(flat, "animes"):
             if not entry.get("anime"):
@@ -1103,7 +1107,8 @@ def settle(pairs, history=(), request=None, count=None, fits=None):
     en una ciudad flotante"), no watched title in more than SAME_TITLE, none said twice, and with
     fits(reason) each fits its place. A reason that fails is replaced with a safe one: of the form
     least used yet, or for Buscar's request the likeliest (a link, then the runtime or the episodes).
-    With no safe one left, a true reason of a form used up stays rather than none; else "". """
+    With no safe one of a form left, a true reason of a form used up stays, else a safe one of a form
+    used up, rather than none; "" when the card holds nothing to say."""
     pairs = list(pairs)
     limit = quota(count or len(pairs))
     used, named, said, kept = {}, {}, set(), []
@@ -1125,9 +1130,15 @@ def settle(pairs, history=(), request=None, count=None, fits=None):
         true = checked.ok() if reason else ""
         good = true if true and (free(true) or rich(checked, true)) else ""
         if not good:
+            safe = list(enumerate(safe_reasons(entry, history)))
             options = [((used.get(form, 0) if form else 0) if request is None else 0, index, text)
-                       for index, (form, text) in enumerate(safe_reasons(entry, history)) if free(text)]
-            good = min(options)[2] if options else (true if true and new(true) else "")
+                       for index, (form, text) in safe if free(text)]
+            if options:
+                good = min(options)[2]
+            elif true and new(true):
+                good = true  # a true reason of a form used up, rather than a safe one of a form used up
+            else:
+                good = next((text for _, (_, text) in safe if new(text)), "")  # rather than none
         if good:
             form = pattern(good)
             if form:

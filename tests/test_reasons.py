@@ -87,7 +87,7 @@ def test_links_are_the_same_director_or_actor_in_the_same_role():
 
 def test_the_card_as_the_prompt_says_it():
     assert reasons.describe(FILM) == (
-        "92 min · TMDb 7,4 · dirige Inés Galván · con Lena Ortiz, Iker Mora, Sara Blum · España · vínculo: de Inés "
+        "92 min · TMDb 7,4 · dirige Inés Galván · con Lena Ortiz, Iker Mora, Sara Blum · país: España · vínculo: de Inés "
         "Galván, que dirigió «Hielo fino» · vínculo: con Lena Ortiz, que sale en «El faro de las ánimas» · de qué va: "
         "Una familia hereda una casa en un acantilado gallego donde las mareas traen voces.")
     assert reasons.describe(SERIES).startswith("1 temporada, 12 episodios de 24 min · TMDb 8,6 · anime · con Aiko Mori")
@@ -254,18 +254,22 @@ def test_the_forms_of_a_reason(reason, form):
     (dict(FILM, minutes=100), "Cien minutos en un acantilado gallego", "100 minutos en un acantilado gallego"),
     (FILM, "Ciento veinte minutos de terror", ""),
     (FILM, "Terror gallego de dos mil veinticuatro", "Terror gallego de 2024"),
-    (FILM, "Terror gallego en europa", "Terror gallego en Europa"),  # a continent of its country, in capitals
-    (FILM, "Terror gallego en asia", ""),
+    (FILM, "Terror gallego desde europa", "Terror gallego desde Europa"),  # a continent of its country, in capitals
+    (FILM, "Terror gallego desde asia", ""),
+    (FILM, "Terror gallego en Europa", ""),
     (FILM, "Terror gallego de dos mil diecinueve", ""),
     # The best rated is of its year, said so
     (dict(FILM, best=True), "La mejor nota de vuestras películas", ""),
     (dict(FILM, best=True), "La mejor nota de su año en un acantilado", "La mejor nota de su año en un acantilado"),
     # A country by its name: the card's, or a place of the premise
-    (FILM, "Terror en España, junto al mar", "Terror en España, junto al mar"),
-    (FILM, "Terror en México, junto al mar", ""),
-    (dict(FILM, countries=["Guatemala"]), "noventa minutos de terror en guatemala",
-     "90 minutos de terror en Guatemala"),  # 92 minutes, five either way; a country the card names, in capitals
-    (dict(FILM, countries=["Guatemala"]), "Setenta minutos de terror en Guatemala", ""),
+    (FILM, "Terror desde España, junto al mar", "Terror desde España, junto al mar"),
+    (FILM, "Terror en España, junto al mar", ""),  # made there, which says nothing of where it happens
+    (FILM, "Terror desde México, junto al mar", ""),
+    (dict(FILM, premise="Una familia hereda una casa en un acantilado de España."), "Terror en España, junto al mar",
+     "Terror en España, junto al mar"),  # where the premise sets it
+    (dict(FILM, countries=["Guatemala"]), "noventa minutos de terror desde guatemala",
+     "90 minutos de terror desde Guatemala"),  # 92 minutes, five either way; a country the card names, in capitals
+    (dict(FILM, countries=["Guatemala"]), "Setenta minutos de terror desde Guatemala", ""),
 ])
 def test_numbers_years_and_countries_in_words(entry, reason, kept):
     check = reasons.Check(reason, entry, HISTORY)
