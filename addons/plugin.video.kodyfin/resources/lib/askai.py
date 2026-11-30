@@ -6,7 +6,7 @@ window's tick (searchwindow.py):
 - the pool, read once per window in a thread when a query first has two words: the server index's
   titles kodyfin shows, less what the daily pass says was begun or disliked, with their cards and the
   index's titles by name and by IMDb id. The service's daily pass prepares it (kodyfin.searchpool: a
-  file read in some 25 ms on the PC); without a file that serves (none yet, another server or user,
+  file read in some 15 ms on the PC); without a file that serves (none yet, another server or user,
   other hidden libraries, a week old) it is built here as before (kodyfin.ai.Pool: 6 s on the TV);
 - a title of the index, or one TMDb knows well, stays local (aisearch.known_title, famous_title):
   nothing goes to Google. TMDb is asked while the candidates are worked out;
