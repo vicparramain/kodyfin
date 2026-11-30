@@ -43,6 +43,101 @@
     <value>$INFO[Container.Property(kodyfin.season)]</value>
   </variable>
 
+  <!-- ===== Textures with their colours baked in: the dark modes' (media/) or Claro's (media/light/) =====
+       A texture of two or three colours (a page button's fill, line and icon) cannot follow the mode
+       with one tint, so tools/skin_assets.py light draws Claro's copy of it. Kodi resolves an
+       include's condition as the window loads, and a new colour theme reloads the skin, so a control
+       picks its look once and nothing is evaluated a frame. A button's or a togglebutton's two
+       textures (LookButton, LookAlt), a radiobutton's off ones (LookRadioOff), an image's (LookImage):
+       give each its path under media/, the same for both looks. -->
+  <include name="LookButton">
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <param name="border" default="0"/>
+    <definition>
+      <include content="LookButtonIn" condition="String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value="light/"/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+      <include content="LookButtonIn" condition="!String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value=""/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+    </definition>
+  </include>
+  <include name="LookButtonIn">
+    <param name="dir"/>
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <param name="border"/>
+    <definition>
+      <texturefocus border="$PARAM[border]">$PARAM[dir]$PARAM[focus]</texturefocus>
+      <texturenofocus border="$PARAM[border]">$PARAM[dir]$PARAM[nofocus]</texturenofocus>
+    </definition>
+  </include>
+  <include name="LookAlt">
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <param name="border" default="0"/>
+    <definition>
+      <include content="LookAltIn" condition="String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value="light/"/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+      <include content="LookAltIn" condition="!String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value=""/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+    </definition>
+  </include>
+  <include name="LookAltIn">
+    <param name="dir"/>
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <param name="border"/>
+    <definition>
+      <alttexturefocus border="$PARAM[border]">$PARAM[dir]$PARAM[focus]</alttexturefocus>
+      <alttexturenofocus border="$PARAM[border]">$PARAM[dir]$PARAM[nofocus]</alttexturenofocus>
+    </definition>
+  </include>
+  <include name="LookRadioOff">
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <definition>
+      <include content="LookRadioOffIn" condition="String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value="light/"/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/>
+      </include>
+      <include content="LookRadioOffIn" condition="!String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value=""/><param name="focus" value="$PARAM[focus]"/><param name="nofocus" value="$PARAM[nofocus]"/>
+      </include>
+    </definition>
+  </include>
+  <include name="LookRadioOffIn">
+    <param name="dir"/>
+    <param name="focus"/>
+    <param name="nofocus"/>
+    <definition>
+      <textureradioofffocus>$PARAM[dir]$PARAM[focus]</textureradioofffocus>
+      <textureradiooffnofocus>$PARAM[dir]$PARAM[nofocus]</textureradiooffnofocus>
+    </definition>
+  </include>
+  <include name="LookImage">
+    <param name="texture"/>
+    <param name="border" default="0"/>
+    <definition>
+      <include content="LookImageIn" condition="String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value="light/"/><param name="texture" value="$PARAM[texture]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+      <include content="LookImageIn" condition="!String.EndsWith(Skin.CurrentColourTheme,white)">
+        <param name="dir" value=""/><param name="texture" value="$PARAM[texture]"/><param name="border" value="$PARAM[border]"/>
+      </include>
+    </definition>
+  </include>
+  <include name="LookImageIn">
+    <param name="dir"/>
+    <param name="texture"/>
+    <param name="border"/>
+    <definition>
+      <texture border="$PARAM[border]">$PARAM[dir]$PARAM[texture]</texture>
+    </definition>
+  </include>
+
   <!-- ===== Clock, top right ===== -->
 
   <!-- Hidden when Ajustes says so (Pantalla, Formato: Oculto, the skin's kodyfin.noclock) -->
@@ -52,7 +147,7 @@
       <top>0</top>
       <width>720</width>
       <height>250</height>
-      <texture>scrims/corner.png</texture>
+      <texture colordiffuse="ground">scrims/corner.png</texture>
     </control>
     <control type="label">
       <right>72</right>
@@ -177,8 +272,9 @@
       <font>label22</font>
       <textcolor>meta</textcolor>
       <focusedcolor>ink</focusedcolor>
-      <texturenofocus border="56,0,26,0">bar/$PARAM[place]-rest.png</texturenofocus>
-      <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
+      <texturenofocus border="56,0,26,0" colordiffuse="meta">bar/$PARAM[place]-rest.png</texturenofocus>
+      <!-- Never drawn: the button hides while it has the focus, and TopBarLooks draws that look -->
+      <texturefocus border="56,0,26,0" colordiffuse="meta">bar/$PARAM[place]-rest.png</texturefocus>
     </definition>
   </include>
 
@@ -200,8 +296,11 @@
         <label>$PARAM[label]</label>
         <font>button22</font>
         <disabledcolor>ink</disabledcolor>
-        <texturenofocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturenofocus>
-        <texturefocus border="56,0,26,0">bar/$PARAM[place]-focus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="bar/$PARAM[place]-focus.png"/>
+          <param name="nofocus" value="bar/$PARAM[place]-focus.png"/>
+          <param name="border" value="56,0,26,0"/>
+        </include>
       </control>
       <control type="button" id="$PARAM[id]2">
         <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
@@ -210,8 +309,8 @@
         <label>$PARAM[label]</label>
         <font>button22</font>
         <disabledcolor>text</disabledcolor>
-        <texturenofocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturenofocus>
-        <texturefocus border="56,0,26,0">bar/$PARAM[place]-here.png</texturefocus>
+        <texturenofocus border="56,0,26,0" colordiffuse="text">bar/$PARAM[place]-here.png</texturenofocus>
+        <texturefocus border="56,0,26,0" colordiffuse="text">bar/$PARAM[place]-here.png</texturefocus>
       </control>
     </definition>
   </include>
@@ -286,7 +385,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>accent</textcolor>
+          <textcolor>dark.accent</textcolor>
           <label>$INFO[ListItem.Property(new)]</label>
         </control>
       </control>
@@ -304,7 +403,7 @@
       <control type="image">
         <width>$PARAM[w]</width>
         <height>27</height>
-        <texture border="7" colordiffuse="accent">shapes/outline-r5.png</texture>
+        <texture border="7" colordiffuse="dark.accent">shapes/outline-r5.png</texture>
         <visible>String.IsEqual(ListItem.Property(neww),$PARAM[w])</visible>
       </control>
     </definition>
@@ -366,7 +465,7 @@
         <height>6</height>
         <reveal>true</reveal>
         <texturebg colordiffuse="cardtrack">shapes/card-bar-track.png</texturebg>
-        <midtexture colordiffuse="accent">shapes/card-bar.png</midtexture>
+        <midtexture colordiffuse="dark.accent">shapes/card-bar.png</midtexture>
         <info>ListItem.PercentPlayed</info>
         <visible>Integer.IsGreater(ListItem.PercentPlayed,0) + Integer.IsLess(ListItem.PercentPlayed,100)</visible>
       </control>
@@ -376,7 +475,7 @@
         <top>$PARAM[top]</top>
         <width>352</width>
         <height>6</height>
-        <texture colordiffuse="accent">shapes/card-bar.png</texture>
+        <texture colordiffuse="dark.accent">shapes/card-bar.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)</visible>
       </control>
     </definition>
@@ -433,13 +532,14 @@
       <label>$INFO[ListItem.Label]</label>
       <visible>String.IsEqual(ListItem.Property(titlemode),text) + String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
-    <!-- Backdrop art carries no title: put the clear logo on it -->
+    <!-- Backdrop art carries no title: put the clear logo on it (cardlogo: one that reads on the
+         card's dark scrim, whatever the mode) -->
     <control type="image">
       <left>18</left>
       <top>16</top>
       <width>200</width>
       <height>56</height>
-      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo) + !String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
@@ -448,7 +548,7 @@
       <top>16</top>
       <width>200</width>
       <height>56</height>
-      <texture background="true">$INFO[ListItem.Art(clearlogo)]</texture>
+      <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
       <visible>String.IsEqual(ListItem.Property(titlemode),logo) + String.IsEqual(ListItem.Property(watched),true)</visible>
     </control>
@@ -532,7 +632,7 @@
         <align>center</align>
         <aligny>center</aligny>
         <font>badge</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>4K</label>
       </control>
     </control>
@@ -571,7 +671,7 @@
             <top>0</top>
             <width>248</width>
             <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -629,7 +729,7 @@
           <top>0</top>
           <width>248</width>
           <height>368</height>
-          <texture border="18">shapes/ring-r12.png</texture>
+          <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
           <animation effect="fade" start="0" end="100" time="160">Focus</animation>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
@@ -662,7 +762,7 @@
             <top>0</top>
             <width>360</width>
             <height>206</height>
-            <texture border="20">shapes/ring-r14.png</texture>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -685,7 +785,14 @@
           <top>110</top>
           <width>244</width>
           <height>236</height>
-          <texture>$INFO[ListItem.Property(rank),top10/,.png]</texture>
+          <texture colordiffuse="rankedge">$INFO[ListItem.Property(rank),top10/,-line.png]</texture>
+        </control>
+        <control type="image">
+          <left>4</left>
+          <top>110</top>
+          <width>244</width>
+          <height>236</height>
+          <texture colordiffuse="rankfill">$INFO[ListItem.Property(rank),top10/,-fill.png]</texture>
         </control>
         <control type="group">
           <left>140</left>
@@ -699,7 +806,14 @@
           <top>110</top>
           <width>244</width>
           <height>236</height>
-          <texture>$INFO[ListItem.Property(rank),top10/,.png]</texture>
+          <texture colordiffuse="rankedge">$INFO[ListItem.Property(rank),top10/,-line.png]</texture>
+        </control>
+        <control type="image">
+          <left>4</left>
+          <top>110</top>
+          <width>244</width>
+          <height>236</height>
+          <texture colordiffuse="rankfill">$INFO[ListItem.Property(rank),top10/,-fill.png]</texture>
         </control>
         <control type="group">
           <include content="FocusZoom"><param name="center" value="260,184"/></include>
@@ -713,7 +827,7 @@
             <top>0</top>
             <width>248</width>
             <height>368</height>
-            <texture border="18">shapes/ring-r12.png</texture>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -787,7 +901,7 @@
             <top>0</top>
             <width>360</width>
             <height>184</height>
-            <texture border="20">shapes/ring-r14.png</texture>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -874,7 +988,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>caption</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[ListItem.Property(count)]</label>
       </control>
     </definition>
@@ -905,7 +1019,7 @@
             <top>0</top>
             <width>360</width>
             <height>184</height>
-            <texture border="20">shapes/ring-r14.png</texture>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
@@ -917,12 +1031,15 @@
   <!-- Busy indicator (mockup 16): three 16 px dots that light up in turn, opacity only,
        240 ms each; the cycle is 960 ms, so it starts and ends with every dot dim -->
   <include name="BusyDots">
+    <!-- colour: the dots' (the player's cover passes dark.text) -->
+    <param name="colour" default="text"/>
+    <definition>
     <control type="image">
       <left>0</left>
       <top>0</top>
       <width>16</width>
       <height>16</height>
-      <texture colordiffuse="text">masks/circle.png</texture>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
       <animation type="Conditional" condition="true" loop="true" reversible="false">
         <effect type="fade" start="25" end="100" time="240" delay="0"/>
         <effect type="fade" start="100" end="25" time="240" delay="240"/>
@@ -934,7 +1051,7 @@
       <top>0</top>
       <width>16</width>
       <height>16</height>
-      <texture colordiffuse="text">masks/circle.png</texture>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
       <animation type="Conditional" condition="true" loop="true" reversible="false">
         <effect type="fade" start="25" end="100" time="240" delay="240"/>
         <effect type="fade" start="100" end="25" time="240" delay="480"/>
@@ -946,13 +1063,14 @@
       <top>0</top>
       <width>16</width>
       <height>16</height>
-      <texture colordiffuse="text">masks/circle.png</texture>
+      <texture colordiffuse="$PARAM[colour]">masks/circle.png</texture>
       <animation type="Conditional" condition="true" loop="true" reversible="false">
         <effect type="fade" start="25" end="100" time="240" delay="480"/>
         <effect type="fade" start="100" end="25" time="240" delay="720"/>
         <effect type="fade" start="100" end="100" time="1" delay="959"/>
       </animation>
     </control>
+    </definition>
   </include>
 
   <!-- ===== Focus: zoom to 1.06 with a 4 px white ring, 160 ms ease out ===== -->
@@ -982,8 +1100,8 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>24</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
       </control>
     </definition>
   </include>
@@ -1076,14 +1194,14 @@
         <top>0</top>
         <width>1300</width>
         <height>$PARAM[height]</height>
-        <texture>scrims/page-left.png</texture>
+        <texture colordiffuse="ground">scrims/page-left.png</texture>
       </control>
       <control type="image">
         <left>0</left>
         <top>$PARAM[scrim_top]</top>
         <width>1920</width>
         <height>$PARAM[scrim_height]</height>
-        <texture>scrims/hero-bottom.png</texture>
+        <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
       </control>
       <!-- Under the top bar (mockup 48): the ground from .6 to clear in 150 px, so the bar reads
            over a bright backdrop -->
@@ -1092,7 +1210,7 @@
         <top>0</top>
         <width>1920</width>
         <height>150</height>
-        <texture>scrims/bar-top.png</texture>
+        <texture colordiffuse="ground">scrims/bar-top.png</texture>
       </control>
     </definition>
   </include>
@@ -1387,8 +1505,11 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="60,16,26,16">buttons/$PARAM[icon]-focus.png</texturefocus>
-        <texturenofocus border="60,16,26,16">buttons/$PARAM[icon]-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/$PARAM[icon]-focus.png"/>
+          <param name="nofocus" value="buttons/$PARAM[icon]-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
         <!-- Leer más needs no Python: it opens the page's PlotPanel -->
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
@@ -1442,8 +1563,10 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturefocus>buttons/round-$PARAM[icon]-focus.png</texturefocus>
-        <texturenofocus>buttons/round-$PARAM[icon]-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-$PARAM[icon]-focus.png"/>
+          <param name="nofocus" value="buttons/round-$PARAM[icon]-nofocus.png"/>
+        </include>
         <onclick condition="!String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">RunPlugin($INFO[Container.Property(kodyfin.b$PARAM[n]action)])</onclick>
         <onclick condition="String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),more)">SetFocus(9700)</onclick>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
@@ -1464,10 +1587,14 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturefocus>buttons/round-heart-focus.png</texturefocus>
-        <texturenofocus>buttons/round-heart-nofocus.png</texturenofocus>
-        <alttexturefocus>buttons/round-heartfull-focus.png</alttexturefocus>
-        <alttexturenofocus>buttons/round-heartfull-nofocus.png</alttexturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-heart-focus.png"/>
+          <param name="nofocus" value="buttons/round-heart-nofocus.png"/>
+        </include>
+        <include content="LookAlt">
+          <param name="focus" value="buttons/round-heartfull-focus.png"/>
+          <param name="nofocus" value="buttons/round-heartfull-nofocus.png"/>
+        </include>
         <usealttexture>$EXP[PageInList]</usealttexture>
         <onclick condition="$EXP[PageInList]">SetProperty(kodyfin.fav,0,home)</onclick>
         <onclick condition="!$EXP[PageInList]">SetProperty(kodyfin.fav,1,home)</onclick>
@@ -1541,8 +1668,11 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="60,16,26,16">buttons/heart-focus.png</texturefocus>
-        <texturenofocus border="60,16,26,16">buttons/heart-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/heart-focus.png"/>
+          <param name="nofocus" value="buttons/heart-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
         <onclick condition="$EXP[PageInList]">SetProperty(kodyfin.fav,0,home)</onclick>
         <onclick condition="!$EXP[PageInList]">SetProperty(kodyfin.fav,1,home)</onclick>
         <onclick>SetProperty(kodyfin.favfor,$INFO[Container.Property(kodyfin.id)],home)</onclick>
@@ -1562,8 +1692,11 @@
         <disabledcolor>ink</disabledcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="60,16,26,16">buttons/heartfull-focus.png</texturenofocus>
-        <texturefocus border="60,16,26,16">buttons/heartfull-focus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/heartfull-focus.png"/>
+          <param name="nofocus" value="buttons/heartfull-focus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
       </control>
       <control type="button" id="$PARAM[id]2">
         <visible>[$PARAM[show]] + !String.IsEmpty(Container.Property(kodyfin.b$PARAM[n])) + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),heart) + $EXP[PageInList] + !Control.HasFocus($PARAM[id])</visible>
@@ -1575,8 +1708,11 @@
         <disabledcolor>text</disabledcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturenofocus>
-        <texturefocus border="60,16,26,16">buttons/heartfull-nofocus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/heartfull-nofocus.png"/>
+          <param name="nofocus" value="buttons/heartfull-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
       </control>
     </definition>
   </include>
@@ -1709,7 +1845,7 @@
         <top>0</top>
         <width>$PARAM[w]</width>
         <height>52</height>
-        <texture border="28">shapes/ring-r22.png</texture>
+        <texture border="28" colordiffuse="text">shapes/ring-r22.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus(601)</visible>
       </control>
       <control type="image">
@@ -1856,7 +1992,7 @@
       <align>center</align>
       <aligny>center</aligny>
       <font>display44</font>
-      <textcolor>text</textcolor>
+      <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(initials)]</label>
       <visible>String.IsEmpty(ListItem.Art(thumb))</visible>
     </control>
@@ -1910,7 +2046,7 @@
           <top>2</top>
           <width>188</width>
           <height>188</height>
-          <texture>shapes/ring-r84.png</texture>
+          <texture colordiffuse="text">shapes/ring-r84.png</texture>
           <animation effect="zoom" start="100" end="106" center="106,96" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>

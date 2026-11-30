@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A change of look without a jump (mockup 132). Kodi reloads the whole skin for a new colour theme,
+     windows, textures and all, so Ajustes (the plugin's settingswindow.py) covers it: OK on a mode or
+     an accent raises this cover in the page's colour as it is (kodyfin.cover, its colour in
+     kodyfin.cover.colour), in 200 ms; Ajustes leaves under it, the theme changes and the reloaded skin
+     opens the cover again at once, whole (kodyfin.cover.back: no fade in) and still in the old colour,
+     and says so (kodyfin.cover.loaded, which Ajustes waits for); Ajustes opens again on the same choice,
+     and the cover fades out in 250 ms onto the new look. Modeless: it takes no keys. Three dots
+     show after 0.7 s, for a reload that takes long. service.kodyfin lifts a cover left up 20 s. -->
+<window type="dialog" id="1150">
+  <visible>!String.IsEmpty(Window(Home).Property(kodyfin.cover))</visible>
+  <!-- Over everything, the skips' cards (2) included -->
+  <zorder>3</zorder>
+  <onload>SetProperty(kodyfin.cover.loaded,1,home)</onload>
+  <animation type="WindowOpen" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.cover.back))">
+    <effect type="fade" start="0" end="100" time="200"/>
+  </animation>
+  <animation type="WindowClose" reversible="false">
+    <effect type="fade" start="100" end="0" time="250"/>
+  </animation>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="$INFO[Window(Home).Property(kodyfin.cover.colour)]">white.png</texture>
+    </control>
+    <control type="group">
+      <left>920</left>
+      <top>532</top>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="0" end="100" time="200" delay="700"/>
+      </animation>
+      <include content="BusyDots"><param name="colour" value="$INFO[Window(Home).Property(kodyfin.cover.dots)]"/></include>
+    </control>
+  </controls>
+</window>

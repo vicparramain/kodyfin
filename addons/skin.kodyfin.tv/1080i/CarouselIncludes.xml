@@ -255,21 +255,21 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture>scrims/carousel-left.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-left.png</texture>
       </control>
       <control type="image">
         <left>0</left>
         <top>0</top>
         <width>1920</width>
         <height>200</height>
-        <texture>scrims/carousel-top.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-top.png</texture>
       </control>
       <control type="image">
         <left>0</left>
         <top>560</top>
         <width>1920</width>
         <height>340</height>
-        <texture>scrims/carousel-bottom.png</texture>
+        <texture colordiffuse="ground">scrims/carousel-bottom.png</texture>
       </control>
       <control type="group">
         <include>CarouselKeySlide</include>
@@ -318,9 +318,11 @@
         <animation effect="slide" end="120,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,7)">Conditional</animation>
         <animation effect="slide" end="140,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,8)">Conditional</animation>
         <!-- The pill: its track and its fill each a round end, a middle and a round end (the dot's
-             halves, 1:1), so the fill's ends stay round at every width. Where an end of the fill lies
-             over one of the track's, the track's leaves: two anti-aliased curves over each other add
-             up into a light rim. -->
+             halves, 1:1), so the fill's ends stay round at every width; the middles a column with the
+             dot's soft edge (shapes/pill-middle.png). Where an end of the fill lies over one of the
+             track's, the track's leaves: two anti-aliased curves over each other add up into a light
+             rim. The fill's ends leave the column its middle runs under to it, for the same reason
+             (shapes/pill-fill-left.png and -right.png). -->
         <control type="image">
           <left>0</left>
           <top>0</top>
@@ -334,7 +336,7 @@
           <top>0</top>
           <width>34</width>
           <height>10</height>
-          <texture colordiffuse="carouseltrack">white.png</texture>
+          <texture colordiffuse="carouseltrack">shapes/pill-middle.png</texture>
         </control>
         <control type="image">
           <left>39</left>
@@ -353,7 +355,7 @@
             <top>0</top>
             <width>36</width>
             <height>10</height>
-            <texture colordiffuse="text">white.png</texture>
+            <texture colordiffuse="text">shapes/pill-middle.png</texture>
             <include content="CarouselFillMiddle"><param name="second" value="0"/><param name="from" value="5.556"/><param name="to" value="16.667"/></include>
             <include content="CarouselFillMiddle"><param name="second" value="1"/><param name="from" value="16.667"/><param name="to" value="30.556"/></include>
             <include content="CarouselFillMiddle"><param name="second" value="2"/><param name="from" value="30.556"/><param name="to" value="41.667"/></include>
@@ -368,14 +370,14 @@
             <top>0</top>
             <width>5</width>
             <height>10</height>
-            <texture colordiffuse="text">shapes/dot-left.png</texture>
+            <texture colordiffuse="text">shapes/pill-fill-left.png</texture>
           </control>
           <control type="image">
             <left>39</left>
             <top>0</top>
             <width>5</width>
             <height>10</height>
-            <texture colordiffuse="text">shapes/dot-right.png</texture>
+            <texture colordiffuse="text">shapes/pill-fill-right.png</texture>
             <include content="CarouselFillEnd"><param name="second" value="0"/><param name="from" value="-34"/><param name="to" value="-30"/></include>
             <include content="CarouselFillEnd"><param name="second" value="1"/><param name="from" value="-30"/><param name="to" value="-25"/></include>
             <include content="CarouselFillEnd"><param name="second" value="2"/><param name="from" value="-25"/><param name="to" value="-21"/></include>

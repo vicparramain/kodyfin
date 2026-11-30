@@ -90,9 +90,9 @@
       <label/>
       <hinttext/>
       <font>label</font>
-      <textcolor>00FFFFFF</textcolor>
-      <focusedcolor>00FFFFFF</focusedcolor>
-      <disabledcolor>00FFFFFF</disabledcolor>
+      <textcolor>clear</textcolor>
+      <focusedcolor>clear</focusedcolor>
+      <disabledcolor>clear</disabledcolor>
       <pulseonselect>false</pulseonselect>
       <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
       <texturenofocus border="14" colordiffuse="surface">shapes/r12.png</texturenofocus>
