@@ -512,7 +512,7 @@ msgid "How what you watch starts and sounds. It holds for every film and series.
 msgstr ""
 
 msgctxt "#31301"
-msgid "The screensaver, the clock and the accent colour."
+msgid "The look, the screensaver and the clock."
 msgstr ""
 
 msgctxt "#31302"
@@ -1228,4 +1228,12 @@ msgstr ""
 # Acerca de: where the filler and recap marks come from
 msgctxt "#31852"
 msgid "Filler and recaps: MyAnimeList, through Jikan"
+msgstr ""
+
+msgctxt "#31900"
+msgid "Mode"
+msgstr ""
+
+msgctxt "#31901"
+msgid "Dark, black for OLED screens, or light. The player stays dark."
 msgstr ""

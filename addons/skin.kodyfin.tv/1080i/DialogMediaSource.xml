@@ -58,7 +58,7 @@
           <control type="image">
             <width>760</width>
             <height>64</height>
-            <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
           </control>
           <control type="label">
             <left>24</left>
@@ -76,13 +76,13 @@
           <control type="image">
             <width>760</width>
             <height>64</height>
-            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
             <visible>Control.HasFocus(10)</visible>
           </control>
           <control type="image">
             <width>760</width>
             <height>64</height>
-            <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
             <visible>!Control.HasFocus(10)</visible>
           </control>
           <control type="label">

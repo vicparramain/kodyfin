@@ -70,13 +70,30 @@ def test_the_clock_reads_kodis_setting_the_region_and_the_skin():
     assert preferences.CLOCK_VALUES == {"24": "24hours", "12": "12hours"}
 
 
-def test_the_accent_is_a_colour_theme_and_mint_the_default():
-    assert preferences.accent_of("SKINDEFAULT").key == "mint"
-    assert preferences.accent_of("Blue").key == "blue"
-    assert preferences.accent_of("lavender.xml").key == "lavender"
-    assert preferences.accent_of("Something else").key == "mint"
-    assert preferences.ACCENTS[0].color == "FF5EE6B8"  # colors/defaults.xml's accent
-    assert len({accent.theme for accent in preferences.ACCENTS}) == len(preferences.ACCENTS)
+def test_the_look_is_a_colour_theme_and_oscuro_with_mint_the_default():
+    assert preferences.look_of("SKINDEFAULT") == ("dark", "mint")
+    assert preferences.look_of("Something else") == ("dark", "mint")
+    assert preferences.look_of("") == ("dark", "mint")
+    # The accents picked before the modes came keep their themes: Oscuro with them
+    assert preferences.look_of("Blue") == ("dark", "blue")
+    assert preferences.look_of("lavender.xml") == ("dark", "lavender")
+    assert preferences.look_of("Amber") == ("dark", "amber")
+    assert preferences.look_of("Coral on white") == ("light", "coral")
+    assert preferences.look_of("Mint on black.xml") == ("black", "mint")
+    names = {preferences.theme_for(mode, accent) for mode in preferences.MODES for accent in preferences.ACCENTS}
+    assert len(names) == len(preferences.MODES) * len(preferences.ACCENTS)
+    for mode in preferences.MODES:
+        for accent in preferences.ACCENTS:
+            assert preferences.look_of(preferences.theme_for(mode, accent)) == (mode, accent)
+
+
+def test_a_pick_keeps_the_other_half_of_the_look():
+    assert preferences.pick_theme("Blue", mode="light") == "Blue on white"
+    assert preferences.pick_theme("Blue on white", accent="mint") == "Mint on white"
+    assert preferences.pick_theme("Lime on black", mode="dark") == "Lime"
+    assert preferences.pick_theme("Mint on white", mode="dark") == "SKINDEFAULT"
+    assert preferences.pick_theme("SKINDEFAULT", accent="mint") is None  # nothing changes
+    assert preferences.pick_theme("Coral", mode="dark") is None
 
 
 def test_a_delay_kodi_holds_shows_as_the_nearest_listed():
@@ -198,15 +215,22 @@ def test_a_client_without_a_token_sends_none_and_bodies_go_as_json():
     assert 'Token="abc"' in sent[1][2]["Authorization"]
 
 
-def test_every_accent_has_its_colour_theme_in_the_skin():
+def test_every_look_has_its_colour_theme_in_the_skin():
     import xml.etree.ElementTree as ET
     from pathlib import Path
+    from kodyfin import palette
     colors = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "colors"
     defaults = {c.get("name"): c.text for c in ET.parse(colors / "defaults.xml").iter("color")}
-    assert defaults["accent"] == preferences.ACCENTS[0].color
-    for accent in preferences.ACCENTS[1:]:
-        theme = {c.get("name"): c.text for c in ET.parse(colors / (accent.theme + ".xml")).iter("color")}
-        assert theme == {"accent": accent.color}
+    assert defaults == palette.colours("dark", "mint")
+    for mode in preferences.MODES:
+        for accent in preferences.ACCENTS:
+            theme = preferences.theme_for(mode, accent)
+            if theme == "SKINDEFAULT":
+                continue
+            # Kodi loads a theme over defaults.xml, as here
+            loaded = dict(defaults)
+            loaded.update({c.get("name"): c.text for c in ET.parse(colors / (theme + ".xml")).iter("color")})
+            assert loaded == palette.colours(mode, accent), theme
 
 
 def test_the_skips_rows_read_and_name_their_choices():

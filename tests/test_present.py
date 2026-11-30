@@ -144,8 +144,25 @@ def test_a_dark_logo_gives_way_to_the_title(spanish):
     item = series_episode(ParentThumbItemId=None, ParentThumbImageTag=None)
     assert present.logo_ref(item) == ("series", "logo")
     card = present.card(item, spanish, fake_image_url, dark_logos={"logo"})
-    assert "clearlogo" not in card.art
+    assert "clearlogo" not in card.art and "cardlogo" not in card.art
     assert card.title_mode == "text"
+
+
+def test_in_claro_a_light_logo_leaves_the_page_but_stays_on_the_card(spanish):
+    # Claro's page is light: a white logo would vanish in the hero, but a card's backdrop keeps its
+    # dark scrim, where it reads as in every mode
+    item = series_episode(ParentThumbItemId=None, ParentThumbImageTag=None)
+    card = present.card(item, spanish, fake_image_url, dark_logos=present.Logos((), {"logo"}))
+    assert "clearlogo" not in card.art
+    assert card.art["cardlogo"] == "img://series/Logo"
+    assert card.title_mode == "logo"
+    # and a dark one, gone from the card, reads on the light page
+    card = present.card(item, spanish, fake_image_url, dark_logos=present.Logos({"logo"}, ()))
+    assert card.art["clearlogo"] == "img://series/Logo"
+    assert "cardlogo" not in card.art and card.title_mode == "text"
+    # In the dark modes one set rules both
+    logos = present.Logos({"logo"})
+    assert logos.page == logos
 
 
 def test_genres_in_the_meta_line(spanish):

@@ -2018,8 +2018,8 @@
             <textoffsetx>32</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
             <onclick>ClearProperty(kodyfin.keyboard.heard,home)</onclick>
             <onclick>SetProperty(kodyfin.keyboard.again,true,home)</onclick>
             <onclick>Action(VoiceRecognizer,10103)</onclick>
@@ -2034,8 +2034,8 @@
             <textoffsetx>32</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
             <onclick>ClearProperty(kodyfin.keyboard.voice,home)</onclick>
             <onclick>SetFocus(100)</onclick>
           </control>
@@ -2049,8 +2049,8 @@
             <textoffsetx>32</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
             <onclick>SendClick(10103,301)</onclick>
           </control>
         </control>
