@@ -68,11 +68,12 @@ def main():
     (out / "addons.xml.md5").write_text(hashlib.md5(addons_xml.encode("utf-8")).hexdigest(), encoding="utf-8")
     if repository_zip:
         name = repository_zip.split("/")[-1]
+        # Kodi's file browser lists a link of this page only when its text is its path
+        # (CHTTPDirectory's NameMatchesLink): the page links the zip's copy at the root.
         (out / "index.html").write_text(
             "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>Kodyfin</title></head><body>\n"
             "<h1>Kodyfin</h1>\n<p>Kodi repository. In Kodi, add this page as a file source and install:</p>\n"
-            "<a href=\"{}\">{}</a>\n</body></html>\n".format(repository_zip, name), encoding="utf-8", newline="\n")
-        # Short link at the root as well, for typing the path in Kodi.
+            "<a href=\"{0}\">{0}</a>\n</body></html>\n".format(name), encoding="utf-8", newline="\n")
         shutil.copy2(out / repository_zip, out / name)
     print(f"{len(entries)} add-ons -> {out}")
 
