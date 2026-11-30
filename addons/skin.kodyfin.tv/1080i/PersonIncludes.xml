@@ -74,8 +74,9 @@
 
   <include name="PersonPage">
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),person)</visible>
+      <visible>String.IsEqual(Container.Property(kodyfin.page),person) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
       <control type="image">
         <left>0</left>
         <top>0</top>
