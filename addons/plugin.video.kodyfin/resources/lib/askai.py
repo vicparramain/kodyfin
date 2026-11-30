@@ -3,11 +3,13 @@
 There is one search. When the query on show reads as a request (kodyfin.aisearch.wants_ai) and has
 settled, the window hands it to the Asker, which works in a thread of its own and is polled from the
 window's tick (searchwindow.py):
-- the pool, built once per window in a thread when a query first has two words (kodyfin.ai.Pool: the
-  server index's titles kodyfin shows, less what the daily pass says was begun or disliked), with the
-  index's titles by name and by IMDb id;
+- the pool, read once per window in a thread when a query first has two words: the server index's
+  titles kodyfin shows, less what the daily pass says was begun or disliked, with their cards and the
+  index's titles by name and by IMDb id. The service's daily pass prepares it (kodyfin.searchpool: a
+  file read in some 15 ms on the PC); without a file that serves (none yet, another server or user,
+  other hidden libraries, a week old) it is built here as before (kodyfin.ai.Pool: 6 s on the TV);
 - a title of the index, or one TMDb knows well, stays local (aisearch.known_title, famous_title):
-  nothing goes to Google;
+  nothing goes to Google. TMDb is asked while the candidates are worked out;
 - then one request to Gemini (kodyfin.ai.ask): the request's words, the history sample and the
   candidates read locally from the request (as Dime qué te apetece did);
 - for a title it recognised, TMDb and the server index say whether it is available
@@ -29,12 +31,13 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import ai, aisearch, discovery, jobs, rows, serverindex, tmdb
+from kodyfin import ai, aisearch, discovery, jobs, rows, searchpool, serverindex, tmdb
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 AI_PATH = PROFILE + ai.FILENAME  # the service's daily pass: the history sample, what was begun
 INDEX_PATH = PROFILE + serverindex.FILENAME
+SEARCH_PATH = PROFILE + searchpool.FILENAME  # the pool, prepared by the service's daily pass
 
 # What came of a query: found (something to show), none (Gemini chose nothing and recognised nothing),
 # local (a title, kept from Gemini), or why there is no answer, as kodyfin.ai.AiError says it (key,
@@ -105,6 +108,11 @@ class Asker(object):
     def _build(self):
         started = time.monotonic()
         try:
+            why = self._load()
+            if not why:
+                log("pool: {} titles, prepared; read in {:.2f} s".format(len(self.pool.pooled),
+                                                                         time.monotonic() - started))
+                return
             data = ai.read(xbmcvfs.translatePath(AI_PATH)) or {}
             given = data.get("input") or {}
             index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), self.api)
@@ -122,11 +130,24 @@ class Asker(object):
                                 given.get("profile") or {}, self.hidden, self.skipped)
             self.names = aisearch.title_names(title.name for title in catalog.titles.values() if title.visible)
             self.history = given.get("history") or []
-            log("pool: {} titles in {:.2f} s".format(len(self.pool.keys), time.monotonic() - started))
+            log("pool: {} titles, built in {:.2f} s (prepared: {})".format(len(self.pool.keys),
+                                                                            time.monotonic() - started, why))
         except Exception as error:  # the row then says nothing; plain search goes on
             log("pool: {}".format(error), xbmc.LOGWARNING)
         finally:
             self._pool_ready.set()
+
+    def _load(self):
+        """The pool the service prepared today (kodyfin.searchpool): "" when it serves, else why not."""
+        try:
+            hidden = set(self.hidden_of())
+            pool, why = searchpool.load(xbmcvfs.translatePath(SEARCH_PATH), serverindex.fingerprint(self.api), hidden)
+        except Exception as error:  # a file that does not read: the pool is built here
+            return "unreadable: {!r}".format(error)
+        if pool is not None:
+            self.hidden, self.skipped = hidden, pool.skipped
+            self.pool, self.history, self.names, self.imdb_keys = pool, pool.history, pool.lookup(), pool.imdb_keys()
+        return why
 
     # ----- the requests -----------------------------------------------------------------------
 
@@ -175,11 +196,9 @@ class Asker(object):
     def _tmdb(self):
         return tmdb.Client(self.tmdb_key, timeout=TMDB_TIMEOUT) if self.tmdb_key else None
 
-    def _is_title(self, text):
-        """Whether text is a title of the index or one TMDb knows well: then it stays local. Without an
-        answer from TMDb, only a query that opens as a request goes on."""
-        if aisearch.known_title(text, self.names):
-            return True
+    def _famous(self, text):
+        """Whether text is a title TMDb knows well: then it stays local. Without an answer from TMDb,
+        only a query that opens as a request goes on."""
         client = self._tmdb()
         if client is None:
             return False
@@ -219,12 +238,11 @@ class Asker(object):
         if not pool:
             self._settle(text, answer_of(ai.ANSWER), lasting=False)
             return
-        if self._is_title(text):
+        if aisearch.known_title(text, self.names):  # a title of the index stays local
             log("a title: kept local ({:.2f} s)".format(time.monotonic() - started))
             self._settle(text, answer_of(LOCAL))
             return
-        with self._lock:
-            self._stage = ASKING
+        famous = jobs.Job(self._famous, text)  # TMDb answers while the candidates are worked out
         wish = aisearch.wish(pool, text)
         keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
         try:
@@ -234,6 +252,12 @@ class Asker(object):
             log("runtimes: {}".format(error), xbmc.LOGWARNING)
             keys = keys[:ai.ASK_CANDIDATES]
         candidates = aisearch.cards(pool, keys, wish, self.api)  # each with its card, for its reason
+        if famous.result():
+            log("a title: kept local ({:.2f} s)".format(time.monotonic() - started))
+            self._settle(text, answer_of(LOCAL))
+            return
+        with self._lock:
+            self._stage = ASKING
         picked = time.monotonic()
         client = ai.Client(key, model, timeout=ai.ASK_TIMEOUT)
         try:
@@ -281,9 +305,11 @@ class Asker(object):
             items = (alike + [item for item in items if item.get("Id") not in taken
                               and pool.catalog.group_of.get(item.get("Id")) not in same])[:aisearch.ALIKE]
         state = FOUND if items or found or result.kind in (aisearch.MISSING, aisearch.UNSURE) else NONE
-        log("{}: {} found, {} more of {} candidates; {:.1f} s ({:.1f} s locally, Gemini {:.1f} s, then {:.1f} s; "
-            "{} tokens in, {} out)".format(result.kind, len(found), len(items), len(candidates),
-                                           time.monotonic() - started, picked - started, reply.answer.seconds,
-                                           time.monotonic() - asked, reply.answer.usage.get("prompt"),
-                                           reply.answer.usage.get("output")))
+        # The row's titles (Gemini's choice among the candidates, or TMDb's titles like the one recognised
+        # first) and the titles recognised that are available, shown above it
+        log("{}: {} in the row ({} chosen of {} candidates), {} recognised and available; {:.1f} s ({:.1f} s before "
+            "Gemini, Gemini {:.1f} s, then {:.1f} s; {} tokens in, {} out)".format(
+                result.kind, len(items), len(reply.picks), len(candidates), len(found), time.monotonic() - started,
+                picked - started, reply.answer.seconds, time.monotonic() - asked, reply.answer.usage.get("prompt"),
+                reply.answer.usage.get("output")))
         self._settle(text, Answer(state, items, {pick["id"]: pick["reason"] for pick in reply.picks}, result, found))

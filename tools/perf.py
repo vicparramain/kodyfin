@@ -6,6 +6,8 @@ Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [route ...]
                                                  such as git archive's, and this one in turns)
        python tools/perf.py daily [--fresh] [--memory]   (the service's daily rows: their longest
                                                  stretch of CPU between two pauses, their memory)
+       python tools/perf.py aipool [--runs N]   (Buscar's AI row: its pool built from the server
+                                                 index, or read from the file daily prepares)
 
 Kodi starts a new Python interpreter for every plugin call (reuselanguageinvoker is off: see
 plugin.video.kodyfin's addon.xml), so each row of Inicio pays its imports again. This runs
@@ -540,6 +542,93 @@ class Stretches(object):
             print("  {:7.0f} ms CPU ({:7.0f} ms wall) before {}".format(spent * 1000, wall * 1000, where))
 
 
+AIPOOL_QUERIES = ("terror japonés", "algo para ver esta noche", "una comedia romántica de los noventa")
+
+
+def aipool_one(profile, mode):
+    """Child: Buscar's AI row's pool in a fresh interpreter, built from the server index as Buscar did
+    before (mode "built": its views from the profile's copy, where Buscar asked the server) or read from
+    the file the service prepares ("prepared"); then each query's local work (the candidates and their
+    entries), and for the first one the cards a built pool asks the server for. key=value lines."""
+    started = time.perf_counter()
+    sys.path[:0] = [MODULE]
+    import json
+    from kodyfin import ai, aisearch, discovery, jellyfin, rows, searchpool, serverindex
+    imported = time.perf_counter()
+    settings = {key[len(ENV_PREFIX):].lower(): value for key, value in os.environ.items()
+                if key.startswith(ENV_PREFIX) and key != ENV_PREFIX + "CODE"}
+    api = jellyfin.Client(settings["server_url"], settings["token"], settings["user_id"],
+                          settings["device_id"] or "kodyfin", device="Kodi")
+    with open(os.path.join(profile, "pages", "views.json"), encoding="utf-8") as stored:
+        hidden = set(rows.hidden_ids(json.load(stored)))
+    if mode == "prepared":
+        pool, why = searchpool.load(os.path.join(profile, searchpool.FILENAME), serverindex.fingerprint(api), hidden)
+        if pool is None:
+            sys.exit("no prepared pool ({}): run python tools/perf.py daily first".format(why))
+        names, imdb_keys = pool.lookup(), pool.imdb_keys()
+    else:
+        given = (ai.read(os.path.join(profile, ai.FILENAME)) or {}).get("input") or {}
+        index = serverindex.open_ready(os.path.join(profile, serverindex.FILENAME))
+        with open(os.path.join(profile, "pages", "views.json"), encoding="utf-8") as stored:
+            skipped = rows.discovery_skip_ids(json.load(stored))
+        catalog = discovery.Catalog(index.catalog(), hidden, skipped)
+        imdb_keys = index.imdb_keys()
+        index.close()
+        pool = ai.Pool(catalog, given.get("started") or (), given.get("disliked") or (), given.get("profile") or {},
+                       hidden, skipped)
+        names = aisearch.title_names(title.name for title in catalog.titles.values() if title.visible)
+    built = time.perf_counter()
+    local, network = 0.0, 0.0
+    for number, query in enumerate(AIPOOL_QUERIES):
+        moment = time.perf_counter()
+        wish = aisearch.wish(pool, query)
+        keys = pool.candidates(wish, ai.ASK_CANDIDATES)
+        if number == 0:  # the cards: read from the file, or asked of the server (two requests of 100)
+            asking = time.perf_counter()
+            entries = aisearch.cards(pool, keys, wish, api)
+            network += time.perf_counter() - asking
+        else:
+            entries = pool.entries(keys, wish)
+        local += time.perf_counter() - moment
+    print("imports={}\npool={}\nrequests={}\ncards={}\ntitles={}\ncarded={}\nnames={}\nimdb={}".format(
+        imported - started, built - imported, local, network, len(pool.keys),
+        sum(1 for entry in entries if entry.get("premise")), len(names), int(bool(imdb_keys))))
+
+
+def aipool(argv):
+    """Buscar's AI row's pool before and now, each mode in a fresh interpreter, in turns: built from the
+    server index in Buscar, or read from the file the service's daily pass prepares (python tools/perf.py
+    daily makes it in the profile's copy). The best of the runs."""
+    import subprocess
+    runs = int(argv[argv.index("--runs") + 1]) if "--runs" in argv else 5
+    profile = copy_profile()
+    settings = read_settings(profile)
+    env = dict(os.environ)
+    env.update({ENV_PREFIX + key.upper(): value for key, value in settings.items()})
+    measured = {"built": [], "prepared": []}
+    for _ in range(runs + 1):  # the first run of each warms the disk's cache and the .pyc files
+        for mode in measured:
+            done = subprocess.run([sys.executable, os.path.abspath(__file__), "aipool-one", profile, mode],
+                                  capture_output=True, text=True, env=env, cwd=REPO, encoding="utf-8",
+                                  errors="replace")
+            if done.returncode != 0:
+                sys.exit(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "aipool-one failed")
+            measured[mode].append({key: float(value) for key, _, value in
+                                   (line.partition("=") for line in done.stdout.splitlines()) if key})
+    print("{:<10} {:>8} {:>8} {:>10} {:>12} {:>7} {:>7}  (best of {}, ms)".format(
+        "pool", "imports", "pool", "requests", "of which", "titles", "carded", runs))
+    for mode, values in measured.items():
+        values = values[1:]
+
+        def best(key):
+            return min(value[key] for value in values) * 1000
+        print("{:<10} {:8.0f} {:8.1f} {:10.1f} {:9.0f} net {:7.0f} {:7.0f}".format(
+            mode, best("imports"), best("pool"), best("requests"), best("cards"), values[0]["titles"],
+            values[0]["carded"]))
+    print("requests: the local work of {} queries (the candidates and what is sent of them); for the first, the "
+          "cards (net: the server's part)".format(len(AIPOOL_QUERIES)))
+
+
 def daily(argv):
     """The service's daily rows (kodyfin.dailyrows) on a copy of the profile, the server and TMDb read
     only: how long it takes and its longest stretches without a pause."""
@@ -562,11 +651,13 @@ def daily(argv):
                                  tmdb_cache=os.path.join(profile, "tmdb.json"), logos=os.path.join(profile, "logos.json"),
                                  following_path=os.path.join(profile, "following.json"), pause=pause,
                                  log=lambda message: print("  log: " + message[:120]),
-                                 ratings_path=os.path.join(profile, "ratings.json"))
+                                 ratings_path=os.path.join(profile, "ratings.json"),
+                                 search_path=os.path.join(profile, "aisearch.json"))
     finally:
         index.close()
-    print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}".format(
-        time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete))
+    print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}; Buscar's pool: {}".format(
+        time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete,
+        "{1} titles, {0} cards".format(*summary.search) if summary.search else "not made"))
     pause.report("daily rows")
     if "--memory" in argv:
         current, peak = tracemalloc.get_traced_memory()
@@ -580,6 +671,12 @@ def daily(argv):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["one"]:
         one(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["aipool-one"]:
+        aipool_one(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["aipool"]:
+        for _stream in (sys.stdout, sys.stderr):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        aipool(sys.argv[2:])
     elif sys.argv[1:2] == ["compare"] and len(sys.argv) > 2:
         for _stream in (sys.stdout, sys.stderr):
             _stream.reconfigure(encoding="utf-8", errors="replace")
