@@ -477,12 +477,15 @@
 
   <!-- A chip at a poster's bottom left, 12 in and 14 up (ListItem.Property(tag): SERIE, NO
        DISPONIBLE), on a pill of one of six widths the plugin picks for the text (tagw). Each corner
-       holds one thing (mockup 29): the watched mark has the top left. -->
+       holds one thing (mockup 29): the watched mark has the top left. An episode's card puts its
+       RELLENO or RESUMEN there too (left and top: mockup 122). -->
   <include name="PosterTag">
+    <param name="left" default="12"/>
+    <param name="top" default="319"/>
     <definition>
       <control type="group">
-        <left>12</left>
-        <top>319</top>
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
         <visible>!String.IsEmpty(ListItem.Property(tag))</visible>
         <control type="image">
           <width>64</width>
