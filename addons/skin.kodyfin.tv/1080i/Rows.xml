@@ -375,7 +375,7 @@
   <include name="CarouselButton">
     <control type="button" id="5052">
       <left>96</left>
-      <top>440</top>
+      <top>420</top>
       <width>auto</width>
       <height>64</height>
       <label>  $LOCALIZE[31713]</label>
@@ -800,7 +800,7 @@
          moving from row k to k+1, Kodi runs k's slide backwards and k+1's forwards at once
          and adds them, and ease out made the pair overshoot mid-way. -->
     <control type="group">
-      <animation effect="slide" end="0,-207" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),0) + !$EXP[InicioEmpty5020]">Conditional</animation>
+      <animation effect="slide" end="0,-264" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),0) + !$EXP[InicioEmpty5020]">Conditional</animation>
       <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),1) + !$EXP[InicioEmpty5000]">Conditional</animation>
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),2) + !$EXP[InicioEmpty5300]">Conditional</animation>
       <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),3) + !$EXP[InicioEmpty5350]">Conditional</animation>
@@ -846,10 +846,10 @@
           <left>92</left>
           <top>504</top>
           <width>1828</width>
-          <height>125</height>
+          <height>188</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
-          <movement>7</movement>
+          <movement>4</movement>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <onfocus>SetProperty(lastrow,5020)</onfocus>
           <onfocus>SetProperty(kodyfin.home.row,0)</onfocus>
@@ -874,13 +874,13 @@
         </control>
       </control>
       <control type="group">
-        <animation effect="slide" end="0,-207" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5020]">Conditional</animation>
+        <animation effect="slide" end="0,-264" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5020]">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5000]">Conditional</animation>
           <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),1)">Conditional</animation>
           <control type="label">
             <left>96</left>
-            <top>661</top>
+            <top>718</top>
             <width>1300</width>
             <height>40</height>
             <font>row</font>
@@ -889,7 +889,7 @@
           </control>
           <control type="fixedlist" id="5000">
             <left>92</left>
-            <top>711</top>
+            <top>768</top>
             <width>1828</width>
             <height>240</height>
             <orientation>horizontal</orientation>
@@ -928,7 +928,7 @@
             <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),2)">Conditional</animation>
             <control type="grouplist">
               <left>96</left>
-              <top>981</top>
+              <top>1038</top>
               <width>1600</width>
               <height>48</height>
               <orientation>horizontal</orientation>
@@ -952,7 +952,7 @@
             </control>
             <control type="fixedlist" id="5300">
               <left>92</left>
-              <top>1041</top>
+              <top>1098</top>
               <width>1828</width>
               <height>368</height>
               <orientation>horizontal</orientation>
@@ -991,7 +991,7 @@
               <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),3)">Conditional</animation>
               <control type="grouplist">
                 <left>96</left>
-                <top>1441</top>
+                <top>1498</top>
                 <width>1600</width>
                 <height>48</height>
                 <orientation>horizontal</orientation>
@@ -1021,7 +1021,7 @@
               </control>
               <control type="fixedlist" id="5350">
                 <left>92</left>
-                <top>1501</top>
+                <top>1558</top>
                 <width>1828</width>
                 <height>444</height>
                 <orientation>horizontal</orientation>
@@ -1060,7 +1060,7 @@
                 <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),4)">Conditional</animation>
                 <control type="label">
                   <left>96</left>
-                  <top>1965</top>
+                  <top>2022</top>
                   <width>1300</width>
                   <height>40</height>
                   <font>row</font>
@@ -1069,7 +1069,7 @@
                 </control>
                 <control type="fixedlist" id="5400">
                   <left>92</left>
-                  <top>2025</top>
+                  <top>2082</top>
                   <width>1828</width>
                   <height>368</height>
                   <orientation>horizontal</orientation>
@@ -1109,7 +1109,7 @@
                   <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),5)">Conditional</animation>
                   <control type="grouplist">
                     <left>96</left>
-                    <top>2425</top>
+                    <top>2482</top>
                     <width>1600</width>
                     <height>48</height>
                     <orientation>horizontal</orientation>
@@ -1141,7 +1141,7 @@
                   </control>
                   <control type="fixedlist" id="5360">
                     <left>92</left>
-                    <top>2485</top>
+                    <top>2542</top>
                     <width>1828</width>
                     <height>368</height>
                     <orientation>horizontal</orientation>
@@ -1179,7 +1179,7 @@
                     <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),6)">Conditional</animation>
                     <control type="label">
                       <left>96</left>
-                      <top>2885</top>
+                      <top>2942</top>
                       <width>1300</width>
                       <height>40</height>
                       <font>row</font>
@@ -1188,7 +1188,7 @@
                     </control>
                     <control type="fixedlist" id="5500">
                       <left>92</left>
-                      <top>2945</top>
+                      <top>3002</top>
                       <width>1828</width>
                       <height>368</height>
                       <orientation>horizontal</orientation>
@@ -1225,7 +1225,7 @@
                       <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),7)">Conditional</animation>
                       <control type="label">
                         <left>96</left>
-                        <top>3345</top>
+                        <top>3402</top>
                         <width>1300</width>
                         <height>40</height>
                         <font>row</font>
@@ -1234,7 +1234,7 @@
                       </control>
                       <control type="fixedlist" id="5100">
                         <left>92</left>
-                        <top>3405</top>
+                        <top>3462</top>
                         <width>1828</width>
                         <height>368</height>
                         <orientation>horizontal</orientation>
@@ -1274,7 +1274,7 @@
                         <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),8)">Conditional</animation>
                         <control type="label">
                           <left>96</left>
-                          <top>3805</top>
+                          <top>3862</top>
                           <width>1300</width>
                           <height>40</height>
                           <font>row</font>
@@ -1283,7 +1283,7 @@
                         </control>
                         <control type="fixedlist" id="5200">
                           <left>92</left>
-                          <top>3865</top>
+                          <top>3922</top>
                           <width>1828</width>
                           <height>368</height>
                           <orientation>horizontal</orientation>
@@ -1323,7 +1323,7 @@
                           <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),9)">Conditional</animation>
                           <control type="grouplist">
                             <left>96</left>
-                            <top>4265</top>
+                            <top>4322</top>
                             <width>1600</width>
                             <height>48</height>
                             <orientation>horizontal</orientation>
@@ -1355,7 +1355,7 @@
                           </control>
                           <control type="fixedlist" id="5370">
                             <left>92</left>
-                            <top>4325</top>
+                            <top>4382</top>
                             <width>1828</width>
                             <height>368</height>
                             <orientation>horizontal</orientation>
@@ -1392,7 +1392,7 @@
                             <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),10)">Conditional</animation>
                             <control type="label">
                               <left>96</left>
-                              <top>4725</top>
+                              <top>4782</top>
                               <width>1300</width>
                               <height>40</height>
                               <font>row</font>
@@ -1401,7 +1401,7 @@
                             </control>
                             <control type="fixedlist" id="5600">
                               <left>92</left>
-                              <top>4775</top>
+                              <top>4832</top>
                               <width>1828</width>
                               <height>184</height>
                               <orientation>horizontal</orientation>
@@ -1438,7 +1438,7 @@
                               <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),11)">Conditional</animation>
                               <control type="label">
                                 <left>96</left>
-                                <top>4991</top>
+                                <top>5048</top>
                                 <width>1300</width>
                                 <height>40</height>
                                 <font>row</font>
@@ -1447,7 +1447,7 @@
                               </control>
                               <control type="fixedlist" id="5700">
                                 <left>92</left>
-                                <top>5051</top>
+                                <top>5108</top>
                                 <width>1828</width>
                                 <height>368</height>
                                 <orientation>horizontal</orientation>
@@ -1486,7 +1486,7 @@
                                 <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),12)">Conditional</animation>
                                 <control type="grouplist">
                                   <left>96</left>
-                                  <top>5451</top>
+                                  <top>5508</top>
                                   <width>1600</width>
                                   <height>48</height>
                                   <orientation>horizontal</orientation>
@@ -1518,7 +1518,7 @@
                                 </control>
                                 <control type="fixedlist" id="5380">
                                   <left>92</left>
-                                  <top>5511</top>
+                                  <top>5568</top>
                                   <width>1828</width>
                                   <height>368</height>
                                   <orientation>horizontal</orientation>
@@ -1557,7 +1557,7 @@
                                   <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),13)">Conditional</animation>
                                   <control type="label">
                                     <left>96</left>
-                                    <top>5911</top>
+                                    <top>5968</top>
                                     <width>1300</width>
                                     <height>40</height>
                                     <font>row</font>
@@ -1566,7 +1566,7 @@
                                   </control>
                                   <control type="fixedlist" id="5800">
                                     <left>92</left>
-                                    <top>5971</top>
+                                    <top>6028</top>
                                     <width>1828</width>
                                     <height>368</height>
                                     <orientation>horizontal</orientation>
@@ -1605,7 +1605,7 @@
                                     <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),14)">Conditional</animation>
                                     <control type="label">
                                       <left>96</left>
-                                      <top>6371</top>
+                                      <top>6428</top>
                                       <width>1300</width>
                                       <height>40</height>
                                       <font>row</font>
@@ -1614,7 +1614,7 @@
                                     </control>
                                     <control type="fixedlist" id="5900">
                                       <left>92</left>
-                                      <top>6421</top>
+                                      <top>6478</top>
                                       <width>1828</width>
                                       <height>184</height>
                                       <orientation>horizontal</orientation>
@@ -1653,7 +1653,7 @@
                                       <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),15)">Conditional</animation>
                                       <control type="label">
                                         <left>96</left>
-                                        <top>6637</top>
+                                        <top>6694</top>
                                         <width>1300</width>
                                         <height>40</height>
                                         <font>row</font>
@@ -1662,7 +1662,7 @@
                                       </control>
                                       <control type="fixedlist" id="6000">
                                         <left>92</left>
-                                        <top>6697</top>
+                                        <top>6754</top>
                                         <width>1828</width>
                                         <height>368</height>
                                         <orientation>horizontal</orientation>
@@ -1700,7 +1700,7 @@
                                         <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),16)">Conditional</animation>
                                         <control type="label">
                                           <left>96</left>
-                                          <top>7097</top>
+                                          <top>7154</top>
                                           <width>1300</width>
                                           <height>40</height>
                                           <font>row</font>
@@ -1709,7 +1709,7 @@
                                         </control>
                                         <control type="fixedlist" id="6001">
                                           <left>92</left>
-                                          <top>7157</top>
+                                          <top>7214</top>
                                           <width>1828</width>
                                           <height>368</height>
                                           <orientation>horizontal</orientation>
@@ -1747,7 +1747,7 @@
                                           <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),17)">Conditional</animation>
                                           <control type="label">
                                             <left>96</left>
-                                            <top>7557</top>
+                                            <top>7614</top>
                                             <width>1300</width>
                                             <height>40</height>
                                             <font>row</font>
@@ -1756,7 +1756,7 @@
                                           </control>
                                           <control type="fixedlist" id="6002">
                                             <left>92</left>
-                                            <top>7617</top>
+                                            <top>7674</top>
                                             <width>1828</width>
                                             <height>368</height>
                                             <orientation>horizontal</orientation>
@@ -1794,7 +1794,7 @@
                                             <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),18)">Conditional</animation>
                                             <control type="label">
                                               <left>96</left>
-                                              <top>8017</top>
+                                              <top>8074</top>
                                               <width>1300</width>
                                               <height>40</height>
                                               <font>row</font>
@@ -1803,7 +1803,7 @@
                                             </control>
                                             <control type="fixedlist" id="6003">
                                               <left>92</left>
-                                              <top>8077</top>
+                                              <top>8134</top>
                                               <width>1828</width>
                                               <height>368</height>
                                               <orientation>horizontal</orientation>
@@ -1841,7 +1841,7 @@
                                               <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),19)">Conditional</animation>
                                               <control type="label">
                                                 <left>96</left>
-                                                <top>8477</top>
+                                                <top>8534</top>
                                                 <width>1300</width>
                                                 <height>40</height>
                                                 <font>row</font>
@@ -1850,7 +1850,7 @@
                                               </control>
                                               <control type="fixedlist" id="6004">
                                                 <left>92</left>
-                                                <top>8537</top>
+                                                <top>8594</top>
                                                 <width>1828</width>
                                                 <height>368</height>
                                                 <orientation>horizontal</orientation>
@@ -1888,7 +1888,7 @@
                                                 <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),20)">Conditional</animation>
                                                 <control type="label">
                                                   <left>96</left>
-                                                  <top>8937</top>
+                                                  <top>8994</top>
                                                   <width>1300</width>
                                                   <height>40</height>
                                                   <font>row</font>
@@ -1897,7 +1897,7 @@
                                                 </control>
                                                 <control type="fixedlist" id="6005">
                                                   <left>92</left>
-                                                  <top>8997</top>
+                                                  <top>9054</top>
                                                   <width>1828</width>
                                                   <height>368</height>
                                                   <orientation>horizontal</orientation>
@@ -1935,7 +1935,7 @@
                                                   <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),21)">Conditional</animation>
                                                   <control type="label">
                                                     <left>96</left>
-                                                    <top>9397</top>
+                                                    <top>9454</top>
                                                     <width>1300</width>
                                                     <height>40</height>
                                                     <font>row</font>
@@ -1944,7 +1944,7 @@
                                                   </control>
                                                   <control type="fixedlist" id="6006">
                                                     <left>92</left>
-                                                    <top>9457</top>
+                                                    <top>9514</top>
                                                     <width>1828</width>
                                                     <height>368</height>
                                                     <orientation>horizontal</orientation>
@@ -1982,7 +1982,7 @@
                                                     <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),22)">Conditional</animation>
                                                     <control type="label">
                                                       <left>96</left>
-                                                      <top>9857</top>
+                                                      <top>9914</top>
                                                       <width>1300</width>
                                                       <height>40</height>
                                                       <font>row</font>
@@ -1991,7 +1991,7 @@
                                                     </control>
                                                     <control type="fixedlist" id="6007">
                                                       <left>92</left>
-                                                      <top>9917</top>
+                                                      <top>9974</top>
                                                       <width>1828</width>
                                                       <height>368</height>
                                                       <orientation>horizontal</orientation>
@@ -2029,7 +2029,7 @@
                                                       <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),23)">Conditional</animation>
                                                       <control type="label">
                                                         <left>96</left>
-                                                        <top>10317</top>
+                                                        <top>10374</top>
                                                         <width>1300</width>
                                                         <height>40</height>
                                                         <font>row</font>
@@ -2038,7 +2038,7 @@
                                                       </control>
                                                       <control type="fixedlist" id="6008">
                                                         <left>92</left>
-                                                        <top>10377</top>
+                                                        <top>10434</top>
                                                         <width>1828</width>
                                                         <height>368</height>
                                                         <orientation>horizontal</orientation>
@@ -2076,7 +2076,7 @@
                                                         <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),24)">Conditional</animation>
                                                         <control type="label">
                                                           <left>96</left>
-                                                          <top>10777</top>
+                                                          <top>10834</top>
                                                           <width>1300</width>
                                                           <height>40</height>
                                                           <font>row</font>
@@ -2085,7 +2085,7 @@
                                                         </control>
                                                         <control type="fixedlist" id="6009">
                                                           <left>92</left>
-                                                          <top>10837</top>
+                                                          <top>10894</top>
                                                           <width>1828</width>
                                                           <height>368</height>
                                                           <orientation>horizontal</orientation>
@@ -2123,7 +2123,7 @@
                                                           <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),25)">Conditional</animation>
                                                           <control type="label">
                                                             <left>96</left>
-                                                            <top>11237</top>
+                                                            <top>11294</top>
                                                             <width>1300</width>
                                                             <height>40</height>
                                                             <font>row</font>
@@ -2132,7 +2132,7 @@
                                                           </control>
                                                           <control type="fixedlist" id="6010">
                                                             <left>92</left>
-                                                            <top>11297</top>
+                                                            <top>11354</top>
                                                             <width>1828</width>
                                                             <height>368</height>
                                                             <orientation>horizontal</orientation>
@@ -2170,7 +2170,7 @@
                                                             <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),26)">Conditional</animation>
                                                             <control type="label">
                                                               <left>96</left>
-                                                              <top>11697</top>
+                                                              <top>11754</top>
                                                               <width>1300</width>
                                                               <height>40</height>
                                                               <font>row</font>
@@ -2179,7 +2179,7 @@
                                                             </control>
                                                             <control type="fixedlist" id="6011">
                                                               <left>92</left>
-                                                              <top>11757</top>
+                                                              <top>11814</top>
                                                               <width>1828</width>
                                                               <height>368</height>
                                                               <orientation>horizontal</orientation>
@@ -2215,7 +2215,7 @@
                                                               <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),27)">Conditional</animation>
                                                               <control type="label">
                                                                 <left>96</left>
-                                                                <top>12157</top>
+                                                                <top>12214</top>
                                                                 <width>1300</width>
                                                                 <height>40</height>
                                                                 <font>row</font>
@@ -2224,7 +2224,7 @@
                                                               </control>
                                                               <control type="fixedlist" id="6012">
                                                                 <left>92</left>
-                                                                <top>12217</top>
+                                                                <top>12274</top>
                                                                 <width>1828</width>
                                                                 <height>368</height>
                                                                 <orientation>horizontal</orientation>
@@ -2258,7 +2258,7 @@
                                                                 <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),28)">Conditional</animation>
                                                                 <control type="label">
                                                                   <left>96</left>
-                                                                  <top>12617</top>
+                                                                  <top>12674</top>
                                                                   <width>1300</width>
                                                                   <height>40</height>
                                                                   <font>row</font>
@@ -2267,7 +2267,7 @@
                                                                 </control>
                                                                 <control type="fixedlist" id="6013">
                                                                   <left>92</left>
-                                                                  <top>12677</top>
+                                                                  <top>12734</top>
                                                                   <width>1828</width>
                                                                   <height>368</height>
                                                                   <orientation>horizontal</orientation>
@@ -2301,7 +2301,7 @@
                                                                   <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),29)">Conditional</animation>
                                                                   <control type="label">
                                                                     <left>96</left>
-                                                                    <top>13077</top>
+                                                                    <top>13134</top>
                                                                     <width>1300</width>
                                                                     <height>40</height>
                                                                     <font>row</font>
@@ -2310,7 +2310,7 @@
                                                                   </control>
                                                                   <control type="fixedlist" id="6014">
                                                                     <left>92</left>
-                                                                    <top>13137</top>
+                                                                    <top>13194</top>
                                                                     <width>1828</width>
                                                                     <height>368</height>
                                                                     <orientation>horizontal</orientation>
@@ -2344,7 +2344,7 @@
                                                                     <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),30)">Conditional</animation>
                                                                     <control type="label">
                                                                       <left>96</left>
-                                                                      <top>13537</top>
+                                                                      <top>13594</top>
                                                                       <width>1300</width>
                                                                       <height>40</height>
                                                                       <font>row</font>
@@ -2353,7 +2353,7 @@
                                                                     </control>
                                                                     <control type="fixedlist" id="6015">
                                                                       <left>92</left>
-                                                                      <top>13597</top>
+                                                                      <top>13654</top>
                                                                       <width>1828</width>
                                                                       <height>368</height>
                                                                       <orientation>horizontal</orientation>

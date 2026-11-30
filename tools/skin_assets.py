@@ -451,7 +451,8 @@ def build_textures():
         save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), f"shapes/{name}.png")
 
     # Focus ring: 4 px white ring outside the artwork's corner radius (9-slice, border = r + 6).
-    for r in (12, 14, 22, 56):
+    # 16: Inicio's apps; 7: the same tiles in Ajustes, at 146/320 of their size
+    for r in (7, 12, 14, 16, 22, 56):
         size = 2 * (r + 6) + 8
         outer = np.asarray(rounded_mask(size, size, r + 4), np.int16)
         inner = np.asarray(rounded_mask(size, size, r, inset=4), np.int16)
@@ -914,11 +915,12 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
-    # The apps (board L25): tiles of 208x117, 20 px apart, title to title 207 (L27: the title at 548,
-    # Seguir viendo's at 755). Eight show whole, the eighth ending at 1900: the focus walks along
-    # them all before the row slides (movement 7), as the boards draw it, the tile in focus
-    # wherever it is
-    "apps": (50, 125, 207, 7, "AppLayouts"),
+    # The apps: tiles of 320x180 (Android TV's banners), 24 px apart, title to title 264 (under the
+    # carousel the title at 514, Seguir viendo's at 778, its captions ending at 1068). Five show
+    # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
+    # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
+    # never on the tile the edge cuts
+    "apps": (50, 188, 264, 4, "AppLayouts"),
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
@@ -1419,7 +1421,7 @@ def row_hint(kind, list_id=None):
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
 # Ver ficha's place on the carousel (mockup 108)
-CAROUSEL_BUTTON_TOP = 440
+CAROUSEL_BUTTON_TOP = 420
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -1598,18 +1600,21 @@ def write_inicio_timers(conditions):
 
 # ----- the apps row (boards L21 to L28; AppsIncludes.xml) ----------------------------------
 
-# A tile (board L25): 208x117, 16:9 as Android TV's banners, radius 14. It lies on the carousel's art,
-# so what it draws stays dark in every mode (dark.surface, dark.line)
-APP_TILE, APP_RADIUS = (208, 117), 14
+# A tile: 320x180, Android TV's own banner size (the apps' banners show 1:1), radius 16 (the user found
+# board L25's 208x117 small on the TV: "casi el tamaño del botón de Ver ficha"). It lies on the
+# carousel's art, so what it draws stays dark in every mode (dark.surface, dark.line)
+APP_TILE, APP_RADIUS = (320, 180), 16
 APP_SURFACE, APP_LINE = (0x15, 0x17, 0x1C), (0x2E, 0x32, 0x3B)
+# Ajustes' Aplicaciones (board L23) draws Inicio's tiles at 146x82 (AjustesAppLayouts' zoom)
+AJUSTES_APP_SCALE = 146 / 320
 # The Play Store's own tile, where no listing gave its banner: the board's gradient (150deg, #2b3139 to
 # #1b1f25), its line, the play triangle's outline and its name, centred together
 PLAY_STORE_TILE = [(0, "#2b3139"), (1, "#1b1f25")]
 PLAY_TRIANGLE = "M6 3.8v16.4L20 12z"
 # ÚLTIMA's mark: the way back (board L27)
 LAST_ARROW = "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"
-# Mover's arrows beside the tile that moves (board L22): white discs of 44 with a dark chevron
-MOVE_DISC = 44
+# Mover's arrows beside the tile that moves (board L22): white discs of 52 with a dark chevron
+MOVE_DISC, MOVE_CHEVRON = 52, 26
 # The control centre (boards L29, L30): its rows' icons, from the boards' paths
 CONTROL_ICONS = {
     "wifi": "M2.8 9.2a13.5 13.5 0 0 1 18.4 0M5.9 12.6a9 9 0 0 1 12.2 0M9 15.9a4.6 4.6 0 0 1 6 0M12 19.2h.01",
@@ -1637,12 +1642,12 @@ def build_apps():
     save(white(rounded_mask(w, h, APP_RADIUS)), "masks/app.png")
     # An app with only an icon: the surface inside its line, the icon and the name over it (the skin)
     save(tile_texture(Image.new("RGB", (w, h), APP_SURFACE), w, h, APP_RADIUS, 1.5, APP_LINE), "apps/surface.png")
-    # The Play Store's tile: the glyph 30 px and the name in Inter SemiBold 20, 9 px apart
+    # The Play Store's tile: the glyph 46 px and the name in Inter SemiBold 30, 14 px apart
     tile = tile_texture(linear_gradient(w * SS, h * SS, 150, PLAY_STORE_TILE).resize((w, h), Image.LANCZOS),
                         w, h, APP_RADIUS, 1.5, APP_LINE)
-    font = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), 20 * SS)
+    font = ImageFont.truetype(str(FONTS / "Inter-SemiBold.ttf"), 30 * SS)
     label = "Play Store"
-    glyph_size, gap = 30, 9
+    glyph_size, gap = 46, 14
     text_w = font.getlength(label) / SS
     left = (w - (glyph_size + gap + text_w)) / 2
     glyph = path_icon(glyph_size, PLAY_TRIANGLE, 1.9)
@@ -1655,10 +1660,13 @@ def build_apps():
     words.putalpha(downsample(ink, (w, h)))
     tile.alpha_composite(words)
     save(tile, "apps/playstore.png")
-    # Ajustes' Añadir app (L23): the tile's dashed line, nothing inside, and its plus
+    # Ajustes' Añadir app (L23): the tile's dashed line, nothing inside, and its plus. It shows only in
+    # Ajustes, where tiles are drawn at AJUSTES_APP_SCALE: lines and dashes drawn for that size
     dashes = Image.new("L", (w * SS, h * SS), 0)
     draw = ImageDraw.Draw(dashes)
-    r, inset, dash, gap, line = APP_RADIUS * SS, 1.5 * SS, 7 * SS, 5 * SS, 1.5 * SS
+    grow = 1 / AJUSTES_APP_SCALE
+    r, inset, dash, gap, line = (APP_RADIUS * SS, 1.5 * grow * SS, 7 * grow * SS, 5 * grow * SS,
+                                 1.5 * grow * SS)
     left, top, right, bottom = inset, inset, w * SS - inset, h * SS - inset
     straight = [((left + r, top), (right - r, top)), ((right, top + r), (right, bottom - r)),
                 ((right - r, bottom), (left + r, bottom)), ((left, bottom - r), (left, top + r))]
@@ -1674,15 +1682,15 @@ def build_apps():
                           (left + r, bottom - r, 90)):
         draw.arc([cx - r, cy - r, cx + r, cy + r], start, start + 90, fill=255, width=round(line))
     save(white(downsample(dashes, (w, h))), "apps/add.png")
-    save(path_icon(40, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
-    # ÚLTIMA's way back, 12 px, a 3 px line as the board draws it
-    save(path_icon(12, LAST_ARROW, 3), "apps/last.png")
+    save(path_icon(80, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
+    # ÚLTIMA's way back, 16 px, a 3 px line as the board draws it
+    save(path_icon(16, LAST_ARROW, 3), "apps/last.png")
     # Mover's arrows: the disc white, the chevron in the ink, each whole in its own pixels
     disc = rounded_mask(MOVE_DISC, MOVE_DISC, MOVE_DISC / 2)
     for side, d in MOVE_CHEVRONS.items():
-        chevron = path_icon(22, d, 2.6)
+        chevron = path_icon(MOVE_CHEVRON, d, 2.6)
         face = Image.new("RGBA", (MOVE_DISC, MOVE_DISC), TEXT_INK + (255,))
-        face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - 22) // 2, (MOVE_DISC - 22) // 2))
+        face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - MOVE_CHEVRON) // 2, (MOVE_DISC - MOVE_CHEVRON) // 2))
         face.putalpha(disc)
         save(face, "apps/move-{}.png".format(side))
     # The control centre: the clock's pill, the bar's last stop (52 px, round ends: 9-slice, border

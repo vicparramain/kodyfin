@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Inicio's Aplicaciones (boards L21 to L28; the tiles and their focus, L25): the TV's apps as tiles
-     of 208x117, 20 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
+     of 320x180 (Android TV's banner size, so a banner shows 1:1), 24 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
      app's own banner (the companion's 352x198 picture, taken from the installed app: art thumb), or,
      without one, its launcher icon on the surface with its name under it (art surface and icon,
      property name), or its name alone on the surface when no picture came (property title), or the
@@ -11,46 +11,46 @@
 <includes>
   <include name="AppTile">
     <control type="image">
-      <width>208</width>
-      <height>117</height>
+      <width>320</width>
+      <height>180</height>
       <texture>$INFO[ListItem.Art(surface)]</texture>
     </control>
     <control type="image">
-      <left>52</left>
-      <top>16</top>
-      <width>104</width>
-      <height>56</height>
+      <left>80</left>
+      <top>24</top>
+      <width>160</width>
+      <height>84</height>
       <texture background="true">$INFO[ListItem.Art(icon)]</texture>
       <aspectratio>keep</aspectratio>
     </control>
     <control type="label">
-      <left>12</left>
-      <top>76</top>
-      <width>184</width>
-      <height>28</height>
+      <left>16</left>
+      <top>116</top>
+      <width>288</width>
+      <height>40</height>
       <align>center</align>
       <aligny>center</aligny>
       <scroll>false</scroll>
-      <font>name</font>
+      <font>tilename</font>
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(name)]</label>
     </control>
     <!-- No picture at all (none came, or none could be read): the name alone in the middle -->
     <control type="label">
-      <left>12</left>
+      <left>16</left>
       <top>0</top>
-      <width>184</width>
-      <height>117</height>
+      <width>288</width>
+      <height>180</height>
       <align>center</align>
       <aligny>center</aligny>
       <scroll>false</scroll>
-      <font>button22</font>
+      <font>row</font>
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
     <control type="image">
-      <width>208</width>
-      <height>117</height>
+      <width>320</width>
+      <height>180</height>
       <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
     </control>
@@ -58,54 +58,54 @@
   </include>
 
   <!-- NUEVA in the accent after its dot, ÚLTIMA in white after the way back, on the chip's dark fill:
-       24 px, 10 px in from the tile's bottom left (board L27). Kodi sizes no image to its text: each
-       chip is as wide as its label in Spanish or English (JetBrains Mono SemiBold 15, 9 px a letter),
-       picked as the skin loads -->
+       32 px, 14 px in from the tile's bottom left (board L27's, grown with the tile). Kodi sizes no
+       image to its text: each chip is as wide as its label in Spanish or English (JetBrains Mono
+       SemiBold 20, 12 px a letter), picked as the skin loads -->
   <include name="AppMarks">
     <control type="group">
-      <left>10</left>
-      <top>83</top>
+      <left>14</left>
+      <top>134</top>
       <visible>String.IsEqual(ListItem.Property(new),true)</visible>
-      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="74"/></include>
-      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="56"/></include>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="99"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="75"/></include>
       <control type="image">
-        <left>8</left>
-        <top>8</top>
-        <width>8</width>
-        <height>8</height>
+        <left>11</left>
+        <top>11</top>
+        <width>10</width>
+        <height>10</height>
         <texture colordiffuse="dark.accent">shapes/dot.png</texture>
       </control>
       <control type="label">
-        <left>22</left>
-        <width>80</width>
-        <height>24</height>
+        <left>29</left>
+        <width>100</width>
+        <height>32</height>
         <aligny>center</aligny>
         <scroll>false</scroll>
-        <font>badge</font>
+        <font>badge20</font>
         <textcolor>dark.accent</textcolor>
         <label>$LOCALIZE[31432]</label>
       </control>
     </control>
     <control type="group">
-      <left>10</left>
-      <top>83</top>
+      <left>14</left>
+      <top>134</top>
       <visible>String.IsEqual(ListItem.Property(last),true)</visible>
-      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="88"/></include>
-      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="70"/></include>
+      <include content="AppChipFill" condition="String.IsEqual(System.Language,Spanish)"><param name="w" value="116"/></include>
+      <include content="AppChipFill" condition="!String.IsEqual(System.Language,Spanish)"><param name="w" value="92"/></include>
       <control type="image">
-        <left>8</left>
-        <top>6</top>
-        <width>12</width>
-        <height>12</height>
+        <left>10</left>
+        <top>8</top>
+        <width>16</width>
+        <height>16</height>
         <texture colordiffuse="dark.text">apps/last.png</texture>
       </control>
       <control type="label">
-        <left>26</left>
-        <width>80</width>
-        <height>24</height>
+        <left>34</left>
+        <width>100</width>
+        <height>32</height>
         <aligny>center</aligny>
         <scroll>false</scroll>
-        <font>badge</font>
+        <font>badge20</font>
         <textcolor>dark.text</textcolor>
         <label>$LOCALIZE[31433]</label>
       </control>
@@ -116,14 +116,14 @@
     <definition>
       <control type="image">
         <width>$PARAM[w]</width>
-        <height>24</height>
-        <texture border="7" colordiffuse="chip">shapes/r5.png</texture>
+        <height>32</height>
+        <texture border="8" colordiffuse="chip">shapes/r6.png</texture>
       </control>
     </definition>
   </include>
 
   <!-- Ajustes' Aplicaciones (board L23): the row as it stands, tiles of 146x82 12 px apart (Inicio's
-       drawn at 0.702), Añadir app last; layouts of 158x96, the tile at 4,4 for the ring. Python
+       drawn at 146/320, their corners 7 px round, as the ring here), Añadir app last; layouts of 158x96, the tile at 4,4 for the ring. Python
        fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
        moves (kodyfin.set.moving), the list never has the focus and its selected tile keeps the ring. -->
   <include name="AjustesAppLayouts">
@@ -133,7 +133,7 @@
         <control type="group">
           <left>4</left>
           <top>4</top>
-          <animation effect="zoom" start="70.2" end="70.2" center="0,0" time="0" condition="true">Conditional</animation>
+          <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
           <include>AppTile</include>
         </control>
       </itemlayout>
@@ -143,7 +143,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <animation effect="zoom" start="70.2" end="70.2" center="0,0" time="0" condition="true">Conditional</animation>
+            <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
             <include>AppTile</include>
           </control>
           <control type="image">
@@ -151,7 +151,7 @@
             <top>0</top>
             <width>154</width>
             <height>90</height>
-            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <texture border="13" colordiffuse="text">shapes/ring-r7.png</texture>
             <visible>Control.HasFocus($PARAM[list]) | String.IsEqual(Window.Property(kodyfin.set.moving),true)</visible>
           </control>
         </control>
@@ -159,21 +159,21 @@
     </definition>
   </include>
 
-  <!-- The row's layouts: 228x125, the tile at 4,4 for the ring (4 px round, zoom 1.06 about its
+  <!-- The row's layouts: 344x188, the tile at 4,4 for the ring (4 px round, zoom 1.06 about its
        centre, 160 ms), as the other rows' cards -->
   <include name="AppLayouts">
     <param name="list"/>
     <definition>
-      <itemlayout width="228" height="125">
+      <itemlayout width="344" height="188">
         <control type="group">
           <left>4</left>
           <top>4</top>
           <include>AppTile</include>
         </control>
       </itemlayout>
-      <focusedlayout width="228" height="125">
+      <focusedlayout width="344" height="188">
         <control type="group">
-          <include content="FocusZoom"><param name="center" value="108,62"/></include>
+          <include content="FocusZoom"><param name="center" value="164,94"/></include>
           <control type="group">
             <left>4</left>
             <top>4</top>
@@ -182,9 +182,9 @@
           <control type="image">
             <left>0</left>
             <top>0</top>
-            <width>216</width>
-            <height>125</height>
-            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <width>328</width>
+            <height>188</height>
+            <texture border="22" colordiffuse="text">shapes/ring-r16.png</texture>
             <animation effect="fade" start="0" end="100" time="160">Focus</animation>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>

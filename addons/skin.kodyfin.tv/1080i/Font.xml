@@ -16,6 +16,9 @@
     <font><name>caption</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
     <font><name>hint</name><filename>JetBrainsMono-Medium.ttf</filename><size>17</size></font>
     <font><name>badge</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>15</size></font>
+    <!-- Inicio's apps (AppsIncludes.xml): NUEVA and ÚLTIMA on a tile, an app's name under its icon -->
+    <font><name>badge20</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>20</size></font>
+    <font><name>tilename</name><filename>Inter-SemiBold.ttf</filename><size>26</size></font>
     <font><name>badgecaps</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>17</size><style>uppercase</style></font>
     <font><name>clock</name><filename>JetBrainsMono-Medium.ttf</filename><size>36</size></font>
     <font><name>cardtitle</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>22</size><style>uppercase</style></font>

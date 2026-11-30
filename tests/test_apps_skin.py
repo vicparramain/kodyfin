@@ -21,8 +21,13 @@ def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     clicks = [(c.get("condition"), c.text) for c in first.findall("onclick")]
     assert clicks[0] == (None, "NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])")
     assert clicks[1] == ("System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])")
-    # The focus walks the eight tiles in view before the row slides
-    assert first.findtext("movement") == "7" and first.findtext("focusposition") == "0"
+    # Five tiles in view: the focus walks a row of five, never onto the tile the edge cuts
+    assert first.findtext("movement") == "4" and first.findtext("focusposition") == "0"
+    # Tiles of 320x180, Android TV's banner size, 24 px apart, 4 px all round for the ring
+    layouts = next(i for i in ET.parse(SKIN / "AppsIncludes.xml").getroot().iter("include")
+                   if i.get("name") == "AppLayouts")
+    item = layouts.find("definition/itemlayout")
+    assert (item.get("width"), item.get("height"), first.findtext("height")) == ("344", "188", "188")
     assert first.findtext("onup") == "5052"
 
 
@@ -47,7 +52,7 @@ def test_the_hero_waits_with_one_comparison_for_the_row_in_focus():
 def test_movers_row_rises_inside_taller_boxes():
     move = ET.parse(SKIN / "script-kodyfin-appmove.xml").getroot()
     row = next(c for c in move.iter("control") if c.get("id") == "100")
-    assert row.find("itemlayout").get("height") == "133" and row.find("focusedlayout").get("height") == "133"
+    assert row.find("itemlayout").get("height") == "196" and row.find("focusedlayout").get("height") == "196"
     resting = row.find("itemlayout").find("control")
     lifted = row.find("focusedlayout").find("control").findall("control")[0]
     assert int(resting.findtext("top")) - int(lifted.findtext("top")) == 8

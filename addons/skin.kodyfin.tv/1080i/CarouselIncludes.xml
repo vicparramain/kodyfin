@@ -65,7 +65,7 @@
     <definition>
       <control type="image">
         <left>96</left>
-        <top>138</top>
+        <top>126</top>
         <width>22</width>
         <height>22</height>
         <texture colordiffuse="accent">icons/spark.png</texture>
@@ -73,7 +73,7 @@
       </control>
       <control type="label">
         <left>130</left>
-        <top>132</top>
+        <top>120</top>
         <width>1100</width>
         <height>34</height>
         <aligny>center</aligny>
@@ -85,7 +85,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>132</top>
+        <top>120</top>
         <width>1100</width>
         <height>34</height>
         <aligny>center</aligny>
@@ -97,7 +97,7 @@
       </control>
       <control type="image">
         <left>96</left>
-        <top>178</top>
+        <top>166</top>
         <width>900</width>
         <height>96</height>
         <texture background="true">$INFO[$PARAM[item].Art(clearlogo)]</texture>
@@ -106,7 +106,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>168</top>
+        <top>156</top>
         <width>1100</width>
         <height>96</height>
         <font>display84</font>
@@ -116,7 +116,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>196</top>
+        <top>184</top>
         <width>1100</width>
         <height>70</height>
         <font>display60</font>
@@ -126,7 +126,7 @@
       </control>
       <control type="label">
         <left>96</left>
-        <top>214</top>
+        <top>202</top>
         <width>1100</width>
         <height>52</height>
         <font>display44</font>
@@ -136,7 +136,7 @@
       </control>
       <control type="grouplist">
         <left>96</left>
-        <top>279</top>
+        <top>267</top>
         <width>1500</width>
         <height>34</height>
         <orientation>horizontal</orientation>
@@ -204,7 +204,7 @@
       </control>
       <control type="textbox">
         <left>96</left>
-        <top>330</top>
+        <top>314</top>
         <width>860</width>
         <height>80</height>
         <font>body</font>
@@ -317,7 +317,7 @@
       <visible>Integer.IsGreater(Container(5050).NumItems,1)</visible>
       <control type="grouplist">
         <left>332</left>
-        <top>467</top>
+        <top>447</top>
         <width>400</width>
         <height>10</height>
         <orientation>horizontal</orientation>
@@ -333,7 +333,7 @@
       </control>
       <control type="group">
         <left>332</left>
-        <top>467</top>
+        <top>447</top>
         <animation effect="slide" end="20,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,2)">Conditional</animation>
         <animation effect="slide" end="40,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,3)">Conditional</animation>
         <animation effect="slide" end="60,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,4)">Conditional</animation>

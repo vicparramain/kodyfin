@@ -2,7 +2,7 @@
 <!-- Mover (board L22): an app's tile lifted out of Inicio's Aplicaciones, moved with Left and Right,
      put down with OK; Back puts it back where it was. The Python dialog of the plugin's appmove.py,
      opened from the tile's menu (L21). It draws its own copy of the row where Inicio draws it
-     (group 10, placed by Python: the title at 548 under the carousel, 454 without), on a band of the
+     (group 10, placed by Python: the title at 514 under the carousel, 454 without), on a band of the
      page's ground that hides the row under it, with the rest of Inicio dimmed. Python moves the
      tiles in its list at once, with no plugin call, and the row on Inicio takes the new order as OK
      puts the tile down. The list never has the focus: the hidden button 50 keeps it, so Left and
@@ -34,12 +34,12 @@
     </control>
     <control type="group" id="10">
       <left>0</left>
-      <top>548</top>
+      <top>514</top>
       <control type="image">
         <left>0</left>
         <top>-18</top>
         <width>1920</width>
-        <height>214</height>
+        <height>280</height>
         <texture colordiffuse="ground">white.png</texture>
       </control>
       <control type="grouplist">
@@ -72,21 +72,21 @@
         <left>92</left>
         <top>42</top>
         <width>1828</width>
-        <height>133</height>
+        <height>196</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
-        <movement>7</movement>
+        <movement>4</movement>
         <scrolltime tween="cubic" easing="out">160</scrolltime>
-        <itemlayout width="228" height="133">
+        <itemlayout width="344" height="196">
           <control type="group">
             <left>4</left>
             <top>12</top>
             <include>AppTile</include>
           </control>
         </itemlayout>
-        <focusedlayout width="228" height="133">
+        <focusedlayout width="344" height="196">
           <control type="group">
-            <animation effect="zoom" start="106" end="106" center="108,62" time="0" condition="true">Conditional</animation>
+            <animation effect="zoom" start="106" end="106" center="164,94" time="0" condition="true">Conditional</animation>
             <control type="group">
               <left>4</left>
               <top>4</top>
@@ -95,29 +95,29 @@
             <control type="image">
               <left>0</left>
               <top>0</top>
-              <width>216</width>
-              <height>125</height>
-              <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+              <width>328</width>
+              <height>188</height>
+              <texture border="22" colordiffuse="text">shapes/ring-r16.png</texture>
             </control>
           </control>
         </focusedlayout>
       </control>
       <!-- ◀ ▶ beside the tile that moves (Python places them) -->
       <control type="group" id="20">
-        <left>66</left>
-        <top>82</top>
+        <left>58</left>
+        <top>110</top>
         <control type="image">
           <left>0</left>
           <top>0</top>
-          <width>44</width>
-          <height>44</height>
+          <width>52</width>
+          <height>52</height>
           <texture>apps/move-left.png</texture>
         </control>
         <control type="image">
-          <left>224</left>
+          <left>344</left>
           <top>0</top>
-          <width>44</width>
-          <height>44</height>
+          <width>52</width>
+          <height>52</height>
           <texture>apps/move-right.png</texture>
         </control>
       </control>
