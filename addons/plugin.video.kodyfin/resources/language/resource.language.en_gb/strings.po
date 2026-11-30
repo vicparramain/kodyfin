@@ -822,7 +822,7 @@ msgid "Gemini API key"
 msgstr ""
 
 msgctxt "#30572"
-msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why in Home's carousel and answers Tell me what you feel like in Search."
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why in Home's carousel and answers in Search what you ask for or describe."
 msgstr ""
 
 msgctxt "#30573"
@@ -845,10 +845,6 @@ msgctxt "#30577"
 msgid "Google did not answer; the key is saved"
 msgstr ""
 
-msgctxt "#30578"
-msgid "Nothing like that among what is available"
-msgstr ""
-
 msgctxt "#30579"
 msgid "The AI cannot answer now: today's quota is spent. Try again later."
 msgstr ""
@@ -863,18 +859,6 @@ msgstr ""
 
 msgctxt "#30582"
 msgid "For “{request}”"
-msgstr ""
-
-msgctxt "#30583"
-msgid "{count} titles · chosen by Gemini"
-msgstr ""
-
-msgctxt "#30584"
-msgid "1 title · chosen by Gemini"
-msgstr ""
-
-msgctxt "#30585"
-msgid "Ask the AI: “{text}”"
 msgstr ""
 
 msgctxt "#30586"
@@ -900,4 +884,48 @@ msgstr ""
 
 msgctxt "#30633"
 msgid "Chapter {number}"
+msgstr ""
+
+msgctxt "#30680"
+msgid "It's this one: {title}"
+msgstr ""
+
+msgctxt "#30681"
+msgid "Like “{title}”"
+msgstr ""
+
+msgctxt "#30682"
+msgid "It's “{title}”{year}, but it isn't available"
+msgstr ""
+
+msgctxt "#30683"
+msgid "It may be {titles}, but it isn't available"
+msgstr ""
+
+msgctxt "#30684"
+msgid "It may be {titles}, but they aren't available"
+msgstr ""
+
+msgctxt "#30685"
+msgid "Is it one of these?"
+msgstr ""
+
+msgctxt "#30686"
+msgid "Is it this one?"
+msgstr ""
+
+msgctxt "#30687"
+msgid "Not available: {titles}"
+msgstr ""
+
+msgctxt "#30688"
+msgid "Not available: {titles}"
+msgstr ""
+
+msgctxt "#30689"
+msgid "“{title}”"
+msgstr ""
+
+msgctxt "#30690"
+msgid "{first} or {second}"
 msgstr ""
