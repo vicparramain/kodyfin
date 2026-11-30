@@ -14,8 +14,11 @@
   back, or subtitles set themselves (choices.py); the panel's picks, delays and switches.
 - Around the episode (kodyfin.watching): ¿Sigues ahí? for the next-episode card and Apagar al
   terminar este episodio, both stopping playback at the end.
-- Chapters: the seek bar's ticks, and while a file with chapters plays the keymap holds a long
-  press of Left or Right for a jump to the previous or next one.
+- Chapters: the seek bar's ticks and the OSD's Capítulos panel, each chapter's start and name
+  (Kodi 22's Player.GetChapters; Kodi 21 gives the starts alone); OK there jumps to one.
+- The OSD's Episodios panel: the season of the episode playing, a request ahead with the rest of
+  the look-up; Left and Right on its season row show another season, one request each, kept while
+  the episode plays; OK on an episode puts it on under the skips' cover (Skips.switch_to).
 - How JellyCon plays it, for the Info panel: directly or converted by the server.
 - The end of a film and of a series' last episode (endpanel.py): the rating and Más como esta,
   worked out half way through, for the end panel over the credits.
@@ -43,8 +46,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (aisubs, chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
-                     trakt, watching)
+from kodyfin import (aisubs, chapters, jellyfin, jobs, logo, pages, playing, present, rows, serverindex,
+                     trackmemory, tracks, trakt, watching)
 from resources.lib.aisubs import AiSubtitles
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
@@ -62,12 +65,19 @@ INDEX_PATH = PLUGIN_PROFILE + serverindex.FILENAME
 VIEWS_PATH = PLUGIN_PROFILE + "pages/views.json"  # the plugin's copy of the user's libraries
 LOGOS_PATH = PLUGIN_PROFILE + "logos.json"  # clear logos measured once (the plugin's dark_logos)
 PREFIX = "kodyfin.np."
-DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "rating", "meta", "age", "agew", "facts",
-              "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline", "pcount")
+DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "heading2", "rating", "meta", "age", "agew",
+              "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
+              "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
-                     for part in ("", ".role", ".photo", ".initials", ".tone")))
-# The seek bar's chapter ticks (its segment marks are skips.py's)
-MARKS = ("chapters",)
+                     for part in ("", ".role", ".photo", ".initials", ".tone", ".path")))
+# The Episodios panel (mockup 125): the season row and its episodes (kodyfin.playing.episode_rows)
+EPISODES = (("season", "seasonsub", "sprev", "snext", "ecount", "eat")
+            + tuple("e{}{}".format(place, part) for place in range(1, playing.EPISODE_ROWS + 1)
+                    for part in ("", ".meta", ".thumb", ".percent", ".seen", ".playing", ".id", ".ticks")))
+# The seek bar's chapter ticks (its segment marks are skips.py's), the Capítulos panel (mockup 126)
+# and chat, the place of the chapter playing in it (0 first), which the panel opens on
+MARKS = (("chapters", "ccount", "chat")
+         + tuple("c{}{}".format(place, part) for place in range(1, chapters.ROWS + 1) for part in ("", ".time", ".start")))
 # The tracks' values, then the panel's rows (mockup 71): a1 to a8 and s0 (off) to s23, each with
 # .detail and .on; acount and aon, scount and son: how many rows and which plays; afocus and
 # sfocus: the id of the row in use, which the Audio y subtítulos button focuses; ai, ainame,
@@ -96,11 +106,14 @@ RESUME_WAIT = 45.0
 # plugin.video.kodyfin's strings these texts use (its router's TEXT_IDS): one translation for both
 PLUGIN_TEXTS = {"movie": 30001, "show": 30002, "season_episode": 30004, "episode_ref": 30005, "minutes": 30007,
                 "hours_minutes": 30008, "hours": 30231, "decimal": 30010, "aired": 30025, "date": 30026,
-                "months": 30027, "directed": 30028, "written": 30029, "role": 30030,
+                "months": 30027, "directed": 30028, "written": 30029, "role": 30030, "cast_label": 30124,
                 # The Reparto panel's roles (kodyfin.roles), as the item pages say them
                 "as_himself": 30220, "as_herself": 30221, "host": 30222, "cohost": 30223, "narrator": 30224,
                 "voice": 30225, "voiced": 30226, "additional_voices": 30227, "judge": 30228,
-                "contestant": 30229, "various": 30230}
+                "contestant": 30229, "various": 30230,
+                # The Episodios and Capítulos panels, the episodes as the series page names them
+                "season": 30019, "specials": 30020, "episode_label": 30023, "remaining": 30009,
+                "watching_now": 30630, "episodes_count": 30631, "one_episode": 30632, "chapter_number": 30633}
 # Our strings (resources/language): tracks.Words, then the names of tracks.LANGUAGES in its order
 WORD_IDS = {"off": 32000, "full": 32001, "forced_only": 32002, "forced": 32003, "deaf": 32004, "description": 32005,
             "original": 32006, "track": 32007, "mono": 32008}
@@ -172,14 +185,12 @@ def read_json(path):
 
 
 class NowPlaying(object):
-    """Call tick() from the service's loop; client() gives a Jellyfin client or None,
-    keymap(chapters) writes the keymap with or without the chapter keys, and watched(item_id,
-    credits) marks an item watched once it is over (service.py's after_playback). scrobbler:
-    Trakt's side of what plays (traktservice.Scrobbler), or None."""
+    """Call tick() from the service's loop; client() gives a Jellyfin client or None, and
+    watched(item_id, credits) marks an item watched once it is over (service.py's after_playback).
+    scrobbler: Trakt's side of what plays (traktservice.Scrobbler), or None."""
 
-    def __init__(self, client, keymap, watched, scrobbler=None):
+    def __init__(self, client, watched, scrobbler=None):
         self.client = client
-        self.keymap = keymap
         self.scrobbler = scrobbler
         self.server_file = False  # the file streams from the plugin's server (Trakt hears of it)
         self.trakt_ref = None  # what Trakt knows the item by (trakt.media), from the look-up
@@ -217,7 +228,11 @@ class NowPlaying(object):
         self.method = ""
         self.quality = ""
         self.chapter_label = None
-        self.chapter_keys = False
+        # The Episodios panel: the series' seasons (pages.Season), which one shows and which holds
+        # the episode playing, and each season's episodes as fetched while this episode plays
+        self.seasons = []
+        self.season_shown = self.season_playing = -1
+        self.season_items = {}
 
     def tick(self, player):
         """The loop's look. Returns the seconds until the skips have something to do (the loop
@@ -258,7 +273,7 @@ class NowPlaying(object):
         except Exception:  # a bug here must not stop the rest of the look
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
         hint = self.show_ai(player, hint)
-        self.show_chapters()
+        self.show_chapters(player)
         self.show_quality()
         self.watch_end(player)
         self.show_session()
@@ -354,6 +369,10 @@ class NowPlaying(object):
                 self.texts = plugin_texts()
             item = api.item(item_id)
             series_id = item.get("SeriesId") if item.get("Type") == "Episode" else None
+            # The Episodios panel's season, asked for with the rest
+            season_id = item.get("SeasonId") if series_id else None
+            seasons = jobs.Job(api.seasons, series_id) if season_id else None
+            season_items = jobs.Job(api.season_episodes, series_id, season_id) if season_id else None
             if series_id:
                 series = jobs.Job(api.brief, series_id)
                 following = jobs.Job(api.episodes_from, series_id, item_id)
@@ -371,7 +390,8 @@ class NowPlaying(object):
                 self.end.prepare(item)
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             search = playing.search_ids(item, series.result() if series_id else None)
-            values.update(playing.cast_rows(item, self.texts, api.image_url))
+            values.update(playing.cast_rows(item, self.texts, api.image_url, series.result() if series_id else None,
+                                            self.cast_tmdb(api, item)))
             values["logo"] = self.pause_logo(api, item)
             values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
             values["_sources"] = item.get("MediaSources") or []  # the AI subtitles' source tracks
@@ -379,6 +399,8 @@ class NowPlaying(object):
             values["_runtime"] = item.get("RunTimeTicks") or 0
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
+            if season_id:
+                values["_episodes"] = self.episodes_panel(api, item, seasons, season_items)
         except jellyfin.JellyfinError as error:
             log("now playing: " + str(error), xbmc.LOGWARNING)
             return
@@ -432,6 +454,20 @@ class NowPlaying(object):
         except (RuntimeError, TypeError, AttributeError) as error:
             log("subtitle search ids: " + str(error), xbmc.LOGWARNING)
 
+    def cast_tmdb(self, api, item):
+        """{server id: TMDb id} of the people in Reparto, in one request, so their person pages open
+        as the item pages' Reparto opens them (router.cast_row); {} when the server does not say."""
+        from kodyfin import duplicates
+        people = [person["Id"] for person in item.get("People") or []
+                  if person.get("Type") in ("Actor", "GuestStar") and person.get("Name") and person.get("Id")]
+        people = people[:playing.CAST_ROWS]
+        try:
+            ids = api.provider_ids(people)
+        except jellyfin.JellyfinError as error:
+            log("now playing: the cast's TMDb ids: " + str(error), xbmc.LOGWARNING)
+            return {}
+        return {person: duplicates.provider_id({"ProviderIds": providers}, "Tmdb") for person, providers in ids.items()}
+
     def pause_logo(self, api, item):
         """The pause screen's clear logo, unless it is too dark for our ground: measured once from a
         small PNG and kept with the plugin's measures (logos.json)."""
@@ -473,9 +509,32 @@ class NowPlaying(object):
         hidden = rows.hidden_ids(views) if isinstance(views, list) else set()
         return len([member for member in members if member.id != item_id and member.library not in hidden])
 
+    def episodes_panel(self, api, item, seasons, items):
+        """The Episodios panel's first values: the season of the episode playing (the look-up's
+        thread, from its two requests). The seasons and episodes are kept for Left and Right on its
+        season row. None when the server did not answer: the rest of the description stands."""
+        try:
+            seasons, items = seasons.result(), items.result()
+        except jellyfin.JellyfinError as error:
+            log("episodes panel: " + str(error), xbmc.LOGWARNING)
+            return None
+        listed = pages.season_list(seasons, self.texts)
+        ids = [season.id for season in listed]
+        at = ids.index(item.get("SeasonId")) if item.get("SeasonId") in ids else -1
+        values = playing.season_row(listed, at, self.texts)
+        values.update(playing.episode_rows(items, self.texts, api.image_url, item.get("Id")))
+        return listed, at, items, values
+
     def publish(self, values):
         for key in DESCRIBED:
             self.set(key, values.get(key, ""))
+        panel = values.get("_episodes")
+        if panel:
+            self.seasons, self.season_playing, items, rows = panel
+            self.season_shown = self.season_playing
+            self.season_items = {self.seasons[self.season_playing].id: items} if self.season_playing >= 0 else {}
+            for key in EPISODES:
+                self.set(key, rows.get(key, ""))
         self.kind = values.get("kind") or None
         self.next_id = values.get("next") or None
         self.series = values.get("series") or None
@@ -486,31 +545,83 @@ class NowPlaying(object):
 
     # ----- chapters ----------------------------------------------------------------------
 
-    def show_chapters(self):
-        """The file's chapters as the seek bar's ticks; with two or more, the keymap gets the long
-        presses that jump between them (only then: a long press makes Kodi wait for each key's
-        release, and a held key would no longer seek on and on)."""
+    def show_chapters(self, player):
+        """The file's chapters as the seek bar's ticks and the Capítulos panel's rows (when Kodi's
+        own label for them changes), and which one plays (on each look)."""
         label = xbmc.getInfoLabel("Player.Chapters")
         edges = self.skips.edges()  # chapters of segments (Intro, Credits) are drawn as their bands
-        if (label, edges) == self.chapter_label:
-            return
-        self.chapter_label = (label, edges)
-        self.set("chapters", chapters.marks(label, segments=edges))
-        keys = len(chapters.starts(label)) >= 2
-        if keys != self.chapter_keys:
-            self.chapter_keys = keys
-            self.keymap(chapters=keys)
-
-    def jump_chapter(self, forward):
-        """A long press of Right or Left in full screen (the keymap's NotifyAll). Kodi's own action
-        takes a 10-minute step where no chapter is left that way, so it goes only where one is."""
+        if (label, edges) != self.chapter_label:
+            self.chapter_label = (label, edges)
+            self.set("chapters", chapters.marks(label, segments=edges))
+            try:
+                total = player.getTotalTime()
+            except RuntimeError:
+                total = 0
+            # Kodi 22 names them; Kodi 21 answers that it has no such method
+            answer = rpc("Player.GetChapters", {"playerid": 1}) if label else None
+            if self.texts is None:
+                self.texts = plugin_texts()
+            for key, value in chapters.panel(chapters.listed(answer, label, total), self.texts.chapter_number).items():
+                self.set(key, value)
         try:
-            chapter = int(xbmc.getInfoLabel("Player.Chapter") or 0)
-            count = int(xbmc.getInfoLabel("Player.ChapterCount") or 0)
+            now = int(xbmc.getInfoLabel("Player.Chapter") or 0)
         except ValueError:
+            now = 0
+        self.set("chat", str(now - 1) if now > 0 and HOME.getProperty(PREFIX + "ccount") else "")
+
+    def jump_chapter(self, place):
+        """OK on a row of the Capítulos panel (its NotifyAll, 1 first): playback goes to that
+        chapter's start, half a second in, as Kodi 22 gives the starts in whole seconds."""
+        start = HOME.getProperty("{}c{}.start".format(PREFIX, place))
+        player = self.player or xbmc.Player()
+        try:
+            player.seekTime(float(start) + 0.5)
+        except (ValueError, RuntimeError):
             return
-        if chapters.jump(chapter, count, forward):
-            xbmc.executebuiltin("Action(ChapterOrBigStepForward)" if forward else "Action(ChapterOrBigStepBack)")
+
+    # ----- the Episodios panel -------------------------------------------------------------------
+
+    def show_season(self, step):
+        """Left (-1) or Right (+1) on the panel's season row, or back to the season playing (0):
+        its episodes, fetched once while this episode plays, in a thread so the loop goes on."""
+        target = self.season_playing if step == 0 else self.season_shown + step
+        if not 0 <= target < len(self.seasons) or target == self.season_shown:
+            return
+        before, self.season_shown = self.season_shown, target
+        threading.Thread(target=self.publish_season, args=(self.seasons, target, before, self.item_id),
+                         name="kodyfin-season", daemon=True).start()
+
+    def publish_season(self, seasons, target, before, item_id):
+        """The season at `target` of `seasons` on the panel; should the server not answer, the
+        season row stays where it was (`before`)."""
+        season_id = seasons[target].id
+        items = self.season_items.get(season_id)
+        api = self.client()
+        if items is None and api:
+            try:
+                items = api.season_episodes(self.series, season_id)
+                self.season_items[season_id] = items
+            except jellyfin.JellyfinError as error:
+                log("episodes panel: " + str(error), xbmc.LOGWARNING)
+        if target != self.season_shown or item_id != self.item_id:
+            return  # another press, or another episode, came meanwhile
+        if items is None or not api:
+            self.season_shown = before
+            return
+        rows = playing.season_row(seasons, target, self.texts)
+        rows.update(playing.episode_rows(items, self.texts, api.image_url, item_id))
+        for key in EPISODES:
+            self.set(key, rows.get(key, ""))
+
+    def play_episode(self, place):
+        """OK on a row of the Episodios panel (1 first): another episode puts itself on, from where
+        it was left, under the cover the next episode starts with; the one playing does nothing."""
+        episode_id = HOME.getProperty("{}e{}.id".format(PREFIX, place))
+        if not episode_id or episode_id == self.item_id:
+            return
+        ticks = HOME.getProperty("{}e{}.ticks".format(PREFIX, place))
+        log("episodes panel: {}".format(episode_id[:8]))
+        self.skips.switch_to(self.player or xbmc.Player(), episode_id, int(ticks) if ticks.isdigit() else 0)
 
     # ----- how it plays, and the end --------------------------------------------------------
 
@@ -703,8 +814,9 @@ class NowPlaying(object):
     def on_notification(self, sender, method, data):
         """The skin's NotifyAll(service.kodyfin,...): audio.N and subtitles.N (a row picked),
         subtitles.ai (Español · traducidos con IA), delay.audio.up/down/zero and
-        delay.subtitles.up/down/zero, remember and sleep (the switches); the keymap's chapter.next
-        and chapter.previous; the skips' skip.<kind>,
+        delay.subtitles.up/down/zero, remember and sleep (the switches); chapter.N (Capítulos),
+        season.previous, season.next and episode.N (Episodios), osd.closed (the OSD's Episodios goes
+        back to the season playing); the skips' skip.<kind>,
         skip.back.<kind>, skip.undo, next.now and next.hide; end.hide (Back on the end panel)."""
         if sender != "service.kodyfin":
             return
@@ -731,8 +843,18 @@ class NowPlaying(object):
             self.choices.toggle_remember(self.state)
         elif name == "sleep":
             self.sleep = not self.sleep and self.kind == "episode"
-        elif kind == "chapter":
-            self.jump_chapter(rest == "next")
+        elif kind == "chapter" and rest.isdigit():
+            self.jump_chapter(int(rest))
+            return
+        elif kind == "season" and rest in ("previous", "next"):
+            self.show_season(-1 if rest == "previous" else 1)
+            return
+        elif kind == "episode" and rest.isdigit():
+            self.play_episode(int(rest))
+            return
+        elif name == "osd.closed":
+            self.show_season(0)
+            return
         else:
             return
         self.show_session()
@@ -752,8 +874,10 @@ class NowPlaying(object):
     def forget_item(self):
         """What was said of the last item (its description, chapters and end panel), as another one
         starts."""
-        for key in DESCRIBED + MARKS:
+        for key in DESCRIBED + MARKS + EPISODES:
             HOME.clearProperty(PREFIX + key)
+        self.seasons, self.season_items = [], {}
+        self.season_shown = self.season_playing = -1
         self.end.clear()
         self.item_id = None
         self.trakt_ref = None
@@ -780,6 +904,3 @@ class NowPlaying(object):
         self.stopping = False
         self.method = ""
         self.quality = ""
-        if self.chapter_keys:
-            self.chapter_keys = False
-            self.keymap(chapters=False)

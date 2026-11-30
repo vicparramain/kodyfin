@@ -329,6 +329,12 @@ class Client:
                         fields="Overview,MediaStreams,RemoteTrailers,MediaSourceCount",
                         enableUserData="true").get("Items", [])
 
+    def season_episodes(self, series_id, season_id):
+        """A season's episodes for the player's Episodios panel: numbers, names, runtimes, the
+        user's data and their own image, nothing heavier (no streams, no plots)."""
+        return self.get("/Shows/{}/Episodes".format(series_id), userId=self.user_id, seasonId=season_id,
+                        enableUserData="true", imageTypeLimit=1, enableImageTypes="Primary").get("Items", [])
+
     def next_episode(self, series_id):
         """The episode in progress, else the next one to watch, else None."""
         items = self.get("/Shows/NextUp", userId=self.user_id, seriesId=series_id, limit=1, fields=FIELDS,

@@ -177,11 +177,12 @@ def accent_of(theme):
 
 # ----- Inicio ------------------------------------------------------------------------------
 
-# Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo always shows, and
-# "libraries" hides Bibliotecas' tiles only). The skin hides a row while its setting
-# kodyfin.hiderow.<name> is set (Skin.HasSetting; tools/skin_assets.py), kept in step by Ajustes.
-ROWS = ("pick", "top10", "chosen", "because", "recommended", "latest_movies", "latest_shows", "genres", "unwatched",
-        "saga", "libraries")
+# Rows of Inicio a switch can hide (stored as row_<name>; Seguir viendo always shows, "themes" hides
+# the themed rows together, and "libraries" hides Bibliotecas' tiles only). The skin hides a row while
+# its setting kodyfin.hiderow.<name> is set (Skin.HasSetting; tools/skin_assets.py), kept in step by
+# Ajustes.
+ROWS = ("pick", "top10", "chosen", "themes", "because", "recommended", "latest_movies", "latest_shows", "genres",
+        "unwatched", "saga", "libraries")
 HIDE_ROW = "kodyfin.hiderow."
 
 

@@ -5,8 +5,11 @@
      kodyfin.resuming comes from the plugin's play action and the service clears it; and while the
      next episode starts (kodyfin.switching, the service's), so nothing but the ground shows between
      the two, never Inicio. No dots for a moment after a skip (kodyfin.jumped): a spinner right
-     after a jump reads as a fault. -->
+     after a jump reads as a fault.
+     Back from a person page opened from Reparto (MyVideoNav.xml's 9903) returns here with the OSD
+     to open on Reparto (kodyfin.osd.open is cast), as DialogFullScreenInfo.xml opens it on Info. -->
 <window>
+  <onload condition="String.IsEqual(Window(Home).Property(kodyfin.osd.open),cast)">ActivateWindow(videoosd)</onload>
   <controls>
     <!-- The end panel's pictures (Custom_1183_End.xml) load out of sight in the minute and a half
          before it opens (kodyfin.end.preload), so its cards show at once: Kodi loads no hidden
