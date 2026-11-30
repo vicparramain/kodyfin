@@ -445,8 +445,8 @@ def build_textures():
         save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), f"shapes/{name}.png")
 
     # Focus ring: 4 px white ring outside the artwork's corner radius (9-slice, border = r + 6).
-    # 16: Inicio's apps; 7: the same tiles in Ajustes, at 146/320 of their size
-    for r in (7, 12, 14, 16, 22, 56):
+    # 16: Inicio's apps; 9: Ajustes' (AJUSTES_TILE)
+    for r in (9, 12, 14, 16, 22, 56):
         size = 2 * (r + 6) + 8
         outer = np.asarray(rounded_mask(size, size, r + 4), np.int16)
         inner = np.asarray(rounded_mask(size, size, r, inset=4), np.int16)
@@ -1630,8 +1630,9 @@ def write_inicio_timers(conditions):
 # carousel's art, so what it draws stays dark in every mode (dark.surface, dark.line)
 APP_TILE, APP_RADIUS = (320, 180), 16
 APP_SURFACE, APP_LINE = (0x15, 0x17, 0x1C), (0x2E, 0x32, 0x3B)
-# Ajustes' Aplicaciones (board L23) draws Inicio's tiles at 146x82 (AjustesAppLayouts' zoom)
-AJUSTES_APP_SCALE = 146 / 320
+# Ajustes' Aplicaciones (board L23) draws its own tiles, 176x99 (half the companion's banners, so they
+# show at their exact scale), radius 9: their mask, surface and Añadir app's dashed line drawn at that size
+AJUSTES_TILE, AJUSTES_RADIUS = (176, 99), 9
 # The Play Store's own tile, where no listing gave its banner: the board's gradient (150deg, #2b3139 to
 # #1b1f25), its line, the play triangle's outline and its name, centred together
 PLAY_STORE_TILE = [(0, "#2b3139"), (1, "#1b1f25")]
@@ -1680,13 +1681,14 @@ def build_apps():
     words.putalpha(downsample(ink, (w, h)))
     tile.alpha_composite(words)
     save(tile, "apps/playstore.png")
-    # Ajustes' Añadir app (L23): the tile's dashed line, nothing inside, and its plus. It shows only in
-    # Ajustes, where tiles are drawn at AJUSTES_APP_SCALE: lines and dashes drawn for that size
+    # Ajustes' tiles (L23): their mask and surface, and Añadir app's dashed line with nothing inside
+    # and its plus, at their own size
+    w, h = AJUSTES_TILE
+    save(white(rounded_mask(w, h, AJUSTES_RADIUS)), "masks/app-small.png")
+    save(tile_texture(Image.new("RGB", (w, h), APP_SURFACE), w, h, AJUSTES_RADIUS, 1.5, APP_LINE), "apps/surface-small.png")
     dashes = Image.new("L", (w * SS, h * SS), 0)
     draw = ImageDraw.Draw(dashes)
-    grow = 1 / AJUSTES_APP_SCALE
-    r, inset, dash, gap, line = (APP_RADIUS * SS, 1.5 * grow * SS, 7 * grow * SS, 5 * grow * SS,
-                                 1.5 * grow * SS)
+    r, inset, dash, gap, line = AJUSTES_RADIUS * SS, 1.5 * SS, 7 * SS, 5 * SS, 1.5 * SS
     left, top, right, bottom = inset, inset, w * SS - inset, h * SS - inset
     straight = [((left + r, top), (right - r, top)), ((right, top + r), (right, bottom - r)),
                 ((right - r, bottom), (left + r, bottom)), ((left, bottom - r), (left, top + r))]
@@ -1702,7 +1704,7 @@ def build_apps():
                           (left + r, bottom - r, 90)):
         draw.arc([cx - r, cy - r, cx + r, cy + r], start, start + 90, fill=255, width=round(line))
     save(white(downsample(dashes, (w, h))), "apps/add.png")
-    save(path_icon(80, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
+    save(path_icon(40, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
     # ÚLTIMA's way back, 16 px, a 3 px line as the board draws it
     save(path_icon(16, LAST_ARROW, 3), "apps/last.png")
     # Mover's arrows: the disc white, the chevron in the ink, each whole in its own pixels

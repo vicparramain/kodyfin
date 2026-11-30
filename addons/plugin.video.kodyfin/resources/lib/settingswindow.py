@@ -57,14 +57,16 @@ COVER_IN, COVER_OUT = 0.22, 0.3
 
 # script-kodyfin-settings.xml
 SECTIONS = 100
+OPENING = 99  # the hidden button that takes the window's first focus, before onInit fills the sections
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601}
 # Aplicaciones (board L23): Inicio's apps row as it stands (Añadir app last), Mover and Quitar de
 # Inicio for the tile in focus, the caption under it, the switch for new apps, and the hidden button
 # that keeps the focus while a tile moves, so Left and Right reach onAction and move no control
 APPS_ROW, APP_MOVE, APP_REMOVE, APPS_JOIN, APP_CAPTION, APP_HOLDER = 2601, 2602, 2603, 2604, 2608, 2609
-# The row's geometry in the window: tiles 158 apart from 640 (their layouts from 636), the caption
-# 300 wide centred under the tile in focus
-APP_LEFT, APP_STEP, APP_TILE, CAPTION_WIDTH, CAPTION_TOP = 640, 158, 146, 300, 432
+# The row's geometry in the window: tiles of 176 196 apart from 700 (their layouts from 696), the
+# caption 300 wide centred under the tile in focus; the tiles' own surface, drawn at their size
+APP_LEFT, APP_STEP, APP_TILE, CAPTION_WIDTH, CAPTION_TOP = 700, 196, 176, 300, 463
+SMALL_SURFACE = "apps/surface-small.png"
 APPS_COUNT, APP_CAPTION_TEXT = 30913, 30914
 ADD_APP = "add"
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
@@ -343,8 +345,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         if wanted:
             self.show_section(wanted, row, self.position)
             self.section = self.row = self.position = None
-        elif self.focus() == 0:
-            # Kodi focuses the default control before onInit fills it, so nothing has the focus
+        elif self.focus() in (0, OPENING):
+            # Kodi focused the opening's button (OPENING) before onInit filled the sections
             self.setFocusId(SECTIONS)
         self.refresh()
 
@@ -374,7 +376,7 @@ class SettingsWindow(xbmcgui.WindowXML):
                 self.drop_moving(keep=False)
             return
         if action_id in (PREVIOUS_MENU, NAV_BACK):
-            if self.focus() in (SECTIONS, 0):
+            if self.focus() in (SECTIONS, OPENING, 0):
                 self.leave()
             else:
                 self.setFocusId(SECTIONS)
@@ -668,7 +670,10 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def app_item(self, tile):
         item = xbmcgui.ListItem(tile.label, offscreen=True)
-        item.setArt(appsrow.tile_art(tile))
+        art = appsrow.tile_art(tile)
+        if art.get("surface") == appsrow.SURFACE:
+            art["surface"] = SMALL_SURFACE
+        item.setArt(art)
         item.setProperties(appsrow.tile_labels(tile))
         item.setProperties({"package": tile.package,
                             "new": "true" if tile.new else "", "last": "true" if tile.last else ""})
@@ -1176,14 +1181,18 @@ class SettingsWindow(xbmcgui.WindowXML):
         log("signed in")
 
 
+def window_exists(window_id):
+    """Whether Kodi still has a window of that id. Its xmlfile property, never xbmcgui.Window(id): that
+    raises for a window gone, and Kodi logs "EXCEPTION: Window id does not exist" each time."""
+    return bool(xbmc.getInfoLabel("Window({}).Property(xmlfile)".format(window_id)))
+
+
 def still_open():
     """The id of an Ajustes window still open (under Kodi's settings opened from it), or None."""
     window_id = HOME.getProperty("kodyfin.settings.window")
     if not window_id.isdigit():
         return None
-    try:
-        xbmcgui.Window(int(window_id))  # raises when Kodi has no window of that id
-    except Exception:
+    if not window_exists(int(window_id)):
         HOME.clearProperty("kodyfin.settings.window")
         return None
     return int(window_id)
@@ -1247,9 +1256,7 @@ def run(section=None):
         gone_by = time.monotonic() + 3
         while window_id and time.monotonic() < gone_by and not monitor.abortRequested():
             gc.collect()
-            try:
-                xbmcgui.Window(window_id)
-            except Exception:  # Kodi has no window of that id any more
+            if not window_exists(window_id):  # Kodi has no window of that id any more
                 break
             monitor.waitForAbort(0.1)
         covered = bool(theme)

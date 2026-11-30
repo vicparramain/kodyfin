@@ -109,12 +109,12 @@
     <definition>
       <control type="button" id="$PARAM[id]">
         <width>auto</width>
-        <height>60</height>
+        <height>70</height>
         <label>$PARAM[label]  [COLOR quiet]$PARAM[note][/COLOR]</label>
-        <font>button</font>
+        <font>ajrow</font>
         <textcolor>text</textcolor>
         <focusedcolor>ink</focusedcolor>
-        <textoffsetx>24</textoffsetx>
+        <textoffsetx>28</textoffsetx>
         <aligny>center</aligny>
         <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
         <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
@@ -131,37 +131,37 @@
     <definition>
       <control type="group">
         <width>1120</width>
-        <height>72</height>
+        <height>84</height>
         <control type="image">
           <width>1120</width>
-          <height>72</height>
+          <height>84</height>
           <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         </control>
         <control type="label">
           <left>24</left>
-          <top>9</top>
+          <top>11</top>
           <width>820</width>
-          <height>30</height>
+          <height>34</height>
           <aligny>center</aligny>
-          <font>button</font>
+          <font>ajrow</font>
           <textcolor>text</textcolor>
           <label>$PARAM[label]</label>
         </control>
         <control type="label">
           <left>24</left>
-          <top>39</top>
+          <top>46</top>
           <width>900</width>
-          <height>24</height>
+          <height>28</height>
           <aligny>center</aligny>
-          <font>note19</font>
+          <font>ajhelp</font>
           <textcolor>meta</textcolor>
           <label>$PARAM[help]</label>
         </control>
         <control type="image">
-          <left>1076</left>
-          <top>26</top>
-          <width>20</width>
-          <height>20</height>
+          <left>1072</left>
+          <top>30</top>
+          <width>24</width>
+          <height>24</height>
           <texture colordiffuse="body">settings/external.png</texture>
         </control>
       </control>
@@ -173,22 +173,22 @@
     <param name="line"/>
     <definition>
       <control type="label">
-        <left>640</left>
-        <top>200</top>
+        <left>700</left>
+        <top>196</top>
         <width>1100</width>
-        <height>44</height>
+        <height>52</height>
         <aligny>center</aligny>
-        <font>row</font>
+        <font>ajtitle</font>
         <textcolor>text</textcolor>
         <label>$PARAM[title]</label>
       </control>
       <control type="label">
-        <left>640</left>
-        <top>250</top>
+        <left>700</left>
+        <top>254</top>
         <width>1100</width>
-        <height>32</height>
+        <height>36</height>
         <aligny>center</aligny>
-        <font>body22</font>
+        <font>ajbody</font>
         <textcolor>meta</textcolor>
         <label>$PARAM[line]</label>
       </control>
@@ -197,11 +197,11 @@
 
   <!-- A section's rows: a grouplist that scrolls to the focused row; Left returns to the sections -->
   <include name="AjustesRows">
-    <left>616</left>
-    <top>312</top>
+    <left>676</left>
+    <top>320</top>
     <width>1120</width>
-    <height>668</height>
-    <itemgap>8</itemgap>
+    <height>664</height>
+    <itemgap>10</itemgap>
     <orientation>vertical</orientation>
     <scrolltime tween="cubic" easing="out">200</scrolltime>
     <onleft>100</onleft>
@@ -213,10 +213,10 @@
     <definition>
       <control type="label">
         <width>1120</width>
-        <height>36</height>
+        <height>44</height>
         <textoffsetx>24</textoffsetx>
-        <textoffsety>10</textoffsety>
-        <font>eyebrow</font>
+        <textoffsety>13</textoffsety>
+        <font>ajeyebrow</font>
         <textcolor>quiet</textcolor>
         <label>$PARAM[label]</label>
         <visible>$PARAM[visible]</visible>
@@ -238,7 +238,7 @@
     <definition>
       <control type="button" id="$PARAM[id]">
         <width>1120</width>
-        <height>72</height>
+        <height>84</height>
         <!-- A control in a hidden group can still take the focus: the row's condition is its own too,
              so Up and Down pass over a hidden row by its own navigation -->
         <visible>$PARAM[visible]</visible>
@@ -252,44 +252,44 @@
       </control>
       <control type="label">
         <left>24</left>
-        <top>9</top>
+        <top>11</top>
         <width>820</width>
-        <height>30</height>
+        <height>34</height>
         <aligny>center</aligny>
-        <font>button</font>
+        <font>ajrow</font>
         <textcolor>text</textcolor>
         <label>$PARAM[label]</label>
         <visible>!Control.HasFocus($PARAM[id])</visible>
       </control>
       <control type="label">
         <left>24</left>
-        <top>9</top>
+        <top>11</top>
         <width>820</width>
-        <height>30</height>
+        <height>34</height>
         <aligny>center</aligny>
-        <font>button</font>
+        <font>ajrow</font>
         <textcolor>ink</textcolor>
         <label>$PARAM[label]</label>
         <visible>Control.HasFocus($PARAM[id])</visible>
       </control>
       <control type="label">
         <left>24</left>
-        <top>39</top>
+        <top>46</top>
         <width>900</width>
-        <height>24</height>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>note19</font>
+        <font>ajhelp</font>
         <textcolor>meta</textcolor>
         <label>$PARAM[help]</label>
         <visible>!Control.HasFocus($PARAM[id])</visible>
       </control>
       <control type="label">
         <left>24</left>
-        <top>39</top>
+        <top>46</top>
         <width>900</width>
-        <height>24</height>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>note19</font>
+        <font>ajhelp</font>
         <textcolor>inksub</textcolor>
         <label>$PARAM[help]</label>
         <visible>Control.HasFocus($PARAM[id])</visible>
@@ -308,11 +308,11 @@
     <param name="value"/>
     <param name="visible" default="true"/>
     <param name="swatch" default="00FFFFFF"/>
-    <param name="value_width" default="552"/>
+    <param name="value_width" default="568"/>
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
-        <height>72</height>
+        <height>84</height>
         <visible>$PARAM[visible]</visible>
         <include content="AjustesRowBase">
           <param name="id" value="$PARAM[id]"/>
@@ -323,50 +323,50 @@
           <param name="visible" value="$PARAM[visible]"/>
         </include>
         <control type="label">
-          <left>500</left>
+          <left>480</left>
           <width>$PARAM[value_width]</width>
-          <height>72</height>
+          <height>84</height>
           <align>right</align>
           <aligny>center</aligny>
           <scroll>false</scroll>
-          <font>metasmall</font>
+          <font>ajvalue</font>
           <textcolor>body</textcolor>
           <label>$PARAM[value]</label>
           <visible>!Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="label">
-          <left>500</left>
+          <left>480</left>
           <width>$PARAM[value_width]</width>
-          <height>72</height>
+          <height>84</height>
           <align>right</align>
           <aligny>center</aligny>
           <scroll>false</scroll>
-          <font>metasmall</font>
+          <font>ajvalue</font>
           <textcolor>ink</textcolor>
           <label>$PARAM[value]</label>
           <visible>Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="image">
-          <left>1076</left>
-          <top>26</top>
-          <width>20</width>
-          <height>20</height>
+          <left>1072</left>
+          <top>30</top>
+          <width>24</width>
+          <height>24</height>
           <texture colordiffuse="body">settings/chevron.png</texture>
           <visible>!Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="image">
-          <left>1076</left>
-          <top>26</top>
-          <width>20</width>
-          <height>20</height>
+          <left>1072</left>
+          <top>30</top>
+          <width>24</width>
+          <height>24</height>
           <texture colordiffuse="ink">settings/chevron.png</texture>
           <visible>Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="image">
-          <left>1026</left>
-          <top>23</top>
-          <width>26</width>
-          <height>26</height>
+          <left>1022</left>
+          <top>27</top>
+          <width>30</width>
+          <height>30</height>
           <texture border="8" colordiffuse="$PARAM[swatch]">shapes/r6.png</texture>
         </control>
       </control>
@@ -392,18 +392,18 @@
         <left>24</left>
         <top>16</top>
         <width>290</width>
-        <height>30</height>
+        <height>36</height>
         <aligny>center</aligny>
-        <font>button</font>
+        <font>ajrow</font>
         <textcolor>text</textcolor>
         <label>$PARAM[label]</label>
       </control>
       <control type="textbox">
         <left>24</left>
-        <top>54</top>
+        <top>60</top>
         <width>284</width>
-        <height>100</height>
-        <font>note19wrap</font>
+        <height>124</height>
+        <font>ajhelpwrap</font>
         <textcolor>meta</textcolor>
         <label>$PARAM[help]</label>
       </control>
@@ -505,7 +505,7 @@
         <left>$PARAM[left]</left>
         <top>$PARAM[top]</top>
         <width>$PARAM[width]</width>
-        <height>26</height>
+        <height>30</height>
         <align>center</align>
         <aligny>center</aligny>
         <font>$PARAM[font]</font>
@@ -527,8 +527,8 @@
           <height>118</height>
           <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
         </control>
-        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
-        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="label22"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="button22"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
       </itemlayout>
       <focusedlayout width="252" height="168">
         <control type="group">
@@ -552,9 +552,9 @@
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
-        <include content="PickerName"><param name="left" value="4"/><param name="top" value="134"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
-        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
-        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="134"/><param name="width" value="236"/><param name="font" value="button22"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="label22"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="left" value="4"/><param name="top" value="130"/><param name="width" value="236"/><param name="font" value="button22"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
       </focusedlayout>
     </definition>
   </include>
@@ -587,8 +587,8 @@
     <definition>
       <itemlayout width="94" height="136">
         <include>AjustesSwatch</include>
-        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
-        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="label22"/><param name="colour" value="meta"/><param name="visible" value="!String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="button22"/><param name="colour" value="body"/><param name="visible" value="String.IsEqual(ListItem.Property(current),true)"/></include>
       </itemlayout>
       <focusedlayout width="94" height="136">
         <control type="group">
@@ -604,9 +604,9 @@
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
-        <include content="PickerName"><param name="top" value="95"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
-        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
-        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="pill19strong"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="95"/><param name="width" value="94"/><param name="font" value="button22"/><param name="colour" value="text"/><param name="visible" value="Control.HasFocus($PARAM[list])"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="label22"/><param name="colour" value="meta"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + !String.IsEqual(ListItem.Property(current),true)"/></include>
+        <include content="PickerName"><param name="top" value="92"/><param name="width" value="94"/><param name="font" value="button22"/><param name="colour" value="body"/><param name="visible" value="!Control.HasFocus($PARAM[list]) + String.IsEqual(ListItem.Property(current),true)"/></include>
       </focusedlayout>
     </definition>
   </include>
@@ -623,7 +623,7 @@
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
-        <height>72</height>
+        <height>84</height>
         <visible>$PARAM[visible]</visible>
         <include content="AjustesRowBase">
           <param name="id" value="$PARAM[id]"/>
@@ -633,7 +633,7 @@
           <param name="down" value="$PARAM[down]"/>
           <param name="visible" value="$PARAM[visible]"/>
         </include>
-        <include content="AjustesSwitch"><param name="id" value="$PARAM[id]"/><param name="on" value="$PARAM[on]"/><param name="top" value="20"/></include>
+        <include content="AjustesSwitch"><param name="id" value="$PARAM[id]"/><param name="on" value="$PARAM[on]"/><param name="top" value="26"/></include>
       </control>
     </definition>
   </include>
@@ -648,14 +648,14 @@
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
-        <height>64</height>
+        <height>76</height>
         <control type="button" id="$PARAM[id]">
           <width>1120</width>
-          <height>64</height>
+          <height>76</height>
           <label>$PARAM[label]</label>
           <textoffsetx>24</textoffsetx>
           <aligny>center</aligny>
-          <font>button</font>
+          <font>ajrow</font>
           <textcolor>text</textcolor>
           <focusedcolor>ink</focusedcolor>
           <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
@@ -668,7 +668,7 @@
         <include content="AjustesSwitch">
           <param name="id" value="$PARAM[id]"/>
           <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.row.$PARAM[row]),true)"/>
-          <param name="top" value="16"/>
+          <param name="top" value="22"/>
         </include>
       </control>
     </definition>
@@ -685,14 +685,14 @@
     <definition>
       <control type="group" id="1$PARAM[id]">
         <width>1120</width>
-        <height>64</height>
+        <height>76</height>
         <control type="button" id="$PARAM[id]">
           <width>1120</width>
-          <height>64</height>
+          <height>76</height>
           <label>$PARAM[label]</label>
           <textoffsetx>88</textoffsetx>
           <aligny>center</aligny>
-          <font>button</font>
+          <font>ajrow</font>
           <textcolor>text</textcolor>
           <focusedcolor>ink</focusedcolor>
           <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
@@ -704,7 +704,7 @@
         </control>
         <control type="image">
           <left>24</left>
-          <top>10</top>
+          <top>16</top>
           <width>44</width>
           <height>44</height>
           <texture diffuse="masks/logo.png" background="true">$INFO[Window.Property(kodyfin.set.logo.$PARAM[key])]</texture>
@@ -712,7 +712,7 @@
         </control>
         <control type="image">
           <left>24</left>
-          <top>10</top>
+          <top>16</top>
           <width>44</width>
           <height>44</height>
           <texture>sources/edge-44.png</texture>
@@ -721,7 +721,7 @@
         <include content="AjustesSwitch">
           <param name="id" value="$PARAM[id]"/>
           <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.service.$PARAM[key]),true)"/>
-          <param name="top" value="16"/>
+          <param name="top" value="22"/>
         </include>
       </control>
     </definition>
