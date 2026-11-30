@@ -97,8 +97,8 @@ SECTION_OF_ROW = {MODE_PICKER: "display", ACCENT_PICKER: "display", CLOCK: "disp
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
-                ("apps", 32300, "apps"), ("display", 31296, "screen"), ("kodi", 31281, "kodi"),
-                ("android", 32320, "android"), ("about", 31297, "about"))
+                ("apps", 31431, "apps"), ("display", 31296, "screen"), ("kodi", 31281, "kodi"),
+                ("android", 31450, "android"), ("about", 31297, "about"))
 # Sections that leave Kodyfin for other screens: their arrow (Ajustes de Kodi, Ajustes de Android)
 EXTERNAL = ("kodi", "android")
 
@@ -626,7 +626,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             caption = self.addon.getLocalizedString(APP_CAPTION_TEXT).format(name=tile.label, n=names.index(package) + 1,
                                                                              total=len(tiles))
             if not apps.removable(package):
-                caption += " · " + kodi_string(32317)
+                caption += " · " + kodi_string(31447)
         else:
             caption = ""
         self.set("appcaption", caption)
@@ -688,7 +688,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             return
         self.moving = {"package": package, "order": names, "from": names.index(package), "at": names.index(package)}
         self.set("moving", "true")
-        self.set("appcaption", kodi_string(32311))
+        self.set("appcaption", kodi_string(31441))
         self.setFocusId(APP_HOLDER)
 
     def move_step(self, offset):
@@ -711,7 +711,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         moving["at"] = target
         row.selectItem(target)
         self.place_app_caption()
-        self.set("appcaption", kodi_string(32311))
+        self.set("appcaption", kodi_string(31441))
 
     def drop_moving(self, keep):
         """OK: the tile stays where it is (the row's file and Inicio's row); Back: as it was."""

@@ -165,7 +165,7 @@
 
   <!-- When the TV switches off: at the end of the episode, else at the timer's time -->
   <variable name="ControlSleepLine">
-    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.sleep))">$LOCALIZE[32350]</value>
-    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.sleep.at))">$LOCALIZE[32349] $INFO[Window(Home).Property(kodyfin.sleep.at)]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.sleep))">$LOCALIZE[31480]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.sleep.at))">$LOCALIZE[31479] $INFO[Window(Home).Property(kodyfin.sleep.at)]</value>
   </variable>
 </includes>

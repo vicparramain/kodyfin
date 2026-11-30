@@ -469,7 +469,7 @@
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),apps)</visible>
           <include>AjustesPaneMotion</include>
-          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[32300]"/><param name="line" value="$LOCALIZE[32310]"/></include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31431]"/><param name="line" value="$LOCALIZE[31440]"/></include>
           <control type="label">
             <left>640</left>
             <top>306</top>
@@ -524,8 +524,8 @@
             <ondown>2504</ondown>
             <onleft>100</onleft>
             <onright>noop</onright>
-            <include content="AjustesAppButton"><param name="id" value="2502"/><param name="label" value="$LOCALIZE[32312]"/><param name="note" value="$LOCALIZE[32311]"/></include>
-            <include content="AjustesAppButton"><param name="id" value="2503"/><param name="label" value="$LOCALIZE[32319]"/><param name="note" value="$LOCALIZE[32321]"/></include>
+            <include content="AjustesAppButton"><param name="id" value="2502"/><param name="label" value="$LOCALIZE[31442]"/><param name="note" value="$LOCALIZE[31441]"/></include>
+            <include content="AjustesAppButton"><param name="id" value="2503"/><param name="label" value="$LOCALIZE[31449]"/><param name="note" value="$LOCALIZE[31451]"/></include>
           </control>
           <control type="grouplist" id="251">
             <left>616</left>
@@ -535,12 +535,12 @@
             <itemgap>8</itemgap>
             <orientation>vertical</orientation>
             <onleft>100</onleft>
-            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[32313]"/></include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31443]"/></include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2504"/>
               <param name="up" value="2502"/><param name="down" value="noop"/>
-              <param name="label" value="$LOCALIZE[32314]"/>
-              <param name="help" value="$LOCALIZE[32315]"/>
+              <param name="label" value="$LOCALIZE[31444]"/>
+              <param name="help" value="$LOCALIZE[31445]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.appsjoin),true)"/>
             </include>
           </control>
@@ -552,7 +552,7 @@
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),android)</visible>
           <include>AjustesPaneMotion</include>
-          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[32320]"/><param name="line" value=""/></include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31450]"/><param name="line" value=""/></include>
           <control type="textbox">
             <left>640</left>
             <top>240</top>
@@ -560,7 +560,7 @@
             <height>80</height>
             <font>body22</font>
             <textcolor>meta</textcolor>
-            <label>$LOCALIZE[32322]</label>
+            <label>$LOCALIZE[31452]</label>
           </control>
           <control type="grouplist">
             <left>616</left>
@@ -569,11 +569,11 @@
             <height>420</height>
             <itemgap>8</itemgap>
             <orientation>vertical</orientation>
-            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[32323]"/><param name="help" value="$LOCALIZE[32324]"/></include>
-            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[32325]"/><param name="help" value="$LOCALIZE[32326]"/></include>
-            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[32327]"/><param name="help" value="$LOCALIZE[32328]"/></include>
-            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[32329]"/><param name="help" value="$LOCALIZE[32330]"/></include>
-            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[32331]"/><param name="help" value="$LOCALIZE[32332]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31453]"/><param name="help" value="$LOCALIZE[31454]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31455]"/><param name="help" value="$LOCALIZE[31456]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31457]"/><param name="help" value="$LOCALIZE[31458]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31459]"/><param name="help" value="$LOCALIZE[31460]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31461]"/><param name="help" value="$LOCALIZE[31462]"/></include>
           </control>
         </control>
 

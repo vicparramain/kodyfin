@@ -320,7 +320,7 @@
             <aligny>center</aligny>
             <font>pill19strong</font>
             <textcolor>text</textcolor>
-            <label>$LOCALIZE[32340]</label>
+            <label>$LOCALIZE[31470]</label>
           </control>
         </control>
       </control>

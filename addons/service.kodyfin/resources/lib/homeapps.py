@@ -62,7 +62,7 @@ IDLE_LOOK, IDLE_CHECK, IDLE_FOR = 1800.0, 30.0, 60
 ITEM_ID = re.compile(r"^[0-9a-fA-F]{32}$")
 SLEEP_CHOICES = (0, 15, 30, 60)  # the control centre's chips, in minutes (0: no timer)
 # The skin's string for the date: "{weekday}, {day} de {month}"; Kodi's own names of days and months
-DATE_FORMAT, WEEKDAYS, MONTHS = 32352, 11, 21
+DATE_FORMAT, WEEKDAYS, MONTHS = 31482, 11, 21
 NOTHING_OVER = "!System.ScreenSaverActive + !System.HasActiveModalDialog"
 
 

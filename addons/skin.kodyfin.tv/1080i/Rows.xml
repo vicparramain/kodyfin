@@ -840,7 +840,7 @@
           <height>40</height>
           <font>row</font>
           <textcolor>text</textcolor>
-          <label>$LOCALIZE[32300]</label>
+          <label>$LOCALIZE[31431]</label>
         </control>
         <control type="fixedlist" id="5020">
           <left>92</left>
