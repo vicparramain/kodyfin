@@ -153,6 +153,7 @@
         <width>544</width>
         <height>64</height>
         <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
         <onup>160</onup>
         <ondown>noop</ondown>
         <onleft>noop</onleft>
