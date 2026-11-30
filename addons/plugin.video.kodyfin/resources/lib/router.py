@@ -1208,9 +1208,11 @@ def person_page(handle, api, params):
 def on_services(titles, found, person_id, setup):
     """{(kind, TMDb id): service key} of a person's titles the server lacks that one of the user's services
     has (setup: my_services). Films come from TMDb's discover, a request per service for all the person's
-    films at once (kept a week, PEOPLE_CACHE/<id>-services.json); series one by one (TMDb finds no series by
-    person on a service), the SERIES_LOOKUPS most popular, from the cache of where each title is (a week) or
-    asked now. All in WHERE_AT_ONCE threads, a connection each."""
+    films at once (kept a week, PEOPLE_CACHE/<id>-services.json), its stores only with rentals and purchases
+    on (providers.discover_ids); what the cache of where each title is says of a film itself, when it has
+    it, wins over discover's match. Series one by one (TMDb finds no series by person on a service), the
+    SERIES_LOOKUPS most popular, from that cache (a week) or asked now. All in WHERE_AT_ONCE threads, a
+    connection each."""
     from kodyfin import providers, tmdb
     services, rent_buy, _, _ = setup
     candidates = [title for title in titles if (title.kind, title.tmdb) not in found]
@@ -1219,7 +1221,9 @@ def on_services(titles, found, person_id, setup):
         return {}
     kinds = providers.KINDS if rent_buy else tuple(kind for kind in providers.KINDS if kind not in providers.STORE)
     order = [entry for entry in providers.SERVICES if entry.key in services]
-    signature = "{}|{}".format(",".join(entry.key for entry in order), int(rent_buy))
+    asking = [entry for entry in order if providers.discover_ids(entry, rent_buy)]
+    # 2: since the stores went in only with rentals and purchases on
+    signature = "2|{}|{}".format(",".join(entry.key for entry in order), int(rent_buy))
     path = os.path.join(PEOPLE_CACHE, "{}-services.json".format(int(person_id)))
     stored = None
     try:
@@ -1238,7 +1242,7 @@ def on_services(titles, found, person_id, setup):
             asked.append(title.tmdb)
         else:
             series[title.tmdb] = providers.mine(known, services, rent_buy)
-    tasks = ([("film", entry) for entry in order] if films is None else []) + [("series", tmdb_id) for tmdb_id in asked]
+    tasks = ([("film", entry) for entry in asking] if films is None else []) + [("series", tmdb_id) for tmdb_id in asked]
 
     def share(part):
         made, out = tmdb.Client(key), []
@@ -1246,9 +1250,10 @@ def on_services(titles, found, person_id, setup):
             for task, what in part:
                 try:
                     if task == "film":
-                        ids, pages_ = made.discover_movies(person_id, what.providers, kinds)
+                        ids, pages_ = made.discover_movies(person_id, providers.discover_ids(what, rent_buy), kinds)
                         if pages_ > 1:
-                            ids += made.discover_movies(person_id, what.providers, kinds, page=2)[0]
+                            ids += made.discover_movies(person_id, providers.discover_ids(what, rent_buy), kinds,
+                                                        page=2)[0]
                         out.append((task, what.key, ids))
                     else:
                         out.append((task, what, providers.offers(made.watch_providers("Series", what))))
@@ -1268,7 +1273,7 @@ def on_services(titles, found, person_id, setup):
             for entry in order:
                 for film_id in answered.get(entry.key) or ():
                     films.setdefault(film_id, entry.key)
-            if len(answered) == len(order):  # kept only whole: a service TMDb did not answer for is asked again
+            if len(answered) == len(asking):  # kept only whole: a service TMDb did not answer for is asked again
                 try:
                     os.makedirs(PEOPLE_CACHE, exist_ok=True)
                     with open(path, "w", encoding="utf-8") as kept:
@@ -1286,8 +1291,14 @@ def on_services(titles, found, person_id, setup):
                 log("where to watch: {}".format(error), xbmc.LOGWARNING)
     out = {}
     for title in candidates:
-        if title.kind == "Movie" and (films or {}).get(title.tmdb):
-            out[("Movie", title.tmdb)] = films[title.tmdb]
+        if title.kind == "Movie":
+            known = providers.known(cache, providers.key("Movie", title.tmdb))
+            if known is not None:
+                mine = providers.mine(known, services, rent_buy)
+                if mine:
+                    out[("Movie", title.tmdb)] = providers.SERVICE_OF[mine[0].provider].key
+            elif (films or {}).get(title.tmdb):
+                out[("Movie", title.tmdb)] = films[title.tmdb]
         elif title.kind == "Series" and series.get(title.tmdb):
             out[("Series", title.tmdb)] = providers.SERVICE_OF[series[title.tmdb][0].provider].key
     return out
