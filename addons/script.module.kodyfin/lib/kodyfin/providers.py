@@ -15,6 +15,8 @@ manifest accepts it (checked on the apps' TV builds, November 2026):
   - Netflix (com.netflix.ninja 11.0.1): its MainActivity takes nflx://www.netflix.com with any path,
     but https://www.netflix.com only for /title, /watch, /browse, /home and /deeplink: a VIEW of
     https://www.netflix.com/search?q= finds no activity and opens nothing, nflx://…/search?q= does.
+    Netflix's own web pages send its Android app to nflx://www.netflix.com and the page's own path
+    (their al:android:url: /title/<id>, and /search?q= through its sign-in).
   - Prime Video (com.amazon.amazonvideo.livingroom 6.24.13): IgnitionActivity takes any path of
     https://app.primevideo.com (and of watch.amazon.*).
   - Disney+ (com.disney.disneyplus 26.21.0): MainActivity takes any path of https://www.disneyplus.com
