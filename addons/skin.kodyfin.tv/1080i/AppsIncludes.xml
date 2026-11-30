@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Inicio's Aplicaciones (boards L21 to L28; the tiles and their focus, L25): the TV's apps as tiles
      of 208x117, 20 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
-     app's own banner (the companion's 352x198 picture, art thumb), or its icon on the surface with its
-     name under it (art surface and icon, property name), or the Play Store's tile of ours (thumb
-     apps/playstore.png): the plugin gives each kind its art, so the tile draws them all with no
-     condition, only what it has. Every tile lies on the carousel's art and stays dark in every mode;
+     app's own banner (the companion's 352x198 picture, taken from the installed app: art thumb), or,
+     without one, its launcher icon on the surface with its name under it (art surface and icon,
+     property name), or its name alone on the surface when no picture came (property title), or the
+     Play Store's tile of ours (thumb apps/playstore.png): the plugin gives each kind its art
+     (appsrow.tile_art), so the tile draws them all with no condition, only what it has. Every tile lies on the carousel's art and stays dark in every mode;
      its ring and zoom are the rows'. NUEVA (a new install not yet opened) and ÚLTIMA (the app opened
      last, where the focus waits on coming back) sit bottom left, where Kodyfin puts its chips. -->
 <includes>
@@ -33,6 +34,19 @@
       <font>name</font>
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(name)]</label>
+    </control>
+    <!-- No picture at all (none came, or none could be read): the name alone in the middle -->
+    <control type="label">
+      <left>12</left>
+      <top>0</top>
+      <width>184</width>
+      <height>117</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>button22</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(title)]</label>
     </control>
     <control type="image">
       <width>208</width>
