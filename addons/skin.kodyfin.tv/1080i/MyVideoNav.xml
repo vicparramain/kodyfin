@@ -28,8 +28,24 @@
     </control>
 
     <!-- ===================== Movie page (mockup 13) ===================== -->
+    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),movie) + $EXP[PageCurrent]</visible>
+      <include>PageClose</include>
+      <animation effect="slide" end="0,-430" time="240" tween="cubic" easing="out" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
+      <control type="group">
+        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
+        <include content="PagePictures">
+          <param name="shown" value="$EXP[MoviePageOn]"/>
+          <param name="height" value="820"/>
+          <param name="scrim_top" value="380"/>
+          <param name="scrim_height" value="440"/>
+          <param name="logo_height" value="108"/>
+          <param name="title_away" value="Control.HasFocus(805) | Control.HasFocus(810)"/>
+        </include>
+      </control>
+    </control>
+    <control type="group">
+      <visible>$EXP[MoviePageOn]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <include>PageClose</include>
       <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
@@ -39,17 +55,11 @@
       <control type="group">
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
 
-      <include content="PageArt">
-        <param name="height" value="820"/>
-        <param name="scrim_top" value="380"/>
-        <param name="scrim_height" value="440"/>
-      </include>
       <!-- The hero's text fades as the page rises, so no line is left cut at the top -->
       <control type="group">
         <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
         <include content="PageTitle">
           <param name="top" value="106"/>
-          <param name="logo_height" value="108"/>
           <param name="medium_top" value="134"/>
           <param name="small_top" value="152"/>
         </include>
@@ -314,8 +324,24 @@
     </control>
 
     <!-- ===================== Series page (mockup 14) ===================== -->
+    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),series) + $EXP[PageCurrent]</visible>
+      <include>PageClose</include>
+      <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801) | Control.HasFocus(811)">Conditional</animation>
+      <control type="group">
+        <animation effect="slide" end="0,-318" time="240" tween="cubic" easing="out" condition="Control.HasFocus(811)">Conditional</animation>
+        <include content="PagePictures">
+          <param name="shown" value="$EXP[SeriesPageOn]"/>
+          <param name="height" value="760"/>
+          <param name="scrim_top" value="300"/>
+          <param name="scrim_height" value="460"/>
+          <param name="logo_height" value="96"/>
+          <param name="title_away" value="Control.HasFocus(811)"/>
+        </include>
+      </control>
+    </control>
+    <control type="group">
+      <visible>$EXP[SeriesPageOn]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <include>PageClose</include>
       <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
@@ -324,18 +350,12 @@
       <control type="group">
         <animation effect="slide" end="0,-318" time="240" tween="cubic" easing="out" condition="Control.HasFocus(811)">Conditional</animation>
 
-        <include content="PageArt">
-          <param name="height" value="760"/>
-          <param name="scrim_top" value="300"/>
-          <param name="scrim_height" value="460"/>
-        </include>
         <!-- Everything above Reparto fades while Más como esta has focus, so nothing is left cut at
              the top -->
         <control type="group">
           <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(811)">Conditional</animation>
           <include content="PageTitle">
             <param name="top" value="86"/>
-            <param name="logo_height" value="96"/>
             <param name="medium_top" value="114"/>
             <param name="small_top" value="132"/>
           </include>
