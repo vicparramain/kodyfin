@@ -82,6 +82,14 @@
     <stop>![Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9) + !Control.IsVisible(5093)]</stop>
     <onstop condition="Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive">SetProperty(kodyfin.car.fade,1,home)</onstop>
   </timer>
+  <!-- The seconds of the carousel's fill (CarouselIncludes.xml's CarouselFilling): the focus on Ver
+       ficha, a second after the last key, no fade under way. Its dot fills a step a second. -->
+  <timer>
+    <name>carouselfill</name>
+    <description>Count the seconds of the carousel's fill</description>
+    <start reset="true">Window.IsActive(home) + Control.HasFocus(5052) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + Integer.IsGreater(Container(5050).NumItems,1)</start>
+    <stop>![Window.IsActive(home) + Control.HasFocus(5052) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + Integer.IsGreater(Container(5050).NumItems,1)]</stop>
+  </timer>
   <timer>
     <name>carouselswap</name>
     <description>Move the carousel on once its next pick has faded in</description>

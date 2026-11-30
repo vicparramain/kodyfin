@@ -20,9 +20,13 @@
      carousel dimmed at 35 % after a second press (the user's "grayed out"). -->
 <includes>
   <expression name="CarouselFading">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
-  <!-- The current dot fills over the 8 s: with the focus on Ver ficha, a second after the last key,
-       and not while a fade is under way -->
-  <expression name="CarouselFilling">Control.HasFocus(5052) + System.IdleTime(1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + Integer.IsGreater(Container(5050).NumItems,1)</expression>
+  <!-- The current dot fills over the 8 s, with the focus on Ver ficha, from a second after the last
+       key, and not while a fade is under way: Timers.xml's carouselfill counts the seconds. It fills
+       an eighth a second, each a glide of 240 ms, and Kodi draws nothing in between: filled over the
+       whole 8 s, it had Kodi draw every frame (on the Streamer, 29 % of the CPU on the carousel
+       against 12 % on a row). Past the eighth second (a fade waiting for a row that loads) it stays
+       full. -->
+  <expression name="CarouselFilling">Skin.TimerIsRunning(carouselfill)</expression>
 
   <!-- A pick's backdrop, from the top of the screen to where Seguir viendo starts; a tone where the
        server has none -->
@@ -324,10 +328,27 @@
           <height>10</height>
           <texture border="5" colordiffuse="text">shapes/r5.png</texture>
           <animation effect="zoom" start="100,100" end="0,100" center="0,5" time="0" condition="!$EXP[CarouselFilling]">Conditional</animation>
-          <animation effect="zoom" start="0,100" end="100,100" center="0,5" time="8000" reversible="false" condition="$EXP[CarouselFilling]">Conditional</animation>
+          <include content="CarouselFillStep"><param name="second" value="0"/><param name="from" value="0"/><param name="to" value="12.5"/></include>
+          <include content="CarouselFillStep"><param name="second" value="1"/><param name="from" value="12.5"/><param name="to" value="25"/></include>
+          <include content="CarouselFillStep"><param name="second" value="2"/><param name="from" value="25"/><param name="to" value="37.5"/></include>
+          <include content="CarouselFillStep"><param name="second" value="3"/><param name="from" value="37.5"/><param name="to" value="50"/></include>
+          <include content="CarouselFillStep"><param name="second" value="4"/><param name="from" value="50"/><param name="to" value="62.5"/></include>
+          <include content="CarouselFillStep"><param name="second" value="5"/><param name="from" value="62.5"/><param name="to" value="75"/></include>
+          <include content="CarouselFillStep"><param name="second" value="6"/><param name="from" value="75"/><param name="to" value="87.5"/></include>
+          <include content="CarouselFillStep"><param name="second" value="7"/><param name="from" value="87.5"/><param name="to" value="100"/></include>
         </control>
       </control>
     </control>
+  </include>
+  <!-- One second of the fill: from its share to the next while carouselfill counts that second. Not
+       reversible: as the count moves on, this step drops at once and the next starts where it ended. -->
+  <include name="CarouselFillStep">
+    <param name="second"/>
+    <param name="from"/>
+    <param name="to"/>
+    <definition>
+      <animation effect="zoom" start="$PARAM[from],100" end="$PARAM[to],100" center="0,5" time="240" tween="cubic" easing="out" reversible="false" condition="$EXP[CarouselFilling] + Integer.IsEqual(Skin.TimerElapsedSecs(carouselfill),$PARAM[second])">Conditional</animation>
+    </definition>
   </include>
   <!-- Dot n: a dot while another pick shows, the pill's room while this one does -->
   <include name="CarouselDot">
