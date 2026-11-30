@@ -181,7 +181,7 @@ The user has a Trakt account and likes it for keeping things in sync (said on 29
 
 Built on 29 November 2026 (mockups 83 to 87), with the recommended choice of each open question, which the user left to the team.
 
-- **Inicio's carousel** (mockup 108, built 30 November 2026; before it ¿No sabes qué ver?, a row with one pick, mockups 86, 101 and 105, which the user found odd on the TV): today's picks across the whole top of Inicio, as Prime Video, Disney+ and Max open. Inicio opens on it (Home's 9900 and 5091, the fresh Inicio after hours too, at its first pick); after playback the focus still goes back to Seguir viendo, where it was. One pick at a time: its backdrop from the top of the screen to where Seguir viendo starts (the rows sit 196 px lower while it shows), darker on the left and into the ground at its foot; the AI's reason after the accent sparkle, or "Elegida por lo que sueles ver"; the clear logo or the name at the hero's sizes; the hero's line and the plot in three lines; Ver ficha, the one button (the info icon: OK opens the page; Reproducir is on the page and in the item menu, the long press, as Left and Right belong to the slides); and a dot per pick, the current one a pill filling over its 8 s. Left and Right go to the previous and next pick at once (a 240 ms fade, the text sliding 48 px from the side of the press), wrapping round; Down goes to Seguir viendo (Kodi passes over empty rows), whose Up comes back, and from the rows the top shows the focused card's hero as before; Up and Back go to the top bar, and Back on the first row's first title comes back to the carousel.
+- **Inicio's carousel** (mockup 108, built 30 November 2026; before it ¿No sabes qué ver?, a row with one pick, mockups 86, 101 and 105, which the user found odd on the TV): today's picks across the whole top of Inicio, as Prime Video, Disney+ and Max open. Inicio opens on it (Home's 9900 and 5091, the fresh Inicio after hours too, at its first pick); after playback the focus still goes back to Seguir viendo, where it was. One pick at a time: its backdrop from the top of the screen to where Seguir viendo starts (the rows sit 196 px lower while it shows), darker on the left and into the ground at its foot; the AI's reason after the accent sparkle, or "Elegida por lo que sueles ver"; the clear logo or the name at the hero's sizes; the hero's line and the plot in three lines; Ver ficha, the one button (the info icon: OK opens the page; Reproducir is on the page and in the item menu, the long press, as Left and Right belong to the slides); and a dot per pick, the current one a pill filling over its 8 s. Left and Right go to the previous and next pick at once, its picture whole and its text sliding 48 px in from the side of the press (240 ms, no fade: a fade on keys left it dimmed, which the user saw as greyed out), wrapping round; Down goes to Seguir viendo (Kodi passes over empty rows), whose Up comes back, and from the rows the top shows the focused card's hero as before, nothing of the carousel showing (Ver ficha hides with it and still takes the focus: allowhiddenfocus, disabled without picks); Up and Back go to the top bar, and Back on the first row's first title comes back to the carousel.
   - *By itself* (the user's choice, the one thing on Inicio that moves without a key): with the focus on Ver ficha, after 8 s on a pick and 9 s with no key (the dot starts filling a second after a key), the next pick fades in over 600 ms, as the screensaver's do, its text after the old one's has gone, and a second later the list moves on under it (Timers.xml's carousel and carouselswap, Window(Home)'s `kodyfin.car.fade`). Any key stops it; Left, Right and OK stop a fade under way, so nothing moves twice. Not over a dialog or the screensaver.
   - *Pictures:* two layers, the pick on show and the next one, the next at nothing but loaded, so it is always ready and only two backdrops are in memory; when the list moves on, the layer on show takes the very picture the other had loaded. The carousel is not drawn while the focus is in the rows (its pictures freed), nor the hero while it shows.
   - *Its picks:* the daily work's (`discovery.picks`, `discovery.json`'s `pick`), 8 at most (the router's `CAROUSEL`): the titles that fit the taste profile best, never begun and well rated (De tus géneros' score, taken before that row, two at most led by the same genre, films and series), each with the reason from the AI's daily pass; a pick that is a later film of a saga the user has not begun gives way to its first film. Their list (5050) never takes the focus and sits off screen; Ver ficha (5052) stands for it in the item menu (router's `STAND_INS`).
@@ -555,23 +555,18 @@ Light does not mean static. Every move animates only position, scale and opacity
 | Leer más | The whole plot fades in over the page; Back closes it | 200 ms |
 | Busy indicator | Three dots, each fading up and back in turn; shown only after 300 ms | 240 ms per dot |
 | Loading row | Placeholder cards fade into the real ones | 200 ms |
-| Inicio's carousel | By itself after 8 s with no key: the next pick crossfades in, the user's one exception to nothing moving by itself (as Prime Video, Disney+ and Max); its current dot fills over the 8 s. Left and Right: a fade from 35 % and the text sliding 48 px | 600 ms; 8 s; 240 ms, ease out |
+| Inicio's carousel | By itself after 8 s with no key: the next pick crossfades in, the user's one exception to nothing moving by itself (as Prime Video, Disney+ and Max); its current dot fills over the 8 s. Left and Right: the new pick at once, its text sliding 48 px | 600 ms; 8 s; 240 ms, ease out |
 
 - The hero waits for steady focus, so fast scrolling does not flash backdrops.
 - An optional slow zoom on the hero backdrop is off by default, because a constant animation keeps the GPU busy.
 - Menos animaciones (Ajustes, Inicio; the skin's `kodyfin.lessmotion`) turns the moves that only decorate into plain fades: no zoom on focus (cards, keys, the cast's photos, the skip button), dialogs and Leer más without their scale, windows, Ajustes' panes and notifications without their slide. Rows and pages still scroll and rise, as that is where things go. The player's side panels still slide: they go with the player's work.
 - Built with Kodi skin animations (`<animation>` with tween and easing) and the containers' `scrolltime`.
 
-## Touch skin (phase 2)
+## Touch skin: dropped
 
-The phone gets its own skin on top of the same plugin and service, and it ships after the TV skin.
+The user dropped the phone skin on 30 November 2026: on the phone they use Jellyfin's official app. kodyfin is a TV front end only; `skin.kodyfin.touch` is never built. The notes below stay for the record.
 
-- **Landscape only.** Kodi's Android activity is locked to landscape, so the phone layout is landscape too.
-- **Fixed rail with labels** and touch targets of at least 56 px, instead of the TV's top bar.
-- **No focus-driven hero.** Tapping a card opens its detail page, and the play button on Seguir viendo cards plays directly.
-- **Rows scroll by swipe.** Back is the Android back gesture.
-- **Wide screens:** declare a resolution close to the phone's 20:9 aspect next to 16:9, so the layout is not stretched. Verify how Kodi picks between them.
-- **Little community help:** Kodi's own touch skin, Estouchy, is no longer maintained.
+- *Landscape only*, a fixed rail with labels and 56 px touch targets, no focus-driven hero, rows scrolled by swipe, a 20:9 resolution beside 16:9; Kodi's own touch skin, Estouchy, is no longer maintained.
 
 ## Repo, build and setup
 
@@ -584,7 +579,6 @@ kodyfin/
     plugin.video.kodyfin/     rows, grids, search, person pages
     service.kodyfin/          segments, Trakt, track memory, daily rows, row refresh
     skin.kodyfin.tv/          TV skin
-    skin.kodyfin.touch/       phone skin (phase 2)
     screensaver.kodyfin/      our screensaver; its window lives in the TV skin
     script.kodyfin.setup/     setup wizard
     repository.kodyfin/       points Kodi at the published repository
@@ -682,7 +676,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 9. **Every other window.** The definition-of-done checklist in Visual system: audited and built on 29 November 2026 (mockups 93 to 97), checked on the PC; the TV checks are at the end.
 10. **Discovery.** Genres, the daily rows and Trakt.
 11. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard (built 29 November 2026, mockups 88 to 92: Setup wizard). The repository itself comes earlier, with the CI of milestone 2.
-12. **Touch skin.**
+12. ~~**Touch skin.**~~ Dropped on 30 November 2026: the phone uses Jellyfin's official app (Touch skin: dropped).
 
 Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
 
