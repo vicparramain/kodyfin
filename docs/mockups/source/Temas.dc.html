@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Un modo en cinco pantallas: Inicio, una ficha, Ajustes, un diálogo y el menú del título</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.sheet{position:relative; width:1920px; height:1080px; overflow:hidden; background:#24272D; font-family:'Inter', system-ui, sans-serif}
+.tile{position:absolute; overflow:hidden}
+.tile iframe{position:absolute; left:0; top:0; width:1920px; height:1080px; border:0; transform-origin:0 0}
+.tag{position:absolute; left:14px; bottom:12px; padding:5px 11px; border-radius:8px; background:rgba(10,11,14,0.78); color:#F4F5F7; font:600 15px/18px 'Inter', sans-serif; white-space:nowrap}
+.edge{position:absolute; background:#24272D}
+</style>
+</helmet>
+<!-- One mode's sheet: its five screens as the skin draws them (Tema.dc.html, each at its real size,
+     scaled here), and its eight accents as this mode draws them. Rendered with ?mode=dark, black or
+     light (boards 127 to 129). -->
+<div class="sheet">
+<sc-for list="{{tiles}}" as="t">
+<div class="tile" style="left:{{t.x}}px; top:{{t.y}}px; width:{{t.w}}px; height:{{t.h}}px">
+<iframe src="{{t.src}}" style="transform:scale({{t.scale}})" scrolling="no" title="{{t.label}}"></iframe>
+<span class="tag">{{t.label}}</span>
+</div>
+</sc-for>
+
+<!-- The accents, as this mode draws them, on its page and on its surface -->
+<div class="tile" style="left:1280px; top:720px; width:640px; height:360px; background:{{P.ground}}; color:{{P.text}}">
+<p style="position:absolute; left:32px; top:26px; margin:0; font:600 36px/44px 'Inter', sans-serif">{{title}}</p>
+<p style="position:absolute; left:32px; top:76px; width:576px; margin:0; font:400 17px/24px 'Inter', sans-serif; color:{{P.meta}}">{{line}}</p>
+<div style="position:absolute; left:20px; top:136px; width:600px; height:200px; border-radius:14px; background:{{P.surface}}; box-shadow:inset 0 0 0 1.5px {{P.line}}"></div>
+<sc-for list="{{accents}}" as="a">
+<div style="position:absolute; left:{{a.x}}px; top:{{a.y}}px; width:140px; height:84px">
+<span style="position:absolute; left:46px; top:0; width:48px; height:48px; border-radius:24px; background:{{a.colour}}"></span>
+<span style="position:absolute; left:0; top:56px; width:140px; text-align:center; font:500 16px/20px 'Inter', sans-serif; color:{{P.body}}">{{a.label}}</span>
+</div>
+</sc-for>
+</div>
+
+<div class="edge" style="left:1278px; top:0; width:4px; height:1080px"></div>
+<div class="edge" style="left:0; top:718px; width:1920px; height:4px"></div>
+<div class="edge" style="left:1280px; top:358px; width:640px; height:4px"></div>
+<div class="edge" style="left:638px; top:720px; width:4px; height:360px"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const mode = this.props.mode ?? 'dark';
+    const accent = this.props.accent ?? 'mint';
+    const P = T.modes[mode];
+    const src = (screen) => 'Tema.dc.html?screen=' + screen + '&mode=' + mode + '&accent=' + accent;
+    const tiles = [
+      { label: 'Inicio', src: src('inicio'), x: 0, y: 0, w: 1280, h: 720, scale: 2 / 3 },
+      { label: 'Ajustes · Pantalla', src: src('ajustes'), x: 1280, y: 0, w: 640, h: 360, scale: 1 / 3 },
+      { label: 'Un diálogo', src: src('dialogo'), x: 1280, y: 360, w: 640, h: 360, scale: 1 / 3 },
+      { label: 'Una ficha', src: src('ficha'), x: 0, y: 720, w: 640, h: 360, scale: 1 / 3 },
+      { label: 'El menú del título', src: src('menu'), x: 640, y: 720, w: 640, h: 360, scale: 1 / 3 }
+    ];
+    const names = { mint: 'Menta', blue: 'Azul', lavender: 'Lavanda', amber: 'Ámbar', coral: 'Coral', pink: 'Rosa',
+                    lime: 'Lima', neutral: 'Neutro' };
+    const accents = Object.keys(T.accents).map((k, i) => ({ label: names[k], colour: T.accents[k][mode],
+      x: 30 + (i % 4) * 145, y: 158 + Math.floor(i / 4) * 92 }));
+    const titles = { dark: 'Oscuro', black: 'Negro', light: 'Claro' };
+    const lines = {
+      dark: 'El de siempre: la página casi negra, superficies un paso más claras.',
+      black: 'Negro puro para pantallas OLED; tarjetas y paneles un paso más claros para que se lean.',
+      light: 'La página clara para salas con luz. El reproductor, sus paneles y el salvapantallas siguen oscuros.'
+    };
+    return { tiles: tiles, accents: accents, P: P, title: titles[mode], line: lines[mode] };
+  }
+}
+</script>
+</body>
+</html>

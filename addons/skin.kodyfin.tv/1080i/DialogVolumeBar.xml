@@ -41,7 +41,7 @@
         <width>234</width>
         <height>4</height>
         <info>Player.Volume</info>
-        <texturebg colordiffuse="38F4F5F7">white.png</texturebg>
+        <texturebg colordiffuse="dialogtrack">white.png</texturebg>
         <midtexture colordiffuse="accent">white.png</midtexture>
         <animation effect="fade" start="100" end="0" time="160" condition="Player.Muted">Conditional</animation>
       </control>

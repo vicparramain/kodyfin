@@ -42,7 +42,7 @@
           <height>72</height>
           <aligny>center</aligny>
           <font>metasmall</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$VAR[SkipNote]</label>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.skip))</visible>
         </control>
@@ -51,8 +51,8 @@
           <height>72</height>
           <label>$VAR[SkipLabel]</label>
           <font>button</font>
-          <textcolor>clock</textcolor>
-          <focusedcolor>ink</focusedcolor>
+          <textcolor>dark.clock</textcolor>
+          <focusedcolor>dark.ink</focusedcolor>
           <textoffsetx>32</textoffsetx>
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>

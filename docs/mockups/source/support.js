@@ -166,7 +166,10 @@
     const script = document.querySelector('script[data-dc-script]');
     if (root) {
       const out = document.createDocumentFragment();
-      await renderChildren(root, computeScope(script, {}), out);
+      // A board's props may come in its address too (Tema.dc.html?screen=inicio&mode=light), as the
+      // theme sheets embed their screens in frames
+      const props = Object.fromEntries(new URLSearchParams(window.location.search));
+      await renderChildren(root, computeScope(script, props), out);
       root.replaceChildren(out);
     }
     document.documentElement.dataset.dcReady = 'true';

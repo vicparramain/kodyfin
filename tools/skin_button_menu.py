@@ -64,7 +64,7 @@ def row(focused):
     return """          <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="{fill}">{texture}</texture>
+            <texture border="20,16,20,16" colordiffuse="{fill}">{texture}</texture>
           </control>
           <control type="label">
             <left>24</left>
@@ -76,7 +76,7 @@ def row(focused):
             <textcolor>{colour}</textcolor>
             <selectedcolor>{colour}</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-          </control>""".format(fill="text" if focused else "line", texture="shapes/r14.png" if focused else "shapes/outline-r14.png",
+          </control>""".format(fill="text" if focused else "line", texture="settings/row.png" if focused else "settings/row-outline.png",
                                font="button" if focused else "label", colour="ink" if focused else "body")
 
 

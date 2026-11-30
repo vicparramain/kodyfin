@@ -30,12 +30,12 @@
         <control type="image">
           <width>640</width>
           <height>216</height>
-          <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
+          <texture border="22" colordiffuse="dark.dialog">shapes/r20.png</texture>
         </control>
         <control type="image">
           <width>640</width>
           <height>216</height>
-          <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+          <texture border="24" colordiffuse="dark.dialogline">shapes/outline-r22.png</texture>
         </control>
         <control type="label">
           <left>32</left>
@@ -44,7 +44,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>caption</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
           <label>[UPPERCASE]$LOCALIZE[31103][/UPPERCASE]</label>
         </control>
         <control type="label" id="3011">
@@ -54,7 +54,7 @@
           <height>40</height>
           <aligny>center</aligny>
           <font>title28</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
         </control>
         <control type="label">
           <left>32</left>
@@ -63,7 +63,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>metasmall</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.np.nextline)]</label>
         </control>
         <control type="label" id="3012">
@@ -81,13 +81,13 @@
             <height>56</height>
             <label>$LOCALIZE[31123]</label>
             <font>button</font>
-            <textcolor>body</textcolor>
-            <focusedcolor>ink</focusedcolor>
+            <textcolor>dark.body</textcolor>
+            <focusedcolor>dark.ink</focusedcolor>
             <textoffsetx>24</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="dark.line">settings/row-outline.png</texturenofocus>
             <onright>3014</onright>
             <onup>ActivateWindow(videoosd)</onup>
             <ondown>ActivateWindow(videoosd)</ondown>
@@ -97,13 +97,13 @@
             <height>56</height>
             <label>$LOCALIZE[31124]</label>
             <font>button</font>
-            <textcolor>body</textcolor>
-            <focusedcolor>ink</focusedcolor>
+            <textcolor>dark.body</textcolor>
+            <focusedcolor>dark.ink</focusedcolor>
             <textoffsetx>24</textoffsetx>
             <aligny>center</aligny>
             <pulseonselect>false</pulseonselect>
-            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="dark.line">settings/row-outline.png</texturenofocus>
             <onleft>3013</onleft>
             <onup>ActivateWindow(videoosd)</onup>
             <ondown>ActivateWindow(videoosd)</ondown>

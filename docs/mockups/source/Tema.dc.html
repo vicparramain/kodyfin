@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Modos y colores de acento: una pantalla en Oscuro, Negro o Claro</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* The colours are the skin's own, per mode and accent (TemaPaleta.js, written from kodyfin.palette by
+   tools/skin_assets.py themes): the page's follow the mode, the --d* ones are the dark look that
+   stays on artwork, the player and the screensaver in every mode */
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--ground); color:var(--text); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute}
+.fill{position:absolute; left:0; top:0; right:0; bottom:0}
+.display{font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; text-transform:uppercase; letter-spacing:-0.01em; white-space:nowrap}
+.clock{position:absolute; right:72px; top:48px; margin:0; font:500 36px/44px 'JetBrains Mono', monospace; color:var(--clock)}
+.mono{font-family:'JetBrains Mono', monospace}
+.rowtitle{position:absolute; height:40px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/40px 'Inter', sans-serif; color:var(--text)}
+.rowtitle i{font:500 21px/40px 'JetBrains Mono', monospace; font-style:normal; color:var(--quiet)}
+.item{position:absolute; overflow:hidden; box-sizing:border-box}
+.card{width:352px; height:198px; border-radius:14px}
+.poster{width:240px; height:360px; border-radius:12px}
+.focus{box-shadow:0 0 0 4px var(--text); transform:scale(1.06); z-index:3}
+.ctitle{position:absolute; left:18px; right:70px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1; text-transform:uppercase; color:#FFFFFF}
+.ptitle{position:absolute; left:18px; right:18px; bottom:22px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:24px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.b4k{position:absolute; top:12px; right:12px; width:36px; height:27px; box-sizing:border-box; border:1.5px solid var(--dbadgeline); border-radius:5px; background:var(--dbadge); font:600 15px/24px 'JetBrains Mono', monospace; text-align:center; color:var(--dtext)}
+.cbar{position:absolute; left:0; right:0; bottom:0; height:6px; background:var(--dcardtrack)}
+.caption{position:absolute; margin:0; height:26px; font:500 19px/26px 'JetBrains Mono', monospace; color:var(--body); white-space:nowrap}
+.caption span{color:var(--meta)}
+.btn{display:flex; align-items:center; gap:14px; height:64px; box-sizing:border-box; padding:0 26px 0 22px; border-radius:14px; white-space:nowrap; font:600 24px/1 'Inter', sans-serif}
+.btn.rest{border:1.5px solid var(--line); color:var(--body); background:var(--veil)}
+.btn.focused{background:var(--text); color:var(--ink)}
+.tb-pill{display:flex; align-items:center; gap:12px; height:52px; box-sizing:border-box; padding:0 22px 0 18px; border-radius:26px; white-space:nowrap; font-size:22px; line-height:1}
+.sec{position:absolute; left:96px; width:440px; height:64px; box-sizing:border-box; padding:0 22px; display:flex; align-items:center; gap:18px; border-radius:14px; white-space:nowrap; font-size:24px; line-height:1}
+.group{position:absolute; margin:0; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:var(--quiet)}
+.row{position:absolute; left:616px; width:1120px; box-sizing:border-box; padding:0 24px; border-radius:14px}
+.row .label{font:600 24px/1 'Inter', sans-serif}
+.row .help{font:400 19px/1 'Inter', sans-serif}
+.mrow{display:flex; align-items:center; gap:18px; height:64px; box-sizing:border-box; padding:0 24px 0 22px; border-radius:14px; font:500 24px/1 'Inter', sans-serif}
+.mrow.rest{border:1.5px solid var(--dialogline); color:var(--body)}
+.mrow.focused{background:var(--text); color:var(--ink); font-weight:600}
+.mrow .val{margin-left:auto; font:500 19px/1 'JetBrains Mono', monospace}
+.swatch{position:absolute; width:120px; height:116px}
+.swatch .dot{position:absolute; left:30px; top:6px; width:60px; height:60px; border-radius:30px; box-sizing:border-box}
+.swatch .name{position:absolute; left:0; top:82px; width:120px; text-align:center; font:500 19px/24px 'Inter', sans-serif; white-space:nowrap}
+.modecard{position:absolute; width:236px; height:146px}
+.modecard .pic{position:absolute; left:0; top:0; width:236px; height:118px; border-radius:14px; overflow:hidden; box-sizing:border-box}
+.modecard .name{position:absolute; left:0; top:126px; width:236px; text-align:center; font:500 19px/24px 'Inter', sans-serif; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- ======================= Inicio, and the resume dialog over it ======================= -->
+<sc-if value="{{screen === 'inicio' || screen === 'dialogo'}}" hint-placeholder-val="{{true}}">
+<!-- The hero's art (1400x820 from 520) fades into the page: its left and its foot in the page's
+     colour, whatever the mode (scrims/hero-left.png and hero-bottom.png, tinted with ground) -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:{{coast.art}}">
+<sc-for list="{{coast.shapes}}" as="s"><div style="{{s}}"></div></sc-for>
+</div>
+<div aria-hidden="true" class="abs" style="left:519px; top:0; width:861px; height:820px; background:linear-gradient(90deg, var(--ground) 0%, {{fade.f82}} 30%, {{fade.f0}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, {{fade.f0}} 0%, {{fade.f86}} 55%, var(--ground) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:var(--ground)"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, {{fade.f85}} 0%, {{fade.f0}} 70%)"></div>
+
+<p class="abs display" style="left:96px; top:120px; margin:0; font-size:84px; line-height:0.95; color:var(--text)">Orilla Norte</p>
+<div class="abs" style="left:96px; top:217px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="currentColor"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">8,1</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:var(--meta)">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:var(--separator)"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:var(--body)">Serie · 2025 · T2 E5 «El faro» · 52 min · Drama · 4K HDR</span>
+</div>
+<p class="abs" style="left:96px; top:268px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:var(--body)">Inés vuelve al pueblo para cerrar la casa de su padre y descubre que el faro lleva meses encendiéndose solo. Nadie en el puerto quiere hablar de la última noche que estuvo abierto.</p>
+<div class="abs" style="left:96px; top:409px; width:280px; height:6px; border-radius:3px; overflow:hidden; background:var(--herotrack)"><div style="width:68%; height:6px; background:var(--accent)"></div></div>
+<p class="abs mono" style="left:392px; top:402px; margin:0; font-weight:500; font-size:21px; line-height:21px; color:var(--meta)">quedan 17 min</p>
+
+<div class="rowtitle" style="left:96px; top:458px"><b>Seguir viendo</b></div>
+<sc-for list="{{cards}}" as="c">
+<div class="item card {{c.focus ? 'focus' : ''}}" style="left:{{c.x}}px; top:508px; background:{{c.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.62) 100%)"></div>
+<span class="ctitle">{{c.title}}</span>
+<sc-if value="{{c.pct}}" hint-placeholder-val="{{true}}"><div class="cbar"><div style="width:{{c.pct}}%; height:6px; background:var(--daccent)"></div></div></sc-if>
+</div>
+<p class="caption" style="left:{{c.x}}px; top:{{c.focus ? 725 : 718}}px">{{c.chip}}<span>{{c.remaining}}</span></p>
+</sc-for>
+
+<div class="rowtitle" style="left:96px; top:778px; width:1656px"><b>Top 10 de la semana</b><span style="flex:1 1 auto"></span><span style="font:500 17px/40px 'JetBrains Mono', monospace; color:var(--quiet)">según TMDb</span></div>
+<sc-for list="{{top}}" as="t">
+<svg aria-hidden="true" class="abs" style="left:{{t.rankX}}px; top:944px; overflow:visible" width="244" height="236"><text x="4" y="228" style="font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:318px; letter-spacing:-0.04em" fill="var(--rankfill)" stroke="var(--rankstroke)" stroke-width="8" paint-order="stroke">{{t.rank}}</text></svg>
+<div class="item poster" style="left:{{t.x}}px; top:838px; background:{{t.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 48%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ptitle">{{t.title}}</span>
+<sc-if value="{{t.is4k}}" hint-placeholder-val="{{false}}"><span class="b4k">4K</span></sc-if>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- ======================= The film page, and the item menu over it ======================= -->
+<sc-if value="{{screen === 'ficha' || screen === 'menu'}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden; background:{{peaks.art}}">
+<sc-for list="{{peaks.shapes}}" as="s"><div style="{{s}}"></div></sc-for>
+</div>
+<div aria-hidden="true" class="abs" style="left:519px; top:0; width:1301px; height:820px; background:linear-gradient(90deg, var(--ground) 0%, {{fade.f90}} 36%, {{fade.f55}} 62%, {{fade.f0}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:380px; width:1920px; height:440px; background:linear-gradient(180deg, {{fade.f0}} 0%, {{fade.f85}} 55%, var(--ground) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:var(--ground)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:150px; background:linear-gradient(180deg, {{fade.f60}} 0%, {{fade.f0}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, {{fade.f85}} 0%, {{fade.f0}} 70%)"></div>
+
+<p class="abs display" style="left:96px; top:132px; margin:0; font-size:84px; line-height:0.95; color:var(--text)">Hielo Fino</p>
+<div class="abs" style="left:96px; top:231px; height:30px; display:flex; align-items:center; white-space:nowrap">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="currentColor"></path></svg>
+<span style="margin-left:8px; font:600 26px/30px 'Inter', sans-serif">7,4</span>
+<span style="margin-left:8px; font:500 17px/30px 'JetBrains Mono', monospace; color:var(--meta)">TMDb</span>
+<span aria-hidden="true" style="width:1px; height:22px; margin:0 18px; background:var(--separator)"></span>
+<span style="font:500 24px/30px 'JetBrains Mono', monospace; color:var(--body)">Película · 2024 · 1 h 58 min · Aventura · Drama · 4K HDR</span>
+<span style="margin-left:18px; width:40px; height:26px; box-sizing:border-box; border:1.5px solid var(--ageline); border-radius:5px; font:500 17px/23px 'JetBrains Mono', monospace; text-align:center; color:var(--body)">12</span>
+</div>
+<p class="abs" style="left:96px; top:278px; width:860px; margin:0; font:400 26px/39px 'Inter', sans-serif; color:var(--body)">Una guía de montaña y un periodista quedan atrapados en un refugio durante la peor nevada en cuarenta años. Para bajar con vida tendrán que contarse lo que llevan años...</p>
+<p class="abs mono" style="left:96px; top:414px; margin:0; font-weight:500; font-size:21px; line-height:21px; color:var(--meta)">Dirección Mario Ibarra · Guion Lía Campos</p>
+<div class="abs" style="left:96px; top:452px; width:280px; height:6px; border-radius:3px; overflow:hidden; background:var(--herotrack)"><div style="width:55%; height:6px; background:var(--accent)"></div></div>
+<p class="abs mono" style="left:392px; top:445px; margin:0; font-weight:500; font-size:21px; line-height:21px; color:var(--meta)">quedan 53 min</p>
+
+<div class="abs" style="left:96px; top:516px; display:flex; gap:16px">
+<div class="btn focused"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reanudar desde 1:05:12</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Desde el principio</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"></rect><path d="M10 9.2v5.6l4.6-2.8z" fill="currentColor" stroke="none"></path></svg>Tráiler</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>Mi lista</div>
+</div>
+<p class="abs mono" style="left:96px; top:600px; margin:0; font-weight:500; font-size:17px; line-height:22px; color:var(--quiet)">Mantén OK para más opciones</p>
+
+<div class="rowtitle" style="left:96px; top:652px"><b>Reparto</b><i>15</i></div>
+<sc-for list="{{cast}}" as="p">
+<span aria-hidden="true" class="abs" style="left:{{p.x}}px; top:712px; width:168px; height:168px; border-radius:84px; background:{{p.art}}"></span>
+<p class="abs" style="left:{{p.x - 22}}px; top:894px; width:212px; margin:0; text-align:center; font:600 21px/28px 'Inter', sans-serif; white-space:nowrap; color:var(--text)">{{p.name}}</p>
+<p class="abs mono" style="left:{{p.x - 22}}px; top:924px; width:212px; margin:0; text-align:center; font-weight:500; font-size:17px; line-height:22px; color:var(--quiet); white-space:nowrap">{{p.role}}</p>
+</sc-for>
+<div class="rowtitle" style="left:96px; top:990px"><b>Más como esta</b></div>
+</sc-if>
+
+<!-- ======================= Ajustes: Pantalla, with Modo and Color de acento ======================= -->
+<sc-if value="{{screen === 'ajustes'}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 10% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 40%)"></div>
+<p class="abs" style="left:96px; top:128px; margin:0; font:600 36px/46px 'Inter', sans-serif">Ajustes</p>
+<sc-for list="{{sections}}" as="x">
+<div class="sec" style="top:{{x.y}}px; background:{{x.bg}}; color:{{x.fg}}; font-weight:{{x.weight}}">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg>
+<span style="flex:1 1 auto">{{x.label}}</span>
+<sc-if value="{{x.external}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg></sc-if>
+</div>
+</sc-for>
+<div class="abs" style="left:576px; top:212px; width:1px; height:770px; background:var(--panelline)"></div>
+
+<p class="abs" style="left:640px; top:206px; margin:0; font:600 32px/40px 'Inter', sans-serif">Pantalla</p>
+<p class="abs" style="left:640px; top:252px; margin:0; font:400 22px/30px 'Inter', sans-serif; color:var(--meta)">El aspecto de Kodyfin, el salvapantallas y el reloj.</p>
+
+<p class="group" style="left:640px; top:322px">ASPECTO</p>
+<!-- Modo: three cards, each a little page of its mode with a surface, text and this accent; the one
+     in use carries the check, the focused one the ring and the zoom, as a poster -->
+<div class="row" style="top:356px; height:196px; background:{{modeRowBg}}">
+<p class="abs label" style="left:24px; top:26px; margin:0; color:var(--text)">Modo</p>
+<p class="abs help" style="left:24px; top:62px; margin:0; width:300px; line-height:26px; color:var(--meta)">Oscuro, negro para pantallas OLED o claro. El reproductor sigue oscuro.</p>
+<sc-for list="{{modes}}" as="o">
+<div class="modecard" style="left:{{o.x}}px; top:22px">
+<div class="pic" style="background:{{o.ground}}; {{o.focus ? 'box-shadow:0 0 0 4px var(--text); transform:scale(1.06)' : 'box-shadow:inset 0 0 0 1.5px ' + o.edge}}">
+<div class="abs" style="left:16px; top:16px; width:70px; height:86px; border-radius:8px; background:{{o.art}}"></div>
+<div class="abs" style="left:100px; top:20px; width:84px; height:10px; border-radius:5px; background:{{o.text}}"></div>
+<div class="abs" style="left:100px; top:40px; width:118px; height:7px; border-radius:4px; background:{{o.meta}}"></div>
+<div class="abs" style="left:100px; top:54px; width:82px; height:7px; border-radius:4px; background:{{o.meta}}"></div>
+<div class="abs" style="left:100px; top:76px; width:120px; height:26px; border-radius:7px; background:{{o.surface}}; box-shadow:inset 0 0 0 1px {{o.line}}"></div>
+<div class="abs" style="left:110px; top:87px; width:64px; height:5px; border-radius:3px; background:{{o.accent}}"></div>
+<sc-if value="{{o.current}}" hint-placeholder-val="{{true}}">
+<span class="abs" style="right:10px; top:10px; width:28px; height:28px; border-radius:14px; background:{{o.text}}; display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{o.ground}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</sc-if>
+</div>
+<p class="name" style="margin:0; color:{{o.focus ? 'var(--text)' : 'var(--meta)'}}; font-weight:{{o.focus || o.current ? 600 : 500}}; transform:{{o.focus ? 'translateY(4px)' : 'none'}}">{{o.label}}</p>
+</div>
+</sc-for>
+</div>
+
+<!-- Color de acento: eight swatches, each the accent as this mode draws it -->
+<div class="row" style="top:560px; height:180px; background:{{accentRowBg}}">
+<p class="abs label" style="left:24px; top:26px; margin:0; color:var(--text)">Color de acento</p>
+<p class="abs help" style="left:24px; top:62px; margin:0; width:300px; line-height:26px; color:var(--meta)">El progreso, lo nuevo y los interruptores.</p>
+<sc-for list="{{swatches}}" as="w">
+<div class="swatch" style="left:{{w.x}}px; top:30px">
+<div class="dot" style="background:{{w.colour}}; {{w.focus ? 'box-shadow:0 0 0 4px var(--ground), 0 0 0 8px var(--text); transform:scale(1.1)' : ''}}">
+<sc-if value="{{w.current}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" style="position:absolute; left:15px; top:15px" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="{{w.tick}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+</div>
+<p class="name" style="margin:0; color:{{w.focus ? 'var(--text)' : 'var(--meta)'}}; font-weight:{{w.focus || w.current ? 600 : 500}}; transform:{{w.focus ? 'translateY(3px)' : 'none'}}">{{w.label}}</p>
+</div>
+</sc-for>
+</div>
+
+<p class="group" style="left:640px; top:764px">SALVAPANTALLAS</p>
+<sc-for list="{{rows}}" as="r">
+<div class="row" style="top:{{r.y}}px; height:72px; display:flex; align-items:center; gap:24px; background:var(--panelrow)">
+<div style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span class="label" style="color:var(--text)">{{r.label}}</span><span class="help" style="color:var(--meta)">{{r.help}}</span></div>
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:var(--body)">{{r.value}}</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--body)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</div>
+</sc-for>
+<p class="abs mono" style="left:96px; top:1012px; margin:0; font-weight:500; font-size:17px; line-height:24px; color:var(--quiet)">OK para cambiar · Atrás o Izquierda para volver a las secciones</p>
+</sc-if>
+
+<!-- ======================= Dialogs over the page: the page dimmed ======================= -->
+<sc-if value="{{screen === 'dialogo'}}" hint-placeholder-val="{{false}}">
+<div class="fill" style="background:var(--dialogdim)"></div>
+<div class="abs" style="left:580px; top:330px; width:760px; height:416px; box-sizing:border-box; border-radius:20px; background:var(--dialog); box-shadow:inset 0 0 0 1.5px var(--dialogline)">
+<p class="abs mono" style="left:41px; top:40px; margin:0; font-weight:500; font-size:17px; line-height:22px; letter-spacing:0.14em; color:var(--quiet)">ORILLA NORTE · T2 E5</p>
+<p class="abs" style="left:40px; top:68px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:var(--text)">¿Seguir donde lo dejaste?</p>
+<div class="abs" style="left:41px; top:138px; width:320px; height:6px; border-radius:3px; overflow:hidden; background:var(--herotrack)"><div style="width:68%; height:6px; background:var(--accent)"></div></div>
+<p class="abs mono" style="left:377px; top:130px; margin:0; font-weight:500; font-size:19px; line-height:22px; color:var(--meta)">35:20 de 52:00</p>
+<div class="abs mrow focused" style="left:41px; top:178px; width:680px; height:72px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Reanudar desde 35:20</div>
+<div class="abs mrow rest" style="left:41px; top:262px; width:680px; height:72px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Empezar desde el principio</div>
+<p class="abs mono" style="left:41px; top:356px; margin:0; font-weight:500; font-size:17px; line-height:22px; color:var(--quiet)">Atrás para cerrar</p>
+</div>
+</sc-if>
+
+<sc-if value="{{screen === 'menu'}}" hint-placeholder-val="{{false}}">
+<div class="fill" style="background:var(--dialogdim)"></div>
+<div class="abs" style="left:580px; top:200px; width:760px; height:680px; box-sizing:border-box; border-radius:20px; background:var(--dialog); box-shadow:inset 0 0 0 1.5px var(--dialogline)">
+<p class="abs mono" style="left:41px; top:40px; margin:0; font-weight:500; font-size:17px; line-height:22px; letter-spacing:0.14em; color:var(--quiet)">PELÍCULA · 2024 · 1 H 58 MIN</p>
+<p class="abs" style="left:40px; top:68px; margin:0; font:600 36px/46px 'Inter', sans-serif; color:var(--text)">Hielo fino</p>
+<div class="abs" style="left:41px; top:141px; display:flex; flex-direction:column; gap:8px; width:680px">
+<sc-for list="{{menu}}" as="e">
+<div class="mrow {{e.focus ? 'focused' : 'rest'}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.icon}}"></path></svg>{{e.label}}<span class="val" style="color:{{e.focus ? 'var(--inksub)' : 'var(--quiet)'}}">{{e.value}}</span></div>
+</sc-for>
+</div>
+<div class="abs" style="left:41px; top:514px; width:680px; height:1px; background:var(--dialogline)"></div>
+<div class="abs mrow rest" style="left:41px; top:534px; width:680px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>Añadir a Mi lista</div>
+<p class="abs mono" style="left:41px; top:628px; margin:0; font-weight:500; font-size:17px; line-height:22px; color:var(--quiet)">Atrás para cerrar</p>
+</div>
+</sc-if>
+
+<!-- The top bar and the clock, over every page: the place on show at 10 % of the text colour, the
+     others quiet; the focused pill, the text colour with the ink -->
+<sc-if value="{{screen !== 'dialogo' && screen !== 'menu'}}" hint-placeholder-val="{{true}}">
+<div class="abs" style="left:96px; top:42px; display:flex; gap:8px">
+<sc-for list="{{bar}}" as="b">
+<div class="tb-pill" style="background:{{b.bg}}; color:{{b.fg}}; font-weight:{{b.weight}}">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+<span>{{b.label}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<p class="clock">{{clock}}</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"screen":{"editor":"enum","options":["inicio","ficha","ajustes","dialogo","menu"],"default":"inicio","section":"Estado"},"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"focus":{"editor":"text","default":"blue","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const screen = this.props.screen ?? 'inicio';
+    const mode = this.props.mode ?? 'dark';
+    const accent = this.props.accent ?? 'mint';
+    const P = Object.assign({}, T.modes[mode], { accent: T.accents[accent][mode] });
+    const D = Object.assign({}, T.modes.dark, { accent: T.accents[accent].dark });
+    const light = mode === 'light';
+    // The page's colours, and the dark look's (--d*) for what lies on artwork
+    const vars = Object.entries(P).map(([k, v]) => '--' + k + ':' + v).concat(
+      Object.entries(D).map(([k, v]) => '--d' + k + ':' + v),
+      ['--veil:' + (light ? 'rgba(255,255,255,0.6)' : 'rgba(10,11,14,0.4)'),
+       '--rankstroke:' + P.rankedge]).join('; ');
+    // The page colour at an alpha, for the fades of artwork into the page
+    const hex = P.ground.replace('#', '');
+    const rgb = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
+    const f = (a) => 'rgba(' + rgb + ',' + a + ')';
+    const fade = { f0: f(0), f55: f(0.55), f60: f(0.6), f82: f(0.82), f85: f(0.85), f86: f(0.86), f90: f(0.9) };
+    const A = {
+      coast: 'radial-gradient(circle at 72% 56%, rgba(255,196,128,0.6) 0%, rgba(255,196,128,0) 22%), linear-gradient(180deg, #16243f 0%, #3b3a63 28%, #8c5b74 46%, #e59a63 57%, #1f3d47 60%, #0b171b 100%)',
+      desert: 'radial-gradient(circle at 30% 30%, rgba(255,236,190,0.55) 0%, rgba(255,236,190,0) 30%), linear-gradient(170deg, #f4c27a 0%, #d9844f 45%, #6e3b2a 78%, #2a1510 100%)',
+      forest: 'linear-gradient(180deg, #b7c4b4 0%, #6f8676 34%, #2e4637 66%, #121c16 100%)',
+      pink: 'radial-gradient(circle at 65% 35%, rgba(255,220,210,0.5) 0%, rgba(255,220,210,0) 28%), linear-gradient(170deg, #ffb6a3 0%, #e86f86 45%, #5a2a5e 100%)',
+      teal: 'linear-gradient(190deg, #0b3a4a 0%, #127c86 52%, #9fe0d4 100%)',
+      snow: 'linear-gradient(180deg, #e3edf5 0%, #9fbbd3 42%, #3a5672 78%, #1a2738 100%)',
+      noir: 'radial-gradient(circle at 70% 25%, rgba(255,80,60,0.45) 0%, rgba(255,80,60,0) 35%), linear-gradient(135deg, #0b0b0b 0%, #2a0a0a 50%, #8f1a1a 100%)',
+      golden: 'linear-gradient(175deg, #ffd58a 0%, #f0a04b 34%, #6b5b2e 70%, #2b2414 100%)',
+      sea: 'linear-gradient(175deg, #a8e6e0 0%, #2f9aa8 45%, #0d3b4f 100%)',
+      space: 'radial-gradient(circle at 32% 28%, #8c6cf0 0%, #3a2a80 30%, #120c2c 70%, #07060f 100%)'
+    };
+    const coast = {
+      art: 'radial-gradient(circle at 74% 57%, rgba(255,200,140,0.6) 0%, rgba(255,170,110,0.18) 11%, rgba(255,170,110,0) 24%), linear-gradient(180deg, #16243f 0%, #3b3a63 27%, #8c5b74 45%, #e59a63 56.5%, #f6c07f 59.5%, #1f3d47 60%, #142c33 72%, #0b171b 100%)',
+      shapes: [
+        'position:absolute; left:860px; top:468px; width:600px; height:220px; background:#0b1418; clip-path:polygon(0 100%, 7% 58%, 20% 40%, 38% 31%, 58% 27%, 78% 21%, 100% 18%, 100% 100%)',
+        'position:absolute; left:1150px; top:300px; width:44px; height:240px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)',
+        'position:absolute; left:1159px; top:284px; width:26px; height:20px; border-radius:6px; background:#ffe6b8; box-shadow:0 0 40px 16px rgba(255,214,150,0.55)'
+      ]
+    };
+    const peaks = {
+      art: 'linear-gradient(180deg, #b4c8dc 0%, #7d98b8 32%, #48627f 58%, #1c2a3c 100%)',
+      shapes: [
+        'position:absolute; left:0; top:300px; width:1400px; height:420px; background:linear-gradient(180deg, #eef3f8 0%, #a9bed3 30%, #5f7893 100%); clip-path:polygon(0 70%, 12% 45%, 22% 58%, 35% 24%, 47% 50%, 60% 16%, 72% 46%, 84% 30%, 100% 54%, 100% 100%, 0 100%)',
+        'position:absolute; left:0; top:470px; width:1400px; height:350px; background:linear-gradient(180deg, #3b5268 0%, #1a2635 100%); clip-path:polygon(0 62%, 14% 32%, 27% 56%, 43% 22%, 57% 52%, 73% 28%, 87% 54%, 100% 38%, 100% 100%, 0 100%)'
+      ]
+    };
+    const cards = [
+      { title: 'Orilla Norte', chip: 'T2 · E5', remaining: ' · quedan 17 min', pct: 68, art: A.coast, focus: true },
+      { title: 'Ámbar', chip: 'Película', remaining: ' · quedan 45 min', pct: 35, art: A.desert },
+      { title: 'Ciervo', chip: 'Siguiente · T1 E3', remaining: '', pct: 0, art: A.forest },
+      { title: 'Ruido Rosa', chip: 'T3 · E1', remaining: ' · quedan 41 min', pct: 12, art: A.pink },
+      { title: 'Cobalto', chip: 'T1 · E7', remaining: ' · quedan 22 min', pct: 50, art: A.teal }
+    ].map((c, i) => Object.assign(c, { x: 96 + i * 376 }));
+    const top = [
+      { title: 'Kilómetro 9', art: A.golden, is4k: true }, { title: 'Hielo Fino', art: A.snow, is4k: true },
+      { title: 'Marea Viva', art: A.sea }, { title: 'Doce Lunas', art: A.space, is4k: true }, { title: 'Sal y Plomo', art: A.noir }
+    ].map((t, i) => Object.assign(t, { rank: String(i + 1), x: 96 + 136 + i * 400, rankX: 96 + i * 400 }));
+    const people = [['Marta Solís', 'como Nuria'], ['Iker Domínguez', 'como Pablo'], ['Ana Belmonte', 'como Teresa'],
+      ['Jon Arrieta', 'como el guarda'], ['Rocío Valle', 'como Elena'], ['Hugo Serrano', 'como Rubén'],
+      ['Clara Ibáñez', 'como Marta'], ['Luis Pardo', 'como Andrés'], ['Eva Rubio', 'como Sara']];
+    const tones = ['#4a5878', '#3f5f50', '#6a4552', '#5e4c3a', '#3f5a6e', '#55505e', '#4a5878', '#3f5f50', '#6a4552'];
+    const cast = people.map((p, i) => ({ name: p[0], role: p[1], x: 96 + i * 220,
+      art: 'linear-gradient(160deg, ' + tones[i] + ' 0%, #1c2028 100%)' }));
+    const icons = {
+      search: 'M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5',
+      home: 'M4 10.5L12 4l8 6.5V20h-5.5v-5.5h-5V20H4z',
+      heart: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+      settings: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+      account: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z', play: 'M6 4l14 8-14 8z',
+      screen: 'M3 5h18v12H3zM8 21h8M12 17v4', kodi: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1',
+      about: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01',
+      restart: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', trailer: 'M2.5 8a3 3 0 0 1 3-3h13a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3zM10 9.2v5.6l4.6-2.8z',
+      versions: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5', seen: 'M5 12.5l4.5 4.5L19 7.5'
+    };
+    const here = screen === 'ajustes' ? 'settings' : (screen === 'inicio' ? 'home' : 'none');
+    const bar = [['search', 'Buscar', icons.search], ['home', 'Inicio', icons.home], ['mylist', 'Mi lista', icons.heart],
+                 ['settings', 'Ajustes', icons.settings]].map((b) => ({ key: b[0], label: b[1], icon: b[2],
+      bg: b[0] === here ? P.selected : 'transparent', fg: b[0] === here ? P.text : P.meta, weight: b[0] === here ? 600 : 500 }));
+    // Ajustes' Pantalla: the sections, Pantalla on show while its settings have the focus
+    const sections = [['Cuentas', icons.account], ['Reproducción', icons.play], ['Inicio', 'M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5'],
+      ['Pantalla', icons.screen], ['Ajustes de Kodi', icons.kodi, true], ['Acerca de', icons.about]].map((x, i) => ({
+      label: x[0], icon: x[1], external: !!x[2], y: 212 + i * 72,
+      bg: i === 3 ? P.selected : 'transparent', fg: i === 3 ? P.text : P.meta, weight: i === 3 ? 600 : 500 }));
+    // What has the focus in Ajustes: an accent's swatch (blue by default), or a mode's card (mode:light)
+    const focusOn = this.props.focus ?? 'blue';
+    const names = { mint: 'Menta', blue: 'Azul', lavender: 'Lavanda', amber: 'Ámbar', coral: 'Coral', pink: 'Rosa',
+                    lime: 'Lima', neutral: 'Neutro' };
+    const swatches = Object.keys(T.accents).map((k, i) => {
+      const colour = T.accents[k][mode];
+      // The check in the swatch in use: the page's ink on the light swatches, white on the dark ones
+      const rgbs = [1, 3, 5].map((j) => parseInt(colour.slice(j, j + 2), 16) / 255);
+      const lum = 0.2126 * rgbs[0] + 0.7152 * rgbs[1] + 0.0722 * rgbs[2];
+      return { key: k, label: names[k], colour: colour, x: 330 + i * 94, focus: k === focusOn, current: k === accent,
+               tick: lum > 0.45 ? '#0A0B0E' : '#FFFFFF' };
+    });
+    const looks = { dark: 'Oscuro', black: 'Negro', light: 'Claro' };
+    const modes = ['dark', 'black', 'light'].map((k, i) => {
+      const M = T.modes[k];
+      return { key: k, label: looks[k], x: 330 + i * 252, current: k === mode, focus: focusOn === 'mode:' + k,
+               ground: M.ground, surface: M.surface, text: M.text, meta: M.meta, line: M.line, edge: P.line,
+               accent: T.accents[accent][k], art: 'linear-gradient(170deg, #f0a04b 0%, #8c5b74 50%, #16243f 100%)' };
+    });
+    const rows = [
+      { label: 'Salvapantallas', help: 'Tras unos minutos sin tocar el mando', value: 'Portadas de Kodyfin', y: 798 },
+      { label: 'Empieza tras', help: 'Minutos sin tocar el mando', value: '5 min', y: 878 }
+    ];
+    const menu = [
+      { label: 'Reanudar desde 1:05:12', value: 'quedan 53 min', icon: icons.play, focus: true },
+      { label: 'Desde el principio', value: '', icon: icons.restart },
+      { label: 'Ver tráiler', value: '2:14', icon: icons.trailer },
+      { label: 'Elegir versión', value: '4K HDR', icon: icons.versions },
+      { label: 'Marcar como vista', value: '', icon: icons.seen }
+    ];
+    return {
+      screen: screen, vars: vars, fade: fade, coast: coast, peaks: peaks, cards: cards, top: top, cast: cast,
+      bar: bar, sections: sections, swatches: swatches, modes: modes, rows: rows, menu: menu,
+      // The pickers' rows keep the rows' plate, focused or not: the focus is the ring on a choice
+      modeRowBg: P.panelrow, accentRowBg: P.panelrow,
+      clock: screen === 'ajustes' ? '22:15' : '21:43'
+    };
+  }
+}
+</script>
+</body>
+</html>
