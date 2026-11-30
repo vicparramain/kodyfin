@@ -413,6 +413,12 @@ class Skips(object):
             self.save_memory()
         if self.session.credits_reached:
             self.mark_watched(self.item_id)
+        log("next episode {}".format(upcoming.id[:8]))
+        self.switch_to(player, upcoming.id, upcoming.ticks)
+
+    def switch_to(self, player, item_id, ticks):
+        """Another episode in place of this one (the next, or one picked in the OSD's Episodios):
+        under the cover, the one playing paused, through the plugin's play action from `ticks`."""
         try:
             playing_file = player.getPlayingFile()
         except RuntimeError:
@@ -420,9 +426,8 @@ class Skips(object):
         HOME.setProperty(SWITCHING, "1")
         if not xbmc.getCondVisibility("Player.Paused"):
             player.pause()  # a toggle
-        self.switch = (time.monotonic(), playing_file, pages.seconds(upcoming.ticks))
-        log("next episode {}".format(upcoming.id[:8]))
-        xbmc.executebuiltin(PLAY.format(PLUGIN, upcoming.id, upcoming.ticks))
+        self.switch = (time.monotonic(), playing_file, pages.seconds(ticks))
+        xbmc.executebuiltin(PLAY.format(PLUGIN, item_id, ticks))
 
     def watch_switch(self, player):
         """The cover goes once the next episode plays where it should, or after a while."""

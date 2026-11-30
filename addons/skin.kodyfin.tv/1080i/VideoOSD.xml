@@ -14,11 +14,16 @@
   <defaultcontrol always="true">9100</defaultcontrol>
   <!-- Info in full screen (DialogFullScreenInfo.xml) opens the OSD on its Info panel -->
   <onload condition="Window.IsVisible(fullscreeninfo)">Dialog.Close(fullscreeninfo,true)</onload>
-  <onload condition="$EXP[OsdSkipShows] + !$EXP[OsdOpensOnInfo]">SetFocus(9110)</onload>
+  <onload condition="$EXP[OsdSkipShows] + !$EXP[OsdOpensOnInfo] + !$EXP[OsdOpensOnCast]">SetFocus(9110)</onload>
   <onload condition="$EXP[OsdOpensOnInfo] + $EXP[OsdOffersVersion]">SetFocus(9332)</onload>
   <onload condition="$EXP[OsdOpensOnInfo] + ![$EXP[OsdOffersVersion]]">SetFocus(9331)</onload>
+  <!-- Back from a person page opened from Reparto: Reparto again, on the same person -->
+  <onload condition="$EXP[OsdOpensOnCast]">SetFocus(9321,$INFO[Window(Home).Property(kodyfin.osd.castat)],absolute)</onload>
   <onload>ClearProperty(kodyfin.osd.open,home)</onload>
+  <onload>ClearProperty(kodyfin.osd.castat,home)</onload>
   <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
+  <!-- The Episodios panel shows the season playing again at the next opening -->
+  <onunload>NotifyAll(service.kodyfin,osd.closed)</onunload>
   <controls>
     <control type="group">
       <animation effect="fade" time="180">WindowOpen</animation>
@@ -137,8 +142,11 @@
 
         <!-- Pills, right-aligned. Audio y subtítulos (one button, as Netflix has, its name only:
              mockup 73) opens its panel on the audio track in use, Reparto the cast panel, Info the
-             Info panel (on Elegir otra versión when it offers one); Siguiente episodio plays the next
-             episode the service found, from where it was left. -->
+             Info panel (on Elegir otra versión when it offers one), Capítulos (a file with two or
+             more chapters, mockup 126) its panel on the chapter playing, Episodios (an episode,
+             mockup 125) its panel on the episode playing; Siguiente episodio plays the next
+             episode the service found, from where it was left. From what plays to what comes next:
+             the file, then its chapters, then the series. -->
         <control type="grouplist" id="9200">
           <left>336</left>
           <top>980</top>
@@ -176,6 +184,24 @@
             <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.id))"/>
           </include>
           <include content="OsdPill">
+            <param name="id" value="9206"/>
+            <param name="icon" value="chapters"/>
+            <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31732]"/>
+            <param name="click" value="SetFocus(9341,$INFO[Window(Home).Property(kodyfin.np.chat)],absolute)"/>
+            <param name="click2" value="SetFocus(9341,0,absolute)"/>
+            <param name="click2_if" value="String.IsEmpty(Window(Home).Property(kodyfin.np.chat))"/>
+            <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.ccount))"/>
+          </include>
+          <include content="OsdPill">
+            <param name="id" value="9207"/>
+            <param name="icon" value="episodes"/>
+            <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31731]"/>
+            <param name="click" value="SetFocus(9402,$INFO[Window(Home).Property(kodyfin.np.eat)],absolute)"/>
+            <param name="click2" value="SetFocus(9402,0,absolute)"/>
+            <param name="click2_if" value="String.IsEmpty(Window(Home).Property(kodyfin.np.eat))"/>
+            <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.season))"/>
+          </include>
+          <include content="OsdPill">
             <param name="id" value="9205"/>
             <param name="icon" value="next"/>
             <param name="label" value="&#x2003;&#x2002;$LOCALIZE[31103]"/>
@@ -190,6 +216,8 @@
       <include>OsdTracksPanel</include>
       <include>OsdCastPanel</include>
       <include>OsdInfoPanel</include>
+      <include>OsdChaptersPanel</include>
+      <include>OsdEpisodesPanel</include>
     </control>
   </controls>
 </window>

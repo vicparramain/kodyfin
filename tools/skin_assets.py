@@ -1262,6 +1262,14 @@ OSD_ICONS = {
               ("circle", 16.5, 8, 2.6), ("line", bezier((16.5, 13), (18.7, 13), (20.3, 14.4), (20.8, 17)))], 1.8, []),
     "info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], 1.8, [disc(12, 7.6, 1.1)]),
     "next": ([], 1.8, [[(6, 5.5), (6, 18.5), (15, 12)], rounded_box(16.5, 5.5, 2.5, 13, 1)]),
+    # Capítulos (mockup 126): a list; Episodios (mockup 125): two stills, one over the other
+    "chapters": ([("line", [(4, 6), (7, 6)]), ("line", [(4, 12), (7, 12)]), ("line", [(4, 18), (7, 18)]),
+                  ("line", [(10, 6), (20, 6)]), ("line", [(10, 12), (20, 12)]), ("line", [(10, 18), (20, 18)])],
+                 1.8, []),
+    "episodes": ([("rect", 3, 4.5, 18, 6, 1.5), ("rect", 3, 13.5, 18, 6, 1.5)], 1.8, []),
+    # The episode playing, in the Episodios panel: three bars, as a level meter
+    "playing": ([], 2, [rounded_box(4.5, 10.5, 4, 10.5, 1.5), rounded_box(10, 3.5, 4, 17.5, 1.5),
+                        rounded_box(15.5, 13.5, 4, 7.5, 1.5)]),
     # Saltar intro (26 px) and the check of the track in use (panels)
     "skip": ([("line", [(5, 6), (11, 12), (5, 18)]), ("line", [(12, 6), (18, 12), (12, 18)])], 2.2, []),
     "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, []),
@@ -1272,7 +1280,7 @@ OSD_ICONS = {
              [[(4, 9.5), (4, 14.5), (7.5, 14.5), (12, 18.5), (12, 5.5), (7.5, 9.5)]]),
 }
 OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
-PILLS = ("subtitles", "cast", "info", "next")  # Audio y subtítulos wears the subtitles icon
+PILLS = ("subtitles", "cast", "info", "chapters", "episodes", "next")  # Audio y subtítulos wears the subtitles icon
 # Pill (mockup 07): 56 tall, round ends, the icon at 20 and the label at 56. 9-slice with
 # border="56,0,28,0": the left border holds the round end and the icon, so Kodi never stretches it.
 PILL_W, PILL_H, PILL_LEFT = 92, 56, 56
