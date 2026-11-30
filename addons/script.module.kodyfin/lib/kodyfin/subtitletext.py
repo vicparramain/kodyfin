@@ -20,7 +20,7 @@ Pure: no Kodi imports. The service translates with it (kodyfin.aisubs); the reca
     api = jellyfin.Client(...)
     store = Store(folder)  # the plugin's profile, subtitles/ (FOLDER)
     item = api.item(item_id)  # with its MediaSources
-    found = best(api, store, item, source_id, ["english", None])  # Subtitles, or None
+    found = best(api, store, item, source_id, ["english", None])  # a full track's Subtitles, or None
     for cue in between(found.cues, 0, 600): print(cue.start, cue.end, cue.text)
 """
 
@@ -57,65 +57,36 @@ TEXT_CODECS = {"subrip", "srt", "ass", "ssa", "webvtt", "vtt", "mov_text", "text
 IMAGE_CODECS = {"pgssub", "hdmv_pgs_subtitle", "pgs", "dvdsub", "dvd_subtitle", "vobsub", "dvbsub", "dvb_subtitle",
                 "xsub", "dvb_teletext"}
 
-IMAGE, SERVER, EMPTY = "image", "server", "empty"
+IMAGE, SERVER, EMPTY, THIN = "image", "server", "empty", "thin"
+
+# A full track has at least this many cues, or this many a minute of the title: fewer are only the
+# signs on screen, in a track the file does not flag as forced (Smile's default Spanish track holds
+# 11 cues for 117 minutes, its full one beside it). The recaps' rule (kodyfin.recap), measured on the
+# real server.
+FULL_MIN = 20
+FULL_PER_MINUTE = 1.5
+TICKS_PER_MINUTE = 600000000
 
 
 class SubtitleError(Exception):
-    """No cues: kind IMAGE (an image track has no text), SERVER (the server did not give it) or
-    EMPTY (nothing in it reads as a subtitle)."""
+    """No cues: kind IMAGE (an image track has no text), SERVER (the server did not give it: status,
+    its HTTP status, None when it did not answer), EMPTY (nothing in it reads as a subtitle) or THIN
+    (best: only tracks of the signs on screen)."""
 
-    def __init__(self, kind, message):
+    def __init__(self, kind, message, status=None):
         super().__init__(message)
         self.kind = kind
+        self.status = status
 
 
 # ----- the tracks -----------------------------------------------------------------------
 
-# A language a track's title names (files often leave the code out: "español", "1.[Eng].srt",
-# "Forzados Castellano"). Names in English, Spanish and their own language, and three-letter codes;
-# not two-letter ones, nor codes that are Spanish words ("por", "fin", "dan").
-_TITLE_LANGUAGES = {
-    "spanish": ("español", "espanol", "castellano", "spanish", "latino", "latinoamericano", "spa", "esp"),
-    "english": ("english", "inglés", "ingles", "eng"),
-    "french": ("french", "francés", "frances", "français", "francais", "fre", "fra"),
-    "italian": ("italian", "italiano", "ita"),
-    "german": ("german", "alemán", "aleman", "deutsch", "ger", "deu"),
-    "portuguese": ("portuguese", "portugués", "portugues", "português", "brasileño", "brazilian"),
-    "catalan": ("catalan", "català", "catalán", "cat"),
-    "basque": ("basque", "euskera", "euskara", "vasco", "eus", "baq"),
-    "galician": ("galician", "gallego", "galego", "glg"),
-    "japanese": ("japanese", "japonés", "japones", "jpn"),
-    "korean": ("korean", "coreano", "kor"),
-    "chinese": ("chinese", "chino", "chi", "zho"),
-    "russian": ("russian", "ruso", "rus"),
-    "dutch": ("dutch", "neerlandés", "holandés", "nld", "dut"),
-    "swedish": ("swedish", "sueco", "swe"),
-    "polish": ("polish", "polaco", "pol"),
-    "romanian": ("romanian", "rumano", "ron", "rum"),
-    "greek": ("greek", "griego", "ell", "gre"),
-    "hebrew": ("hebrew", "hebreo", "heb"),
-    "czech": ("czech", "checo", "cze", "ces"),
-    "ukrainian": ("ukrainian", "ucraniano", "ukr"),
-    "arabic": ("arabic", "árabe", "arabe"),
-    "turkish": ("turkish", "turco"),
-}
-_BY_TITLE = {word: key for key, words in _TITLE_LANGUAGES.items() for word in words}
+# A track's language by its code, else by what its title says (kodyfin.tracks.language_of): works
+# on Jellyfin's MediaStreams (Language, Title) and on Kodi's streams (language, name) alike
+language_of = track_names.language_of
 _WORDS = re.compile(r"[^\W\d_]+")
 # A track for the deaf, by its title
 _IMPAIRED = {"sdh", "cc", "hoh", "sordos"}
-
-
-def language_of(stream):
-    """A stream's language as a key of kodyfin.tracks.LANGUAGES, or None: by its code (Jellyfin's
-    Language, Kodi's language), else by what its title says (Title, or Kodi's name)."""
-    stream = stream or {}
-    key = track_names.language_key(stream.get("Language") or stream.get("language"))
-    if key:
-        return key
-    for word in _WORDS.findall((stream.get("Title") or stream.get("name") or "").lower()):
-        if word in _BY_TITLE:
-            return _BY_TITLE[word]
-    return None
 
 
 def _is_text(stream):
@@ -160,17 +131,36 @@ def text_tracks(source):
     return [track for track in tracks(source) if track.text]
 
 
-def pick(found, languages, forced=False):
-    """The text track to read in the first of `languages` (keys of kodyfin.tracks.LANGUAGES; None
-    names a track whose language is unknown) that has one: full tracks (not forced, unless forced),
-    the plain one before one for the deaf, the file's default first among equals. None if none."""
+def ranked(found, languages, forced=False):
+    """The text tracks to read, best first: those in the first of `languages` (keys of
+    kodyfin.tracks.LANGUAGES; None names a track whose language is unknown), then the next language's;
+    full tracks (not forced, unless forced), in a language the plain one before one for the deaf, the
+    file's default first among equals."""
+    order = []
     for language in languages:
         fitting = [track for track in found if track.text and track.language == language
                    and track.forced == bool(forced)]
-        if fitting:
-            fitting.sort(key=lambda track: (track.impaired, not track.default))
-            return fitting[0]
-    return None
+        fitting.sort(key=lambda track: (track.impaired, not track.default))
+        order.extend(fitting)
+    return order
+
+
+def pick(found, languages, forced=False):
+    """The first of ranked(), without reading it: None if none. best() reads them and passes over
+    a track of signs only."""
+    order = ranked(found, languages, forced)
+    return order[0] if order else None
+
+
+def minutes_of(item):
+    """A title's length in minutes (its RunTimeTicks), 0 when unknown."""
+    return ((item or {}).get("RunTimeTicks") or 0) / float(TICKS_PER_MINUTE)
+
+
+def full(cues, minutes=0):
+    """Whether a track's cues are its dialogue, not only the signs on screen: at least FULL_MIN, and
+    FULL_PER_MINUTE a minute of the title (minutes: its length, 0 when unknown)."""
+    return len(cues) >= max(FULL_MIN, FULL_PER_MINUTE * (minutes or 0))
 
 
 def fetch_format(track):
@@ -503,7 +493,7 @@ class Store(object):
         try:
             data = client.subtitle(item_id, source_id, track.index, fmt, timeout=timeout)
         except JellyfinError as error:
-            raise SubtitleError(SERVER, str(error)) from error
+            raise SubtitleError(SERVER, str(error), error.status) from error
         cues = parse(decode(data), fmt)
         if not cues:
             raise SubtitleError(EMPTY, "track {}: no cues in {} bytes".format(track.index, len(data)))
@@ -512,14 +502,33 @@ class Store(object):
         return found
 
 
-def best(client, store, item, source_id, languages, forced=False):
-    """The Subtitles of the playing source's text track in the first of `languages` it has (see
-    pick), fetched or kept; None when it has none, or the server gave none."""
+def first_full(client, store, item, source_id, languages, forced=False):
+    """The Subtitles of the playing source's best full text track: ranked()'s candidates fetched (or
+    kept) one by one until one is full(), the next of the same language first, then the next
+    language's. The first request has the server extract every text track of the file, so each
+    further one takes about 0.2 s. Forced tracks are short by nature and taken as they are.
+    SubtitleError when there is none: THIN when only tracks of signs were found, SERVER when the
+    server did not answer (the next request would wait as long), else the last candidate's."""
     source = media_source(item, source_id)
-    track = pick(text_tracks(source), languages, forced)
-    if not track:
-        return None
+    minutes = minutes_of(item)
+    last = None
+    for track in ranked(text_tracks(source), languages, forced):
+        try:
+            found = store.fetch(client, (item or {}).get("Id"), source.get("Id"), track)
+        except SubtitleError as error:
+            if error.kind == SERVER and error.status is None:
+                raise
+            last = error
+            continue
+        if forced or full(found.cues, minutes):
+            return found
+        last = SubtitleError(THIN, "track {}: {} cues, signs only".format(track.index, len(found.cues)))
+    raise last or SubtitleError(EMPTY, "no text track in those languages")
+
+
+def best(client, store, item, source_id, languages, forced=False):
+    """first_full(), or None when there is none (or the server gave none)."""
     try:
-        return store.fetch(client, (item or {}).get("Id"), source.get("Id"), track)
+        return first_full(client, store, item, source_id, languages, forced)
     except SubtitleError:
         return None
