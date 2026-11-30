@@ -1,6 +1,6 @@
 """A local test video for the player: chapters, two audio tracks and three subtitle tracks.
 
-Usage: python tools/test_video.py [--pc] [--minutes N]
+Usage: python tools/test_video.py [--pc] [--minutes N] [--foreign] [--name file.mkv]
 
 Writes build/test-video/kodyfin-test.mkv (Matroska, written here byte by byte: no ffmpeg
 needed). With --pc it also copies it into the desktop Kodi's profile folder, which the
@@ -17,6 +17,10 @@ user's watch history, so the player is tested with this file.
 - Subtitles: Spanish full (default), Spanish forced (flagged), English full; a line every few
   seconds, some of them two lines long.
 - Chapters: six, at uneven times, named as files often name them.
+- --foreign: a title without Spanish subtitles, for the AI subtitles: English audio first (the
+  default), then Castellano; subtitles English and the forced Spanish only.
+- --name: the file's name, such as one holding the item id a test stands in (JellyCon's now_playing
+  counts only for a file whose path holds its item_id).
 """
 
 import io
@@ -131,7 +135,7 @@ def cues(duration):
 
 # ----- the file --------------------------------------------------------------------------
 
-def build(minutes):
+def build(minutes, foreign=False):
     duration = int(minutes * 60)
     base = background()
     subtitles = cues(duration)
@@ -139,6 +143,10 @@ def build(minutes):
     subtitle_tracks = [(4, "spa", "Español", subtitles["spa"], True, False),
                        (5, "spa", "Español (Forzados)", subtitles["forced"], False, True),
                        (6, "eng", "English", subtitles["eng"], False, False)]
+    if foreign:
+        audio_tracks = [(2, "eng", "English", 2, True), (3, "spa", "Castellano AC3 5.1", 6, False)]
+        subtitle_tracks = [(4, "eng", "English", subtitles["eng"], False, False),
+                           (5, "spa", "Español (Forzados)", subtitles["forced"], False, True)]
 
     header = master(0x1A45DFA3, uint(0x4286, 1), uint(0x42F7, 1), uint(0x42F2, 4), uint(0x42F3, 8),
                     text(0x4282, "matroska"), uint(0x4287, 4), uint(0x4285, 2))
@@ -208,17 +216,18 @@ def build(minutes):
 def main():
     args = sys.argv[1:]
     minutes = float(args[args.index("--minutes") + 1]) if "--minutes" in args else 5
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_bytes(build(minutes))
-    print("{} ({:.1f} MB)".format(OUT, OUT.stat().st_size / 1e6))
+    out = OUT.with_name(args[args.index("--name") + 1]) if "--name" in args else OUT
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(build(minutes, foreign="--foreign" in args))
+    print("{} ({:.1f} MB)".format(out, out.stat().st_size / 1e6))
     if "--pc" in args:
         local = Path(os.environ.get("LOCALAPPDATA", ""))
         packages = sorted(local.glob("Packages/XBMCFoundation.Kodi_*"))
         if not packages:
             sys.exit("No Kodi from the Microsoft Store found on this computer")
-        target = packages[0] / "LocalCache" / "Roaming" / "Kodi" / "userdata" / OUT.name
-        target.write_bytes(OUT.read_bytes())
-        print("copied for the desktop Kodi: special://profile/" + OUT.name)
+        target = packages[0] / "LocalCache" / "Roaming" / "Kodi" / "userdata" / out.name
+        target.write_bytes(out.read_bytes())
+        print("copied for the desktop Kodi: special://profile/" + out.name)
 
 
 if __name__ == "__main__":

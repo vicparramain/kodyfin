@@ -725,6 +725,7 @@ msgctxt "#31380"
 msgid "Stops here and the TV turns itself off"
 msgstr "Para aquí y la tele se apaga sola"
 
+
 # The player: the pause screen (mockup 70)
 msgctxt "#31381"
 msgid "YOU'RE WATCHING"
@@ -733,6 +734,7 @@ msgstr "ESTÁS VIENDO"
 msgctxt "#31382"
 msgid "Ends at"
 msgstr "Termina a las"
+
 
 # The player: how it plays, in the Info panel (mockup 74)
 msgctxt "#31383"
@@ -1117,8 +1119,8 @@ msgid "Recommendations with AI"
 msgstr "Recomendaciones con IA"
 
 msgctxt "#31675"
-msgid "Chosen for you, why for Home's carousel and the AI row in Search"
-msgstr "Elegidas para ti, el porqué del carrusel de Inicio y la fila de la IA en Buscar"
+msgid "Chosen for you, the themed rows, why for the carousel and the AI row in Search"
+msgstr "Elegidas para ti, las filas temáticas, el porqué del carrusel y la fila de la IA en Buscar"
 
 msgctxt "#31676"
 msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
@@ -1135,6 +1137,34 @@ msgstr "Ver ficha"
 msgctxt "#31714"
 msgid "Carousel at the top"
 msgstr "Carrusel de Inicio"
+
+msgctxt "#31730"
+msgid "OK opens their page · the video waits, paused"
+msgstr "OK abre su ficha · el vídeo espera en pausa"
+
+msgctxt "#31731"
+msgid "Episodes"
+msgstr "Episodios"
+
+msgctxt "#31732"
+msgid "Chapters"
+msgstr "Capítulos"
+
+msgctxt "#31733"
+msgid "OK puts it on from where you left it"
+msgstr "OK lo pone desde donde lo dejaste"
+
+msgctxt "#31734"
+msgid "OK jumps there"
+msgstr "OK salta ahí"
+
+msgctxt "#31735"
+msgid "Now"
+msgstr "Ahora"
+
+msgctxt "#31800"
+msgid "Themed rows"
+msgstr "Filas temáticas"
 
 msgctxt "#31780"
 msgid "A title, a person or what you feel like"

@@ -724,6 +724,17 @@ PICK_LIST, PICK_CARD = 5050, 5052
 # path, and the carousel's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
 CHOSEN_LIST = 5350
 AI = "&ai=$INFO[Window(Home).Property(kodyfin.ai)]"
+# Filas temáticas (mockup 119): up to three rows Gemini names each day (kodyfin.themes), plain poster
+# rows titled by their first item's rowtitle, with Elegidas para ti's quiet note. They sit among the
+# recommendation rows: after Porque viste, after Novedades en series and after De tus géneros. One
+# switch in Ajustes hides all three.
+THEME_LISTS = (5360, 5370, 5380)
+
+
+def theme_row(n):
+    list_id = THEME_LISTS[n - 1]
+    return Row(list_id, "themed", "$INFO[Container({}).ListItemAbsolute(0).Property(rowtitle)]".format(list_id),
+               PLUGIN_ROW + "theme&n={}".format(n) + WATCHED + AI, None, HIDE_ROW("themes"))
 CAROUSEL_PATH = PLUGIN_ROW + "pick" + WATCHED + AI
 CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 
@@ -748,11 +759,14 @@ INICIO = (
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + WATCHED + AI, None, HIDE_ROW("chosen")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
         HIDE_ROW("because")),
+    theme_row(1),
     Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None, HIDE_ROW("recommended")),
     Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + WATCHED, None, HIDE_ROW("latest_movies")),
     Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + WATCHED, None, HIDE_ROW("latest_shows")),
+    theme_row(2),
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None, HIDE_ROW("unwatched")),
+    theme_row(3),
     Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None, HIDE_ROW("saga")),
     # kodyfin.libraries: Ajustes changes it when the libraries Inicio shows change
     Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]",
@@ -772,6 +786,8 @@ INICIO_KINDS = {
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
+    # A themed row: posters, its title Gemini's name with a quiet note (ROW_HINTS)
+    "themed": (60, 368, 460, 5, "PosterLayouts"),
     # Posters with their reason under them, two lines (AiIncludes.xml)
     "reasons": (60, 444, 524, 5, "ReasonLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
@@ -785,7 +801,7 @@ ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=
              "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)],return)")
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
 INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE, "posters": ITEM_PAGE,
-               "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
+               "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
 # Up from the first row with something, and Back from its first title: the top bar on Inicio, the
@@ -970,7 +986,7 @@ def inicio(lines):
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
                     '      <font>row</font>', '      <textcolor>text</textcolor>',
                     '      <label>{}</label>'.format(escape(spec.title)), '    </control>']
-            out += ['    ' + line for line in row_hint(kind)]
+            out += ['    ' + line for line in row_hint(kind, list_id)]
             out += ['  </control>']
         else:
             out += ['  <control type="label">',
@@ -1088,8 +1104,8 @@ def inicio(lines):
 
 
 # A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
-# or Gemini's reason for the pick on show; Elegidas para ti: who chose it)
-ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]"}
+# or Gemini's reason for the pick on show; Elegidas para ti and the themed rows: who chose them)
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]", "themed": "$LOCALIZE[31671]"}
 
 
 def quiet_hint(label, visible=None):
@@ -1104,9 +1120,13 @@ def sparkle(size, top, colour, visible=None):
             + (['  <visible>{}</visible>'.format(visible)] if visible else []) + ['</control>'])
 
 
-def row_hint(kind):
-    """The controls after a row's title in its grouplist (ROW_HINTS)."""
-    if kind == "reasons":  # "con Gemini" after a quiet sparkle (mockup 100)
+def row_hint(kind, list_id=None):
+    """The controls after a row's title in its grouplist (ROW_HINTS). A themed row's title is its first
+    item's, so its note waits for it: alone, while the row loads, it would read as a title."""
+    if kind == "themed":
+        named = "!String.IsEmpty(Container({}).ListItemAbsolute(0).Property(rowtitle))".format(list_id)
+        return sparkle(16, 19, "quiet", named) + quiet_hint(ROW_HINTS[kind], named)
+    if kind == "reasons":  # "con Gemini" after a quiet sparkle (mockups 100 and 119)
         return sparkle(16, 19, "quiet") + quiet_hint(ROW_HINTS[kind])
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
@@ -1242,6 +1262,14 @@ OSD_ICONS = {
               ("circle", 16.5, 8, 2.6), ("line", bezier((16.5, 13), (18.7, 13), (20.3, 14.4), (20.8, 17)))], 1.8, []),
     "info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], 1.8, [disc(12, 7.6, 1.1)]),
     "next": ([], 1.8, [[(6, 5.5), (6, 18.5), (15, 12)], rounded_box(16.5, 5.5, 2.5, 13, 1)]),
+    # Capítulos (mockup 126): a list; Episodios (mockup 125): two stills, one over the other
+    "chapters": ([("line", [(4, 6), (7, 6)]), ("line", [(4, 12), (7, 12)]), ("line", [(4, 18), (7, 18)]),
+                  ("line", [(10, 6), (20, 6)]), ("line", [(10, 12), (20, 12)]), ("line", [(10, 18), (20, 18)])],
+                 1.8, []),
+    "episodes": ([("rect", 3, 4.5, 18, 6, 1.5), ("rect", 3, 13.5, 18, 6, 1.5)], 1.8, []),
+    # The episode playing, in the Episodios panel: three bars, as a level meter
+    "playing": ([], 2, [rounded_box(4.5, 10.5, 4, 10.5, 1.5), rounded_box(10, 3.5, 4, 17.5, 1.5),
+                        rounded_box(15.5, 13.5, 4, 7.5, 1.5)]),
     # Saltar intro (26 px) and the check of the track in use (panels)
     "skip": ([("line", [(5, 6), (11, 12), (5, 18)]), ("line", [(12, 6), (18, 12), (12, 18)])], 2.2, []),
     "check": ([("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], 2.4, []),
@@ -1252,7 +1280,7 @@ OSD_ICONS = {
              [[(4, 9.5), (4, 14.5), (7.5, 14.5), (12, 18.5), (12, 5.5), (7.5, 9.5)]]),
 }
 OSD_ICON_SIZES = {"back": 28, "forward": 28, "pause": 26, "play": 26, "skip": 26}
-PILLS = ("subtitles", "cast", "info", "next")  # Audio y subtítulos wears the subtitles icon
+PILLS = ("subtitles", "cast", "info", "chapters", "episodes", "next")  # Audio y subtítulos wears the subtitles icon
 # Pill (mockup 07): 56 tall, round ends, the icon at 20 and the label at 56. 9-slice with
 # border="56,0,28,0": the left border holds the round end and the icon, so Kodi never stretches it.
 PILL_W, PILL_H, PILL_LEFT = 92, 56, 56
