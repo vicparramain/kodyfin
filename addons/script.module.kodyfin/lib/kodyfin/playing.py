@@ -263,13 +263,16 @@ def season_row(seasons, shown, texts):
             "snext": "true" if season and shown < len(seasons) - 1 else ""}
 
 
-def episode_rows(items, texts, image_url, playing_id):
+def episode_rows(items, texts, image_url, playing_id, marks=None, words=None):
     """{key: text} for the Episodios panel: e1 to e60, each 'E5 · El faro' (cut to its line) with
     .meta as the series page says it ('52 min · quedan 17 min'; 'Viendo ahora' for the one
     playing), .thumb, .percent and .seen (the bar and the watched mark), .playing, .id and .ticks
-    (where OK resumes it: where it was left unless it was finished, as Seguir viendo does); ecount,
-    and eat, the place of the one playing (0 first; '' when this season does not hold it). A
-    season longer than the panel shows the 60 round the one playing."""
+    (where OK resumes it: where it was left unless it was finished, as Seguir viendo does), and .tag
+    and .tagw, RELLENO or RESUMEN and its badge's width (mockup 123: marks, {episode id: "filler" or
+    "recap"} from kodyfin.filler, words its texts); ecount, and eat, the place of the one playing (0
+    first; '' when this season does not hold it). A season longer than the panel shows the 60 round
+    the one playing."""
+    from . import filler
     cards = pages.episodes(items, texts, image_url)
     ids = [card.id for card in cards]
     at = ids.index(playing_id) if playing_id in ids else -1
@@ -288,6 +291,9 @@ def episode_rows(items, texts, image_url, playing_id):
         rows[key + ".playing"] = "true" if playing else ""
         rows[key + ".id"] = card.id if card else ""
         rows[key + ".ticks"] = str(card.resume_ticks if card and not card.seen else 0) if card else ""
+        tag = filler.label((marks or {}).get(card.id), words) if card and words else ""
+        rows[key + ".tag"] = tag
+        rows[key + ".tagw"] = str(filler.tag_width(tag)) if tag else ""
     return rows
 
 
@@ -304,7 +310,12 @@ def following(episodes, current_id):
 def next_episode(episodes, current_id):
     """(id, ticks) of the following episode, from where it was left if it was started and not
     finished; (None, 0) at the end of the series."""
-    episode = following(episodes, current_id)
+    return resume_point(following(episodes, current_id))
+
+
+def resume_point(episode):
+    """(id, ticks) of an episode, from where it was left if it was started and not finished; (None,
+    0) for none."""
     if not episode:
         return None, 0
     user = episode.get("UserData") or {}

@@ -197,6 +197,13 @@ def test_series_not_started_and_in_progress(fixture, spanish):
     assert (page.buttons[0].label, page.buttons[0].value) == ("Seguir con T1 E1", "quedan 17 min")
     assert page.next_ticks == 2100 * TICKS
 
+    # Past filler (Saltar episodios de relleno, mockup 122): its quiet value says so; one begun says
+    # what is left
+    page = pages.series_page(series, fixture("seasons"), first, spanish, fake_image_url, skipped="relleno saltado")
+    assert (page.buttons[0].label, page.buttons[0].value) == ("Ver T1 E1", "relleno saltado")
+    page = pages.series_page(series, fixture("seasons"), started, spanish, fake_image_url, skipped="relleno saltado")
+    assert page.buttons[0].value == "quedan 17 min"
+
 
 def test_series_years():
     assert pages.series_years({"ProductionYear": 2023, "Status": "Continuing", "EndDate": "2025-01-01"}) == "2023"

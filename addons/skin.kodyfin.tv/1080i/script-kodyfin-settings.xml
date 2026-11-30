@@ -349,14 +349,23 @@
             </include>
             <include content="AjustesValueRow">
               <param name="id" value="2306"/>
-              <param name="up" value="2308"/><param name="down" value="2309"/>
+              <param name="up" value="2308"/><param name="down" value="2311"/>
               <param name="label" value="$LOCALIZE[31329]"/>
               <param name="help" value="$LOCALIZE[31330]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.next)]"/>
             </include>
+            <!-- Saltar episodios de relleno: an anime's next episode past the filler and recaps
+                 MyAnimeList flags (kodyfin.filler), off by default; the plugin's filler_skip -->
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2311"/>
+              <param name="up" value="2306"/><param name="down" value="2309"/>
+              <param name="label" value="$LOCALIZE[31850]"/>
+              <param name="help" value="$LOCALIZE[31851]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.fillerskip),true)"/>
+            </include>
             <include content="AjustesValueRow">
               <param name="id" value="2309"/>
-              <param name="up" value="2306"/><param name="down" value="2307"/>
+              <param name="up" value="2311"/><param name="down" value="2307"/>
               <param name="label" value="$LOCALIZE[31412]"/>
               <param name="help" value="$LOCALIZE[31413]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.filmend)]"/>

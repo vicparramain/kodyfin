@@ -1827,6 +1827,9 @@
     </control>
     <!-- The card sits at 4,4 in its layout: the mark at 12,12 on it -->
     <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
+    <!-- RELLENO or RESUMEN, MyAnimeList's flags (kodyfin.filler, mockup 122): the chips' look in their
+         corner, bottom left, 8 px over the progress bar -->
+    <include content="PosterTag"><param name="left" value="16"/><param name="top" value="161"/></include>
     <control type="progress">
       <left>4</left>
       <top>196</top>
