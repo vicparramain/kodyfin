@@ -1,4 +1,5 @@
-"""Buscar (mockup 05): our keyboard, live rows of films, series and people, and the window's end.
+"""Buscar (mockups 05, 113 and 114): our keyboard, live rows of films, series and people, the AI row,
+and the window's end.
 
 The window is an xbmcgui.WindowXML whose XML is the skin's script-kodyfin-search.xml, so our
 includes, fonts and colours apply, and Python fills its lists. The top bar's Buscar runs
@@ -20,12 +21,15 @@ one (kodyfin.search.window), and it starts empty as any new one.
 
 What the keys and rows do is kodyfin.search's; this module is the window around it.
 
-Dime qué te apetece (mockups 102 to 104), the AI mode: the sparkle key beside the mic switches it on
-and off (and Back on the keyboard off), keeping plain search's query and rows as they were. The keys
-then write the request (its own Query, longer), nothing is searched as it is typed, and Preguntar, the
-voice keyboard's Hecho or the bridge sends one request to Gemini through resources/lib/askai.py, whose
-thread this window polls in tick. The answer is one row of posters with their reasons (850). When plain
-search finds nothing for what was typed and the AI is there, one entry asks it the same text (860).
+One search (mockups 113 and 114, which replaced Dime qué te apetece's mode): the library's rows follow
+every key as they always have. When the query reads as a request (kodyfin.aisearch.wants_ai) and no
+key has come for a moment (aisearch.AskPacer: 1.5 s typed, at once for the mic's or a phone's text),
+resources/lib/askai.py asks Gemini in a thread this window polls in tick, unless the query is a title
+(of the server index, or one TMDb knows well): the AI row then comes by itself, "Para «…»" with
+placeholder cards while it asks and Gemini's titles with their reasons after, before the library's
+rows or, when they match the query strongly, after them. A title Gemini recognised goes at the very
+top: "Es esta: …" (870) or "¿Es alguna de estas?" (871), and what is not available is one line over
+the rows. An answer never takes the focus, and the keys never wait for one.
 
 The phone as keyboard: Kore and Yatse send text with JSON-RPC's Input.SendText, which Kodi hands
 to its keyboard dialog when one is open and otherwise to the focused control (GUI_MSG_SET_TEXT),
@@ -46,7 +50,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, fit, genres, jellyfin, menu, pages, people, present, rows, search, serverindex, tmdb
+from kodyfin import ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, rows, search, serverindex, tmdb
 from resources.lib import askai
 
 PLUGIN = "plugin.video.kodyfin"
@@ -64,11 +68,13 @@ KEYS = tuple(range(FIRST_KEY, FIRST_KEY + search.COLUMNS * search.ROWS))
 MIC = 401
 SPACE, DELETE = (402, 412), (403, 413)
 MOVIES, SHOWS, PEOPLE, TOP = 810, 820, 830, 840
-# Dime qué te apetece: the sparkle key (with and without the mic), Preguntar, the answer's row, and the
-# bridge from a plain search that found nothing
-SPARK, ASK, AI_ROW, BRIDGE = (404, 414), 405, 850, 860
-TITLE_ROWS = (MOVIES, SHOWS, TOP, AI_ROW)
-KEYBOARD = KEYS + (MIC,) + SPACE + DELETE + SPARK + (ASK,)
+# The AI's rows: the title it recognised (one wide card, or the available ones of a few), and its row
+# of titles before the library's rows or after them
+FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER = 870, 871, 850, 851
+AI_ROWS = (FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER)
+TITLE_ROWS = (MOVIES, SHOWS, TOP) + AI_ROWS
+RESULT_ROWS = TITLE_ROWS + (PEOPLE,)
+KEYBOARD = KEYS + (MIC,) + SPACE + DELETE
 READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
 BAR_BUSCAR = 9001  # the top bar's Buscar (TopBar in the skin's Includes.xml), the place on show
 HOME_ID = 10000
@@ -90,10 +96,16 @@ PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "direct
 COUNT_TEXT_IDS = {"movies_count": 30061, "one_movie": 30062, "shows_count": 30063, "one_show": 30064,
                   "people_count": 30150, "one_person": 30151}
 NO_RESULTS = 30152
-# The AI mode's texts: why there is no answer, the row's title, the count line, the bridge
-AI_NONE, AI_QUOTA, AI_KEY, AI_FAILED, AI_TITLE, AI_COUNT, AI_ONE, AI_BRIDGE, AI_REGION = range(30578, 30587)
+# The AI row's words (kodyfin.aisearch.Texts), and why Gemini gave no answer
+AI_TEXT_IDS = {"for_request": 30582, "found": 30680, "alike": 30681, "missing": 30682, "maybe_missing": 30683,
+               "maybe_missing_many": 30684, "which": 30685, "which_one": 30686, "not_available": 30687,
+               "not_available_many": 30688, "quoted": 30689, "either": 30690}
+AI_QUOTA, AI_KEY, AI_FAILED, AI_REGION = 30579, 30580, 30581, 30586
 AI_REASON = ("inter-regular", 19, 240, 2)  # a reason under a poster (AiIncludes.xml)
-AI_BRIDGE_FROM = 3  # characters typed before a search that finds nothing offers the AI
+FOUND_PLOT = ("inter-regular", 26, 860, 3)  # the plot beside the title recognised (FoundLayouts)
+ROW_FONT = ("inter-semibold", 32)  # a row's title, and the line over the rows
+TITLE_WIDTH = 1040  # an AI row's title, beside its sparkle and "con Gemini"
+LINE_WIDTH = 1180
 
 HOME = xbmcgui.Window(HOME_ID)
 
@@ -127,13 +139,27 @@ def confirm_heard(initial):
     """While the keyboard dialog is in voice mode, confirm it as soon as its text changes: Kodi
     writes what Android heard into the text and leaves the dialog open. Usar el teclado ends
     the voice mode, and then the user confirms. Heard nothing and no key for QUIET seconds: the
-    dialog closes, as the remote's Back only deletes characters there (Kodi's keymap)."""
+    dialog closes, as the remote's Back only deletes characters there (Kodi's keymap).
+
+    Kodi's speech to text says Escuchando… and what came of it in toasts of its own, which the skin
+    hides (DialogNotification.xml) and hands over as kodyfin.keyboard.toast: each is closed at once
+    (so the next opens the toast window again and says its own), and an outcome (nothing heard, no
+    service, no permission, an error) goes to the dialog's hint (kodyfin.keyboard.heard)."""
     monitor = xbmc.Monitor()
     active = "Window.IsActive({})".format(KEYBOARD_DIALOG)
     for _ in range(40):
         if xbmc.getCondVisibility(active) or monitor.waitForAbort(0.05):
             break
     while xbmc.getCondVisibility(active) and HOME.getProperty("kodyfin.keyboard.voice"):
+        toast = HOME.getProperty("kodyfin.keyboard.toast")
+        if toast:
+            HOME.clearProperty("kodyfin.keyboard.toast")
+            xbmc.executebuiltin("Dialog.Close(notification,true)")
+            if toast == "listening":
+                HOME.clearProperty("kodyfin.keyboard.heard")
+            else:
+                HOME.setProperty("kodyfin.keyboard.heard", toast)
+                log("speech to text: {}".format(toast))
         text = xbmc.getInfoLabel("Control.GetLabel(312).index(1)")
         if text.strip() and text != initial:
             xbmc.executebuiltin("SendClick({},300)".format(KEYBOARD_DIALOG))  # Hecho
@@ -151,6 +177,7 @@ class Finder(object):
 
     def __init__(self, api, tmdb_key):
         self.api = api
+        self.tmdb_key = tmdb_key
         self.clients = search.Pool(lambda: tmdb.Client(tmdb_key)) if tmdb_key else None
         self._hidden = None
         self._lock = threading.Lock()
@@ -187,27 +214,10 @@ class Finder(object):
             self.clients.close()
 
 
-class Request(search.Query):
-    """The AI mode's request: typed as the query is, and longer (kodyfin.ai.REQUEST_LIMIT)."""
-
-    def add(self, characters):
-        if not characters or len(self.text) + len(characters) > ai.REQUEST_LIMIT:
-            return False
-        self.text += characters
-        return True
-
-    def replace(self, text):
-        text = " ".join((text or "").split())[:ai.REQUEST_LIMIT].rstrip()
-        changed = text != self.text
-        self.text = text
-        self.digits = False
-        return changed
-
-
 class SearchWindow(xbmcgui.WindowXML):
     """The window; Session gives it what it needs (start) and calls tick between callbacks."""
 
-    def start(self, finder, texts, people_texts, count_texts, no_results):
+    def start(self, finder, texts, people_texts, count_texts, no_results, ai_texts):
         self.finder = finder
         self.image_url = finder.api.image_url
         self.texts = texts
@@ -225,13 +235,23 @@ class SearchWindow(xbmcgui.WindowXML):
         self.opened = self.created = time.monotonic()
         self.listening = False  # the keyboard dialog is open for the mic
         self.heard = None  # what it handed over, for tick to search
-        # Dime qué te apetece: on or off, its request, the work outside the window, the question
-        # awaiting its answer (its generation), and the texts
-        self.ai = False
-        self.request = Request()
-        self.asker = askai.Asker(finder.api, finder.hidden)
-        self.asked = None
-        self.ai_texts = {}
+        # The library's answer for the query on show: nothing found (None while it comes), a title or a
+        # person matching it strongly (the AI row then goes after the library's rows)
+        self.empty = None
+        self.strong = False
+        # The AI row: the key (None without one), the work outside the window, when to ask, the plain
+        # query the row is for, the request awaiting its answer, the answer on show, why there is none
+        self.ai_key = None
+        self.ai_texts = ai_texts
+        self.asker = askai.Asker(finder.api, finder.hidden, finder.tmdb_key)
+        self.ask_pacer = aisearch.AskPacer()
+        self.ai_term = ""
+        self.ai_waiting = None
+        self.ai_shown = None
+        self.ai_error = None
+        self.ai_on_show = False
+        self.ai_row_title = ""
+        self.strings = {}
 
     # ----- Kodi's callbacks -----------------------------------------------------------------
 
@@ -259,6 +279,7 @@ class SearchWindow(xbmcgui.WindowXML):
             return 0
 
     def onAction(self, action):
+        self.ask_pacer.key(time.monotonic())  # any key, arrows too: the query has not settled
         action_id = action.getId()
         focus = self.focus()
         if action_id in (PREVIOUS_MENU, NAV_BACK):
@@ -268,15 +289,11 @@ class SearchWindow(xbmcgui.WindowXML):
             if focus in KEYS:
                 self.key(focus - FIRST_KEY)
             elif focus in SPACE:
-                self.typed(self.field().space())
+                self.typed(self.query.space())
             elif focus in DELETE:
-                self.typed(self.field().delete())
+                self.typed(self.query.delete())
             elif focus == MIC:
                 self.listen()
-            elif focus in SPARK:
-                self.leave_ai() if self.ai else self.enter_ai()
-            elif focus == ASK:
-                self.ask()
         elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
             if focus in TITLE_ROWS:
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
@@ -286,7 +303,7 @@ class SearchWindow(xbmcgui.WindowXML):
     def onFocus(self, control_id):
         """The key the keyboard left, which the rows' Left and the top bar's Down go back to (the
         skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control."""
-        if control_id in KEYBOARD and control_id != ASK:  # Up from Preguntar goes back to the key it came from
+        if control_id in KEYBOARD:
             self.set("key", str(control_id))
 
     def onClick(self, control_id):
@@ -296,8 +313,6 @@ class SearchWindow(xbmcgui.WindowXML):
             self.open_title(control_id)
         elif control_id == PEOPLE:
             self.open_person()
-        elif control_id == BRIDGE:
-            self.bridge()
 
     # ----- the keyboard -----------------------------------------------------------------------
 
@@ -319,18 +334,14 @@ class SearchWindow(xbmcgui.WindowXML):
             control.setText("")
         except (RuntimeError, TypeError):
             return
-        if self.ai:  # it fills the request; Preguntar sends it
-            if self.request.replace(text):
-                self.show_request()
-            log("text from a phone for the AI: {} characters".format(len(self.request.text)))
-            return
         if self.query.replace(text):
-            self.set("query", search.shown(self.query.text))
+            self.show_query()
             self.set("digits", "")
             term = self.query.term()
             self.pacer.typed(term, time.monotonic())
             if not term:
                 self.suggest()
+            self.ai_changed(aisearch.PHONE)
             log("text from a phone: {} characters".format(len(self.query.text)))
 
     def last_key(self):
@@ -338,29 +349,34 @@ class SearchWindow(xbmcgui.WindowXML):
         stored = self.getProperty("kodyfin.search.key")
         return int(stored) if stored.isdigit() and int(stored) in KEYBOARD else FIRST_KEY
 
-    def field(self):
-        """What the keys write: the AI's request in its mode, else the query."""
-        return self.request if self.ai else self.query
-
     def key(self, position):
-        field = self.field()
-        was_digits = field.digits
-        changed = field.press(position)
-        if field.digits != was_digits:
-            self.set("digits", "true" if field.digits else "")
+        was_digits = self.query.digits
+        changed = self.query.press(position)
+        if self.query.digits != was_digits:
+            self.set("digits", "true" if self.query.digits else "")
         self.typed(changed)
 
     def typed(self, changed):
         if not changed:
             return
-        if self.ai:  # nothing is asked as it is typed
-            self.show_request()
-            return
-        self.set("query", search.shown(self.query.text))
+        self.show_query()
         term = self.query.term()
         self.pacer.typed(term, time.monotonic())
         if not term:
             self.suggest()
+        self.ai_changed(aisearch.SETTLE)
+
+    def show_query(self):
+        """The query in its field: one line of Inter SemiBold 56 while it fits, else two smaller lines
+        (a request, said or sent from a phone), as mockups 113 and 114 draw it."""
+        text = self.query.text
+        shown = search.shown(text)
+        if shown == text:
+            self.set("query", shown)
+            self.set("longquery", "")
+        else:
+            self.set("query", "")
+            self.set("longquery", ai.request_shown(text))
 
     def listen(self):
         """The mic (and a long press of OK on the keys): Kodi's keyboard dialog in our voice mode,
@@ -368,8 +384,12 @@ class SearchWindow(xbmcgui.WindowXML):
         if self.listening:
             return
         self.listening = True
+        for name in ("kodyfin.keyboard.toast", "kodyfin.keyboard.heard"):
+            HOME.clearProperty(name)
+        if self.ai_key:  # the hint says a request may be said too
+            HOME.setProperty("kodyfin.keyboard.ai", "true")
         HOME.setProperty("kodyfin.keyboard.voice", "true")
-        threading.Thread(target=self._voice, args=(self.field().text,), name="kodyfin-voice").start()
+        threading.Thread(target=self._voice, args=(self.query.text,), name="kodyfin-voice").start()
 
     def _voice(self, text):
         """In a thread: the dialog is modal and the window's thread must go on."""
@@ -382,35 +402,32 @@ class SearchWindow(xbmcgui.WindowXML):
         except Exception:
             log(traceback.format_exc(), xbmc.LOGERROR)
         finally:
-            HOME.clearProperty("kodyfin.keyboard.voice")
+            for name in ("kodyfin.keyboard.voice", "kodyfin.keyboard.ai", "kodyfin.keyboard.heard",
+                         "kodyfin.keyboard.toast"):
+                HOME.clearProperty(name)
             self.listening = False
 
     # ----- searches -------------------------------------------------------------------------
 
     def tick(self):
-        """Between callbacks: send the search that is due, show the rows that came in.
-        False once the window should go: Home is active after it has been on show."""
+        """Between callbacks: send the search that is due, show the rows that came in, ask the AI
+        for a request that has settled and show its answer. False once the window should go: Home
+        is active after it has been on show."""
         heard, self.heard = self.heard, None
-        if heard is not None and self.ai:  # the request, asked at once (the voice keyboard's Hecho)
-            self.request.replace(heard)
-            self.show_request()
-            self.ask()
-        elif heard is not None:  # the voice dialog's text, or what was typed there
+        if heard is not None:  # the voice dialog's text, or what was typed there: searched at once
             if self.query.replace(heard):
-                self.set("query", search.shown(self.query.text))
+                self.show_query()
                 self.set("digits", "")
             self.pacer.typed(self.query.term(), time.monotonic(), at_once=True)
             if not self.query.term():
                 self.suggest()
+            self.ai_changed(aisearch.SPOKEN)
         due = self.pacer.due(time.monotonic())
         if due:
             self.send(due)
         if self.run is not None:
             self.collect()
-        if self.asked is not None:
-            answer = self.asker.answer()
-            if answer:
-                self.show_answer(*answer)
+        self.ai_tick()
         current = xbmcgui.getCurrentWindowId()
         if current == self.window_id:
             self.seen = True
@@ -423,9 +440,9 @@ class SearchWindow(xbmcgui.WindowXML):
         self.run = search.Run(sent, self.finder.tasks(sent.term))
         self.got = {}
         self.sent_at = time.monotonic()
+        self.empty = None
         self.set("busy", "true")
-        self.set("none", "")
-        self.set("bridge", "")
+        self.show_none()
 
     def collect(self):
         run = self.run
@@ -453,12 +470,15 @@ class SearchWindow(xbmcgui.WindowXML):
             movies, shows, found = (len(self.got.get(name) or ()) for name in ("movies", "shows", "people"))
             self.set("count", search.count_line(min(movies, search.LIMIT), min(shows, search.LIMIT), found,
                                                 self.count_texts))
-            if not (movies or shows or found):
-                self.set("none", self.no_results.format(term=run.search.term))
-                if len(run.search.term) >= AI_BRIDGE_FROM and askai.available():
-                    # An em and an en space leave the sparkle its room in the pill (the skin draws it there)
-                    self.set("bridge", "\u2003\u2002" + self.ai_text(AI_BRIDGE).format(text=run.search.term))
+            self.empty = not (movies or shows or found)
+            names = [item.get("Name") or "" for item, _ in (self.got.get("movies") or []) + (self.got.get("shows") or [])]
+            names += [person.get("name") or "" for person in self.got.get("people") or []]
+            strong = aisearch.strong_match(run.search.term, names)
+            if strong != self.strong:
+                self.strong = strong
+                self.place_ai()
             self.set("busy", "")
+            self.show_none()
             log("search: {} films, {} series, {} people in {:.0f} ms".format(
                 movies, shows, found, (time.monotonic() - self.sent_at) * 1000))
             self.keep_focus()
@@ -466,10 +486,16 @@ class SearchWindow(xbmcgui.WindowXML):
     def keep_focus(self):
         """A row that lost its titles cannot keep the focus: the keyboard takes it."""
         focus = self.focus()
-        if focus in (MOVIES, SHOWS, PEOPLE, TOP, AI_ROW) and not self.getControl(focus).size():
+        if focus in RESULT_ROWS and not self.getControl(focus).size():
             self.setFocusId(self.last_key())
-        elif focus == BRIDGE and not self.getProperty("kodyfin.search.bridge"):
-            self.setFocusId(self.last_key())
+
+    def show_none(self):
+        """'Sin resultados para «…»' once the library found nothing and no AI row shows or is coming;
+        why Gemini could not answer instead, when that is why."""
+        text = ""
+        if self.empty and self.query.term() and not self.ai_on_show and not self.getProperty("kodyfin.search.aibusy"):
+            text = self.string(self.ai_error) if self.ai_error else self.no_results.format(term=self.query.term())
+        self.set("none", text)
 
     # ----- what the window shows ------------------------------------------------------------
 
@@ -490,12 +516,16 @@ class SearchWindow(xbmcgui.WindowXML):
         self.query.clear()
         self.pacer.reset()
         self.run = None
-        self.leave_ai(quietly=True)
-        self.request.clear()
-        for key in ("query", "count", "busy", "none", "digits", "barfrom", "key", "column", "bridge"):
+        self.ai_key = askai.available()  # Ajustes or the setup wizard may have changed it meanwhile
+        for key in ("query", "longquery", "count", "busy", "none", "digits", "barfrom", "key", "column"):
             self.set(key, "")
+        self.set("aiok", "true" if self.ai_key else "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
             self.fill(list_id, [])
+        self.ai_term = ""
+        self.ask_pacer.reset()
+        self.ai_waiting = None
+        self.clear_ai()
         self.suggest()
         self.setFocusId(FIRST_KEY)
 
@@ -503,7 +533,9 @@ class SearchWindow(xbmcgui.WindowXML):
         """Nothing typed: the results go and this week's Top 10 shows, with no request (what
         Inicio's Top 10 row last listed, kept by the plugin)."""
         self.run = None
-        for key in ("count", "busy", "none", "bridge"):
+        self.empty = None
+        self.strong = False
+        for key in ("count", "busy", "none"):
             self.set(key, "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
             self.fill(list_id, [])
@@ -512,7 +544,7 @@ class SearchWindow(xbmcgui.WindowXML):
         self.fill(TOP, [self.poster(item, item.get("Id") in badged) for item in cached.get("items") or []])
         self.keep_focus()
 
-    def poster(self, item, is4k, reason=None):
+    def poster(self, item, is4k, reason=None, found=False):
         card = present.card(item, self.texts, self.image_url)
         entry = xbmcgui.ListItem(card.title, offscreen=True)
         if card.art.get("poster"):
@@ -526,96 +558,138 @@ class SearchWindow(xbmcgui.WindowXML):
             # The item menu opens on this without the server (menu.describe)
             "menu": menu.describe(item, self.texts),
         })
-        if reason is not None:  # the AI's row: Gemini's reason, else the title's kind and genres
+        if reason is not None:  # an AI row: Gemini's reason, else the title's kind and genres
             reason = reason or self.texts.separator.join(
                 part for part in [card.chip] + genres.distinct(item.get("Genres"), 2) if part)
             entry.setProperty("reason", fit.clamp(reason, *AI_REASON)[0])
+        if found:  # "Es esta": its line and plot beside it, as the hero's (FoundLayouts)
+            entry.setProperty("meta", card.meta)
+            entry.setProperty("plot", fit.clamp(card.plot, *FOUND_PLOT)[0])
         return entry
 
-    # ----- Dime qué te apetece --------------------------------------------------------------
+    # ----- the AI row -------------------------------------------------------------------------
 
-    def ai_text(self, string_id):
-        if string_id not in self.ai_texts:
-            self.ai_texts[string_id] = xbmcaddon.Addon(PLUGIN).getLocalizedString(string_id)
-        return self.ai_texts[string_id]
+    def string(self, string_id):
+        if string_id not in self.strings:
+            self.strings[string_id] = xbmcaddon.Addon(PLUGIN).getLocalizedString(string_id)
+        return self.strings[string_id]
 
-    def enter_ai(self, text=None):
-        """The AI mode on: the keys write the request (text: one to start with), the right side says
-        what the mode does, and the pool is built meanwhile. Plain search's rows stay as they are,
-        faded out."""
-        available = askai.available()
-        self.ai = True
-        if text is not None:
-            self.request.replace(text)
-        self.set("ai", "true")
-        self.set("aiok", "true" if available else "")
-        self.set("digits", "true" if self.request.digits else "")
-        self.show_request()
-        self.clear_answer()
-        self.set("aiintro", "true")
-        if available:
-            self.asker.prepare()
-
-    def leave_ai(self, quietly=False):
-        """Back to plain search as it was: its query, its rows, its page of keys."""
-        if not self.ai and quietly:
+    def ai_changed(self, wait):
+        """The query changed: the AI row of another query goes, and one that reads as a request is
+        asked once it settles (wait: the seconds with no key it needs), or shown at once when its
+        answer is known."""
+        term = self.query.term()
+        plain = ai.plain(term)
+        if plain == self.ai_term:
             return
-        self.ai = False
-        self.asked = None
-        for key in ("ai", "aiintro", "request"):
-            self.set(key, "")
-        self.clear_answer()
-        self.set("digits", "true" if self.query.digits else "")
-        if not quietly and self.focus() in (ASK, AI_ROW):
-            self.setFocusId(self.last_key())
-
-    def clear_answer(self):
-        for key in ("aititle", "aicount", "ainone", "aibusy"):
-            self.set(key, "")
-        self.fill(AI_ROW, [])
-
-    def show_request(self):
-        self.set("request", ai.request_shown(self.request.text) if self.request.text else "")
-
-    def bridge(self):
-        """Pregúntale a la IA (mockup 104): the AI mode with what plain search found nothing for, asked."""
-        text = self.query.term()
-        if not text:
+        self.ai_term = plain
+        self.ai_waiting = None
+        self.clear_ai()
+        if not self.ai_key or not aisearch.wants_ai(term):
+            self.ask_pacer.reset()
             return
-        self.enter_ai(text)
-        self.setFocusId(ASK)
-        self.ask()
+        self.asker.prepare()
+        known = self.asker.cache.get(term)
+        if known is not None:
+            self.ask_pacer.reset()
+            self.show_ai(term, known)
+            return
+        self.ask_pacer.typed(term, time.monotonic(), wait)
 
-    def ask(self):
-        """Preguntar: one request for what the request says, the posters meanwhile placeholders."""
-        available = askai.available()
-        text = self.request.term()
-        if not available or not text:
-            if not available:
-                self.set("aiok", "")
-                self.set("aiintro", "true")
+    def ai_tick(self):
+        """Between callbacks: ask for the request that has settled, show the placeholders while
+        Gemini is asked and the answer once it is in."""
+        text = self.ask_pacer.due(time.monotonic())
+        if text:
+            available = askai.available()
+            if available:
+                self.asker.ask(text, *available)
+                self.ai_waiting = text
+        if not self.ai_waiting:
             return
-        key, model = available
-        self.clear_answer()
-        self.set("aiintro", "")
-        self.set("aititle", self.ai_text(AI_TITLE).format(request=text))
-        self.set("aibusy", "true")
-        self.asked = self.asker.ask(text, key, model)
+        stage, answer = self.asker.state(self.ai_waiting)
+        if answer is not None:
+            waiting, self.ai_waiting = self.ai_waiting, None
+            self.set("aibusy", "")
+            self.show_ai(waiting, answer)
+        elif stage == askai.ASKING and not self.getProperty("kodyfin.search.aibusy"):
+            self.set("aititle", self.fit_text("row", self.ai_texts.for_request, request=self.ai_waiting))
+            self.set("ainote", "row")
+            self.set("aibusy", "after" if self.strong else "first")
+            self.show_none()
 
-    def show_answer(self, generation, state, items, reasons):
-        if generation != self.asked:
+    @staticmethod
+    def fit_text(place, template, **values):
+        """A row's title ("top", "row") or the line over the rows ("line"), in one line of its place."""
+        return aisearch.fit_to(LINE_WIDTH if place == "line" else TITLE_WIDTH, ROW_FONT[0], ROW_FONT[1], template,
+                               **values)
+
+    def clear_ai(self):
+        """No AI row: its lists, titles, line and placeholders go. Nothing happens while there was none, as
+        when a title is typed."""
+        had_error, self.ai_error = self.ai_error, None
+        self.ai_shown = None
+        if self.ai_on_show or self.getProperty("kodyfin.search.aibusy"):
+            for list_id in AI_ROWS:
+                self.fill(list_id, [])
+            for key in ("aitop", "aititle", "ailine", "ainote", "aibusy"):
+                self.set(key, "")
+            self.ai_on_show = False
+            self.keep_focus()
+            self.show_none()
+        elif had_error:
+            self.show_none()
+
+    def show_ai(self, text, answer):
+        """An answer for the query on show: its rows, or why there is none."""
+        self.clear_ai()
+        if answer.state == askai.FOUND:
+            self.ai_shown = (text, answer)
+            self.fill_ai()
+        elif answer.state not in (askai.LOCAL, askai.NONE):
+            self.ai_error = {ai.QUOTA: AI_QUOTA, ai.KEY: AI_KEY, ai.REGION: AI_REGION}.get(answer.state, AI_FAILED)
+        self.show_none()
+
+    def fill_ai(self):
+        """The answer on show in its rows: what Gemini recognised at the top, the line of what is not
+        available, and its row of titles before the library's rows or, when they match the query
+        strongly, after them."""
+        text, answer = self.ai_shown
+        result = answer.outcome
+        names = {}
+        for title_key, item in answer.found:
+            names[title_key] = present.clean_title(item.get("Name"), item.get("ProductionYear"))
+        heads = aisearch.headlines(result, text, self.ai_texts, names, self.fit_text)
+        self.ai_row_title = heads.row
+        top = []
+        if result.kind == aisearch.FOUND and answer.found:
+            top = [self.poster(answer.found[0][1], False, found=True)]
+            self.fill(FOUND_ROW, top)
+            self.fill(WHICH_ROW, [])
+        elif result.kind == aisearch.UNSURE and answer.found:
+            clues = {match.key: match.guess.clue for match in result.matches if match.key}
+            top = [self.poster(item, False, clues.get(title_key, "")) for title_key, item in answer.found]
+            self.fill(WHICH_ROW, top)
+            self.fill(FOUND_ROW, [])
+        self.set("aitop", heads.top if top else "")
+        self.set("ailine", heads.line)
+        self.set("ainote", "top" if top else "row")
+        self.ai_on_show = True
+        self.place_ai()
+
+    def place_ai(self):
+        """The AI row in its place: after the library's rows when they match the query strongly, else
+        before them. The placeholders move with it."""
+        if self.getProperty("kodyfin.search.aibusy"):
+            self.set("aibusy", "after" if self.strong else "first")
+        if not self.ai_shown:
             return
-        self.asked = None
-        self.set("aibusy", "")
-        if state == askai.FOUND:
-            self.fill(AI_ROW, [self.poster(item, False, reasons.get(item.get("Id"), "")) for item in items])
-            self.set("aicount", self.ai_text(AI_ONE) if len(items) == 1 else
-                     self.ai_text(AI_COUNT).format(count=len(items)))
-            if self.focus() == ASK:  # the answer takes the focus, as mockup 103 shows
-                self.setFocusId(AI_ROW)
-            return
-        message = {askai.NONE: AI_NONE, ai.QUOTA: AI_QUOTA, ai.KEY: AI_KEY, ai.REGION: AI_REGION}.get(state, AI_FAILED)
-        self.set("ainone", self.ai_text(message))
+        answer = self.ai_shown[1]
+        shown, other = (AI_AFTER, AI_FIRST) if self.strong else (AI_FIRST, AI_AFTER)
+        self.fill(other, [])
+        self.fill(shown, [self.poster(item, False, answer.reasons.get(item.get("Id"), "")) for item in answer.items])
+        self.set("aititle", self.ai_row_title if answer.items else "")
+        self.keep_focus()
 
     def person(self, found):
         role = people.role(found.get("department"), found.get("gender"), self.people_texts)
@@ -653,13 +727,9 @@ class SearchWindow(xbmcgui.WindowXML):
         keyboard to the top bar on Buscar (Down there comes back to the same key, the skin's 9900
         reading kodyfin.search.barfrom), and the bar to Inicio from its start, closing Buscar: its
         one way out by Back."""
-        if focus in (MOVIES, SHOWS, PEOPLE, TOP, AI_ROW):
+        if focus in RESULT_ROWS:
             self.getControl(focus).selectItem(0)
             self.setFocusId(self.last_key())
-        elif focus == BRIDGE:
-            self.setFocusId(self.last_key())
-        elif focus in KEYBOARD and self.ai:
-            self.leave_ai()
         elif focus in KEYBOARD:
             self.set("barfrom", str(focus))
             self.setFocusId(BAR_BUSCAR)
@@ -711,7 +781,8 @@ def run():
         window.start(finder, localised(present.Texts(), CARD_TEXT_IDS, addon),
                      localised(people.Texts(), PEOPLE_TEXT_IDS, addon),
                      localised(search.Texts(), COUNT_TEXT_IDS, addon),
-                     addon.getLocalizedString(NO_RESULTS) or "No results for “{term}”")
+                     addon.getLocalizedString(NO_RESULTS) or "No results for “{term}”",
+                     localised(aisearch.Texts(), AI_TEXT_IDS, addon))
         window.opened = started
         window.show()
         monitor = xbmc.Monitor()
