@@ -69,8 +69,8 @@ def main():
     if repository_zip:
         name = repository_zip.split("/")[-1]
         (out / "index.html").write_text(
-            "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>kodyfin</title></head><body>\n"
-            "<h1>kodyfin</h1>\n<p>Kodi repository. In Kodi, add this page as a file source and install:</p>\n"
+            "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>Kodyfin</title></head><body>\n"
+            "<h1>Kodyfin</h1>\n<p>Kodi repository. In Kodi, add this page as a file source and install:</p>\n"
             "<a href=\"{}\">{}</a>\n</body></html>\n".format(repository_zip, name), encoding="utf-8", newline="\n")
         # Short link at the root as well, for typing the path in Kodi.
         shutil.copy2(out / repository_zip, out / name)
