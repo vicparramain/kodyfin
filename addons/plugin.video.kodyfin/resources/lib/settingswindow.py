@@ -582,7 +582,8 @@ class SettingsWindow(xbmcgui.WindowXML):
     def app_item(self, tile):
         item = xbmcgui.ListItem(tile.label, offscreen=True)
         item.setArt(appsrow.tile_art(tile))
-        item.setProperties({"package": tile.package, "name": tile.label if tile.kind == apps.ICON else "",
+        item.setProperties(appsrow.tile_labels(tile))
+        item.setProperties({"package": tile.package,
                             "new": "true" if tile.new else "", "last": "true" if tile.last else ""})
         return item
 
@@ -706,7 +707,7 @@ class SettingsWindow(xbmcgui.WindowXML):
             item.setLabel(fresh.getLabel())
             for key in ("thumb", "icon", "surface"):
                 item.setArt({key: fresh.getArt(key)})
-            for key in ("package", "name", "new", "last"):
+            for key in ("package", "name", "title", "new", "last"):
                 item.setProperty(key, fresh.getProperty(key))
         moving["at"] = target
         row.selectItem(target)

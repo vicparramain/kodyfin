@@ -71,8 +71,8 @@ class MoveWindow(xbmcgui.WindowXMLDialog):
         tile = self.items[package]
         item = xbmcgui.ListItem(tile.label, offscreen=True)
         item.setArt(appsrow.tile_art(tile))
-        item.setProperties({"name": tile.label if tile.kind == apps.ICON else "", "new": "true" if tile.new else "",
-                            "last": "true" if tile.last else "", "package": package})
+        item.setProperties(appsrow.tile_labels(tile))
+        item.setProperties({"new": "true" if tile.new else "", "last": "true" if tile.last else "", "package": package})
         return item
 
     def fill(self):
@@ -102,7 +102,7 @@ class MoveWindow(xbmcgui.WindowXMLDialog):
             item.setLabel(fresh.getLabel())
             for key in ("thumb", "icon", "surface"):
                 item.setArt({key: fresh.getArt(key)})
-            for key in ("name", "new", "last", "package"):
+            for key in ("name", "title", "new", "last", "package"):
                 item.setProperty(key, fresh.getProperty(key))
         self.index = target
         self.show_place()

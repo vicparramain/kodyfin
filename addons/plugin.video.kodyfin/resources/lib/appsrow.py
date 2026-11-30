@@ -78,13 +78,22 @@ SURFACE, STORE_TILE = "apps/surface.png", "apps/playstore.png"
 
 def tile_art(tile):
     """Each kind of tile its art, so the skin draws what a tile has with no condition: a banner
-    fills it (thumb); an icon sits on the surface with its name (surface, icon); the Play Store
-    without a banner is the skin's own tile."""
+    fills it (thumb); an icon sits on the surface (surface, icon); a name alone has the surface; the
+    Play Store without a banner is the skin's own tile. tile: an apps.Tile or apps.App."""
     if tile.kind == apps.BANNER:
         return {"thumb": tile.image}
     if tile.kind == apps.STORE:
         return {"thumb": STORE_TILE}
+    if tile.kind == apps.TEXT:
+        return {"surface": SURFACE}
     return {"surface": SURFACE, "icon": tile.image}
+
+
+def tile_labels(tile):
+    """The words a tile draws over its surface: the name under an icon (name), or the name alone
+    in its middle (title); a banner says its own."""
+    return {"name": tile.label if tile.kind == apps.ICON else "",
+            "title": tile.label if tile.kind == apps.TEXT else ""}
 
 
 # ----- ?row=apps ---------------------------------------------------------------------------
@@ -104,9 +113,9 @@ def run(argv):
         for tile in tiles:
             item = xbmcgui.ListItem(tile.label, offscreen=True)
             item.setArt(tile_art(tile))
-            item.setProperties({"kind": "app", "package": tile.package, "tile": tile.kind, "launch": tile.launch,
-                                "name": tile.label if tile.kind == apps.ICON else "",
-                                "new": "true" if tile.new else "", "last": "true" if tile.last else "",
+            item.setProperties(dict(tile_labels(tile), kind="app", package=tile.package, tile=tile.kind,
+                                    launch=tile.launch))
+            item.setProperties({"new": "true" if tile.new else "", "last": "true" if tile.last else "",
                                 "meta": new_meta if tile.new else meta, "plot": hint, "tone": tone(tile.package),
                                 "titlesize": "l" if len(tile.label) <= 14 else "m" if len(tile.label) <= 22 else "s"})
             # A path of its own: a row listed again keeps the focus on the same app
@@ -175,9 +184,10 @@ def choose_app(choices, eyebrow, heading):
     HOME.setProperty("kodyfin.menu", "true")
     entries = []
     for app in choices:
+        # The same picture as on the row, small (DialogSelect.xml's app rows: Property(tile))
         entry = xbmcgui.ListItem(app.label, offscreen=True)
-        if app.image:
-            entry.setArt({"icon": app.image, "thumb": app.image})
+        entry.setArt(tile_art(app))
+        entry.setProperties(dict(tile_labels(app), tile=app.kind))
         entries.append(entry)
     try:
         choice = xbmcgui.Dialog().select(heading, entries, useDetails=True)
