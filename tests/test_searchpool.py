@@ -90,7 +90,8 @@ def pools(tmp_path):
 QUERIES = ("algo de miedo", "una comedia romántica de los 90", "algo para ver esta noche", "dibujos para los niños",
            "algo antiguo del oeste", "una serie de drama", "algo de sombras", "algo reciente de acción",
            "un documental", "una serie como Fuego Casa 4", "algo como Fuego Casa 4", "una peli como Faro Sombra 6",
-           "algo de miedo cortito")
+           "algo de miedo cortito", "series de amor", "una serie de terror", "una serie de suspense",
+           "una serie de aventuras", "una serie histórica", "algo romántico")
 
 
 @pytest.mark.parametrize("query", QUERIES)

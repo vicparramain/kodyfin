@@ -485,12 +485,14 @@ class SearchPool(ai.Pool):
 
     def _scored(self, wish, wanted, kinds, kids):
         """As Pool._scored, from the columns: [(score, key)], the best first."""
-        must = {chr(CODE + number) for number, name in enumerate(self.genre_names) if name in wish.genres}
-        if wish.genres and not must:
-            return []  # no title has a genre it names
-        weights = {chr(CODE + number): wanted[name] for number, name in enumerate(self.genre_names)
-                   if name in wanted}
+        code = {name: chr(CODE + number) for number, name in enumerate(self.genre_names)}
         letters = {"S" if kind == "Series" else "M" for kind in kinds}
+        must = {code[name] for name in wish.genres if name in code}  # a film's; a series' may be a stand-in
+        series_must = {code[name] for name in ai.series_must(wish.genres) if name in code} if "S" in letters else set()
+        if wish.genres and not must and not series_must:
+            return []  # no title has a genre it names
+        weights = {code[name]: weight for name, weight in wanted.items() if name in code}
+        terms = ai.series_terms(wanted, code.get)
         named = re.compile("(?:^| )(?:{})".format("|".join(re.escape(stem) for stem in wish.words))).search \
             if wish.words else None
         codes, plain, kinds_of, flags = self.column("codes"), self.column("plain"), self.kinds, self.flags
@@ -498,10 +500,10 @@ class SearchPool(ai.Pool):
         low, high = wish.years or (0, 0)
         like = self.place.get(wish.like) if wish.like else None
         places = self.pooled
-        if weights:  # only the titles that share a genre it wants: found by substring, in C
+        if wanted:  # only the titles that share a genre it wants, or a series' stand-in: by substring, in C
             places = set()
-            for code in weights:
-                places.update(place for place, text in enumerate(codes) if code in text)
+            for one in set(weights) | {other for _, _, stand_ins in terms for other in stand_ins}:
+                places.update(place for place, text in enumerate(codes) if one in text)
         nation = self.of_countries(wish.countries)
         scored = []
         for place in places:
@@ -512,10 +514,17 @@ class SearchPool(ai.Pool):
             if wish.years and not (years[place] and low <= years[place] <= high):
                 continue
             title_codes = codes[place]
-            overlap = sum(weights.get(code, 0.0) for code in title_codes) if weights else 0.0
-            if must and not must.intersection(title_codes):
+            itself = True
+            if kinds_of[place] == "S":
+                overlap, itself = ai.series_overlap(terms, title_codes)
+            else:
+                overlap = sum(weights.get(one, 0.0) for one in title_codes) if weights else 0.0
+            if wanted and not overlap:
+                continue
+            if wish.genres and not (series_must if kinds_of[place] == "S" else must).intersection(title_codes):
                 continue
             score = 1.5 * overlap + base[place] / SCALE + (2.5 if named and named(plain[place]) else 0.0)
+            score = score if itself or not wanted else score - ai.STAND_IN_TIER
             scored.append((score + ai.NATION if place in nation else score, all_keys[place]))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored

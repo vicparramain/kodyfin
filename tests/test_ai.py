@@ -338,7 +338,9 @@ def test_the_pool_offers_what_the_wish_names():
     pool = ai.Pool(pool_catalog(), started={"Movie:tmdb:seen"})
     scary = pool.candidates(pool.wish("algo de miedo", TODAY))
     assert scary[0] == "Movie:tmdb:h1" and "Movie:tmdb:seen" not in scary
-    assert set(scary) == {"Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"}
+    # The titles of the genre itself first; then a series filed under a stand-in of Terror (Ciencia
+    # ficción: TMDb gives series no Terror), for Gemini to judge by its card
+    assert set(scary[:3]) == {"Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"} and scary[3:] == ["Series:tmdb:arcane"]
     # The genre named goes first in what is sent, so Gemini sees why it is there
     entry = next(entry for entry in pool.entries(scary, pool.wish("algo de miedo", TODAY)) if entry["id"] == "h2")
     assert entry["genres"] == ["Terror", "Drama", "Misterio"] and set(entry) == {"title", "year", "kind", "genres",
@@ -347,6 +349,40 @@ def test_the_pool_offers_what_the_wish_names():
     assert like.like == "Series:tmdb:arcane"
     assert pool.candidates(like)[0] == "Series:tmdb:a2" and "Series:tmdb:arcane" not in pool.candidates(like)
     assert pool.candidates(pool.wish("algo del oeste antiguo", TODAY)) == ["Movie:tmdb:old"]
+
+
+def stand_in_catalog():
+    """Series as TMDb files them (no Romance, Terror or Suspense but on a stray few), and films."""
+    rows = [copy("kd", kind="Series", genres=("Drama",), name="Luna de Seúl", rating=8.4),
+            copy("kc", kind="Series", genres=("Comedia", "Drama"), name="Café de medianoche", rating=7.6),
+            copy("tn", kind="Series", genres=("Telenovela",), name="Corazón de sal", rating=6.4),
+            copy("sr", kind="Series", genres=("Drama", "Romance"), name="Cartas a Lisboa", rating=6.0),
+            copy("sc", kind="Series", genres=("Comedia",), name="La oficina del quinto", rating=8.0),
+            copy("cr", kind="Series", genres=("Crimen",), name="Distrito norte", rating=8.8),
+            copy("my", kind="Series", genres=("Misterio", "Ciencia ficción"), name="La casa del lago", rating=7.9),
+            copy("fr", genres=("Romance", "Drama"), name="Verano en Oporto", rating=7.0),
+            copy("fd", genres=("Drama",), name="La fábrica", rating=8.6),
+            copy("fh", genres=("Terror",), name="La cripta", rating=6.8)]
+    return Catalog(rows)
+
+
+def test_a_series_meets_a_film_genre_by_what_tmdb_files_series_under():
+    pool = ai.Pool(stand_in_catalog())
+    # Only one series carries Romance: it goes first, then those filed as dramas or soaps, the best
+    # rated first; a crime series and the films stay out
+    assert pool.candidates(pool.wish("series de amor", TODAY)) == [
+        "Series:tmdb:sr", "Series:tmdb:kd", "Series:tmdb:kc", "Series:tmdb:tn"]
+    # A romantic comedy: comedy and drama together first (as TMDb files one), then those of one of
+    # the genres named, the best rated first, and the dramas and soaps alone after them
+    assert pool.candidates(pool.wish("una serie de comedia romántica", TODAY)) == [
+        "Series:tmdb:kc", "Series:tmdb:sc", "Series:tmdb:sr", "Series:tmdb:kd", "Series:tmdb:tn"]
+    assert pool.candidates(pool.wish("una serie de terror", TODAY)) == ["Series:tmdb:my"]
+    assert pool.candidates(pool.wish("una serie de suspense", TODAY)) == ["Series:tmdb:cr", "Series:tmdb:my"]
+    # Films carry their genres: unchanged; a mixed request keeps the genre's own titles first
+    assert pool.candidates(pool.wish("una peli romántica", TODAY)) == ["Movie:tmdb:fr"]
+    mixed = pool.candidates(pool.wish("algo romántico", TODAY))
+    assert mixed[:2] == ["Movie:tmdb:fr", "Series:tmdb:sr"] and set(mixed[2:]) == {
+        "Series:tmdb:kd", "Series:tmdb:kc", "Series:tmdb:tn"}
 
 
 def test_the_childrens_libraries_come_in_only_when_asked_for():
