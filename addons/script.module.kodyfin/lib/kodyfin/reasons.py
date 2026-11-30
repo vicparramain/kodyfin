@@ -167,6 +167,23 @@ for _word, _countries in REGIONS.items():
         _NATIONALITY_WORDS.setdefault(_form, set()).update(_countries)
 
 
+def countries_in(text):
+    """The countries a request names by a nationality or a region, from its plain words
+    (kodyfin.ai.plain): "terror japones" Japón, "algo nordico" the five Nordic ones, "en espanol" every
+    Spanish-speaking one; "en ingles" is a language spoken in too many to name."""
+    found, before = set(), ""
+    for word in text.split():
+        if not (before == "en" and word.startswith("ingles")):
+            found.update(_NATIONALITY_WORDS.get(word, ()))
+        before = word
+    return tuple(sorted(found))
+
+
+def is_nationality(word):
+    """Whether a plain word is a nationality or a region's ("japonesa", "nordicos")."""
+    return word in _NATIONALITY_WORDS
+
+
 _COUNTRY_NAMES = sorted(set(NATIONALITIES) | set(COUNTRIES.values()), key=len, reverse=True)
 # A continent a reason names: one of its countries is the title's
 CONTINENTS = {"Europa": REGIONS["europeo"], "Asia": REGIONS["asiatico"],
