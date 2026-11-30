@@ -1120,7 +1120,7 @@ msgid "Recommendations with AI"
 msgstr ""
 
 msgctxt "#31675"
-msgid "Chosen for you, why for the pick and Tell me what you feel like in Search"
+msgid "Chosen for you, the themed rows, why for the carousel and Tell me what you feel like in Search"
 msgstr ""
 
 msgctxt "#31676"
@@ -1209,4 +1209,8 @@ msgstr ""
 
 msgctxt "#31735"
 msgid "Now"
+msgstr ""
+
+msgctxt "#31800"
+msgid "Themed rows"
 msgstr ""

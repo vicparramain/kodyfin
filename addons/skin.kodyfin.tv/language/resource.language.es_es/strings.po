@@ -1119,8 +1119,8 @@ msgid "Recommendations with AI"
 msgstr "Recomendaciones con IA"
 
 msgctxt "#31675"
-msgid "Chosen for you, why for the pick and Tell me what you feel like in Search"
-msgstr "Elegidas para ti, el porqué de ¿No sabes qué ver? y Dime qué te apetece en Buscar"
+msgid "Chosen for you, the themed rows, why for the carousel and Tell me what you feel like in Search"
+msgstr "Elegidas para ti, las filas temáticas, el porqué del carrusel y Dime qué te apetece en Buscar"
 
 msgctxt "#31676"
 msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
@@ -1209,3 +1209,7 @@ msgstr "OK salta ahí"
 msgctxt "#31735"
 msgid "Now"
 msgstr "Ahora"
+
+msgctxt "#31800"
+msgid "Themed rows"
+msgstr "Filas temáticas"
