@@ -56,16 +56,16 @@ class Client(object):
             self._connection = None
 
     def _https(self, target, headers):
-        import http.client
+        from . import transport  # not http.client, a long import in every plugin call
         for attempt in (0, 1):
             reused = self._connection is not None
             if not reused:
-                self._connection = http.client.HTTPSConnection(HOST, timeout=self.timeout)
+                self._connection = transport.Connection("https", HOST, timeout=self.timeout)
             try:
                 self._connection.request("GET", target, headers=headers)
                 response = self._connection.getresponse()
                 body = response.read()
-            except (http.client.HTTPException, OSError) as error:
+            except OSError as error:  # the transport's errors are OSErrors, as the socket's and TLS's
                 self.close()
                 if reused and attempt == 0:
                     continue  # the kept connection had closed meanwhile: once more on a new one

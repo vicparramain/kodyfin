@@ -254,9 +254,9 @@ def test_the_pause_screen_has_its_own_cut(spanish):
 
 def test_the_pause_screens_logo():
     def image_url(owner, kind, tag, **size):
-        return "{}/{}/{}?{}".format(owner, kind, tag, size["maxWidth"])
+        return "{}/{}/{}?{}x{}".format(owner, kind, tag, size["maxWidth"], size["maxHeight"])
     episode = dict(la_niebla(), ParentLogoItemId="s1", ParentLogoImageTag="t1")
-    assert playing.logo_url(episode, image_url) == "s1/Logo/t1?640"
+    assert playing.logo_url(episode, image_url) == "s1/Logo/t1?600x84"  # its 600x84 box
     assert playing.logo_url(episode, image_url, dark={"t1"}) == ""
     assert playing.logo_url({"Id": "m", "Type": "Movie"}, image_url) == ""
 

@@ -709,9 +709,16 @@ CONTENT_LEFT = 96
 ROW_LIST_LEFT, ROW_LIST_WIDTH = CONTENT_LEFT - 4, 1920 - (CONTENT_LEFT - 4)
 Row = namedtuple("Row", "id kind title path ready hide")
 PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
-# Rows of posters reload when something is watched (the service and the item menu set
-# kodyfin.watched): their marks change, and the daily rows leave out what was watched since.
-WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
+# Rows of posters reload when something is watched: their marks change, and the daily rows leave
+# out what was watched since. kodyfin.watched reloads them all (an account changed, Trakt's marks,
+# a rating); each row also carries its own kodyfin.w.<list id>, which the service sets for the rows
+# that show a title just played (kodyfin.shown: the row's call notes its cards, list=<list id>), so
+# a film that ended reloads one or two rows, not every row reached (spec: Performance).
+
+
+def watched(list_id):
+    return ("&w=$INFO[Window(Home).Property(kodyfin.watched)]$INFO[Window(Home).Property(kodyfin.w.{0})]"
+            "&list={0}").format(list_id)
 # Bibliotecas: a tile per library, in server order (?row=libraries). After it, a row per library
 # with its newest items, LIBRARY_ROWS at most: row j is named by tile j (its label, and its
 # rowpath, empty for the library Novedades en pelis already shows, whose row then folds away).
@@ -736,8 +743,8 @@ THEME_LISTS = (5360, 5370, 5380)
 def theme_row(n):
     list_id = THEME_LISTS[n - 1]
     return Row(list_id, "themed", "$INFO[Container({}).ListItemAbsolute(0).Property(rowtitle)]".format(list_id),
-               PLUGIN_ROW + "theme&n={}".format(n) + WATCHED + AI, None, HIDE_ROW("themes"))
-CAROUSEL_PATH = PLUGIN_ROW + "pick" + WATCHED + AI
+               PLUGIN_ROW + "theme&n={}".format(n) + watched(list_id) + AI, None, HIDE_ROW("themes"))
+CAROUSEL_PATH = PLUGIN_ROW + "pick" + watched(PICK_LIST) + AI
 CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 
 
@@ -757,24 +764,24 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # that hides it, as if it had nothing.
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
-    Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
-    Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + WATCHED + AI, None, HIDE_ROW("chosen")),
-    Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
+    Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
+    Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + watched(CHOSEN_LIST) + AI, None, HIDE_ROW("chosen")),
+    Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + watched(5400), None,
         HIDE_ROW("because")),
     theme_row(1),
-    Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + WATCHED, None, HIDE_ROW("recommended")),
-    Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + WATCHED, None, HIDE_ROW("latest_movies")),
-    Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + WATCHED, None, HIDE_ROW("latest_shows")),
+    Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + watched(5500), None, HIDE_ROW("recommended")),
+    Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + watched(5100), None, HIDE_ROW("latest_movies")),
+    Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + watched(5200), None, HIDE_ROW("latest_shows")),
     theme_row(2),
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
-    Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + WATCHED, None, HIDE_ROW("unwatched")),
+    Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + watched(5700), None, HIDE_ROW("unwatched")),
     theme_row(3),
-    Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + WATCHED, None, HIDE_ROW("saga")),
+    Row(5800, "posters", "$LOCALIZE[31017]", PLUGIN_ROW + "saga" + watched(5800), None, HIDE_ROW("saga")),
     # kodyfin.libraries: Ajustes changes it when the libraries Inicio shows change
     Row(LIBRARIES_LIST, "libraries", "$LOCALIZE[31180]",
         PLUGIN_ROW + "libraries&shown=$INFO[Window(Home).Property(kodyfin.libraries)]", None, HIDE_ROW("libraries")),
 ) + tuple(Row(LIBRARY_BASE + j, "posters", "$INFO[{}]".format(library_tile(j, "Label")),
-              "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + WATCHED,
+              "$INFO[{}]".format(library_tile(j, "Property(rowpath)")) + watched(LIBRARY_BASE + j),
               "!String.IsEmpty({})".format(library_tile(j, "Property(rowpath)")), None)
           for j in range(LIBRARY_ROWS))
 # A hidden row asks for nothing: its path goes empty. Bibliotecas still loads, hidden: its tiles
