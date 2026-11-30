@@ -53,20 +53,21 @@ WIZARD_DONE, WIZARD_UNFINISHED = 30520, 30521
 # sync's switch, both ways (the service's trakt_sync) and Desconectar while connected, the app's
 # Client ID before
 TRAKT_ACCOUNT, TRAKT_HISTORY, TRAKT_DISCONNECT, TRAKT_APP = 2115, 2116, 2117, 2118
-# The carousel (¿No sabes qué ver? before it) came last, so its switch has the next free id, first in
-# the pane as on Inicio
-ROW_SWITCHES = dict(zip((2213, 2201, 2214) + tuple(range(2202, 2210)), preferences.ROWS))
+# The carousel (¿No sabes qué ver? before it) came late, so its switch has the next free id, first in
+# the pane as on Inicio; Filas temáticas, after Elegidas para ti's, came later still (2215)
+ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)), preferences.ROWS))
 # Gemini (mockups 100 to 104; kodyfin.ai): the key, as TMDb's, and the AI's switch (ai_on), shown with a key
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
+AI_SUBTITLES = 2310  # Traducir con IA si faltan (the service's aisubs.py), shown with a Gemini key
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
 # row the plugin's setting it shows (kodyfin.skipping reads them), and its value's property
 SKIP_ROWS = {2305: "intro_skip", 2308: "recap_skip", 2306: "next_countdown", 2309: "film_end"}
 SKIP_PROPERTIES = {"intro_skip": "skip", "recap_skip": "recap", "next_countdown": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
-SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
+SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_SUBTITLES: "ai_subtitles"}
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
 SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
 
@@ -462,6 +463,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         shown_in = preferences.subtitle_language(language, xbmc.getLanguage(xbmc.ENGLISH_NAME))
         self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
         self.set("remember", "true" if service_bool("remember_series") else "")
+        self.set("aisubtitles", "true" if service_bool("ai_subtitles") else "")
         self.set("stillthere", "true" if service_bool("still_there") else "")
         for setting, name in SKIP_PROPERTIES.items():
             self.set(name, preferences.skip_label(setting, addon.getSetting(setting), words, row=True))

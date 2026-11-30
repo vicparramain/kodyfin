@@ -80,7 +80,8 @@ ENDPOINTS = [
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
     # The player's Siguiente episodio: from the episode on (startItemId), seasons included, with the
     # ids and chapters the skips need and the episode's own image for the next-episode card. Trakt to
-    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids
+    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids. The
+    # player's Episodios panel reads a season (seasonId) with its images and the user's data only
     ("Episodes, up next, Trakt to Jellyfin", "get", "/Shows/{seriesId}/Episodes",
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
       "imageTypeLimit", "isMissing", "enableImages"]),
@@ -89,6 +90,11 @@ ENDPOINTS = [
     # Buscar's Personas: each person TMDb finds is kept only when the server knows them by name
     ("Person by name (Personas, person page)", "get", "/Persons/{name}", ["userId"]),
     ("Segment marks and skips", "get", "/MediaSegments/{itemId}", ["includeSegmentTypes"]),
+    # A subtitle track's text (kodyfin.subtitletext: the AI translation, the recaps): .srt converted
+    # by the server, .ass as it is. The first request for an embedded track makes the server extract
+    # the file's text tracks (a read: 16 s for an episode, two minutes for a film)
+    ("Subtitle text (AI translation, recaps)", "get",
+     "/Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}", []),
     ("Images resized by the server", "get", "/Items/{itemId}/Images/{imageType}",
      ["fillWidth", "fillHeight", "maxWidth", "quality", "tag", "format"]),
     ("Versions (Elegir version)", "post", "/Items/{itemId}/PlaybackInfo", ["userId", "maxStreamingBitrate"]),
@@ -161,7 +167,10 @@ FIELDS = {
     "BaseItemPerson": ["Id", "Name", "Role", "Type", "PrimaryImageTag"],
     "MediaUrl": ["Url", "Name"],
     "MediaSourceInfo": ["Id", "Name", "MediaStreams", "Size", "Bitrate"],
-    "MediaStream": ["Type", "Width", "Height", "VideoRange", "VideoRangeType", "Codec", "DisplayTitle"],
+    "MediaStream": ["Type", "Width", "Height", "VideoRange", "VideoRangeType", "Codec", "DisplayTitle",
+                    # A subtitle track to read (kodyfin.subtitletext): its place, language, title and kind
+                    "Index", "Language", "Title", "IsTextSubtitleStream", "IsForced", "IsHearingImpaired",
+                    "IsExternal", "IsDefault"],
     "MediaSegmentDto": ["Type", "StartTicks", "EndTicks"],
     "MediaSegmentDtoQueryResult": ["Items"],
     "QuickConnectResult": ["Secret", "Code", "Authenticated"],

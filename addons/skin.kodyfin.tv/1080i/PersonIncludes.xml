@@ -21,6 +21,10 @@
      starts with Todo. Each row and filter has its count (kodyfin.c1all...). -->
 <includes>
 
+  <!-- Opened from the player's Reparto (?player=1) while the video still waits behind: Back on the
+       page returns to it (MyVideoNav.xml's 9903) -->
+  <expression name="PersonToPlayer">String.IsEqual(Container.Property(kodyfin.fromplayer),true) + Player.HasVideo</expression>
+
   <!-- ===== The filter on show ===== -->
   <expression name="PersonFilterOwn">String.IsEqual(Window(videos).Property(kodyfin.filterfor),Container.Property(kodyfin.filterkey))</expression>
   <expression name="PersonServer">$EXP[PersonFilterOwn] + String.IsEqual(Window(videos).Property(kodyfin.filter),server)</expression>

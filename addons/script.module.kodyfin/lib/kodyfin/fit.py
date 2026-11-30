@@ -27,8 +27,32 @@ LATEST = ("inter-regular", 26, 860)
 TILE_NAME = ("archivo-expanded", 28, 312)
 
 
-def _width(text, font, size):
+MONOSPACE = ("jetbrainsmono-medium",)
+
+
+def width(text, font, size):
+    """How wide Kodi sets text in one of metrics.FONTS at size px. Kodi rounds each glyph's advance
+    to whole pixels, which a monospace font adds up character after character: JetBrains Mono at
+    21 px takes 13 px a character, not 12.6 (measured on the Info panel's row)."""
+    if font in MONOSPACE:
+        units, advance, _ = metrics.FONTS[font]
+        advance = advance * size / float(units)
+        return len(text or "") * max(round(advance), advance * KODI_WIDER)
     return metrics.text_width(text, font, size) * KODI_WIDER
+
+
+_width = width
+
+
+def first_fitting(candidates, font, size, room):
+    """The first of the texts that fits in one line of `room` px; when none does, the last one
+    with as many whole words as fit and an ellipsis. Candidates go from the fullest to the
+    shortest, so a line drops its least telling parts first."""
+    candidates = [text for text in candidates if text] or [""]
+    for text in candidates:
+        if width(text, font, size) <= room:
+            return text
+    return clamp(candidates[-1], font, size, room, 1)[0]
 
 
 def wrap(text, font, size, width):
