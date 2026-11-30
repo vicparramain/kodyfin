@@ -49,7 +49,7 @@ OWN_SENDER = "service.kodyfin"
 HANDSHAKE = "kodyfin.homeapp"
 ROW_VERSION = "kodyfin.apps"
 APPS_LIST = 5020
-# Home's 5091: Inicio from its start (every row at its first title, the focus on the carousel)
+# Home's 5091: Inicio from its start (every row at its first title, the focus on the apps' first tile)
 INICIO_FROM_START = 5091
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
 COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
