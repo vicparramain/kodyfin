@@ -241,6 +241,84 @@ msgctxt "#32272"
 msgid "What you watch here goes to Trakt, and what you watch elsewhere comes here"
 msgstr ""
 
+# AI subtitles (resources/lib/aisubs.py): the Audio y subtítulos panel's row, "Español · traducidos con IA", and its second line
+msgctxt "#32360"
+msgid "translated by AI"
+msgstr ""
+
+msgctxt "#32361"
+msgid "From {language}, with Gemini"
+msgstr ""
+
+msgctxt "#32362"
+msgid "With Gemini"
+msgstr ""
+
+msgctxt "#32363"
+msgid "Getting the translation ready…"
+msgstr ""
+
+msgctxt "#32364"
+msgid "Translated ahead as you watch"
+msgstr ""
+
+msgctxt "#32365"
+msgid "They were in Spanish already"
+msgstr ""
+
+msgctxt "#32366"
+msgid "Translation paused: {reason}"
+msgstr ""
+
+msgctxt "#32367"
+msgid "Gemini does not answer"
+msgstr ""
+
+msgctxt "#32368"
+msgid "no connection to Gemini"
+msgstr ""
+
+msgctxt "#32369"
+msgid "Gemini asks to wait"
+msgstr ""
+
+msgctxt "#32370"
+msgid "no Gemini quota left today"
+msgstr ""
+
+msgctxt "#32371"
+msgid "Google refuses the key"
+msgstr ""
+
+msgctxt "#32372"
+msgid "Gemini is not offered here"
+msgstr ""
+
+msgctxt "#32373"
+msgid "no Gemini key"
+msgstr ""
+
+msgctxt "#32374"
+msgid "the originals did not arrive"
+msgstr ""
+
+msgctxt "#32375"
+msgid "Gemini does not take it"
+msgstr ""
+
+# The switch (Ajustes, Reproducción): the translation starts by itself when Spanish subtitles are wanted and missing
+msgctxt "#32376"
+msgid "Translate with AI when missing"
+msgstr ""
+
+msgctxt "#32377"
+msgid "No Spanish subtitles? Gemini translates others as you watch"
+msgstr ""
+
+msgctxt "#32378"
+msgid "no full subtitles"
+msgstr ""
+
 # Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py): where a recap ends, the panel's span,
 # the offer's note, the busy lines and why there is no text
 
