@@ -35,6 +35,8 @@ recap         the sparkle on Ponme al día's page button and item-menu icon, the
               and ¿Qué me he perdido?'s OSD pill (mockups 115 to 118)
 notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
               the mask that rounds an add-on's icon (DialogNotification.xml)
+weather       the weather's eleven icons (board L37, Lucide's) at each size they show: 26 px beside
+              the clock, 28 and 56 in the control centre (media/weather, kodyfin.weather)
 themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
               from kodyfin.palette
 light         Claro's copies of the textures whose colours are baked in (media/light/), after
@@ -2087,6 +2089,47 @@ def build_discovery():
     print("discovery icons written to", MEDIA)
 
 
+# ----- the weather beside the clock (boards L35 to L37) ------------------------------------------
+
+# Board L37's eleven icons (kodyfin-launcher-design's source/iconos-tiempo.js), Lucide's weather set
+# (ISC licence: media/weather/LICENSE-Lucide.txt) in the top bar's line: 24 units, round caps and
+# joins, no fill. White on clear, so the skin tints them (the page's body colour at rest, ink on the
+# focused pill), drawn at each size they show at 1080p (kodyfin.weather.ICON_SIZES): 26 px beside the
+# clock (L35) and 28 in the control centre's hours with a 1.9 line, 56 for its now with a 1.6 line (L36)
+WEATHER_CLOUD = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"
+WEATHER_ICONS = {  # kodyfin.weather.ICONS: the board's file names in English
+    "clear-day": ["M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0", "M12 2v2", "M12 20v2", "M4.93 4.93l1.41 1.41",
+                  "M17.66 17.66l1.41 1.41", "M2 12h2", "M20 12h2", "M6.34 17.66l-1.41 1.41", "M19.07 4.93l-1.41 1.41"],
+    "clear-night": ["M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"],
+    "partly-cloudy-day": ["M12 2v2", "M4.93 4.93l1.41 1.41", "M20 12h2", "M19.07 4.93l-1.41 1.41",
+                          "M15.947 12.65a4 4 0 0 0-5.925-4.128", "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"],
+    "partly-cloudy-night": ["M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z",
+                            "M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197"],
+    "cloudy": ["M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"],
+    "fog": [WEATHER_CLOUD, "M16 17H7", "M17 21H9"],
+    "drizzle": [WEATHER_CLOUD, "M8 19v1", "M8 14v1", "M16 19v1", "M16 14v1", "M12 21v1", "M12 16v1"],
+    "rain": [WEATHER_CLOUD, "M16 14v6", "M8 14v6", "M12 16v6"],
+    "heavy-rain": [WEATHER_CLOUD, "M9.2 22l3-7", "M9 13l-3 7", "M17 13l-3 7"],
+    "snow": [WEATHER_CLOUD, "M8 15h.01", "M8 19h.01", "M12 17h.01", "M12 21h.01", "M16 15h.01", "M16 19h.01"],
+    "thunderstorm": ["M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", "M13 12l-3 5h4l-3 5"],
+}
+WEATHER_LINE, WEATHER_LARGE_LINE = 1.9, 1.6
+
+
+def build_weather():
+    """media/weather/<bar, hour, large>/<icon>.png from board L37's paths, for kodyfin.weather."""
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import weather
+    if sorted(WEATHER_ICONS) != sorted(weather.ICONS):
+        sys.exit("weather icons: kodyfin.weather.ICONS and WEATHER_ICONS differ")
+    for folder, size in weather.ICON_SIZES.items():
+        line = WEATHER_LARGE_LINE if folder == weather.LARGE else WEATHER_LINE
+        for name, paths in WEATHER_ICONS.items():
+            strokes = [("line", points) for d in paths for points in svg_polylines(d)]
+            save(icon(size, strokes, width=line), folder + name + ".png")
+    print("weather icons written to", MEDIA / "weather")
+
+
 # ----- Ajustes and Kodi's settings windows (mockups 50 to 55) ------------------------------
 
 _SVG_TOKEN = re.compile(r"[MmLlHhVvCcSsQqTtAaZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
@@ -2914,7 +2957,7 @@ def build_themes():
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications", "themes", "light"]
+                             "notifications", "weather", "themes", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2922,7 +2965,8 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
+         "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
+         "light": build_light}[step]()
 
 
 if __name__ == "__main__":
