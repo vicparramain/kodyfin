@@ -121,6 +121,25 @@ def rounded_mask(w, h, r, inset=0.0):
     return downsample(mask, (w, h))
 
 
+def soft_disc(box, diameter, soft, gamma, ss=32):
+    """A disc of `diameter` px centred in a `box` px square, its edge blurred by `soft` px (a
+    Gaussian's sigma) and its coverage raised to `gamma`; and one column of a bar as tall, with the
+    same edge (L masks)."""
+    size = box * ss
+    lo, hi = round((box - diameter) / 2 * ss), round((box + diameter) / 2 * ss)
+    masks = []
+    for bar in (False, True):
+        mask = Image.new("L", (size, size), 0)
+        if bar:
+            ImageDraw.Draw(mask).rectangle([0, lo, size - 1, hi - 1], fill=255)
+        else:
+            ImageDraw.Draw(mask).ellipse([lo, lo, hi - 1, hi - 1], fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(soft * ss)).resize((box, box), Image.BOX)
+        coverage = (np.asarray(mask, float) / 255) ** gamma
+        masks.append(Image.fromarray((coverage * 255).round().astype(np.uint8), "L"))
+    return masks[0], masks[1].crop((box // 2, 0, box // 2 + 1, box))
+
+
 def save(image, relative):
     path = MEDIA / relative
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -374,11 +393,24 @@ def build_textures():
     track.paste(0, (0, 0, 6, STILL_BAR))
     save(white(track), "shapes/still-bar-track.png")
     # The carousel's dots (mockup 108): a 10 px dot drawn 1:1, and its halves, the ends of the pill
-    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width
-    dot = rounded_mask(10, 10, 5)
+    # of the pick on show (CarouselIncludes.xml), whose track and fill keep round ends at every width.
+    # The TV doubles the 1080p picture to 4K and sharpens it: a crisp 10 px circle came out ringed
+    # and stepped up close. So the edge is soft (a 9.5 px disc blurred by 0.32 px) and its partly
+    # covered pixels a little stronger (coverage to the power 0.75: Kodi blends in gamma space, where
+    # light on dark looks thin). The pill's middle is a column Kodi stretches with the same edge
+    # (pill-middle.png), and the fill's ends give the column their middle runs under to it, so no
+    # pixel adds up into a light spot (pill-fill-left.png, pill-fill-right.png).
+    dot, middle = soft_disc(10, 9.5, 0.32, 0.75)
     save(white(dot), "shapes/dot.png")
     save(white(dot.crop((0, 0, 5, 10))), "shapes/dot-left.png")
     save(white(dot.crop((5, 0, 10, 10))), "shapes/dot-right.png")
+    save(white(middle), "shapes/pill-middle.png")
+    edge = [y for y in range(10) if middle.getpixel((0, y)) < 255]
+    for name, box, column in (("left", (0, 0, 5, 10), 4), ("right", (5, 0, 10, 10), 0)):
+        end = dot.crop(box)
+        for y in edge:
+            end.putpixel((column, y), 0)
+        save(white(end), "shapes/pill-fill-{}.png".format(name))
 
     # 9-slice fills, coloured in the skin with colordiffuse. Border = radius + 2.
     for r in (5, 6, 12, 14, 20, 28, 32):
