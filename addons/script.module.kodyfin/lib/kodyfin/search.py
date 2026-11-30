@@ -27,7 +27,7 @@ TO_DIGITS, TO_LETTERS = "123", "abc"  # the last key turns the page
 # (script-kodyfin-search.xml: label for LETTERS, label2 for DIGITS).
 LETTERS = tuple("abcdefghijklmnñopqrstuvwxyz") + (TO_DIGITS,)
 DIGITS = tuple("1234567890.,-':&!?¡¿()/+#%@") + (TO_LETTERS,)
-LONGEST = 40  # characters a query holds
+LONGEST = 200  # characters a query holds: a request said or sent from a phone too (kodyfin.ai.REQUEST_LIMIT)
 
 
 class Query(object):

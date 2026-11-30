@@ -5,8 +5,14 @@ Usage:
   python tools/ai_try.py [--dir folder] daily [--dry]    the daily rows and their AI input, then
                                                          the daily request (Elegidas para ti and
                                                          the picks' reasons) unless --dry
-  python tools/ai_try.py [--dir folder] ask "text" [--dry]   Dime qué te apetece: the local
-                                                         pre-filter, then the request unless --dry
+  python tools/ai_try.py [--dir folder] ask "text" [--dry]   Buscar's AI row: the checks that keep a
+                                                         title local, the pre-filter, then the request
+                                                         unless --dry, and the title recognised looked
+                                                         up on TMDb and in the index
+  python tools/ai_try.py [--dir folder] heuristic file   which queries of a file (one a line: "ask" or
+                                                         "local", a space, the query; "#" for a note)
+                                                         would go to Gemini: by their words, the
+                                                         index's titles and TMDb's; no Gemini request
   python tools/ai_try.py [--dir folder] prompt daily|"text"   print what would be sent
 
 --model names another model than kodyfin.ai.DEFAULT_MODEL.
@@ -28,7 +34,7 @@ from pathlib import Path
 from devenv import REPO, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import ai, dailyrows, discovery, jellyfin, rows, serverindex  # noqa: E402
+from kodyfin import ai, aisearch, dailyrows, discovery, jellyfin, rows, serverindex, tmdb  # noqa: E402
 
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "kodyfin-ai"
 
@@ -99,7 +105,8 @@ def cmd_daily(folder, env, args):
 
 
 def pool_for(folder, api):
-    """The Pool Buscar would build: the index's catalog, less what the daily input says was begun."""
+    """The Pool Buscar would build: the index's catalog, less what the daily input says was begun; with
+    the index's titles by name and by IMDb id, as askai.Asker keeps them."""
     data = json.loads((folder / "ai-input.json").read_text(encoding="utf-8"))
     index = ready_index(folder, api)
     started = time.monotonic()
@@ -107,44 +114,118 @@ def pool_for(folder, api):
         views = api.views()
         hidden, skipped = rows.hidden_ids(views), rows.discovery_skip_ids(views)
         catalog = discovery.Catalog(index.catalog(), hidden, skipped)
+        imdb_keys = index.imdb_keys()
     finally:
         index.close()
     built = time.monotonic()
     pool = ai.Pool(catalog, data["started"], data["disliked"], data["profile"], hidden, skipped)
+    pool.title_names = aisearch.title_names(title.name for title in catalog.titles.values() if title.visible)
+    pool.imdb_keys, pool.hidden, pool.skipped = imdb_keys, hidden, skipped
     print("pool: {} titles of {} ({:.2f} s for the catalog, {:.2f} s for the pool)".format(
         len(pool.keys), len(catalog.titles), built - started, time.monotonic() - built))
     return data, pool
+
+
+def stays_local(text, pool, key):
+    """Why a query stays away from Gemini ("words", "index" or "TMDb"; "" when it goes), and the
+    seconds TMDb took."""
+    if not aisearch.wants_ai(text):
+        return "words", 0.0
+    if aisearch.known_title(text, pool.title_names):
+        return "index", 0.0
+    if not key:
+        return "", 0.0
+    client = tmdb.Client(key, timeout=4)
+    started = time.monotonic()
+    try:
+        return ("TMDb" if aisearch.famous_title(client.search_multi(text), text) else ""), time.monotonic() - started
+    finally:
+        client.close()
+
+
+def cmd_heuristic(folder, env, args):
+    api = client(env)
+    _, pool = pool_for(folder, api)
+    key = env.get("TMDB_API_KEY", "")
+    print("| Query | Should | Its words | Index | TMDb | Asks Gemini |")
+    print("|---|---|---|---|---|---|")
+    wrong = 0
+    for line in Path(args.text).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        expected, _, text = line.partition(" ")
+        why, _ = stays_local(text, pool, key)
+        goes = not why
+        wrong += goes != (expected == "ask")
+        found = aisearch.cues(text)
+        words = "no cue" if why == "words" else "opener" if found.opener else \
+            "{} strong, {} relation".format(found.strong, found.relation)
+        print("| {} | {} | {} | {} | {} | {}{} |".format(
+            text, "ask" if expected == "ask" else "local", words, "a title" if why == "index" else "",
+            "a title" if why == "TMDb" else "", "yes" if goes else "no",
+            "" if goes == (expected == "ask") else " (unexpected)"))
+    print("unexpected: {}".format(wrong))
 
 
 def cmd_ask(folder, env, args):
     api = client(env)
     data, pool = pool_for(folder, api)
     started = time.monotonic()
-    wish = pool.wish(args.text)
+    key = env.get("TMDB_API_KEY", "")
+    why, checked = stays_local(args.text, pool, key)
+    if why:
+        print("stays local ({}), {:.2f} s".format(why, checked))
+        return
+    wish = aisearch.wish(pool, args.text)
     keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
     if wish.short:  # as Buscar does: the runtimes of the likeliest, from the server, stay here
         asked, before = time.monotonic(), len(keys)
         keys = pool.short(keys, api)
         print("short: {} of {} kept, runtimes in {:.2f} s".format(len(keys), before, time.monotonic() - asked))
     candidates = pool.entries(keys, wish)
-    print("wish: kinds {}, genres {}, like {}, years {}, short {}; {} candidates in {:.3f} s".format(
-        wish.kinds, wish.genres, pool.catalog.titles[wish.like].name if wish.like else None, wish.years, wish.short,
-        len(candidates), time.monotonic() - started))
+    print("checks and pre-filter {:.2f} s (TMDb {:.2f} s); wish: kinds {}, genres {}, like {}, years {}, short {}; "
+          "{} candidates".format(time.monotonic() - started, checked, wish.kinds, wish.genres,
+                                 pool.catalog.titles[wish.like].name if wish.like else None, wish.years, wish.short,
+                                 len(candidates)))
     if args.dry:
         for entry in candidates[:15]:
             print("  " + ai.line(entry))
         return
     gemini = ai.Client(env.get("GEMINI_API_KEY", ""), args.model, timeout=ai.ASK_TIMEOUT)
     try:
-        found, answer = ai.ask(gemini, args.text, data["history"], candidates)
+        reply = ai.ask(gemini, args.text, data["history"], candidates)
     except ai.AiError as error:
         sys.exit("Gemini: {} ({})".format(error.kind, error))
     finally:
         gemini.close()
+    answer = reply.answer
     print("Gemini {}: {:.2f} s, {} tries, tokens {}".format(answer.model, answer.seconds, answer.tries, answer.usage))
-    for pick in found:
+    print("  pide {}, seguro {}, busca {}".format(answer.data.get("pide"), answer.data.get("seguro"),
+                                                 json.dumps(answer.data.get("busca"), ensure_ascii=False)))
+    print("  motivos as written: {}".format(" | ".join(str(pick.get("motivo")) for pick in answer.data.get("titulos") or [])))
+    looked = time.monotonic()
+    matches = aisearch.resolve(reply.guesses, pool.catalog, pool.imdb_keys,
+                               (lambda: tmdb.Client(key, timeout=4)) if key else None) if reply.guesses else []
+    result = aisearch.outcome(matches, reply.sure)
+    print("{} in {:.2f} s".format(result.kind, time.monotonic() - looked))
+    for match in matches:
+        print("  {} ({}) · {}".format(match.name, match.year, "available as " + pool.catalog.titles[match.key].name
+                                      if match.key else "not available"))
+    texts = aisearch.Texts()
+    for name, value in (("for_request", "Para «{request}»"), ("found", "Es esta: {title}"),
+                        ("alike", "Parecidas a «{title}»"), ("missing", "Es «{title}»{year}, pero no está disponible"),
+                        ("quoted", "«{title}»"), ("either", "{first} o {second}"), ("which", "¿Es alguna de estas?"),
+                        ("not_available", "No disponible: {titles}"), ("not_available_many", "No disponibles: {titles}"),
+                        ("maybe_missing", "Puede ser {titles}, pero no está disponible"),
+                        ("maybe_missing_many", "Puede ser {titles}, pero no están disponibles")):
+        setattr(texts, name, value)
+    heads = aisearch.headlines(result, args.text, texts)
+    print("top: {} | line: {} | row: {}".format(heads.top, heads.line, heads.row))
+    for pick in reply.picks:
         entry = pick["entry"]
         print("  {} ({}, {}) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]], pick["reason"]))
+    print("total {:.2f} s from the request, the posters' request not counted".format(time.monotonic() - started))
 
 
 def cmd_prompt(folder, env, args):
@@ -154,7 +235,7 @@ def cmd_prompt(folder, env, args):
     else:
         api = client(env)
         _, pool = pool_for(folder, api)
-        wish = pool.wish(args.text)
+        wish = aisearch.wish(pool, args.text)
         system, prompt, schema = ai.ask_prompt(args.text, data["history"], pool.entries(pool.candidates(wish), wish))
     print(system, "\n\n", prompt, "\n\n", json.dumps(schema, ensure_ascii=False), sep="")
 
@@ -164,14 +245,15 @@ def main():
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--model", default=None)
     parser.add_argument("--dry", action="store_true")
-    parser.add_argument("command", choices=("index", "daily", "ask", "prompt"))
+    parser.add_argument("command", choices=("index", "daily", "ask", "heuristic", "prompt"))
     parser.add_argument("text", nargs="?", default="")
     args = parser.parse_args()
     args.dir.mkdir(parents=True, exist_ok=True)
     if REPO in args.dir.resolve().parents or args.dir.resolve() == REPO:
         sys.exit("keep the folder out of the repo: it holds the household's titles")
     env = read_env()
-    {"index": cmd_index, "daily": cmd_daily, "ask": cmd_ask, "prompt": cmd_prompt}[args.command](args.dir, env, args)
+    {"index": cmd_index, "daily": cmd_daily, "ask": cmd_ask, "heuristic": cmd_heuristic,
+     "prompt": cmd_prompt}[args.command](args.dir, env, args)
 
 
 if __name__ == "__main__":

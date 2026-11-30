@@ -72,7 +72,7 @@ def test_delete_takes_the_last_character_and_stops_at_nothing():
     assert not query.delete()
 
 
-def test_a_query_holds_forty_characters():
+def test_a_query_holds_a_spoken_request():
     query = search.Query("a" * (search.LONGEST - 1))
     assert query.press(1) and len(query.text) == search.LONGEST
     assert not query.press(2) and not query.space()
@@ -89,7 +89,7 @@ def test_what_the_voice_dialog_heard_replaces_the_query():
     assert query.replace("  Penélope   Cruz ")
     assert query.text == "Penélope Cruz" and not query.digits
     assert not query.replace("Penélope Cruz")
-    assert query.replace("x" * 60) and len(query.text) == search.LONGEST
+    assert query.replace("x" * (search.LONGEST + 20)) and len(query.text) == search.LONGEST
 
 
 def test_a_long_query_loses_its_start_so_the_typing_stays_in_sight():

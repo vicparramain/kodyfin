@@ -194,6 +194,13 @@ TMDB_ENDPOINTS = [
     # for series only
     ("Ver trailer of a film not on the server", "/3/movie/{movie_id}/videos", ["language"]),
     ("Ver trailer of a series not on the server", "/3/tv/{series_id}/videos", ["language"]),
+    # Buscar's AI row: a query that is a title TMDb knows well stays away from Gemini, and the title
+    # Gemini recognised is looked up by its name, then in the server index by TMDb id, else IMDb id
+    ("Buscar's AI row: is the query a known title?", "/3/search/multi", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: the film Gemini recognised", "/3/search/movie", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: the series Gemini recognised", "/3/search/tv", ["query", "language", "include_adult"]),
+    ("Buscar's AI row: a film's IMDb id", "/3/movie/{movie_id}/external_ids", []),
+    ("Buscar's AI row: a series' IMDb id", "/3/tv/{series_id}/external_ids", []),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
@@ -228,6 +235,16 @@ TMDB_FIELDS = {
                                    "results.official"],
     "/3/tv/{series_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
                                  "results.official"],
+    # Only the names and votes count here (the year is the title search's): the document declares no
+    # first_air_date for its results, though series come with one
+    "/3/search/multi": ["results.id", "results.media_type", "results.title", "results.original_title",
+                        "results.name", "results.original_name", "results.vote_count"],
+    "/3/search/movie": ["results.id", "results.title", "results.original_title", "results.release_date",
+                        "results.vote_count"],
+    "/3/search/tv": ["results.id", "results.name", "results.original_name", "results.first_air_date",
+                     "results.vote_count"],
+    "/3/movie/{movie_id}/external_ids": ["imdb_id"],
+    "/3/tv/{series_id}/external_ids": ["imdb_id"],
 }
 
 # Segment databases (service.kodyfin's skips and next episode), each checked against the API
