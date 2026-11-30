@@ -239,19 +239,22 @@ def cast(item, texts, image_url, limit=20):
     return people[:limit]
 
 
-def credits(item, texts, limit=2):
-    """'Dirección Mario Ibarra · Guion Lía Ferrer'."""
-    def names(kind):
+def credits(item, texts, limit=2, writers=None):
+    """'Dirección Mario Ibarra · Guion Lía Ferrer': up to `limit` directors and as many writers, or
+    `writers` of them when given (0: none)."""
+    def names(kind, most):
         found = []
         for person in item.get("People") or []:
             if person.get("Type") == kind and person.get("Name") and person["Name"] not in found:
                 found.append(person["Name"])
-        return found[:limit]
+        return found[:most]
     parts = []
-    if names("Director"):
-        parts.append(texts.directed.format(names=", ".join(names("Director"))))
-    if names("Writer"):
-        parts.append(texts.written.format(names=", ".join(names("Writer"))))
+    directors = names("Director", limit)
+    if directors:
+        parts.append(texts.directed.format(names=", ".join(directors)))
+    written = names("Writer", limit if writers is None else writers)
+    if written:
+        parts.append(texts.written.format(names=", ".join(written)))
     return texts.separator.join(parts)
 
 

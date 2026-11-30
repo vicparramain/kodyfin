@@ -42,8 +42,110 @@ def test_an_episode_borrows_from_its_series_and_copes_with_gaps(spanish):
 
 
 def test_genres_in_spanish_as_on_the_hero(spanish):
-    found = playing.describe(la_niebla(), spanish, series={"Genres": ["Sci-Fi & Fantasy", "Drama"]})
+    episode = la_niebla()
+    del episode["CommunityRating"]  # room for the longer genre in the Info panel's row
+    found = playing.describe(episode, spanish, series={"Genres": ["Sci-Fi & Fantasy", "Drama"]})
     assert found["meta"] == "2025 · 52 min · Ciencia ficción"
+
+
+def row_width(found):
+    """How wide the Info panel's row of rating, meta line and age badge is drawn (PlayerIncludes.xml)."""
+    width = fit.width(found["meta"], *playing.META)
+    if found["rating"]:
+        width += (playing.STAR_ROOM + fit.width(found["rating"], *playing.RATING)
+                  + fit.width("TMDb", *playing.SOURCE) + playing.RULE_ROOM)
+    if found["age"]:
+        width += playing.AGE_GAP + int(found["agew"])
+    return width
+
+
+def apparition():
+    """A film with the numbers of the user's photo of the Info panel (29 November 2026), where the
+    age badge was cut (the names invented)."""
+    return {"Id": "m1", "Type": "Movie", "Name": "La aparición", "ProductionYear": 2012,
+            "RunTimeTicks": 82 * 60 * T, "CommunityRating": 4.4, "Genres": ["Thriller", "Horror"],
+            "OfficialRating": "ES-16", "Overview": "Una pareja joven.",
+            "People": [{"Type": "Director", "Name": "Tomás Lino"}, {"Type": "Writer", "Name": "Tomás Lino"}]}
+
+
+def test_the_info_panels_row_drops_the_genre_before_the_badge_is_cut(spanish):
+    found = playing.describe(apparition(), spanish)
+    assert found["meta"] == "2012 · 1 h 22 min"  # "· Suspense" no longer pushes the badge out
+    assert found["age"] == "16" and found["agew"] == "40"
+    assert row_width(found) <= playing.PANEL
+    # The line under the OSD's title still says what the item page says
+    assert found["line"] == "2012 · 1 h 22 min"
+    assert found["facts"] == "Dirección Tomás Lino · Guion Tomás Lino"
+    # Without the badge the genre fits
+    film = apparition()
+    del film["OfficialRating"]
+    assert playing.describe(film, spanish)["meta"] == "2012 · 1 h 22 min · Suspense"
+
+
+def test_long_values_fit_every_line_of_the_info_panel(spanish):
+    film = apparition()
+    film.update(Name="Harry Potter y la piedra filosofal", CommunityRating=10,
+                RunTimeTicks=(2 * 60 + 39) * 60 * T, Genres=["Science Fiction", "Animation", "Documentary"],
+                OfficialRating="TV-MA", Width=3840, Height=2160,
+                People=[{"Type": "Director", "Name": "Joel Coen"}, {"Type": "Director", "Name": "Ethan Coen"},
+                        {"Type": "Writer", "Name": "Joel Coen"}, {"Type": "Writer", "Name": "Ethan Coen"}])
+    found = playing.describe(film, spanish)
+    assert found["age"] == "TV-MA" and found["agew"] == "72"
+    assert found["meta"] == "2012 · 2 h 39 min"  # the genre went, the badge stayed whole
+    assert row_width(found) <= playing.PANEL
+    # The second writer goes first
+    assert found["facts"] == "Dirección Joel Coen, Ethan Coen · Guion Joel Coen"
+    assert fit.width(found["facts"], *playing.FACTS) <= playing.PANEL
+    # A heading too long for a line takes two, and the plot one line less
+    assert found["heading"] and found["heading2"]
+    assert " ".join([found["heading"], found["heading2"]]) == film["Name"]
+    assert all(fit.width(line, *playing.HEADING) <= playing.PANEL for line in (found["heading"], found["heading2"]))
+    film["Overview"] = "Una frase que se repite sin parar. " * 60
+    found = playing.describe(film, spanish)
+    assert found["plotlines"] == str(fit.INFO[3] - 1)
+    # Longer than two lines: the second ends in whole words and an ellipsis
+    film["Name"] = "Una película con un título larguísimo que no cabe ni en dos líneas del panel de información"
+    found = playing.describe(film, spanish)
+    assert found["heading2"].endswith(fit.ELLIPSIS)
+    assert fit.width(found["heading2"], *playing.HEADING) <= playing.PANEL
+    words = film["Name"].split()
+    shown = (found["heading"] + " " + found["heading2"][:-1]).split()
+    assert shown == words[:len(shown)]  # whole words only
+
+
+def test_two_directors_who_do_not_fit_leave_the_writers_out_first(spanish):
+    film = apparition()
+    film["People"] = [{"Type": "Director", "Name": "Guillermo del Toro"}, {"Type": "Director", "Name": "Mark Gustafson"},
+                      {"Type": "Writer", "Name": "Lía Ferrer"}]
+    facts = playing.describe(film, spanish)["facts"]
+    assert facts == "Dirección Guillermo del Toro · Guion Lía Ferrer"
+    film["People"][2]["Name"] = "Christopher Nolan"
+    assert playing.describe(film, spanish)["facts"] == "Dirección Guillermo del Toro, Mark Gustafson"
+
+
+def test_an_episodes_lines_fit_too(spanish):
+    episode = la_niebla()
+    episode.update(SeriesName="Bajo presión: La selección femenina de EE. UU. y el Mundial de fútbol",
+                   Name="De cómo el doctor Sancristóbal llegó a San Martín del Sella el día de la patrona",
+                   ParentIndexNumber=12, IndexNumber=148)
+    episode["People"][:1] = [{"Type": "Director", "Name": "Ana Rubio"}, {"Type": "Director", "Name": "Leo Sanz"}]
+    found = playing.describe(episode, spanish, series={"OfficialRating": "ES-16", "Genres": ["Documentary"]})
+    # The eyebrow keeps the episode's reference whole
+    assert found["eyebrow"].endswith(" · T12 E148") and fit.ELLIPSIS in found["eyebrow"]
+    assert fit.width(found["eyebrow"], *playing.EYEBROW) <= playing.PANEL
+    assert found["facts"] == "Emitido el 14 mar 2025 · Dirección Ana Rubio"  # the second director went
+    assert row_width(found) <= playing.PANEL
+    # The line under the OSD's title fits the pause screen's 900 px
+    assert found["line"].startswith("T12 · E148 · De cómo") and found["line"].endswith(fit.ELLIPSIS)
+    assert fit.width(found["line"], *playing.LINE[:2]) <= playing.LINE[2]
+
+
+def test_an_age_no_badge_holds_goes(spanish):
+    film = apparition()
+    film["OfficialRating"] = "Från 15 år"
+    found = playing.describe(film, spanish)
+    assert found["age"] == "" and found["agew"] == ""
+    assert found["meta"] == "2012 · 1 h 22 min · Suspense"
 
 
 def test_a_film(spanish, fixture):
@@ -92,9 +194,42 @@ def test_cast_rows_as_in_mockup_08(spanish):
     assert (rows["p1"], rows["p1.role"], rows["p1.photo"], rows["p1.initials"]) == (
         "Marta Solís", "como Inés", "img://p1", "MS")
     assert (rows["p2"], rows["p2.role"], rows["p2.photo"], rows["p2.initials"]) == ("Iker Domínguez", "", "", "ID")
-    assert rows["p2.tone"] and rows["p3"] == "" and rows["p20.photo"] == ""
-    assert len(rows) == 1 + 5 * playing.CAST_ROWS
+    assert rows["p2.tone"] and rows["p3"] == "" and rows["p20.photo"] == "" and rows["p3.path"] == ""
+    assert len(rows) == 1 + 6 * playing.CAST_ROWS
     assert playing.cast_rows({"People": []}, spanish, None)["pcount"] == ""
+
+
+def query(path):
+    from urllib.parse import parse_qsl, urlsplit
+    parts = urlsplit(path)
+    assert parts.scheme == "plugin" and parts.netloc == "plugin.video.kodyfin"
+    return dict(parse_qsl(parts.query))
+
+
+def test_each_actor_opens_their_person_page_from_the_player(spanish):
+    film = apparition()
+    film["ProviderIds"] = {"Tmdb": "84185"}
+    film["People"] += [{"Type": "Actor", "Name": "Marta Solís", "Id": "a1", "Role": "Kelly"},
+                       {"Type": "Actor", "Name": "Iker Domínguez", "Id": "a2", "Role": "Ben"}]
+    rows = playing.cast_rows(film, spanish, lambda *args, **size: "", person_tmdb={"a1": "18997", "a2": None})
+    # As the item pages' Reparto opens it, marked as opened from the player, with the row's place
+    assert query(rows["p1.path"]) == {"page": "person", "tmdb": "18997", "name": "Marta Solís",
+                                      "from": "REPARTO · LA APARICIÓN (2012)", "person": "a1", "player": "1",
+                                      "ci": "0"}
+    # Without a TMDb id: their name and the film they are credited with
+    assert query(rows["p2.path"]) == {"page": "person", "name": "Iker Domínguez", "match": "Movie:84185",
+                                      "from": "REPARTO · LA APARICIÓN (2012)", "person": "a2", "player": "1",
+                                      "ci": "1"}
+
+
+def test_an_episodes_actor_is_matched_by_the_series(spanish):
+    episode = la_niebla()
+    episode["People"][2]["Id"] = "p1"
+    rows = playing.cast_rows(episode, spanish, lambda *args, **size: "",
+                             series={"Name": "Orilla Norte", "ProductionYear": 2023, "ProviderIds": {"Tmdb": "555"}})
+    assert query(rows["p1.path"])["from"] == "REPARTO · ORILLA NORTE (2023)"
+    assert query(rows["p1.path"])["match"] == "Series:555"
+    assert "person" not in query(rows["p2.path"])  # a guest the server has no id for: by name alone
 
 
 def test_the_following_episode_names_itself(spanish):
@@ -161,3 +296,61 @@ def test_what_kodis_subtitle_search_is_told():
     assert (told["original"], told["year"], told["show"], told["season"], told["episode"]) == (
         "", 2024, "Orilla Norte", 2, 6)
     assert playing.search_ids({"Type": "Movie"})["ids"] == {}
+
+
+def season_items(count=8, played=5, started=None, playing=6):
+    """Orilla Norte's second season as /Shows/{id}/Episodes gives it (invented)."""
+    items = []
+    for number in range(1, count + 1):
+        user = {"Played": number <= played}
+        if number == started:
+            user.update(PlaybackPositionTicks=19 * 60 * T, PlayedPercentage=38.0)
+        items.append({"Id": "s2e{}".format(number), "Type": "Episode", "IndexNumber": number, "ParentIndexNumber": 2,
+                      "Name": "Episodio {}".format(number), "RunTimeTicks": 50 * 60 * T, "UserData": user,
+                      "ImageTags": {"Primary": "t{}".format(number)}, "SeasonId": "s2"})
+    return items
+
+
+def test_the_episodios_panel_as_in_mockup_125(spanish):
+    image = lambda item_id, kind, tag, **size: "img://" + item_id  # noqa: E731
+    rows = playing.episode_rows(season_items(started=7), spanish, image, "s2e6")
+    assert rows["ecount"] == "8" and rows["eat"] == "5"  # it opens on the one playing
+    assert rows["e1"] == "E1 · Episodio 1" and rows["e1.seen"] == "true" and rows["e1.meta"] == "50 min"
+    assert rows["e6.meta"] == "Viendo ahora" and rows["e6.playing"] == "true" and rows["e6.ticks"] == "0"
+    # Begun: its bar, what is left, and OK resumes it there
+    assert rows["e7.percent"] == "38" and rows["e7.meta"] == "50 min · quedan 31 min"
+    assert rows["e7.ticks"] == str(19 * 60 * T) and rows["e7.playing"] == ""
+    assert rows["e8.thumb"] == "img://s2e8" and rows["e8.id"] == "s2e8" and rows["e9"] == ""
+    assert len(rows) == 2 + 8 * playing.EPISODE_ROWS
+
+
+def test_a_finished_episode_starts_over_and_long_titles_fit(spanish):
+    items = season_items(played=8)
+    items[2]["UserData"].update(PlaybackPositionTicks=10 * 60 * T, PlayedPercentage=20.0)  # watched again
+    items[3]["Name"] = "De cómo el doctor Sancristóbal llegó a San Martín del Sella el día de la patrona"
+    rows = playing.episode_rows(items, spanish, lambda *args, **size: "", "elsewhere")
+    assert rows["e3.ticks"] == "0" and rows["e3.percent"] == "20"  # the bar, but OK starts it over
+    assert rows["eat"] == ""  # this season does not hold the one playing
+    assert rows["e4"].endswith(fit.ELLIPSIS) and fit.width(rows["e4"], *playing.EPISODE_TITLE[:2]) <= 352
+
+
+def test_a_season_longer_than_the_panel_shows_the_one_playing(spanish):
+    items = season_items(count=150, played=0)
+    rows = playing.episode_rows(items, spanish, lambda *args, **size: "", "s2e120")
+    assert rows["ecount"] == str(playing.EPISODE_ROWS)
+    assert rows["e{}.id".format(int(rows["eat"]) + 1)] == "s2e120"
+    rows = playing.episode_rows(items, spanish, lambda *args, **size: "", "s2e149")
+    assert rows["e60.id"] == "s2e150" and rows["e{}.id".format(int(rows["eat"]) + 1)] == "s2e149"
+
+
+def test_the_season_row(spanish):
+    from kodyfin import pages
+    seasons = pages.season_list([{"Id": "s0", "IndexNumber": 0, "ChildCount": 2},
+                                 {"Id": "s1", "IndexNumber": 1, "ChildCount": 8},
+                                 {"Id": "s2", "IndexNumber": 2, "ChildCount": 1}], spanish)
+    assert playing.season_row(seasons, 0, spanish) == {"season": "Temporada 1", "seasonsub": "8 episodios",
+                                                        "sprev": "", "snext": "true"}
+    assert playing.season_row(seasons, 1, spanish)["seasonsub"] == "1 episodio"
+    assert playing.season_row(seasons, 2, spanish)["season"] == "Especiales"  # the specials last
+    assert playing.season_row(seasons, 2, spanish)["snext"] == ""
+    assert playing.season_row([], 0, spanish)["season"] == ""
