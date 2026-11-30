@@ -879,40 +879,12 @@ msgctxt "#30681"
 msgid "Like “{title}”"
 msgstr ""
 
-msgctxt "#30682"
-msgid "It's “{title}”{year}, but it isn't available"
-msgstr ""
-
-msgctxt "#30683"
-msgid "It may be {titles}, but it isn't available"
-msgstr ""
-
-msgctxt "#30684"
-msgid "It may be {titles}, but they aren't available"
-msgstr ""
-
 msgctxt "#30685"
 msgid "Is it one of these?"
 msgstr ""
 
 msgctxt "#30686"
 msgid "Is it this one?"
-msgstr ""
-
-msgctxt "#30687"
-msgid "Not available: {titles}"
-msgstr ""
-
-msgctxt "#30688"
-msgid "Not available: {titles}"
-msgstr ""
-
-msgctxt "#30689"
-msgid "“{title}”"
-msgstr ""
-
-msgctxt "#30690"
-msgid "{first} or {second}"
 msgstr ""
 
 # Filler and recap episodes of an anime, by MyAnimeList's flags (mockups 122 and 123): the chips
