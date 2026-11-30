@@ -110,6 +110,12 @@ from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
 REFRESH_DELAY = 3.0
+# What of kodyfin's paused the video, so that coming back to it plays it again (the skin's
+# Window(Home).Property: cast, Reparto's person page; missed, ¿Qué me he perdido?; recap, Ponme al
+# día from the offer at playback; PlayerIncludes.xml's side panels). Whatever plays the video again
+# meanwhile (a key, a phone), stops it or starts another file ends that, so a pause made by hand
+# after it holds.
+PAUSED_BY = "kodyfin.pausedby"
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -302,11 +308,25 @@ class Player(xbmc.Player):
     def schedule_refresh(self):
         self.refresh_at = time.monotonic() + REFRESH_DELAY
 
+    @staticmethod
+    def forget_pause():
+        """The video plays again, stopped or gave way to another file: whatever of ours paused it
+        no longer does (PAUSED_BY), so the way back from it leaves the video as it is."""
+        xbmcgui.Window(HOME_WINDOW).clearProperty(PAUSED_BY)
+
     def onPlayBackStopped(self):
+        self.forget_pause()
         self.schedule_refresh()
 
     def onPlayBackEnded(self):
+        self.forget_pause()
         self.schedule_refresh()
+
+    def onPlayBackResumed(self):
+        self.forget_pause()
+
+    def onAVStarted(self):
+        self.forget_pause()
 
     def onPlayBackSeek(self, target, offset):
         if self.now:
