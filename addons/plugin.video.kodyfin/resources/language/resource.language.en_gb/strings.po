@@ -1073,3 +1073,32 @@ msgstr ""
 msgctxt "#30815"
 msgid "Removed from My list"
 msgstr ""
+
+# Ajustes, Pantalla, El tiempo (settingswindow.py's pick_weather): the city of the weather beside the clock
+msgctxt "#30790"
+msgid "From the network"
+msgstr ""
+
+msgctxt "#30791"
+msgid "Type a city…"
+msgstr ""
+
+msgctxt "#30792"
+msgid "Weather city"
+msgstr ""
+
+msgctxt "#30793"
+msgid "Now the weather of {city}"
+msgstr ""
+
+msgctxt "#30794"
+msgid "Nowhere is called «{name}»"
+msgstr ""
+
+msgctxt "#30795"
+msgid "Kept: it will be looked up once there is a connection"
+msgstr ""
+
+msgctxt "#30796"
+msgid "Type another city…"
+msgstr ""
