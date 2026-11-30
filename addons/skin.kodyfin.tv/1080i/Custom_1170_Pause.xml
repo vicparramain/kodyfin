@@ -56,7 +56,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>clock</font>
-      <textcolor>clock</textcolor>
+      <textcolor>dark.clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
     </control>
     <!-- Inicio's hero, left and centred: 376 px tall (Kodi sets the plot's 26 px Inter 39 px
@@ -73,7 +73,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>caption</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31381]</label>
       </control>
       <!-- The clear logo sits on the episode line; without one, the name in the display font -->
@@ -91,7 +91,7 @@
         <height>72</height>
         <aligny>center</aligny>
         <font>display60</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$VAR[PlayerTitle]</label>
         <visible>String.IsEmpty(Window(Home).Property(kodyfin.np.logo))</visible>
       </control>
@@ -101,7 +101,7 @@
         <height>30</height>
         <aligny>center</aligny>
         <font>meta</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$VAR[PlayerSubtitle]</label>
       </control>
       <control type="textbox">
@@ -109,7 +109,7 @@
         <width>860</width>
         <height>160</height>
         <font>body</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$VAR[PausePlot]</label>
       </control>
       <control type="label">
@@ -118,7 +118,7 @@
         <height>26</height>
         <aligny>center</aligny>
         <font>metasmall</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$LOCALIZE[31382] $INFO[Player.FinishTime(hh:mm)]$VAR[PlayerSleeps]</label>
       </control>
     </control>

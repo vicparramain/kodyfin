@@ -113,7 +113,7 @@
         <width>1100</width>
         <height>100</height>
         <font>display84</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[Window.Property($PARAM[place].title)]</label>
         <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),84)</visible>
       </control>
@@ -123,7 +123,7 @@
         <width>1100</width>
         <height>72</height>
         <font>display60</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[Window.Property($PARAM[place].title)]</label>
         <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),60)</visible>
       </control>
@@ -133,7 +133,7 @@
         <width>1100</width>
         <height>54</height>
         <font>display44</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[Window.Property($PARAM[place].title)]</label>
         <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),44)</visible>
       </control>
@@ -143,7 +143,7 @@
         <width>1100</width>
         <height>110</height>
         <font>display44</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <wrapmultiline>true</wrapmultiline>
         <label>$INFO[Window.Property($PARAM[place].title)]</label>
         <visible>String.IsEmpty(Window.Property($PARAM[place].logo)) + String.IsEqual(Window.Property($PARAM[place].size),44x2)</visible>

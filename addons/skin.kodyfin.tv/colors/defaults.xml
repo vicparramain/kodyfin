@@ -61,6 +61,16 @@
   <color name="carouseldot">52F4F5F7</color>
   <!-- The current dot's track under its fill -->
   <color name="carouseltrack">4DF4F5F7</color>
+  <!-- The hero's rank badge, its line (N.º 1 de la semana) -->
+  <color name="rankline">B3F4F5F7</color>
+  <!-- Top 10's large numbers: their fill -->
+  <color name="rankfill">FF1D2027</color>
+  <!-- Top 10's large numbers: their outline -->
+  <color name="rankedge">FF5A606B</color>
+  <!-- Kodi's settings: the category on show while its settings have the focus -->
+  <color name="selectedstrong">33F4F5F7</color>
+  <!-- A thin progress line's track in a toast -->
+  <color name="tracksoft">1FF4F5F7</color>
   <!-- The same in every mode: the player's, the screensaver's and what lies on artwork -->
   <!-- White -->
   <color name="white">FFFFFFFF</color>
@@ -74,8 +84,6 @@
   <color name="badgeline">D9F4F5F7</color>
   <!-- A card's progress track, on its art -->
   <color name="cardtrack">38F4F5F7</color>
-  <!-- Top 10's rank line on its art -->
-  <color name="rankline">B3F4F5F7</color>
   <!-- The person page: a title not available, its art dimmed and cooled -->
   <color name="missingart">5CC4C9D4</color>
   <!-- Its name on the tone when it has no poster -->
@@ -134,6 +142,11 @@
   <color name="dark.card">F5121419</color>
   <color name="dark.carouseldot">52F4F5F7</color>
   <color name="dark.carouseltrack">4DF4F5F7</color>
+  <color name="dark.rankline">B3F4F5F7</color>
+  <color name="dark.rankfill">FF1D2027</color>
+  <color name="dark.rankedge">FF5A606B</color>
+  <color name="dark.selectedstrong">33F4F5F7</color>
+  <color name="dark.tracksoft">1FF4F5F7</color>
   <!-- Ajustes' Color de acento: each accent as drawn in this mode -->
   <color name="swatch.mint">FF5EE6B8</color>
   <color name="swatch.blue">FF6CB6FF</color>

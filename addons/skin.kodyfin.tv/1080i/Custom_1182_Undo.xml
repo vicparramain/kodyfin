@@ -41,7 +41,7 @@
           <height>72</height>
           <aligny>center</aligny>
           <font>label</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <shadowcolor>chip</shadowcolor>
           <label>$VAR[UndoNote]</label>
         </control>
@@ -55,8 +55,8 @@
           <height>72</height>
           <label>$VAR[UndoLabel]</label>
           <font>button</font>
-          <textcolor>ink</textcolor>
-          <focusedcolor>ink</focusedcolor>
+          <textcolor>dark.ink</textcolor>
+          <focusedcolor>dark.ink</focusedcolor>
           <textoffsetx>32</textoffsetx>
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>

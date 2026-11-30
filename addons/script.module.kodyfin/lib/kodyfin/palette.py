@@ -72,6 +72,11 @@ PAGE = (
     ("card", "F5121419", "F5101115", "F5FFFFFF", "A toast: volume, background tasks"),
     ("carouseldot", "52F4F5F7", "52F4F5F7", "47111318", "Inicio's carousel: its dots"),
     ("carouseltrack", "4DF4F5F7", "4DF4F5F7", "3D111318", "The current dot's track under its fill"),
+    ("rankline", "B3F4F5F7", "B3F4F5F7", "B3111318", "The hero's rank badge, its line (N.º 1 de la semana)"),
+    ("rankfill", "FF1D2027", "FF1D2027", "FFDCDFE5", "Top 10's large numbers: their fill"),
+    ("rankedge", "FF5A606B", "FF5A606B", "FFA5ABB5", "Top 10's large numbers: their outline"),
+    ("selectedstrong", "33F4F5F7", "33F4F5F7", "1F111318", "Kodi's settings: the category on show while its settings have the focus"),
+    ("tracksoft", "1FF4F5F7", "1FF4F5F7", "1A111318", "A thin progress line's track in a toast"),
 )
 
 # The same in every mode: the player's, the screensaver's and what lies on artwork
@@ -82,7 +87,6 @@ FIXED = (
     ("badge", "730A0B0E", "The 4K badge's fill on a poster"),
     ("badgeline", "D9F4F5F7", "The 4K badge's line"),
     ("cardtrack", "38F4F5F7", "A card's progress track, on its art"),
-    ("rankline", "B3F4F5F7", "Top 10's rank line on its art"),
     ("missingart", "5CC4C9D4", "The person page: a title not available, its art dimmed and cooled"),
     ("missingtitle", "FFB7BBC3", "Its name on the tone when it has no poster"),
     ("recapdim", "D9050608", "Ponme al día over the page or the paused frame, at 85 %"),

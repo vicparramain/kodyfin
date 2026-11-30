@@ -63,10 +63,16 @@
         <focusedcolor>$PARAM[focus]</focusedcolor>
         <textoffsetx>24</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="$PARAM[off_border]">grid/$PARAM[off].png</texturenofocus>
-        <texturefocus border="$PARAM[off_border]">grid/$PARAM[off]-focus.png</texturefocus>
-        <alttexturenofocus border="$PARAM[on_border]">grid/$PARAM[on].png</alttexturenofocus>
-        <alttexturefocus border="$PARAM[on_border]">grid/$PARAM[on]-focus.png</alttexturefocus>
+        <include content="LookButton">
+          <param name="focus" value="grid/$PARAM[off]-focus.png"/>
+          <param name="nofocus" value="grid/$PARAM[off].png"/>
+          <param name="border" value="$PARAM[off_border]"/>
+        </include>
+        <include content="LookAlt">
+          <param name="focus" value="grid/$PARAM[on]-focus.png"/>
+          <param name="nofocus" value="grid/$PARAM[on].png"/>
+          <param name="border" value="$PARAM[on_border]"/>
+        </include>
         <usealttexture>$PARAM[active]</usealttexture>
         <onclick condition="$PARAM[click_if]">Container.Update($PARAM[click]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
         <visible>$PARAM[visible]</visible>
@@ -125,8 +131,11 @@
           <focusedcolor>text</focusedcolor>
           <textoffsetx>24</textoffsetx>
           <aligny>center</aligny>
-          <texturenofocus border="56,24,52,24">grid/sort-off.png</texturenofocus>
-          <texturefocus border="56,24,52,24">grid/sort-off-focus.png</texturefocus>
+          <include content="LookButton">
+            <param name="focus" value="grid/sort-off-focus.png"/>
+            <param name="nofocus" value="grid/sort-off.png"/>
+            <param name="border" value="56,24,52,24"/>
+          </include>
           <onclick>SetFocus(9411,$INFO[Container.Property(kodyfin.sortindex)],absolute)</onclick>
         </control>
         <!-- Sin ver and 4K: OK turns them on or off at once -->
@@ -163,10 +172,16 @@
           <focusedcolor>$VAR[GridGenreFocus]</focusedcolor>
           <textoffsetx>24</textoffsetx>
           <aligny>center</aligny>
-          <texturenofocus border="28,24,52,24">grid/genre-off.png</texturenofocus>
-          <texturefocus border="28,24,52,24">grid/genre-off-focus.png</texturefocus>
-          <alttexturenofocus border="28,24,52,24">grid/genre-on.png</alttexturenofocus>
-          <alttexturefocus border="28,24,52,24">grid/genre-on-focus.png</alttexturefocus>
+          <include content="LookButton">
+            <param name="focus" value="grid/genre-off-focus.png"/>
+            <param name="nofocus" value="grid/genre-off.png"/>
+            <param name="border" value="28,24,52,24"/>
+          </include>
+          <include content="LookAlt">
+            <param name="focus" value="grid/genre-on-focus.png"/>
+            <param name="nofocus" value="grid/genre-on.png"/>
+            <param name="border" value="28,24,52,24"/>
+          </include>
           <usealttexture>!String.IsEmpty(Container.Property(kodyfin.genre))</usealttexture>
           <onclick>SetFocus(9421,$INFO[Container.Property(kodyfin.genreindex)],absolute)</onclick>
           <visible>String.IsEqual(Container.Property(kodyfin.genres),1)</visible>
@@ -182,8 +197,11 @@
           <focusedcolor>text</focusedcolor>
           <textoffsetx>24</textoffsetx>
           <aligny>center</aligny>
-          <texturenofocus border="52,24,28,24">grid/clear-quiet.png</texturenofocus>
-          <texturefocus border="52,24,28,24">grid/clear-quiet-focus.png</texturefocus>
+          <include content="LookButton">
+            <param name="focus" value="grid/clear-quiet-focus.png"/>
+            <param name="nofocus" value="grid/clear-quiet.png"/>
+            <param name="border" value="52,24,28,24"/>
+          </include>
           <onclick>Container.Update($INFO[Container.Property(kodyfin.gridurl.clear)]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
           <onclick>SetFocus(8310)</onclick>
           <visible>String.IsEqual(Container.Property(kodyfin.filtered),1)</visible>
@@ -488,6 +506,7 @@
       <include>OsdPanelSlide</include>
       <include content="OsdPanelFrame">
         <param name="heading" value="$LOCALIZE[31200]"/>
+        <param name="tone" value=""/>
         <param name="eyebrow" value="$INFO[Container.Property(kodyfin.eyebrow)]"/>
       </include>
       <include content="GridPanelNote"><param name="label" value="$LOCALIZE[31209]"/></include>
@@ -539,6 +558,7 @@
       <include>OsdPanelSlide</include>
       <include content="OsdPanelFrame">
         <param name="heading" value="$LOCALIZE[31211]"/>
+        <param name="tone" value=""/>
         <param name="eyebrow" value="$INFO[Container.Property(kodyfin.eyebrow)]"/>
       </include>
       <include content="GridPanelNote"><param name="label" value="$INFO[Container.Property(kodyfin.genrehint)]"/></include>

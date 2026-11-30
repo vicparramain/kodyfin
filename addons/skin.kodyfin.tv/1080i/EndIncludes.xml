@@ -94,9 +94,9 @@
       </control>
     </definition>
   </include>
-  <variable name="EndRateColour31"><value condition="Control.HasFocus(31) | $EXP[EndRatedDown]">text</value><value>meta</value></variable>
-  <variable name="EndRateColour32"><value condition="Control.HasFocus(32) | $EXP[EndRatedUp]">text</value><value>meta</value></variable>
-  <variable name="EndRateColour33"><value condition="Control.HasFocus(33) | $EXP[EndRatedLove]">text</value><value>meta</value></variable>
+  <variable name="EndRateColour31"><value condition="Control.HasFocus(31) | $EXP[EndRatedDown]">dark.text</value><value>dark.meta</value></variable>
+  <variable name="EndRateColour32"><value condition="Control.HasFocus(32) | $EXP[EndRatedUp]">dark.text</value><value>dark.meta</value></variable>
+  <variable name="EndRateColour33"><value condition="Control.HasFocus(33) | $EXP[EndRatedLove]">dark.text</value><value>dark.meta</value></variable>
 
   <!-- Back on the panel: it goes, the credits run on, and the service keeps it gone (a seek back
        before it brings it again) -->
@@ -200,7 +200,7 @@
         <align>center</align>
         <aligny>center</aligny>
         <font>badge</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>4K</label>
       </control>
     </control>
@@ -211,7 +211,7 @@
       <height>26</height>
       <scroll>false</scroll>
       <font>caption</font>
-      <textcolor>body</textcolor>
+      <textcolor>dark.body</textcolor>
       <label>$INFO[ListItem.Property(meta)]</label>
     </control>
   </include>
@@ -307,8 +307,11 @@
         <focusedcolor>ink</focusedcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturefocus border="60,16,26,16">buttons/rate-focus.png</texturefocus>
-        <texturenofocus border="60,16,26,16">buttons/rate-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/rate-focus.png"/>
+          <param name="nofocus" value="buttons/rate-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
         <include>PageRateOpen</include>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <enable>[$PARAM[show]] + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),rate)</enable>
@@ -340,8 +343,11 @@
         <disabledcolor>ink</disabledcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="60,16,26,16">buttons/rate$PARAM[kind]-focus.png</texturenofocus>
-        <texturefocus border="60,16,26,16">buttons/rate$PARAM[kind]-focus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/rate$PARAM[kind]-focus.png"/>
+          <param name="nofocus" value="buttons/rate$PARAM[kind]-focus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
       </control>
       <control type="button" id="$PARAM[id]5">
         <visible>[$PARAM[show]] + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),rate) + $PARAM[rated] + !Control.HasFocus($PARAM[owner])</visible>
@@ -353,8 +359,11 @@
         <disabledcolor>text</disabledcolor>
         <textoffsetx>26</textoffsetx>
         <aligny>center</aligny>
-        <texturenofocus border="60,16,26,16">buttons/rate$PARAM[kind]-nofocus.png</texturenofocus>
-        <texturefocus border="60,16,26,16">buttons/rate$PARAM[kind]-nofocus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/rate$PARAM[kind]-nofocus.png"/>
+          <param name="nofocus" value="buttons/rate$PARAM[kind]-nofocus.png"/>
+          <param name="border" value="60,16,26,16"/>
+        </include>
       </control>
     </definition>
   </include>
@@ -371,8 +380,10 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturefocus>buttons/round-rate-focus.png</texturefocus>
-        <texturenofocus>buttons/round-rate-nofocus.png</texturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-rate-focus.png"/>
+          <param name="nofocus" value="buttons/round-rate-nofocus.png"/>
+        </include>
         <include>PageRateOpen</include>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <enable>[$PARAM[show]] + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),rate)</enable>
@@ -398,8 +409,10 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturenofocus>buttons/round-rate$PARAM[kind]-focus.png</texturenofocus>
-        <texturefocus>buttons/round-rate$PARAM[kind]-focus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-rate$PARAM[kind]-focus.png"/>
+          <param name="nofocus" value="buttons/round-rate$PARAM[kind]-focus.png"/>
+        </include>
       </control>
       <control type="button" id="$PARAM[id]5">
         <visible>[$PARAM[show]] + String.IsEqual(Container.Property(kodyfin.b$PARAM[n]icon),rate) + $PARAM[rated] + !Control.HasFocus($PARAM[owner])</visible>
@@ -407,8 +420,10 @@
         <width>64</width>
         <height>64</height>
         <label></label>
-        <texturenofocus>buttons/round-rate$PARAM[kind]-nofocus.png</texturenofocus>
-        <texturefocus>buttons/round-rate$PARAM[kind]-nofocus.png</texturefocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-rate$PARAM[kind]-nofocus.png"/>
+          <param name="nofocus" value="buttons/round-rate$PARAM[kind]-nofocus.png"/>
+        </include>
       </control>
     </definition>
   </include>
@@ -489,10 +504,14 @@
         <height>64</height>
         <label></label>
         <pulseonselect>false</pulseonselect>
-        <texturefocus>buttons/round-$PARAM[kind]-focus.png</texturefocus>
-        <texturenofocus>buttons/round-$PARAM[kind]-nofocus.png</texturenofocus>
-        <alttexturefocus>buttons/round-$PARAM[kind]picked-focus.png</alttexturefocus>
-        <alttexturenofocus>buttons/round-$PARAM[kind]picked-nofocus.png</alttexturenofocus>
+        <include content="LookButton">
+          <param name="focus" value="buttons/round-$PARAM[kind]-focus.png"/>
+          <param name="nofocus" value="buttons/round-$PARAM[kind]-nofocus.png"/>
+        </include>
+        <include content="LookAlt">
+          <param name="focus" value="buttons/round-$PARAM[kind]picked-focus.png"/>
+          <param name="nofocus" value="buttons/round-$PARAM[kind]picked-nofocus.png"/>
+        </include>
         <usealttexture>$PARAM[rated]</usealttexture>
         <onclick condition="$PARAM[rated]">SetProperty(kodyfin.rate,none,home)</onclick>
         <onclick condition="!$PARAM[rated]">SetProperty(kodyfin.rate,$PARAM[kind],home)</onclick>

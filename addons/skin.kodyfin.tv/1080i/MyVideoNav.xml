@@ -455,7 +455,7 @@
                   <top>0</top>
                   <width>360</width>
                   <height>206</height>
-                  <texture border="20">shapes/ring-r14.png</texture>
+                  <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
                   <animation effect="fade" start="0" end="100" time="160">Focus</animation>
                   <visible>Control.HasFocus(700)</visible>
                 </control>
