@@ -142,9 +142,10 @@ def confirm_heard(initial):
     dialog closes, as the remote's Back only deletes characters there (Kodi's keymap).
 
     Kodi's speech to text says Escuchando… and what came of it in toasts of its own, which the skin
-    hides (DialogNotification.xml) and hands over as kodyfin.keyboard.toast: each is closed at once
-    (so the next opens the toast window again and says its own), and an outcome (nothing heard, no
-    service, no permission, an error) goes to the dialog's hint (kodyfin.keyboard.heard)."""
+    hides (DialogNotification.xml) but cannot read out: neither can Python. Their order tells: Android
+    says Escuchando… first, and a second toast with no text heard is an outcome (most often nothing
+    understood), which goes to the dialog's hint (kodyfin.keyboard.heard). Each toast is closed at once,
+    so the next one opens the toast window again and is seen."""
     monitor = xbmc.Monitor()
     active = "Window.IsActive({})".format(KEYBOARD_DIALOG)
     for _ in range(40):
@@ -155,20 +156,15 @@ def confirm_heard(initial):
         if HOME.getProperty("kodyfin.keyboard.again"):  # Volver a escuchar: a new listening
             HOME.clearProperty("kodyfin.keyboard.again")
             toasts = 0
-        toast = HOME.getProperty("kodyfin.keyboard.toast")
         showing = xbmc.getCondVisibility("Window.IsVisible(notification)")
         if showing and not shown:
             toasts += 1
-            # Its outcome: what the toast said when the skin could tell (DialogNotification.xml), else by
-            # their order, as Android says Escuchando… first and an outcome only when nothing was heard
-            outcome = toast or ("listening" if toasts == 1 else "nomatch")
-            HOME.clearProperty("kodyfin.keyboard.toast")
             xbmc.executebuiltin("Dialog.Close(notification,true)")
-            if outcome == "listening":
+            if toasts == 1:  # Escuchando…
                 HOME.clearProperty("kodyfin.keyboard.heard")
             else:
-                HOME.setProperty("kodyfin.keyboard.heard", outcome)
-                log("speech to text: {}".format(outcome))
+                HOME.setProperty("kodyfin.keyboard.heard", "nomatch")
+                log("speech to text: nothing heard")
         shown = showing
         text = xbmc.getInfoLabel("Control.GetLabel(312).index(1)")
         if text.strip() and text != initial:
@@ -260,6 +256,7 @@ class SearchWindow(xbmcgui.WindowXML):
         self.ai_shown = None
         self.ai_error = None
         self.ai_on_show = False
+        self.ai_pending = False  # a request awaits its answer: "Sin resultados" waits too
         self.ai_row_title = ""
         self.strings = {}
 
@@ -394,7 +391,7 @@ class SearchWindow(xbmcgui.WindowXML):
         if self.listening:
             return
         self.listening = True
-        for name in ("kodyfin.keyboard.toast", "kodyfin.keyboard.heard", "kodyfin.keyboard.again"):
+        for name in ("kodyfin.keyboard.heard", "kodyfin.keyboard.again"):
             HOME.clearProperty(name)
         if self.ai_key:  # the hint says a request may be said too
             HOME.setProperty("kodyfin.keyboard.ai", "true")
@@ -413,7 +410,7 @@ class SearchWindow(xbmcgui.WindowXML):
             log(traceback.format_exc(), xbmc.LOGERROR)
         finally:
             for name in ("kodyfin.keyboard.voice", "kodyfin.keyboard.ai", "kodyfin.keyboard.heard",
-                         "kodyfin.keyboard.toast", "kodyfin.keyboard.again"):
+                         "kodyfin.keyboard.again"):
                 HOME.clearProperty(name)
             self.listening = False
 
@@ -500,10 +497,11 @@ class SearchWindow(xbmcgui.WindowXML):
             self.setFocusId(self.last_key())
 
     def show_none(self):
-        """'Sin resultados para «…»' once the library found nothing and no AI row shows or is coming;
+        """'Sin resultados para «…»' once the library found nothing and no AI row shows or may come (a
+        request waits for its answer: it does not say so first and then give way to the placeholders);
         why Gemini could not answer instead, when that is why."""
         text = ""
-        if self.empty and self.query.term() and not self.ai_on_show and not self.getProperty("kodyfin.search.aibusy"):
+        if self.empty and self.query.term() and not self.ai_on_show and not self.ai_pending:
             text = self.string(self.ai_error) if self.ai_error else self.no_results.format(term=self.query.term())
         self.set("none", text)
 
@@ -535,6 +533,7 @@ class SearchWindow(xbmcgui.WindowXML):
         self.ai_term = ""
         self.ask_pacer.reset()
         self.ai_waiting = None
+        self.ai_pending = False
         self.clear_ai()
         self.suggest()
         self.setFocusId(FIRST_KEY)
@@ -594,9 +593,12 @@ class SearchWindow(xbmcgui.WindowXML):
             return
         self.ai_term = plain
         self.ai_waiting = None
+        was_pending, self.ai_pending = self.ai_pending, False
         self.clear_ai()
         if not self.ai_key or not aisearch.wants_ai(term):
             self.ask_pacer.reset()
+            if was_pending:
+                self.show_none()
             return
         self.asker.prepare()
         known = self.asker.cache.get(term)
@@ -604,6 +606,7 @@ class SearchWindow(xbmcgui.WindowXML):
             self.ask_pacer.reset()
             self.show_ai(term, known)
             return
+        self.ai_pending = True
         self.ask_pacer.typed(term, time.monotonic(), wait)
 
     def ai_tick(self):
@@ -615,6 +618,9 @@ class SearchWindow(xbmcgui.WindowXML):
             if available:
                 self.asker.ask(text, *available)
                 self.ai_waiting = text
+            else:  # the key went meanwhile: plain search says what it found
+                self.ai_pending = False
+                self.show_none()
         if not self.ai_waiting:
             return
         stage, answer = self.asker.state(self.ai_waiting)
@@ -651,6 +657,7 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def show_ai(self, text, answer):
         """An answer for the query on show: its rows, or why there is none."""
+        self.ai_pending = False
         self.clear_ai()
         if answer.state == askai.FOUND:
             self.ai_shown = (text, answer)
