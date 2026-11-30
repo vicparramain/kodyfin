@@ -554,16 +554,11 @@ Light does not mean static. Every move animates only position, scale and opacity
 - Menos animaciones (Ajustes, Inicio; the skin's `kodyfin.lessmotion`) turns the moves that only decorate into plain fades: no zoom on focus (cards, keys, the cast's photos, the skip button), dialogs and Leer más without their scale, windows, Ajustes' panes and notifications without their slide. Rows and pages still scroll and rise, as that is where things go. The player's side panels still slide: they go with the player's work.
 - Built with Kodi skin animations (`<animation>` with tween and easing) and the containers' `scrolltime`.
 
-## Touch skin (phase 2)
+## Touch skin: dropped
 
-The phone gets its own skin on top of the same plugin and service, and it ships after the TV skin.
+The user dropped the phone skin on 30 November 2026: on the phone they use Jellyfin's official app. kodyfin is a TV front end only; `skin.kodyfin.touch` is never built. The notes below stay for the record.
 
-- **Landscape only.** Kodi's Android activity is locked to landscape, so the phone layout is landscape too.
-- **Fixed rail with labels** and touch targets of at least 56 px, instead of the TV's top bar.
-- **No focus-driven hero.** Tapping a card opens its detail page, and the play button on Seguir viendo cards plays directly.
-- **Rows scroll by swipe.** Back is the Android back gesture.
-- **Wide screens:** declare a resolution close to the phone's 20:9 aspect next to 16:9, so the layout is not stretched. Verify how Kodi picks between them.
-- **Little community help:** Kodi's own touch skin, Estouchy, is no longer maintained.
+- *Landscape only*, a fixed rail with labels and 56 px touch targets, no focus-driven hero, rows scrolled by swipe, a 20:9 resolution beside 16:9; Kodi's own touch skin, Estouchy, is no longer maintained.
 
 ## Repo, build and setup
 
@@ -576,7 +571,6 @@ kodyfin/
     plugin.video.kodyfin/     rows, grids, search, person pages
     service.kodyfin/          segments, Trakt, track memory, daily rows, row refresh
     skin.kodyfin.tv/          TV skin
-    skin.kodyfin.touch/       phone skin (phase 2)
     screensaver.kodyfin/      our screensaver; its window lives in the TV skin
     script.kodyfin.setup/     setup wizard
     repository.kodyfin/       points Kodi at the published repository
@@ -674,7 +668,7 @@ Each milestone ends with something running on the TV, compared with its mockup w
 9. **Every other window.** The definition-of-done checklist in Visual system: audited and built on 29 November 2026 (mockups 93 to 97), checked on the PC; the TV checks are at the end.
 10. **Discovery.** Genres, the daily rows and Trakt.
 11. **Distribution.** The repository on GitHub Pages with its two sources, and the setup wizard (built 29 November 2026, mockups 88 to 92: Setup wizard). The repository itself comes earlier, with the CI of milestone 2.
-12. **Touch skin.**
+12. ~~**Touch skin.**~~ Dropped on 30 November 2026: the phone uses Jellyfin's official app (Touch skin: dropped).
 
 Live TV was milestone 6 until the user dropped it (see Live TV: dropped).
 
