@@ -406,6 +406,7 @@ def sync_index(monitor):
     log("server index: {} libraries read whole, {} updated, {} items in {} requests, {:.0f} s{}".format(
         len(summary.built), len(summary.updated), summary.items, summary.requests, time.monotonic() - started,
         "" if summary.complete else ", stopped as Kodi closes"))
+    forget_kept()  # copies, 4K badges and what the server has may have changed under every kept page
     return summary.complete
 
 
@@ -501,6 +502,7 @@ def make_rows(monitor, after_sync=False):
         log("daily rows: stopped as Kodi closes")
         return
     aipass.new_input(serverindex.fingerprint(api), summary.ai)
+    forget_kept()  # the series followed and their next episodes (Próximamente) are new on the pages
     # Sizes count the spare titles too; TMDb: "ok", "no key" (its rows stay empty) or what failed; Buscar:
     # the titles its AI row may offer and how many have their card
     log("daily rows: {}, {} genre tiles; {} requests ({} to TMDb: {}), {:.0f} s; Buscar: {}".format(
@@ -524,6 +526,7 @@ def trakt_work(monitor, session, state):
         log("trakt: " + traceback.format_exc(), xbmc.LOGERROR)
         return False
     if marked:
+        forget_kept()
         xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
         xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
         if xbmc.getCondVisibility("Window.IsActive(videos)"):
@@ -769,6 +772,9 @@ def after_playback(item_id, credits=False):
         return
     try:
         played = api.items([item_id], fields="ProviderIds", image_types="")
+        # Its page, and its series' (Seguir con, the progress), list no more from what the plugin kept
+        series_id = played[0].get("SeriesId") if played else None
+        forget_kept([item_id] + ([series_id] if series_id else []))
         if played and played[0].get("Type") == "Episode" and played[0].get("SeriesId"):
             note_watched(api, played[0])
         user = (played[0].get("UserData") or {}) if played else {}
@@ -790,6 +796,7 @@ def after_playback(item_id, credits=False):
                 shown_as = index.group_ids(item_id) + (index.group_ids(series) if series else [])
             finally:
                 index.close()
+        forget_kept(shown_as + others)
         for copy in others:
             api.set_played(copy, True, date=user.get("LastPlayedDate"))
     except (jellyfin.JellyfinError, sqlite3.Error) as error:
@@ -803,6 +810,20 @@ def after_playback(item_id, credits=False):
         xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
     log("watched: {} of Inicio's rows reloaded{}".format(
         reloaded, ", {} other copies marked".format(len(others)) if others else ""))
+
+
+def forget_kept(item_ids=None):
+    """The plugin's kept pages and rows (kodyfin.pagecache) list no more what changed: the pages of
+    these titles and every list of cards, or everything (None)."""
+    from kodyfin import pagecache
+    folder = xbmcvfs.translatePath(PAGES_PATH + pagecache.FOLDER)
+    try:
+        if item_ids is None:
+            pagecache.touch(folder)
+        else:
+            pagecache.forget(folder, item_ids)
+    except OSError as error:
+        log("kept pages: " + str(error), xbmc.LOGWARNING)
 
 
 def reload_rows_showing(item_ids):
@@ -825,6 +846,7 @@ def rows_after_playback(item_id, credits, stopped):
     still on the row and no key since the stop. Its own thread."""
     monitor = xbmc.Monitor()  # one per thread
     if item_id:
+        forget_kept([item_id])  # its progress changed: its kept page lists no more
         try:
             after_playback(item_id, credits)
         except Exception:  # a bug there must not keep the row from reloading
@@ -914,6 +936,7 @@ def mark_copies(monitor):
             break
         marked += 1
     if marked:
+        forget_kept()
         xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
         log("watched copies: {} marked like the copy watched".format(marked))
 

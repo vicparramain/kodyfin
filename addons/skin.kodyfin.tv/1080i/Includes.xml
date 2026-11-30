@@ -1376,10 +1376,28 @@
   <expression name="PageHasSaga">Integer.IsGreater(Container(805).NumItems,0)</expression>
   <expression name="VideoBarAway">[String.IsEqual(Container.Property(kodyfin.page),movie) + [Control.HasFocus(800) | Control.HasFocus(805) | Control.HasFocus(810)]] | [String.IsEqual(Container.Property(kodyfin.page),series) + [Control.HasFocus(601) | Control.HasFocus(700) | Control.HasFocus(801) | Control.HasFocus(811)]] | [String.IsEqual(Container.Property(kodyfin.page),person) + Control.HasFocus(830) + $EXP[PersonRow1]] | [String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[GridBarAway]] | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListOnShows] + $EXP[ListHasMovies]]</expression>
 
-  <include name="PageArt">
+  <!-- The item pages on show: the window's listing is this page's (PageCurrent) -->
+  <expression name="MoviePageOn">String.IsEqual(Container.Property(kodyfin.page),movie) + $EXP[PageCurrent]</expression>
+  <expression name="SeriesPageOn">String.IsEqual(Container.Property(kodyfin.page),series) + $EXP[PageCurrent]</expression>
+
+  <!-- An item page's pictures: the tone under its backdrop, the backdrop, the scrims and the clear
+       logo, in a layer of their own before the page's group (MyVideoNav.xml), which moves as the
+       page does. Kodi 22's image control draws its old picture until the new one is ready, and never
+       processes a control inside a hidden group: as a film's page opened from another's, it faded in
+       with the backdrop and logo of the last page of its kind (minutes old, maybe) for a third of a
+       second. Here each picture hides by its own visible while its page is not the window's, and Kodi
+       lets the picture go then (CGUIImage's AllocateOnDemand); and each page takes the other of two
+       sets of pictures than the page before it (kodyfin.artslot, the plugin's fastpage.art_slot), as
+       Back to a kept page lists within Kodi's wait and no frame shows the page hidden between them.
+       The next page's pictures come in over the page's ground. -->
+  <include name="PagePictures">
+    <param name="shown"/>
     <param name="height"/>
     <param name="scrim_top"/>
     <param name="scrim_height"/>
+    <param name="logo_top" default="104"/>
+    <param name="logo_height"/>
+    <param name="title_away"/>
     <definition>
       <control type="image">
         <left>520</left>
@@ -1388,6 +1406,8 @@
         <height>$PARAM[height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
+        <include>PagePictureIn</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1397,6 +1417,29 @@
         <texture background="true">$INFO[Container.Property(kodyfin.fanart)]</texture>
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
+        <include>PagePictureIn</include>
+      </control>
+      <control type="image">
+        <left>520</left>
+        <top>0</top>
+        <width>1400</width>
+        <height>$PARAM[height]</height>
+        <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
+        <aspectratio>stretch</aspectratio>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
+        <include>PagePictureIn</include>
+      </control>
+      <control type="image">
+        <left>520</left>
+        <top>0</top>
+        <width>1400</width>
+        <height>$PARAM[height]</height>
+        <texture background="true">$INFO[Container.Property(kodyfin.fanart)]</texture>
+        <aspectratio>scale</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
+        <include>PagePictureIn</include>
       </control>
       <!-- A stronger left scrim than Inicio's, with mockup 33's stops, so the meta line and its age
            badge read over a bright backdrop. Stretched from the board's 1000 px to 1300: at 1000
@@ -1408,6 +1451,8 @@
         <width>1300</width>
         <height>$PARAM[height]</height>
         <texture colordiffuse="ground">scrims/page-left.png</texture>
+        <visible>$PARAM[shown]</visible>
+        <include>PagePictureIn</include>
       </control>
       <control type="image">
         <left>0</left>
@@ -1415,6 +1460,8 @@
         <width>1920</width>
         <height>$PARAM[scrim_height]</height>
         <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
+        <visible>$PARAM[shown]</visible>
+        <include>PagePictureIn</include>
       </control>
       <!-- Under the top bar (mockup 48): the ground from .6 to clear in 150 px, so the bar reads
            over a bright backdrop -->
@@ -1424,20 +1471,12 @@
         <width>1920</width>
         <height>150</height>
         <texture colordiffuse="ground">scrims/bar-top.png</texture>
+        <visible>$PARAM[shown]</visible>
+        <include>PagePictureIn</include>
       </control>
-    </definition>
-  </include>
-
-  <!-- Title: the clear logo, or the name in the display font at the size the plugin picked.
-       Kodi sets text lower than CSS: tops are 26 px above the mockup's (as on Inicio). The logo
-       keeps clear of the top bar (it ends at 94): its box starts at 104. -->
-  <include name="PageTitle">
-    <param name="top"/>
-    <param name="logo_top" default="104"/>
-    <param name="logo_height"/>
-    <param name="medium_top"/>
-    <param name="small_top"/>
-    <definition>
+      <!-- The clear logo, in place of the title's name (PageTitle). Kodi sets text lower than CSS:
+           the logo keeps clear of the top bar (it ends at 94), its box starts at 104. It fades with
+           the page's text as the page rises for a row below (title_away). -->
       <control type="image">
         <left>96</left>
         <top>$PARAM[logo_top]</top>
@@ -1446,8 +1485,37 @@
         <texture background="true">$INFO[Container.Property(kodyfin.clearlogo)]</texture>
         <aspectratio align="left" aligny="bottom">keep</aspectratio>
         <fadetime>300</fadetime>
-        <visible>String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
+        <include>PagePictureIn</include>
+        <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
+      <control type="image">
+        <left>96</left>
+        <top>$PARAM[logo_top]</top>
+        <width>900</width>
+        <height>$PARAM[logo_height]</height>
+        <texture background="true">$INFO[Container.Property(kodyfin.clearlogo)]</texture>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
+        <include>PagePictureIn</include>
+        <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
+      </control>
+    </definition>
+  </include>
+  <!-- Each picture fades in with its page (the page's group fades so) -->
+  <include name="PagePictureIn">
+    <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+  </include>
+
+  <!-- Title: the name in the display font at the size the plugin picked, when there is no clear
+       logo (PagePictures draws the logo). Kodi sets text lower than CSS: tops are 26 px above the
+       mockup's (as on Inicio). -->
+  <include name="PageTitle">
+    <param name="top"/>
+    <param name="medium_top"/>
+    <param name="small_top"/>
+    <definition>
       <control type="label">
         <left>96</left>
         <top>$PARAM[top]</top>
