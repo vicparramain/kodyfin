@@ -44,17 +44,42 @@
     <stop>Integer.IsGreater(Skin.TimerElapsedSecs(notice),7)</stop>
     <onstop>SetProperty(kodyfin.noticeoff,1,home)</onstop>
   </timer>
+  <!-- Inicio's rows (Rows.xml, spec: Performance): a row loads as the focus comes near it, or one at a
+       time while nobody presses a key. Home's 5093 to 5095 show what Rows.xml's expressions say (a
+       row is loading; a row near the focus waits for new values; the preload has work), and each step
+       copies one value: SetProperty with a variable of Rows.xml naming the property and its value.
+       iniciopreload: a second after the last key, once nothing on Inicio is loading and no fade of the
+       carousel is under way, it waits a second more and opens the next row (kodyfin.home.preload) or
+       copies a value that lets a row held back since a reload load again; any key stops the count,
+       and nothing starts while a key came in the last second. A row it opens loads alone: the next
+       step waits for it. inicionear copies at once what a row near the focus waits for, a value a
+       step (each step two frames), so the rows in view always show their marks. -->
+  <timer>
+    <name>iniciopreload</name>
+    <description>Open Inicio's next row, or let a held row load, while nobody presses a key</description>
+    <start reset="true">Window.IsActive(home) + System.IdleTime(1) + Control.IsVisible(5095) + !System.HasActiveModalDialog + !System.ScreenSaverActive</start>
+    <stop>![Window.IsActive(home) + System.IdleTime(1) + Control.IsVisible(5095) + !System.HasActiveModalDialog + !System.ScreenSaverActive] | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(iniciopreload),1)</stop>
+    <onstop condition="Window.IsActive(home) + System.IdleTime(1) + Control.IsVisible(5095) + !System.HasActiveModalDialog + !System.ScreenSaverActive">SetProperty($VAR[InicioPreloadStep],home)</onstop>
+  </timer>
+  <timer>
+    <name>inicionear</name>
+    <description>Let a row near the focus load its new values at once</description>
+    <start>Window.IsActive(home) + Control.IsVisible(5094)</start>
+    <onstart>SetProperty($VAR[InicioNearCopy],home)</onstart>
+    <stop>true</stop>
+  </timer>
   <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on the
        same pick and 9 s since the last key (its dot starts filling a second after a key), the next
        pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and the fade
        ends. Leaving the carousel, a dialog or the screensaver stops the count; Left and Right clear a
        fade under way, so the move never comes twice. The user's choice: the one thing on Inicio that
-       moves by itself. -->
+       moves by itself. Not while a row loads (Home's 5093): the fade waits for it, so a row's
+       arrival never halts it midway. -->
   <timer>
     <name>carousel</name>
     <description>Fade the carousel's next pick in after 8 s with no key</description>
     <start reset="true">Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive</start>
-    <stop>![Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9)]</stop>
+    <stop>![Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9) + !Control.IsVisible(5093)]</stop>
     <onstop condition="Window.IsActive(home) + Control.HasFocus(5052) + Integer.IsGreater(Container(5050).NumItems,1) + String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + !System.ScreenSaverActive">SetProperty(kodyfin.car.fade,1,home)</onstop>
   </timer>
   <timer>
