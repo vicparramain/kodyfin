@@ -1,6 +1,6 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [light]
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [splash] [light]
        (all by default, in order)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
@@ -37,7 +37,9 @@ notifications the toast's icons for Kodi's info, warning and error (media/Defaul
               the mask that rounds an add-on's icon (DialogNotification.xml)
 themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
               from kodyfin.palette
-light         Claro's copies of the textures whose colours are baked in (media/light/), after
+splash        Kodi's start-up picture, one per mode and accent (media/splash, mockups 133 to 135),
+              and the two textures of the cover that hands it over to Inicio
+light        Claro's copies of the textures whose colours are baked in (media/light/), after
               the others: recoloured from them
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
@@ -2911,10 +2913,85 @@ def build_themes():
     print("colour themes written to", COLORS, "({} files)".format(len(written)))
 
 
+# ----- the start-up picture (mockups 133 to 135, kodyfin.splash) ---------------------------------
+
+# The add-on icon's K in the display font with a round dot in the accent, alone in the middle of the
+# page's ground (Arranque.dc.html): the K at 184 px, its origin at 844 on the baseline at 603 (its cap
+# 126.6 px tall, its ink from 859.6 to 1014.4), the dot 36 px wide from 1024 on that baseline, so the
+# pair is centred on the screen. The skin's cover over Inicio's first frame (StartupIncludes.xml)
+# draws the same two textures at these boxes.
+SPLASH_SIZE = (1920, 1080)
+SPLASH_FONT, SPLASH_ORIGIN = 184, (844, 603)
+SPLASH_K_BOX = (858, 475, 158, 129)  # left, top, width, height: the K's ink and a pixel round it
+SPLASH_DOT_BOX = (1024, 567, 36, 36)
+
+
+def _splash_masks():
+    """The K and the dot as L masks of their boxes, drawn at 8x and averaged down."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), SPLASH_FONT * SS)
+    left, top, width, height = SPLASH_K_BOX
+    big = Image.new("L", (width * SS, height * SS), 0)
+    ImageDraw.Draw(big).text(((SPLASH_ORIGIN[0] - left) * SS, (SPLASH_ORIGIN[1] - top) * SS), "K", font=font,
+                             fill=255, anchor="ls")
+    ink = big.getbbox()
+    # The ink keeps a pixel clear on every side, so Kodi's filtering never cuts the edge
+    assert ink[0] >= SS and ink[1] >= SS and ink[2] <= (width - 1) * SS and ink[3] <= (height - 1) * SS, ink
+    k_mask = big.resize((width, height), Image.BOX)
+    size = SPLASH_DOT_BOX[2]
+    disc = Image.new("L", (size * SS, size * SS), 0)
+    ImageDraw.Draw(disc).ellipse([0, 0, size * SS - 1, size * SS - 1], fill=255)
+    return k_mask, disc.resize((size, size), Image.BOX)
+
+
+def build_splash():
+    """The skin's start-up pictures (media/splash/<mode>-<accent>.png, one per mode and accent, which
+    service.kodyfin copies to Kodi's special://home/media/splash.png) and the cover's two textures
+    (media/splash/k.png and dot.png, white)."""
+    from PIL import PngImagePlugin
+    palette = _palette()
+    from kodyfin import splash
+    k_mask, dot_mask = _splash_masks()
+    save(white(k_mask), "splash/k.png")
+    save(white(dot_mask), "splash/dot.png")
+    info = PngImagePlugin.PngInfo()
+    info.add_text(splash.KEYWORD, splash.TEXT)
+    written = {"k.png", "dot.png"}
+    sizes = []
+    for mode in palette.MODES:
+        for accent in palette.ACCENTS:
+            named = palette.colours(mode, accent)
+            rgb = {name: tuple(int(named[name][i:i + 2], 16) for i in (2, 4, 6)) for name in ("ground", "text", "accent")}
+            image = Image.new("RGB", SPLASH_SIZE, rgb["ground"])
+            image.paste(rgb["text"], SPLASH_K_BOX[:2], k_mask)
+            image.paste(rgb["accent"], SPLASH_DOT_BOX[:2], dot_mask)
+            # A palette of the colours used when they fit one (always, with one ground and two
+            # inks): smaller, and quicker for Kodi to read at its start
+            pixels = np.asarray(image, dtype=np.uint32)
+            codes = (pixels[..., 0] << 16) | (pixels[..., 1] << 8) | pixels[..., 2]
+            used, index = np.unique(codes.reshape(-1), return_inverse=True)
+            if len(used) <= 256:
+                exact = Image.fromarray(index.reshape(codes.shape).astype(np.uint8), "P")
+                exact.putpalette([int(code >> shift) & 255 for code in used for shift in (16, 8, 0)])
+                assert np.array_equal(np.asarray(exact.convert("RGB")), np.asarray(image))
+                image = exact
+            name = splash.picture_name(mode, accent)
+            path = MEDIA / "splash" / name
+            image.save(path, optimize=True, pnginfo=info)
+            assert splash.MARK in path.read_bytes()[:splash.HEAD]
+            written.add(name)
+            sizes.append(path.stat().st_size)
+    for stale in (MEDIA / "splash").glob("*.png"):
+        if stale.name not in written:
+            stale.unlink()
+    print("start-up pictures written to", MEDIA / "splash", "({} files, {} to {} KB)".format(
+        len(sizes), min(sizes) // 1024, -(-max(sizes) // 1024)))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications", "themes", "light"]
+                             "notifications", "themes", "splash", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2922,7 +2999,8 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
+         "notifications": build_notifications, "themes": build_themes, "splash": build_splash,
+         "light": build_light}[step]()
 
 
 if __name__ == "__main__":
