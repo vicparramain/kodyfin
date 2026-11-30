@@ -447,6 +447,12 @@ class ServerIndex(object):
                                values)
         return [row[0] for row in rows]
 
+    def imdb_keys(self):
+        """{(type, IMDb id): duplicate group} of every copy with an IMDb id: Buscar's AI row finds a title
+        it recognised by IMDb id when its copies have no TMDb id (kodyfin.aisearch.resolve)."""
+        return {(kind, imdb): group for kind, imdb, group in self.db.execute(
+            "SELECT type, imdb, grp FROM items WHERE imdb IS NOT NULL AND imdb != ''")}
+
     def newest(self, item_ids):
         """The latest arrival among these items as the server dates it (a film's DateCreated, a
         series' newest episode's), "" without one: Trakt to Jellyfin looks again at a series that

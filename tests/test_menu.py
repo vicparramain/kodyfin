@@ -26,6 +26,7 @@ def texts(spanish):
     localised.specials_unseen = "Marcar los especiales como no vistos"
     localised.list_add = "Añadir a Mi lista"
     localised.list_remove = "Quitar de Mi lista"
+    localised.recap = "Ponme al día"
     return localised
 
 
@@ -59,6 +60,7 @@ def test_the_mockup_menu_without_the_server(hielo_fino, texts):
     assert lines(data, texts) == [
         ("resume", "Reanudar desde 1:05:12", "play", "quedan 53 min"),
         ("restart", "Desde el principio", "restart", ""),
+        ("recap", "Ponme al día", "recap", ""),  # a film in progress (mockup 115)
         ("trailer", "Ver tráiler", "trailer", ""),
         ("version", "Elegir versión", "versions", "4K HDR"),
         ("list", "Añadir a Mi lista", "heart", ""),
@@ -92,8 +94,9 @@ def test_a_seguir_viendo_episode(fixture, texts):
     assert data["n"] == "Episode 1"  # the episode's own title (r30): the line above names its series
     assert data["e"] == "SERIES 1 · T1 E9"
     assert data["s"] == episode["SeriesId"] and data["c"] == 1
-    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "series", "list", "seen", "remove"]
-    assert lines(data, texts)[4][1] == "Marcar como visto"  # el capítulo
+    assert [o[0] for o in lines(data, texts)] == ["resume", "restart", "recap", "series", "list", "seen", "remove"]
+    assert lines(data, texts)[5][1] == "Marcar como visto"  # el capítulo
+    assert menu.recap_title(data) == episode["SeriesId"]  # Ponme al día tells its series
     # On its own series' page, Ir a la serie would go nowhere
     assert "series" not in [o[0] for o in lines(data, texts, series_on_show=episode["SeriesId"])]
 
@@ -101,7 +104,8 @@ def test_a_seguir_viendo_episode(fixture, texts):
 def test_a_next_up_card(fixture, texts):
     data = round_trip(fixture("next_up")[0], texts, in_continue=True)
     assert "p" not in data
-    assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("series", "Ir a la serie", "series", ""),
+    assert lines(data, texts) == [("play", "Reproducir", "play", ""), ("recap", "Ponme al día", "recap", ""),
+                                  ("series", "Ir a la serie", "series", ""),
                                   ("list", "Añadir a Mi lista", "heart", ""),
                                   ("seen", "Marcar como visto", "seen", ""),
                                   ("remove", "Quitar de Seguir viendo", "remove", "")]
@@ -154,8 +158,9 @@ def test_a_series_page_knows_its_next_episode(fixture, texts):
     page = pages.series_page(series, fixture("seasons"), fixture("next_episode"), texts, fake_image_url)
     data = round_trip(series, texts, page=page)
     assert data["e"] == "SERIE · 2022"
-    assert data["x"] == {"id": fixture("next_episode")["Id"], "l": "Seguir con T1 E5"}
+    assert data["x"] == {"id": fixture("next_episode")["Id"], "l": "Seguir con T1 E5", "a": 1}  # begun
     assert lines(data, texts) == [("next", "Seguir con T1 E5", "play", ""),
+                                  ("recap", "Ponme al día", "recap", ""),
                                   ("trailer", "Ver tráiler", "trailer", ""),
                                   ("list", "Añadir a Mi lista", "heart", ""),
                                   ("seen", "Marcar como vista", "seen", "")]
@@ -166,8 +171,18 @@ def test_a_series_next_episode_in_progress(fixture, texts):
     started = dict(fixture("next_episode"), RunTimeTicks=3120 * TICKS, UserData={"PlaybackPositionTicks": 2100 * TICKS})
     page = pages.series_page(series, fixture("seasons"), started, texts, fake_image_url)
     data = round_trip(series, texts, page=page)
-    assert data["x"] == {"id": started["Id"], "l": "Seguir con T1 E5", "p": 2100 * TICKS, "v": "quedan 17 min"}
+    assert data["x"] == {"id": started["Id"], "l": "Seguir con T1 E5", "p": 2100 * TICKS, "v": "quedan 17 min",
+                         "a": 1}
     assert lines(data, texts)[0] == ("next", "Seguir con T1 E5", "play", "quedan 17 min")
+
+
+def test_a_series_never_begun_has_nothing_to_recap(fixture, texts):
+    series = dict(fixture("series"), RemoteTrailers=[], UserData={"PlayedPercentage": 0})
+    first = dict(fixture("next_episode"), UserData={"PlaybackPositionTicks": 0})
+    page = pages.series_page(series, fixture("seasons"), first, texts, fake_image_url)
+    data = round_trip(series, texts, page=page)
+    assert "a" not in data["x"] and "recap" not in [o[0] for o in lines(data, texts)]
+    assert not menu.recap_offered({"t": "Season", "id": "s"}) and not menu.recap_offered({"t": "Movie", "id": "m"})
 
 
 def test_a_series_all_watched_or_unknown(fixture, texts):

@@ -27,6 +27,7 @@ import datetime
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
 from collections import namedtuple
@@ -81,6 +82,11 @@ ASK_BUDGET = 12.0
 DAILY_TIMEOUT = 45
 ASK_TIMEOUT = 10
 BACKOFF = (1.0, 3.0, 8.0)  # waits between tries after a 503 or a 500, while the budget lasts
+
+# One request to Gemini at a time from a process: the service's translation of subtitles
+# (kodyfin.aisubs) and its recaps (kodyfin.recap) share the user's key and the free tier's quota per
+# minute, so each holds this turn around its request
+TURN = threading.Lock()
 
 # Why Gemini gave nothing
 KEY, QUOTA, BUSY, REGION, BLOCKED, ANSWER, NETWORK, MODEL, REQUEST = (
@@ -198,12 +204,15 @@ class Client(object):
                 return False
             raise
 
-    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET):
+    def generate(self, system, prompt, schema, max_output=2048, budget=DAILY_BUDGET, temperature=None):
         """Ask the model with its answer as JSON of the schema. Returns an Answer; AiError when there
         is none. A 503 or 500 is tried again after BACKOFF's waits, and a per-minute 429 after the
-        wait Google names, while the budget (seconds) lasts."""
+        wait Google names, while the budget (seconds) lasts. temperature: the model's own (1.0 for
+        Gemini 3) unless given; the recaps ask for less, to keep to the text (kodyfin.recap)."""
         config = {"responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
                   "maxOutputTokens": max_output}
+        if temperature is not None:
+            config["temperature"] = temperature
         level = thinking_for(self.model)
         if level:
             config["thinkingConfig"] = {"thinkingLevel": level}
@@ -477,15 +486,23 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
 
 # ----- the prompts ------------------------------------------------------------------------
 
-SYSTEM = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele.
+SYSTEM_RULES = """Recomiendas películas y series en kodyfin, la app con la que una pareja de España ve la tele.
 Reglas:
-1. Elige solo entre los títulos numerados que te damos, por su número. No nombres ningún título que no esté en lo que te damos.
+1. {first}
 2. Escribe en español de España y habla a la pareja en plural («os», «vuestro»).
 3. Cada motivo es una frase corta y natural, como las de Netflix: de 15 a 45 caracteres, sin punto final.
 4. Basa cada motivo solo en los datos que te damos: el título, el año, los géneros y el tipo de cada uno, lo que la pareja ha visto o valorado y lo que pide. No cuentes el argumento ni des spoilers. No menciones actores, directores, creadores, premios, críticas ni cuánto dura, ni digas que es una obra maestra o una joya: no te lo hemos dado.
 5. Si un motivo nombra algo que vieron, que sea un título de lo que han visto, escrito igual pero sin el año, y nunca el título que recomiendas. Di «os encantó» solo si lo valoraron con Me encanta, «os gustó» con Me gusta o Trakt de 6 a 8, y si no lo valoraron, «visteis». No digas cómo lo vivieron.
 6. Siempre que comparta géneros con algo que vieron, une el título a eso: «Porque visteis …», o si lo valoraron, «Porque os encantó …» o «Si os gustó …». Si no, di con tus palabras qué les va a dar. Nunca te limites a nombrar géneros, el tipo o el año: «Drama de 2021» o «Acción y drama en una película» no valen. No repitas ningún motivo.
 7. No uses las palabras «servidor», «catálogo», «candidato» ni «lista»."""
+FIRST_RULE = ("Elige solo entre los títulos numerados que te damos, por su número. No nombres ningún título que no "
+              "esté en lo que te damos.")
+# Buscar's request may describe a title that is not among them: only «busca» may name it
+ASK_FIRST_RULE = ("En «titulos», elige solo entre los títulos numerados que te damos, por su número, y en los motivos "
+                  "no nombres ningún título que no esté en lo que te damos. Solo en «busca» puedes nombrar el título "
+                  "que describen, aunque no esté.")
+SYSTEM = SYSTEM_RULES.format(first=FIRST_RULE)
+ASK_SYSTEM = SYSTEM_RULES.format(first=ASK_FIRST_RULE)
 
 HISTORY_HEADING = "Lo que han visto o valorado hace poco, lo más reciente primero:"
 NO_HISTORY = "Aún no han visto ni valorado nada."
@@ -499,9 +516,11 @@ DAILY_TASK_NO_PICKS = "Tarea: " + CHOSEN_TASK
 # With the themed rows (kodyfin.themes.task), whose part follows
 DAILY_TASK_THEMES = "Tareas:\n- " + CHOSEN_TASK
 
-ASK_TASK = """Les apetece: «{request}»
+ASK_TASK = """Piden: «{request}»
 
-Tarea: elige hasta {limit} títulos de los numerados que encajen con lo que les apetece, el que mejor encaje primero, y escribe para cada uno un motivo que lo una a lo que piden o a lo que han visto. Si ninguno encaja, no elijas ninguno."""
+Primero decide qué piden («pide»):
+- «titulo» si buscan una película o serie concreta que existe: la describen sin saber cómo se llama (su historia, sus personajes, una escena, quién sale, cuándo salió) o dan su título. En «busca», di cuál es por lo que sabes del cine y las series, esté o no entre los numerados (no la elijas de ellos solo porque se parezca): su título original («titulo»), su título en España («titulo_es»), su año de estreno y si es película o serie, y en «pista» unas pocas palabras que la distingan de otras parecidas, sin destripar nada. Si lo que describen encaja con varias, da hasta 3, la más conocida primero, y «seguro» en false; «seguro» es true solo si encaja con una sola. En «titulos», elige hasta {similar} de los numerados que se le parezcan, el más parecido primero, con un motivo que diga en qué se le parece, sin nombrarla ni hablar de lo que vieron.
+- «ganas» si dicen lo que les apetece ver: un género, un plan, con quién lo verán, algo como otro título. Deja «busca» vacío y «seguro» en false. En «titulos», elige hasta {limit} de los numerados que encajen con lo que piden, el que mejor encaje primero, con un motivo que lo una a lo que piden o a lo que han visto. Si ninguno encaja, no elijas ninguno."""
 
 
 def _picked(maximum, count):
@@ -916,14 +935,15 @@ class Pool(object):
                             first) for key in keys]
 
 
-# Buscar's request field in the AI mode (mockup 102): two lines of Inter SemiBold 34 in 496 px
+# Buscar's query field for a query too long for one line of Inter SemiBold 56 (mockups 113 and 114):
+# two lines of Inter SemiBold 34 in 496 px
 REQUEST_FIELD = ("inter-semibold", 34, 496, 2)
 CARET = "|"
 
 
 def request_shown(text, field=REQUEST_FIELD):
-    """The request as its field shows it, with the caret: a long one loses its start to an ellipsis, so
-    the words being typed stay in sight, as plain search's query does."""
+    """A long query as its field shows it, with the caret: one that does not fit its two lines loses
+    its start to an ellipsis, so the words being typed stay in sight, as a short query does."""
     from . import fit
     font, size, width, lines = field
     if fit.fits(text + CARET, font, size, width, lines):
@@ -933,27 +953,90 @@ def request_shown(text, field=REQUEST_FIELD):
     return fit.ELLIPSIS + text.lstrip() + CARET
 
 
+SIMILAR_LIMIT = 10  # titles like the one recognised, at most
+GUESSES = 3  # titles Gemini may name for a description it is unsure of
+TITLE_LIMIT = 120  # characters of a title Gemini names
+KIND_OF = {"pelicula": "Movie", "serie": "Series"}
+
+# A title Gemini recognised in a request: its title in Spain (else the original), its original title,
+# the year it came out (None when not plausible), "Movie" or "Series", and a few words of what the
+# request said that tell it (a reason, cleaned as one: "" when none is left)
+Guess = namedtuple("Guess", "title original year kind clue")
+# picks: [{"id", "reason", "entry"}] of the numbered titles (what fits the mood, or what is like the
+# title recognised); guesses: [Guess], empty for a mood; sure: Gemini has no doubt of the first
+Reply = namedtuple("Reply", "picks guesses sure answer")
+
+
 def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
-    """(system, prompt, schema) of a Dime qué te apetece request."""
+    """(system, prompt, schema) of a Buscar request: Gemini says whether it describes one title
+    («titulo»: which, by its own knowledge, and the numbered titles like it) or a mood («ganas»: the
+    numbered titles that fit)."""
     request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
     numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
     parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
-             ASK_TASK.format(request=request, limit=min(limit, len(candidates)))]
-    schema = {"type": "object", "properties": {"titulos": _picked(len(candidates), limit)}, "required": ["titulos"]}
-    return SYSTEM, "\n\n".join(parts), schema
+             ASK_TASK.format(request=request, limit=min(limit, len(candidates)),
+                             similar=min(SIMILAR_LIMIT, len(candidates)))]
+    guess = {"type": "object",
+             "properties": {"titulo": {"type": "string"}, "titulo_es": {"type": "string"},
+                            "año": {"type": "integer"}, "tipo": {"type": "string", "enum": ["película", "serie"]},
+                            "pista": {"type": "string"}},
+             "required": ["titulo", "titulo_es", "año", "tipo"]}
+    schema = {"type": "object",
+              "properties": {"pide": {"type": "string", "enum": ["titulo", "ganas"]},
+                             "busca": {"type": "array", "maxItems": GUESSES, "items": guess},
+                             "seguro": {"type": "boolean"},
+                             "titulos": _picked(len(candidates), limit)},
+              "required": ["pide", "busca", "seguro", "titulos"]}
+    return ASK_SYSTEM, "\n\n".join(parts), schema
+
+
+def guesses_of(data, this_year=None, request=""):
+    """The titles Gemini recognised (answer «busca»), when it says the request names one («pide»
+    titulo): [Guess], at most GUESSES, each once. A clue that only repeats the request is dropped."""
+    if not isinstance(data, dict) or data.get("pide") != "titulo":
+        return []
+    latest = (this_year or datetime.date.today().year) + 2
+    found, seen = [], set()
+    for entry in data.get("busca") or ():
+        if not isinstance(entry, dict):
+            continue
+        original = " ".join(str(entry.get("titulo") or "").split())[:TITLE_LIMIT]
+        spanish = " ".join(str(entry.get("titulo_es") or "").split())[:TITLE_LIMIT]
+        if not (original or spanish):
+            continue
+        kind = KIND_OF.get(plain(entry.get("tipo")), "Movie")
+        year = entry.get("año")
+        if isinstance(year, float) and year.is_integer():
+            year = int(year)
+        if not isinstance(year, int) or isinstance(year, bool) or not 1880 <= year <= latest:
+            year = None
+        mark = (plain(original or spanish), kind)
+        if mark in seen:
+            continue
+        seen.add(mark)
+        clue = clean_reason(entry.get("pista"))
+        if clue and not all(plausible(clue, {"title": name}, []) for name in (spanish, original) if name):
+            clue = ""  # it gives the title away
+        if clue and plain(clue) in plain(request):
+            clue = ""  # it says nothing the request did not
+        found.append(Guess(spanish or original, original or spanish, year, kind, clue))
+        if len(found) >= GUESSES:
+            break
+    return found
 
 
 def ask(client, request, history, candidates, budget=ASK_BUDGET):
-    """Dime qué te apetece: ([{"id", "reason", "entry"}], Answer). candidates: Pool.entries()."""
-    if not candidates:
-        return [], None
+    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(). A request
+    with no candidates still goes: it may name a title."""
     system, prompt, schema = ask_prompt(request, history, candidates)
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
     seen = seen_names(history)
-    found = [{"id": entry["id"], "reason": reason, "entry": entry}
+    guesses = guesses_of(answer.data, request=request)
+    picks = [{"id": entry["id"], "reason": reason, "entry": entry}
              for entry, reason in varied_reasons(numbered(answer.data.get("titulos"), 1, candidates, seen, history),
                                                  seen)]
-    return found[:ASK_LIMIT], answer
+    limit = SIMILAR_LIMIT if guesses else ASK_LIMIT
+    return Reply(picks[:limit], guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
 
 
 # ----- the cache: written by the service, read by the plugin -----------------------------

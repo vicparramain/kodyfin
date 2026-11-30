@@ -182,3 +182,17 @@ def test_ipv6_hosts_and_other_ports_name_themselves_in_host():
     assert transport.Connection("https", "jellyfin.example", 8920).host_header() == "jellyfin.example:8920"
     assert transport.Connection("http", "::1", 8096).host_header() == "[::1]:8096"
     assert transport.Connection("http", "jellyfin.example", 80).host_header() == "jellyfin.example"
+
+
+def test_a_requests_own_wait_reaches_an_open_connection(monkeypatch):
+    """jellyfin's per-request timeout (a subtitle the server extracts first) changes the wait of a
+    connection already open, and the next one it opens."""
+    server = Server([b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"])
+    connection = connect(server)
+    jellyfin._set_timeout(connection, 33)
+    assert connection.timeout == 33 and connection.sock is None
+    connection.request("GET", "/")
+    assert connection.sock.gettimeout() == 33 and connection.getresponse().read() == b"ok"
+    jellyfin._set_timeout(connection, 5)
+    assert connection.sock.gettimeout() == 5
+    connection.close()

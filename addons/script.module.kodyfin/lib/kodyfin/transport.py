@@ -75,6 +75,11 @@ class Connection(object):
         self._file = None
         self._method = None
 
+    @property
+    def sock(self):
+        """The open socket, or None, as http.client's: its wait may change while it is open."""
+        return self._sock
+
     def connect(self):
         sock = socket.create_connection((self.host, self.port), self.timeout)
         try:

@@ -1977,7 +1977,7 @@
         <width>160</width>
         <height>160</height>
         <texture colordiffuse="surface">masks/circle.png</texture>
-        <animation type="Conditional" condition="true" loop="true" reversible="false">
+        <animation type="Conditional" condition="String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))" loop="true" reversible="false">
           <effect type="zoom" start="100" end="112" center="auto" time="900" tween="sine" easing="inout"/>
           <effect type="zoom" start="100" end="89.3" center="auto" time="900" delay="900" tween="sine" easing="inout"/>
         </animation>
@@ -1998,7 +1998,7 @@
         <aligny>center</aligny>
         <font>metasmall</font>
         <textcolor>quiet</textcolor>
-        <label>$LOCALIZE[31166]</label>
+        <label>$VAR[KeyboardVoiceHint]</label>
         </control>
         <control type="grouplist">
           <left>56</left>
@@ -2020,6 +2020,8 @@
             <pulseonselect>false</pulseonselect>
             <texturefocus border="14" colordiffuse="text">shapes/r12.png</texturefocus>
             <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <onclick>ClearProperty(kodyfin.keyboard.heard,home)</onclick>
+            <onclick>SetProperty(kodyfin.keyboard.again,true,home)</onclick>
             <onclick>Action(VoiceRecognizer,10103)</onclick>
           </control>
           <control type="button" id="530">

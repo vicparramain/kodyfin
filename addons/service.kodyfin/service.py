@@ -78,6 +78,11 @@ chooses Elegidas para ti, writes the reasons of the carousel's picks and names t
 (kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
 the next minute's look when Ajustes gets a new key or the switch goes on. ai.json, never on Home
 load.
+
+Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py, kodyfin.recap): what plays gets its
+dialogue fetched in the background and the OSD's pill; the pill and the recap dialog ask through
+NotifyAll; the offer at playback after a week; and hourly, while Kodi is idle, the recaps of Seguir
+viendo's first titles, made ahead.
 """
 
 import json
@@ -93,7 +98,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import freshstart, jellyfin, segmentsources, serverindex
-from resources.lib import aipass, traktservice
+from resources.lib import aipass, recaps, traktservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -125,6 +130,8 @@ TRAKT_EVERY = 3 * 3600  # Trakt's look: on start, after a wake, then every few h
 TRAKT_RETRY = 3600  # are one small request); within the hour when Trakt or Jellyfin failed
 LOOK_EVERY = 60  # the daily thread looks this often whether an account, the switch or a wake changed
 TRAKT_SOON = threading.Event()  # set on System.OnWake: Trakt's look comes at the next quiet moment
+RECAPS_START = 600  # seconds after start before Seguir viendo's recaps are made ahead, then hourly
+RECAPS_EVERY = 3600
 # After System.OnWake: from when, and until when (seconds), Inicio's focus is put back. Kodi took
 # 3.7 s to answer JSON-RPC after the wake key on the Streamer, so this counts from the notification.
 WAKE_FOCUS = (1.0, 8.0)
@@ -466,7 +473,7 @@ def trakt_moment():
     return stamp, traktservice.sync_on()
 
 
-def index_loop(session=None, state=None):
+def index_loop(session=None, state=None, recapper=None):
     """The server index a day after its last complete sync (soon after start the first time), then
     once a day, within the hour again when a sync could not finish. The daily rows right after
     each complete sync, and otherwise whenever they are due (rows_wanted), checked soon after
@@ -477,6 +484,7 @@ def index_loop(session=None, state=None):
     monitor = xbmc.Monitor()  # one per thread
     now = time.monotonic()
     next_sync, next_rows, next_trakt = now + first_wait(), now + INDEX_START, now + INDEX_START
+    next_recaps = now + RECAPS_START
     moment = trakt_moment()
     ai_moment = aipass.moment()
     while not monitor.waitForAbort(max(1.0, min(next_sync, next_rows, next_trakt, time.monotonic() + LOOK_EVERY)
@@ -514,6 +522,13 @@ def index_loop(session=None, state=None):
         # Looked at with the rows (hourly), not on every minute's look for Trakt
         if worked and not monitor.abortRequested() and anime_wanted():
             fetch_anime(monitor)
+        # Seguir viendo's recaps, made ahead while Kodi is idle (Ponme al día)
+        if recapper and time.monotonic() >= next_recaps and not monitor.abortRequested():
+            next_recaps = time.monotonic() + RECAPS_EVERY
+            try:
+                recapper.prepare(lambda: quiet(monitor), pause_for(monitor, gentle=True))
+            except Exception:  # a bug must not end the daily work
+                log("recaps: " + traceback.format_exc(), xbmc.LOGERROR)
 
 
 def anime_wanted():
@@ -761,9 +776,10 @@ class Monitor(xbmc.Monitor):
     notes when the device sleeps and wakes (System.OnSleep and OnWake), for focus_after_wake and the
     fresh Inicio (fresh), and when the screensaver ends."""
 
-    def __init__(self, now):
+    def __init__(self, now, recapper=None):
         super().__init__()
         self.now = now
+        self.recaps = recapper
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
 
@@ -779,6 +795,8 @@ class Monitor(xbmc.Monitor):
             self.fresh.wake(time.time())
         try:
             self.now.on_notification(sender, method, data)
+            if self.recaps:
+                self.recaps.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
@@ -803,8 +821,10 @@ def main():
     now = NowPlaying(plugin_client, watched, traktservice.Scrobbler(session, live))
     player.now = now
     now.clear()  # what a previous run published, after an update or a crash
-    monitor = Monitor(now)
-    indexer = threading.Thread(target=index_loop, args=(session, state), name="kodyfin-index")
+    recapper = recaps.Recaps(plugin_client)
+    recapper.clear()
+    monitor = Monitor(now, recapper)
+    indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
     indexer.start()
     log("started")
     while not monitor.abortRequested():
@@ -813,6 +833,10 @@ def main():
             hint = now.tick(player)
         except Exception:  # a bug here must not stop the row refresh or the index
             log("now playing: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            recapper.tick(player)
+        except Exception:  # a bug here must not stop the rest
+            log("recaps: " + traceback.format_exc(), xbmc.LOGERROR)
         if player.refresh_at and time.monotonic() >= player.refresh_at:
             stopped, player.refresh_at = player.refresh_at - REFRESH_DELAY, None
             played = now.last_item_id

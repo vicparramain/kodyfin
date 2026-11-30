@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Notification toast, top right under the clock (lower while the OSD shows its own). Kodi's ids: 400 icon, 401 heading, 402 text. -->
 <window>
+  <!-- Kodi's speech to text says Escuchando… and its outcome (Ningún resultado…) in toasts headed Voz a
+       texto, which only Buscar's voice dialog starts: that dialog says them itself (DialogKeyboard.xml's
+       hint, searchwindow.confirm_heard), so they never show here. The group's conditions read the toast's
+       own labels, which Kodi sets before it opens it; an onload's conditions could not (Kodi evaluates them
+       in its default context: the modal keyboard). -->
   <controls>
     <control type="group">
       <right>72</right>
       <top>112</top>
       <width>560</width>
       <height>104</height>
+      <animation effect="fade" start="100" end="0" time="0" condition="$EXP[SpeechToast]">Conditional</animation>
       <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
         <effect type="fade" start="0" end="100" time="220"/>
         <effect type="slide" start="0,16" end="0,0" time="220" tween="cubic" easing="out"/>
