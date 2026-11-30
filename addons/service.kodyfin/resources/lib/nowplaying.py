@@ -632,13 +632,16 @@ class NowPlaying(object):
 
     def jump_chapter(self, place):
         """OK on a row of the Capítulos panel (its NotifyAll, 1 first): playback goes to that
-        chapter's start, half a second in, as Kodi 22 gives the starts in whole seconds."""
+        chapter's start, half a second in, as Kodi 22 gives the starts in whole seconds, and plays
+        from there, as a pick plays what it picks (a video paused before plays on)."""
         start = HOME.getProperty("{}c{}.start".format(PREFIX, place))
         player = self.player or xbmc.Player()
         try:
             player.seekTime(float(start) + 0.5)
         except (ValueError, RuntimeError):
             return
+        if xbmc.getCondVisibility("Player.Paused"):
+            player.pause()  # a toggle
 
     # ----- the Episodios panel -------------------------------------------------------------------
 

@@ -705,8 +705,10 @@
          the person's place in it (kodyfin.tocast and castat, views 50 and 51: the page's URL says
          it, ci, as the row may have reloaded meanwhile); opened from Buscar, Back goes back there.
          Opened from the player's Reparto while the video waits (PersonToPlayer), Back returns to it
-         in full screen, still paused, and the OSD opens on Reparto at the same person
-         (VideoFullScreen.xml and VideoOSD.xml read kodyfin.osd.open and castat). ReplaceWindow, as
+         in full screen, playing again if Reparto paused it (kodyfin.pausedby cast, only while it is
+         still paused: PlayerControl(Play) toggles; PlayerIncludes.xml's side panels), and the OSD
+         opens on Reparto at the same person (VideoFullScreen.xml and VideoOSD.xml read
+         kodyfin.osd.open and castat). ReplaceWindow, as
          the window history may have lost the player: a film started from its page left this window
          under the player, and opening the person page popped the history back to it. Replacing
          this window takes the trip out of the history, so stopping the video later goes where it
@@ -725,6 +727,8 @@
            and 51 clear these once they have used them, and 9900 when the window opens again -->
       <onfocus condition="!$EXP[PersonToPlayer]">Action(back)</onfocus>
       <onfocus condition="$EXP[PersonToPlayer]">ReplaceWindow(fullscreenvideo)</onfocus>
+      <onfocus condition="$EXP[PersonToPlayer] + String.IsEqual(Window(Home).Property(kodyfin.pausedby),cast) + Player.Paused">PlayerControl(Play)</onfocus>
+      <onfocus condition="$EXP[PersonToPlayer]">ClearProperty(kodyfin.pausedby,home)</onfocus>
     </control>
 
     <!-- Back on a grid leaves it, to where it was opened from: its sort and filters are URLs in

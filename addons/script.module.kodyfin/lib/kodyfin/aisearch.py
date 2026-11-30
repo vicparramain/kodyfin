@@ -176,10 +176,13 @@ def title_names(names):
     follows a colon too ("Millennium 1: Los hombres que…" is typed from "los hombres")."""
     found = set()
     for name in names:
-        for part in [name or ""] + (name or "").split(":")[1:]:
-            if ai.plain(part):
-                found.add(ai.plain(part))
+        found.update(title_parts(name))
     return sorted(found)
+
+
+def title_parts(name):
+    """A title's plain name and what follows each colon in it, as title_names() lists them."""
+    return [plain for plain in (ai.plain(part) for part in [name or ""] + (name or "").split(":")[1:]) if plain]
 
 
 def known_title(text, names):
@@ -310,6 +313,9 @@ def by_name(catalog, guess, extra=()):
     """The title key of a visible title of the catalog named as the guess (or as extra names, such as
     TMDb's), of its kind and a year apart at most; None when there is none."""
     names = {ai.plain(name) for name in (guess.title, guess.original) + tuple(extra)} - {""}
+    find = getattr(catalog, "find_by_name", None)
+    if find is not None:  # Buscar's prepared pool reads its columns (kodyfin.searchpool)
+        return find(names, guess.kind, guess.year)
     for key, title in catalog.titles.items():
         if not title.visible or title.kind != guess.kind:
             continue
