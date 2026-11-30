@@ -598,8 +598,8 @@
         <left>96</left>
         <top>146</top>
         <width>496</width>
-        <height>80</height>
-        <font>title34</font>
+        <height>78</height>
+        <font>query34</font>
         <textcolor>text</textcolor>
         <label>$INFO[Window.Property(kodyfin.search.longquery)]</label>
         <visible>!String.IsEmpty(Window.Property(kodyfin.search.longquery))</visible>
