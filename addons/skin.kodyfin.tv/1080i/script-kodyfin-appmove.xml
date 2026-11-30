@@ -2,7 +2,7 @@
 <!-- Mover (board L22): an app's tile lifted out of Inicio's Aplicaciones, moved with Left and Right,
      put down with OK; Back puts it back where it was. The Python dialog of the plugin's appmove.py,
      opened from the tile's menu (L21). It draws its own copy of the row where Inicio draws it
-     (group 10, placed by Python: the title at 514 under the carousel, 454 without), on a band of the
+     (group 10, placed by Python: the title at 506 under the carousel, 454 without), on a band of the
      page's ground that hides the row under it, with the rest of Inicio dimmed. Python moves the
      tiles in its list at once, with no plugin call, and the row on Inicio takes the new order as OK
      puts the tile down. The list never has the focus: the hidden button 50 keeps it, so Left and
@@ -34,7 +34,7 @@
     </control>
     <control type="group" id="10">
       <left>0</left>
-      <top>514</top>
+      <top>506</top>
       <control type="image">
         <left>0</left>
         <top>-18</top>

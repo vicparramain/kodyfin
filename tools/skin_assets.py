@@ -911,7 +911,7 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     # The apps: tiles of 320x180 (Android TV's banners), 24 px apart, title to title 264 (under the
-    # carousel the title at 514, Seguir viendo's at 778, its captions ending at 1068). Five show
+    # carousel the title at 506, Seguir viendo's at 770, its captions ending at 1060). Five show
     # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
     # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
     # never on the tile the edge cuts
@@ -1424,7 +1424,7 @@ def row_hint(kind, list_id=None):
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
 # Ver ficha's place on the carousel (mockup 108)
-CAROUSEL_BUTTON_TOP = 420
+CAROUSEL_BUTTON_TOP = 412
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
