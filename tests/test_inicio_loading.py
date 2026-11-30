@@ -475,7 +475,7 @@ def test_no_row_starts_loading_as_the_carousel_fades():
     inicio.wait(1.5)
     start = inicio.timers["iniciopreload"].start
     assert inicio.holds(start)
-    inicio.bools, inicio.carousel, inicio.last_key = {}, 7.4, inicio.now - 9000  # a fade due within the second
+    inicio.bools, inicio.carousel, inicio.last_key = {}, 14.4, inicio.now - 16000  # a fade due within the second
     assert not inicio.holds(start)
     inicio.bools, inicio.carousel = {}, None
     inicio.props["kodyfin.car.fade"] = "1"  # the fade under way
@@ -485,7 +485,8 @@ def test_no_row_starts_loading_as_the_carousel_fades():
     inicio.jobs[CAROUSEL] = inicio.now + LOAD  # the carousel's picks, or any row, loading
     assert not inicio.holds(start)
     carousel = TIMERS["carousel"].findtext("stop")
-    assert "System.IdleTime(9) + ![Container(5050).IsUpdating" in carousel  # the fade waits for a row loading
+    # 15 s on a pick, 16 s since the last key; the fade waits for a row loading
+    assert "Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),15) + System.IdleTime(16) + ![Container(5050).IsUpdating" in carousel
 
 
 def test_after_a_skin_reload_only_the_first_rows_ask_then_the_rest_one_at_a_time(loaded_inicio):
