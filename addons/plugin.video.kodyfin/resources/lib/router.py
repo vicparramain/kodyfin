@@ -283,9 +283,9 @@ class Marks(object):
     ledger and what the row already has, with no request."""
 
     def __init__(self, api):
-        from kodyfin import serverindex
-        self.ledger = following.load(FOLLOWING, serverindex.fingerprint(api))
-        self.now = serverindex.utcnow()
+        from kodyfin import stamps  # not serverindex: no sqlite3 for a row that never opens the index
+        self.ledger = following.load(FOLLOWING, stamps.fingerprint(api))
+        self.now = stamps.utcnow()
         self.today = datetime.date.today()
         self.words = following_texts() if self.ledger else None
         self.labels = {"episode": string(NEW_EPISODE), "season": string(NEW_SEASON)}
@@ -605,8 +605,8 @@ def merge_copies(index, items, limit, page_id=None, hidden=()):
 
 def daily_rows(api):
     """What the service made today for this server and user (kodyfin.discovery), or None."""
-    from kodyfin import discovery, serverindex
-    return discovery.read(DAILY_ROWS, serverindex.fingerprint(api))
+    from kodyfin import discovery, stamps
+    return discovery.read(DAILY_ROWS, stamps.fingerprint(api))
 
 
 def daily_row(api, row):
@@ -646,8 +646,8 @@ def daily_row(api, row):
 
 def ai_picks(api):
     """What the AI's daily pass made today for this server and user (kodyfin.ai), or None."""
-    from kodyfin import ai, serverindex
-    return ai.read(AI_PICKS, serverindex.fingerprint(api))
+    from kodyfin import ai, stamps
+    return ai.read(AI_PICKS, stamps.fingerprint(api))
 
 
 def ai_reason(picked, item_id):
@@ -741,9 +741,10 @@ def genre_row(api):
         plot, lines = latest_text(tile.get("latest") or [], localised)
         entry = xbmcgui.ListItem(name, offscreen=True)
         if tile.get("id") and tile.get("backdrop"):
-            landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=480)
+            landscape = api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, **present.LANDSCAPE)
             entry.setArt({"landscape": landscape, "thumb": landscape,
-                          "fanart": api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0, fillWidth=1280)})
+                          "fanart": api.image_url(tile["id"], "Backdrop", tile["backdrop"], index=0,
+                                                  **present.BACKDROP)})
         entry.setProperties({"kind": "genre", "name": name, "path": path,
                              "tone": tile.get("tone") or present.tone({"Id": "genre:" + name}),
                              "titlesize": present.title_size(name), "count": present.count_text(count, localised),
@@ -858,7 +859,9 @@ PEOPLE_CACHE = os.path.join(PROFILE, "people")  # TMDb's answer per person (peop
 PERSON_TTL = 7 * 24 * 3600
 TRAILERS = os.path.join(PROFILE, "trailers.json")  # TMDb's trailer per title the server lacks, a week
 TRAILER_TTL = 7 * 24 * 3600
-PHOTO_SIZE, POSTER_SIZE = "h632", "w342"  # TMDb's sizes for the 200x300 photo and the posters
+# TMDb's sizes for the 200x300 photo and the 240x360 posters: its smallest that cover them (its
+# profiles come at w45, w185 and h632, its posters at w92 to w780); the server's: people.PHOTO
+PHOTO_SIZE, POSTER_SIZE = "h632", "w342"
 # What a server poster's card needs: art, the 4K badge (size) and the item menu's facts
 PERSON_FIELDS = "ProviderIds,Width,Height,RemoteTrailers,MediaSourceCount"
 # A poster's chip (SERIE, NO DISPONIBLE) is a label on a pill of one of these widths (PersonIncludes.xml):
@@ -1021,7 +1024,7 @@ def person_page(handle, api, params):
     else:
         person = server_person(api, params)
         tag = (person.get("ImageTags") or {}).get("Primary")
-        photo = api.image_url(person["Id"], "Primary", tag, fillWidth=300) if tag else ""
+        photo = api.image_url(person["Id"], "Primary", tag, **people.PHOTO) if tag else ""
     # Room before a pill's label (the pills' font, Inter 21): the accent dot of Disponible
     # (10 px and a 10 px gap), the icon of Leer más (24 px and a 10 px gap)
     def room(pixels):
@@ -1463,9 +1466,9 @@ def libraries_row(api, params):
         backdrop = next((item for item in items if item.get("BackdropImageTags")), None)
         if backdrop:
             tag = backdrop["BackdropImageTags"][0]
-            landscape = api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=480)
+            landscape = api.image_url(backdrop["Id"], "Backdrop", tag, index=0, **present.LANDSCAPE)
             entry.setArt({"landscape": landscape, "thumb": landscape,
-                          "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, fillWidth=1280)})
+                          "fanart": api.image_url(backdrop["Id"], "Backdrop", tag, index=0, **present.BACKDROP)})
         titles = [present.clean_title(item.get("Name"), item.get("ProductionYear"))[0] for item in items]
         plot, lines = latest_text(titles, localised)
         entry.setProperties({
@@ -2078,7 +2081,7 @@ def hide_from_continue(item):
     os.makedirs(PROFILE, exist_ok=True)
     with open(HIDDEN, "w", encoding="utf-8") as stored:
         json.dump(hidden, stored)
-    refresh_after_change()
+    refresh_after_change(())  # Seguir viendo alone
 
 
 def season_option(season):
@@ -2105,28 +2108,41 @@ def seen_menu(api, params):
     if season_id:
         label, season_played = season_option(api.item(season_id))
         options.append((label, "seen", ""))
-        actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1"}))
+        actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1",
+                                             "series": series["Id"]}))
     title, _ = present.clean_title(series.get("Name"), series.get("ProductionYear"))
     choice = ask(string(WHAT_TO_MARK), options, eyebrow=title.upper())
     if choice is not None:
         actions[choice]()
 
 
-def refresh_after_change():
-    """Rows on Inicio (their watched marks too) and the page on screen show the new state."""
-    HOME.setProperty("kodyfin.refresh", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
-    HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
+def refresh_after_change(item_ids=None):
+    """Seguir viendo, the rows of Inicio that show the titles changed (item_ids: their ids, as
+    kodyfin.shown knows what each row lists; None, every row) and the page on screen show the new
+    state. Only the rows that show them load again, not every row reached."""
+    stamp = str(xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
+    HOME.setProperty("kodyfin.refresh", stamp)
+    if item_ids is None:
+        HOME.setProperty("kodyfin.watched", stamp)
+    else:
+        from kodyfin import shown
+        for list_id in shown.showing(os.path.join(PAGE_CACHE, shown.FOLDER), item_ids):
+            HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
     if xbmc.getCondVisibility("Window.IsActive(videos)"):
         xbmc.executebuiltin("Container.Refresh")
 
 
 def watched(api, params):
     """Marcar como vista / no vista; a film in several libraries is marked in all of them, so
-    no copy turns up later as unwatched."""
+    no copy turns up later as unwatched. series: the episode's or season's, whose card may change
+    too (the item menu and the series page say it)."""
     played = params.get("played") == "1"
     group, _ = copy_group(api, params["id"])
     jobs.each(lambda item_id: api.set_played(item_id, played), group or [params["id"]])
-    refresh_after_change()
+    shown_as = group or [params["id"]]
+    if params.get("series"):
+        shown_as = shown_as + (copy_group(api, params["series"])[0] or [params["series"]])
+    refresh_after_change(shown_as)
 
 
 # menu.Texts attribute -> string id: the item menu's own lines, on top of TEXT_IDS
@@ -2145,8 +2161,8 @@ MENU_ACTIONS = {
     "trailer": lambda api, data: trailer({"video": data["y"]}),
     "version": lambda api, data: version(api, {"id": data["id"]}),
     "series": lambda api, data: open_page(data["s"], "series"),
-    "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1"}),
-    "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0"}),
+    "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1", "series": data.get("s") or ""}),
+    "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0", "series": data.get("s") or ""}),
     "remove": lambda api, data: hide_from_continue(menu.as_item(data)),
     "list": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "1"}),
     "unlist": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "0"}),
@@ -2357,3 +2373,16 @@ def run(argv):
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+    if params.get("row") and params.get("list", "").isdigit():
+        note_shown(params["list"], listed)
+
+
+def note_shown(list_id, listed):
+    """An Inicio row (list=<its list id>) notes the cards it lists, once Kodi has them: a title
+    watched then reloads only the rows that show it (kodyfin.shown, the service)."""
+    from kodyfin import shown
+    try:
+        shown.note(os.path.join(PAGE_CACHE, shown.FOLDER), list_id,
+                   [item.getProperty("id") for _, item, _ in listed])
+    except OSError as error:
+        log("shown: {}".format(error), xbmc.LOGWARNING)

@@ -50,6 +50,9 @@ FAVOURITES = 400  # favourites read for the taste profile, as Mi lista reads the
 KEEP_COLLECTION = datetime.timedelta(days=90)
 KEEP = datetime.timedelta(days=7)
 POSTER_ROWS = ("top10", "pick", "because", "recommended", "unwatched", "saga")
+# The server index's copies read between two pauses (the catalog, some 17,700 of them on the
+# server, took 0.16 s of CPU on the PC in one go, the TV some ten times longer)
+CATALOG_STEP = 2000
 
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
 # complete: False when Kodi closed first or the index was not ready (nothing written); ai: the AI's
@@ -71,6 +74,21 @@ class _Calls(object):
             raise Stopped()
         self.requests += 1
         return call(*args)
+
+    def between(self):
+        """The pause between two steps that ask nothing of the server (the catalog, the scoring of
+        each row), so a user coming back waits one short step for the work to give way, not the
+        scoring of every row (the service's pause holds the work while Kodi is in use)."""
+        if self.pause():
+            raise Stopped()
+
+
+def _in_steps(rows, between, step=CATALOG_STEP):
+    """The rows, with a pause (between) after every step of them."""
+    for number, row in enumerate(rows, 1):
+        yield row
+        if number % step == 0:
+            between()
 
 
 def _chunks(values, size=CHUNK):
@@ -247,7 +265,8 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     try:
         views = ask(api.views)
         hidden, skipped = rows.hidden_ids(views), rows.discovery_skip_ids(views)
-        catalog = discovery.Catalog(index.catalog(), hidden, skipped)
+        # Read whole first, so no read of the index stays open while the work pauses
+        catalog = discovery.Catalog(_in_steps(list(index.catalog()), ask.between), hidden, skipped)
         movies = _all_played(ask, api, "Movie")
         played_series = _all_played(ask, api, "Series")
         episodes = _all_played(ask, api, "Episode", serverindex.stamp(now - discovery.YEAR))
@@ -263,6 +282,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             discovery.add_trakt(found, catalog, trakt.get("ratings"), trakt.get("watched"), now)
         profile = discovery.taste(catalog, found.signals)
         picker = discovery.Picker(catalog, hidden, skipped, found.disliked)
+        ask.between()
         # What Novedades en pelis and en series show stays out of the recommendation rows
         libraries = rows.libraries(views)
         novedades = set()
@@ -278,6 +298,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         trending = tmdb.trending(lambda refs: len(discovery.top_ten(catalog, refs, found)) >= discovery.TOP
                                  + discovery.TOP_SPARE) if tmdb.live() else []
         picker.take("top10", lambda allow: discovery.top_ten(catalog, trending, found), filtered=False)
+        ask.between()
 
         # Termina la saga before the rows that would offer its films out of order
         collections, parts, rest = {}, {}, set()
@@ -303,6 +324,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             rest.update(others)
             return keys
         picker.take("saga", find_saga)
+        ask.between()
 
         similar, source = {}, {}
 
@@ -321,6 +343,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                 source["key"] = best_source
             return best
         picker.take("because", find_because)
+        ask.between()
 
         boosted = set()
 
@@ -331,6 +354,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             boosted.update(every)
             return keys
         picker.take("recommended", find_recommended)
+        ask.between()
 
         # ¿No sabes qué ver? takes the best fits first, De tus géneros the next ones. A later film of
         # a saga the user has not begun is no pick: its first film stands in for it, when free.
@@ -353,8 +377,10 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                     picks.append(key)
             return picks
         picker.take("pick", find_pick)
+        ask.between()
         picker.take("unwatched", lambda allow: discovery.unwatched(catalog, profile, found, day, boosted,
                                                                    picker.taken, allow, rest | novedades))
+        ask.between()
         # Elegidas para ti: Gemini chooses among the best of the same scoring that the rows left, each
         # with its card from the server (kodyfin.reasons), and the history with its people for the links
         def facts(ids):
@@ -373,6 +399,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                                   uhd=lambda key: catalog.is4k(key, hidden), facts=facts,
                                   anime=held(rows.named_ids(views, "anime")),
                                   mini=held(rows.named_ids(views, "miniseries")))
+        ask.between()
 
         # Explorar por género: one request for the backdrops every tile may show
         tiles = discovery.genre_tiles(catalog, profile, day)

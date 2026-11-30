@@ -31,7 +31,6 @@ Pure: no Kodi imports. The service calls daily() once a day, the plugin ask() fr
 import datetime
 import json
 import os
-import random
 import re
 import threading
 import time
@@ -279,6 +278,7 @@ class Client(object):
             except AiError as error:
                 left = budget - (self.clock() - started)
                 if error.kind in (BUSY, NETWORK) and tries <= len(BACKOFF):
+                    import random  # a retry only: the rows that read ai.json never need it
                     wait = BACKOFF[tries - 1] * (0.8 + 0.4 * random.random())
                 elif error.kind == QUOTA and not error.daily and error.retry_after is not None and tries == 1:
                     wait = error.retry_after + 0.5

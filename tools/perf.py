@@ -1,0 +1,598 @@
+"""How long the plugin's calls take, measured on the computer, as Kodi runs them on the TV.
+
+Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [route ...]
+       python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
+       python tools/perf.py compare <folder> [--runs N] [route ...]   (an older copy of the add-ons,
+                                                 such as git archive's, and this one in turns)
+       python tools/perf.py daily [--fresh] [--memory]   (the service's daily rows: their longest
+                                                 stretch of CPU between two pauses, their memory)
+
+Kodi starts a new Python interpreter for every plugin call (reuselanguageinvoker is off: see
+plugin.video.kodyfin's addon.xml), so each row of Inicio pays its imports again. This runs
+plugin.video.kodyfin's router outside Kodi, each call in a fresh interpreter under
+-X importtime, with stub Kodi modules, against a copy of the desktop Kodi's plugin profile (the
+server index, the daily rows, the caches) and its login. It reads the server, never writes to it,
+and prints timings and counts only: never the login, never what the server answered.
+
+Per route, the best of the runs (ms: the code does the same each time, the machine's noise varies;
+the CPU is their mean, as Windows counts it in 15.6 ms ticks): the whole call from the interpreter's start to the
+listing; the CPU it took on top of a call that does nothing (action=noop: the interpreter and
+the router's imports, shown first), every thread counted, as on the TV a call is bound by its CPU,
+the network aside; the imports (-X importtime's own times: the router's, then those made on the way); the
+requests (how many, and the time the network took, connecting included, overlapping requests
+counted once); the profile files read (how many, their size, the time in json.load). --files
+lists the lazy imports and the files of each route. A route is a plugin query string; by default,
+Inicio's rows in the order they load, then a movie's and a series' page with their rows.
+
+The PC is several times faster than the Streamer: compare routes with each other, and a route
+before and after a change.
+"""
+
+# Only what every interpreter has loaded already: the child's own imports must not hide the
+# router's (-X importtime counts a module where it is first imported)
+import os
+import sys
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# The add-ons measured: this checkout's, or another copy's (compare: an export of an older commit)
+CODE = os.environ.get("KODYFIN_PERF_CODE") or REPO
+PLUGIN = os.path.join(CODE, "addons", "plugin.video.kodyfin")
+MODULE = os.path.join(CODE, "addons", "script.module.kodyfin", "lib")
+LOGIN = ("server_url", "token", "user_id", "device_id")
+SETTINGS_KEPT = LOGIN + ("tmdb_key", "ai_on", "hidden_libraries")
+ENV_PREFIX = "KODYFIN_PERF_"
+
+
+def profile_copy():
+    import tempfile
+    return os.path.join(tempfile.gettempdir(), "kodyfin-perf-profile")
+
+
+def kodi_profile():
+    """The desktop Kodi's plugin profile (Microsoft Store Kodi)."""
+    import glob
+    local = os.environ.get("LOCALAPPDATA", "")
+    packages = sorted(glob.glob(os.path.join(local, "Packages", "XBMCFoundation.Kodi_*")))
+    if not packages:
+        sys.exit("No Kodi from the Microsoft Store found on this computer")
+    return os.path.join(packages[0], "LocalCache", "Roaming", "Kodi", "userdata", "addon_data", "plugin.video.kodyfin")
+
+
+def copy_profile(fresh=False):
+    """A copy of the plugin's profile, so the calls may write their caches without touching Kodi's.
+    Its settings.xml (the login) stays where it is: read_settings reads Kodi's own."""
+    import shutil
+    target = profile_copy()
+    if fresh or not os.path.exists(target):
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(kodi_profile(), target, ignore=shutil.ignore_patterns("settings.xml"))
+    return target
+
+
+def read_settings(profile=None):
+    """The login and the few settings the calls read, from the desktop Kodi's plugin settings."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(os.path.join(kodi_profile(), "settings.xml")).getroot()
+    values = {node.get("id"): node.text or "" for node in root.iter("setting")}
+    if not all(values.get(key) for key in LOGIN[:3]):
+        sys.exit("The desktop Kodi's plugin has no login: sign in there first")
+    return {key: values.get(key, "") for key in SETTINGS_KEPT}
+
+
+def default_routes(profile):
+    """Inicio's rows in the order the skin loads them (Rows.xml: the carousel and the first five at
+    once, then each as the focus comes near), then a movie's and a series' page with their rows."""
+    import json
+    routes = ["row=pick&w=1&list=5050&ai=1", "row=continue&refresh=1", "row=top10&w=1&list=5300",
+              "row=chosen&w=1&list=5350&ai=1", "row=because&w=1&list=5400", "row=theme&n=1&w=1&list=5360&ai=1",
+              "row=recommended&w=1&list=5500", "row=latest_movies&w=1&list=5100", "row=latest_shows&w=1&list=5200",
+              "row=theme&n=2&w=1&list=5370&ai=1", "row=genres", "row=unwatched&w=1&list=5700",
+              "row=theme&n=3&w=1&list=5380&ai=1", "row=saga&w=1&list=5800", "row=libraries&shown="]
+
+    def cached(name):
+        try:
+            with open(os.path.join(profile, "pages", name + ".json"), encoding="utf-8") as stored:
+                return json.load(stored)
+        except (OSError, ValueError):
+            return None
+    views = cached("views") or []
+    movies = next((view for view in views if view.get("CollectionType") == "movies"), None)
+    if movies:
+        routes.append("row=library&id={}&kind=movies&w=1&list=6000".format(movies["Id"]))
+    movie = next((item for item in (cached("latest_movies") or {}).get("items") or [] if item.get("Type") == "Movie"),
+                 None)
+    if movie:
+        routes += ["page=item&id={}&t=1".format(movie["Id"]), "row=cast&id={}".format(movie["Id"]),
+                   "row=saga&id={}".format(movie["Id"]), "row=similar&id={}".format(movie["Id"])]
+    series = next((item for item in (cached("latest_shows") or {}).get("items") or [] if item.get("Type") == "Series"),
+                  None)
+    if series:
+        routes += ["page=item&id={}&kind=series&t=1".format(series["Id"]), "row=seasons&id={}".format(series["Id"])]
+    if movies:
+        routes.append("page=library&id={}&t=1".format(movies["Id"]))
+    routes.append("page=mylist&t=1")
+    return routes
+
+
+# ----- one call, in its own interpreter ------------------------------------------------------
+
+def install_stubs(profile, settings):
+    """Kodi's modules, as little as the router needs, made of builtins only."""
+    module_type = type(sys)
+
+    def module(name, **attributes):
+        made = module_type(name)
+        made.__dict__.update(attributes)
+        sys.modules[name] = made
+        return made
+
+    class Tag(object):
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: None
+
+    class ListItem(object):
+        def __init__(self, label="", label2="", path="", offscreen=False):
+            self.label, self.props, self.art = label, {}, {}
+
+        def setArt(self, art):
+            self.art.update(art)
+
+        def setProperties(self, values):
+            self.props.update(values)
+
+        def setProperty(self, key, value):
+            self.props[key] = value
+
+        def getProperty(self, key):
+            return self.props.get(key, "")
+
+        def setLabel2(self, label):
+            pass
+
+        def getVideoInfoTag(self):
+            return Tag()
+
+        def setInfo(self, *args, **kwargs):
+            pass
+
+    class Window(object):
+        def __init__(self, window_id=0):
+            self.props = {}
+
+        def setProperty(self, key, value):
+            self.props[key] = value
+
+        def getProperty(self, key):
+            return self.props.get(key, "")
+
+        def clearProperty(self, key):
+            self.props.pop(key, None)
+
+    class Addon(object):
+        def __init__(self, addon_id=None):
+            pass
+
+        def getSetting(self, key):
+            return settings.get(key, "")
+
+        def setSetting(self, key, value):
+            settings[key] = value
+
+        def getSettingBool(self, key):
+            return settings.get(key, "true") == "true"
+
+        def getLocalizedString(self, string_id):
+            return ""
+
+        def getAddonInfo(self, key):
+            return {"profile": profile, "version": "0.1.0", "id": "plugin.video.kodyfin", "path": PLUGIN}.get(key, "")
+
+    class Dialog(object):
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: None
+
+    listed = []
+    module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, LOGERROR=3, log=lambda message, level=1: None,
+           getInfoLabel=lambda label: "", getCondVisibility=lambda condition: False,
+           executebuiltin=lambda command, wait=False: None, sleep=lambda ms: None)
+    module("xbmcaddon", Addon=Addon)
+    module("xbmcgui", ListItem=ListItem, Window=Window, Dialog=Dialog, NOTIFICATION_INFO="info",
+           NOTIFICATION_WARNING="warning")
+    module("xbmcplugin", SORT_METHOD_NONE=0, setContent=lambda handle, content: None,
+           addSortMethod=lambda handle, method: None, setProperty=lambda handle, key, value: None,
+           setPluginCategory=lambda handle, name: None, setResolvedUrl=lambda *args: None,
+           addDirectoryItems=lambda handle, items, total=0: listed.extend(items),
+           addDirectoryItem=lambda handle, url, item, isFolder=False, totalItems=0: listed.append(url),
+           endOfDirectory=lambda handle, succeeded=True, cacheToDisc=True, updateListing=False: None)
+    module("xbmcvfs", translatePath=lambda path: path, exists=os.path.exists)
+    return listed
+
+
+def one(profile, query):
+    """Child: one call; its measures go to stdout as key=value lines, after the call. Markers on
+    stderr split -X importtime's lines into the harness's, the router's and the route's own."""
+    started = time.perf_counter()
+    settings = {key[len(ENV_PREFIX):].lower(): value for key, value in os.environ.items()
+                if key.startswith(ENV_PREFIX) and key != ENV_PREFIX + "CODE"}
+    listed = install_stubs(profile, settings)
+    sys.path[:0] = [PLUGIN, MODULE]
+    network, opened, parsed = [], [], []
+    watch_requests(network)
+    sys.stderr.write("perf-mark router\n")
+    sys.stderr.flush()
+    before_import = time.perf_counter()
+    from resources.lib import router  # as default.py does
+    imported = time.perf_counter()
+    watch_files(profile, opened, parsed)
+    sys.stderr.write("perf-mark route\n")
+    sys.stderr.flush()
+    router.run(["plugin://plugin.video.kodyfin/", "1", "?" + query])
+    done = time.perf_counter()
+    sys.stderr.write("perf-mark end\n")
+    sys.stderr.flush()
+    measures = {"cpu": time.process_time(), "total": done - started, "setup": before_import - started,
+                "router": imported - before_import,
+                "route": done - imported, "requests": len(network), "network": union(network),
+                "files": len(opened), "bytes": sum(size for _, size in opened), "json": sum(parsed),
+                "items": len(listed)}
+    for key, value in measures.items():
+        print("{}={}".format(key, value))
+    if os.environ.get("KODYFIN_PERF_FILES_SHOWN"):
+        for path, size in opened:
+            print("file={}|{}".format(os.path.relpath(path, profile), size))
+
+
+def watch_requests(network):
+    """Every HTTP request's span, from its sending to the end of its body: kodyfin.transport and
+    http.client are wrapped as they are first imported (they load only when a request goes out)."""
+    finder = next(entry for entry in sys.meta_path if getattr(entry, "__name__", "") == "PathFinder")
+
+    def patch_transport(made):
+        send, answer = made.Connection.request, made.Connection.getresponse
+
+        def request(self, *args, **kwargs):
+            self._perf_started = time.perf_counter()
+            return send(self, *args, **kwargs)
+
+        def getresponse(self, *args, **kwargs):
+            try:
+                return answer(self, *args, **kwargs)  # the body comes with it
+            finally:
+                network.append((getattr(self, "_perf_started", time.perf_counter()), time.perf_counter()))
+        made.Connection.request, made.Connection.getresponse = request, getresponse
+
+    def patch(client):
+        send, answer, read = client.HTTPConnection.request, client.HTTPConnection.getresponse, \
+            client.HTTPResponse.read
+
+        def request(self, *args, **kwargs):
+            self._perf_started = time.perf_counter()
+            return send(self, *args, **kwargs)
+
+        def getresponse(self, *args, **kwargs):
+            response = answer(self, *args, **kwargs)
+            response._perf_started = getattr(self, "_perf_started", time.perf_counter())
+            return response
+
+        def read_body(self, *args, **kwargs):
+            body = read(self, *args, **kwargs)
+            if not args and not kwargs and hasattr(self, "_perf_started"):
+                network.append((self._perf_started, time.perf_counter()))
+            return body
+        client.HTTPConnection.request, client.HTTPConnection.getresponse = request, getresponse
+        client.HTTPResponse.read = read_body
+
+    class Finder(object):
+        @staticmethod
+        def find_spec(name, path=None, target=None):
+            if name not in ("http.client", "kodyfin.transport"):
+                return None
+            spec = finder.find_spec(name, path)
+            if spec is None:
+                return None
+            run = spec.loader.exec_module
+
+            def exec_module(made):
+                run(made)
+                (patch if name == "http.client" else patch_transport)(made)
+            spec.loader.exec_module = exec_module
+            return spec
+    sys.meta_path.insert(0, Finder)
+
+
+def watch_files(profile, opened, parsed):
+    """The profile's files the call reads (count and size) and the time json.load takes on them."""
+    import builtins
+    json = sys.modules["json"]  # the router has it
+    original_open, original_load = builtins.open, json.load
+
+    def counting_open(file, mode="r", *args, **kwargs):
+        if isinstance(file, (str, os.PathLike)) and str(file).startswith(profile) and "r" in mode \
+                and "+" not in mode:
+            try:
+                opened.append((str(file), os.path.getsize(file)))
+            except OSError:
+                pass
+        return original_open(file, mode, *args, **kwargs)
+
+    def load(*args, **kwargs):
+        begun = time.perf_counter()
+        try:
+            return original_load(*args, **kwargs)
+        finally:
+            parsed.append(time.perf_counter() - begun)
+    builtins.open = counting_open
+    json.load = load
+
+
+def union(spans):
+    """Seconds covered by any of the spans."""
+    covered, end = 0.0, None
+    for start, stop in sorted(spans):
+        if end is None or start > end:
+            covered += stop - start
+            end = stop
+        elif stop > end:
+            covered += stop - end
+            end = stop
+    return covered
+
+
+# ----- the parent ------------------------------------------------------------------------------
+
+def import_times(stderr):
+    """(router's imports, the route's own imports) in seconds, from -X importtime's self times,
+    and the route's own imported modules."""
+    part, totals, names = None, {"router": 0, "route": 0}, []
+    for line in stderr.splitlines():
+        if line.startswith("perf-mark "):
+            part = line.split()[1]
+            continue
+        if part in totals and line.startswith("import time:"):
+            fields = line[len("import time:"):].split("|")
+            try:
+                totals[part] += max(int(fields[0]), 0)  # threads importing at once can make it negative
+            except ValueError:  # the header line
+                continue
+            if part == "route":
+                names.append(fields[2].strip())
+    return totals["router"] / 1e6, totals["route"] / 1e6, names
+
+
+def run_route(profile, settings, query, show_files=False, code=None):
+    import subprocess
+    env = dict(os.environ)
+    if code:
+        env["KODYFIN_PERF_CODE"] = code
+    env.update({ENV_PREFIX + key.upper(): value for key, value in settings.items()})
+    if show_files:
+        env["KODYFIN_PERF_FILES_SHOWN"] = "1"
+    started = time.perf_counter()
+    done = subprocess.run([sys.executable, "-X", "importtime", os.path.abspath(__file__), "one", profile, query],
+                          capture_output=True, text=True, env=env, cwd=REPO, encoding="utf-8", errors="replace")
+    wall = time.perf_counter() - started
+    if done.returncode != 0:
+        tail = [line for line in done.stderr.splitlines() if not line.startswith(("import time:", "perf-mark"))]
+        raise RuntimeError("\n".join(tail[-8:]))
+    measures, files = {}, []
+    for line in done.stdout.splitlines():
+        key, _, value = line.partition("=")
+        if key == "file":
+            files.append(value)
+        elif key:
+            measures[key] = float(value)
+    measures["router_imports"], measures["route_imports"], measures["lazy"] = import_times(done.stderr)
+    measures["wall"] = wall
+    measures["file_list"] = files
+    return measures
+
+
+def routes(argv):
+    runs, fresh, chosen, show = 5, False, [], False
+    args = iter(argv)
+    for arg in args:
+        if arg == "--runs":
+            runs = int(next(args))
+        elif arg == "--fresh":
+            fresh = True
+        elif arg == "--files":
+            show = True
+        else:
+            chosen.append(arg)
+    profile = copy_profile(fresh)
+    settings = read_settings(profile)
+    chosen = chosen or default_routes(profile)
+    print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5}".format(
+        "route (best of {}, ms)".format(runs), "call", "cpu", "import", "lazy", "requests", "files", "json",
+        "items"))
+    # What every call pays before its route: the interpreter, the stubs and the router's imports
+    baseline = sum(run_route(profile, settings, "action=noop")["cpu"] for _ in range(runs)) / runs
+    print("{:<40} {:>6} {:5.0f}  (subtracted from cpu below)".format("action=noop: start and router imports", "",
+                                                                     baseline * 1000))
+    totals, cpus = [], []
+    for query in chosen:
+        try:
+            run_route(profile, settings, query)  # a first run warms the server's and the disk's caches
+            measured = [run_route(profile, settings, query, show) for _ in range(runs)]
+        except RuntimeError as error:
+            print("{:<40} failed: {}".format(short(query), error))
+            continue
+
+        def median(key):  # the best run: the code is the same each time, the machine's noise is not
+            return min(m[key] for m in measured)
+        cpu = sum(m["cpu"] for m in measured) / len(measured)  # a mean: Windows counts CPU in 15.6 ms ticks
+        totals.append(median("total"))
+        cpus.append(cpu - baseline)
+        print("{:<40} {:6.0f} {:5.0f} {:6.0f} {:5.0f} {:>3} {:6.0f} {:>3} {:6.0f}K {:6.1f} {:5.0f}".format(
+            short(query), median("total") * 1000, (cpu - baseline) * 1000, median("router_imports") * 1000,
+            median("route_imports") * 1000, int(median("requests")), median("network") * 1000, int(median("files")),
+            median("bytes") / 1024, median("json") * 1000, median("items")))
+        if show:
+            print("    lazy imports: " + ", ".join(name for name in measured[-1]["lazy"] if "." not in name or
+                                                   name.startswith("kodyfin."))[:400])
+            print("    files: " + ", ".join(measured[-1]["file_list"])[:400])
+    print("{} calls, {:.0f} ms in all; their own CPU {:.0f} ms, plus {:.0f} ms each to start (as in Kodi, each call"
+          " in its own interpreter)".format(len(totals), sum(totals) * 1000, sum(cpus) * 1000, baseline * 1000))
+
+
+def compare(argv):
+    """The same routes with an older copy of the add-ons (before: a folder holding its addons/, such
+    as git archive's) and this checkout's, run in turns so the machine's load weighs on both alike:
+    the mean CPU and the best call of each."""
+    before, rest = argv[0], argv[1:]
+    runs, chosen = 8, []
+    args = iter(rest)
+    for arg in args:
+        if arg == "--runs":
+            runs = int(next(args))
+        else:
+            chosen.append(arg)
+    profile = copy_profile()
+    settings = read_settings(profile)
+    chosen = ["action=noop"] + (chosen or default_routes(profile))
+    print("{:<40} {:>13} {:>13} {:>13}".format("route (CPU: mean of {}; call: best)".format(runs), "cpu before/now",
+                                               "call before/now", "imports b/now"))
+    sums = {"before": 0.0, "now": 0.0}
+    for query in chosen:
+        measured = {"before": [], "now": []}
+        try:
+            for name, code in (("before", before), ("now", None)):  # warm both: .pyc files, the server
+                run_route(profile, settings, query, code=code)
+            for _ in range(runs):
+                for name, code in (("before", before), ("now", None)):
+                    measured[name].append(run_route(profile, settings, query, code=code))
+        except RuntimeError as error:
+            print("{:<40} failed: {}".format(short(query), error))
+            continue
+
+        def mean(name, key):
+            return sum(m[key] for m in measured[name]) / len(measured[name]) * 1000
+
+        def best(name, key):
+            return min(m[key] for m in measured[name]) * 1000
+
+        def imports(name):
+            return mean(name, "router_imports") + mean(name, "route_imports")
+        if query != "action=noop":
+            sums["before"] += mean("before", "cpu")
+            sums["now"] += mean("now", "cpu")
+        print("{:<40} {:6.0f} {:6.0f} {:6.0f} {:6.0f} {:6.0f} {:6.0f}".format(
+            short(query), mean("before", "cpu"), mean("now", "cpu"), best("before", "total"), best("now", "total"),
+            imports("before"), imports("now")))
+    print("CPU of the {} routes in all: {:.0f} ms before, {:.0f} ms now (each call's start included)".format(
+        len(chosen) - 1, sums["before"], sums["now"]))
+
+
+def short(query):
+    """The query without its ids, which say nothing in a table."""
+    parts = []
+    for part in query.split("&"):
+        key, _, value = part.partition("=")
+        if key in ("w", "ai", "t", "refresh", "list"):
+            continue
+        parts.append(key + "=…" if key in ("id", "series", "season") else part)
+    return "&".join(parts)[:40]
+
+
+def profile_route(query):
+    """cProfile of one call in this interpreter: where its time goes."""
+    import cProfile
+    import pstats
+    profile = copy_profile()
+    install_stubs(profile, read_settings(profile))
+    sys.path[:0] = [PLUGIN, MODULE]
+    profiler = cProfile.Profile()
+    profiler.enable()
+    from resources.lib import router
+    router.run(["plugin://plugin.video.kodyfin/", "1", "?" + query])
+    profiler.disable()
+    pstats.Stats(profiler).sort_stats(os.environ.get("KODYFIN_PERF_SORT", "cumulative")).print_stats(30)
+
+
+# ----- the service's daily work ----------------------------------------------------------------
+
+class Stretches(object):
+    """A pause() for the service's background work that notes the CPU this thread spent between two
+    of its calls (time.thread_time: a request's wait does not count) and where each stretch ended:
+    the longest stretch is how long a user coming back waits before the work gives way."""
+
+    def __init__(self):
+        self.last_cpu, self.last_wall, self.stretches, self.calls = None, None, [], 0
+
+    def __call__(self):
+        import traceback
+        cpu, wall = time.thread_time(), time.perf_counter()
+        if self.last_cpu is not None:
+            here = [frame for frame in traceback.extract_stack()[:-1] if "kodyfin" in frame.filename]
+            where = " < ".join("{}:{}".format(os.path.basename(frame.filename), frame.lineno)
+                               for frame in reversed(here[-3:]))
+            self.stretches.append((cpu - self.last_cpu, wall - self.last_wall, where))
+        self.calls += 1
+        self.last_cpu, self.last_wall = time.thread_time(), time.perf_counter()
+        return False
+
+    def report(self, label):
+        self.stretches.sort(reverse=True)
+        cpu = sum(stretch[0] for stretch in self.stretches)
+        print("{}: {} pauses, {:.0f} ms of CPU in all".format(label, self.calls, cpu * 1000))
+        for spent, wall, where in self.stretches[:6]:
+            print("  {:7.0f} ms CPU ({:7.0f} ms wall) before {}".format(spent * 1000, wall * 1000, where))
+
+
+def daily(argv):
+    """The service's daily rows (kodyfin.dailyrows) on a copy of the profile, the server and TMDb read
+    only: how long it takes and its longest stretches without a pause."""
+    profile = copy_profile("--fresh" in argv)
+    settings = read_settings(profile)
+    sys.path[:0] = [MODULE]
+    from kodyfin import dailyrows, jellyfin, serverindex
+    api = jellyfin.Client(settings["server_url"], settings["token"], settings["user_id"],
+                          settings["device_id"] or "kodyfin", device="Kodi")
+    index = serverindex.open_ready(os.path.join(profile, serverindex.FILENAME), api)
+    if not index:
+        sys.exit("The profile's server index is not whole for this login")
+    pause = Stretches()
+    if "--memory" in argv:  # tracemalloc slows Python down: the stretches then count double
+        import tracemalloc
+        tracemalloc.start()
+    started = time.perf_counter()
+    try:
+        summary = dailyrows.make(api, index, os.path.join(profile, "discovery.json"), tmdb_key=settings["tmdb_key"],
+                                 tmdb_cache=os.path.join(profile, "tmdb.json"), logos=os.path.join(profile, "logos.json"),
+                                 following_path=os.path.join(profile, "following.json"), pause=pause,
+                                 log=lambda message: print("  log: " + message[:120]),
+                                 ratings_path=os.path.join(profile, "ratings.json"))
+    finally:
+        index.close()
+    print("daily rows: {:.1f} s, {} requests ({} to TMDb), complete: {}".format(
+        time.perf_counter() - started, summary.requests, summary.tmdb_requests, summary.complete))
+    pause.report("daily rows")
+    if "--memory" in argv:
+        current, peak = tracemalloc.get_traced_memory()
+        del summary
+        import gc
+        gc.collect()
+        print("Python memory: {:.1f} MB at the peak, {:.1f} MB at the end, {:.1f} MB once collected".format(
+            peak / 1e6, current / 1e6, tracemalloc.get_traced_memory()[0] / 1e6))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["one"]:
+        one(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["compare"] and len(sys.argv) > 2:
+        for _stream in (sys.stdout, sys.stderr):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        compare(sys.argv[2:])
+    elif sys.argv[1:2] == ["daily"]:
+        for _stream in (sys.stdout, sys.stderr):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        daily(sys.argv[2:])
+    elif sys.argv[1:2] == ["routes"]:
+        for _stream in (sys.stdout, sys.stderr):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        routes(sys.argv[2:])
+    elif sys.argv[1:2] == ["profile"] and len(sys.argv) > 2:
+        profile_route(sys.argv[2])
+    else:
+        sys.exit(__doc__)
