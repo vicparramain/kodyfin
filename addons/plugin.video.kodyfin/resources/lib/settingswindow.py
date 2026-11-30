@@ -249,6 +249,13 @@ def forget_user(addon):
         HOME.setProperty(key, stamp)
 
 
+def reload_rows():
+    """Inicio's rows load again (kodyfin.watched) after Mis servicios changed: the titles of a service
+    switched off, or rentals once they no longer count, leave them at once (kodyfin.outside.kept); one
+    switched on brings its titles with the service's next pass of the daily rows, within the hour."""
+    HOME.setProperty("kodyfin.watched", str(int(time.time())))
+
+
 def tv_apps(addon):
     """The TV's apps ({package: label}) as Kodi lists them now (androidapp://), noted for the plugin's pages
     (kodyfin.providers' cache); None on the computer, or when Kodi cannot list them."""
@@ -384,8 +391,10 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.flip("less_motion")  # the skin follows in refresh()
         elif control_id in SERVICE_ROWS:
             self.flip_service(SERVICE_ROWS[control_id])
+            reload_rows()
         elif control_id == RENT_BUY:
             self.flip("rent_buy")
+            reload_rows()
         elif control_id == AUDIO:
             self.pick_audio()
         elif control_id == SUBTITLES:

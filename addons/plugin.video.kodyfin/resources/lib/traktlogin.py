@@ -29,7 +29,7 @@ RESULT = "kodyfin.trakt.login"  # running, connected, cancelled, noapp or failed
 CODE = "kodyfin.dialog.code"  # DialogConfirm.xml shows it large under the text
 STEP = 0.5  # s: the bar moves and a Cancelar is heard this often while Trakt is polled
 # What kodyfin keeps of an account in the trakt folder, which Desconectar deletes
-FILES = (trakt.ACCOUNT, "state.json", "watched.json", "ratings.json")
+FILES = (trakt.ACCOUNT, "state.json", "watched.json", "ratings.json", "titles.json")
 
 # The plugin's strings (resources/language)
 (HEADING, TEXT, UNREACHABLE, REFUSED, EXPIRED, DENIED, CONNECTED, APP_ID, DISCONNECT_QUESTION, DISCONNECTED,
@@ -140,7 +140,7 @@ def forget():
             os.remove(os.path.join(path, name))
         except OSError:
             pass
-    for job, _ in trakt.pending_ratings(path):
+    for job, _ in trakt.pending_ratings(path) + trakt.pending_seen(path):
         try:
             os.remove(job)
         except OSError:
