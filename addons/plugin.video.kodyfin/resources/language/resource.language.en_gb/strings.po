@@ -822,7 +822,7 @@ msgid "Gemini API key"
 msgstr ""
 
 msgctxt "#30572"
-msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers in Search what you ask for or describe."
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why in Home's carousel and answers in Search what you ask for or describe."
 msgstr ""
 
 msgctxt "#30573"
