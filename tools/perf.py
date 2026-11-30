@@ -1,6 +1,6 @@
 """How long the plugin's calls take, measured on the computer, as Kodi runs them on the TV.
 
-Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [route ...]
+Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [route ...]
        python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
        python tools/perf.py compare <folder> [--runs N] [route ...]   (an older copy of the add-ons,
                                                  such as git archive's, and this one in turns)
@@ -25,7 +25,9 @@ requests (how many, and the time the network took, connecting included, overlapp
 counted once); the profile files read (how many, their size, the time in json.load). --files
 lists the lazy imports and the files of each route. After: what the call did once its listing was
 done (Kodi shows the row meanwhile: router.AFTER_LISTING, such as the person page's where to watch),
-its CPU counted with the rest. A route is a plugin query string; by default,
+its CPU counted with the rest. Kept: how many runs listed from what the plugin kept of the page or row
+(resources/lib/fastpage.py, kodyfin.pagecache), as default.py tries first: the first run of a route
+keeps it, so the others are its warm openings; --cold empties the kept listings before each run. A route is a plugin query string; by default,
 Inicio's rows in the order they load, then a movie's and a series' page with their rows.
 
 The PC is several times faster than the Streamer: compare routes with each other, and a route
@@ -197,9 +199,15 @@ def install_stubs(profile, settings):
             return lambda *args, **kwargs: None
 
     listed = []
+
+    class Monitor(object):
+        def waitForAbort(self, seconds=0):
+            return False
+
     module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, LOGERROR=3, log=lambda message, level=1: None,
            getInfoLabel=lambda label: "", getCondVisibility=lambda condition: False,
-           executebuiltin=lambda command, wait=False: None, sleep=lambda ms: None)
+           executebuiltin=lambda command, wait=False: BUILTINS.append(command), sleep=lambda ms: None,
+           getLanguage=lambda form=0, region=False: "es", ISO_639_1=1, Monitor=Monitor)
     module("xbmcaddon", Addon=Addon)
     module("xbmcgui", ListItem=ListItem, Window=Window, Dialog=Dialog, NOTIFICATION_INFO="info",
            NOTIFICATION_WARNING="warning")
@@ -211,11 +219,13 @@ def install_stubs(profile, settings):
            # When Kodi has the listing: what the call does after it (router.AFTER_LISTING) is not waited for
            endOfDirectory=lambda handle, succeeded=True, cacheToDisc=True, updateListing=False:
            LISTED.append(time.perf_counter()))
-    module("xbmcvfs", translatePath=lambda path: path, exists=os.path.exists)
+    module("xbmcvfs", translatePath=lambda path: profile + os.sep if path.startswith(
+        "special://profile/addon_data/plugin.video.kodyfin") else path, exists=os.path.exists)
     return listed
 
 
 LISTED = []  # when the call ended its listing (endOfDirectory)
+BUILTINS = []  # what the call asked Kodi to run (fastpage's background refresh)
 
 
 def one(profile, query):
@@ -231,12 +241,18 @@ def one(profile, query):
     sys.stderr.write("perf-mark router\n")
     sys.stderr.flush()
     before_import = time.perf_counter()
-    from resources.lib import router  # as default.py does
-    imported = time.perf_counter()
+    argv = ["plugin://plugin.video.kodyfin/", "1", "?" + query]
+    # As default.py does: a kept page or row lists from its file (fastpage), anything else goes on
     watch_files(profile, opened, parsed)
-    sys.stderr.write("perf-mark route\n")
-    sys.stderr.flush()
-    router.run(["plugin://plugin.video.kodyfin/", "1", "?" + query])
+    from resources.lib import fastpage
+    kept = fastpage.attempt(argv)
+    imported = time.perf_counter()
+    if not kept:
+        from resources.lib import router
+        imported = time.perf_counter()
+        sys.stderr.write("perf-mark route\n")
+        sys.stderr.flush()
+        router.run(argv)
     done = time.perf_counter()
     sys.stderr.write("perf-mark end\n")
     sys.stderr.flush()
@@ -246,7 +262,8 @@ def one(profile, query):
                 "router": imported - before_import,
                 "route": done - imported, "requests": len(network), "network": union(network),
                 "files": len(opened), "bytes": sum(size for _, size in opened), "json": sum(parsed),
-                "items": len(listed)}
+                "items": len(listed), "kept": 1 if kept else 0,
+                "refresh": 1 if any("action=refresh" in command for command in BUILTINS) else 0}
     for key, value in measures.items():
         print("{}={}".format(key, value))
     if os.environ.get("KODYFIN_PERF_FILES_SHOWN"):
@@ -315,8 +332,7 @@ def watch_requests(network):
 def watch_files(profile, opened, parsed):
     """The profile's files the call reads (count and size) and the time json.load takes on them."""
     import builtins
-    json = sys.modules["json"]  # the router has it
-    original_open, original_load = builtins.open, json.load
+    original_open = builtins.open
 
     def counting_open(file, mode="r", *args, **kwargs):
         if isinstance(file, (str, os.PathLike)) and str(file).startswith(profile) and "r" in mode \
@@ -327,14 +343,40 @@ def watch_files(profile, opened, parsed):
                 pass
         return original_open(file, mode, *args, **kwargs)
 
-    def load(*args, **kwargs):
-        begun = time.perf_counter()
-        try:
-            return original_load(*args, **kwargs)
-        finally:
-            parsed.append(time.perf_counter() - begun)
     builtins.open = counting_open
-    json.load = load
+
+    class JsonWatch(object):
+        """json.load timed once json is imported (by the router: a kept listing never imports it)."""
+        @staticmethod
+        def find_spec(name, path=None, target=None):
+            if name != "json":
+                return None
+            finder = next(entry for entry in sys.meta_path if getattr(entry, "__name__", "") == "PathFinder")
+            spec = finder.find_spec(name, path)
+            if spec is None:
+                return None
+            run = spec.loader.exec_module
+
+            def exec_module(made):
+                run(made)
+                timed(made)
+            spec.loader.exec_module = exec_module
+            return spec
+
+    def timed(made):
+        original_load = made.load
+
+        def load(*args, **kwargs):
+            begun = time.perf_counter()
+            try:
+                return original_load(*args, **kwargs)
+            finally:
+                parsed.append(time.perf_counter() - begun)
+        made.load = load
+    if "json" in sys.modules:
+        timed(sys.modules["json"])
+    else:
+        sys.meta_path.insert(0, JsonWatch)
 
 
 def union(spans):
@@ -371,8 +413,11 @@ def import_times(stderr):
     return totals["router"] / 1e6, totals["route"] / 1e6, names
 
 
-def run_route(profile, settings, query, show_files=False, code=None):
+def run_route(profile, settings, query, show_files=False, code=None, cold=False):
     import subprocess
+    if cold:  # every kept listing gone: the call makes its page from the server (kodyfin.pagecache)
+        import shutil
+        shutil.rmtree(os.path.join(profile, "pages", "fast"), ignore_errors=True)
     env = dict(os.environ)
     if code:
         env["KODYFIN_PERF_CODE"] = code
@@ -400,7 +445,7 @@ def run_route(profile, settings, query, show_files=False, code=None):
 
 
 def routes(argv):
-    runs, fresh, chosen, show = 5, False, [], False
+    runs, fresh, chosen, show, cold = 5, False, [], False, False
     args = iter(argv)
     for arg in args:
         if arg == "--runs":
@@ -409,14 +454,16 @@ def routes(argv):
             fresh = True
         elif arg == "--files":
             show = True
+        elif arg == "--cold":
+            cold = True
         else:
             chosen.append(arg)
     profile = copy_profile(fresh)
     settings = read_settings(profile)
     chosen = chosen or default_routes(profile)
-    print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5} {:>6}".format(
-        "route (best of {}, ms)".format(runs), "call", "cpu", "import", "lazy", "requests", "files", "json",
-        "items", "after"))
+    print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5} {:>6} {:>5}".format(
+        "route (best of {}, ms{})".format(runs, ", cold" if cold else ""), "call", "cpu", "import", "lazy",
+        "requests", "files", "json", "items", "after", "kept"))
     # What every call pays before its route: the interpreter, the stubs and the router's imports
     baseline = sum(run_route(profile, settings, "action=noop")["cpu"] for _ in range(runs)) / runs
     print("{:<40} {:>6} {:5.0f}  (subtracted from cpu below)".format("action=noop: start and router imports", "",
@@ -425,7 +472,7 @@ def routes(argv):
     for query in chosen:
         try:
             run_route(profile, settings, query)  # a first run warms the server's and the disk's caches
-            measured = [run_route(profile, settings, query, show) for _ in range(runs)]
+            measured = [run_route(profile, settings, query, show, cold=cold) for _ in range(runs)]
         except RuntimeError as error:
             print("{:<40} failed: {}".format(short(query), error))
             continue
@@ -435,10 +482,11 @@ def routes(argv):
         cpu = sum(m["cpu"] for m in measured) / len(measured)  # a mean: Windows counts CPU in 15.6 ms ticks
         totals.append(median("total"))
         cpus.append(cpu - baseline)
-        print("{:<40} {:6.0f} {:5.0f} {:6.0f} {:5.0f} {:>3} {:6.0f} {:>3} {:6.0f}K {:6.1f} {:5.0f} {:6.0f}".format(
+        print("{:<40} {:6.0f} {:5.0f} {:6.0f} {:5.0f} {:>3} {:6.0f} {:>3} {:6.0f}K {:6.1f} {:5.0f} {:6.0f} {:>5}".format(
             short(query), median("total") * 1000, (cpu - baseline) * 1000, median("router_imports") * 1000,
             median("route_imports") * 1000, int(median("requests")), median("network") * 1000, int(median("files")),
-            median("bytes") / 1024, median("json") * 1000, median("items"), median("after") * 1000))
+            median("bytes") / 1024, median("json") * 1000, median("items"), median("after") * 1000,
+            "{}/{}".format(sum(int(m.get("kept", 0)) for m in measured), len(measured))))
         if show:
             print("    lazy imports: " + ", ".join(name for name in measured[-1]["lazy"] if "." not in name or
                                                    name.startswith("kodyfin."))[:400])
