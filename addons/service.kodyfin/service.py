@@ -104,7 +104,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex
+from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import aipass, recaps, traktservice
 from resources.lib.nowplaying import NowPlaying
 
@@ -120,6 +120,10 @@ PAUSED_BY = "kodyfin.pausedby"
 # Custom_1150_Cover.xml): should the script that raised it stop before it lifts it, the screen would
 # stay covered, so a cover still up after COVER_LIMIT s goes. Looked at every COVER_EVERY s.
 COVER, COVER_LIMIT, COVER_EVERY = "kodyfin.cover", 20.0, 5.0
+# Kodi's start-up picture (kodyfin.splash): the skin's of the look in use, in Kodi's own folder,
+# looked at every SPLASH_EVERY s (two labels; the files only when the look or the skin changed)
+SPLASH_EVERY = 5.0
+SKIN = "skin.kodyfin.tv"
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -947,6 +951,34 @@ class CoverWatch:
             log("Ajustes' cover was still up: lifted", xbmc.LOGWARNING)
 
 
+class SplashWatch:
+    """Kodi's start-up picture follows the look in use (kodyfin.splash): when the colour theme or the
+    skin changes, and once as the service starts."""
+
+    def __init__(self):
+        self.next, self.seen = 0.0, None
+
+    def tick(self, now, force=False):
+        if now < self.next and not force:
+            return
+        self.next = now + SPLASH_EVERY
+        look = (xbmc.getSkinDir(), xbmc.getInfoLabel("Skin.CurrentColourTheme"))
+        if look == self.seen or not look[1]:
+            return
+        self.seen = look
+        target = xbmcvfs.translatePath("special://home/media/" + splash.TARGET)
+        if look[0] != SKIN:
+            if splash.remove(target):
+                log("start-up picture: Kodi's own again ({} in use)".format(look[0]))
+            return
+        name = splash.picture_for(look[1])
+        source = xbmcvfs.translatePath("special://skin/media/{}/{}".format(splash.FOLDER, name))
+        outcome = splash.update(source, target)
+        if outcome != "kept":
+            log("start-up picture: {} ({})".format(outcome, name),
+                xbmc.LOGWARNING if outcome == "missing" else xbmc.LOGINFO)
+
+
 def main():
     ensure_keymap()
     try:
@@ -978,6 +1010,7 @@ def main():
     gc.freeze()
     log("started")
     cover = CoverWatch()
+    pictures = SplashWatch()
     while not monitor.abortRequested():
         hint = None
         try:
@@ -1007,6 +1040,10 @@ def main():
             cover.tick(time.monotonic())
         except Exception:  # a bug here must not stop the rest
             log("cover: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            pictures.tick(time.monotonic())
+        except Exception:  # a bug here must not stop the rest
+            log("start-up picture: " + traceback.format_exc(), xbmc.LOGERROR)
         if monitor.woke_at:
             try:
                 focus_after_wake(monitor)
@@ -1016,6 +1053,10 @@ def main():
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
+    try:  # a look changed just before Kodi quits still makes the next start
+        pictures.tick(time.monotonic(), force=True)
+    except Exception:  # Kodi may be closing
+        log("start-up picture: " + traceback.format_exc(), xbmc.LOGERROR)
     if not xbmc.Player().isPlayingVideo():  # else the next run of the service takes over what is off
         try:
             now.passthrough.restore("the service stops")
