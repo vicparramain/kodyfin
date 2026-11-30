@@ -405,6 +405,17 @@ def label(kind, texts):
     return texts.filler if kind == FILLER else texts.recap if kind == RECAP else ""
 
 
+# The widths the skin draws a chip at (EpisodeTag, OsdEpisodeTag): Kodi sizes no image to its text
+TAG_WIDTHS = (64, 80, 96, 112)
+
+
+def tag_width(text):
+    """The chip's width for its text (JetBrains Mono SemiBold 15: 9 px a character, 8 px a side), as
+    the person page's chips are sized: the narrowest of TAG_WIDTHS it fits."""
+    needed = 9 * len(text) + 16
+    return next((width for width in TAG_WIDTHS if width >= needed), TAG_WIDTHS[-1])
+
+
 def source_text(kind, texts):
     """What the episode's air date line adds: 'filler, according to MyAnimeList', or ''."""
     return texts.filler_source if kind == FILLER else texts.recap_source if kind == RECAP else ""

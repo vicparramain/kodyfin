@@ -346,7 +346,10 @@ def season_list(seasons, texts, now=None):
     return sorted(out, key=lambda s: (s.number == 0, s.number if s.number is not None else 9999))
 
 
-def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), now=None):
+def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), now=None, skipped=""):
+    """skipped: next_episode comes past filler (Saltar episodios de relleno, kodyfin.filler), and
+    Seguir con says so in its quiet value ("relleno saltado", mockup 122), where the time left of an
+    episode begun goes."""
     hero = _hero(item, texts, image_url, dark_logos)
     tabs = season_list(seasons, texts, now)
     regular = [season for season in tabs if season.number]
@@ -369,7 +372,7 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         reference = texts.episode_ref.format(season=next_episode.get("ParentIndexNumber"),
                                              episode=next_episode.get("IndexNumber"))
         value = (texts.remaining.format(time=duration_text(runtime - position, texts))
-                 if in_progress and runtime > position else "")
+                 if in_progress and runtime > position else skipped)
         buttons.append(Button("next", (texts.continue_with if started else texts.watch_episode).format(ref=reference),
                               value))
         next_ticks = user.get("PlaybackPositionTicks") or 0 if in_progress else 0

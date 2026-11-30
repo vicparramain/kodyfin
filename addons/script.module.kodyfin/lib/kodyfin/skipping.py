@@ -59,8 +59,9 @@ END_PRELOAD = 90.0  # s: the end panel's pictures load out of sight this long be
 # film_end: the end panel shows (Al acabar una película: Mostrar)
 Settings = namedtuple("Settings", "intro recap countdown film_end", defaults=(True,))
 # What the next episode is, for the card: its id, where to resume it (ticks), its title, its line
-# ("T2 · E7 · 49 min"), its image, its season number and whether it starts a new one
-Next = namedtuple("Next", "id ticks title line image season new_season")
+# ("T2 · E7 · 49 min"), its image, its season number and whether it starts a new one; skipped, the
+# card's quiet line when it comes past filler ("Relleno saltado: E45–E47", kodyfin.filler)
+Next = namedtuple("Next", "id ticks title line image season new_season skipped", defaults=("",))
 # What the service knows as playback starts: an episode or a film, its next episode (Next or
 # None), the source the series' binge confirmed (None: no binge), whether the episode before
 # ended under 12 h ago, whether playback resumed rather than started from the beginning, and
@@ -86,11 +87,11 @@ def _secs(value):
 CARD_IMAGE = {"fillWidth": 288, "fillHeight": 162}  # the card's 288x162 picture, sized by the server
 
 
-def next_of(episode, current, texts, image_url):
+def next_of(episode, current, texts, image_url, skipped=""):
     """The card's Next for `episode`, which follows `current` (Jellyfin's episodes, as
     /Shows/{id}/Episodes gives them), or None: where to resume it (only if started and not
-    finished), its title, "T2 · E7 · 49 min", its own picture (else its series' thumb) and whether
-    it starts a season."""
+    finished), its title, "T2 · E7 · 49 min", its own picture (else its series' thumb), whether
+    it starts a season, and skipped, the filler it comes past ("Relleno saltado: E45–E47")."""
     if not episode or not episode.get("Id"):
         return None
     user = episode.get("UserData") or {}
@@ -109,7 +110,8 @@ def next_of(episode, current, texts, image_url):
         image = ""
     before = (current or {}).get("ParentIndexNumber")
     return Next(episode["Id"], ticks if ticks and not user.get("Played") else 0, episode.get("Name") or "",
-                texts.separator.join(parts), image, season, season is not None and before is not None and season != before)
+                texts.separator.join(parts), image, season, season is not None and before is not None and season != before,
+                skipped or "")
 
 
 class Session(object):
