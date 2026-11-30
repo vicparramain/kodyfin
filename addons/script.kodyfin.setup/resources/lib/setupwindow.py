@@ -173,8 +173,8 @@ class Ui(object):
         self.window = SetupWindow(XML, ADDON.getAddonInfo("path"), "default", "1080i")
         self.window.start(self)
         self.window.setProperty("kodyfin.setup.mode", self.mode)
-        # Each new screen flips it (a, b), and the right side fades in on each flip; the first
-        # screen comes in with the window
+        # Each new screen flips it (a, b), and the right side fades in on each flip, the first
+        # one too: it comes a moment after the window, which opens with the steps on the left
         self.window.setProperty("kodyfin.setup.turn", "a")
         self.shown["turn"] = "a"
         self.window.show()
@@ -301,8 +301,7 @@ class Ui(object):
             settings["i{}".format(number)] = icon
             self.buttons[BUTTONS[number - 1]] = key
         settings.update(values)
-        if self.shown.get("kind") is not None:
-            self.prop("turn", "b" if self.shown.get("turn") == "a" else "a")
+        self.prop("turn", "b" if self.shown.get("turn") == "a" else "a")
         for key in PROPERTIES:
             self.prop(key, settings.get(key, ""))
         if buttons and focus:
@@ -755,9 +754,10 @@ def jellycon_part(ui, address, token, user_id, name, device, hello):
                           timeout=15)
     while True:
         installing = not kodi.installed(wizard.JELLYCON)
+        # The lines first: the screen's fade brings them in with it
+        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
         ui.screen("checklist", ui.eyebrow("jellyfin"), hello, string(32071 if installing else 32065), working="true",
                   hint=string(32012))
-        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
         task = Task(lambda: jellycon.sign_in(address, api, name, user_id, ui.monitor))
         if ui.busy(lambda: task.done) == "quit":
             return "quit"
@@ -1089,9 +1089,10 @@ def kodi_step(ui, apply_group=None):
     """Kodi's settings group by group (mockup 91). apply_group(group) -> (state, settings set):
     kodisetup's, or a preview's stand-in that sets nothing."""
     apply_group = apply_group or kodisetup.apply_group
-    ui.screen("checklist", ui.eyebrow("kodi"), string(32120), string(32121), hint=string(32012), working="true")
+    # The lines first: the screen's fade brings them in with it
     ui.checks([(group, name, shown, "pending")
                for group, name, shown in kodi_rows(kodisetup.memory_mb(), kodi.is_android())])
+    ui.screen("checklist", ui.eyebrow("kodi"), string(32120), string(32121), hint=string(32012), working="true")
     total = 0
     for group in kodisettings.GROUPS:
         ui.check(group, "working")
@@ -1381,9 +1382,9 @@ def preview(monitor, which):
         ui.wait()
     elif which == "jellycon":
         ui.show_step("jellyfin")
+        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
         ui.screen("checklist", ui.eyebrow("jellyfin"), string(32064).format(name="Marta"), string(32071),
                   working="true", hint=string(32012))
-        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
         ui.wait()
     elif which == "jellycon-refused":
         ui.show_step("jellyfin")
@@ -1413,9 +1414,9 @@ def preview(monitor, which):
         ui.wait()
     elif which == "kodi":
         ui.show_step("kodi")
-        ui.screen("checklist", ui.eyebrow("kodi"), string(32120), string(32121), hint=string(32012), working="true")
         looks = ["done"] * 5 + ["working", "pending", "pending", "pending"]
         ui.checks([(group, name, shown, look) for (group, name, shown), look in zip(kodi_rows(None, True), looks)])
+        ui.screen("checklist", ui.eyebrow("kodi"), string(32120), string(32121), hint=string(32012), working="true")
         ui.wait()
     elif which == "kodi-run":
         # The step as it runs, with a stand-in that sets nothing: OK starts it, each line ticks off
