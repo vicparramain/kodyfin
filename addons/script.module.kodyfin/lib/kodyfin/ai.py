@@ -1,19 +1,21 @@
 """AI recommendations with Google's Gemini API (spec: AI recommendations).
 
-Three things ask Gemini, each through Client.generate() and a JSON schema for its answer:
+Gemini is asked through Client.generate() and a JSON schema for its answer:
 - Elegidas para ti, a daily row of Inicio: from the daily scoring's best unwatched titles,
   Gemini picks about 15 and writes a short reason for each ("Porque os encantó Arcane");
-- in the same request, a reason for each of today's ¿No sabes qué ver? picks;
+- in the same request, a reason for each of today's carousel picks, and 2 or 3 themed rows,
+  Netflix's micro-genres, each a name and 10 to 15 titles (kodyfin.themes);
 - Dime qué te apetece, Buscar's AI mode: up to 20 available titles for what the user typed or
   said, each with its reason.
 
 What is sent is what the user approved, and nothing else: the title, year, genres and type
 (film or series) of about 50 titles the household finished or rated lately, with the rating
 where there is one (Me encanta, Me gusta, No me gusta, or Trakt's), the same fields of the
-candidates, and for Dime qué te apetece the request itself. Never the server's address, user
-names, tokens, ids or file details: candidates go as local numbers (1..N), mapped back here,
-and whatever number Gemini gives outside the list is dropped, as only what is on the server
-may show. Logs name counts, tokens and times, never a title or a request.
+candidates, the names Gemini gave the last days' themed rows (so it gives new ones), and for Dime
+qué te apetece the request itself. Never the server's address, user names, tokens, ids or file
+details: candidates go as local numbers (1..N), mapped back here, and whatever number Gemini gives
+outside the list is dropped, as only what is on the server may show. Logs name counts, tokens and
+times, never a title or a request.
 
 The key travels in the x-goog-api-key header, never in a URL. The model is a setting
 (DEFAULT_MODEL). 429 and 503 are retried with back-off within the caller's time budget.
@@ -442,9 +444,12 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
     """What the daily pass knows before it asks (the service keeps it in ai.json, so a retry needs no
     new rows): the history sample, the candidates for Elegidas para ti (the best of the daily scoring
     the other rows left, never begun, never disliked, in a library the recommendation rows take, else
-    any shown), today's ¿No sabes qué ver? picks ([(key, the copy its card shows)]), and for Buscar's
+    any shown), the themed rows' further candidates ("more", kodyfin.themes.pool; none but from those
+    libraries), today's carousel picks ([(key, the copy its card shows)]), what the other rows show
+    ("elsewhere", title keys: a themed row carried to another day leaves them out), and for Buscar's
     AI mode what to leave out (begun or disliked) and the taste profile. shown(key, strict): the copy
     a card shows; uhd(key): whether a title has a 4K copy, for the badge ("4k", never sent)."""
+    from . import themes
     shown = shown or (lambda key, strict: catalog.shown_copy(key, strict))
     uhd = uhd or (lambda key: False)
     taken, skip = set(taken), set(skip)
@@ -455,14 +460,18 @@ def daily_input(catalog, found, profile, day, now, boosted=(), taken=(), skip=()
         scored = _score(catalog, profile, found, day, boosted, taken, skip, discovery.visible)
     keys = varied(catalog, profile, scored, count)
     candidates = [title_entry(catalog.titles[key], shown(key, strict)) for key in keys]
+    more = [title_entry(catalog.titles[key], shown(key, True))
+            for key in (themes.pool(catalog, profile, scored, keys) if strict else ())]
     picks = [title_entry(catalog.titles[key], copy_id) for key, copy_id in picks if key in catalog.titles]
     return {
         "day": day.isoformat(),
         "made": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "history": history_sample(catalog, found, rated, trakt),
         "candidates": candidates,
+        "more": more,
         "picks": picks,
-        "4k": [entry["id"] for entry in candidates + picks if uhd(entry["key"])],
+        "4k": [entry["id"] for entry in candidates + more + picks if uhd(entry["key"])],
+        "elsewhere": sorted(taken | skip),
         "started": sorted(found.started),
         "disliked": sorted(found.disliked),
         "profile": {name: round(weight, 3) for name, weight in profile.items()},
@@ -486,10 +495,12 @@ NO_HISTORY = "Aún no han visto ni valorado nada."
 CANDIDATES_HEADING = "Disponibles y sin ver:"
 PICKS_HEADING = "Hoy, en «¿No sabes qué ver?»:"
 
-DAILY_TASK = """Tareas:
-- «Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno.
-- «¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}."""
-DAILY_TASK_NO_PICKS = """Tarea: «Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno."""
+CHOSEN_TASK = "«Elegidas para ti»: elige unos {chosen} títulos del 1 al {last} que les vayan a encantar, el mejor primero, variados en géneros y con películas y series si las hay. Un motivo para cada uno."
+PICKS_TASK = "«¿No sabes qué ver?»: un motivo para cada título del {first_pick} al {last_pick}."
+DAILY_TASK = "Tareas:\n- " + CHOSEN_TASK + "\n- " + PICKS_TASK
+DAILY_TASK_NO_PICKS = "Tarea: " + CHOSEN_TASK
+# With the themed rows (kodyfin.themes.task), whose part follows
+DAILY_TASK_THEMES = "Tareas:\n- " + CHOSEN_TASK
 
 ASK_TASK = """Les apetece: «{request}»
 
@@ -512,23 +523,32 @@ def history_block(history, count=HISTORY):
 
 def daily_prompt(data, chosen=CHOSEN):
     """(system, prompt, schema) of the daily request: data is daily_input()'s. Candidates are
-    numbered 1..N and the picks after them, N+1..N+M."""
+    numbered 1..N, the themed rows' further ones after them (kodyfin.themes: Elegidas para ti takes
+    from the first N, the themes from all), and the picks last."""
+    from . import themes
     candidates, picks = data.get("candidates") or [], data.get("picks") or []
-    numbered = [line(entry, number) for number, entry in enumerate(candidates, 1)]
+    offered = themes.offered(data)
+    themed = themes.wanted(data)
+    numbered = [line(entry, number) for number, entry in enumerate(offered, 1)]
     parts = [history_block(data.get("history")), CANDIDATES_HEADING + "\n" + "\n".join(numbered)]
     schema = {"type": "object", "properties": {"elegidas": _picked(len(candidates), chosen + 3)},
               "required": ["elegidas"]}
+    told = dict(chosen=min(chosen, len(candidates)), last=len(candidates))
     if picks:
-        first = len(candidates) + 1
+        first = len(offered) + 1
         parts.append(PICKS_HEADING + "\n" + "\n".join(line(entry, number)
                                                     for number, entry in enumerate(picks, first)))
-        parts.append(DAILY_TASK.format(chosen=min(chosen, len(candidates)), last=len(candidates), first_pick=first,
-                                       last_pick=first + len(picks) - 1))
+        task = DAILY_TASK.format(first_pick=first, last_pick=first + len(picks) - 1, **told)
         schema["properties"]["motivos"] = _picked(first + len(picks) - 1, len(picks))
         schema["properties"]["motivos"]["items"]["properties"]["n"]["minimum"] = first
         schema["required"].append("motivos")
     else:
-        parts.append(DAILY_TASK_NO_PICKS.format(chosen=min(chosen, len(candidates)), last=len(candidates)))
+        task = (DAILY_TASK_THEMES if themed else DAILY_TASK_NO_PICKS).format(**told)
+    if themed:
+        task += "\n" + themes.task(data)
+        schema["properties"]["temas"] = themes.schema(len(offered))
+        schema["required"].append("temas")
+    parts.append(task)
     return SYSTEM, "\n\n".join(parts), schema
 
 
@@ -658,23 +678,30 @@ def numbered(picks, first, entries, seen=None, history=None):
 
 def daily_result(answer, data, chosen=CHOSEN):
     """What the daily answer gives the plugin: {"chosen": [{"id", "reason"}], "reasons": {pick's
-    copy id: reason}}. A pick without a reason is left out of Elegidas para ti."""
+    copy id: reason}, "themes": [{"name", "ids", "keys", "4k", "short"?}]}. A pick without a reason
+    is left out of Elegidas para ti; the themed rows (kodyfin.themes.read) repeat none of its titles."""
+    from . import themes
     candidates, picks = data.get("candidates") or [], data.get("picks") or []
     history = data.get("history")
     seen = seen_names(history)
     kept = [{"id": entry["id"], "reason": reason}
             for entry, reason in varied_reasons(numbered(answer.get("elegidas"), 1, candidates, seen, history), seen)
-            if reason]
+            if reason][:chosen + 3]
     reasons = {entry["id"]: reason
-               for entry, reason in numbered(answer.get("motivos"), len(candidates) + 1, picks, seen, history)
+               for entry, reason in numbered(answer.get("motivos"), len(themes.offered(data)) + 1, picks, seen,
+                                             history)
                if reason}
-    return {"chosen": kept[:chosen + 3], "reasons": reasons}
+    return {"chosen": kept, "reasons": reasons,
+            "themes": themes.read(answer.get("temas"), data, [pick["id"] for pick in kept])}
+
+
+DAILY_OUTPUT = 4096  # tokens the daily answer may take: Elegidas para ti's reasons and the themes' numbers
 
 
 def daily(client, data, budget=DAILY_BUDGET):
     """The daily request: (result, answer) of daily_result and the Answer (usage, seconds)."""
     system, prompt, schema = daily_prompt(data)
-    answer = client.generate(system, prompt, schema, max_output=2048, budget=budget)
+    answer = client.generate(system, prompt, schema, max_output=DAILY_OUTPUT, budget=budget)
     return daily_result(answer.data, data), answer
 
 
@@ -970,14 +997,19 @@ def reason_for(data, item_id):
 
 def without_disliked(data, copies):
     """Today's picks once a title is rated No me gusta (copies: the ids of all its copies): it leaves
-    Elegidas para ti and loses its reason. Returns whether anything changed."""
+    Elegidas para ti and the themed rows, and loses its reason. Returns whether anything changed."""
+    from . import themes
     copies = set(copies)
     picks = data.get("chosen") or []
     kept = [pick for pick in picks if pick.get("id") not in copies]
     reasons = data.get("reasons") or {}
-    changed = len(kept) != len(picks) or any(item_id in reasons for item_id in copies)
+    rows = data.get("themes") or []
+    left = themes.without(rows, copies=copies)
+    changed = (len(kept) != len(picks) or any(item_id in reasons for item_id in copies)
+               or [theme["ids"] for theme in left] != [theme.get("ids") for theme in rows])
     data["chosen"] = kept
     data["reasons"] = {item_id: reason for item_id, reason in reasons.items() if item_id not in copies}
+    data["themes"] = left
     return changed
 
 
@@ -988,11 +1020,17 @@ TRIES_A_DAY = 6  # ...this many times a day at most
 OK, PENDING, NO_KEY, OFF = "ok", "pending", "nokey", "off"
 
 
-def fresh_record(source, data, now):
-    """ai.json for a new day's input: nothing asked yet."""
+def fresh_record(source, data, now, previous=None):
+    """ai.json for a new day's input: nothing asked yet. previous: the record before it, of this
+    server and user, whose last good themed rows stay meanwhile (kodyfin.themes.carry) and whose
+    names the model is told not to say again (data's "avoid")."""
+    from . import themes
+    carried, made = themes.carry(previous, data)
+    names = list((previous or {}).get("names") or [])[:themes.MEMORY]
+    data["avoid"] = names
     return {"version": VERSION, "source": source, "day": data["day"], "made": data["made"], "input": data,
             "state": PENDING, "tries": 0, "tried": "", "retry": "", "model": "", "key": "", "chosen": [],
-            "reasons": {}, "usage": {}, "seconds": 0}
+            "reasons": {}, "themes": carried, "themes_day": made, "names": names, "usage": {}, "seconds": 0}
 
 
 def due(record, key, model, on, now):
@@ -1024,12 +1062,15 @@ def _stamp(moment):
 
 def settle(record, key, model, now, result=None, answer=None, error=None, on=True):
     """record (ai.json) after a try: its answer (result and Answer), or the AiError that stopped it,
-    or no key or the switch off. Returns the record."""
+    or no key or the switch off. The themed rows: today's when the answer has some, else the last
+    good set's (less Elegidas para ti's new titles), which a failed try keeps too; none with no key or
+    the switch off. Returns the record."""
+    from . import themes
     record["tried"] = _stamp(now)
     record["key"] = key_mark(key)
     record["model"] = model or DEFAULT_MODEL
     if not on or not (key or "").strip():
-        record.update(state=OFF if not on else NO_KEY, chosen=[], reasons={})
+        record.update(state=OFF if not on else NO_KEY, chosen=[], reasons={}, themes=[], themes_day="")
         return record
     record["tries"] = (record.get("tries") or 0) + 1
     if error is not None:
@@ -1038,6 +1079,16 @@ def settle(record, key, model, now, result=None, answer=None, error=None, on=Tru
             wait = max(RETRY, datetime.timedelta(seconds=error.retry_after))
         record.update(state=error.kind, chosen=[], reasons={}, retry=_stamp(now + wait))
         return record
+    made = result.get("themes") or []
+    if made:
+        record.update(themes=made, themes_day=record.get("day") or "",
+                      names=themes.remembered([theme["name"] for theme in made], record.get("names")))
+    else:
+        keys = {entry["id"]: themes.key_of(entry) for entry in themes.offered(record.get("input") or {})}
+        record["themes"] = themes.without(record.get("themes"), [keys[pick["id"]] for pick in result["chosen"]
+                                                                 if pick["id"] in keys])
+        if not record["themes"]:
+            record["themes_day"] = ""
     record.update(state=OK, chosen=result["chosen"], reasons=result["reasons"], retry="",
                   usage=answer.usage if answer else {}, seconds=round(answer.seconds, 2) if answer else 0)
     return record

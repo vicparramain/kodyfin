@@ -703,16 +703,28 @@
     <!-- Back from the person page: like 9902, through its view (kodyfin.leaving keeps view 53 from
          sending the focus back to a row). An item page then gives the focus to its Reparto row, at
          the person's place in it (kodyfin.tocast and castat, views 50 and 51: the page's URL says
-         it, ci, as the row may have reloaded meanwhile); opened from Buscar, Back goes back there. -->
+         it, ci, as the row may have reloaded meanwhile); opened from Buscar, Back goes back there.
+         Opened from the player's Reparto while the video waits (PersonToPlayer), Back returns to it
+         in full screen, still paused, and the OSD opens on Reparto at the same person
+         (VideoFullScreen.xml and VideoOSD.xml read kodyfin.osd.open and castat). ReplaceWindow, as
+         the window history may have lost the player: a film started from its page left this window
+         under the player, and opening the person page popped the history back to it. Replacing
+         this window takes the trip out of the history, so stopping the video later goes where it
+         would have gone without it (Inicio, or Buscar), never back to the person page. Kodi checks
+         every condition here before the first action runs, so the SetFocus cannot change which
+         way it goes. -->
     <control type="button" id="9903">
       <visible allowhiddenfocus="true">false</visible>
       <onfocus>SetProperty(kodyfin.leaving,1,videos)</onfocus>
-      <onfocus>SetProperty(kodyfin.tocast,1,videos)</onfocus>
-      <onfocus>SetProperty(kodyfin.castat,$INFO[Container.Property(kodyfin.castindex)],videos)</onfocus>
+      <onfocus condition="!$EXP[PersonToPlayer]">SetProperty(kodyfin.tocast,1,videos)</onfocus>
+      <onfocus condition="!$EXP[PersonToPlayer]">SetProperty(kodyfin.castat,$INFO[Container.Property(kodyfin.castindex)],videos)</onfocus>
+      <onfocus condition="$EXP[PersonToPlayer]">SetProperty(kodyfin.osd.castat,$INFO[Container.Property(kodyfin.castindex)],home)</onfocus>
+      <onfocus condition="$EXP[PersonToPlayer]">SetProperty(kodyfin.osd.open,cast,home)</onfocus>
       <onfocus>SetFocus(53)</onfocus>
       <!-- Kodi handles this Back after the rest of this list, so nothing may follow it: views 50
            and 51 clear these once they have used them, and 9900 when the window opens again -->
-      <onfocus>Action(back)</onfocus>
+      <onfocus condition="!$EXP[PersonToPlayer]">Action(back)</onfocus>
+      <onfocus condition="$EXP[PersonToPlayer]">ReplaceWindow(fullscreenvideo)</onfocus>
     </control>
 
     <!-- Back on a grid leaves it, to where it was opened from: its sort and filters are URLs in
