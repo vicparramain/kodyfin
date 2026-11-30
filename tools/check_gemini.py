@@ -16,7 +16,9 @@ Usage: python tools/check_gemini.py [--discovery local_copy.json] [--model name]
    from it; gemini_daily.json, from before the themed rows, from LIVE_INPUT alone).
    With --find "text", the request is Buscar's instead (kodyfin.ai.ask on LIVE_INPUT's invented
    titles): the tests' tests/fixtures/gemini_find.json comes from one that describes a film, whose
-   answer names real, well-known titles and none of the household's.
+   answer names real, well-known titles and none of the household's. With --series, on SERIES:
+   invented horror series filed under Drama, Misterio or Ciencia ficción, others filed so that are
+   no horror, and horror films (tests/fixtures/gemini_series.json, for "serie de terror").
 
 Read-only. The key goes in the x-goog-api-key header and is never printed.
 """
@@ -198,6 +200,52 @@ MORE = invented("t", [
     ("Kagerō Station", 2021, "m", ("Animación", "Ciencia ficción")), ("Mangetsu Hunters", 2024, "s", ("Animación", "Acción", "Terror")),
     ("Umi no Uta", 2022, "m", ("Animación", "Drama", "Música")),
 ])
+def carded(prefix, rows):
+    """Invented candidates with their cards, as Pool.entries sends them: (title, year, kind, genres,
+    seasons, episodes, minutes, countries, premise)."""
+    found = []
+    for n, (title, year, kind, genres, seasons, episodes, minutes, countries, premise) in enumerate(rows, 1):
+        entry = invented(prefix, [(title, year, kind, genres)])[0]
+        entry.update({"id": "{}{}".format(prefix, n), "key": "{}{}".format(prefix, n), "minutes": minutes,
+                      "countries": list(countries), "premise": premise})
+        if kind == "s":
+            entry.update({"seasons": seasons, "episodes": episodes})
+        found.append(entry)
+    return found
+
+
+# Buscar's request for a genre series never carry ("serie de terror", kodyfin.ai.series_note): horror
+# series filed as TMDb files them (Drama, Misterio, Ciencia ficción), others filed the same way that
+# are no horror (a vampire comedy among them), and horror films, which a request for series leaves out
+SERIES = carded("v", [
+    ("La casa de los Arrieta", 2024, "s", ("Drama", "Misterio"), 1, 8, 52, ("España",),
+     "Una familia hereda un caserón en Navarra donde los muertos no se han ido."),
+    ("Ceniza y hueso", 2023, "s", ("Ciencia ficción", "Drama"), 2, 16, 45, ("España",),
+     "Un brote convierte a los vecinos de un pueblo de Teruel en muertos que caminan."),
+    ("Lumbre", 2022, "s", ("Misterio", "Drama"), 1, 6, 50, ("España",),
+     "Un cura joven se enfrenta a una posesión demoníaca en una aldea gallega."),
+    ("Marea de sal", 2025, "s", ("Ciencia ficción", "Misterio"), 1, 8, 47, ("Corea del Sur",),
+     "Algo que sale del mar de noche se lleva a los pescadores de una isla."),
+    ("Las voces del pozo", 2021, "s", ("Drama", "Misterio"), 1, 10, 42, ("Argentina",),
+     "Una psicóloga oye en las sesiones de un niño la voz de una mujer muerta hace un siglo."),
+    ("Distrito Sur", 2024, "s", ("Crimen", "Drama", "Misterio"), 2, 16, 50, ("España",),
+     "Dos inspectoras investigan una red de blanqueo en el puerto de Algeciras."),
+    ("Órbita Cero", 2023, "s", ("Ciencia ficción", "Drama"), 1, 10, 55, ("Estados Unidos",),
+     "La tripulación de una nave colonial despierta antes de tiempo y lejos de su destino."),
+    ("El reino de las brumas", 2022, "s", ("Ciencia ficción", "Acción"), 3, 24, 48, ("Reino Unido",),
+     "Una princesa y un herrero buscan la espada que devolverá la magia a su reino."),
+    ("Cartas a Oporto", 2025, "s", ("Drama",), 1, 8, 44, ("Portugal",),
+     "Dos desconocidos se escriben durante un verano y acaban enamorándose."),
+    ("Academia Nocturna", 2024, "s", ("Ciencia ficción", "Comedia", "Drama"), 2, 20, 28, ("Estados Unidos",),
+     "En un internado para jóvenes vampiros, los exámenes son lo que más miedo da."),
+    ("La cripta de Soria", 2019, "m", ("Terror",), 0, 0, 94, ("España",),
+     "Tres amigos pasan la noche en una cripta para grabar un vídeo y no todos salen."),
+    ("Sangre en el páramo", 2021, "m", ("Terror", "Suspense"), 0, 0, 101, ("España",),
+     "Una pareja que se pierde en un páramo de noche descubre que algo la sigue."),
+])
+SERIES_HORROR = ("v1", "v2", "v3", "v4", "v5")
+
+
 # The daily input with the themed rows: an anime the household loved, the themes' candidates after
 # Elegidas para ti's, and a name of the last days the model must not say again
 THEMES_INPUT = dict(LIVE_INPUT, history=LIVE_INPUT["history"] + [
@@ -216,11 +264,14 @@ def sanitised(answer):
     return answer
 
 
-def check_find(client, text):
-    """One Buscar request on LIVE_INPUT's history and candidates: what Gemini made of text."""
+def check_find(client, text, series=False):
+    """One Buscar request on LIVE_INPUT's history and candidates (series: on SERIES), read as Buscar
+    reads it (kodyfin.ai.read_wish: a genre series never carry adds its note): what Gemini made of
+    text."""
     started = time.monotonic()
+    candidates = SERIES if series else LIVE_INPUT["candidates"]
     try:
-        reply = ai.ask(client, text, LIVE_INPUT["history"], LIVE_INPUT["candidates"])
+        reply = ai.ask(client, text, LIVE_INPUT["history"], candidates, wish=ai.read_wish(text))
     except ai.AiError as error:
         print("  FAILED  generateContent: {} ({}), {:.1f} s".format(error.kind, error, time.monotonic() - started))
         return 1
@@ -234,10 +285,14 @@ def check_find(client, text):
         print("          {} ({}) · {} · {}".format(guess.title, guess.year, guess.kind, guess.clue))
     for pick in reply.picks:
         print("          {} · {}".format(pick["entry"]["title"], pick["reason"]))
+    if series:
+        chosen = {pick["entry"]["id"] for pick in reply.picks}
+        print("          horror series kept {} of {}; others chosen: {}".format(
+            len(chosen & set(SERIES_HORROR)), len(SERIES_HORROR), sorted(chosen - set(SERIES_HORROR)) or "none"))
     return 0
 
 
-def check_live(key, model, record=None, find=None):
+def check_live(key, model, record=None, find=None, series=False):
     """One daily request on THEMES_INPUT (Elegidas para ti, the picks' reasons and the themed rows),
     or with find one of Buscar's on LIVE_INPUT; record: a file for Google's whole answer (invented
     titles only), which the tests replay."""
@@ -250,7 +305,7 @@ def check_live(key, model, record=None, find=None):
             return status, answer_headers, raw
         client.transport = recording
     if find:
-        return check_find(client, find)
+        return check_find(client, find, series)
     started = time.monotonic()
     try:
         result, answer = ai.daily(client, THEMES_INPUT)
@@ -280,6 +335,8 @@ def main():
     parser.add_argument("--live", action="store_true", help="one small request, which spends one of the day's quota")
     parser.add_argument("--record", help="with --live: save Google's whole answer there (invented titles only)")
     parser.add_argument("--find", help="with --live: Buscar's request for this text instead of the daily one")
+    parser.add_argument("--series", action="store_true",
+                        help="with --find: on invented series filed as TMDb files them (and two films), not LIVE_INPUT")
     args = parser.parse_args()
     problems = check_discovery(load_discovery(args.discovery))
     key = read_env().get("GEMINI_API_KEY", "").strip()
@@ -291,7 +348,7 @@ def main():
         problems += check_model(key, model)
         if args.live:
             print("One live request")
-            problems += check_live(key, model, args.record, args.find)
+            problems += check_live(key, model, args.record, args.find, args.series)
     print("{} problem(s)".format(problems) if problems else "no problems")
     sys.exit(1 if problems else 0)
 

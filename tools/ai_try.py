@@ -266,7 +266,7 @@ def cmd_ask(folder, env, args):
         return
     gemini = ai.Client(env.get("GEMINI_API_KEY", ""), args.model, timeout=ai.ASK_TIMEOUT)
     try:
-        reply = ai.ask(gemini, args.text, data["history"], candidates)
+        reply = ai.ask(gemini, args.text, data["history"], candidates, wish=wish)
     except ai.AiError as error:
         sys.exit("Gemini: {} ({})".format(error.kind, error))
     finally:
@@ -313,7 +313,8 @@ def cmd_prompt(folder, env, args):
         keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
         if wish.short:
             keys = pool.short(keys, api)
-        system, prompt, schema = ai.ask_prompt(args.text, data["history"], aisearch.cards(pool, keys, wish, api))
+        system, prompt, schema = ai.ask_prompt(args.text, data["history"], aisearch.cards(pool, keys, wish, api),
+                                               wish)
     print(system, "\n\n", prompt, "\n\n", json.dumps(schema, ensure_ascii=False), sep="")
 
 
