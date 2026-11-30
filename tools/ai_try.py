@@ -3,8 +3,12 @@
 Usage:
   python tools/ai_try.py [--dir folder] index            sync a server index into the folder
   python tools/ai_try.py [--dir folder] daily [--dry]    the daily rows and their AI input, then
-                                                         the daily request (Elegidas para ti and
-                                                         the picks' reasons) unless --dry
+                                                         the daily request (Elegidas para ti, the
+                                                         picks' reasons and the themed rows)
+                                                         unless --dry
+  python tools/ai_try.py [--dir folder] again            the daily request again on the AI input
+                                                         kept, with no new rows (--avoid "a|b":
+                                                         the last days' theme names)
   python tools/ai_try.py [--dir folder] ask "text" [--dry]   Dime qué te apetece: the local
                                                          pre-filter, then the request unless --dry
   python tools/ai_try.py [--dir folder] prompt daily|"text"   print what would be sent
@@ -28,7 +32,7 @@ from pathlib import Path
 from devenv import REPO, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import ai, dailyrows, discovery, jellyfin, rows, serverindex  # noqa: E402
+from kodyfin import ai, dailyrows, discovery, jellyfin, rows, serverindex, themes  # noqa: E402
 
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "kodyfin-ai"
 
@@ -71,12 +75,21 @@ def cmd_daily(folder, env, args):
         ", ".join("{} {}".format(name, count) for name, count in summary.rows.items()), summary.requests,
         summary.seconds))
     data = summary.ai
+    if args.avoid:  # the names of the last days' themed rows, as the service passes them on
+        data["avoid"] = [name.strip() for name in args.avoid.split("|") if name.strip()]
     (folder / "ai-input.json").write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("AI input: {} history titles ({} rated), {} candidates ({} series), {} picks".format(
-        len(data["history"]), sum(1 for entry in data["history"] if ai.rating_word(entry)), len(data["candidates"]),
-        sum(1 for entry in data["candidates"] if entry["kind"] == "Series"), len(data["picks"])))
+    print("AI input: {} history titles ({} rated), {} candidates ({} series), {} more for the themes ({} series), "
+          "{} picks".format(len(data["history"]), sum(1 for entry in data["history"] if ai.rating_word(entry)),
+                            len(data["candidates"]), sum(1 for entry in data["candidates"] if entry["kind"] == "Series"),
+                            len(data.get("more") or []),
+                            sum(1 for entry in data.get("more") or [] if entry["kind"] == "Series"), len(data["picks"])))
     if args.dry:
         return
+    ask_daily(folder, env, args, data)
+
+
+def ask_daily(folder, env, args, data):
+    """The daily request on data (the AI input), printed and kept in the folder."""
     gemini = ai.Client(env.get("GEMINI_API_KEY", ""), args.model)
     try:
         result, answer = ai.daily(gemini, data)
@@ -85,17 +98,38 @@ def cmd_daily(folder, env, args):
     finally:
         gemini.close()
     print("Gemini {}: {:.2f} s, {} tries, tokens {}".format(answer.model, answer.seconds, answer.tries, answer.usage))
-    titles = {entry["id"]: entry for entry in data["candidates"] + data["picks"]}
+    titles = {entry["id"]: entry for entry in themes.offered(data) + data["picks"]}
     print("Elegidas para ti ({}):".format(len(result["chosen"])))
     for pick in result["chosen"]:
         entry = titles[pick["id"]]
         print("  {} ({}, {}) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]], pick["reason"]))
-    print("¿No sabes qué ver? ({} of {}):".format(len(result["reasons"]), len(data["picks"])))
+    print("Carousel reasons ({} of {}):".format(len(result["reasons"]), len(data["picks"])))
     for item_id, reason in result["reasons"].items():
         print("  {} · {}".format(titles[item_id]["title"], reason))
-    (folder / "ai-answer.json").write_text(json.dumps({"result": result, "usage": answer.usage,
+    asked = answer.data.get("temas") or []
+    print("Filas temáticas: {} kept of {} proposed ({})".format(
+        len(result["themes"]), len(asked), ", ".join("{} titles".format(len(theme.get("titulos") or []))
+                                                     for theme in asked if isinstance(theme, dict))))
+    for theme in asked:
+        if isinstance(theme, dict):
+            print("  proposed: {} ({})".format(theme.get("nombre"), len(theme.get("titulos") or [])))
+    for theme in result["themes"]:
+        print("  {}{} · {} titles".format(theme["name"], " (short)" if theme.get("short") else "", len(theme["ids"])))
+        for item_id in theme["ids"]:
+            entry = titles[item_id]
+            print("    {} ({}, {}) · {}".format(entry["title"], entry["year"], ai.KIND_WORDS[entry["kind"]],
+                                             ", ".join(entry["genres"])))
+    (folder / "ai-answer.json").write_text(json.dumps({"result": result, "answer": answer.data, "usage": answer.usage,
                                                        "seconds": answer.seconds}, ensure_ascii=False, indent=1),
                                            encoding="utf-8")
+
+
+def cmd_again(folder, env, args):
+    """The daily request again on the AI input kept in the folder, with no new rows."""
+    data = json.loads((folder / "ai-input.json").read_text(encoding="utf-8"))
+    if args.avoid:
+        data["avoid"] = [name.strip() for name in args.avoid.split("|") if name.strip()]
+    ask_daily(folder, env, args, data)
 
 
 def pool_for(folder, api):
@@ -164,14 +198,16 @@ def main():
     parser.add_argument("--dir", type=Path, default=DEFAULT_DIR)
     parser.add_argument("--model", default=None)
     parser.add_argument("--dry", action="store_true")
-    parser.add_argument("command", choices=("index", "daily", "ask", "prompt"))
+    parser.add_argument("--avoid", default="", help="names of the last days' themed rows, joined by |")
+    parser.add_argument("command", choices=("index", "daily", "again", "ask", "prompt"))
     parser.add_argument("text", nargs="?", default="")
     args = parser.parse_args()
     args.dir.mkdir(parents=True, exist_ok=True)
     if REPO in args.dir.resolve().parents or args.dir.resolve() == REPO:
         sys.exit("keep the folder out of the repo: it holds the household's titles")
     env = read_env()
-    {"index": cmd_index, "daily": cmd_daily, "ask": cmd_ask, "prompt": cmd_prompt}[args.command](args.dir, env, args)
+    {"index": cmd_index, "daily": cmd_daily, "again": cmd_again, "ask": cmd_ask,
+     "prompt": cmd_prompt}[args.command](args.dir, env, args)
 
 
 if __name__ == "__main__":
