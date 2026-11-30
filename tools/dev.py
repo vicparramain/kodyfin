@@ -49,10 +49,13 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
                           printed, as Ajustes' Clave de Gemini would keep it, and the model when
                           named ("default" empties it); the service asks Gemini within a minute
-  apps [fake|install|uninstall <package>|last <package>|clear|show]
+  apps [fake [--banners <folder>]|install|uninstall <package>|last <package>|clear|show]
                           --pc only: a stand-in for the companion APK's files (apps.json and its
                           banners, drawn here) in the plugin's profile, so Inicio's Aplicaciones can
-                          be built and tested on the computer; fake: the household's usual apps;
+                          be built and tested on the computer; fake: the household's usual apps
+                          (one listed with a banner that is not there: its tile is its name), with
+                          --banners the <package>.png pictures of a folder outside the repo instead
+                          of the drawn ones (never commit apps' logos: the TV's come from the apps);
                           install: RTVE Play arrives (a new install); uninstall and last change the
                           file as the companion would; each tells the service (Other.updated). clear
                           takes the stand-in and the row's file away; show prints the row
@@ -816,6 +819,8 @@ DEV_APPS = [
     ("com.disney.disneyplus", "Disney+", "banner", ("#13246b", "#070d2a"), "Disney+"),
     ("com.atresmedia.atresplayertv", "atresplayer", "icon", ("#f39200", "#b35f00"), "A"),
     ("com.yablio.sendfilestotv", "Send Files to TV", "icon", ("#2f80ed", "#1b4f9c"), "S"),
+    # Listed with a banner the TV could not give: its tile is its name alone
+    ("es.plus.movistar.tv", "Movistar Plus+", "missing", ("#0b6cd5", "#032a5c"), "M+"),
 ]
 DEV_NEW_APP = ("com.rtve.androidtv", "RTVE Play", "banner", ("#f2662b", "#4a1408"), "RTVE Play")
 
@@ -861,12 +866,24 @@ def draw_banner(path, kind, colours, text):
     image.save(path)
 
 
-def write_dev_apps(folder, entries, last_app=None):
+def write_dev_apps(folder, entries, last_app=None, banners=None, fresh=False):
+    """apps.json and its pictures as the companion writes them. banners: a folder of <package>.png
+    pictures to use instead of the drawn ones (real-looking ones for captures, kept outside the repo:
+    the TV's come from the apps themselves); fresh: draw or copy every picture again."""
     apps = []
     for package, label, kind, colours, text in entries:
         image = "banners/{}.png".format(package)
-        if not (folder / image).exists():
-            draw_banner(folder / image, kind, colours, text)
+        target = folder / image
+        if kind == "missing":
+            target.unlink(missing_ok=True)
+            apps.append({"package": package, "label": label, "image": image, "kind": "banner"})
+            continue
+        own = Path(banners) / "{}.png".format(package) if banners else None
+        if own is not None and own.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(own, target)
+        elif fresh or not target.exists():
+            draw_banner(target, kind, colours, text)
         apps.append({"package": package, "label": label, "image": image, "kind": kind})
     data = {"version": 1, "written": int(time.time() * 1000), "listings": False, "apps": apps, "continue": [],
             "youtube": None, "system": {}, "last_app": last_app}
@@ -884,15 +901,24 @@ def read_dev_apps(folder):
     return entries, data.get("last_app")
 
 
-def cmd_apps(action="fake", package=""):
+def cmd_apps(action="fake", *args):
     """The companion's files stood in for on the computer (kodyfin.apps.DEV_FOLDER): the service reads them
-    as the TV's would be, and hears Other.updated as the companion says it."""
+    as the TV's would be, and hears Other.updated as the companion says it. fake --banners <folder> takes
+    <package>.png pictures from a folder outside the repo (never commit apps' logos: the TV's come from
+    the apps), else draws stand-ins."""
+    args = list(args)
+    banners = None
+    if "--banners" in args:
+        at = args.index("--banners")
+        banners = args[at + 1] if at + 1 < len(args) else sys.exit("--banners needs a folder")
+        del args[at:at + 2]
+    package = args[0] if args else ""
     folder = dev_apps_folder()
     entries, last_app = read_dev_apps(folder)
     if action == "fake":
-        write_dev_apps(folder, DEV_APPS)
+        write_dev_apps(folder, DEV_APPS, banners=banners, fresh=True)
     elif action == "install":
-        write_dev_apps(folder, [e for e in entries if e[0] != DEV_NEW_APP[0]] + [DEV_NEW_APP], last_app)
+        write_dev_apps(folder, [e for e in entries if e[0] != DEV_NEW_APP[0]] + [DEV_NEW_APP], last_app, banners)
     elif action == "uninstall":
         write_dev_apps(folder, [e for e in entries if e[0] != package], last_app)
     elif action == "last":
