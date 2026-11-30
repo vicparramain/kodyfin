@@ -47,6 +47,11 @@ switch to the next episode, the watched mark at the credits. The loop looks soon
 second when a skip or the next episode is due, and Kodi's seeks reach the skips at once. Fribb's
 anime map, which AniSkip needs, is fetched weekly with the daily work (fetch_anime).
 
+Passthrough per track (resources/lib/passthrough.py, kodyfin.passthrough): only a multichannel track
+at 48 kHz goes to the soundbar undecoded; for any other the service sets its format's passthrough
+setting off while it plays (Kodi decides as a track opens), and back on when nothing plays, at its
+start too should Kodi have ended meanwhile.
+
 screensaver.kodyfin sets Kodi's screensaver.mode aside after an hour, so the TV's own sleep takes
 over, and puts it back with the next key. Should Kodi end meanwhile, the service puts it back at
 its start (restore_screensaver).
@@ -126,7 +131,8 @@ WAKE_FOCUS = (1.0, 8.0)
 # Inicio fresh after hours asleep (kodyfin.freshstart): a second after it is due, as for the focus
 # above, and then Seguir viendo has this long to load again before the focus goes on its first card
 FRESH_AFTER, FRESH_RELOAD = 1.0, 10.0
-# Home's 5091: Inicio from its start, every row at its first title, the focus on the first with titles
+# Home's 5091: Inicio from its start, every row at its first title, the focus on the carousel (else the
+# first row with titles)
 INICIO_FROM_START = 5091
 # Nothing in the way of a fresh Inicio: no screensaver, no dialog over the window, no busy dots
 NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Window.IsVisible(busydialog)"
@@ -708,8 +714,8 @@ def focus_after_wake(monitor):
 
 def fresh_inicio():
     """Inicio from its top after hours asleep (kodyfin.freshstart), as Netflix does: Seguir viendo
-    reloads, every row goes back to its first title and the focus to the first card of the first row
-    with titles (Home's 5091). From another window (an item page, Buscar, Ajustes) Inicio opens so,
+    reloads, every row goes back to its first title and the focus to the carousel's first pick, or
+    without it to the first card of the first row with titles (Home's 5091). From another window (an item page, Buscar, Ajustes) Inicio opens so,
     as the top bar's Inicio does. Seguir viendo's list keeps the item it had when it reloads, so once
     it has, the focus is set again, unless someone pressed a key meanwhile. Its own thread."""
     monitor = xbmc.Monitor()  # one per thread
@@ -726,7 +732,7 @@ def fresh_inicio():
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
     if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
-    log("fresh Inicio after hours asleep: Seguir viendo {}, the focus on its first card{}".format(
+    log("fresh Inicio after hours asleep: Seguir viendo {}, the focus at Inicio's start{}".format(
         "reloaded" if seen else "asked again", "" if untouched else " (a key came first: left as it is)"))
 
 
@@ -835,6 +841,11 @@ def main():
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
+    if not xbmc.Player().isPlayingVideo():  # else the next run of the service takes over what is off
+        try:
+            now.passthrough.restore("the service stops")
+        except Exception:  # Kodi may be closing
+            log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
 

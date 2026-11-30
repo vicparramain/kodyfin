@@ -2210,10 +2210,14 @@
     <value condition="String.IsEqual(VideoPlayer.AudioChannels,8)">7.1</value>
     <value condition="!String.IsEmpty(VideoPlayer.AudioChannels)">$INFO[VideoPlayer.AudioChannels] $LOCALIZE[31655]</value>
   </variable>
-  <!-- Passthrough: Kodi names its decoder pt-ac3, pt-eac3, pt-dts, pt-dtshd or pt-truehd -->
+  <!-- Passthrough: Player.Passthrough follows the decoder in use. Player.Process(audiodecoder) is
+       the one the sound started with (pt-ac3, pt-eac3, pt-dts, pt-dtshd, pt-truehd; ff-ac3...),
+       which a display reset can change without a new name (service.kodyfin's passthrough per
+       track): a pt- name while it decodes is left out, and "unknown" while a track opens -->
   <variable name="ProcessOutput">
-    <value condition="String.StartsWith(Player.Process(audiodecoder),pt-)">$LOCALIZE[31653]</value>
-    <value condition="!String.IsEmpty(Player.Process(audiodecoder))">$LOCALIZE[31654][COLOR meta] · $INFO[Player.Process(audiodecoder)][/COLOR]</value>
+    <value condition="Player.Passthrough">$LOCALIZE[31653]</value>
+    <value condition="String.StartsWith(Player.Process(audiodecoder),pt-)">$LOCALIZE[31654]</value>
+    <value condition="!String.IsEmpty(Player.Process(audiodecoder)) + !String.IsEqual(Player.Process(audiodecoder),unknown)">$LOCALIZE[31654][COLOR meta] · $INFO[Player.Process(audiodecoder)][/COLOR]</value>
   </variable>
   <!-- How JellyCon plays it (the service's kodyfin.np.method), as the Info panel says it -->
   <variable name="ProcessMethod">
