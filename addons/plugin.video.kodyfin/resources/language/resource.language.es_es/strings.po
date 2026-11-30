@@ -814,8 +814,8 @@ msgid "Gemini API key"
 msgstr "Clave de la API de Gemini"
 
 msgctxt "#30572"
-msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers Tell me what you feel like in Search."
-msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en ¿No sabes qué ver? y responde a Dime qué te apetece en Buscar."
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers in Search what you ask for or describe."
+msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en ¿No sabes qué ver? y responde en Buscar a lo que pides o describes."
 
 msgctxt "#30573"
 msgid "Gemini model"
@@ -837,10 +837,6 @@ msgctxt "#30577"
 msgid "Google did not answer; the key is saved"
 msgstr "Google no responde; la clave queda guardada"
 
-msgctxt "#30578"
-msgid "Nothing like that among what is available"
-msgstr "No encuentro nada así entre lo disponible"
-
 msgctxt "#30579"
 msgid "The AI cannot answer now: today's quota is spent. Try again later."
 msgstr "La IA no puede responder ahora: se ha gastado el cupo de hoy. Prueba más tarde."
@@ -857,18 +853,50 @@ msgctxt "#30582"
 msgid "For “{request}”"
 msgstr "Para «{request}»"
 
-msgctxt "#30583"
-msgid "{count} titles · chosen by Gemini"
-msgstr "{count} títulos · elegidos por Gemini"
-
-msgctxt "#30584"
-msgid "1 title · chosen by Gemini"
-msgstr "1 título · elegido por Gemini"
-
-msgctxt "#30585"
-msgid "Ask the AI: “{text}”"
-msgstr "Pregúntale a la IA: «{text}»"
-
 msgctxt "#30586"
 msgid "Gemini's free tier is not offered here: turn billing on in Google AI Studio"
 msgstr "El nivel gratuito de Gemini no se ofrece aquí: activa la facturación en Google AI Studio"
+
+msgctxt "#30680"
+msgid "It's this one: {title}"
+msgstr "Es esta: {title}"
+
+msgctxt "#30681"
+msgid "Like “{title}”"
+msgstr "Parecidas a «{title}»"
+
+msgctxt "#30682"
+msgid "It's “{title}”{year}, but it isn't available"
+msgstr "Es «{title}»{year}, pero no está disponible"
+
+msgctxt "#30683"
+msgid "It may be {titles}, but it isn't available"
+msgstr "Puede ser {titles}, pero no está disponible"
+
+msgctxt "#30684"
+msgid "It may be {titles}, but they aren't available"
+msgstr "Puede ser {titles}, pero no están disponibles"
+
+msgctxt "#30685"
+msgid "Is it one of these?"
+msgstr "¿Es alguna de estas?"
+
+msgctxt "#30686"
+msgid "Is it this one?"
+msgstr "¿Es esta?"
+
+msgctxt "#30687"
+msgid "Not available: {titles}"
+msgstr "No disponible: {titles}"
+
+msgctxt "#30688"
+msgid "Not available: {titles}"
+msgstr "No disponibles: {titles}"
+
+msgctxt "#30689"
+msgid "“{title}”"
+msgstr "«{title}»"
+
+msgctxt "#30690"
+msgid "{first} or {second}"
+msgstr "{first} o {second}"
