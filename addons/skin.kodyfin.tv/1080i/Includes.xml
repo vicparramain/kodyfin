@@ -28,6 +28,8 @@
   <include file="CarouselIncludes.xml"/>
   <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
   <include file="RecapIncludes.xml"/>
+  <!-- Kodi's start-up picture handing over to Inicio (mockups 133 to 135) -->
+  <include file="StartupIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
