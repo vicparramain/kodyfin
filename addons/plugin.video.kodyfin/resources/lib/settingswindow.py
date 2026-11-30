@@ -39,6 +39,7 @@ HOME_ID = 10000
 HOME = xbmcgui.Window(HOME_ID)
 TICK = 30  # ms between two looks at the window's place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
+SHOW_AGAIN = 1.0  # s between two asks to show a window Kodi has not shown yet
 RELOAD_CHECK = 0.5  # s between two looks for a skin reloaded under the window
 NO_DIALOG = 9999  # xbmcgui.getCurrentWindowDialogId() with no dialog on top
 SKIN_BACK = 10  # s: how long a new look's skin reload may take before Ajustes opens again
@@ -253,6 +254,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.uncover_at = time.monotonic() + 5 if covered else None
         self.uncover = covered
         self.leave_at = None  # when to leave for a new look, once the cover is up
+        self.show_again = time.monotonic() + SHOW_AGAIN  # when to ask Kodi again to show it, unseen
         self.window_id = None
         self.seen = False
         self.covered = False  # another window is over it: its values may change meanwhile
@@ -436,6 +438,11 @@ class SettingsWindow(xbmcgui.WindowXML):
         if self.leaving:
             return False
         if not self.seen:
+            # Kodi refuses to activate a window while a modal dialog is up (the busy dialog of a page
+            # loading under the cover): ask again once it has gone
+            if now >= self.show_again and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+                self.show_again = now + SHOW_AGAIN
+                self.show()
             return time.monotonic() - self.created < NEVER_SHOWN
         return current != HOME_ID
 
@@ -701,6 +708,10 @@ class SettingsWindow(xbmcgui.WindowXML):
                 item.setProperty("swatch", "swatch." + accent)
                 items.append(item)
             accents.addItems(items)
+            # Entering a picker lands on the choice in use (show_section may then pick another)
+            mode, accent = preferences.look_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+            modes.selectItem(preferences.MODES.index(mode))
+            accents.selectItem(preferences.ACCENTS.index(accent))
 
     def mark_pickers(self):
         """The mode and the accent in use: their check."""
@@ -856,11 +867,13 @@ def lift_cover():
 
 
 def wait_for_skin(monitor):
-    """Until the reloaded skin has opened the cover again (its onload says so), at most SKIN_BACK s:
-    the windows are Kodi's again, under the cover."""
+    """Until the reloaded skin has opened the cover again (its onload says so) and no modal dialog is
+    up, at most SKIN_BACK s: the windows are Kodi's again, under the cover. The window under Ajustes
+    loads again with the skin, and a page of the video window (Mi lista, an item page) shows Kodi's
+    busy dialog meanwhile, which is modal: Kodi refuses to activate a window while one is up."""
     deadline = time.monotonic() + SKIN_BACK
     while time.monotonic() < deadline and not monitor.abortRequested():
-        if HOME.getProperty(COVER_LOADED):
+        if HOME.getProperty(COVER_LOADED) and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
             monitor.waitForAbort(0.1)
             return True
         monitor.waitForAbort(0.05)
