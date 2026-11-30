@@ -8,6 +8,9 @@
      server's artwork. -->
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
+  <!-- Kodi has started: Inicio's first opening takes the start-up picture's place and fades it
+       away (StartupCover) -->
+  <onload>SetProperty(kodyfin.started,1,home)</onload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <control type="image">
@@ -382,5 +385,9 @@
       <include>InicioFocus</include>
       <onfocus>ClearProperty(kodyfin.homefocus)</onfocus>
     </control>
+
+    <!-- Over everything, at Inicio's first opening after Kodi starts: the start-up picture again,
+         fading away as Inicio comes (StartupIncludes.xml) -->
+    <include>StartupCover</include>
   </controls>
 </window>
