@@ -1045,3 +1045,28 @@ msgstr "Moviendo {name}"
 msgctxt "#30912"
 msgid "{n} of {total} · ◀ ▶ moves it · OK leaves it here · Back, as it was"
 msgstr "{n} de {total} · ◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba"
+
+# Ajustes' Aplicaciones (board L23): the row's count, the caption under the tile in focus, Añadir app's dialog (L24)
+msgctxt "#30913"
+msgid "On Home · {n}"
+msgstr "En Inicio · {n}"
+
+msgctxt "#30914"
+msgid "{name} · {n} of {total}"
+msgstr "{name} · {n} de {total}"
+
+msgctxt "#30915"
+msgid "Add to Home · {n} more apps on the TV"
+msgstr "Añadir a Inicio · {n} apps más en la tele"
+
+msgctxt "#30916"
+msgid "Choose an app"
+msgstr "Elige una app"
+
+msgctxt "#30917"
+msgid "Every app on the TV is on Home already"
+msgstr "Todas las apps de la tele ya están en Inicio"
+
+msgctxt "#30918"
+msgid "Add app"
+msgstr "Añadir app"

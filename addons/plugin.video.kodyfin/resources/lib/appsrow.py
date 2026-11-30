@@ -40,6 +40,8 @@ SECTION = "apps"
 # The plugin's strings (resources/language)
 (APP_EYEBROW, OPEN, MOVE, MOVE_NOTE, REMOVE, REMOVE_NOTE, ARRANGE, ARRANGE_NOTE, APP_META, APP_HINT,
  NEW_META) = range(30900, 30911)
+# Añadir app (board L24): its line, its heading, when there is nothing to add, the tile's name
+ADD_EYEBROW, ADD_HEADING, NOTHING_TO_ADD, ADD_APP_LABEL = 30915, 30916, 30917, 30918
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -158,6 +160,25 @@ def ask(heading, options, eyebrow=""):
     finally:
         for key in ("eyebrow", "progress"):
             HOME.clearProperty("kodyfin.menu." + key)
+        HOME.clearProperty("kodyfin.menu")
+    return None if choice < 0 else choice
+
+
+def choose_app(choices, eyebrow, heading):
+    """Añadir app (board L24): the TV's apps not on the row, each with its picture, in our select
+    dialog. The index chosen, or None."""
+    HOME.setProperty("kodyfin.menu.eyebrow", eyebrow)
+    HOME.setProperty("kodyfin.menu", "true")
+    entries = []
+    for app in choices:
+        entry = xbmcgui.ListItem(app.label, offscreen=True)
+        if app.image:
+            entry.setArt({"icon": app.image, "thumb": app.image})
+        entries.append(entry)
+    try:
+        choice = xbmcgui.Dialog().select(heading, entries, useDetails=True)
+    finally:
+        HOME.clearProperty("kodyfin.menu.eyebrow")
         HOME.clearProperty("kodyfin.menu")
     return None if choice < 0 else choice
 
