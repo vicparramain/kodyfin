@@ -57,6 +57,15 @@
     <onstart>ClearProperty(kodyfin.home.reach,home)</onstart>
     <stop>false</stop>
   </timer>
+  <!-- Inicio's carousel coming back (CarouselIncludes.xml): its cover, which fades the backdrop in as
+       Kodi loads it again, goes 2 to 3 s after Inicio shows, the same picture under it by then -->
+  <timer>
+    <name>carouselcover</name>
+    <description>Take the carousel's cover away once Inicio has shown for a moment</description>
+    <start reset="true">Window.IsActive(home) + !String.IsEmpty(Window(Home).Property(kodyfin.car.cover))</start>
+    <stop>Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carouselcover),2)</stop>
+    <onstop>ClearProperty(kodyfin.car.cover,home)</onstop>
+  </timer>
   <!-- ===== Inicio's rows: written by tools/skin_assets.py rows; change them there ===== -->
   <!-- Inicio's rows (Rows.xml, spec: Performance): a row loads as the focus comes near it, or one
        at a time while nobody presses a key. A row's path carries copies of what reloads it
