@@ -511,16 +511,16 @@ def scenarios():
                           "key:space; still:1200", setup=PLAY, after="action:stop; still:1000"),
         "player-stop": s("the video stops and Kodi goes back to the window under it", "mark:stop; action:stop; still:1500",
                          setup=PLAY),
-        # Kodi's yes/no dialog (DialogConfirm.xml) with its web server warning, asked by a test script in
-        # the PC Kodi's profile (kodyfin-dialogtest.py: it only logs the answer), and closed with Back
+        # Kodi's yes/no dialog (DialogConfirm.xml) with its web server warning, asked by tools/motion_dialogs.py
+        # copied into the PC Kodi's profile (it only logs the answer), and closed with Back
         "dialog-warning": s("Kodi's yes/no with its long web server warning opens and closes",
                             "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,warning); "
                             "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:close; action:back; still:800",
-                            setup=HOME),
+                            setup=HOME, needs=("dialogs",)),
         "dialog-short": s("a short yes/no opens, Right to No, and closes",
                           "mark:open; builtin:RunScript(special://profile/kodyfin-dialogtest.py,short); "
                           "until:Window.IsVisible(yesnodialog)@10000; still:800; mark:right; key:right; still:500; "
-                          "mark:close; action:back; still:800", setup=HOME),
+                          "mark:close; action:back; still:800", setup=HOME, needs=("dialogs",)),
         # Ours for the run (the PC has none, as dev.py --pc setup leaves it), Kodi's defaults after
         "screensaver": s("the screensaver starts, and a key ends it", "mark:in; builtin:ActivateScreensaver; "
                          "wait:4000; mark:out; key:left; still:1500",
@@ -1011,6 +1011,11 @@ def main():
         if unknown or not args.names:
             sys.exit("scenarios: " + ", ".join(known))
         needs = {need for name in args.names for need in known[name].needs}
+        if "dialogs" in needs:  # the dialogs' test script, into the PC Kodi's profile (special://profile)
+            import shutil
+            shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "motion_dialogs.py"),
+                            os.path.join(dev.Pc().home, "userdata", "kodyfin-dialogtest.py"))
+            needs.discard("dialogs")
         if needs:
             picked = pick_items()
             values = {"movie": args.movie or picked.get("movie", ""), "series": args.series or picked.get("series", ""),
