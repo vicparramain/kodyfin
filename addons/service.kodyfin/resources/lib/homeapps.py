@@ -8,9 +8,10 @@ Inicio, the apps row).
   Kodi reads again after each return to the front), in a thread. A change lists the row again
   (Window(Home)'s kodyfin.apps); nothing is reordered.
 - The companion asked to look again (its SyncActivity) when Kodi comes back and it said nothing
-  itself within COMPANION_WAIT, or at start when its file is older than STALE: never while a video
-  plays, never over the screensaver (Kodi pauses as an activity starts over it), at most every
-  SYNC_GAP.
+  itself within COMPANION_WAIT, at start when its file is older than STALE, and every IDLE_LOOK
+  while Inicio sits idle (an app installed from the phone while Kodi stays in front): never while
+  a video plays, never over the screensaver (Kodi pauses as an activity starts over it), at most
+  every SYNC_GAP.
 - A tile opened (the skin's NotifyAll(service.kodyfin,app.<package>)): the last app opened, its new
   mark gone; on a computer nothing opens, and this says so.
 - Coming back from an app opened from its tile: the focus waits on that tile, as it was, or put
@@ -55,6 +56,9 @@ COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, 
 SYNC_GAP = 60.0  # s between two asks to the companion
 STALE = 600.0  # s: at start, a companion's file older than this is asked to look again
 FOCUS_FOR = 8.0  # s after coming back while the focus may still be put on the last app's tile
+# An app installed from the phone while Kodi stays in front: the companion is asked to look every half
+# hour while Inicio sits idle (a minute without a key, before the screensaver), looked at every 30 s
+IDLE_LOOK, IDLE_CHECK, IDLE_FOR = 1800.0, 30.0, 60
 ITEM_ID = re.compile(r"^[0-9a-fA-F]{32}$")
 SLEEP_CHOICES = (0, 15, 30, 60)  # the control centre's chips, in minutes (0: no timer)
 # The skin's string for the date: "{weekday}, {day} de {month}"; Kodi's own names of days and months
@@ -104,6 +108,7 @@ class HomeApps(object):
         self.returned_at = 0.0  # wall clock: when it came back
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
         self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
+        self.idle_check_at = time.monotonic() + IDLE_LOOK  # when to see whether Inicio sits idle
         self.today = None  # the date the control centre shows, as last published
         self.sleep_until = None  # wall clock: the companion's timer switches the TV off then
 
@@ -203,6 +208,13 @@ class HomeApps(object):
             self.ask_once_home = False
             self.ask_companion("its file was old as Kodi started")
         self.publish_date()
+        if now >= self.idle_check_at:
+            self.idle_check_at = now + IDLE_CHECK
+            if (now - self.asked_at >= IDLE_LOOK and self.companion_known()
+                    and xbmc.getCondVisibility("Window.IsActive(home) + System.IdleTime({}) + !Player.HasMedia + {}".format(
+                        IDLE_FOR, NOTHING_OVER))):
+                self.idle_check_at = now + IDLE_LOOK
+                self.ask_companion("Inicio sat idle")
         if self.sleep_until and wall >= self.sleep_until:
             self.sleep_until = None
             self.home.clearProperty("kodyfin.sleep.minutes")
