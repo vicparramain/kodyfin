@@ -91,3 +91,15 @@ def test_focus_lost_and_back_and_forth():
     details = [found["detail"] for found in of_kind(run.findings, "focus")]
     assert any("no control focused for 200 ms" in detail and "busy dialog" in detail for detail in details)
     assert any("50 -> 8000 -> 50" in detail for detail in details)
+
+
+def test_a_frame_that_comes_late_is_kodi_drawing_nothing():
+    # PrintWindow waits for Kodi's window: a gap between frames is its drawing thread held up (a page's
+    # listing, CGUIDialogBusy::WaitOnEvent), the machine's own jitter is not
+    frames = frames_with_motion()[:20]
+    times = [index * FRAME for index in range(10)] + [9 * FRAME + 0.15 + index * FRAME for index in range(1, 11)]
+    times[3] += 0.02  # jitter
+    run = probe.Run("test", frames, times, [], [(0.0, "start")], [], (1600, 900))
+    run.analyse()
+    stalls = of_kind(run.findings, "stall")
+    assert len(stalls) == 1 and "no frame for 183 ms" in stalls[0]["detail"]
