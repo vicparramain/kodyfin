@@ -28,8 +28,9 @@ from kodyfin import apps
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://{}/".format(PLUGIN)
 HOME = xbmcgui.Window(10000)
-# Window(Home)'s property in the row's path (Rows.xml): a new value lists the row again
-ROW_VERSION = "kodyfin.apps"
+# Window(Home)'s property in the row's path (Rows.xml): a new value lists the row again; LISTED says
+# which version the row's last listing was for (Mover waits for it before it goes)
+ROW_VERSION, LISTED = "kodyfin.apps", "kodyfin.apps.listed"
 # Home's list of the row (tools/skin_assets.py's APPS_LIST)
 APPS_LIST = 5020
 TONES = 12
@@ -113,6 +114,8 @@ def run(argv):
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+    version = argv[2].partition("&v=")[2].partition("&")[0] if len(argv) > 2 else ""
+    HOME.setProperty(LISTED, version)
 
 
 # ----- opening -----------------------------------------------------------------------------

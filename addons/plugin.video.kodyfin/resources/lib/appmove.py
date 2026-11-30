@@ -128,10 +128,14 @@ class MoveWindow(xbmcgui.WindowXMLDialog):
         self.done = True
         if self.index != self.started_at:
             appsrow.move(self.package, self.index)
+            # Inicio's row lists again (the plugin notes the version it listed): the window waits for
+            # it, and a few frames for Kodi to show it, so the old order never shows again. From here
+            # Container(5020) would read this window's controls, not Inicio's.
+            version = HOME.getProperty(appsrow.ROW_VERSION)
             wait_until = time.monotonic() + SHOWN_WAIT
-            wanted = "Container({}).ListItemAbsolute({}).Property(package)".format(appsrow.APPS_LIST, self.index)
-            while time.monotonic() < wait_until and xbmc.getInfoLabel(wanted) != self.package:
+            while time.monotonic() < wait_until and HOME.getProperty(appsrow.LISTED) != version:
                 xbmc.sleep(50)
+            xbmc.sleep(120)
         self.close()
 
 
