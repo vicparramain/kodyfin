@@ -32,8 +32,6 @@
   <include file="StartupIncludes.xml"/>
   <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
   <include file="AppsIncludes.xml"/>
-  <!-- The control centre: the panel the clock opens (boards L29, L30) -->
-  <include file="ControlIncludes.xml"/>
   <!-- The weather beside the clock (boards L34 to L37): its badge and what the service publishes -->
   <include file="WeatherIncludes.xml"/>
 
@@ -235,8 +233,7 @@
           <onup>noop</onup>
           <ondown>$PARAM[down]</ondown>
           <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
-          <!-- Right from the last place: the clock, the bar's last stop -->
-          <onright>9006</onright>
+          <onright>noop</onright>
           <!-- Buscar: the plugin's script opens it, or brings back the one still open -->
           <control type="button" id="9001">
             <include content="TopBarRest"><param name="id" value="9001"/><param name="place" value="search"/><param name="label" value="$LOCALIZE[31001]"/><param name="here" value="$PARAM[search_here]"/><param name="es" value="178"/><param name="en" value="179"/></include>
@@ -280,78 +277,6 @@
             <onclick condition="!Window.IsActive(script-kodyfin-settings.xml)">$VAR[AjustesAction]</onclick>
           </control>
           <include content="TopBarLooks"><param name="id" value="9005"/><param name="place" value="settings"/><param name="label" value="$LOCALIZE[31005]"/><param name="here" value="$PARAM[settings_here]"/><param name="es" value="185"/><param name="en" value="194"/></include>
-        </control>
-        <!-- The clock, the bar's last stop (boards L29, L35): Right from Ajustes reaches it, the
-             weather and the clock one stop. At rest the window's Clock draws them and nothing else
-             shows; focused, a pill of 60 px wraps them, the digits in the ink exactly where they
-             always are, Centro de control under it, and OK opens the control centre
-             (Custom_1160_Control.xml). The button only holds the focus. -->
-        <control type="button" id="9006">
-          <left>1702</left>
-          <top>38</top>
-          <width>167</width>
-          <height>60</height>
-          <visible allowhiddenfocus="true">false</visible>
-          <onleft>9005</onleft>
-          <onright>noop</onright>
-          <onup>noop</onup>
-          <ondown>$PARAM[down]</ondown>
-          <onback condition="$PARAM[back_if]">$PARAM[down]</onback>
-          <onclick>ActivateWindow(1160)</onclick>
-        </control>
-        <control type="group">
-          <visible>Control.HasFocus(9006)</visible>
-          <!-- The clock alone: 21 px either side of its digits -->
-          <control type="image">
-            <left>1702</left>
-            <top>38</top>
-            <width>167</width>
-            <height>60</height>
-            <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
-            <visible>String.IsEmpty(Window(Home).Property(kodyfin.weather.badge))</visible>
-          </control>
-          <!-- With the weather: the pill wraps both (board L35), 21 px before the icon, which sits 6 px
-               before a temperature of three characters or two; the weather in the ink too -->
-          <control type="image">
-            <left>1588</left>
-            <top>38</top>
-            <width>281</width>
-            <height>60</height>
-            <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
-            <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))</visible>
-          </control>
-          <control type="image">
-            <left>1607</left>
-            <top>38</top>
-            <width>262</width>
-            <height>60</height>
-            <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
-            <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge)) + String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))</visible>
-          </control>
-          <include content="WeatherBadge"><param name="left" value="1603"/><param name="top" value="38"/><param name="colour" value="ink"/></include>
-          <control type="label">
-            <right>72</right>
-            <top>42</top>
-            <width>300</width>
-            <height>50</height>
-            <align>right</align>
-            <font>barclock</font>
-            <textcolor>ink</textcolor>
-            <label>$INFO[System.Time(hh:mm)]</label>
-          </control>
-          <control type="label">
-            <left>1636</left>
-            <top>106</top>
-            <width>300</width>
-            <height>34</height>
-            <align>center</align>
-            <aligny>center</aligny>
-            <font>button22</font>
-            <textcolor>text</textcolor>
-            <label>$LOCALIZE[31470]</label>
-            <animation effect="slide" end="-57,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))">Conditional</animation>
-            <animation effect="slide" end="-48,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge)) + String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))">Conditional</animation>
-          </control>
         </control>
       </control>
     </definition>

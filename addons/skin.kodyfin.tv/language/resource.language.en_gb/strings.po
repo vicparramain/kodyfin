@@ -1350,69 +1350,6 @@ msgctxt "#31464"
 msgid "◀ ▶ moves it · OK leaves it here · Back, as it was"
 msgstr ""
 
-# The control centre (boards L29, L30): the clock's stop on the top bar, the panel's sections and rows
-msgctxt "#31470"
-msgid "Control centre"
-msgstr ""
-
-msgctxt "#31471"
-msgid "Network"
-msgstr ""
-
-msgctxt "#31472"
-msgid "Wi-Fi"
-msgstr ""
-
-msgctxt "#31473"
-msgid "Sound"
-msgstr ""
-
-msgctxt "#31474"
-msgid "More sound settings"
-msgstr ""
-
-msgctxt "#31475"
-msgid "Switch off in…"
-msgstr ""
-
-msgctxt "#31476"
-msgid "No"
-msgstr ""
-
-msgctxt "#31478"
-msgid "At the end of the episode"
-msgstr ""
-
-msgctxt "#31479"
-msgid "The TV switches off at"
-msgstr ""
-
-msgctxt "#31480"
-msgid "The TV switches off at the end of the episode"
-msgstr ""
-
-msgctxt "#31481"
-msgid "Back to close"
-msgstr ""
-
-# The control centre's date, the day's and the month's names Kodi's own
-msgctxt "#31482"
-msgid "{weekday}, {day} {month}"
-msgstr ""
-
-# The control centre's weather (board L36): Tiempo en <city>, the day's lowest and highest
-msgctxt "#31483"
-msgid "Weather in"
-msgstr ""
-
-msgctxt "#31484"
-msgid "min"
-msgstr ""
-
-msgctxt "#31485"
-msgid "max"
-msgstr ""
-
 # Person page: the row of the titles Jellyfin has (the UI says Kodyfin, never server)
 msgctxt "#31951"
 msgid "On Kodyfin"

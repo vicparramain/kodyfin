@@ -1640,11 +1640,6 @@ PLAY_TRIANGLE = "M6 3.8v16.4L20 12z"
 LAST_ARROW = "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"
 # Mover's arrows beside the tile that moves (board L22): white discs of 52 with a dark chevron
 MOVE_DISC, MOVE_CHEVRON = 52, 26
-# The control centre (boards L29, L30): its rows' icons, from the boards' paths
-CONTROL_ICONS = {
-    "wifi": "M2.8 9.2a13.5 13.5 0 0 1 18.4 0M5.9 12.6a9 9 0 0 1 12.2 0M9 15.9a4.6 4.6 0 0 1 6 0M12 19.2h.01",
-    "sound": "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
-}
 MOVE_CHEVRONS = {"left": "M15 5l-7 7 7 7", "right": "M9 5l7 7-7 7"}
 
 
@@ -1718,11 +1713,6 @@ def build_apps():
         face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - MOVE_CHEVRON) // 2, (MOVE_DISC - MOVE_CHEVRON) // 2))
         face.putalpha(disc)
         save(face, "apps/move-{}.png".format(side))
-    # The control centre: the clock's pill, the bar's last stop (60 px as the bar's, round ends:
-    # 9-slice, border 30), and the panel's icons
-    save(white(rounded_mask(68, 60, 30)), "bar/clock-pill.png")
-    for name, d in CONTROL_ICONS.items():
-        save(path_icon(26, d, 1.8), "control/{}.png".format(name))
     print("apps' textures written")
 
 
