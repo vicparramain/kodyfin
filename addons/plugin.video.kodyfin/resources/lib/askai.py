@@ -261,7 +261,7 @@ class Asker(object):
         picked = time.monotonic()
         client = ai.Client(key, model, timeout=ai.ASK_TIMEOUT)
         try:
-            reply = ai.ask(client, text, self.history, candidates)
+            reply = ai.ask(client, text, self.history, candidates, wish=wish)
         except ai.AiError as error:
             log("no answer ({}): {}".format(error.kind, error), xbmc.LOGWARNING)
             self._settle(text, answer_of(error.kind), lasting=error.kind in LASTING)
