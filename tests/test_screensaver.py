@@ -112,9 +112,9 @@ def test_backdrops_and_logos_are_sized_by_the_server(texts):
         return kind
 
     screensaver.slide("mylist", movie("m"), texts, image_url, NOW)
-    # Full screen backdrops; logos as Inicio's hero asks for them, so Kodi has them cached
+    # Full screen backdrops; logos no larger than their 800x150 box (spec: Performance)
     assert ("Backdrop", "bd-m", {"fillWidth": 1920}) in asked
-    assert ("Logo", "logo-m", {"maxWidth": 900}) in asked
+    assert ("Logo", "logo-m", {"maxWidth": 800, "maxHeight": 150}) in asked
 
 
 def test_a_dark_logo_gives_way_to_the_name(texts):

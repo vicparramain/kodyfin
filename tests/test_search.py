@@ -353,18 +353,16 @@ def test_a_photo_comes_from_tmdb_at_185_px():
 def test_parallel_searches_never_share_a_connection(monkeypatch):
     """Films, series and ten person lookups go out at once over jellyfin's kept connections:
     each connection serves one request at a time, and they are kept for the next ones."""
-    import http.client
-
-    from kodyfin import jobs
+    from kodyfin import jobs, transport
 
     made = []
 
     class Connection(object):
-        def __init__(self, host, port, timeout=None):
+        def __init__(self, scheme, host, port, timeout=None):
             self.busy, self.clash, self.requests = False, False, 0
             made.append(self)
 
-        def request(self, method, target, headers=None):
+        def request(self, method, target, body=None, headers=None):
             self.clash = self.clash or self.busy
             self.busy = True
             self.requests += 1
@@ -384,7 +382,7 @@ def test_parallel_searches_never_share_a_connection(monkeypatch):
         def close(self):
             pass
 
-    monkeypatch.setattr(http.client, "HTTPSConnection", Connection)
+    monkeypatch.setattr(transport, "Connection", Connection)
     monkeypatch.setattr(jellyfin, "_IDLE", {})
     api = jellyfin.Client("https://jellyfin.example", "token", "user", "device")
     jobs.each(lambda n: api.search("mar", "Movie"), range(60), at_once=12)

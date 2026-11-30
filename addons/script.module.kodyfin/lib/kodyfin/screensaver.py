@@ -79,11 +79,12 @@ PLOT = ("inter-regular", 26, TEXT_WIDTH, 1)
 TITLE_FONT = "archivo-expanded"
 TITLE_SIZES = (84, 60, 44)
 TWO_LINES = "44x2"
-BACKDROP_WIDTH = 1920  # full screen, sized by the server
-LOGO_WIDTH = 900  # as Inicio's hero asks for it, so Kodi has it cached
+BACKDROP = {"fillWidth": 1920}  # full screen, sized by the server
 # The logo's box (800x150, kept to its shape) and the heights the skin moves the line or plot
-# for, so a wide logo, drawn less tall, keeps them as close as a tall one
+# for, so a wide logo, drawn less tall, keeps them as close as a tall one. The server sends no
+# more than the box: each logo loads some 17 s before its slide shows (the hero's is smaller).
 LOGO_BOX = (800, 150)
+LOGO = {"maxWidth": LOGO_BOX[0], "maxHeight": LOGO_BOX[1]}
 LOGO_HEIGHTS = (50, 70, 90, 110, 130, 150)
 
 Slide = namedtuple("Slide", "key source line title size logo plot backdrop")
@@ -276,10 +277,10 @@ def slide(source, item, texts, image_url, now, rank=None, dark_logos=()):
         title=title_text(title, size),
         size=size,
         # A logo too dark for our ground (measured by the plugin) gives way to the name
-        logo=image_url(logo[0], "Logo", logo[1], maxWidth=LOGO_WIDTH)
+        logo=image_url(logo[0], "Logo", logo[1], **LOGO)
         if all(logo) and logo[1] not in dark_logos else "",
         plot=fit.clamp(item.get("Overview") or "", *PLOT)[0],
-        backdrop=image_url(ref[0], "Backdrop", ref[1], index=0, fillWidth=BACKDROP_WIDTH),
+        backdrop=image_url(ref[0], "Backdrop", ref[1], index=0, **BACKDROP),
     )
 
 

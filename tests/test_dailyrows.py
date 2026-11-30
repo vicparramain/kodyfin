@@ -281,6 +281,45 @@ def test_closing_kodi_stops_the_work_and_writes_nothing(world, tmp_path):
     assert not summary.complete and cache is None
 
 
+def test_the_work_gives_way_between_its_steps_not_only_before_its_requests(world, tmp_path):
+    """The scoring of the rows asks the server for nothing: it pauses between rows all the same, so
+    a user coming back waits one step, not the whole scoring (the service's pause then holds it)."""
+    index, api, trend, _ = world
+    seen = []
+
+    def pause():
+        seen.append(len(api.calls) + trend.requests)  # every request of the work so far
+        return False
+    summary, cache, _ = make(world, tmp_path, pause=pause)
+    assert summary.complete and cache
+    # Pauses with no request since the one before: the steps between the requests
+    between = sum(1 for before, after in zip(seen, seen[1:]) if before == after)
+    assert between >= 8
+
+
+def test_closing_kodi_during_the_scoring_stops_it_there(world, tmp_path):
+    """Once every request of the rows went out, the scoring's own pauses still stop the work."""
+    index, api, trend, _ = world
+    (tmp_path / "first").mkdir()
+    made = make(world, tmp_path / "first")[0]
+    asked = []
+
+    def pause():
+        asked.append(len(api.calls) + trend.requests)
+        # The fourth pause without a request since the one before: in the scoring
+        return sum(1 for before, after in zip(asked, asked[1:]) if before == after) >= 4
+    (tmp_path / "second").mkdir()
+    summary, cache, _ = make(world, tmp_path / "second", pause=pause)
+    assert made.complete and not summary.complete and cache is None
+
+
+def test_the_catalog_is_read_in_steps(monkeypatch):
+    rows_read, paused = [], []
+    for row in dailyrows._in_steps(range(5000), lambda: paused.append(len(rows_read)), step=2000):
+        rows_read.append(row)
+    assert len(rows_read) == 5000 and paused == [2000, 4000]
+
+
 def test_the_filter_gives_way_when_it_would_leave_a_row_empty(world, tmp_path):
     index, api, trend, lib = world
     api.suggestions["f01"] = [{"Id": "k1"}, {"Id": "k4"}]  # only children's films are like it

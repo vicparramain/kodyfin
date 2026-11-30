@@ -8,6 +8,18 @@ from . import genres, roles
 
 TICKS_PER_SECOND = 10000000
 
+# What the server sends of each picture: never more than it is drawn at 1080p, the focus's zoom
+# (1.06) included, as Kodi decodes each to a texture of the size it gets (spec: Performance).
+# fill*: the picture covers the box (the skin's aspectratio scale crops it); max*: it fits inside.
+POSTER = {"fillWidth": 256, "fillHeight": 384}  # posters of 240x360, zoomed 254x382
+LANDSCAPE = {"fillWidth": 376, "fillHeight": 212}  # cards and episodes of 352x198 (zoomed 373x210), tiles of 352x176
+BACKDROP = {"fillWidth": 1280}  # the hero's 1400x820: a 16:9 backdrop comes at 1280x720
+# A poster blurred for the hero of a title without a backdrop, whose box only its width covers:
+# at three quarters of the size and of the blur it looks the same once drawn, a 960x1440 texture
+# instead of 1280x1920
+BLURRED = {"fillWidth": 960, "blur": 30}
+LOGO = {"maxWidth": 900, "maxHeight": 108}  # the hero's 900x96, the movie page's 900x108, the cards' 200x56
+
 
 class Texts(roles.Texts):
     """Templates for the visible texts. English here; the plugin fills them from strings.po."""
@@ -151,9 +163,9 @@ def artwork(item, image_url, dark_logos=()):
     art = {}
 
     if episode and item.get("SeriesPrimaryImageTag"):
-        art["poster"] = image_url(item["SeriesId"], "Primary", item["SeriesPrimaryImageTag"], fillWidth=300)
+        art["poster"] = image_url(item["SeriesId"], "Primary", item["SeriesPrimaryImageTag"], **POSTER)
     elif not episode and tags.get("Primary"):
-        art["poster"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=300)
+        art["poster"] = image_url(item["Id"], "Primary", tags["Primary"], **POSTER)
 
     if episode:
         thumb = (item.get("ParentThumbItemId"), item.get("ParentThumbImageTag"))
@@ -166,26 +178,26 @@ def artwork(item, image_url, dark_logos=()):
 
     kind = None
     if all(thumb):
-        art["landscape"] = image_url(thumb[0], "Thumb", thumb[1], fillWidth=480)
+        art["landscape"] = image_url(thumb[0], "Thumb", thumb[1], **LANDSCAPE)
         kind = "thumb"
     elif all(backdrop):
-        art["landscape"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, fillWidth=480)
+        art["landscape"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, **LANDSCAPE)
         kind = "backdrop"
     elif episode and tags.get("Primary"):
-        art["landscape"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=480)
+        art["landscape"] = image_url(item["Id"], "Primary", tags["Primary"], **LANDSCAPE)
         kind = "still"
     if all(backdrop):
-        art["fanart"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, fillWidth=1280)
+        art["fanart"] = image_url(backdrop[0], "Backdrop", backdrop[1], index=0, **BACKDROP)
     else:
         # No backdrop: the poster blurred by the server (no live blur on the TV), else the still.
         poster = ((item.get("SeriesId"), item.get("SeriesPrimaryImageTag")) if episode
                   else (item.get("Id"), tags.get("Primary")))
         if all(poster):
-            art["fanart"] = image_url(poster[0], "Primary", poster[1], fillWidth=1280, blur=40)
+            art["fanart"] = image_url(poster[0], "Primary", poster[1], **BLURRED)
         elif kind == "still":
-            art["fanart"] = image_url(item["Id"], "Primary", tags["Primary"], fillWidth=1280)
+            art["fanart"] = image_url(item["Id"], "Primary", tags["Primary"], **BACKDROP)
     if all(logo) and logo[1] not in dark_logos:  # a dark logo vanishes on our ground
-        art["clearlogo"] = image_url(logo[0], "Logo", logo[1], maxWidth=900)
+        art["clearlogo"] = image_url(logo[0], "Logo", logo[1], **LOGO)
     if "landscape" in art:
         art["thumb"] = art["landscape"]
     return art, kind
