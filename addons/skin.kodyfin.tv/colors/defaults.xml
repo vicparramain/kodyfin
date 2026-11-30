@@ -37,6 +37,8 @@
   <color name="rankline">B3F4F5F7</color>
   <color name="dim">8C050608</color>
   <color name="dialogdim">A8050608</color>
+  <!-- Ponme al día (mockup 116): the page or the paused frame under the recap, at 80 % -->
+  <color name="recapdim">CC050608</color>
   <!-- Player: segment marks on the seek bar, transport buttons at rest (Pausa a little
        stronger), a clear layer where Kodi needs a texture it should not draw -->
   <color name="segment">99F4F5F7</color>
