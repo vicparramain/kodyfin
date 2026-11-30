@@ -26,6 +26,8 @@
   <include file="AiIncludes.xml"/>
   <!-- Inicio's carousel of today's picks (mockup 108) -->
   <include file="CarouselIncludes.xml"/>
+  <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
+  <include file="RecapIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 
@@ -1264,6 +1266,9 @@
       <include content="PageButtonSlot"><param name="id" value="$PARAM[id]7"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageHeartSlot"><param name="id" value="$PARAM[id]8"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
       <include content="PageRateSlot"><param name="id" value="$PARAM[id]0"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
+      <!-- Ponme al día (mockup 115, RecapIncludes.xml): $PARAM[id]89, and 99 round, as a place's
+           labelled ids are its own and one digit, and its round ones start with 9 -->
+      <include content="PageRecapSlot"><param name="id" value="$PARAM[id]89"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
       <!-- A full row (mockup 37): the same buttons, round, ids $PARAM[id]91 to 98 -->
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]91"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]92"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="$PARAM[round]"/></include>
@@ -1274,6 +1279,7 @@
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]97"/><param name="n" value="$PARAM[n]"/><param name="icon" value="more"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundHeart"><param name="id" value="$PARAM[id]98"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundRate"><param name="id" value="$PARAM[id]90"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
+      <include content="PageRoundRecap"><param name="id" value="$PARAM[id]99"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
     </definition>
   </include>
 

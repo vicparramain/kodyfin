@@ -318,3 +318,86 @@ msgstr "¿Sin subtítulos en español? Gemini traduce otros mientras ves"
 msgctxt "#32378"
 msgid "no full subtitles"
 msgstr "sin subtítulos completos"
+
+# Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py): where a recap ends, the panel's span,
+# the offer's note, the busy lines and why there is no text
+
+msgctxt "#32410"
+msgid "Up to {ref}, minute {minute}"
+msgstr "Hasta {ref}, minuto {minute}"
+
+msgctxt "#32411"
+msgid "Up to the end of {ref}"
+msgstr "Hasta el final de {ref}"
+
+msgctxt "#32412"
+msgid "Up to minute {minute}"
+msgstr "Hasta el minuto {minute}"
+
+msgctxt "#32413"
+msgid "S{season} · E{episode}"
+msgstr "T{season} · E{episode}"
+
+msgctxt "#32414"
+msgid "The last {minutes} minutes"
+msgstr "Los últimos {minutes} minutos"
+
+msgctxt "#32415"
+msgid "From the start"
+msgstr "Desde el principio"
+
+msgctxt "#32416"
+msgid "You left it {count} days ago"
+msgstr "La dejasteis hace {count} días"
+
+msgctxt "#32417"
+msgid "You left it {count} weeks ago"
+msgstr "La dejasteis hace {count} semanas"
+
+msgctxt "#32418"
+msgid "You left it {count} months ago"
+msgstr "La dejasteis hace {count} meses"
+
+msgctxt "#32419"
+msgid "Going over what you've watched…"
+msgstr "Repasando lo que habéis visto…"
+
+msgctxt "#32420"
+msgid "Going over the last minutes…"
+msgstr "Repasando los últimos minutos…"
+
+msgctxt "#32421"
+msgid "Reading the subtitles for the first time: it can take a couple of minutes"
+msgstr "Leyendo los subtítulos por primera vez: puede tardar un par de minutos"
+
+msgctxt "#32422"
+msgid "Hardly a word is said in the last {minutes} minutes."
+msgstr "En los últimos {minutes} minutos apenas se habla."
+
+msgctxt "#32423"
+msgid "There's nothing to tell yet: nothing of it has been watched."
+msgstr "Aún no hay nada que contar: no habéis visto nada."
+
+msgctxt "#32424"
+msgid "Without subtitles there's nothing to go on."
+msgstr "Sin subtítulos no hay de dónde sacarlo."
+
+msgctxt "#32425"
+msgid "Gemini's quota for today is used up. Try again tomorrow."
+msgstr "Se ha agotado la cuota de Gemini de hoy. Prueba mañana."
+
+msgctxt "#32426"
+msgid "Google doesn't accept the Gemini key (Ajustes › Cuentas)."
+msgstr "Google no acepta la clave de Gemini (Ajustes › Cuentas)."
+
+msgctxt "#32427"
+msgid "It didn't work out. Try again in a moment."
+msgstr "No ha salido bien. Prueba otra vez en un momento."
+
+msgctxt "#32428"
+msgid "Add a Gemini key in Ajustes › Cuentas."
+msgstr "Añade una clave de Gemini en Ajustes › Cuentas."
+
+msgctxt "#32429"
+msgid "Still reading the subtitles: try again in a minute."
+msgstr "Aún estoy leyendo los subtítulos: prueba en un minuto."
