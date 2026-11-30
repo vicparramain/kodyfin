@@ -3054,6 +3054,9 @@ def run(argv):
         # The path this page was called with: the skin draws a page only while it is the window's
         # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
         LISTING.set({"path": argv[0] + argv[2]})
+    if params.get("page") == "item" and LISTING.properties.get("kodyfin.id"):
+        # Its set of pictures: the other one than the last page's (fastpage.art_slot, PagePictures)
+        LISTING.set({"artslot": fastpage.art_slot(LISTING.properties["kodyfin.id"])})
     items = [entry.data(address, folder) for address, entry, folder in listed]
     if done:
         xbmcplugin.setContent(handle, "videos")
@@ -3157,7 +3160,8 @@ def keep(params, items, query):
     kept = fastpage.folder()
     if BEGUN <= max(pagecache.epochs(kept)):
         return None  # a mark or a sync came while this call listed: what it got may be from before it
-    properties = {key: value for key, value in LISTING.properties.items() if key != "kodyfin.path"}
+    properties = {key: value for key, value in LISTING.properties.items()
+                  if key not in ("kodyfin.path", "kodyfin.artslot")}
     for key in fastpage.opening(found, params, properties):
         properties.pop(key, None)
     value = pagecache.entry(found, query, BEGUN, fastpage.stamp(), properties, LISTING.category, items)
