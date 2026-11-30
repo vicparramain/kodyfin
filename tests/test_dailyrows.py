@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from kodyfin import dailyrows, discovery, following, rows, serverindex, tmdb
+from kodyfin import dailyrows, discovery, following, rows, searchpool, serverindex, tmdb
 
 NOW = datetime.datetime(2026, 11, 29, 10, 0, 0)
 TODAY = datetime.date(2026, 11, 29)
@@ -24,6 +24,9 @@ class FakeIndex(object):
 
     def catalog(self):
         return iter(self.rows)
+
+    def imdb_keys(self):
+        return {("Movie", "tt-f01"): "Movie:tmdb:f01"}
 
 
 class FakeApi(object):
@@ -315,6 +318,49 @@ def test_closing_kodi_during_the_scoring_stops_it_there(world, tmp_path):
     (tmp_path / "second").mkdir()
     summary, cache, _ = make(world, tmp_path / "second", pause=pause)
     assert made.complete and not summary.complete and cache is None
+
+
+def test_buscar_s_pool_is_made_last_with_its_cards(world, tmp_path):
+    """The titles Buscar's AI row may offer, from the rows' own catalog, each with its card (a request
+    per 100, no people); the next pass keeps the cards."""
+    index, api, trend, _ = world
+    asked, facts = [], api.facts
+    api.facts = lambda ids, people=True: asked.append((len(ids), people)) or facts(ids, people)
+    path = str(tmp_path / searchpool.FILENAME)
+    summary, cache, messages = make(world, tmp_path, search_path=path)
+    assert cache and messages == []
+    pool, why = searchpool.load(path, serverindex.fingerprint(api), rows.hidden_ids(api.views()), TODAY)
+    assert why == "" and summary.search == (len(pool.keys), len(pool.keys))
+    cards = [count for count, people in asked if not people]
+    assert sum(cards) == len(pool.keys) and max(cards) <= searchpool.CARD_CHUNK
+    # Not the hidden library's, nor what the user began; the children's are there for "para niños"
+    assert "Movie:tmdb:cam" not in pool.keys and "Movie:tmdb:f01" not in pool.keys and "Movie:tmdb:k1" in pool.keys
+    assert pool.card("Movie:tmdb:f02") is not None and dict(pool.imdb_keys().mapping()) == index.imdb_keys()
+    assert pool.history == summary.ai["history"] and pool.profile == summary.ai["profile"]
+    del asked[:]
+    again, _, _ = make(world, tmp_path, search_path=path)
+    assert [one for one in asked if not one[1]] == [] and again.search == summary.search
+
+
+def test_closing_kodi_while_buscar_s_pool_is_made_keeps_the_last_file(world, tmp_path):
+    counted = []
+
+    def counting():
+        counted.append(1)
+        return False
+    (tmp_path / "rows").mkdir()
+    make(world, tmp_path / "rows", pause=counting)
+    path = tmp_path / "search" / searchpool.FILENAME
+    path.parent.mkdir()
+    path.write_text("the last one", encoding="utf-8")
+    asked = []
+
+    def stopping():  # Kodi closes at the first pause after the rows' own
+        asked.append(1)
+        return len(asked) > len(counted)
+    summary, cache, _ = make(world, tmp_path / "search", search_path=str(path), pause=stopping)
+    assert summary.complete and cache and summary.search is None and len(asked) == len(counted) + 1
+    assert path.read_text(encoding="utf-8") == "the last one"
 
 
 def test_the_catalog_is_read_in_steps(monkeypatch):

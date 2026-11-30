@@ -26,6 +26,10 @@ read already, and the cards of the titles that get a reason with the history's p
 per 50, about 2 s in all: kodyfin.reasons): the service asks Gemini afterwards, and again within the
 day should that fail.
 
+Last, with search_path, Buscar's AI row gets its pool for the day (kodyfin.searchpool: the titles it
+may offer, worked out from the same catalog and AI input, with their cards), so a request in Buscar
+only loads a file.
+
 No Kodi imports: the service passes the clients, the paths and the pause.
 """
 
@@ -56,8 +60,10 @@ CATALOG_STEP = 2000
 
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
 # complete: False when Kodi closed first or the index was not ready (nothing written); ai: the AI's
-# daily input (kodyfin.ai.daily_input), None when the rows were not made.
-Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb ai", defaults=(None,))
+# daily input (kodyfin.ai.daily_input), None when the rows were not made; search: Buscar's pool
+# (prepare_search: its cards and titles), None when it was not made.
+Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb ai search",
+                     defaults=(None, None))
 
 
 class Stopped(Exception):
@@ -238,7 +244,7 @@ def user_ratings(ask, api, records, played):
 
 
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
-         tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None):
+         tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None, search_path=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
@@ -248,6 +254,7 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     that turns the rows. tmdb_client: for tests. trakt: {"ratings", "watched"} while a Trakt
     account is connected (discovery.add_trakt), read once a day by the service. following_path:
     where the ledger of the series the user watches goes (kodyfin.following), made after the rows.
+    search_path: where Buscar's AI row finds its pool ready (kodyfin.searchpool), made last.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -258,9 +265,9 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     cache = TmdbCache(tmdb_cache, now)
     tmdb = _Tmdb(client, cache, ask, log)
 
-    def summary(made, genres=0, complete=True, ai_input=None):
+    def summary(made, genres=0, complete=True, ai_input=None, search=None):
         return Summary(made, genres, ask.requests, client.requests if client else 0,
-                       time.monotonic() - started, complete, tmdb.state, ai_input)
+                       time.monotonic() - started, complete, tmdb.state, ai_input, search)
 
     try:
         views = ask(api.views)
@@ -449,7 +456,35 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             warm_logos(ask, api, ids + library_newest(ask, api, views, log), logos)
         except Stopped:
             pass  # the plugin measures what is left
-    return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]), ai_input=ai_input)
+    search = None
+    if search_path:
+        try:
+            search = prepare_search(ask, api, index, catalog, hidden, skipped, ai_input, day, search_path, log)
+        except Stopped:
+            pass  # the file stays as it was; Buscar builds its pool itself until the next pass
+        except Exception as error:  # neither may the rows' AI input be lost: Buscar builds its pool itself
+            log("Buscar's pool: {!r}".format(error))
+    return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]), ai_input=ai_input,
+                   search=search)
+
+
+def prepare_search(ask, api, index, catalog, hidden, skipped, ai_input, day, path, log):
+    """Buscar's AI row ahead (kodyfin.searchpool): the pool for the day, the cards of the last file that
+    still serve and up to CARDS_A_DAY new ones (a request per 100, without people), written at the
+    end. Returns (cards, titles Buscar may offer)."""
+    from . import searchpool
+    source = serverindex.fingerprint(api)
+    previous = searchpool.cards_of(searchpool.read(path), source, ask.between)
+    ask.between()
+    draft = searchpool.Draft(catalog, hidden, skipped, ai_input, index.imdb_keys(), day, source, previous,
+                             ask.between)
+    try:
+        for chunk in _chunks(draft.wanted(), searchpool.CARD_CHUNK):
+            draft.add(ask(api.facts, chunk, False))
+    except jellyfin.JellyfinError as error:
+        log("Buscar's cards: {}; the rest at the next pass".format(error))
+    draft.write(path, ask.between)
+    return draft.counts()
 
 
 def follow(ask, api, tmdb, catalog, history, favourites, path, now, source):
