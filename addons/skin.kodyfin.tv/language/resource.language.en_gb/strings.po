@@ -1352,3 +1352,53 @@ msgstr ""
 msgctxt "#32334"
 msgid "◀ ▶ moves it · OK leaves it here · Back, as it was"
 msgstr ""
+
+# The control centre (boards L29, L30): the clock's stop on the top bar, the panel's sections and rows
+msgctxt "#32340"
+msgid "Control centre"
+msgstr ""
+
+msgctxt "#32341"
+msgid "Network"
+msgstr ""
+
+msgctxt "#32342"
+msgid "Wi-Fi"
+msgstr ""
+
+msgctxt "#32343"
+msgid "Sound"
+msgstr ""
+
+msgctxt "#32344"
+msgid "More sound settings"
+msgstr ""
+
+msgctxt "#32345"
+msgid "Switch off in…"
+msgstr ""
+
+msgctxt "#32346"
+msgid "No"
+msgstr ""
+
+msgctxt "#32348"
+msgid "At the end of the episode"
+msgstr ""
+
+msgctxt "#32349"
+msgid "The TV switches off at"
+msgstr ""
+
+msgctxt "#32350"
+msgid "The TV switches off at the end of the episode"
+msgstr ""
+
+msgctxt "#32351"
+msgid "Back to close"
+msgstr ""
+
+# The control centre's date, the day's and the month's names Kodi's own
+msgctxt "#32352"
+msgid "{weekday}, {day} {month}"
+msgstr ""

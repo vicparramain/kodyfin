@@ -31,6 +31,8 @@
     <font><name>query</name><filename>Inter-SemiBold.ttf</filename><size>56</size></font>
     <!-- The screensaver's time, as mockups 40 and 41 draw it -->
     <font><name>bigclock</name><filename>JetBrainsMono-Medium.ttf</filename><size>112</size></font>
+    <!-- The control centre's time (board L30) -->
+    <font><name>clockpanel</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>64</size></font>
 
     <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
     <font><name>display60</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>60</size><style>uppercase</style></font>

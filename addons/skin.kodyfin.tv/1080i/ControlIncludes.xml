@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The control centre's pieces (Custom_1160_Control.xml; boards L29, L30 and L36): its sections, rows
+     that open Android's pages, and the timer's chips. It follows the mode. -->
+<includes>
+  <!-- A section's name, quiet, with room above it (top) -->
+  <include name="ControlSection">
+    <param name="label"/>
+    <param name="top" default="0"/>
+    <definition>
+      <control type="image">
+        <width>544</width>
+        <height>$PARAM[top]</height>
+      </control>
+      <control type="label">
+        <width>544</width>
+        <height>34</height>
+        <aligny>center</aligny>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$PARAM[label]</label>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A row that opens one of Android's pages (L30): 544x64, its icon, its name, a value and the arrow
+       of what leaves Kodyfin. OK tells the service (so coming back finds the focus here, not on an app's
+       tile) and opens the page as the service says (launch: the Home property with
+       StartAndroidActivity's parameters); on a computer only the service hears of it. -->
+  <include name="ControlRow">
+    <param name="id"/>
+    <param name="icon"/>
+    <param name="label"/>
+    <param name="value"/>
+    <param name="launch"/>
+    <param name="up" default="noop"/>
+    <param name="down" default="noop"/>
+    <definition>
+      <control type="group">
+        <width>544</width>
+        <height>72</height>
+        <control type="button" id="$PARAM[id]">
+          <width>544</width>
+          <height>64</height>
+          <label/>
+          <texturefocus border="18,14,18,14" colordiffuse="text">settings/row12.png</texturefocus>
+          <texturenofocus border="18,14,18,14" colordiffuse="panelrow">settings/row12.png</texturenofocus>
+          <pulseonselect>false</pulseonselect>
+          <onup>$PARAM[up]</onup>
+          <ondown>$PARAM[down]</ondown>
+          <onleft>noop</onleft>
+          <onright>noop</onright>
+          <onclick>NotifyAll(service.kodyfin,android.settings)</onclick>
+          <onclick condition="System.Platform.Android">StartAndroidActivity($INFO[Window(Home).Property($PARAM[launch])])</onclick>
+        </control>
+        <control type="image">
+          <left>20</left>
+          <top>19</top>
+          <width>26</width>
+          <height>26</height>
+          <texture colordiffuse="text">control/$PARAM[icon].png</texture>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>20</left>
+          <top>19</top>
+          <width>26</width>
+          <height>26</height>
+          <texture colordiffuse="ink">control/$PARAM[icon].png</texture>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="label">
+          <left>60</left>
+          <width>300</width>
+          <height>64</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <label>$PARAM[label]</label>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="label">
+          <left>60</left>
+          <width>300</width>
+          <height>64</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>ink</textcolor>
+          <label>$PARAM[label]</label>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="label">
+          <left>300</left>
+          <width>184</width>
+          <height>64</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>mono19</font>
+          <textcolor>body</textcolor>
+          <label>$PARAM[value]</label>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="label">
+          <left>300</left>
+          <width>184</width>
+          <height>64</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>mono19</font>
+          <textcolor>inksub</textcolor>
+          <label>$PARAM[value]</label>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>502</left>
+          <top>22</top>
+          <width>20</width>
+          <height>20</height>
+          <texture colordiffuse="body">settings/external.png</texture>
+          <visible>!Control.HasFocus($PARAM[id])</visible>
+        </control>
+        <control type="image">
+          <left>502</left>
+          <top>22</top>
+          <width>20</width>
+          <height>20</height>
+          <texture colordiffuse="ink">settings/external.png</texture>
+          <visible>Control.HasFocus($PARAM[id])</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+
+  <!-- A chip of Apagar en (L30): one togglebutton, as its look follows a state the panel changes in
+       place; the timer in use (the service's kodyfin.sleep.minutes) carries the accent's dot and a soft
+       fill, the focused one is white -->
+  <include name="ControlChip">
+    <param name="id"/>
+    <param name="minutes"/>
+    <param name="label"/>
+    <definition>
+      <control type="togglebutton" id="$PARAM[id]">
+        <width>auto</width>
+        <height>48</height>
+        <label>$PARAM[label]</label>
+        <altlabel>[COLOR accent]●[/COLOR]  $PARAM[label]</altlabel>
+        <font>label22</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <textoffsetx>20</textoffsetx>
+        <aligny>center</aligny>
+        <pulseonselect>false</pulseonselect>
+        <texturefocus border="24" colordiffuse="text">shapes/r22.png</texturefocus>
+        <texturenofocus border="24" colordiffuse="line">shapes/outline-r22.png</texturenofocus>
+        <alttexturefocus border="24" colordiffuse="text">shapes/r22.png</alttexturefocus>
+        <alttexturenofocus border="24" colordiffuse="selected">shapes/r22.png</alttexturenofocus>
+        <usealttexture>String.IsEqual(Window(Home).Property(kodyfin.sleep.minutes),$PARAM[minutes])</usealttexture>
+        <onclick>NotifyAll(service.kodyfin,sleep.$PARAM[minutes])</onclick>
+      </control>
+    </definition>
+  </include>
+
+  <!-- When the TV switches off: at the end of the episode, else at the timer's time -->
+  <variable name="ControlSleepLine">
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.sleep))">$LOCALIZE[32350]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.sleep.at))">$LOCALIZE[32349] $INFO[Window(Home).Property(kodyfin.sleep.at)]</value>
+  </variable>
+</includes>
