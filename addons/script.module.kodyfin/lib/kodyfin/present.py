@@ -8,11 +8,14 @@ from . import genres, roles
 
 TICKS_PER_SECOND = 10000000
 
-# What the server sends of each picture: never more than it is drawn at 1080p, the focus's zoom
-# (1.06) included, as Kodi decodes each to a texture of the size it gets (spec: Performance).
+# What the server sends of each picture: about what it is drawn at 1080p, the focus's zoom (1.06)
+# included, as Kodi decodes each to a texture of the size it gets (spec: Performance). Posters and
+# cards keep a quarter more: at exactly their drawn size they looked softer on the TV (the user,
+# 30 November 2026: "la calidad en general de la interfaz ha empeorado"), and the smaller pictures
+# did not cause the stutter that was measured (rows loading for the first time did).
 # fill*: the picture covers the box (the skin's aspectratio scale crops it); max*: it fits inside.
-POSTER = {"fillWidth": 256, "fillHeight": 384}  # posters of 240x360, zoomed 254x382
-LANDSCAPE = {"fillWidth": 376, "fillHeight": 212}  # cards and episodes of 352x198 (zoomed 373x210), tiles of 352x176
+POSTER = {"fillWidth": 300, "fillHeight": 450}  # posters of 240x360, zoomed 254x382, with headroom
+LANDSCAPE = {"fillWidth": 480, "fillHeight": 270}  # cards and episodes of 352x198 (zoomed 373x210), tiles of 352x176
 BACKDROP = {"fillWidth": 1280}  # the hero's 1400x820: a 16:9 backdrop comes at 1280x720
 # A poster blurred for the hero of a title without a backdrop, whose box only its width covers:
 # at three quarters of the size and of the blur it looks the same once drawn, a 960x1440 texture
