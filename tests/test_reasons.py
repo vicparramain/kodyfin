@@ -246,3 +246,35 @@ def test_a_true_reason_stays_when_no_safe_one_is_left():
 ])
 def test_the_forms_of_a_reason(reason, form):
     assert reasons.pattern(reason) == form
+
+
+@pytest.mark.parametrize("entry, reason, kept", [
+    # Numbers in words are numbers too, years included
+    (FILM, "Noventa y dos minutos de mareas", "Noventa y dos minutos de mareas"),
+    (dict(FILM, minutes=100), "Cien minutos en un acantilado gallego", "Cien minutos en un acantilado gallego"),
+    (FILM, "Ciento veinte minutos de terror", ""),
+    (FILM, "Terror gallego de dos mil veinticuatro", "Terror gallego de dos mil veinticuatro"),
+    (FILM, "Terror gallego de dos mil diecinueve", ""),
+    # The best rated is of its year, said so
+    (dict(FILM, best=True), "La mejor nota de vuestras películas", ""),
+    (dict(FILM, best=True), "La mejor nota de su año en un acantilado", "La mejor nota de su año en un acantilado"),
+    # A country by its name: the card's, or a place of the premise
+    (FILM, "Terror en España, junto al mar", "Terror en España, junto al mar"),
+    (FILM, "Terror en México, junto al mar", ""),
+    (dict(FILM, countries=["Guatemala"]), "Noventa minutos de terror en Guatemala",
+     "Noventa minutos de terror en Guatemala"),  # 92 minutes, five either way; a country the card names
+    (dict(FILM, countries=["Guatemala"]), "Setenta minutos de terror en Guatemala", ""),
+])
+def test_numbers_years_and_countries_in_words(entry, reason, kept):
+    check = reasons.Check(reason, entry, HISTORY)
+    assert check.ok() == kept, check.why
+
+
+def test_a_reason_that_says_more_than_its_form_stays_over_the_form_s_share():
+    row = _row(6)
+    written = ["{} minutos de faros en la costa".format(90 + n) for n in range(6)]  # count and premise each
+    found = reasons.settle(list(zip(row, written)), HISTORY)
+    assert [reason for _, reason in found] == written
+    bare = ["{} minutos de drama".format(90 + n) for n in range(6)]  # a count, and genres alone
+    found = reasons.settle(list(zip(row, bare)), HISTORY)
+    assert sum(1 for _, reason in found if reason in bare) == reasons.quota(6)
