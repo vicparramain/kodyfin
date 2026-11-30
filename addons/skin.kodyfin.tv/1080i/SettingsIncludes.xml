@@ -25,7 +25,8 @@
     </control>
   </include>
 
-  <!-- A screen's way in: content fades in rising 24 px, 200 ms (Motion: section change) -->
+  <!-- A screen's way in: content fades in rising 24 px, 200 ms (Motion: section change); and out,
+       160 ms, as it leaves (Kodi plays it before it opens the next window), where it went in one frame -->
   <include name="SettingsOpen">
     <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
       <effect type="fade" start="0" end="100" time="200"/>
@@ -34,6 +35,7 @@
     <animation type="WindowOpen" reversible="false">
       <effect type="fade" start="0" end="100" time="200"/>
     </animation>
+    <include>PageClose</include>
   </include>
 
   <!-- The line over a screen's heading: mono, in capitals, quiet (the boards space its letters,

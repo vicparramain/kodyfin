@@ -2402,6 +2402,9 @@ def menu_texts():
     return localised
 
 
+# An item page's rows, by their ?row= name, whose items say the page they are for (property for)
+PAGE_ROWS = ("cast", "similar", "saga", "seasons")
+
 # Buttons that stand for a list's item: the carousel's Ver ficha, for its list of picks (Rows.xml: the
 # list never takes the focus)
 STAND_INS = {"5052": "5050"}
@@ -2596,6 +2599,13 @@ def run(argv):
         # The path this page was called with: the skin draws a page only while it is the window's
         # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
         xbmcplugin.setProperty(handle, "kodyfin.path", argv[0] + argv[2])
+    page_of_row = params.get("series") if params.get("row") == "episodes" else (
+        params.get("id") if params.get("row") in PAGE_ROWS else None)
+    if page_of_row:
+        # Whose page a row's items are for: a row keeps its last items while its new path loads, and
+        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml)
+        for _, entry, _ in listed:
+            entry.setProperty("for", page_of_row)
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)

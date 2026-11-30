@@ -55,6 +55,9 @@
       <animation type="WindowOpen" reversible="false">
         <effect type="fade" start="0" end="100" time="200"/>
       </animation>
+      <!-- Out as Buscar leaves (Kodi plays it before it opens the next window), where it went in one
+           frame before Inicio rose -->
+      <include>PageClose</include>
 
       <!-- ===================== Results ===================== -->
       <!-- Nothing typed: this week's Top 10, as on Inicio, from the service's daily rows -->

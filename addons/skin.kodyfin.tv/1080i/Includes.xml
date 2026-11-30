@@ -1220,6 +1220,35 @@
        (a series left a minute ago) for a moment before the new one came. The plugin publishes the
        path it was called with (kodyfin.path); Kodi sets the window's path to the new one as it opens. -->
   <expression name="PageCurrent">String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</expression>
+  <!-- A page of the video window fades out as the window closes (Back to Inicio, the player, Buscar):
+       Kodi plays a window's close animation before it opens the next (CGUIWindowManager's
+       CloseWindowSync), so the page no longer vanishes in one frame before the next place fades in.
+       Not as the page hides for another listing (a Hidden fade there lost the focus). -->
+  <include name="PageClose">
+    <animation type="WindowClose" reversible="false">
+      <effect type="fade" start="100" end="0" time="160"/>
+    </animation>
+  </include>
+  <!-- An item page's row holds this page's items (the plugin's property for on each): a row keeps
+       its last items while its new path loads, so opening a film after another showed the other's
+       Reparto under it for most of a second. Each row and its title fade in as their own items come. -->
+  <!-- Unseen at once while another page's, fading in 200 ms as its own come: two fades that multiply,
+       as a Conditional fade not reversible goes back to nothing, not to its start, when its condition
+       turns false (the stale Reparto showed through one) -->
+  <include name="RowFresh">
+    <param name="fresh"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="0" condition="![$PARAM[fresh]]">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="200" reversible="false" condition="$PARAM[fresh]">Conditional</animation>
+    </definition>
+  </include>
+  <expression name="MovieCastFresh">String.IsEqual(Container(800).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.movieid))</expression>
+  <expression name="MovieSagaFresh">String.IsEqual(Container(805).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.movieid))</expression>
+  <expression name="MovieSimilarFresh">String.IsEqual(Container(810).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.movieid))</expression>
+  <expression name="SeriesTabsFresh">String.IsEqual(Container(601).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.seriesid))</expression>
+  <expression name="SeriesEpisodesFresh">String.IsEqual(Container(700).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.seriesid))</expression>
+  <expression name="SeriesCastFresh">String.IsEqual(Container(801).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.seriesid))</expression>
+  <expression name="SeriesSimilarFresh">String.IsEqual(Container(811).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.seriesid))</expression>
   <!-- The movie page's saga (mockup 87): its row holds films (it folds away while it has none) -->
   <expression name="PageHasSaga">Integer.IsGreater(Container(805).NumItems,0)</expression>
   <expression name="VideoBarAway">[String.IsEqual(Container.Property(kodyfin.page),movie) + [Control.HasFocus(800) | Control.HasFocus(805) | Control.HasFocus(810)]] | [String.IsEqual(Container.Property(kodyfin.page),series) + [Control.HasFocus(601) | Control.HasFocus(700) | Control.HasFocus(801) | Control.HasFocus(811)]] | [String.IsEqual(Container.Property(kodyfin.page),person) + Control.HasFocus(830) + $EXP[PersonRow1]] | [String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[GridBarAway]] | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListOnShows] + $EXP[ListHasMovies]]</expression>
