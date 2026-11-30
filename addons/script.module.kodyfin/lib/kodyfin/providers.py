@@ -65,22 +65,26 @@ LOGO_SIZE, LOGO_SIZE_LARGE = "w45", "w92"
 # A title's offer: its kind, TMDb's provider, the service's name, TMDb's logo of the provider
 Offer = namedtuple("Offer", "kind provider name logo")
 # A service of Mis servicios: its key, name, TMDb's providers for Spain (its plans, and the store whose
-# rentals play in its app), its Android packages (the TV's, first) and what opens a title's search in it
-# ({query}: the title, quoted; "" opens the app at its home)
-Service = namedtuple("Service", "key name providers packages link")
+# rentals play in its app), its Android packages (the TV's, first), what opens a title's search in it
+# ({query}: the title, quoted; "" opens the app at its home), and which of its providers rent and sell.
+# TMDb's discover matches a provider and a kind each on its own: Elysium, a subscription on Movistar
+# Plus+ and for rent on Prime Video's store (10), came back for "Prime Video, subscription". So a store
+# goes in a discover only with Mostrar alquiler y compra (discover_ids); Rakuten TV's 35 rents, sells and
+# has free titles with ads, so it counts as one.
+Service = namedtuple("Service", "key name providers packages link stores", defaults=((),))
 SERVICES = (
     Service("netflix", "Netflix", (8, 1796, 175), ("com.netflix.ninja",), "nflx://www.netflix.com/search?q={query}"),
     Service("prime", "Prime Video", (119, 2100, 9, 10), ("com.amazon.amazonvideo.livingroom",),
-            "https://app.primevideo.com/search?phrase={query}"),
+            "https://app.primevideo.com/search?phrase={query}", (10,)),
     Service("disney", "Disney+", (337,), ("com.disney.disneyplus",), "https://www.disneyplus.com/search?q={query}"),
     Service("max", "HBO Max", (1899, 384), ("com.wbd.stream", "com.hbo.hbonow"), ""),
     Service("movistar", "Movistar Plus+", (2241, 149), ("es.plus.yomvi",), ""),
     Service("filmin", "Filmin", (63, 64), ("com.filmin.androidtv", "com.filmin.filmin"), ""),
     Service("skyshowtime", "SkyShowtime", (1773,), ("com.skyshowtime.skyshowtime.google",), ""),
-    Service("appletv", "Apple TV", (350, 2), ("com.apple.atve.androidtv.appletv",), ""),
+    Service("appletv", "Apple TV", (350, 2), ("com.apple.atve.androidtv.appletv",), "", (2,)),
     Service("atresplayer", "atresplayer", (62,), ("com.a3.sgt",), ""),
     Service("rtve", "RTVE Play", (541,), ("com.rtve.rtveplay",), ""),
-    Service("rakuten", "Rakuten TV", (35,), ("tv.wuaki.apptv", "tv.wuaki"), ""),
+    Service("rakuten", "Rakuten TV", (35,), ("tv.wuaki.apptv", "tv.wuaki"), "", (35,)),
     Service("pluto", "Pluto TV", (300,), ("tv.pluto.android",), ""),
     Service("crunchyroll", "Crunchyroll", (283,), (), ""),
     Service("mubi", "MUBI", (11,), ("com.mubi",), ""),
@@ -205,6 +209,13 @@ def plain(text):
 
 def service(key):
     return _SERVICES.get(key)
+
+
+def discover_ids(entry, rent_buy=False):
+    """The providers of a service (Service) to ask TMDb's discover about: its plans, and its stores only with
+    Mostrar alquiler y compra, as discover would otherwise take a film for rent there and on another
+    service's plan for one on this service's plan."""
+    return tuple(provider for provider in entry.providers if rent_buy or provider not in entry.stores)
 
 
 def package_on_tv(entry, installed):

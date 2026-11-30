@@ -60,6 +60,17 @@ def test_only_the_users_services_count_and_rentals_only_when_asked():
     assert providers.mine(found, set()) == []
 
 
+def test_a_stores_providers_go_in_a_discover_only_with_rentals_and_purchases():
+    # TMDb's discover matches a provider and a kind each on its own: a store's id with "subscription" finds
+    # films for rent there and on another service's plan
+    prime, netflix = providers.service("prime"), providers.service("netflix")
+    assert providers.discover_ids(prime) == (119, 2100, 9)
+    assert providers.discover_ids(prime, rent_buy=True) == (119, 2100, 9, 10)
+    assert providers.discover_ids(netflix) == netflix.providers
+    assert providers.discover_ids(providers.service("rakuten")) == ()  # it rents and sells: asked with them on
+    assert providers.discover_ids(providers.service("appletv")) == (350,)
+
+
 def test_the_users_services_follow_the_tv_unless_switched():
     tv = {"com.netflix.ninja": "Netflix", "com.made.up.hbo": "HBO Max", "com.made.up.other": "Otra"}
     # By default, the services whose app is on the TV, by package or by name
