@@ -970,14 +970,6 @@ msgctxt "#31549"
 msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
 msgstr ""
 
-msgctxt "#31570"
-msgid "Don't know what to watch?"
-msgstr ""
-
-msgctxt "#31572"
-msgid "Another"
-msgstr ""
-
 # Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
 msgctxt "#31610"
 msgid "Setup"
@@ -1128,19 +1120,11 @@ msgid "Recommendations with AI"
 msgstr ""
 
 msgctxt "#31675"
-msgid "Chosen for you, why for the pick and the AI row in Search"
+msgid "Chosen for you, why for Home's carousel and the AI row in Search"
 msgstr ""
 
 msgctxt "#31676"
 msgid "AI: Gemini, by Google, with what you ask for and the title, year and genres of what you watched and what is available. It can be wrong."
-msgstr ""
-
-msgctxt "#31710"
-msgid "today"
-msgstr ""
-
-msgctxt "#31711"
-msgid "of"
 msgstr ""
 
 msgctxt "#31712"
@@ -1149,6 +1133,10 @@ msgstr ""
 
 msgctxt "#31713"
 msgid "View details"
+msgstr ""
+
+msgctxt "#31714"
+msgid "Carousel at the top"
 msgstr ""
 
 msgctxt "#31780"
