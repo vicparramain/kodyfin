@@ -105,6 +105,8 @@ class FakeTmdb(object):
         self.parts = {}
         self.recs = {}  # (kind, id) -> [(kind, id)]
         self.next = {}  # series -> (air date, season, episode)
+        self.titles = {}  # (kind, id) -> details with watch/providers appended, for the user's services
+        self.discovered = {}  # kind -> [(kind, id)]: De tus géneros on the user's services
         self.requests = 0
         self.calls = []
 
@@ -133,6 +135,16 @@ class FakeTmdb(object):
     def next_episode(self, series_id):
         self._call("next " + series_id)
         return self.next.get(series_id)
+
+    def details(self, kind, tmdb_id):
+        self._call("details {}:{}".format(kind, tmdb_id))
+        return self.titles.get((kind, tmdb_id))
+
+    def discover_titles(self, kind, genre_ids, provider_ids, kinds, region="ES", min_votes=200, page=1):
+        self._call("discover {} {} {} {}".format(kind, ",".join(map(str, genre_ids)), ",".join(map(str, provider_ids)),
+                                                 page))
+        found = self.discovered.get(kind, [])
+        return found[(page - 1) * 20:page * 20], max(1, (len(found) + 19) // 20)
 
     def close(self):
         pass
@@ -447,3 +459,66 @@ def test_a_pick_from_a_saga_not_begun_is_its_first_film(world, tmp_path):
     _, cache, _ = make(world, tmp_path)
     picks = cache["rows"]["pick"]
     assert "u1" in picks and "u2" not in picks  # the saga is offered from its start
+
+
+def on_service(title, provider=8, kind="Movie", votes=800, rating=7.5):
+    """TMDb's details of an invented title the server lacks, with where to watch it in Spain."""
+    movie = kind == "Movie"
+    return {"title" if movie else "name": title, "vote_count": votes, "vote_average": rating, "poster_path": "/x.jpg",
+            "overview": "Inventada.", "genres": [{"name": "Terror"}],
+            "release_date" if movie else "first_air_date": "2023-05-05",
+            "watch/providers": {"results": {"ES": {"flatrate": [{"provider_id": provider, "provider_name": "Netflix",
+                                                                 "display_priority": 0, "logo_path": "/n.png"}]}}}}
+
+
+def test_the_users_services_fill_the_rows_after_the_servers(world, tmp_path):
+    from kodyfin import dismissed, providers
+    index, api, trend, _ = world
+    trend.trend = trend.trend + [("Movie", "900701"), ("Movie", "900702"), ("Series", "900703")]
+    # Porque viste follows f01 today: its recommendations; Recomendado's seeds' are f01's and f03's
+    trend.recs[("Movie", "f01")] = trend.recs[("Movie", "f01")] + [("Movie", "900711"), ("Movie", "900712")]
+    trend.recs[("Movie", "f03")] = trend.recs[("Movie", "f03")] + [("Movie", "900711"), ("Movie", "900713")]
+    trend.discovered = {"Movie": [("Movie", "900721"), ("Movie", "f05")], "Series": [("Series", "900722")]}
+    # f03, finished, is the first of a saga whose second film the server lacks
+    trend.collections["f03"] = "C2"
+    trend.parts["C2"] = [("f03", "2000-01-01"), ("900731", "2007-01-01")]
+    trend.titles = {("Movie", "900701"): on_service("Tendencia en Netflix"),
+                    ("Movie", "900702"): on_service("Solo en cines", provider=2241),
+                    ("Series", "900703"): on_service("Vista en Trakt", kind="Series"),
+                    ("Movie", "900711"): on_service("Porque la viste"), ("Movie", "900712"): on_service("Apartada"),
+                    ("Movie", "900713"): on_service("Recomendada"),
+                    ("Movie", "900721"): on_service("De tu género"), ("Series", "900722"): on_service("Serie", kind="Series"),
+                    ("Movie", "900731"): on_service("La saga sigue")}
+    put_aside = str(tmp_path / dismissed.FILENAME)
+    dismissed.add(put_aside, "Movie:900712", dismissed.NOT_FOR_ME)
+    watch = str(tmp_path / providers.FILENAME)
+    summary, cache, messages = make(world, tmp_path, trakt={"ratings": [], "watched": [["Series", "900703"]]},
+                                    outside={"services": ["netflix"], "rent_buy": False, "watch": watch,
+                                             "dismissed": put_aside})
+    assert messages == []
+    found = {row: [entry["tmdb"] for entry in entries] for row, entries in cache["outside"].items()}
+    # Movistar's is not one of theirs, Trakt's history and No me interesa stay out, the server's own never
+    assert found["top10"] == ["900701"] and found["saga"] == ["900731"]
+    # 900711 goes with Porque viste, which takes titles first: a title in one row only
+    assert found["because"] == ["900711"] and found["recommended"] == ["900713"]
+    assert sorted(found["unwatched"]) == ["900721", "900722"]  # by taste, the day's turn between equals
+    assert cache["outside_services"] == ["netflix"]
+    first = cache["outside"]["top10"][0]
+    assert first["service"] == "netflix" and first["title"] == "Tendencia en Netflix" and first["poster"] == "/x.jpg"
+    # The server's rows are as they were: the services' titles live beside them
+    assert cache["rows"]["top10"] == ["f20", "sh1", "k2"]
+    # What TMDb answered is in the plugin's cache, for the dialogs and tomorrow
+    kept = providers.load(watch)["titles"]
+    assert "Movie:900701" in kept and kept["Movie:900701"]["about"]["title"] == "Tendencia en Netflix"
+    assert summary.outside["asked"] == len([call for call in trend.calls if call.startswith("details")])
+    # Tomorrow's pass asks TMDb only for what it did not keep
+    trend.calls = []
+    make(world, tmp_path, outside={"services": ["netflix"], "watch": watch, "dismissed": put_aside})
+    assert not [call for call in trend.calls if call.startswith("details Movie:9007")]
+
+
+def test_without_services_or_tmdb_the_rows_stay_the_servers(world, tmp_path):
+    _, cache, _ = make(world, tmp_path, outside={"services": [], "watch": str(tmp_path / "watch.json")})
+    assert "outside" not in cache
+    _, cache, _ = make(world, tmp_path, tmdb_client=None, outside={"services": ["netflix"]})
+    assert "outside" not in cache

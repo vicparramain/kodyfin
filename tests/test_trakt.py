@@ -377,3 +377,20 @@ def test_a_rating_waits_in_the_outbox_only_while_an_account_is_connected(tmp_pat
     with open(os.path.join(folder, trakt.OUTBOX, "9999999999999-broken.json"), "w") as broken:
         broken.write("{not json")
     assert trakt.pending_ratings(folder)[-1][1] is None
+
+
+def test_ya_la_he_visto_waits_in_the_outbox_beside_the_ratings(tmp_path):
+    folder = str(tmp_path / "trakt")
+    assert not trakt.queue_seen(folder, "Movie", "900901")  # no account: nothing to send it to
+    trakt.write_account(folder, trakt.new_account(GRANTED, SETTINGS))
+    assert trakt.queue_seen(folder, "Movie", "900901", "Río inventado", 2024, now=1795000000)
+    assert trakt.queue_seen(folder, "Series", "900902", "Costa inventada", "2019", now=1795000001)
+    assert not trakt.queue_seen(folder, "Movie", "not-an-id")
+    assert trakt.queue_rating(folder, MOVIE, "love", now=1795000002)
+    assert [(job["media"], job["tmdb"], job["year"]) for _, job in trakt.pending_seen(folder)] == [
+        ("Movie", "900901", 2024), ("Series", "900902", 2019)]
+    assert [job["rating"] for _, job in trakt.pending_ratings(folder)] == [10]  # each its own
+    # A whole series: its show with when it was watched and no seasons, every episode (Trakt's document)
+    assert trakt.seen_body("Series", "900902", "Costa inventada", 2019, 1795000001) == {"shows": [
+        {"ids": {"tmdb": 900902}, "title": "Costa inventada", "year": 2019, "watched_at": "2026-11-18T11:06:41.000Z"}]}
+    assert trakt.seen_body("Movie", "900901") == {"movies": [{"ids": {"tmdb": 900901}}]}
