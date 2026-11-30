@@ -68,6 +68,15 @@ def test_a_title_card_credits_in_capitals_and_the_dubs_credits_are_signs():
     assert found == [(5560, 5562)]
 
 
+def test_signs_read_from_pictures_are_signs_too():
+    # A track read from pictures takes I for l and ¡ for i: the end card is still a sign
+    film = [subtitletext.Cue(*cue) for cue in talk(3000, 3260)]
+    found = endcredits.lines(film + [subtitletext.Cue(3269, 3271, "iSí!"), subtitletext.Cue(3378, 3381, "FlN"),
+                                     subtitletext.Cue(3382, 3386, "iHASTA LA PRÓXlMA AVENTURA!"),
+                                     subtitletext.Cue(3390, 3392, "DÍA 1")])
+    assert found[-1] == (3269, 3271)
+
+
 def test_a_scene_after_the_credits_is_stepped_aside_for():
     # The credits roll from 5600 s; at the very end a short scene with three lines
     post = [(5962, 5964, "¿Hay alguien?"), (5966, 5968, "Aquí."), (5970, 5973, "Ya era hora.")]
