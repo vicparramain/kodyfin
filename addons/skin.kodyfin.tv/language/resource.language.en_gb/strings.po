@@ -512,7 +512,7 @@ msgid "How what you watch starts and sounds. It holds for every film and series.
 msgstr ""
 
 msgctxt "#31301"
-msgid "The look, the screensaver and the clock."
+msgid "The look, the screensaver, the clock and the weather."
 msgstr ""
 
 msgctxt "#31302"
@@ -1245,4 +1245,17 @@ msgstr ""
 
 msgctxt "#31961"
 msgid "Weather icons: Lucide (ISC licence)"
+msgstr ""
+
+# Ajustes, Pantalla: the city of the weather beside the clock (WEATHER, 2405)
+msgctxt "#31962"
+msgid "Weather"
+msgstr ""
+
+msgctxt "#31963"
+msgid "City"
+msgstr ""
+
+msgctxt "#31964"
+msgid "The weather's, beside the clock. Unless you type one, your connection's, which is approximate."
 msgstr ""
