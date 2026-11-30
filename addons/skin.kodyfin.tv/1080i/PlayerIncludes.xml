@@ -503,8 +503,9 @@
        tells it what was picked with NotifyAll and the service acts through JSON-RPC. A row:
        544x64 with 6 between. Each row's button has no look of its own (the group draws it) and
        hides with its group, so the rows' Up and Down pass over what is hidden. Ids: audio rows
-       9350 + their place (1 to 8), subtitle rows 9360 + theirs (0, off, to 23), Buscar subtítulos
-       9385, the delays 9390 and 9391, the switches 9392 and 9393. Back from any of them returns to the button, 9201. -->
+       9350 + their place (1 to 8), subtitle rows 9360 + theirs (0, off, to 23), Español ·
+       traducidos con IA 9384 (after Desactivados), Buscar subtítulos 9385, the delays 9390 and
+       9391, the switches 9392 and 9393. Back from any of them returns to the button, 9201. -->
 
   <!-- A section's name in the panel's list, with room above it but for the first -->
   <include name="OsdListSection">
@@ -843,6 +844,67 @@
     </definition>
   </include>
 
+  <!-- Español · traducidos con IA (the service's aisubs.py): after Desactivados while the title has
+       no Spanish subtitles but a text track Gemini can translate. Its name and detail as a track's
+       (kodyfin.np.ainame, aidetail), the translation's state on a second line (ainote: where it comes
+       from, translating, or why it paused), and the check on the first while it is the one in use
+       (aion). OK picks it; Up and Down as the tracks around it. -->
+  <include name="OsdAiSubtitlesRow">
+    <control type="group">
+      <width>544</width>
+      <height>64</height>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.ai))</visible>
+      <include content="OsdListGround"><param name="id" value="9384"/></include>
+      <control type="label">
+        <left>20</left>
+        <top>8</top>
+        <width>464</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>text</textcolor>
+        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR meta],[/COLOR]]</label>
+        <visible>!Control.HasFocus(9384)</visible>
+      </control>
+      <control type="label">
+        <left>20</left>
+        <top>8</top>
+        <width>464</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>ink</textcolor>
+        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR inksub],[/COLOR]]</label>
+        <visible>Control.HasFocus(9384)</visible>
+      </control>
+      <include content="OsdListText">
+        <param name="id" value="9384"/>
+        <param name="label" value="$INFO[Window(Home).Property(kodyfin.np.ainote)]"/>
+        <param name="top" value="38"/>
+        <param name="width" value="504"/>
+        <param name="height" value="20"/>
+        <param name="font" value="hint"/>
+        <param name="rest" value="meta"/>
+        <param name="focused" value="inksub"/>
+      </include>
+      <control type="image">
+        <left>500</left>
+        <top>10</top>
+        <width>24</width>
+        <height>24</height>
+        <texture colordiffuse="accent">osd/icons/check.png</texture>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.aion))</visible>
+      </control>
+      <include content="OsdListButton">
+        <param name="id" value="9384"/>
+        <param name="click" value="NotifyAll(service.kodyfin,subtitles.ai)"/>
+        <param name="up" value="9360"/>
+        <param name="down" value="9361"/>
+        <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.ai))"/>
+      </include>
+    </control>
+  </include>
+
   <include name="OsdTracksPanel">
     <include content="OsdPanelDim">
       <param name="group" value="9310"/>
@@ -877,8 +939,9 @@
         <include content="OsdTrackButton"><param name="id" value="9357"/><param name="kind" value="a"/><param name="n" value="7"/><param name="place" value="6"/><param name="pick" value="audio.7"/><param name="up" value="9356"/><param name="down" value="9358"/></include>
         <include content="OsdTrackButton"><param name="id" value="9358"/><param name="kind" value="a"/><param name="n" value="8"/><param name="place" value="7"/><param name="pick" value="audio.8"/><param name="up" value="9357"/><param name="down" value="9360"/></include>
         <include content="OsdListSection"><param name="label" value="$LOCALIZE[31112]"/></include>
-        <include content="OsdTrackButton"><param name="id" value="9360"/><param name="kind" value="s"/><param name="n" value="0"/><param name="place" value="0"/><param name="pick" value="subtitles.0"/><param name="up" value="9358"/><param name="down" value="9361"/></include>
-        <include content="OsdTrackButton"><param name="id" value="9361"/><param name="kind" value="s"/><param name="n" value="1"/><param name="place" value="1"/><param name="pick" value="subtitles.1"/><param name="up" value="9360"/><param name="down" value="9362"/></include>
+        <include content="OsdTrackButton"><param name="id" value="9360"/><param name="kind" value="s"/><param name="n" value="0"/><param name="place" value="0"/><param name="pick" value="subtitles.0"/><param name="up" value="9358"/><param name="down" value="9384"/></include>
+        <include>OsdAiSubtitlesRow</include>
+        <include content="OsdTrackButton"><param name="id" value="9361"/><param name="kind" value="s"/><param name="n" value="1"/><param name="place" value="1"/><param name="pick" value="subtitles.1"/><param name="up" value="9384"/><param name="down" value="9362"/></include>
         <include content="OsdTrackButton"><param name="id" value="9362"/><param name="kind" value="s"/><param name="n" value="2"/><param name="place" value="2"/><param name="pick" value="subtitles.2"/><param name="up" value="9361"/><param name="down" value="9363"/></include>
         <include content="OsdTrackButton"><param name="id" value="9363"/><param name="kind" value="s"/><param name="n" value="3"/><param name="place" value="3"/><param name="pick" value="subtitles.3"/><param name="up" value="9362"/><param name="down" value="9364"/></include>
         <include content="OsdTrackButton"><param name="id" value="9364"/><param name="kind" value="s"/><param name="n" value="4"/><param name="place" value="4"/><param name="pick" value="subtitles.4"/><param name="up" value="9363"/><param name="down" value="9365"/></include>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The AI's picks (mockups 100 to 104): rows of posters with the reason Gemini wrote under each. -->
+<!-- The AI's picks (mockups 100, 113 and 114): rows of posters with the reason Gemini wrote under each. -->
 <includes>
-  <!-- Elegidas para ti (mockup 100), and Buscar's answer to Dime qué te apetece (mockup 103): PosterLayouts
+  <!-- Elegidas para ti (mockup 100), and Buscar's AI rows (mockups 113 and 114): PosterLayouts
        with the reason under the poster, two lines of Inter 19 at most (the plugin cuts it to them with an
        ellipsis: ListItem.Property(reason)), quiet, in white on the focused poster. Layouts of 264x444:
        the poster at 4,4, the reason 14 px under it; the focused poster grows by 11 px downwards, so its
@@ -68,5 +68,66 @@
         </control>
       </focusedlayout>
     </definition>
+  </include>
+
+  <!-- Buscar's "Es esta" (mockup 114): the one title Gemini recognised, its poster and beside it its line
+       (ListItem.Property(meta): "Película · 1993 · 1 h 41 min · Comedia") and plot (ListItem.Property(plot),
+       cut by the plugin to three lines of Inter 26 in 860 px), as Inicio's hero says them. One item, as wide
+       as the row. Param list: the list's id. -->
+  <include name="FoundLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="1236" height="368">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+        <include>FoundText</include>
+      </itemlayout>
+      <focusedlayout width="1236" height="368">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="124,184"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18">shapes/ring-r12.png</texture>
+            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+        <include>FoundText</include>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <include name="FoundText">
+    <control type="label">
+      <left>284</left>
+      <top>12</top>
+      <width>900</width>
+      <height>30</height>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>meta</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(meta)]</label>
+    </control>
+    <control type="textbox">
+      <left>284</left>
+      <top>64</top>
+      <width>860</width>
+      <height>120</height>
+      <font>body</font>
+      <textcolor>body</textcolor>
+      <label>$INFO[ListItem.Property(plot)]</label>
+    </control>
   </include>
 </includes>

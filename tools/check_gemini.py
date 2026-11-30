@@ -14,6 +14,9 @@ Usage: python tools/check_gemini.py [--discovery local_copy.json] [--model name]
    themed rows. It spends one request of the day's quota. --record file keeps Google's whole
    answer, which holds invented titles only (the tests' tests/fixtures/gemini_themes.json comes
    from it; gemini_daily.json, from before the themed rows, from LIVE_INPUT alone).
+   With --find "text", the request is Buscar's instead (kodyfin.ai.ask on LIVE_INPUT's invented
+   titles): the tests' tests/fixtures/gemini_find.json comes from one that describes a film, whose
+   answer names real, well-known titles and none of the household's.
 
 Read-only. The key goes in the x-goog-api-key header and is never printed.
 """
@@ -33,7 +36,8 @@ DISCOVERY = "https://generativelanguage.googleapis.com/$discovery/rest?version=v
 
 # (purpose, method name under resources.models.methods, HTTP method, path)
 METHODS = [
-    ("Every request: Elegidas para ti, the picks' reasons, the themed rows, Dime qué te apetece", "generateContent", "POST",
+    ("Every request: Elegidas para ti, the picks' reasons, the themed rows, Dime qué te apetece, Ponme al día, "
+     "¿Qué me he perdido?", "generateContent", "POST",
      "v1beta/{+model}:generateContent"),
     ("The key's check (Ajustes, the setup wizard) and this tool: the model's description", "get", "GET",
      "v1beta/{+name}"),
@@ -45,7 +49,7 @@ FIELDS = {
     "GenerateContentRequest": ["contents", "systemInstruction", "generationConfig", "store"],
     "Content": ["parts", "role"],
     "Part": ["text", "thought"],
-    "GenerationConfig": ["responseFormat", "maxOutputTokens", "thinkingConfig"],
+    "GenerationConfig": ["responseFormat", "maxOutputTokens", "thinkingConfig", "temperature"],
     "ResponseFormatConfig": ["text"],
     "TextResponseFormat": ["mimeType", "schema"],
     "ThinkingConfig": ["thinkingLevel"],
@@ -63,9 +67,9 @@ ENUMS = {
     ("Candidate", "finishReason"): ["STOP", "MAX_TOKENS", "SAFETY"],
 }
 
-# JSON Schema keywords our answer schemas use (kodyfin.ai._picked), as the structured output guide
-# lists them (aistudio.google.com/docs/structured-output, read 29 November 2026)
-SCHEMA_KEYWORDS = ["type", "properties", "required", "items", "maxItems", "minimum", "maximum"]
+# JSON Schema keywords our answer schemas use (kodyfin.ai._picked, ask_prompt's), as the structured
+# output guide lists them (aistudio.google.com/docs/structured-output, read 29 November 2026)
+SCHEMA_KEYWORDS = ["type", "properties", "required", "items", "maxItems", "minimum", "maximum", "enum"]
 
 
 def load_discovery(local):
@@ -212,9 +216,31 @@ def sanitised(answer):
     return answer
 
 
-def check_live(key, model, record=None):
-    """One daily request on THEMES_INPUT (Elegidas para ti, the picks' reasons and the themed rows);
-    record: a file for Google's whole answer (invented titles only), which the tests replay."""
+def check_find(client, text):
+    """One Buscar request on LIVE_INPUT's history and candidates: what Gemini made of text."""
+    started = time.monotonic()
+    try:
+        reply = ai.ask(client, text, LIVE_INPUT["history"], LIVE_INPUT["candidates"])
+    except ai.AiError as error:
+        print("  FAILED  generateContent: {} ({}), {:.1f} s".format(error.kind, error, time.monotonic() - started))
+        return 1
+    finally:
+        client.close()
+    answer = reply.answer
+    print("  ok      generateContent with {}: {}, {} guesses ({}), {} picks, {:.2f} s ({} tries), tokens {}".format(
+        answer.model, answer.data.get("pide"), len(reply.guesses), "sure" if reply.sure else "not sure",
+        len(reply.picks), answer.seconds, answer.tries, answer.usage))
+    for guess in reply.guesses:
+        print("          {} ({}) · {} · {}".format(guess.title, guess.year, guess.kind, guess.clue))
+    for pick in reply.picks:
+        print("          {} · {}".format(pick["entry"]["title"], pick["reason"]))
+    return 0
+
+
+def check_live(key, model, record=None, find=None):
+    """One daily request on THEMES_INPUT (Elegidas para ti, the picks' reasons and the themed rows),
+    or with find one of Buscar's on LIVE_INPUT; record: a file for Google's whole answer (invented
+    titles only), which the tests replay."""
     client = ai.Client(key, model, timeout=30)
     if record:
         def recording(method, target, headers, body, send=client.transport):
@@ -223,6 +249,8 @@ def check_live(key, model, record=None):
                 kept.write(json.dumps(sanitised(json.loads(raw.decode("utf-8"))), ensure_ascii=False, indent=1) + "\n")
             return status, answer_headers, raw
         client.transport = recording
+    if find:
+        return check_find(client, find)
     started = time.monotonic()
     try:
         result, answer = ai.daily(client, THEMES_INPUT)
@@ -251,6 +279,7 @@ def main():
     parser.add_argument("--model", default=None, help="the model to check (kodyfin.ai.DEFAULT_MODEL)")
     parser.add_argument("--live", action="store_true", help="one small request, which spends one of the day's quota")
     parser.add_argument("--record", help="with --live: save Google's whole answer there (invented titles only)")
+    parser.add_argument("--find", help="with --live: Buscar's request for this text instead of the daily one")
     args = parser.parse_args()
     problems = check_discovery(load_discovery(args.discovery))
     key = read_env().get("GEMINI_API_KEY", "").strip()
@@ -262,7 +291,7 @@ def main():
         problems += check_model(key, model)
         if args.live:
             print("One live request")
-            problems += check_live(key, model, args.record)
+            problems += check_live(key, model, args.record, args.find)
     print("{} problem(s)".format(problems) if problems else "no problems")
     sys.exit(1 if problems else 0)
 

@@ -53,6 +53,8 @@
     <font><name>wordmark</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>34</size></font>
 
     <font><name>title34</name><filename>Inter-SemiBold.ttf</filename><size>34</size></font>
+    <!-- Buscar's query in two lines (mockups 113 and 114): 38 px apart, so the second clears the field's line -->
+    <font><name>query34</name><filename>Inter-SemiBold.ttf</filename><size>34</size><linespacing>0.93</linespacing></font>
     <font><name>title28</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
     <font><name>rating24</name><filename>Inter-SemiBold.ttf</filename><size>24</size></font>
     <font><name>body24</name><filename>Inter-Regular.ttf</filename><size>24</size><linespacing>1.24</linespacing></font>
