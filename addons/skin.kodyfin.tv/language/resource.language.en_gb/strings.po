@@ -726,7 +726,6 @@ msgctxt "#31380"
 msgid "Stops here and the TV turns itself off"
 msgstr ""
 
-
 # The player: the pause screen (mockup 70)
 msgctxt "#31381"
 msgid "YOU'RE WATCHING"
@@ -735,7 +734,6 @@ msgstr ""
 msgctxt "#31382"
 msgid "Ends at"
 msgstr ""
-
 
 # The player: how it plays, in the Info panel (mockup 74)
 msgctxt "#31383"
@@ -1145,18 +1143,6 @@ msgstr ""
 
 msgctxt "#31781"
 msgid "I didn't hear you"
-msgstr ""
-
-msgctxt "#31782"
-msgid "Speech recognition is not available on this device"
-msgstr ""
-
-msgctxt "#31783"
-msgid "Kodi has no permission to use the microphone"
-msgstr ""
-
-msgctxt "#31784"
-msgid "Speech recognition failed. Try again"
 msgstr ""
 
 msgctxt "#31785"

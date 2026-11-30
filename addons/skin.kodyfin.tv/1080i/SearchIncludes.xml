@@ -33,10 +33,7 @@
   <!-- The voice dialog's hint (DialogKeyboard.xml): what to say, with Gemini a request too
        (kodyfin.keyboard.ai), or what came of the listening (kodyfin.keyboard.heard, searchwindow.py) -->
   <variable name="KeyboardVoiceHint">
-    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),nomatch)">$LOCALIZE[31781]</value>
-    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),unavailable)">$LOCALIZE[31782]</value>
-    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.heard),permission)">$LOCALIZE[31783]</value>
-    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))">$LOCALIZE[31784]</value>
+    <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))">$LOCALIZE[31781]</value>
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.ai))">$LOCALIZE[31785]</value>
     <value>$LOCALIZE[31166]</value>
   </variable>

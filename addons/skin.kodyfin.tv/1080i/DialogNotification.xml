@@ -3,14 +3,9 @@
 <window>
   <!-- Kodi's speech to text says Escuchando… and its outcome (Ningún resultado…) in toasts headed Voz a
        texto, which only Buscar's voice dialog starts: that dialog says them itself (DialogKeyboard.xml's
-       hint), so they are never shown here. Kodi sets a toast's labels before it opens it, so the toast
-       hands its outcome to Buscar as it opens (searchwindow.confirm_heard), which closes it at once: the
-       next one opens the window again, and says its own. -->
-  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39179])">SetProperty(kodyfin.keyboard.toast,listening,home)</onload>
-  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39180])">SetProperty(kodyfin.keyboard.toast,nomatch,home)</onload>
-  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39178])">SetProperty(kodyfin.keyboard.toast,unavailable,home)</onload>
-  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39185])">SetProperty(kodyfin.keyboard.toast,permission,home)</onload>
-  <onload condition="$EXP[SpeechToast] + String.IsEqual(Control.GetLabel(402),$LOCALIZE[39181])">SetProperty(kodyfin.keyboard.toast,error,home)</onload>
+       hint, searchwindow.confirm_heard), so they never show here. The group's conditions read the toast's
+       own labels, which Kodi sets before it opens it; an onload's conditions could not (Kodi evaluates them
+       in its default context: the modal keyboard). -->
   <controls>
     <control type="group">
       <right>72</right>

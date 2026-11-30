@@ -725,7 +725,6 @@ msgctxt "#31380"
 msgid "Stops here and the TV turns itself off"
 msgstr "Para aquí y la tele se apaga sola"
 
-
 # The player: the pause screen (mockup 70)
 msgctxt "#31381"
 msgid "YOU'RE WATCHING"
@@ -734,7 +733,6 @@ msgstr "ESTÁS VIENDO"
 msgctxt "#31382"
 msgid "Ends at"
 msgstr "Termina a las"
-
 
 # The player: how it plays, in the Info panel (mockup 74)
 msgctxt "#31383"
@@ -1145,18 +1143,6 @@ msgstr "Un título, una persona o lo que os apetece"
 msgctxt "#31781"
 msgid "I didn't hear you"
 msgstr "No te he oído"
-
-msgctxt "#31782"
-msgid "Speech recognition is not available on this device"
-msgstr "El reconocimiento de voz no está disponible en este aparato"
-
-msgctxt "#31783"
-msgid "Kodi has no permission to use the microphone"
-msgstr "Kodi no tiene permiso para usar el micro"
-
-msgctxt "#31784"
-msgid "Speech recognition failed. Try again"
-msgstr "No he podido entenderte. Prueba otra vez"
 
 msgctxt "#31785"
 msgid "Say a title, a person or what you feel like"
