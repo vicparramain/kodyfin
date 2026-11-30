@@ -30,11 +30,12 @@
       <!-- ===== Sections: 440x64, 8 apart; the focused one white, the one on show at 10 % while
            its settings have the focus. Seven, each layout's 72 within the list's height: Kodi counts
            the items that fit by their layouts, and would scroll one away to show a seventh cut short ===== -->
+      <!-- Nine sections of 72 px, all in view -->
       <control type="list" id="100">
         <left>96</left>
         <top>212</top>
         <width>440</width>
-        <height>504</height>
+        <height>648</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
         <onup>9005</onup>
