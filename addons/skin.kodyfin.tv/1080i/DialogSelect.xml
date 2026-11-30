@@ -859,11 +859,50 @@
           <control type="image">
             <left>16</left>
             <top>12</top>
+            <width>71</width>
+            <height>40</height>
+            <texture background="true">$INFO[ListItem.Art(surface)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>37</left>
+            <top>18</top>
+            <width>28</width>
+            <height>28</height>
+            <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+            <aspectratio>keep</aspectratio>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>16</left>
+            <top>12</top>
+            <width>71</width>
+            <height>40</height>
+            <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="label">
+            <left>104</left>
+            <top>0</top>
+            <width>552</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>label</font>
+            <textcolor>body</textcolor>
+            <selectedcolor>body</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>16</left>
+            <top>12</top>
             <width>40</width>
             <height>40</height>
             <texture>$INFO[ListItem.Icon]</texture>
             <aspectratio>keep</aspectratio>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -876,7 +915,7 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -889,7 +928,7 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -902,7 +941,7 @@
             <textcolor>quiet</textcolor>
             <selectedcolor>quiet</selectedcolor>
             <label>$INFO[ListItem.Label2]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -915,7 +954,7 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -928,7 +967,7 @@
             <textcolor>body</textcolor>
             <selectedcolor>body</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -941,7 +980,7 @@
             <textcolor>quiet</textcolor>
             <selectedcolor>quiet</selectedcolor>
             <label>$INFO[ListItem.Label2]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon)</visible>
           </control>
         </itemlayout>
         <focusedlayout width="680" height="72">
@@ -996,11 +1035,50 @@
           <control type="image">
             <left>16</left>
             <top>12</top>
+            <width>71</width>
+            <height>40</height>
+            <texture background="true">$INFO[ListItem.Art(surface)]</texture>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>37</left>
+            <top>18</top>
+            <width>28</width>
+            <height>28</height>
+            <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+            <aspectratio>keep</aspectratio>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>16</left>
+            <top>12</top>
+            <width>71</width>
+            <height>40</height>
+            <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+            <aspectratio scalediffuse="false">scale</aspectratio>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="label">
+            <left>104</left>
+            <top>0</top>
+            <width>552</width>
+            <height>64</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>button</font>
+            <textcolor>ink</textcolor>
+            <selectedcolor>ink</selectedcolor>
+            <label>$INFO[ListItem.Label]</label>
+            <visible>!String.IsEmpty(ListItem.Property(tile))</visible>
+          </control>
+          <control type="image">
+            <left>16</left>
+            <top>12</top>
             <width>40</width>
             <height>40</height>
             <texture>$INFO[ListItem.Icon]</texture>
             <aspectratio>keep</aspectratio>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -1013,7 +1091,7 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -1026,7 +1104,7 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>72</left>
@@ -1039,7 +1117,7 @@
             <textcolor>inksub</textcolor>
             <selectedcolor>inksub</selectedcolor>
             <label>$INFO[ListItem.Label2]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !String.IsEmpty(ListItem.Icon)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -1052,7 +1130,7 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon) + !String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -1065,7 +1143,7 @@
             <textcolor>ink</textcolor>
             <selectedcolor>ink</selectedcolor>
             <label>$INFO[ListItem.Label]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon) + !!String.IsEmpty(ListItem.Label2)</visible>
           </control>
           <control type="label">
             <left>24</left>
@@ -1078,7 +1156,7 @@
             <textcolor>inksub</textcolor>
             <selectedcolor>inksub</selectedcolor>
             <label>$INFO[ListItem.Label2]</label>
-            <visible>String.IsEmpty(ListItem.Property(icon)) + !!String.IsEmpty(ListItem.Icon)</visible>
+            <visible>String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile)) + !!String.IsEmpty(ListItem.Icon)</visible>
           </control>
         </focusedlayout>
       </control>
