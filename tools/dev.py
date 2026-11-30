@@ -59,6 +59,10 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           install: RTVE Play arrives (a new install); uninstall and last change the
                           file as the companion would; each tells the service (Other.updated). clear
                           takes the stand-in and the row's file away; show prints the row
+  weather [<city>|network]  the weather's city by hand, as Ajustes' El tiempo keeps it (the service
+                          looks it up and asks at once), so the PC's captures, logs and reports never
+                          hold the network's place; network goes back to it. Then prints what
+                          Window(Home) holds of the weather, the city only when typed here
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
   restart                 stop and start Kodi
@@ -955,6 +959,28 @@ def cmd_apps(action="fake", *args):
     print("(* new, < last opened); source:", state["source"], "; companion:", state["companion"])
 
 
+def cmd_weather(*city):
+    """The weather's city, as Ajustes' El tiempo keeps it: a city by hand (looked up by the service,
+    which asks at once), so the PC's captures, logs and reports never hold the network's place; network
+    goes back to the network's. Then what Window(Home) holds of the weather, the city only when typed."""
+    name = " ".join(city).strip()
+    if name:
+        # A space for none: an empty argument may not reach the bridge (kodyfin.weather strips both)
+        print(bridge("setting", PLUGIN, "weather_city", " " if name == "network" else name))
+        print(bridge("setting", PLUGIN, "weather_place", " "))
+        print(bridge("async", "NotifyAll(service.kodyfin,weather)"))
+        time.sleep(4)  # a geocoding and a forecast, one after the other
+    labels =["Window(Home).Property(kodyfin.weather.{})".format(part) for part in
+              ("temp", "badge", "icon", "condition", "min", "max", "hours", "stamp", "city")]
+    values = rpc("XBMC.GetInfoLabels", {"labels": labels})
+    for label in labels:
+        part = label.split("kodyfin.weather.", 1)[1].rstrip(")")
+        value = values.get(label, "")
+        if part == "city" and not (name and name != "network"):
+            value = "(not shown: the network's place)" if value else ""
+        print(f"{part:10} {value}")
+
+
 def cmd_rpc(method, params="{}"):
     print(json.dumps(rpc(method, json.loads(params)), indent=2, ensure_ascii=False))
 
@@ -976,6 +1002,7 @@ COMMANDS = {
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
     "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
     "trakt": cmd_trakt, "opensubtitles": cmd_opensubtitles, "gemini": cmd_gemini, "apps": cmd_apps,
+    "weather": cmd_weather,
 }
 
 
