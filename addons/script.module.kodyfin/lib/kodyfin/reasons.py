@@ -684,7 +684,7 @@ class Check(object):
         names += re.findall(r"(?<![.!?¿¡]\s)(?<!^)\b([A-ZÁÉÍÓÚÑ][\w'’-]*(?:\s+(?:de\s+|del\s+)?[A-ZÁÉÍÓÚÑ][\w'’-]*)*)",
                             entry.get("premise") or "")
         for name in sorted(set(names), key=len, reverse=True):
-            if len(name) >= 3 and name.lower() != name:
+            if len(name) >= 3 and name.lower() != name and plain(name) not in _NATIONALITY_WORDS:
                 text = re.sub(r"(?<![\w«])" + re.escape(name.lower()) + r"(?![\w»])", name, text)
         return text
 
@@ -1018,17 +1018,32 @@ def pattern(reason):
     if re.match(r"(\d|una hora|dos horas|hora y|media hora|una temporada|anime de|anime corto|\w+ temporadas|"
                 r"\w+ episodios)", text):
         return "formato"
+    if re.search(r" \d+ (minutos|min|episodios|capitulos|temporadas)$", text) and ":" in reason:
+        return "cola"  # "Terror en un sótano: 75 minutos"
     if "tmdb" in text.split() or text.startswith("la mejor nota"):
         return "nota"
-    if re.match(r"(serie|pelicula|peli) \w+", text) and any(word in _NATIONALITY_WORDS for word in text.split()[1:2]):
-        return "pais"
+    if any(word in _NATIONALITY_WORDS for word in text.split()[1:2]):
+        return "pais"  # "Película argentina de terror", "Terror colombiano de 81 min"
     return None
+
+
+def turned(reason):
+    """A reason that opens with its count, the count last: "76 minutos de terror en una galería" ->
+    "Terror en una galería: 76 minutos", "73 minutos en una cárcel" -> "En una cárcel: 73 minutos";
+    None for any other."""
+    match = re.match(r"^(\d+) (minutos|min|episodios|capítulos|temporadas) (de|en|sobre|con|para) (.{6,})$",
+                     reason or "")
+    if not match:
+        return None
+    rest = match.group(4) if match.group(3) == "de" else match.group(3) + " " + match.group(4)
+    return rest[:1].upper() + rest[1:] + ": {} {}".format(match.group(1), match.group(2))
 
 
 # The hooks a form is made of: a reason of that form with another hook says more than the form
 FORM_KINDS = {"visto": {"watched"}, "vinculo": {"person", "watched"}, "con": {"person", "watched"},
               "autor": {"person", "watched"}, "como": {"person", "watched"}, "otra": set(),
-              "formato": {"count", "rating"}, "nota": {"rating", "best", "count"}, "pais": {"country"}}
+              "formato": {"count", "rating"}, "cola": {"count", "rating"}, "nota": {"rating", "best", "count"},
+              "pais": {"country", "count", "rating"}}
 
 
 def quota(count):
@@ -1103,9 +1118,10 @@ def safe_reasons(entry, history=()):
 
 def settle(pairs, history=(), request=None, count=None, fits=None):
     """[(entry, reason)] of a row, each reason checked (check) and the forms varied: no pattern in
-    more than quota(count) reasons (but one that says more than its form: "Veinticuatro episodios
-    en una ciudad flotante"), no watched title in more than SAME_TITLE, none said twice, and with
-    fits(reason) each fits its place. A reason that fails is replaced with a safe one: of the form
+    more than quota(count) reasons (one that opens with its count turns it last when that form has
+    room: "Terror en una galería: 76 minutos"; one that says more than its form stays: "Veinticuatro
+    episodios en una ciudad flotante"), no watched title in more than SAME_TITLE, none said twice, and
+    with fits(reason) each fits its place. A reason that fails is replaced with a safe one: of the form
     least used yet, or for Buscar's request the likeliest (a link, then the runtime or the episodes).
     With no safe one of a form left, a true reason of a form used up stays, else a safe one of a form
     used up, rather than none; "" when the card holds nothing to say."""
@@ -1128,6 +1144,8 @@ def settle(pairs, history=(), request=None, count=None, fits=None):
     for entry, reason in pairs:
         checked = Check(reason, entry, history, request)
         true = checked.ok() if reason else ""
+        if true and not free(true) and turned(true) and free(turned(true)):
+            true = turned(true)  # its count last, a form of its own: the same words, the row varied
         good = true if true and (free(true) or rich(checked, true)) else ""
         if not good:
             safe = list(enumerate(safe_reasons(entry, history)))
