@@ -104,7 +104,8 @@ def cmd_list(api, folder, args):
         where = ("{} S{}E{} {}".format(kind, point.season, point.episode, "end" if point.finished else
                                        "{:.0f} min".format(point.position / 60)) if kind == "series" else
                  "{} at {:.0f} min".format(kind, point.position / 60)) if point else "nothing seen"
-        kept = "kept" if point and recap.kept(store, point.item, recap.reading_order()) else ""
+        kept = "kept" if source and recap.subtitles_for(None, store, api.item(point.item), None, recap.reading_order(),
+                                                        fetch=False)[0] else ""
         print("{:2}. {:32.32} {:24} last {} text {} {}".format(number, name, where,
                                                                (point.last_played if point else "")[:10], texts, kept))
 

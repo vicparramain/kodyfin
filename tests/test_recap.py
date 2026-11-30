@@ -255,7 +255,6 @@ def test_a_track_of_signs_gives_way_to_the_dialogue(tmp_path):
     assert server.asked == [3, 4]  # the default first, as the file says, then the next
     again, asked = recap.subtitles_for(server, store, FILM, None, recap.reading_order())
     assert again.index == 4 and not asked and server.asked == [3, 4]  # kept: nothing asked
-    assert recap.kept(store, "film", recap.reading_order()).index == 4
 
 
 def test_without_fetching_only_what_is_kept_counts(tmp_path):

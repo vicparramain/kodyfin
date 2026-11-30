@@ -520,84 +520,37 @@ def shown(paragraphs):
 
 # ----- the subtitles kept on the device ----------------------------------------------------
 
-def kept(store, item_id, languages):
-    """The Subtitles of item_id the device already keeps (subtitletext.Store, any source or track),
-    the first of `languages` they read in first; None when none is kept. No request."""
-    try:
-        names = [name for name in os.listdir(store.folder)
-                 if name.startswith("{}_".format(item_id)) and name.endswith(".json")]
-    except OSError:
-        return None
-    found = []
-    for name in names:
-        parts = name[:-5].split("_")
-        if len(parts) != 3:
-            continue
-        try:
-            index = int(parts[2])
-        except ValueError:
-            continue
-        subtitles = store.get(parts[0], parts[1], index)
-        if subtitles and subtitles.cues:
-            found.append(subtitles)
-    if not found:
-        return None
-    order = list(languages)
-
-    def rank(subtitles):  # the language first, then the fullest (a forced track holds a few lines)
-        return (order.index(subtitles.language) if subtitles.language in order else len(order), -len(subtitles.cues))
-    return min(found, key=rank)
-
-
 def has_text(item, source_id=None):
     """Whether the item's source has a text subtitle track in any language, not only forced ones."""
     return any(not track.forced for track in subtitletext.text_tracks(subtitletext.media_source(item, source_id)))
 
 
-# A track with fewer cues than this for its runtime holds signs and songs, not the dialogue: files
-# often leave such a track unflagged, even as the default (the film Smile's default Spanish track:
-# 11 cues in 117 minutes, the full one 1,400)
-CUES_A_MINUTE = 1.5
-FEWEST_CUES = 20
-
-
-def enough(subtitles, runtime):
-    """Whether a track holds the dialogue of something `runtime` seconds long."""
-    return bool(subtitles) and len(subtitles.cues) >= max(FEWEST_CUES, CUES_A_MINUTE * (runtime or 0) / 60.0)
-
-
-def candidates(item, source_id, languages):
-    """The source's text tracks to read, in order: not forced, in one of `languages` (in their order),
-    the plain one before the one for the deaf, the default first among equals."""
-    order = list(languages)
-    found = [track for track in subtitletext.text_tracks(subtitletext.media_source(item, source_id))
-             if not track.forced and track.language in order]
-    found.sort(key=lambda track: (order.index(track.language), track.impaired, not track.default))
-    return found
-
-
-def subtitles_for(client, store, item, source_id, languages, fetch=True, timeout=subtitletext.FETCH_TIMEOUT):
-    """(Subtitles or None, asked): the dialogue of an item. One the device keeps when it is full
-    enough (enough), else, with fetch, its candidates fetched in order until one is: the first
-    request makes the server extract every text track of the file, so the next come at once. The
-    fullest found otherwise. asked: whether the server was asked for a track."""
-    runtime = _seconds((item or {}).get("RunTimeTicks"))
-    found = kept(store, (item or {}).get("Id"), languages)
-    if enough(found, runtime) or not fetch:
-        return (found if enough(found, runtime) else None), False
+def subtitles_for(client, store, item, source_id, languages, fetch=True):
+    """(Subtitles or None, asked): an item's dialogue, by kodyfin.subtitletext's one rule (ranked
+    candidates; a track of signs only, often left unflagged, passed over: full). One the device
+    keeps comes first, whatever its place, so nothing is asked when anything full is kept; else, with
+    fetch, first_full() fetches the candidates in order (the first request makes the server extract
+    every text track of the file, the next take 0.2 s). asked: whether the server was asked."""
     source = subtitletext.media_source(item, source_id)
-    fullest, asked = found, False
-    for track in candidates(item, source_id, languages):
-        asked = asked or store.get(item.get("Id"), source.get("Id"), track.index) is None
-        try:
-            subtitles = store.fetch(client, item.get("Id"), source.get("Id"), track, timeout=timeout)
-        except subtitletext.SubtitleError:
-            continue
-        if enough(subtitles, runtime):
-            return subtitles, asked
-        if not fullest or len(subtitles.cues) > len(fullest.cues):
-            fullest = subtitles
-    return (fullest if fullest and len(fullest.cues) >= FEWEST_CUES else None), asked
+    order = subtitletext.ranked(subtitletext.text_tracks(source), languages)
+    minutes = subtitletext.minutes_of(item)
+    item_id = (item or {}).get("Id")
+    kept = {}
+    for track in order:
+        found = store.get(item_id, source.get("Id"), track.index)
+        if found is not None:
+            kept[track.index] = found
+            if subtitletext.full(found.cues, minutes):
+                return found, False
+    if not fetch or client is None:
+        return None, False
+    try:
+        found = subtitletext.first_full(client, store, item, source_id, languages)
+    except subtitletext.SubtitleError:
+        return None, any(track.index not in kept for track in order)
+    places = [track.index for track in order]
+    tried = order[:places.index(found.index) + 1] if found.index in places else order
+    return found, any(track.index not in kept for track in tried)
 
 
 # ----- the recaps kept on the device -------------------------------------------------------
