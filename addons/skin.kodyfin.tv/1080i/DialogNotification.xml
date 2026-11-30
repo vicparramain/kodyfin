@@ -11,7 +11,7 @@
       <right>72</right>
       <top>112</top>
       <width>560</width>
-      <height>104</height>
+      <height>158</height>
       <animation effect="fade" start="100" end="0" time="0" condition="$EXP[SpeechToast]">Conditional</animation>
       <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
         <effect type="fade" start="0" end="100" time="220"/>
@@ -28,19 +28,60 @@
       <!-- Left of a side panel (the player's, the subtitle search, the technical details), which
            it would cover: an add-on's toast as it searches -->
       <animation effect="slide" end="-680,0" time="200" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(kodyfin.osdpanel)) | Window.IsVisible(subtitlesearch) | Window.IsVisible(playerprocessinfo)">Conditional</animation>
-      <control type="image">
-        <left>0</left>
-        <top>0</top>
-        <width>560</width>
-        <height>104</height>
-        <texture border="16" colordiffuse="dialog">shapes/r14.png</texture>
+      <!-- The box holds the message's lines: one, two, or three (27 px each, label22), as the copies of
+           the message out of sight measure it (9411 and 9412, one and two lines tall: Container(id).
+           HasNext when it needs more). Kodi ends a cut line with no ellipsis when it wraps, so the box
+           grows instead of cutting a usual message; one longer than three lines is cut after them. -->
+      <control type="group">
+        <visible>!Container(9411).HasNext</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>104</height>
+          <texture border="16" colordiffuse="dialog">shapes/r14.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>104</height>
+          <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
+        </control>
       </control>
-      <control type="image">
-        <left>0</left>
-        <top>0</top>
-        <width>560</width>
-        <height>104</height>
-        <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
+      <control type="group">
+        <visible>Container(9411).HasNext + !Container(9412).HasNext</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>131</height>
+          <texture border="16" colordiffuse="dialog">shapes/r14.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>131</height>
+          <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
+        </control>
+      </control>
+      <control type="group">
+        <visible>Container(9412).HasNext</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>158</height>
+          <texture border="16" colordiffuse="dialog">shapes/r14.png</texture>
+        </control>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>560</width>
+          <height>158</height>
+          <texture border="16" colordiffuse="dialogline">shapes/outline-r14.png</texture>
+        </control>
       </control>
       <!-- The icon Kodi names: for its info, warning and error our tiles (media/DefaultIcon*.png,
            tools/skin_assets.py notifications), else an add-on's own icon, cut to the same rounded
@@ -61,13 +102,44 @@
         <font>button22</font>
         <textcolor>text</textcolor>
       </control>
-      <control type="label" id="402">
+      <!-- The message: up to three lines (a label cut it after one with an ellipsis) -->
+      <control type="textbox" id="402">
         <left>92</left>
         <top>54</top>
         <width>444</width>
-        <height>30</height>
+        <height>81</height>
         <font>label22</font>
         <textcolor>body</textcolor>
+      </control>
+    </control>
+    <!-- The message's lines, measured out of sight: each a copy of it in a grouplist k lines tall (Kodi
+         gives a textbox's first line the font's whole cell, 32 px for label22, and each next one 26.6) -->
+    <control type="grouplist" id="9411">
+      <left>-3000</left>
+      <top>0</top>
+      <width>444</width>
+      <height>35</height>
+      <orientation>vertical</orientation>
+      <itemgap>0</itemgap>
+      <control type="textbox">
+        <width>444</width>
+        <height min="1" max="300">auto</height>
+        <font>label22</font>
+        <label>$INFO[Control.GetLabel(402)]</label>
+      </control>
+    </control>
+    <control type="grouplist" id="9412">
+      <left>-3000</left>
+      <top>0</top>
+      <width>444</width>
+      <height>62</height>
+      <orientation>vertical</orientation>
+      <itemgap>0</itemgap>
+      <control type="textbox">
+        <width>444</width>
+        <height min="1" max="300">auto</height>
+        <font>label22</font>
+        <label>$INFO[Control.GetLabel(402)]</label>
       </control>
     </control>
   </controls>
