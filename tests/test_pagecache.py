@@ -172,9 +172,11 @@ def test_the_oldest_go_beyond_keep(tmp_path, monkeypatch):
 # ----- what a kept listing loads ------------------------------------------------------------------
 
 def imported(path):
+    """What a module imports as it loads (a function's own imports load only when it runs: ahead's,
+    on a page made anew)."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     names = set()
-    for node in ast.walk(tree):
+    for node in tree.body:
         if isinstance(node, ast.Import):
             names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom):
