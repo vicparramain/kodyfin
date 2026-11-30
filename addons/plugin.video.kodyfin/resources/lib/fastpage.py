@@ -200,14 +200,18 @@ def ahead(params):
     def ask(request):
         from kodyfin import jellyfin  # the first thread imports it; the others wait for that
         api = jellyfin.Client(server, token, user, device or "kodyfin", device="Kodi", version=version)
-        return getattr(api, ASKS[request])(item_id)
+        value = getattr(api, ASKS[request])(item_id)
+        if request == "next" and value and value.get("SeasonId"):
+            # The season the page opens on is the next episode's: its episodes go out now too
+            AHEAD[("episodes", value["SeasonId"])] = jobs.Job(api.episodes, item_id, value["SeasonId"])
+        return value
     for request in ["item"] + (["seasons", "next"] if params.get("kind") == "series" else []):
         AHEAD[(request, item_id)] = jobs.Job(ask, request)
 
 
 def taken(request, item_id):
-    """The Job that ahead started for this request ("item", "seasons", "next"), or None: its result()
-    waits for the answer, or raises the request's error."""
+    """The Job that ahead started for this request ("item", "seasons", "next" by the item's id, or
+    "episodes" by the season's), or None: its result() waits for the answer, or raises its error."""
     return AHEAD.pop((request, item_id), None)
 
 
