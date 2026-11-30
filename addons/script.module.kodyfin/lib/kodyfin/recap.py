@@ -11,12 +11,13 @@ its subtitles, which the service fetched while it played.
 Never anything after the point. The prompt only ever holds text from before it: an overview tells
 more than the start of what it sums up, so the overview of a film or an episode not finished never
 goes, and subtitles stop at the point. The model is told to add nothing (no names, facts, or what
-it knows of the title elsewhere, which is why the title's own name is not sent) and to end where
-the text ends; and a sentence naming someone the text never names is dropped here (invented, or
-known from elsewhere), as is one that talks about the subtitles or the server.
+it knows of the title elsewhere, which is why the title's name is not given it, though a summary
+may hold it) and to end where the text ends; and a sentence naming someone the text never names
+is dropped here (invented, or known from elsewhere), as is one that talks about the subtitles or
+the server.
 
-What is sent: subtitle text, the summaries, the episodes' numbers and names. Never the title's
-name, the server, the user or an id. Logs name counts, tokens and times only.
+What is sent: subtitle text, the summaries, the episodes' numbers and names. Never the server, the
+user or an id. Logs name counts, tokens and times only.
 
 Pure: no Kodi imports. The service prepares Ponme al día ahead for Seguir viendo while Kodi is idle,
 makes it when it is asked for and was not ready, and asks for ¿Qué me he perdido?.
