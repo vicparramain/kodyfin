@@ -774,19 +774,21 @@
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31630]</label>
       </control>
-
-      <include>Clock</include>
-
-      <!-- ===================== The top bar: Buscar is the place on show =====================
-           The one bar (Includes.xml): OK on Buscar and Down go back to the keyboard, and Back on
-           the bar is this window's own (searchwindow.py: to Inicio from its start). It stays: the
-           keyboard never moves, and the rows slide under the count line. -->
-      <include content="TopBar">
-        <param name="search_here" value="true"/>
-        <param name="search_click" value="SetFocus(9900)"/>
-        <param name="back_if" value="false"/>
-      </include>
     </control>
+
+    <!-- The clock and the top bar stay out of the window's opening animation, so they never slide or
+         fade in as Buscar opens: the bar stands still from window to window (TopBar in Includes.xml) -->
+    <include>Clock</include>
+
+    <!-- ===================== The top bar: Buscar is the place on show =====================
+         The one bar (Includes.xml): OK on Buscar and Down go back to the keyboard, and Back on
+         the bar is this window's own (searchwindow.py: to Inicio from its start). It stays: the
+         keyboard never moves, and the rows slide under the count line. -->
+    <include content="TopBar">
+      <param name="search_here" value="true"/>
+      <param name="search_click" value="SetFocus(9900)"/>
+      <param name="back_if" value="false"/>
+    </include>
 
     <!-- Down from the top bar: back to the key or row it was reached from (kodyfin.search.barfrom: Up
          from the keys over the grid or from the first row with titles, Back from the keyboard), at
