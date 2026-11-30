@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin TV
+# Addon Name: Kodyfin TV
 # Addon id: skin.kodyfin.tv
 msgid ""
 msgstr ""
@@ -370,8 +370,8 @@ msgstr "KODYFIN · VERSIÓN"
 
 # Acerca de: the dialog's title
 msgctxt "#31134"
-msgid "About kodyfin"
-msgstr "Acerca de kodyfin"
+msgid "About Kodyfin"
+msgstr "Acerca de Kodyfin"
 
 # Acerca de: TMDb's notice, which its terms of use require
 msgctxt "#31135"
@@ -672,8 +672,8 @@ msgstr "OK para abrir · Arriba, la barra"
 
 # The skin's own settings window (SkinSettings.xml): they are in Ajustes
 msgctxt "#31341"
-msgid "kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
-msgstr "kodyfin guarda sus ajustes en Ajustes: las filas y bibliotecas de Inicio, el color de acento, el reloj y las animaciones."
+msgid "Kodyfin keeps its settings in Settings: the rows and libraries of Inicio, the accent colour, the clock and the motion."
+msgstr "Kodyfin guarda sus ajustes en Ajustes: las filas y bibliotecas de Inicio, el color de acento, el reloj y las animaciones."
 
 msgctxt "#31342"
 msgid "Open Settings"
@@ -954,8 +954,8 @@ msgid "Disconnect"
 msgstr "Desconectar"
 
 msgctxt "#31546"
-msgid "kodyfin stops writing to Trakt; what is there stays"
-msgstr "kodyfin deja de apuntar en Trakt; lo que ya hay allí se queda"
+msgid "Kodyfin stops writing to Trakt; what is there stays"
+msgstr "Kodyfin deja de apuntar en Trakt; lo que ya hay allí se queda"
 
 msgctxt "#31547"
 msgid "App ID"
@@ -966,8 +966,8 @@ msgid "The Client ID of your app at developer.trakt.tv"
 msgstr "El Client ID de tu app en developer.trakt.tv"
 
 msgctxt "#31549"
-msgid "kodyfin uses Trakt but is not endorsed or certified by Trakt."
-msgstr "kodyfin usa Trakt, pero Trakt no la respalda ni la certifica."
+msgid "Kodyfin uses Trakt but is not endorsed or certified by Trakt."
+msgstr "Kodyfin usa Trakt, pero Trakt no la respalda ni la certifica."
 
 # Ajustes, Cuentas: the setup wizard's group and row (script.kodyfin.setup)
 msgctxt "#31610"

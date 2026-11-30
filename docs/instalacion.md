@@ -1,6 +1,6 @@
-# Instalar kodyfin en un Google TV
+# Instalar Kodyfin en un Google TV
 
-De un Google TV recién estrenado a kodyfin, en unos veinte minutos y casi todo con el mando. El asistente de kodyfin hace el resto: idioma, aspecto, Jellyfin, las claves y los ajustes de Kodi.
+De un Google TV recién estrenado a Kodyfin, en unos veinte minutos y casi todo con el mando. El asistente de Kodyfin hace el resto: idioma, aspecto, Jellyfin, las claves y los ajustes de Kodi.
 
 ## Lo que hace falta
 
@@ -18,17 +18,17 @@ Lo que haya que escribir se puede mandar desde el móvil: el asistente enseña u
 1. En el Google TV, abre **Google Play**, busca **Kodi** e instálalo. Ábrelo una vez: sale en inglés y con su aspecto de siempre (Estuary).
 2. Deja que Kodi instale cosas de fuera de su tienda: **Settings** (el engranaje) › **System** › **Add-ons** › **Unknown sources** › **Yes**.
 
-## 2. El repositorio de kodyfin
+## 2. El repositorio de Kodyfin
 
 1. **Settings** › **File manager** › **Add source** › **<None>**, escribe `https://vicparramain.github.io/kodyfin/`, **OK**. Como nombre pon `kodyfin` y **OK**.
-2. **Settings** › **Add-ons** › **Install from zip file** › **kodyfin** › el archivo `repository.kodyfin-….zip`. Espera al aviso «kodyfin repository… installed».
+2. **Settings** › **Add-ons** › **Install from zip file** › **kodyfin** › el archivo `repository.kodyfin-….zip`. Espera al aviso «Kodyfin repository… installed».
 
 ## 3. El asistente
 
-1. **Settings** › **Add-ons** › **Install from repository** › **kodyfin repository** › **Program add-ons** › **kodyfin setup** › **Install**.
-2. Kodi instala todo lo que kodyfin necesita (unos minutos: kodyfin, su aspecto, el español, YouTube para los tráileres, OpenSubtitles). Por el camino pregunta dos cosas:
+1. **Settings** › **Add-ons** › **Install from repository** › **Kodyfin repository** › **Program add-ons** › **Kodyfin setup** › **Install**.
+2. Kodi instala todo lo que Kodyfin necesita (unos minutos: Kodyfin, su aspecto, el español, YouTube para los tráileres, OpenSubtitles). Por el camino pregunta dos cosas:
    - «Would you like to switch to this language?» (Spanish): **Yes**.
-   - «¿Quieres cambiar a este aspecto?» (kodyfin TV), y luego «¿Mantener el cambio?»: **Sí** a las dos.
+   - «¿Quieres cambiar a este aspecto?» (Kodyfin TV), y luego «¿Mantener el cambio?»: **Sí** a las dos.
 
    Si dices que no, o no llegas a tiempo, no pasa nada: el asistente lo hace después.
 3. Al acabar, el **asistente se abre solo**. Si no, vuelve a abrir Kodi: se abre cada vez hasta que se termina.
@@ -37,12 +37,12 @@ Lo que haya que escribir se puede mandar desde el móvil: el asistente enseña u
 
 A la izquierda se ve por dónde vas. **OK** avanza, **Atrás** vuelve al paso anterior, y los pasos opcionales tienen **Ahora no**.
 
-1. **Idioma y aspecto.** Ya hecho: español de España con reloj de 24 horas, y el aspecto de kodyfin.
-2. **Jellyfin.** Si te pide la dirección (la de las apps de Jellyfin), escríbela o mándala desde el móvil con el código QR. Luego sale un código de seis cifras: en la app de Jellyfin del móvil, **Ajustes › Quick Connect**, escribe el código y apruébalo. Con esa única aprobación entran kodyfin y JellyCon, que es quien reproduce. Si Kodi pregunta si instala JellyCon, **Sí**.
+1. **Idioma y aspecto.** Ya hecho: español de España con reloj de 24 horas, y el aspecto de Kodyfin.
+2. **Jellyfin.** Si te pide la dirección (la de las apps de Jellyfin), escríbela o mándala desde el móvil con el código QR. Luego sale un código de seis cifras: en la app de Jellyfin del móvil, **Ajustes › Quick Connect**, escribe el código y apruébalo. Con esa única aprobación entran Kodyfin y JellyCon, que es quien reproduce. Si Kodi pregunta si instala JellyCon, **Sí**.
 3. **TMDb** (opcional). Pega la clave desde el móvil, o escríbela con el mando. El asistente la comprueba con TMDb antes de guardarla.
 4. **Trakt** (opcional). La primera vez, el Client ID de tu app de Trakt (mejor desde el móvil). Después, **Conectar**: sale un código que se aprueba en `trakt.tv/activate`. Al final pregunta si se manda a Trakt lo que Jellyfin ya tiene como visto: tú decides.
 5. **OpenSubtitles** (opcional). Usuario y contraseña, desde el móvil o con el mando. Se guardan solo en el propio OpenSubtitles, que comprueba la cuenta y lo dice.
-6. **Ajustes de Kodi.** Solo, en unos segundos: subtítulos con nuestro estilo, avance de 10 s, sin sonidos en los menús, más memoria para el 4K, la tele que se ajusta a cada vídeo, el sonido directo a la barra, el salvapantallas de kodyfin y sin avisos de otros complementos.
+6. **Ajustes de Kodi.** Solo, en unos segundos: subtítulos con nuestro estilo, avance de 10 s, sin sonidos en los menús, más memoria para el 4K, la tele que se ajusta a cada vídeo, el sonido directo a la barra, el salvapantallas de Kodyfin y sin avisos de otros complementos.
 7. **Mando en el móvil.** Kodi pregunta si permite el control remoto: **Sí**. Sale una contraseña: **apúntala**, porque no se vuelve a mostrar. Instala **Kore** o **Yatse** en el móvil: encuentran la tele solos y piden usuario (`kodi`) y esa contraseña.
 
 **Ir a Inicio**, y listo.
@@ -57,5 +57,5 @@ Los nombres exactos pueden cambiar con cada versión de Google TV.
 ## Después
 
 - **Repetir un paso** (otra cuenta, otra clave, otra contraseña para el móvil): Ajustes › Cuentas › **Asistente de configuración**, y OK en el paso.
-- **Actualizaciones:** Kodi actualiza kodyfin solo desde su repositorio.
-- **Si el aspecto de kodyfin no carga:** Kodi vuelve solo a su aspecto de siempre a los 10 segundos, y el asistente sigue con él.
+- **Actualizaciones:** Kodi actualiza Kodyfin solo desde su repositorio.
+- **Si el aspecto de Kodyfin no carga:** Kodi vuelve solo a su aspecto de siempre a los 10 segundos, y el asistente sigue con él.

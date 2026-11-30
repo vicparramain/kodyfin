@@ -378,7 +378,7 @@ def look_step(monitor):
     changed = False
     if not language:
         changed = True
-        xbmcgui.Dialog().notification("kodyfin", string(32049), ADDON.getAddonInfo("icon"), 4000, False)
+        xbmcgui.Dialog().notification("Kodyfin", string(32049), ADDON.getAddonInfo("icon"), 4000, False)
         if not kodi.installed(LANGUAGE):
             kodi.install(LANGUAGE, monitor)
         if kodi.set_setting("locale.language", LANGUAGE):
@@ -390,7 +390,7 @@ def look_step(monitor):
     skin = kodi.setting("lookandfeel.skin") == SKIN
     if not skin and kodi.installed(SKIN):
         changed = True
-        xbmcgui.Dialog().notification("kodyfin", string(32048), ADDON.getAddonInfo("icon"), 6000, False)
+        xbmcgui.Dialog().notification("Kodyfin", string(32048), ADDON.getAddonInfo("icon"), 6000, False)
         monitor.waitForAbort(1.5)
         kodi.set_setting("lookandfeel.skin", SKIN)
         # Kodi asks to keep it (10 s); its answer, or its going back, is final once the question is gone
@@ -459,7 +459,7 @@ class Entry(object):
 
 
 def page_texts(step, title, intro):
-    return {"eyebrow": "kodyfin · " + string(NAMES[step]), "title": title, "intro": intro,
+    return {"eyebrow": "Kodyfin · " + string(NAMES[step]), "title": title, "intro": intro,
             "submit": string(32082), "done": string(32083), "empty": string(32084), "already": string(32085),
             "failed": string(32086)}
 
@@ -662,7 +662,7 @@ def jellyfin_step(ui):
     hello = string(32064).format(name=name)
     # JellyCon, with the same approval
     ui.screen("checklist", ui.eyebrow("jellyfin"), hello, string(32065), working="true", hint=string(32012))
-    ui.checks([("kodyfin", "kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
+    ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
     api = jellyfin.Client(address, answer.get("AccessToken") or "", user.get("Id") or "", device, device="Kodi",
                           version=plugin().getAddonInfo("version"), timeout=15)
     if not kodi.installed(wizard.JELLYCON):

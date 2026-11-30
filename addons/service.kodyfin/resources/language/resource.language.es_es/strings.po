@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: kodyfin service
+# Addon Name: Kodyfin service
 # Addon id: service.kodyfin
 msgid ""
 msgstr ""

@@ -99,7 +99,7 @@ def test_title_of():
 def test_ours():
     assert aisubs.is_ours({"name": "kodyfin IA Externo"})
     assert not aisubs.is_ours({"name": "Externo"})
-    assert aisubs.FILE_NAME == "kodyfin IA.spa.srt"
+    assert aisubs.FILE_NAME == "Kodyfin IA.spa.srt"
 
 
 # ----- runs -------------------------------------------------------------------------------
@@ -288,12 +288,12 @@ def test_store_keeps_a_translation_by_track_and_length(tmp_path):
     assert store.load(key, source, 1600.0).done == {}
     assert store.load(key, cues(6), 1500.0).done == {}
     path = store.write_srt(key, fresh.srt())
-    assert path.endswith(os.path.join(key, "a", "kodyfin IA.spa.srt"))
+    assert path.endswith(os.path.join(key, "a", "Kodyfin IA.spa.srt"))
     assert open(path, encoding="utf-8").read() == fresh.srt()
     # The other path, with the same name: Kodi opens (and reads) the track it is given only when it
     # is not the one on show, so loads go by turns
     other = store.write_srt(key, "x", "b")
-    assert other.endswith(os.path.join(key, "b", "kodyfin IA.spa.srt")) and other != path
+    assert other.endswith(os.path.join(key, "b", "Kodyfin IA.spa.srt")) and other != path
 
 
 def test_store_prunes_records_and_their_files(tmp_path):

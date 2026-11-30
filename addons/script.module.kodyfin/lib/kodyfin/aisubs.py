@@ -41,7 +41,7 @@ LANGUAGE = "spanish"  # what the household reads (the service passes Kodi's own 
 # The file Kodi loads: Kodi names a subtitle file by its words after the video's name, so this track
 # is "kodyfin IA" with the language of the code before the extension (Spanish). Two folders hold it by
 # turns: a new path makes Kodi open (and read) that track, the path it shows does nothing
-KODI_NAME = "kodyfin IA"
+KODI_NAME = "Kodyfin IA"
 FILE_NAME = KODI_NAME + ".spa.srt"
 SLOTS = ("a", "b")
 FOLDER = "aisubs"  # in service.kodyfin's profile: a record and a folder with the SRT per track
