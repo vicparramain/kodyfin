@@ -232,6 +232,25 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- Mis servicios (kodyfin.providers): the services' switches the user flipped ("netflix:1,max:0"; a
+             service without one is on where its app is on the TV), and Mostrar alquiler y compra -->
+        <setting id="services" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <setting id="rent_buy" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>false</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <!-- Recomendaciones con IA (Cuentas): the AI's switch, on while there is a key -->
         <setting id="ai_on" type="boolean" label="30260" help="">
           <level>0</level>

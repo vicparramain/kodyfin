@@ -28,12 +28,13 @@
       </control>
 
       <!-- ===== Sections: 440x64, 8 apart; the focused one white, the one on show at 10 % while
-           its settings have the focus ===== -->
+           its settings have the focus. Seven, each layout's 72 within the list's height: Kodi counts
+           the items that fit by their layouts, and would scroll one away to show a seventh cut short ===== -->
       <control type="list" id="100">
         <left>96</left>
         <top>212</top>
         <width>440</width>
-        <height>496</height>
+        <height>504</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
         <onup>9005</onup>
@@ -41,6 +42,7 @@
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),home)">220</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),playback)">230</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),display)">240</onright>
+        <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
         <itemlayout width="440" height="72">
           <control type="image">
             <left>22</left>
@@ -377,6 +379,41 @@
               <param name="label" value="$ADDON[service.kodyfin 32165]"/>
               <param name="help" value="$ADDON[service.kodyfin 32166]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.stillthere),true)"/>
+            </include>
+          </control>
+        </control>
+
+        <!-- Mis servicios: the services the user has, each with its official logo (TMDb's) and a switch, on by
+             default where its app is on the TV; Mostrar alquiler y compra, off by default. Only these count
+             wherever a title from elsewhere shows (the person page, Mi lista: kodyfin.providers) -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),services)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31953]"/><param name="line" value="$LOCALIZE[31954]"/></include>
+          <control type="grouplist" id="250">
+            <include>AjustesRows</include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31955]"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2501"/><param name="up" value="noop"/><param name="down" value="2502"/><param name="key" value="netflix"/><param name="label" value="Netflix"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2502"/><param name="up" value="2501"/><param name="down" value="2503"/><param name="key" value="prime"/><param name="label" value="Prime Video"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2503"/><param name="up" value="2502"/><param name="down" value="2504"/><param name="key" value="disney"/><param name="label" value="Disney+"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2504"/><param name="up" value="2503"/><param name="down" value="2505"/><param name="key" value="max"/><param name="label" value="HBO Max"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2505"/><param name="up" value="2504"/><param name="down" value="2506"/><param name="key" value="movistar"/><param name="label" value="Movistar Plus+"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2506"/><param name="up" value="2505"/><param name="down" value="2507"/><param name="key" value="filmin"/><param name="label" value="Filmin"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2507"/><param name="up" value="2506"/><param name="down" value="2508"/><param name="key" value="skyshowtime"/><param name="label" value="SkyShowtime"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2508"/><param name="up" value="2507"/><param name="down" value="2509"/><param name="key" value="appletv"/><param name="label" value="Apple TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2509"/><param name="up" value="2508"/><param name="down" value="2510"/><param name="key" value="atresplayer"/><param name="label" value="atresplayer"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2510"/><param name="up" value="2509"/><param name="down" value="2511"/><param name="key" value="rtve"/><param name="label" value="RTVE Play"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2511"/><param name="up" value="2510"/><param name="down" value="2512"/><param name="key" value="rakuten"/><param name="label" value="Rakuten TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2512"/><param name="up" value="2511"/><param name="down" value="2513"/><param name="key" value="pluto"/><param name="label" value="Pluto TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2513"/><param name="up" value="2512"/><param name="down" value="2514"/><param name="key" value="crunchyroll"/><param name="label" value="Crunchyroll"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2514"/><param name="up" value="2513"/><param name="down" value="2520"/><param name="key" value="mubi"/><param name="label" value="MUBI"/></include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31956]"/></include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2520"/>
+              <param name="up" value="2514"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31957]"/>
+              <param name="help" value="$LOCALIZE[31958]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.rentbuy),true)"/>
             </include>
           </control>
         </control>

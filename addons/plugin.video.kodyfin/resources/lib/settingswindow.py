@@ -9,6 +9,11 @@ and all: Ajustes raises a cover in the page's colour (the skin's Custom_1150_Cov
 it, run() sets the theme, waits for the reloaded skin to open the cover again and opens Ajustes on the
 same choice, and the cover fades onto the new look (mockup 132).
 
+Mis servicios (kodyfin.providers): the user's streaming services, each with its official logo (TMDb's) and
+a switch, on by default where its app is on the TV (Kodi's androidapp:// listing, read as the window opens
+and noted for the pages), and Mostrar alquiler y compra; only these count wherever a title from elsewhere
+shows (the person page, Mi lista).
+
 What each row offers and how a value reads is kodyfin.preferences. This module reads and writes
 the values: the plugin's settings, the service's switches (service.kodyfin's settings, which the
 player reads), Kodi's (Settings.GetSettingValue and SetSettingValue over JSON-RPC) and the skin's
@@ -29,7 +34,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, jellyfin, palette, preferences, rows, tmdb, tracks, trakt, weather, wizard
+from kodyfin import ai, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, weather, wizard
 from resources.lib import traktlogin
 
 PLUGIN = "plugin.video.kodyfin"
@@ -52,7 +57,7 @@ COVER_IN, COVER_OUT = 0.22, 0.3
 
 # script-kodyfin-settings.xml
 SECTIONS = 100
-PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240}
+PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250}
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
 # The setup wizard's row: its steps as a menu (script.kodyfin.setup, RunScript(...,menu))
 WIZARD = 2119
@@ -90,10 +95,15 @@ WEATHER_NETWORK, WEATHER_TYPE, WEATHER_HEADING, WEATHER_SAVED, WEATHER_NONE, WEA
 MODE_PICKER, ACCENT_PICKER = 2407, 2408
 SECTION_OF_ROW = {MODE_PICKER: "display", ACCENT_PICKER: "display", CLOCK: "display", SCREENSAVER: "display",
                   DELAY: "display", WEATHER: "display"}
+# Mis servicios: a row per service, in kodyfin.providers.SERVICES' order (script-kodyfin-settings.xml's
+# 2501 on), and Mostrar alquiler y compra
+SERVICE_ROWS = dict(zip(range(2501, 2501 + len(providers.SERVICES)), (entry.key for entry in providers.SERVICES)))
+RENT_BUY = 2520
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
-                ("display", 31296, "screen"), ("kodi", 31281, "kodi"), ("about", 31297, "about"))
+                ("services", 31953, "services"), ("display", 31296, "screen"), ("kodi", 31281, "kodi"),
+                ("about", 31297, "about"))
 
 # Kodi's action ids
 PREVIOUS_MENU, NAV_BACK = 10, 92
@@ -239,6 +249,25 @@ def forget_user(addon):
         HOME.setProperty(key, stamp)
 
 
+def tv_apps(addon):
+    """The TV's apps ({package: label}) as Kodi lists them now (androidapp://), noted for the plugin's pages
+    (kodyfin.providers' cache); None on the computer, or when Kodi cannot list them."""
+    if not xbmc.getCondVisibility("System.Platform.Android"):
+        return None
+    try:
+        files = (rpc("Files.GetDirectory", directory="androidapp://sources/apps/", media="files") or {}).get("files")
+    except RuntimeError as error:
+        log("apps: {}".format(error), xbmc.LOGWARNING)
+        return None
+    installed = providers.installed_apps(files)
+    if installed:
+        try:
+            providers.merge(profile_path(addon, providers.FILENAME), apps={"at": int(time.time()), "installed": installed})
+        except OSError as error:
+            log("apps: {}".format(error), xbmc.LOGWARNING)
+    return installed or None
+
+
 def client(addon, token=None):
     """A Jellyfin client with the plugin's login; token="" for one that signs in."""
     return jellyfin.Client(addon.getSetting("server_url"), addon.getSetting("token") if token is None else token,
@@ -271,6 +300,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.theme = None  # that look's colour theme
         self.focus_at = None  # (row, time): focus a row once its section shows
         self.views = None
+        self.apps = tv_apps(self.addon)  # the TV's apps, for Mis servicios' defaults (None: the computer)
+        self.asking_logos = False
         self.done = []  # results of threads, applied by tick in the window's thread
         self.lock = threading.Lock()
 
@@ -351,6 +382,10 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_libraries()
         elif control_id == LESS_MOTION:
             self.flip("less_motion")  # the skin follows in refresh()
+        elif control_id in SERVICE_ROWS:
+            self.flip_service(SERVICE_ROWS[control_id])
+        elif control_id == RENT_BUY:
+            self.flip("rent_buy")
         elif control_id == AUDIO:
             self.pick_audio()
         elif control_id == SUBTITLES:
@@ -536,6 +571,41 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
         self.set("weather", addon.getSetting("weather_city").strip() or string(WEATHER_NETWORK))
         self.mark_pickers()
+        self.show_services(addon)
+
+    def show_services(self, addon):
+        """Mis servicios: each service's switch (kodyfin.providers.chosen) and logo (TMDb's, w92, asked
+        once in a thread when the plugin has none), and Mostrar alquiler y compra."""
+        chosen = providers.chosen(providers.parse_choices(addon.getSetting("services")), self.apps)
+        for entry in providers.SERVICES:
+            self.set("service." + entry.key, "true" if entry.key in chosen else "")
+        self.set("rentbuy", "true" if addon.getSettingBool("rent_buy") else "")
+        logos = providers.logos_of(providers.load(profile_path(addon, providers.FILENAME)))
+        if logos:
+            for entry in providers.SERVICES:
+                self.set("logo." + entry.key, providers.logo_url(providers.service_logo(entry, logos),
+                                                                 providers.LOGO_SIZE_LARGE))
+        elif not self.asking_logos and addon.getSetting("tmdb_key").strip():
+            self.asking_logos = True
+            key, path = addon.getSetting("tmdb_key").strip(), profile_path(addon, providers.FILENAME)
+
+            def ask():
+                client = tmdb.Client(key, timeout=10)
+                try:
+                    providers.merge(path, logos=providers.catalog(client.providers("movie"), client.providers("tv")))
+                except (tmdb.TmdbError, ValueError, OSError) as error:
+                    log("logos: {}".format(error), xbmc.LOGWARNING)
+                    return
+                finally:
+                    client.close()
+                self.later(lambda: self.show_services(xbmcaddon.Addon(PLUGIN)))
+            threading.Thread(target=ask, name="kodyfin-settings-logos").start()
+
+    def flip_service(self, key):
+        """A service's switch: from then on it stays as the user set it, whatever apps the TV has."""
+        choices = providers.parse_choices(self.addon.getSetting("services"))
+        choices[key] = key not in providers.chosen(choices, self.apps)
+        self.addon.setSetting("services", providers.format_choices(choices))
 
     def wizard_value(self):
         """"Terminado" once the setup wizard went through every step, else "Sin terminar"."""
