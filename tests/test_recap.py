@@ -6,6 +6,7 @@ nothing here comes from the server."""
 import copy
 import datetime
 import json
+import threading
 
 import pytest
 
@@ -255,6 +256,32 @@ def test_a_track_of_signs_gives_way_to_the_dialogue(tmp_path):
     assert server.asked == [3, 4]  # the default first, as the file says, then the next
     again, asked = recap.subtitles_for(server, store, FILM, None, recap.reading_order())
     assert again.index == 4 and not asked and server.asked == [3, 4]  # kept: nothing asked
+
+
+def test_two_readers_of_one_file_ask_the_server_once(tmp_path):
+    # The recaps and the end panel's credits read what plays at the same moment: the second waits
+    store, started, release = st.Store(str(tmp_path)), threading.Event(), threading.Event()
+
+    class Slow(Server):
+        def subtitle(self, item_id, source_id, index, fmt="srt", timeout=None):
+            started.set()
+            release.wait(5)
+            return Server.subtitle(self, item_id, source_id, index, fmt, timeout)
+    server, answers = Slow(), []
+
+    def read():
+        answers.append(recap.subtitles_for(server, store, FILM, None, recap.reading_order()))
+    first = threading.Thread(target=read)
+    first.start()
+    assert started.wait(5)
+    second = threading.Thread(target=read)
+    second.start()
+    release.set()
+    first.join(5)
+    second.join(5)
+    assert server.asked == [3, 4]
+    assert sorted(asked for _, asked in answers) == [False, True]
+    assert all(found.index == 4 for found, _ in answers)
 
 
 def test_without_fetching_only_what_is_kept_counts(tmp_path):

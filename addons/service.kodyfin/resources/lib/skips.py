@@ -14,6 +14,11 @@ plan, so nothing on screen waits for this loop.
   them, the binge and recent-episode memory (skips.json in the service's profile), the switch to
   the next episode through the plugin's play action, the video covered by the ground and busy
   dots until it plays, and the watched mark once a sure credits mark was reached.
+- The credits without a mark (kodyfin.endcredits): DIALOGUE_AFTER seconds into a film or a
+  series' last episode whose credits no mark decides (a sure one, the file's chapters), or an
+  episode without any mark (the card's), with a text subtitle track, its dialogue is read in a
+  thread with the long timeout, kept or fetched (recap.subtitles_for, which the recaps share, one
+  fetch at a time per item): the end panel and the card come just after its last line.
 - Everything is keyed to the item JellyCon plays: an answer about another item is dropped, and
   the next episode is asked for once per playback.
 """
@@ -29,7 +34,9 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import jellyfin, jobs, pages, segmentcache, segments, segmentsources, skipping
+from kodyfin import endcredits, jellyfin, jobs, pages, recap, segmentcache, segments, segmentsources, skipping
+from resources.lib.recaps import reading_order
+from resources.lib.recaps import store as dialogue_store
 
 HOME = xbmcgui.Window(10000)
 PLUGIN = "plugin.video.kodyfin"
@@ -49,6 +56,7 @@ SWITCH_WAIT = 20.0  # s the cover waits at most for the next episode (the old on
 RESUME_NEAR = 30  # s: JellyCon lands 15 s before a resume point
 WATCHED_AFTER = 3.0  # s: JellyCon reports the stop first, then the episode is marked watched
 ENDED = 0.9  # an episode played this far, or to its credits, ended (the recap rule)
+DIALOGUE_AFTER = 45.0  # s of playback before the dialogue is read for the end panel (the recaps' moment)
 LABEL_KEYS = ("mark", "markstart", "markend") + tuple("markx{}".format(k) for k in range(segments.BITS))
 # Kodi's actions for the card's own keys need a play action of the plugin
 PLAY = "RunPlugin(plugin://{}/?action=play&id={}&ticks={})"
@@ -120,6 +128,7 @@ class Skips(object):
         self.switch = None  # (when, the file that played, the resume target) while the next starts
         self.credits_item = None  # an item stopped past its sure credits mark: marked watched
         self.texts = None
+        self.heard = None  # (item id, its dialogue's lines), handed from the reading thread to the loop
         self._clear_playback()
 
     def _clear_playback(self):
@@ -138,6 +147,11 @@ class Skips(object):
         self.started_at = None
         self.item = None  # Jellyfin's item, for a look-up again with the length Kodi plays
         self.relooked = False
+        self.source_id = None  # the media source JellyCon plays (its subtitles' timing)
+        self.dialogue = None  # (item id, lines): the dialogue read for the end panel
+        self.dialogue_from = None  # where the session first saw playback (DIALOGUE_AFTER counts from it)
+        self.dialogue_asked = False
+        self.known = False  # the look-up answered: whether a next episode follows is known
 
     # ----- looking up -------------------------------------------------------------------------------
 
@@ -235,11 +249,13 @@ class Skips(object):
 
     # ----- playback -------------------------------------------------------------------------------------
 
-    def begin(self, item_id, player):
-        """A file starts. If it is the episode looked up ahead, its plan applies at once."""
+    def begin(self, item_id, player, source_id=None):
+        """A file starts. If it is the episode looked up ahead, its plan applies at once.
+        source_id: the media source JellyCon plays, when known."""
         if self.session:
             self.stop(switched=True)
         self._clear_playback()
+        self.source_id = source_id
         self.resumed = bool(HOME.getProperty("kodyfin.resuming"))
         self.started_at = time.monotonic()
         prepared = self.prepared
@@ -261,10 +277,12 @@ class Skips(object):
             # The look-up after a prepared start: the same plan, now with the card's episode
             self.session.facts = self.session.facts._replace(next=upcoming, last=last)
             self.following, self.series_item = found.following, found.series
+            self.item, self.known = item, found.known  # with its media sources (the subtitles')
             self.skipped = upcoming.skipped if upcoming else ""
             return
         self.item_id = found.item_id
         self.item = item
+        self.known = found.known
         self.kind = "episode" if item.get("Type") == "Episode" else "movie"
         self.series = item.get("SeriesId") if self.kind == "episode" else None
         self.following = found.following
@@ -276,6 +294,8 @@ class Skips(object):
                                self.memory.recent(self.series, found.item_id, now) if self.series else False,
                                self.resumed, last)
         self.session = skipping.Session(found.plan, plugin_settings(), facts)
+        if self.dialogue and self.dialogue[0] == found.item_id:  # read before a look-up again
+            self.session.lines = self.dialogue[1]
         try:
             position = player.getTime()
         except RuntimeError:
@@ -299,6 +319,7 @@ class Skips(object):
             return None
         now = time.monotonic()
         self.match_length(player)
+        self.hear(playing_id, position)
         self.carry_out(self.session.tick(position, now, still=still, sleep=sleep), player)
         if self.jumped_at and now - self.jumped_at > JUMP_QUIET:
             self.jumped_at = None
@@ -334,6 +355,58 @@ class Skips(object):
             threading.Thread(target=self.look_up, args=(api, self.item, self.series_item, self.following,
                                                         self.texts, total, self.skipped),
                              name="kodyfin-skips-length", daemon=True).start()
+
+    def hear(self, playing_id, position):
+        """The dialogue for the credits without a mark: asked for once DIALOGUE_AFTER seconds have
+        played, for the end panel when no mark decides them (endcredits.decided: a sure one, the
+        file's chapters), for the card when nothing marks them at all, and given to the Session
+        once the thread has read it."""
+        with self.lock:
+            heard, self.heard = self.heard, None
+        if heard and heard[0] == playing_id == self.item_id:
+            self.dialogue = heard
+            session = self.session
+            session.lines = heard[1]
+            card = session.facts.episode and session.facts.next
+            start = session.card_from() if card else session.credits_start()[0]
+            log("{}: {} lines of dialogue, the {} from {} s of {:.0f}".format(
+                playing_id[:8], len(heard[1]), "card" if card else "credits",
+                "-" if start is None else "{:.0f}".format(start), session.length))
+        if self.dialogue_asked or not self.known or self.item_id != playing_id:
+            return
+        if self.dialogue_from is None or position < self.dialogue_from:
+            self.dialogue_from = position
+        if position - self.dialogue_from < DIALOGUE_AFTER or xbmc.getCondVisibility("Player.Paused"):
+            return
+        self.dialogue_asked = True
+        session = self.session
+        credits = session.plan.marks.get("credits")
+        panel = session.settings.film_end and (not session.facts.episode or session.facts.last)
+        card = session.facts.episode and session.facts.next
+        wanted = (((panel and not endcredits.decided(session.length, credits)) or (card and not credits))
+                  and recap.has_text(self.item, self.source_id))
+        api = self.client() if wanted else None
+        if api:
+            threading.Thread(target=self.read_dialogue, args=(api, self.item, self.source_id),
+                             name="kodyfin-skips-dialogue", daemon=True).start()
+
+    def read_dialogue(self, api, item, source_id):
+        """The thread: the dialogue's lines (kodyfin.endcredits.lines), kept on the device or fetched
+        with the long timeout (the server's first extraction of a film's tracks takes minutes)."""
+        started = time.monotonic()
+        found, asked = None, False
+        try:
+            found, asked = recap.subtitles_for(api, dialogue_store(), item, source_id, reading_order())
+        except Exception:  # a bug must not end the service
+            log("dialogue: " + traceback.format_exc(), xbmc.LOGERROR)
+        if found:
+            log("{}: dialogue {} in {:.1f} s".format(item["Id"][:8], "fetched" if asked else "kept",
+                                                     time.monotonic() - started))
+        else:
+            log("{}: no dialogue to read ({:.1f} s)".format(item["Id"][:8], time.monotonic() - started))
+        titles = [item.get(key) for key in ("Name", "OriginalTitle", "SeriesName") if item.get(key)]
+        with self.lock:
+            self.heard = (item["Id"], endcredits.lines(found.cues, titles) if found else [])
 
     def ahead(self, position):
         """Past the middle of an episode, the next one is looked up (once)."""

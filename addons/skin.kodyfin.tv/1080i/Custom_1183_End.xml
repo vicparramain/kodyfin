@@ -46,6 +46,18 @@
     <control type="group">
       <left>96</left>
       <animation effect="slide" end="0,70" time="0" condition="$EXP[EndSeries]">Conditional</animation>
+      <!-- A film's ends before its cards (a long title cut with an ellipsis); a series has none -->
+      <control type="label">
+        <top>620</top>
+        <width>500</width>
+        <height>20</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>eyebrow</font>
+        <textcolor>quiet</textcolor>
+        <label>$VAR[EndEyebrow]</label>
+        <visible>!$EXP[EndSeries]</visible>
+      </control>
       <control type="label">
         <top>620</top>
         <width>1000</width>
@@ -55,6 +67,7 @@
         <font>eyebrow</font>
         <textcolor>quiet</textcolor>
         <label>$VAR[EndEyebrow]</label>
+        <visible>$EXP[EndSeries]</visible>
       </control>
       <control type="label">
         <top>646</top>
