@@ -145,6 +145,9 @@ def test_android_settings_open_through_the_companion_or_android_itself():
 
 
 def test_the_companions_file_is_read_and_anything_odd_left_out(tmp_path):
+    (tmp_path / "banners").mkdir()
+    for package in (NETFLIX, RTVE):
+        (tmp_path / "banners" / "{}.png".format(package)).write_bytes(b"png")
     (tmp_path / "apps.json").write_text(json.dumps({
         "version": 1, "written": 1764500000000, "listings": True, "last_app": NETFLIX,
         "apps": [{"package": NETFLIX, "label": "Netflix", "image": "banners/com.netflix.ninja.png", "kind": "banner"},
@@ -159,11 +162,35 @@ def test_the_companions_file_is_read_and_anything_odd_left_out(tmp_path):
     assert [app.package for app in found.apps] == [NETFLIX, RTVE, PRIME, DISNEY]
     assert found.apps[0].image == str(tmp_path / "banners" / "com.netflix.ninja.png")
     assert found.apps[0].kind == apps.BANNER and found.apps[1].kind == apps.ICON
-    assert found.apps[2].image == "" and found.apps[2].kind == apps.ICON
-    assert found.apps[3].image == "" and found.apps[3].label == DISNEY
+    assert found.apps[2].image == "" and found.apps[2].kind == apps.TEXT
+    assert found.apps[3].image == "" and found.apps[3].label == DISNEY and found.apps[3].kind == apps.TEXT
     assert found.last_app == NETFLIX and found.written == 1764500000000 and found.source == "companion"
     assert found.system == {"settings": "com.android.tv.settings/.MainSettings"}
     assert found.cards[0]["title"] == "Una serie"
+
+
+def test_a_banner_listed_but_not_there_makes_a_tile_of_the_name_alone(tmp_path):
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 1, "apps": [
+        {"package": NETFLIX, "label": "Netflix", "image": "banners/com.netflix.ninja.png", "kind": "banner"}]}),
+        encoding="utf-8")
+    found = apps.read_companion(str(tmp_path))
+    assert found.apps[0].image == "" and found.apps[0].kind == apps.TEXT
+    state, _ = apps.reconcile(apps.empty(), found, 1000)
+    netflix = apps.tiles(state)[0]
+    assert netflix.package == NETFLIX and netflix.kind == apps.TEXT and netflix.label == "Netflix"
+
+
+def test_each_tile_and_each_app_to_add_says_how_it_draws():
+    assert apps.look(apps.BANNER, "/b/x.png") == apps.BANNER and apps.look(apps.ICON, "x.png") == apps.ICON
+    assert apps.look(apps.BANNER, "") == apps.TEXT and apps.look(apps.ICON, "") == apps.TEXT
+    assert apps.look(apps.STORE, "") == apps.STORE and apps.look("odd", "x.png") == apps.ICON
+    state = seeded(NETFLIX, STORE)
+    state, _ = apps.reconcile(state, apps.Listing(
+        [apps.App(NETFLIX, "Netflix", "/b/n.png", apps.BANNER), apps.App(ATRES, "atresplayer", "", apps.ICON),
+         apps.App(STORE, "Google Play Store", "/b/s.png", apps.BANNER)], "companion", None, 0, {}, []), 2000,
+        join=False)
+    assert [(app.package, app.kind) for app in apps.addable(state)] == [(ATRES, apps.TEXT)]
+    assert [(tile.package, tile.kind) for tile in apps.tiles(state)] == [(NETFLIX, apps.BANNER), (STORE, apps.BANNER)]
 
 
 def test_a_missing_unreadable_or_unknown_companion_file_is_none(tmp_path):

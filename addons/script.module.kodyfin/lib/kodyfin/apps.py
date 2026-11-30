@@ -55,9 +55,10 @@ EXCLUDED = frozenset((
 FIRST = ("com.netflix.ninja", "com.google.android.youtube.tv", "com.amazon.amazonvideo.livingroom",
          "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow", "com.apple.atve.androidtv.appletv")
 
-# Kinds of tile: the app's own 16:9 banner, its icon (drawn on a surface with its name), and the
+# Kinds of tile: the app's own 16:9 banner (the companion's, from the app itself), its launcher icon
+# (drawn on a surface with its name), its name alone on the surface when no picture came, and the
 # Play Store's own tile where no listing gave it art (the skin draws it)
-BANNER, ICON, STORE = "banner", "icon", "store"
+BANNER, ICON, TEXT, STORE = "banner", "icon", "text", "store"
 PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 App = namedtuple("App", "package label image kind")
@@ -141,8 +142,10 @@ def parse_companion(data, folder):
             continue
         image = entry.get("image")
         image = os.path.join(folder, *image.split("/")) if isinstance(image, str) and image and ".." not in image else ""
+        if image and not os.path.isfile(image):  # listed but not there (unreadable): no empty tile
+            image = ""
         kind = entry.get("kind") if entry.get("kind") in (BANNER, ICON) else ICON
-        apps.append(App(entry["package"], str(entry.get("label") or entry["package"]), image, kind if image else ICON))
+        apps.append(App(entry["package"], str(entry.get("label") or entry["package"]), image, kind if image else TEXT))
     last_app = data.get("last_app") if is_package(data.get("last_app")) else None
     written = data.get("written") if isinstance(data.get("written"), (int, float)) else 0
     system = {key: value for key, value in (data.get("system") or {}).items()
@@ -192,7 +195,7 @@ def load(path):
         state[key] = float(data.get(key) or 0) if isinstance(data.get(key), (int, float)) else 0.0
     apps = data.get("apps") if isinstance(data.get("apps"), dict) else {}
     state["apps"] = {package: {"label": str(info.get("label") or package), "image": str(info.get("image") or ""),
-                               "kind": info.get("kind") if info.get("kind") in (BANNER, ICON, STORE) else ICON}
+                               "kind": info.get("kind") if info.get("kind") in (BANNER, ICON, TEXT, STORE) else ICON}
                      for package, info in apps.items() if is_package(package) and isinstance(info, dict)}
     state["companion"] = data.get("companion") is True
     state["source"] = str(data.get("source") or "")
@@ -323,9 +326,21 @@ def add(state, package):
 
 def addable(state):
     """The installed apps not on the row, by name, for Añadir app (L24)."""
-    return sorted((App(package, info["label"], info["image"], info["kind"]) for package, info in state["apps"].items()
+    return sorted((App(package, info["label"], info["image"], look(info["kind"], info["image"]))
+                   for package, info in state["apps"].items()
                    if package not in state["order"] and package not in EXCLUDED and package in state["known"]),
                   key=lambda app: (app.label.casefold(), app.package))
+
+
+def look(kind, image):
+    """How a tile draws an app, whichever list shows it (Inicio's row, Mover, Ajustes, Añadir app):
+    "banner" its own picture, "icon" its icon on the surface with its name under it, "text" its name
+    alone on the surface (no picture, or none readable), "store" the Play Store's tile of the skin's."""
+    if kind == STORE:
+        return STORE
+    if not image:
+        return TEXT
+    return kind if kind in (BANNER, ICON) else ICON
 
 
 def tiles(state):
@@ -337,8 +352,8 @@ def tiles(state):
             if package != PLAY_STORE:
                 continue
             info = {"label": "Play Store", "image": "", "kind": STORE}
-        out.append(Tile(package, info["label"], info["image"], info["kind"], package in state["new"],
-                        package == state["last"], launch(package, state["companion"])))
+        out.append(Tile(package, info["label"], info["image"], look(info["kind"], info["image"]),
+                        package in state["new"], package == state["last"], launch(package, state["companion"])))
     return out
 
 
