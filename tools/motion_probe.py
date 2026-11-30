@@ -458,15 +458,19 @@ def scenarios():
                          "mark:open; key:c; still:1000; mark:close; action:back; still:1000",
                          setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900",
                          needs=("series",)),
-        # Inicio (review only: its rows and carousel are another agent's work)
+        # Inicio: from the carousel, the apps one Down and Seguir viendo two (boards L27 and L28)
         "inicio-down": s("Down Inicio's rows from its start and back up",
                          "mark:down; key:down; still:700; key:down; still:700; key:down; still:700; key:down; "
                          "still:700; mark:up; key:up; still:700; key:up; still:700; key:up; still:700; key:up; "
                          "still:900", setup=HOME + "; focus:5091; still:1500"),
-        "inicio-right": s("Right along Inicio's first row and back (the hero follows)",
+        "inicio-right": s("Right along Seguir viendo and back (the hero follows)",
                           "mark:right; key:right; wait:400; key:right; wait:400; key:right; still:900; mark:left; "
                           "key:left; wait:400; key:left; wait:400; key:left; still:900",
-                          setup=HOME + "; focus:5091; still:1500; key:down; still:1200"),
+                          setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200"),
+        "inicio-apps": s("Down from the carousel to the apps, Right along them and back, Up to the carousel",
+                         "mark:down; key:down; still:900; mark:right; key:right; wait:400; key:right; wait:400; "
+                         "key:right; still:900; mark:left; key:left; wait:400; key:left; wait:400; key:left; "
+                         "still:900; mark:up; key:up; still:900", setup=HOME + "; focus:5091; still:1500"),
         "inicio-carousel": s("Inicio's carousel moving on by itself", "mark:wait; wait:9500; still:900",
                              setup=HOME + "; focus:5091; still:1500"),
         # The library grid: open, its sort panel, Down its rows, a poster's page and Back, Back

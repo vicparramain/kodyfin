@@ -49,6 +49,16 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
                           printed, as Ajustes' Clave de Gemini would keep it, and the model when
                           named ("default" empties it); the service asks Gemini within a minute
+  apps [fake [--banners <folder>]|install|uninstall <package>|last <package>|clear|show]
+                          --pc only: a stand-in for the companion APK's files (apps.json and its
+                          banners, drawn here) in the plugin's profile, so Inicio's Aplicaciones can
+                          be built and tested on the computer; fake: the household's usual apps
+                          (one listed with a banner that is not there: its tile is its name), with
+                          --banners the <package>.png pictures of a folder outside the repo instead
+                          of the drawn ones (never commit apps' logos: the TV's come from the apps);
+                          install: RTVE Play arrives (a new install); uninstall and last change the
+                          file as the companion would; each tells the service (Other.updated). clear
+                          takes the stand-in and the row's file away; show prints the row
   weather [<city>|network]  the weather's city by hand, as Ajustes' El tiempo keeps it (the service
                           looks it up and asks at once), so the PC's captures, logs and reports never
                           hold the network's place; network goes back to it. Then prints what
@@ -825,6 +835,152 @@ def cmd_gemini(model=""):
         print(bridge("setting", PLUGIN, "gemini_model", "" if model == "default" else model))
 
 
+# Inicio's Aplicaciones on the computer (cmd_apps): the companion's file as it writes it (version 1) and
+# banners drawn here in the boards' manner (L25), the apps' names in Inter over their colours: never a
+# logo. RTVE Play is the app `install` brings; the Play Store stays out, so its tile is the skin's own.
+DEV_APPS = [
+    ("com.netflix.ninja", "Netflix", "banner", ("#e50914", "#3a0407"), "NETFLIX"),
+    ("com.google.android.youtube.tv", "YouTube", "banner", ("#2c2c2c", "#0f0f0f"), "YouTube"),
+    ("com.amazon.amazonvideo.livingroom", "Prime Video", "banner", ("#1d8fe1", "#062b4f"), "Prime Video"),
+    ("com.disney.disneyplus", "Disney+", "banner", ("#13246b", "#070d2a"), "Disney+"),
+    ("com.atresmedia.atresplayertv", "atresplayer", "icon", ("#f39200", "#b35f00"), "A"),
+    ("com.yablio.sendfilestotv", "Send Files to TV", "icon", ("#2f80ed", "#1b4f9c"), "S"),
+    # Listed with a banner the TV could not give: its tile is its name alone
+    ("es.plus.movistar.tv", "Movistar Plus+", "missing", ("#0b6cd5", "#032a5c"), "M+"),
+]
+DEV_FOLDER_NAME = "devapps"  # kodyfin.apps.DEV_FOLDER
+DEV_NEW_APP = ("com.rtve.androidtv", "RTVE Play", "banner", ("#f2662b", "#4a1408"), "RTVE Play")
+
+
+def dev_apps_folder():
+    if not isinstance(TARGET, Pc):
+        sys.exit("apps works on the computer only (--pc): on the TV the companion writes its own files")
+    return TARGET.home / "userdata" / "addon_data" / PLUGIN / DEV_FOLDER_NAME
+
+
+def draw_banner(path, kind, colours, text):
+    """352x198 as the companion's: a banner fills it; an icon is letterboxed, a rounded square."""
+    from PIL import Image, ImageDraw, ImageFont
+    fonts = REPO / "addons" / "skin.kodyfin.tv" / "fonts"
+    w, h = 352, 198
+
+    def gradient(size, top, bottom):
+        a, b = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (top, bottom)]
+        image = Image.new("RGB", size)
+        for y in range(size[1]):
+            mix = y / max(1, size[1] - 1)
+            ImageDraw.Draw(image).line([(0, y), (size[0], y)], fill=tuple(round(a[k] + (b[k] - a[k]) * mix) for k in range(3)))
+        return image
+    if kind == "banner":
+        image = gradient((w, h), *colours).convert("RGBA")
+        size = 46 if len(text) <= 8 else 38
+        font = ImageFont.truetype(str(fonts / "Inter-Bold.ttf"), size)
+        draw = ImageDraw.Draw(image)
+        box = draw.textbbox((0, 0), text, font=font)
+        draw.text(((w - box[2] - box[0]) / 2, (h - box[3] - box[1]) / 2), text, font=font, fill=(255, 255, 255))
+    else:
+        image = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        square = gradient((h, h), *colours).convert("RGBA")
+        mask = Image.new("L", (h, h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, h - 1, h - 1], radius=40, fill=255)
+        square.putalpha(mask)
+        font = ImageFont.truetype(str(fonts / "Inter-Bold.ttf"), 110)
+        draw = ImageDraw.Draw(square)
+        box = draw.textbbox((0, 0), text, font=font)
+        draw.text(((h - box[2] - box[0]) / 2, (h - box[3] - box[1]) / 2), text, font=font, fill=(255, 255, 255))
+        image.alpha_composite(square, ((w - h) // 2, 0))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
+
+def write_dev_apps(folder, entries, last_app=None, banners=None, fresh=False):
+    """apps.json and its pictures as the companion writes them. banners: a folder of <package>.png
+    pictures to use instead of the drawn ones (real-looking ones for captures, kept outside the repo:
+    the TV's come from the apps themselves); fresh: draw or copy every picture again."""
+    apps = []
+    for package, label, kind, colours, text in entries:
+        image = "banners/{}.png".format(package)
+        target = folder / image
+        if kind == "missing":
+            target.unlink(missing_ok=True)
+            apps.append({"package": package, "label": label, "image": image, "kind": "banner"})
+            continue
+        own = Path(banners) / "{}.png".format(package) if banners else None
+        if own is not None and own.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(own, target)
+        elif fresh or not target.exists():
+            draw_banner(target, kind, colours, text)
+        apps.append({"package": package, "label": label, "image": image, "kind": kind})
+    data = {"version": 1, "written": int(time.time() * 1000), "listings": False, "apps": apps, "continue": [],
+            "youtube": None, "system": {}, "last_app": last_app}
+    (folder / "apps.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def read_dev_apps(folder):
+    try:
+        data = json.loads((folder / "apps.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], None
+    known = {entry[0]: entry for entry in DEV_APPS + [DEV_NEW_APP]}
+    entries = [known.get(app["package"]) or (app["package"], app["label"], app["kind"], ("#333333", "#111111"), "?")
+               for app in data.get("apps") or []]
+    return entries, data.get("last_app")
+
+
+def cmd_apps(action="fake", *args):
+    """The companion's files stood in for on the computer (kodyfin.apps.DEV_FOLDER): the service reads them
+    as the TV's would be, and hears Other.updated as the companion says it. fake --banners <folder> takes
+    <package>.png pictures from a folder outside the repo (never commit apps' logos: the TV's come from
+    the apps), else draws stand-ins."""
+    args = list(args)
+    banners = None
+    if "--banners" in args:
+        at = args.index("--banners")
+        banners = args[at + 1] if at + 1 < len(args) else sys.exit("--banners needs a folder")
+        del args[at:at + 2]
+    package = args[0] if args else ""
+    folder = dev_apps_folder()
+    entries, last_app = read_dev_apps(folder)
+    if action == "fake":
+        write_dev_apps(folder, DEV_APPS, banners=banners, fresh=True)
+    elif action == "install":
+        write_dev_apps(folder, [e for e in entries if e[0] != DEV_NEW_APP[0]] + [DEV_NEW_APP], last_app, banners)
+    elif action == "uninstall":
+        write_dev_apps(folder, [e for e in entries if e[0] != package], last_app)
+    elif action == "last":
+        write_dev_apps(folder, entries, package or None)
+    elif action == "clear":
+        shutil.rmtree(folder, ignore_errors=True)
+        (folder.parent / "approw.json").unlink(missing_ok=True)
+        print(bridge("property", "kodyfin.apps", "{:.3f}".format(time.time())))
+        print("the stand-in and the row's file are gone")
+        return
+    elif action != "show":
+        sys.exit("apps: fake, install, uninstall <package>, last <package>, clear or show")
+    if action in ("fake", "install"):
+        # Kodi keeps a picture it has cached under the same path for a day before it looks at the file
+        # again: drop the stand-in's, so new banners show at once
+        cached = rpc("Textures.GetTextures", {"properties": ["url"], "filter": {
+            "field": "url", "operator": "contains", "value": DEV_FOLDER_NAME}}).get("textures") or []
+        for texture in cached:
+            rpc("Textures.RemoveTexture", {"textureid": texture["textureid"]})
+        if cached:
+            print("{} cached pictures of the stand-in dropped".format(len(cached)))
+    if action != "show":
+        rpc("JSONRPC.NotifyAll", {"sender": "kodyfin.home", "message": "updated"})
+        print("the stand-in written ({} apps); the service told".format(len(read_dev_apps(folder)[0])))
+        time.sleep(1.5)
+    try:
+        state = json.loads((folder.parent / "approw.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print("no row yet")
+        return
+    print("row:", " ".join("{}{}{}".format(p.rsplit(".", 1)[-1], "*" if p in state["new"] else "",
+                                        "<" if p == state["last"] else "") for p in state["order"]))
+    print("(* new, < last opened); source:", state["source"], "; companion:", state["companion"])
+
+
 def cmd_weather(*city):
     """The weather's city, as Ajustes' El tiempo keeps it: a city by hand (looked up by the service,
     which asks at once), so the PC's captures, logs and reports never hold the network's place; network
@@ -870,7 +1026,8 @@ COMMANDS = {
     "log": cmd_log, "skin": cmd_skin, "estuary": cmd_estuary, "login": cmd_login, "rpc": cmd_rpc,
     "front": cmd_front, "restart": cmd_restart, "screensaver": cmd_screensaver, "subtitles": cmd_subtitles,
     "jellycon": cmd_jellycon, "kodisettings": cmd_kodisettings, "password": cmd_password, "dryrun": cmd_dryrun,
-    "trakt": cmd_trakt, "opensubtitles": cmd_opensubtitles, "gemini": cmd_gemini, "weather": cmd_weather,
+    "trakt": cmd_trakt, "opensubtitles": cmd_opensubtitles, "gemini": cmd_gemini, "apps": cmd_apps,
+    "weather": cmd_weather,
 }
 
 

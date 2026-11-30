@@ -768,6 +768,8 @@ def daily_row(api, row):
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
         if row == "pick":  # Gemini's reason, on the carousel (its line is the hero's, meta)
             entry.setProperty("reason", reason_text(ai_reason(picked, item.get("Id")), PICK_REASON_BOX))
+            # Its plot in two lines (board L27), the apps row under it
+            entry.setProperty("plot", fit.clamp(card.plot, *fit.CAROUSEL)[0])
         listed.append((card_url(card), entry, True))
     return listed
 
