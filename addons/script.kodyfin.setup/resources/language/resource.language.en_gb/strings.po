@@ -654,7 +654,7 @@ msgid "Kodi did not turn its remote control on"
 msgstr ""
 
 msgctxt "#32160"
-msgid "Kodi will ask whether to allow remote control: say Yes."
+msgid "Kodi will show a warning before it lets a phone control it: say Yes. The password the wizard sets keeps it safe."
 msgstr ""
 
 msgctxt "#32161"
@@ -674,7 +674,7 @@ msgid "Kodyfin has what it needs. The phone as a remote, whenever you like, from
 msgstr ""
 
 msgctxt "#32166"
-msgid "Kodi asks before it lets a phone control it: say Yes. Try again, or carry on and do it later from Ajustes."
+msgid "Kodi shows a warning before it lets a phone control it, and it needs a Yes. Try again, or carry on and do it later from Ajustes."
 msgstr ""
 
 # Done (mockup 92)
