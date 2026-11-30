@@ -266,6 +266,8 @@ class HomeApps(object):
         if self.from_app():
             self.returning, self.returned_at = True, time.time()
             self.focus_until = time.monotonic() + FOCUS_FOR
+        if xbmc.Player().isPlayingVideo():
+            return  # a video's own idle counts (¿Sigues ahí?, the pause screen) stay as they are
         try:
             rpc("Input.ExecuteAction", action="noop")
         except RuntimeError as error:
