@@ -5,7 +5,8 @@
      it. It opens itself once the resumed video plays with nothing else on screen and stays 10 s of
      playback (service.kodyfin's kodyfin.offer.from and until, resources/lib/recaps.py), and takes
      the keys, as the skip button does:
-     - OK pauses the video and opens Ponme al día (Custom_1190_Recap.xml) on the recap, ready;
+     - OK pauses the video and opens Ponme al día (Custom_1190_Recap.xml) on the recap, ready; as it
+       closes the video plays again (kodyfin.pausedby recap: PlayerIncludes.xml's side panels);
      - Back hides it (kodyfin.offer.gone), the video playing on;
      - Left and Right seek 10 s as in full screen (it goes as Kodi's time leaves its window);
      - Up and Down open the controls.
@@ -42,6 +43,8 @@
           <pulseonselect>false</pulseonselect>
           <texturefocus border="72,0,40,0">osd/recap72-focus.png</texturefocus>
           <texturenofocus border="72,0,40,0">osd/recap72-nofocus.png</texturenofocus>
+          <onclick condition="!Player.Paused">SetProperty(kodyfin.pausedby,recap,home)</onclick>
+          <onclick condition="Player.Paused">ClearProperty(kodyfin.pausedby,home)</onclick>
           <onclick condition="!Player.Paused">PlayerControl(Play)</onclick>
           <onclick>SetProperty(kodyfin.offer.gone,1,home)</onclick>
           <onclick>ActivateWindow(1190)</onclick>

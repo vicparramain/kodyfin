@@ -1169,6 +1169,11 @@ msgctxt "#31827"
 msgid "Catch me up"
 msgstr "Ponme al día"
 
+# ¿Qué me he perdido?'s panel, when it paused the video: Back plays it again
+msgctxt "#31828"
+msgid "Back to keep watching"
+msgstr "Atrás para seguir viendo"
+
 msgctxt "#31730"
 msgid "OK opens their page · the video waits, paused"
 msgstr "OK abre su ficha · el vídeo espera en pausa"
