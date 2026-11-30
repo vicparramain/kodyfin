@@ -4,8 +4,9 @@ import json
 import threading
 import urllib.parse
 
-# http.client (with ssl) and urllib.request load only when a request goes out: together they
-# took 0.2 to 0.6 s of a plugin call on the TV, and some calls never use the network.
+# The transport (kodyfin.transport, with socket and ssl) loads only when a request goes out: some
+# calls never use the network. It is not http.client, whose email package alone took as long to
+# import as socket and ssl together, in every plugin call.
 
 # Fields every row asks for. MediaStreams carries resolution and HDR. RemoteTrailers and
 # MediaSourceCount (left out by the server when 1) let the item menu open without the server.
@@ -38,10 +39,9 @@ def _take(key, timeout, fresh=False):
             _IDLE.pop(key, None)
         elif idle:
             return idle.pop(), True
-    import http.client
+    from . import transport
     scheme, host, port = key
-    kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
-    return kind(host, port, timeout=timeout), False
+    return transport.Connection(scheme, host, port, timeout=timeout), False
 
 
 def _give_back(key, connection):
@@ -104,19 +104,15 @@ class Client:
         has closed meanwhile fails at once; the request then goes once more on a new one.
         timeout: seconds this request may wait for the server instead of the client's own (a
         subtitle track the server extracts first)."""
-        import http.client
         for attempt in (0, 1):
             connection, reused = _take(self._key, timeout or self.timeout, fresh=attempt > 0)
             if timeout:
                 _set_timeout(connection, timeout)
             try:
-                if body is None:
-                    connection.request(method, target, headers=headers)
-                else:
-                    connection.request(method, target, body=body, headers=headers)
+                connection.request(method, target, body=body, headers=headers)
                 response = connection.getresponse()
-                body = response.read()
-            except (http.client.HTTPException, OSError) as error:
+                answer = response.read()
+            except OSError as error:  # the transport's errors are OSErrors, as the socket's and TLS's
                 connection.close()
                 if reused and attempt == 0:
                     continue
@@ -130,7 +126,7 @@ class Client:
             if response.status >= 400:
                 raise JellyfinError("{} {}: HTTP {}".format(method, target.split("?")[0], response.status),
                                     response.status)
-            return body
+            return answer
 
     def send(self, method, path, json_body=None, **params):
         """A request; json_body goes as the request's JSON body."""
