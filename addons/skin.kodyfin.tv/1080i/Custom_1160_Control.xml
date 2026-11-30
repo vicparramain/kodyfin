@@ -94,6 +94,8 @@
         <usecontrolcoords>true</usecontrolcoords>
         <onleft>noop</onleft>
         <onright>noop</onright>
+        <!-- The weather (board L36): where, now, the day's lowest and highest, the next six hours -->
+        <include>ControlWeather</include>
         <include content="ControlSection"><param name="label" value="$LOCALIZE[31471]"/></include>
         <include content="ControlRow">
           <param name="id" value="1601"/>

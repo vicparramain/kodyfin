@@ -15,19 +15,20 @@
       <height>180</height>
       <texture>$INFO[ListItem.Art(surface)]</texture>
     </control>
+    <!-- An icon above its name, both clear of the chips' corner (from 134) -->
     <control type="image">
       <left>80</left>
-      <top>24</top>
+      <top>18</top>
       <width>160</width>
-      <height>84</height>
+      <height>76</height>
       <texture background="true">$INFO[ListItem.Art(icon)]</texture>
       <aspectratio>keep</aspectratio>
     </control>
     <control type="label">
       <left>16</left>
-      <top>116</top>
+      <top>96</top>
       <width>288</width>
-      <height>40</height>
+      <height>36</height>
       <align>center</align>
       <aligny>center</aligny>
       <scroll>false</scroll>
