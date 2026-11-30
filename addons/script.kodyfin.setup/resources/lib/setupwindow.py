@@ -165,6 +165,7 @@ class Ui(object):
         # The web server's password made in this run: shown again while the wizard is open (Back
         # and on again), never kept anywhere
         self.password = ""
+        self.keeps = True  # False for a preview: what is marked is never saved
 
     # ----- the window --------------------------------------------------------------------------
 
@@ -270,16 +271,20 @@ class Ui(object):
 
     def mark(self, step, outcome, note=""):
         self.state = wizard.mark(self.state, step, outcome, note)
-        save_state(self.state)
+        self.save()
         self.refresh_steps()
 
     def begin(self):
         self.state = wizard.begin(self.state)
-        save_state(self.state)
+        self.save()
 
     def finish(self):
         self.state = wizard.finish(self.state)
-        save_state(self.state)
+        self.save()
+
+    def save(self):
+        if self.keeps:
+            save_state(self.state)
 
     # ----- a screen ----------------------------------------------------------------------------
 
@@ -1080,7 +1085,10 @@ def kodi_rows(memory_mb=None, android=None):
     return rows
 
 
-def kodi_step(ui):
+def kodi_step(ui, apply_group=None):
+    """Kodi's settings group by group (mockup 91). apply_group(group) -> (state, settings set):
+    kodisetup's, or a preview's stand-in that sets nothing."""
+    apply_group = apply_group or kodisetup.apply_group
     ui.screen("checklist", ui.eyebrow("kodi"), string(32120), string(32121), hint=string(32012), working="true")
     ui.checks([(group, name, shown, "pending")
                for group, name, shown in kodi_rows(kodisetup.memory_mb(), kodi.is_android())])
@@ -1089,7 +1097,7 @@ def kodi_step(ui):
         ui.check(group, "working")
         ui.pause(0.25)  # each line seen ticking off
         try:
-            state, count = kodisetup.apply_group(group)
+            state, count = apply_group(group)
         except Exception:
             kodi.log(traceback.format_exc(), xbmc.LOGWARNING)
             state, count = kodisetup.FAILED, 0
@@ -1333,6 +1341,7 @@ def preview(monitor, which):
     for step, outcome, note in preview_plan(which):
         state = wizard.mark(state, step, outcome, note)
     ui = Ui(monitor, steps, state, "menu" if which in ("menu", "look") else "flow")
+    ui.keeps = False
     ui.open()
     qr_path = ""
 
@@ -1408,6 +1417,17 @@ def preview(monitor, which):
         looks = ["done"] * 5 + ["working", "pending", "pending", "pending"]
         ui.checks([(group, name, shown, look) for (group, name, shown), look in zip(kodi_rows(None, True), looks)])
         ui.wait()
+    elif which == "kodi-run":
+        # The step as it runs, with a stand-in that sets nothing: OK starts it, each line ticks off
+        ui.show_step("kodi")
+        message(ui, "kodi", string(32120), string(32121), buttons=[("next", string(32009), "next")])
+        if ui.wait()[0] == "button":
+
+            def pretend(group):
+                ui.pause(0.3)
+                return (kodisetup.SKIPPED, 0) if group in kodisettings.ANDROID_ONLY else (kodisetup.DONE, 3)
+
+            kodi_step(ui, pretend)
     elif which == "phone-refused":
         ui.show_step("phone")
         message(ui, "phone", string(32159), string(32166),
@@ -1443,7 +1463,7 @@ def preview(monitor, which):
 
 PREVIEWS = ("welcome", "resume", "jellyfin", "jellyfin-new", "address", "jellyfin-off", "jellyfin-unreachable", "signedin",
             "jellycon", "jellycon-refused", "tmdb", "tmdb-refused", "trakt", "trakt-app", "trakt-sync",
-            "opensubtitles", "kodi", "phone-refused", "done", "done-nophone", "look-failed", "look", "menu")
+            "opensubtitles", "kodi", "kodi-run", "phone-refused", "done", "done-nophone", "look-failed", "look", "menu")
 
 
 def still_open():
