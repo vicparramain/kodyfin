@@ -181,32 +181,27 @@ class Spanish(aisearch.Texts):
     for_request = "Para «{request}»"
     found = "Es esta: {title}"
     alike = "Parecidas a «{title}»"
-    missing = "Es «{title}»{year}, pero no está disponible"
-    maybe_missing = "Puede ser {titles}, pero no está disponible"
-    maybe_missing_many = "Puede ser {titles}, pero no están disponibles"
     which = "¿Es alguna de estas?"
     which_one = "¿Es esta?"
-    not_available = "No disponible: {titles}"
-    not_available_many = "No disponibles: {titles}"
-    quoted = "«{title}»"
-    either = "{first} o {second}"
 
 
-@pytest.mark.parametrize("matches, sure, kind, top, line, row", [
-    ([], False, aisearch.MOOD, "", "", "Para «algo de miedo»"),
-    ([match("Atrapado en el tiempo", "k1")], True, aisearch.FOUND, "Es esta: Atrapado en el tiempo (1993)", "",
+# What is not available is never named (the user's rule: no title nobody can watch, no "No disponible"):
+# a recognised title the server lacks leaves only its row of titles like it
+@pytest.mark.parametrize("matches, sure, kind, top, row", [
+    ([], False, aisearch.MOOD, "", "Para «algo de miedo»"),
+    ([match("Atrapado en el tiempo", "k1")], True, aisearch.FOUND, "Es esta: Atrapado en el tiempo (1993)",
      "Parecidas a «Atrapado en el tiempo»"),
-    ([match("Atrapado en el tiempo")], True, aisearch.MISSING, "",
-     "Es «Atrapado en el tiempo» (1993), pero no está disponible", "Parecidas a «Atrapado en el tiempo»"),
+    ([match("Atrapado en el tiempo")], True, aisearch.MISSING, "", "Parecidas a «Atrapado en el tiempo»"),
     ([match("Palm Springs", "k2", 2020), match("Atrapado en el tiempo")], False, aisearch.UNSURE, "¿Es esta?",
-     "No disponible: «Atrapado en el tiempo» (1993)", "Para «algo de miedo»"),
-    ([match("A"), match("B", year=2004), match("C", year=None)], False, aisearch.UNSURE, "",
-     "Puede ser «A» (1993), «B» (2004) o «C», pero no están disponibles", "Parecidas a «A»"),
+     "Para «algo de miedo»"),
+    ([match("A"), match("B", year=2004), match("C", year=None)], False, aisearch.UNSURE, "", "Parecidas a «A»"),
 ])
-def test_what_an_answer_says(matches, sure, kind, top, line, row):
+def test_what_an_answer_says(matches, sure, kind, top, row):
     result = aisearch.outcome(matches, sure)
     assert result.kind == kind
-    assert aisearch.headlines(result, "algo de miedo", Spanish()) == (top, line, row)
+    heads = aisearch.headlines(result, "algo de miedo", Spanish())
+    assert heads == (top, row)
+    assert "disponible" not in heads.top + heads.row
 
 
 def test_es_esta_names_the_title_as_the_server_does():
@@ -220,9 +215,9 @@ def test_a_long_title_loses_its_end_inside_its_quotes():
     text = aisearch.fit_to(800, "inter-semibold", 32, "Para «{request}»", request=long)
     assert text.startswith("Para «la peli en la que") and text.endswith("…»")
     assert aisearch.fit_to(800, "inter-semibold", 32, "Para «{request}»", request="algo") == "Para «algo»"
-    line = aisearch.fit_to(500, "inter-semibold", 32, "Es «{title}»{year}, pero no está disponible",
-                           title="Un título muy largo de verdad", year=" (1993)")
-    assert line.endswith("…» (1993), pero no está disponible")
+    top = aisearch.fit_to(500, "inter-semibold", 32, "Es esta: «{title}»{year}, la de Gemini",
+                          title="Un título muy largo de verdad", year=" (1993)")
+    assert top.endswith("…» (1993), la de Gemini")  # what follows the title stays
 
 
 def test_tmdbs_recommendations_fill_the_row_with_what_is_available():

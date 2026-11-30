@@ -1,5 +1,14 @@
 import sys
 
+QUERY = sys.argv[2] if len(sys.argv) > 2 else ""
+
+
+def on_app_tile():
+    from resources.lib import appsrow
+
+    return bool(appsrow.focused_tile())
+
+
 if sys.argv[1:2] == ["search"]:
     # Buscar: RunScript(plugin.video.kodyfin,search) from the top bar (resources/lib/searchwindow.py)
     from resources.lib import searchwindow
@@ -17,6 +26,16 @@ elif sys.argv[1:2] == ["trakt"]:
     from resources.lib import traktlogin
 
     traktlogin.run()
+elif QUERY.startswith("?row=apps"):
+    # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
+    from resources.lib import appsrow
+
+    appsrow.run(sys.argv)
+elif QUERY.startswith("?action=menu") and on_app_tile():
+    # The long press of OK on an app's tile: its own menu, with no Jellyfin login needed
+    from resources.lib import appsrow
+
+    appsrow.menu()
 else:
     # A page or a page row kept from its last opening lists at once, without the router
     # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
