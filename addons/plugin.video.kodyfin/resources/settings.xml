@@ -232,6 +232,15 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- Apps nuevas a la fila (Aplicaciones, board L23): an app installed later joins Inicio's
+             Aplicaciones by itself, at the end of the household's apps, marked new (kodyfin.apps,
+             which service.kodyfin reads at each look at the apps) -->
+        <setting id="apps_join" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <!-- Mis servicios (kodyfin.providers): the services' switches the user flipped ("netflix:1,max:0"; a
              service without one is on where its app is on the TV), and Mostrar alquiler y compra -->
         <setting id="services" type="string" label="30260" help="">

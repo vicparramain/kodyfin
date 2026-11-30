@@ -1234,6 +1234,184 @@ msgctxt "#31950"
 msgid "Where to watch: JustWatch, through TMDB"
 msgstr "Dónde ver cada título: JustWatch, a través de TMDB"
 
+# Inicio's Aplicaciones (boards L21 to L28): the row's title and its tiles' marks
+msgctxt "#31431"
+msgid "Apps"
+msgstr "Aplicaciones"
+
+msgctxt "#31432"
+msgid "NEW"
+msgstr "NUEVA"
+
+msgctxt "#31433"
+msgid "LAST"
+msgstr "ÚLTIMA"
+
+# Ajustes' Aplicaciones (board L23)
+msgctxt "#31440"
+msgid "The apps of Home's row, in this order. OK on one to move it or remove it."
+msgstr "Las de la fila de Inicio, en este orden. OK sobre una para moverla o quitarla."
+
+msgctxt "#31441"
+msgid "◀ ▶ and OK"
+msgstr "◀ ▶ y OK"
+
+msgctxt "#31442"
+msgid "Move"
+msgstr "Mover"
+
+msgctxt "#31443"
+msgid "With the apps"
+msgstr "Con las apps"
+
+msgctxt "#31444"
+msgid "New apps join the row"
+msgstr "Apps nuevas a la fila"
+
+msgctxt "#31445"
+msgid "What you install from the Play Store arrives at the end by itself, marked New"
+msgstr "Lo que instales de la Play Store llega solo al final, marcada como Nueva"
+
+msgctxt "#31446"
+msgid "Add app"
+msgstr "Añadir app"
+
+msgctxt "#31447"
+msgid "always"
+msgstr "siempre"
+
+msgctxt "#31448"
+msgid "OK to move or remove · ◀ ▶ along the row · Down, the rest · Left, the sections"
+msgstr "OK para mover o quitar · ◀ ▶ por la fila · Abajo, el resto · Izquierda, las secciones"
+
+msgctxt "#31449"
+msgid "Remove from Home"
+msgstr "Quitar de Inicio"
+
+# Ajustes de Android (board L33): one entry beside Ajustes de Kodi; its pane says what Google TV's settings hold
+msgctxt "#31450"
+msgid "Android settings"
+msgstr "Ajustes de Android"
+
+msgctxt "#31451"
+msgid "stays installed"
+msgstr "sigue instalada"
+
+msgctxt "#31452"
+msgid "Google TV's own, on their own screen: network, remote, sound, accounts, apps and the TV itself. OK opens them; Back comes back here."
+msgstr "Los de Google TV, en su propia pantalla: red, mando, sonido, cuentas, apps y la propia tele. OK los abre; Atrás vuelve aquí."
+
+msgctxt "#31453"
+msgid "Network & Internet"
+msgstr "Red e Internet"
+
+msgctxt "#31454"
+msgid "Wi-Fi, cable, VPN"
+msgstr "Wi-Fi, cable, VPN"
+
+msgctxt "#31455"
+msgid "Display & Sound"
+msgstr "Pantalla y sonido"
+
+msgctxt "#31456"
+msgid "Resolution, HDR, audio output"
+msgstr "Resolución, HDR, salida de audio"
+
+msgctxt "#31457"
+msgid "Remotes & Accessories"
+msgstr "Mandos y accesorios"
+
+msgctxt "#31458"
+msgid "The remote, Bluetooth"
+msgstr "El mando, Bluetooth"
+
+msgctxt "#31459"
+msgid "Apps"
+msgstr "Apps"
+
+msgctxt "#31460"
+msgid "Permissions, storage, uninstall"
+msgstr "Permisos, espacio, desinstalar"
+
+msgctxt "#31461"
+msgid "System"
+msgstr "Sistema"
+
+msgctxt "#31462"
+msgid "Power, date and time, updates"
+msgstr "Energía, fecha y hora, actualizaciones"
+
+msgctxt "#31463"
+msgid "OK to open Google TV's settings · Back or the Home button return to Kodyfin"
+msgstr "OK para abrir los ajustes de Google TV · Atrás o el botón Inicio vuelven a Kodyfin"
+
+msgctxt "#31464"
+msgid "◀ ▶ moves it · OK leaves it here · Back, as it was"
+msgstr "◀ ▶ la mueve · OK la deja aquí · Atrás, como estaba"
+
+# The control centre (boards L29, L30): the clock's stop on the top bar, the panel's sections and rows
+msgctxt "#31470"
+msgid "Control centre"
+msgstr "Centro de control"
+
+msgctxt "#31471"
+msgid "Network"
+msgstr "Red"
+
+msgctxt "#31472"
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgctxt "#31473"
+msgid "Sound"
+msgstr "Sonido"
+
+msgctxt "#31474"
+msgid "More sound settings"
+msgstr "Más ajustes de sonido"
+
+msgctxt "#31475"
+msgid "Switch off in…"
+msgstr "Apagar en…"
+
+msgctxt "#31476"
+msgid "No"
+msgstr "No"
+
+msgctxt "#31478"
+msgid "At the end of the episode"
+msgstr "Al acabar el capítulo"
+
+msgctxt "#31479"
+msgid "The TV switches off at"
+msgstr "La tele se apaga a las"
+
+msgctxt "#31480"
+msgid "The TV switches off at the end of the episode"
+msgstr "La tele se apaga al acabar el capítulo"
+
+msgctxt "#31481"
+msgid "Back to close"
+msgstr "Atrás para cerrar"
+
+# The control centre's date, the day's and the month's names Kodi's own
+msgctxt "#31482"
+msgid "{weekday}, {day} {month}"
+msgstr "{weekday}, {day} de {month}"
+
+# The control centre's weather (board L36): Tiempo en <city>, the day's lowest and highest
+msgctxt "#31483"
+msgid "Weather in"
+msgstr "Tiempo en"
+
+msgctxt "#31484"
+msgid "min"
+msgstr "mín"
+
+msgctxt "#31485"
+msgid "max"
+msgstr "máx"
+
 # Person page: the row of the titles Jellyfin has (the UI says Kodyfin, never server)
 msgctxt "#31951"
 msgid "On Kodyfin"

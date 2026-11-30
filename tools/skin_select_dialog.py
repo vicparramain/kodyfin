@@ -131,7 +131,12 @@ def image(left, top, size, texture, colour=None, visible=None, aspect=None):
 
 SELECTED = "ListItem.IsSelected"
 OURS = "!String.IsEmpty(ListItem.Property(icon))"  # our menus: an action icon on each row
-KODIS = "String.IsEmpty(ListItem.Property(icon))"
+# Añadir app (board L24): each app with the picture its tile has on Inicio, small (Property(tile): the
+# kind; the art as appsrow.tile_art gives it, so each layer draws only what the item has)
+APP = "!String.IsEmpty(ListItem.Property(tile))"
+KODIS = "String.IsEmpty(ListItem.Property(icon)) + String.IsEmpty(ListItem.Property(tile))"
+# The small tile: 16:9 at the row's height less 12 px above and below
+MINI_W, MINI_H = 71, 40
 HAS_ICON = "!String.IsEmpty(ListItem.Icon)"
 HAS_SUMMARY = "!String.IsEmpty(ListItem.Label2)"
 
@@ -161,6 +166,25 @@ def layout(tag, focused, detailed):
         lines += image(24, 20, 24, "$INFO[ListItem.Property(icon),icons/action-,.png]", ink, visible=OURS)
         lines += label(64, right - 64, font, ink, "ListItem.Label", visible=OURS)
         lines += label(64, right - 64, "metasmall", sub, "ListItem.Label2", align="right", visible=OURS)
+        # An app (Añadir app): its banner, or its icon on the surface, or the surface alone, as on Inicio
+        icon = 28
+        for art, left, top, width, height, extra in (
+                ("surface", 16, 12, MINI_W, MINI_H, ""),
+                ("icon", 16 + (MINI_W - icon) // 2, 12 + (MINI_H - icon) // 2, icon, icon, "keep"),
+                ("thumb", 16, 12, MINI_W, MINI_H, "mask")):
+            lines += ['          <control type="image">',
+                      "            <left>{}</left>".format(left),
+                      "            <top>{}</top>".format(top),
+                      "            <width>{}</width>".format(width),
+                      "            <height>{}</height>".format(height),
+                      '            <texture{} background="true">$INFO[ListItem.Art({})]</texture>'.format(
+                          ' diffuse="masks/app.png"' if extra == "mask" else "", art)]
+            if extra == "keep":
+                lines.append("            <aspectratio>keep</aspectratio>")
+            elif extra == "mask":
+                lines.append('            <aspectratio scalediffuse="false">scale</aspectratio>')
+            lines += ["            <visible>{}</visible>".format(APP), "          </control>"]
+        lines += label(16 + MINI_W + 17, right - 16 - MINI_W - 17, font, ink, "ListItem.Label", visible=APP)
         # Kodi's details (add-ons): its icon, the name and a line of summary under it; with no
         # summary (the peripherals) the name in the middle of the row
         lines += image(16, 12, 40, "$INFO[ListItem.Icon]", visible=KODIS + " + " + HAS_ICON, aspect="keep")
