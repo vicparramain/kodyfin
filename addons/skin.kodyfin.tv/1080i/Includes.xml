@@ -34,6 +34,8 @@
   <include file="AppsIncludes.xml"/>
   <!-- The control centre: the panel the clock opens (boards L29, L30) -->
   <include file="ControlIncludes.xml"/>
+  <!-- The weather beside the clock (boards L34 to L37): its badge and what the service publishes -->
+  <include file="WeatherIncludes.xml"/>
 
   <!-- ===== Series page: the season whose episodes are on show ===== -->
 

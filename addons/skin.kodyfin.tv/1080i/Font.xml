@@ -78,6 +78,8 @@
     <font><name>note21</name><filename>Inter-Regular.ttf</filename><size>21</size><linespacing>1.2</linespacing></font>
     <font><name>eyebrow</name><filename>JetBrainsMono-Medium.ttf</filename><size>17</size><style>uppercase</style></font>
 
+    <!-- The weather beside the clock (board L35): three characters in a 51 px box -->
+    <font><name>mono28</name><filename>JetBrainsMono-Medium.ttf</filename><size>28</size></font>
     <font><name>mono24</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
     <font><name>mono22</name><filename>JetBrainsMono-Medium.ttf</filename><size>22</size></font>
     <font><name>mono19</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>

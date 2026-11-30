@@ -453,10 +453,20 @@
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31309]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2404"/>
-              <param name="up" value="2402"/><param name="down" value="noop"/>
+              <param name="up" value="2402"/><param name="down" value="2405"/>
               <param name="label" value="$LOCALIZE[31335]"/>
               <param name="help" value="$LOCALIZE[31336]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.clock)]"/>
+            </include>
+            <!-- El tiempo: the city of the weather beside the clock, Según la red unless one is typed
+                 (settingswindow.py's pick_weather) -->
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31962]"/></include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2405"/>
+              <param name="up" value="2404"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31963]"/>
+              <param name="help" value="$LOCALIZE[31964]"/>
+              <param name="value" value="$INFO[Window.Property(kodyfin.set.weather)]"/>
             </include>
           </control>
         </control>
