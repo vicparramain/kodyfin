@@ -119,6 +119,9 @@ NO_JELLYCON, RESUME_QUESTION, POSITION_OF, WATCH_TRAILER, CHOOSE_VERSION = 30011
 REMOVE_FROM_CONTINUE, SERIES_SEEN, SERIES_UNSEEN, SEASON_SEEN, SEASON_UNSEEN = 30050, 30051, 30052, 30053, 30054
 SPECIALS_SEEN, SPECIALS_UNSEEN, WHAT_TO_MARK = 30055, 30056, 30057
 READ_MORE = 30058
+# Ponme al día (mockups 115 and 116; kodyfin.recap): the page's button and the item menu's line open
+# Custom_1190_Recap.xml on its busy dots, which service.kodyfin fills (resources/lib/recaps.py)
+RECAP, RECAP_DIALOG = 30720, 1190
 BECAUSE = 30070
 HIDDEN = os.path.join(PROFILE, "hidden.json")
 # kodyfin.following: the series the user watches, kept by service.kodyfin (Nuevo episodio, Nueva
@@ -1770,7 +1773,7 @@ def more(params):
 BUTTON_PLACES = 8  # MyVideoNav.xml's places in a page's row of buttons
 BUTTON_ICONS = {"resume": "play", "restart": "restart", "play": "play", "trailer": "trailer", "version": "versions",
                 "next": "play", "seen": "seen", "unseen": "seen", "seenmenu": "seen", "more": "more",
-                "mylist": "heart", "rate": "rate"}
+                "mylist": "heart", "rate": "rate", "recap": "recap"}
 # The rows of buttons (MyVideoNav.xml): a place's id is its row's and its number (8040 the fourth of
 # the movie page's); Valorar takes the place's id and 0, or 90 when the row goes round
 BUTTON_ROWS = {"movie": 8000, "series": 8100}
@@ -1798,7 +1801,47 @@ BUTTON_ACTIONS = {
     # Valorar opens its three in the row's place; each adds its rating (EndIncludes.xml, RateTray)
     "rate": lambda page: url(action="rate", id=page.item_id),
     "more": lambda page: url(action="noop"),  # the skin opens the panel (MyVideoNav.xml, PlotPanel)
+    # The skin opens the dialog itself (Includes.xml, PageRecapSlot); this is its way from Python
+    "recap": lambda page: url(action="recap", id=page.item_id),
 }
+
+
+def gemini_key():
+    return ADDON.getSetting("gemini_key").strip()
+
+
+def with_recap(page, item, buttons):
+    """The page's buttons with Ponme al día (mockup 115) right after the ones that play, when there is
+    something to tell and a Gemini key: a film in progress with text subtitles (a film seen whole and
+    watched again needs none), a series begun with a next episode."""
+    if not gemini_key():
+        return buttons
+    if page.kind == "movie":
+        from kodyfin import recap
+        wanted = (page.resume_ticks and not any(button.kind == "unseen" for button in buttons)
+                  and recap.has_text(item))
+        after = ("resume", "restart")
+    else:
+        wanted = any(button.kind == "next" for button in buttons) and bool(
+            page.next_ticks or ((item.get("UserData") or {}).get("PlayedPercentage") or 0) > 0)
+        after = ("next",)
+    if not wanted:
+        return buttons
+    place = max(index for index, button in enumerate(buttons) if button.kind in after) + 1
+    return buttons[:place] + [pages.Button("recap", string(RECAP), "")] + buttons[place:]
+
+
+def open_recap(title_id, title="", logo=""):
+    """Ponme al día (mockup 116): the dialog opens at once on its busy dots, and service.kodyfin fills it
+    as its onload asks (NotifyAll), with the recap kept for where the title was left, or a new one."""
+    values = (("want", title_id), ("title", title), ("logo", logo), ("point", ""), ("text", ""), ("lines", ""),
+              ("message", ""), ("for", ""), ("state", "loading"))
+    for key, value in values:
+        if value:
+            HOME.setProperty("kodyfin.recap." + key, value)
+        else:
+            HOME.clearProperty("kodyfin.recap." + key)
+    xbmc.executebuiltin("ActivateWindow({})".format(RECAP_DIALOG))
 
 
 def item_page(handle, api, params):
@@ -1851,7 +1894,7 @@ def list_page(handle, api, page, item, episode_index):
             coming, reference = following.upcoming(marks.ledger.get(page.item_id), marks.today, marks.words)
     box = (fit.SERIES_SHORT if coming else fit.SERIES) if page.kind == "series" else fit.MOVIE
     plot, cut = fit.clamp(page.plot, *box)
-    buttons = list(page.buttons) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
+    buttons = with_recap(page, item, list(page.buttons)) + ([pages.Button("more", string(READ_MORE), "")] if cut else [])
 
     properties = {
         # movieid or seriesid: Kodi loads hidden lists too, and each kind's rows read their own
@@ -2091,7 +2134,7 @@ MENU_TEXT_IDS = {"watch_trailer": WATCH_TRAILER, "choose_version": CHOOSE_VERSIO
                  "mark_unseen_episode": MARK_UNSEEN_M, "go_to_series": GO_TO_SERIES,
                  "remove_from_continue": REMOVE_FROM_CONTINUE, "season_seen": SEASON_SEEN,
                  "season_unseen": SEASON_UNSEEN, "specials_seen": SPECIALS_SEEN, "specials_unseen": SPECIALS_UNSEEN,
-                 "list_add": LIST_ADD, "list_remove": LIST_REMOVE}
+                 "list_add": LIST_ADD, "list_remove": LIST_REMOVE, "recap": RECAP}
 
 # What picking each line of the item menu does (menu.options kinds). Only now is the server asked.
 MENU_ACTIONS = {
@@ -2108,7 +2151,14 @@ MENU_ACTIONS = {
     "list": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "1"}),
     "unlist": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "0"}),
     "more": lambda api, data: show_plot(),
+    "recap": lambda api, data: recap_from_menu(data),
 }
+
+
+def recap_from_menu(data):
+    """Ponme al día from the item menu: its dialog, once the menu's has gone."""
+    xbmc.sleep(200)
+    open_recap(menu.recap_title(data), data.get("n") if data.get("t") != "Episode" else "")
 
 
 def menu_texts():
@@ -2200,6 +2250,8 @@ def item_menu(api, params):
     # On a series' own page, Ir a la serie would go nowhere
     options = menu.options(data, localised, series_on_show=xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)"),
                            listed=listed)
+    if not gemini_key():  # Ponme al día asks Gemini
+        options = [option for option in options if option.kind != "recap"]
     # An episode whose plot the series page cut: Leer más opens the whole of it
     full = xbmc.getInfoLabel(source + ".Property(plotfull)")
     if source == "Container(700).ListItem" and full and full != xbmc.getInfoLabel(source + ".Property(plot)"):
@@ -2230,6 +2282,8 @@ def run(argv):
             more(params)
         elif action == "endopen":
             end_open(params)
+        elif action == "recap":
+            open_recap(params.get("id", ""), params.get("title", ""), params.get("logo", ""))
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
                        "mylist": set_in_list, "rate": rate_title}.get(action)

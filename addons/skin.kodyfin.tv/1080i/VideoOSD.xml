@@ -142,11 +142,12 @@
 
         <!-- Pills, right-aligned. Audio y subtítulos (one button, as Netflix has, its name only:
              mockup 73) opens its panel on the audio track in use, Reparto the cast panel, Info the
-             Info panel (on Elegir otra versión when it offers one), Capítulos (a file with two or
-             more chapters, mockup 126) its panel on the chapter playing, Episodios (an episode,
-             mockup 125) its panel on the episode playing; Siguiente episodio plays the next
-             episode the service found, from where it was left. From what plays to what comes next:
-             the file, then its chapters, then the series. -->
+             Info panel (on Elegir otra versión when it offers one), ¿Qué me he perdido? (mockup 118,
+             RecapIncludes.xml: a file with text subtitles) pauses and tells the last ten minutes in
+             its panel, Capítulos (a file with two or more chapters, mockup 126) its panel on the
+             chapter playing, Episodios (an episode, mockup 125) its panel on the episode playing;
+             Siguiente episodio plays the next episode the service found, from where it was left.
+             From what plays to what comes next: the file, then its chapters, then the series. -->
         <control type="grouplist" id="9200">
           <left>336</left>
           <top>980</top>
@@ -183,6 +184,7 @@
             <param name="click2_if" value="$EXP[OsdOffersVersion]"/>
             <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.id))"/>
           </include>
+          <include>OsdMissedPill</include>
           <include content="OsdPill">
             <param name="id" value="9206"/>
             <param name="icon" value="chapters"/>
@@ -216,6 +218,7 @@
       <include>OsdTracksPanel</include>
       <include>OsdCastPanel</include>
       <include>OsdInfoPanel</include>
+      <include>OsdMissedPanel</include>
       <include>OsdChaptersPanel</include>
       <include>OsdEpisodesPanel</include>
     </control>

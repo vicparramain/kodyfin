@@ -1139,6 +1139,37 @@ msgctxt "#31714"
 msgid "Carousel at the top"
 msgstr ""
 
+# Ponme al día and ¿Qué me he perdido? (mockups 115 to 118, RecapIncludes.xml): the recap's eyebrow,
+# its credit, the busy lines, the OSD's pill and panel, the offer at playback
+
+msgctxt "#31820"
+msgid "CATCH ME UP"
+msgstr ""
+
+msgctxt "#31821"
+msgid "with Gemini"
+msgstr ""
+
+msgctxt "#31823"
+msgid "Going over what you've watched…"
+msgstr ""
+
+msgctxt "#31824"
+msgid "What did I miss?"
+msgstr ""
+
+msgctxt "#31825"
+msgid "Going over the last minutes…"
+msgstr ""
+
+msgctxt "#31826"
+msgid "Back goes to the video, paused"
+msgstr ""
+
+msgctxt "#31827"
+msgid "Catch me up"
+msgstr ""
+
 msgctxt "#31730"
 msgid "OK opens their page · the video waits, paused"
 msgstr ""

@@ -408,8 +408,10 @@ class AiSubtitles(object):
                 continue
             system, prompt, schema = translation.prompt(run, self.title)
             try:
-                answer = client.generate(system, prompt, schema, max_output=translation.max_output(run),
-                                         budget=aisubs.BUDGET)
+                # The service's turn: ¿Qué me he perdido? and Ponme al día ask with the same key
+                with ai.TURN:
+                    answer = client.generate(system, prompt, schema, max_output=translation.max_output(run),
+                                             budget=aisubs.BUDGET)
             except ai.AiError as error:
                 pacer.failed(error)
                 if error.kind in (ai.ANSWER, ai.BLOCKED):

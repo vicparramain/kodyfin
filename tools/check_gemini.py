@@ -36,7 +36,8 @@ DISCOVERY = "https://generativelanguage.googleapis.com/$discovery/rest?version=v
 
 # (purpose, method name under resources.models.methods, HTTP method, path)
 METHODS = [
-    ("Every request: Elegidas para ti, the picks' reasons, the themed rows, Dime qué te apetece", "generateContent", "POST",
+    ("Every request: Elegidas para ti, the picks' reasons, the themed rows, Dime qué te apetece, Ponme al día, "
+     "¿Qué me he perdido?", "generateContent", "POST",
      "v1beta/{+model}:generateContent"),
     ("The key's check (Ajustes, the setup wizard) and this tool: the model's description", "get", "GET",
      "v1beta/{+name}"),
@@ -48,7 +49,7 @@ FIELDS = {
     "GenerateContentRequest": ["contents", "systemInstruction", "generationConfig", "store"],
     "Content": ["parts", "role"],
     "Part": ["text", "thought"],
-    "GenerationConfig": ["responseFormat", "maxOutputTokens", "thinkingConfig"],
+    "GenerationConfig": ["responseFormat", "maxOutputTokens", "thinkingConfig", "temperature"],
     "ResponseFormatConfig": ["text"],
     "TextResponseFormat": ["mimeType", "schema"],
     "ThinkingConfig": ["thinkingLevel"],
