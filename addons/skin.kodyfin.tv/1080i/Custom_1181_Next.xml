@@ -37,25 +37,25 @@
       <control type="image">
         <width>800</width>
         <height>208</height>
-        <texture border="22" colordiffuse="card">shapes/r20.png</texture>
+        <texture border="22" colordiffuse="dark.card">shapes/r20.png</texture>
         <visible>!!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <control type="image">
         <width>800</width>
         <height>208</height>
-        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <texture border="24" colordiffuse="dark.dialogline">shapes/outline-r22.png</texture>
         <visible>!!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <control type="image">
         <width>800</width>
         <height>240</height>
-        <texture border="22" colordiffuse="card">shapes/r20.png</texture>
+        <texture border="22" colordiffuse="dark.card">shapes/r20.png</texture>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <control type="image">
         <width>800</width>
         <height>240</height>
-        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <texture border="24" colordiffuse="dark.dialogline">shapes/outline-r22.png</texture>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <!-- The next episode's picture: its tone of the surface while it loads, or without one -->
@@ -64,7 +64,7 @@
         <top>22</top>
         <width>288</width>
         <height>162</height>
-        <texture diffuse="masks/still.png" colordiffuse="avatar">white.png</texture>
+        <texture diffuse="masks/still.png" colordiffuse="dark.avatar">white.png</texture>
         <animation effect="slide" end="0,16" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
       </control>
       <control type="image">
@@ -84,7 +84,7 @@
         <height>26</height>
         <aligny>center</aligny>
         <font>caption</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$VAR[NextEyebrow]</label>
       </control>
       <control type="label">
@@ -94,7 +94,7 @@
         <height>40</height>
         <aligny>center</aligny>
         <font>title28</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$VAR[NextTitle]</label>
       </control>
       <control type="label">
@@ -104,7 +104,7 @@
         <height>28</height>
         <aligny>center</aligny>
         <font>metasmall</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$VAR[NextLine]</label>
       </control>
       <!-- The filler it comes past, quiet, after the skip's icon -->
@@ -115,7 +115,7 @@
           <top>129</top>
           <width>18</width>
           <height>18</height>
-          <texture colordiffuse="quiet">osd/icons/skip.png</texture>
+          <texture colordiffuse="dark.quiet">osd/icons/skip.png</texture>
         </control>
         <control type="label">
           <left>366</left>
@@ -125,7 +125,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>caption</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.next.skipped)]</label>
         </control>
       </control>
@@ -145,8 +145,8 @@
           <height>56</height>
           <label>$VAR[NextNowLabel]</label>
           <font>button</font>
-          <textcolor>body</textcolor>
-          <focusedcolor>ink</focusedcolor>
+          <textcolor>dark.body</textcolor>
+          <focusedcolor>dark.ink</focusedcolor>
           <textoffsetx>26</textoffsetx>
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>
@@ -164,8 +164,8 @@
           <height>56</height>
           <label>$VAR[NextOtherLabel]</label>
           <font>button</font>
-          <textcolor>body</textcolor>
-          <focusedcolor>ink</focusedcolor>
+          <textcolor>dark.body</textcolor>
+          <focusedcolor>dark.ink</focusedcolor>
           <textoffsetx>24</textoffsetx>
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>

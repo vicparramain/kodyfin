@@ -1,6 +1,7 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid]   (all by default)
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [light]
+       (all by default, in order)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
               bundles, since Kodi cannot pick axes of a variable font
@@ -34,6 +35,10 @@ recap         the sparkle on Ponme al día's page button and item-menu icon, the
               and ¿Qué me he perdido?'s OSD pill (mockups 115 to 118)
 notifications the toast's icons for Kodi's info, warning and error (media/DefaultIcon*.png) and
               the mask that rounds an add-on's icon (DialogNotification.xml)
+themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
+              from kodyfin.palette
+light         Claro's copies of the textures whose colours are baked in (media/light/), after
+              the others: recoloured from them
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
 changing a value here; the output is deterministic.
@@ -58,6 +63,8 @@ FONTS = SKIN / "fonts"
 MEDIA = SKIN / "media"
 CACHE = REPO / "build" / "font-src"
 SS = 8  # supersampling factor for antialiased shapes
+# The fades of artwork into the page: white, tinted by the skin with the page's colour in each mode
+FADE = (255, 255, 255)
 
 # ----- fonts -----------------------------------------------------------------
 
@@ -438,16 +445,19 @@ def build_textures():
     save(shadow(pad=36, sigma=12, alpha=0.35), "shadows/rest.png")
 
     # Scrims and overlays (stretched strips).
-    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False), "scrims/hero-left.png")
+    # The fades of artwork into the page are white with the fade in their alpha: the skin tints them
+    # with the page's colour (colordiffuse="ground"), so they end on it in every mode
+    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False, color=FADE), "scrims/hero-left.png")
     # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
     # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
     # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
-    save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False), "scrims/page-left.png")
-    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True), "scrims/hero-bottom.png")
+    save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False, color=FADE),
+         "scrims/page-left.png")
+    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     # Under the top bar on the item pages (mockup 48): the ground from .6 at the top to clear, 150 px
-    save(gradient_strip([(0, 0.6), (1, 0)], 256, vertical=True), "scrims/bar-top.png")
+    save(gradient_strip([(0, 0.6), (1, 0)], 256, vertical=True, color=FADE), "scrims/bar-top.png")
     # Behind the clock (720x250 at the top right): the ground colour from the corner, dark all
     # behind the clock and fading out beyond it, so the clock reads on bright art (design review).
     # Elliptical distance from the corner: CORNER_DARK up to CORNER_FROM, then a smooth fall to 0.
@@ -455,7 +465,7 @@ def build_textures():
     distance = np.hypot((320 - xs) / 320.0, ys / 110.0)
     fall = np.clip((distance - CORNER_FROM) / (1 - CORNER_FROM), 0, 1)
     alpha = (CORNER_DARK * (1 - fall * fall * (3 - 2 * fall)) * 255).round().astype(np.uint8)
-    corner = Image.new("RGBA", (320, 110), (10, 11, 14, 0))
+    corner = Image.new("RGBA", (320, 110), FADE + (0,))
     corner.putalpha(Image.fromarray(alpha, "L"))
     save(corner, "scrims/corner.png")
     # Player bands (mockup 07): bottom rgba(5,6,8) 0 -> .82 at 55 % -> .92; the top uses it flipped.
@@ -534,10 +544,13 @@ def build_textures():
 # A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
 # end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
 # one width in every look and its label starts 57 px in (TopBarPill in Includes.xml). Looks, as
-# (fill, icon): rest, no fill and the icon quiet; here, the place on show, white at 10 % and the
-# icon white; focus, white and the icon dark. Strokes 1.9 in the icon's 24 units, as the board's.
+# (fill, icon): rest, no fill and the icon quiet; here, the place on show, the text colour at 10 %
+# and the icon in it; focus, the text colour and the icon in the ink. Rest and here are one colour
+# each, drawn white for the skin to tint with the mode's (meta, text); focus has two, baked, and
+# Claro has its own copy (media/light). Strokes 1.9 in the icon's 24 units, as the board's.
 BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 52, 26, 18, (56, 26), 1.9
-BAR_LOOKS = {"rest": (None, META_INK), "here": (TEXT_INK + (26,), TEXT_INK), "focus": (TEXT_INK + (255,), INK)}
+BAR_LOOKS = {"rest": (None, (255, 255, 255)), "here": ((255, 255, 255, 26), (255, 255, 255)),
+             "focus": (TEXT_INK + (255,), INK)}
 BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
 
 
@@ -628,12 +641,13 @@ def build_top10():
         assert right - left <= w * SS and baseline - top <= TOP10_BASELINE * SS \
             and bottom - baseline <= (h - TOP10_BASELINE) * SS, rank
         crop = (left, baseline - TOP10_BASELINE * SS, left + w * SS, baseline + (h - TOP10_BASELINE) * SS)
-        image = Image.new("RGBA", (w, h), (0x5A, 0x60, 0x6B, 0))
-        image.putalpha(downsample(outline.crop(crop), (w, h)))
-        fill = Image.new("RGBA", (w, h), (0x1D, 0x20, 0x27, 0))
-        fill.putalpha(downsample(glyph.crop(crop), (w, h)))
-        image.alpha_composite(fill)
-        save(image, "top10/{}.png".format(rank))
+        # Two white layers the skin tints with the mode's colours: the line (the stroked shape,
+        # rankedge) and the fill over it (the glyph, rankfill)
+        save(white(downsample(outline.crop(crop), (w, h))), "top10/{}-line.png".format(rank))
+        save(white(downsample(glyph.crop(crop), (w, h))), "top10/{}-fill.png".format(rank))
+        stale = MEDIA / "top10" / "{}.png".format(rank)
+        if stale.exists():
+            stale.unlink()
 
 
 def skin_icon():
@@ -1055,8 +1069,10 @@ def inicio(lines):
                  '<label>\u2003\u2002$LOCALIZE[31713]</label>',
                  '<font>button</font>', '<textcolor>body</textcolor>', '<focusedcolor>ink</focusedcolor>',
                  '<textoffsetx>26</textoffsetx>', '<aligny>center</aligny>', '<pulseonselect>false</pulseonselect>',
-                 '<texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>',
-                 '<texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>',
+                 # its textures in the mode's look (LookButton in Includes.xml: Claro's in media/light)
+                 '<include content="LookButton"><param name="focus" value="buttons/info-focus.png"/>'
+                 '<param name="nofocus" value="buttons/info-nofocus.png"/><param name="border" value="60,16,26,16"/>'
+                 '</include>',
                  '<visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>',
                  '<enable>$EXP[CarouselShown]</enable>',
                  '<animation effect="fade" start="0" end="100" time="240">Visible</animation>',
@@ -2019,18 +2035,19 @@ def build_recap():
 # JSON-RPC's info, warning and error, and a toast with no icon, as info), or an add-on's own icon
 # path. Ours are tiles of the toast's 48 px place, rounded as the mask an add-on's icon is cut
 # with, so every toast leads with a tile: the kind's line icon (the mockups' 24 units, a 1.8 line,
-# 28 px) on its tint. Info is white on white at 10 %, as Ajustes' rows at rest; warning and error
-# have their own amber and red, outside the accent (progress, availability and "new" only) and
-# the same in every colour theme.
+# 28 px) on its tint: info grey, warning amber, error red, outside the accent (progress,
+# availability and "new" only). Kodi names the file, whatever the mode, and the toast follows the
+# mode, so each colour is a middle tone that holds 3:1 both on Oscuro's and Negro's dark toast and on
+# Claro's white one.
 NOTIFY_SIZE, NOTIFY_RADIUS, NOTIFY_GLYPH = 48, 12, 28
-WARNING_INK, ERROR_INK = (0xF7, 0xBE, 0x5A), (0xFF, 0x7A, 0x70)
+INFO_INK, WARNING_INK, ERROR_INK = (0x7C, 0x82, 0x8D), (0xA8, 0x75, 0x0A), (0xDE, 0x4E, 0x46)
 TRIANGLE = "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
 
 
 def notify_kinds():
     """{kind: (strokes, fills, ink, the tint's alpha 0..255)}"""
     return {
-        "Info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], [disc(12, 7.6, 1.1)], TEXT_INK, 26),
+        "Info": ([("circle", 12, 12, 9), ("line", [(12, 11), (12, 16.5)])], [disc(12, 7.6, 1.1)], INFO_INK, 41),
         "Warning": ([("line", points) for points in svg_polylines(TRIANGLE)] + [("line", [(12, 9.5), (12, 13.5)])],
                     [disc(12, 17, 1.1)], WARNING_INK, 41),
         "Error": ([("circle", 12, 12, 9), ("line", [(15, 9), (9, 15)]), ("line", [(9, 9), (15, 15)])], [], ERROR_INK, 41),
@@ -2063,9 +2080,9 @@ def build_discovery():
     # Ver ficha, the carousel's button, a page button (mockup 13) with the info icon
     for focused in (True, False):
         save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(PAGE_BUTTON_STATES[focused]))
-    save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False), "scrims/carousel-left.png")
-    save(gradient_strip(CAROUSEL_TOP, 200, vertical=True), "scrims/carousel-top.png")
-    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True), "scrims/carousel-bottom.png")
+    save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False, color=FADE), "scrims/carousel-left.png")
+    save(gradient_strip(CAROUSEL_TOP, 200, vertical=True, color=FADE), "scrims/carousel-top.png")
+    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True, color=FADE), "scrims/carousel-bottom.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
     print("discovery icons written to", MEDIA)
 
@@ -2255,7 +2272,13 @@ CHECK = "M5 12.5l4.5 4.5L19 7.5"
 # white with focus. A row that opens a list carries the chevron inside its right border, 20 px
 # with its tip 10 px from the edge, so Kodi's value (label2), which ends 32 px in (the rows'
 # textoffsetx), keeps 17 px clear of it.
-ROW_W, ROW_H, ROW_BORDER = 128, 64, "16,16,28,16"
+# A row's plate keeps ROW_MARGIN px of nothing at its sides: Kodi sets a settings row as wide as its
+# grouplist, which cuts what it holds at its edges, and on a scaled screen (the PC's window) the cut
+# lands on a fractional pixel and took the curve's last column. Its chevron sits inside the curve,
+# its glyph some 18 px from the plate's edge, the value (label2, at the button's text offset, 44)
+# 20 px before it.
+ROW_W, ROW_H, ROW_MARGIN = 128, 64, 2
+ROW_BORDER = "18,16,34,16"
 ROW_REST, ROW_FOCUS = (0xF4, 0xF5, 0xF7, 10), (0xF4, 0xF5, 0xF7, 255)
 # Switch (mockup 51): 56x32, a 24 px knob 4 px in. Kodi puts a radiobutton's image 8 px from the
 # right edge, so the image carries 16 px of nothing on its right and the switch ends 24 px in.
@@ -2291,14 +2314,30 @@ def switch(on, focused):
     return image
 
 
-def settings_row(focused):
-    """A row that opens something: its fill and the chevron in its right border (ROW_BORDER)."""
-    image = Image.new("RGBA", (ROW_W, ROW_H), (0, 0, 0, 0))
-    image.paste(Image.new("RGBA", (ROW_W, ROW_H), ROW_FOCUS if focused else ROW_REST), (0, 0),
-                rounded_mask(ROW_W, ROW_H, 14))
-    glyph = tinted(path_icon(20, CHEVRON, 2.2), INK if focused else BODY_INK)
-    image.alpha_composite(glyph, (ROW_W - 22, (ROW_H - 20) // 2))
-    return image
+def row_plate(w, h, r, rgba, margin=ROW_MARGIN, line=None):
+    """A rounded plate (or its line, line px wide) with margin px of nothing at its sides, its colour
+    whole where its corners fade out, so no darker rim shows on a light page."""
+    mask = Image.new("L", (w, h), 0)
+    inner_w = w - 2 * margin
+    if line:
+        outer = np.asarray(rounded_mask(inner_w, h, r), np.int16)
+        inner = np.asarray(rounded_mask(inner_w, h, r - line, inset=line), np.int16)
+        mask.paste(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L"), (margin, 0))
+    else:
+        mask.paste(rounded_mask(inner_w, h, r), (margin, 0))
+    plate = Image.new("RGBA", (w, h), tuple(rgba[:3]) + (0,))
+    alpha = np.asarray(mask, np.float32) * rgba[3] / 255
+    plate.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
+    return plate
+
+
+def settings_row(focused, rest=None, focus=None, ink=None, body=None):
+    """A row that opens something: its plate and the chevron in its right border (ROW_BORDER).
+    The colours are the dark modes' unless given (Claro's, build_light)."""
+    plate = row_plate(ROW_W, ROW_H, 14, (focus or ROW_FOCUS) if focused else (rest or ROW_REST))
+    glyph = tinted(path_icon(20, CHEVRON, 2.2), (ink or INK) if focused else (body or BODY_INK))
+    plate.alpha_composite(glyph, (ROW_W - ROW_MARGIN - 30, (ROW_H - 20) // 2))
+    return plate
 
 
 def level_button(focused):
@@ -2333,11 +2372,26 @@ def build_settings():
         suffix = "-focus" if focused else ""
         save(settings_row(focused), "settings/row-more{}.png".format(suffix))
         save(level_button(focused), "settings/level{}.png".format(suffix))
+    # Every other row's plate and a dialog button's line, with the same room at their sides (9-slice,
+    # border 20,16,20,16), white for the skin to tint; and the hairline between groups of settings,
+    # inset 24 px and with 12 px of air above and below it (border 24,12,24,12)
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255)).getchannel("A")), "settings/row.png")
+    save(white(row_plate(48, 40, 14, (255, 255, 255, 255), line=1.5).getchannel("A")), "settings/row-outline.png")
+    # The same for rows of radius 12 (the panels' rows; border 18,14,18,14)
+    save(white(row_plate(44, 36, 12, (255, 255, 255, 255)).getchannel("A")), "settings/row12.png")
+    hairline = Image.new("L", (56, 25), 0)
+    hairline.paste(255, (24, 12, 32, 13))
+    save(white(hairline), "settings/separator.png")
     # A colour setting's swatch (colorbutton 15): 32 px, radius 8, 24 px of nothing on its right,
     # as Kodi puts it at the row's right edge
     swatch = Image.new("L", (56, 32), 0)
     swatch.paste(rounded_mask(32, 32, 8), (0, 0))
     save(white(swatch), "settings/swatch.png")
+    # Ajustes' Color de acento (mockup 130): the focus ring round a 60 px swatch, 4 px out from it,
+    # 4 px wide, so the row shows between them
+    outer = np.asarray(rounded_mask(76, 76, 38), np.int16)
+    inner = np.asarray(rounded_mask(76, 76, 34, inset=4), np.int16)
+    save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "settings/swatch-ring.png")
     save(switch(True, False), "settings/switch-on.png")
     save(switch(False, False), "settings/switch-off.png")
     save(switch(False, True), "settings/switch-off-focus.png")
@@ -2709,10 +2763,158 @@ def build_rating():
     print("rating textures written to", MEDIA)
 
 
+# ----- Claro's look of the textures with their colours baked in -------------------------------
+
+# A texture of two or three colours (a page button's fill, line and icon) cannot follow the mode
+# with one tint, so Claro has its own copy in media/light/, which the skin picks as a window loads
+# (the Look* includes in Includes.xml). Each is recoloured from the dark one, pixel by pixel: a
+# pixel is a page colour or a blend of two of them (an icon's edge over its fill), and keeps its
+# place along that pair as Claro's two colours. A settings row at rest changes its role (a white
+# plate on the light page, as Ajustes' rows), so it is drawn again instead.
+LIGHT_TEXTURES = ("bar/*-focus.png", "buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
+                  "pills/*.png", "settings/switch-off*.png", "settings/level*.png", "settings/dialog.png")
+LIGHT_PAIRS = ("text", "ink", "body", "meta", "quiet", "line", "dialog", "dialogline", "inksub")
+
+
+def recolour(image, pairs):
+    """image with each pixel moved from the dark colours to Claro's along pairs [(dark rgb, light rgb)]."""
+    rgba = np.asarray(image.convert("RGBA"), np.float64).copy()
+    rgb = rgba[..., :3].reshape(-1, 3)
+    dark = np.array([p[0] for p in pairs], np.float64)
+    light = np.array([p[1] for p in pairs], np.float64)
+    best = np.full(len(rgb), np.inf)
+    out = rgb.copy()
+    n = len(pairs)
+    for i in range(n):
+        for j in range(i, n):
+            a, b = dark[i], dark[j]
+            d = b - a
+            length = float(d @ d)
+            t = np.zeros(len(rgb)) if length == 0 else np.clip((rgb - a) @ d / length, 0, 1)
+            near = a + t[:, None] * d
+            dist = np.linalg.norm(rgb - near, axis=1)
+            better = dist < best
+            best[better] = dist[better]
+            out[better] = light[i] + t[better, None] * (light[j] - light[i])
+    alpha = rgba[..., 3].reshape(-1)
+    stray = (alpha > 48) & (best > 14)
+    if stray.any():
+        print("  recolour: {} pixels far from the page's colours (worst {:.0f})".format(int(stray.sum()), best[stray].max()))
+    rgba[..., :3] = out.reshape(rgba.shape[:2] + (3,))
+    return Image.fromarray(rgba.round().clip(0, 255).astype(np.uint8), "RGBA")
+
+
+def build_light():
+    """media/light/: Claro's copies of the textures whose colours are baked in (LIGHT_TEXTURES)."""
+    palette = _palette()
+    dark, light = palette.colours("dark"), palette.colours("light")
+    rgb = lambda value: tuple(int(value[i:i + 2], 16) for i in (2, 4, 6))  # noqa: E731
+    pairs = [(rgb(dark[name]), rgb(light[name])) for name in LIGHT_PAIRS]
+    pairs.append((rgb(dark["accent"]), rgb(light["accent"])))  # the person page's dot: Menta's
+    count = 0
+    for pattern in LIGHT_TEXTURES:
+        for path in sorted(MEDIA.glob(pattern)):
+            relative = path.relative_to(MEDIA).as_posix()
+            save(recolour(Image.open(path), pairs), "light/" + relative)
+            count += 1
+    # A Kodi settings row: at rest a white plate (panelrow), focused the text colour, the chevron in
+    # the ink or the body colour. The plate keeps its colour whole where its corners fade out: pasted
+    # over a clear black, its edge would darken into a grey rim on the light page.
+    rest, focus = light["panelrow"], light["text"]
+    for focused in (False, True):
+        plate = settings_row(focused, rest=rgb(rest) + (int(rest[:2], 16),), focus=rgb(focus) + (255,),
+                             ink=rgb(light["ink"]), body=rgb(light["body"]))
+        save(plate, "light/settings/row-more{}.png".format("-focus" if focused else ""))
+        count += 1
+    print("Claro's textures written to", MEDIA / "light", "({} files)".format(count))
+
+
+# ----- colour themes (kodyfin.palette) ------------------------------------------------------
+
+COLORS = SKIN / "colors"
+BOARD_PALETTE = REPO / "docs" / "mockups" / "source" / "TemaPaleta.js"
+
+
+def _palette():
+    sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+    from kodyfin import palette
+    return palette
+
+
+def _colour_lines(named, palette, only=None):
+    lines, section = [], None
+    sections = (("dark.", "Dark in every mode: the player, the screensaver and text over artwork (the page's "
+                          "colours as the dark mode draws them)"),
+                ("swatch.", "Ajustes' Color de acento: each accent as drawn in this mode"),
+                ("look.", "Ajustes' Modo: a preview of each mode, with this theme's accent"))
+    page = {entry[0] for entry in palette.PAGE}
+    for name, value in named.items():
+        if only is not None and name not in only:
+            continue
+        heading = next((text for prefix, text in sections if name.startswith(prefix)), None)
+        if heading is None:
+            heading = ("The page: follows the mode" if name in page else
+                       "The same in every mode: the player's, the screensaver's and what lies on artwork")
+        if heading != section:
+            lines.append("  <!-- {} -->".format(heading))
+            section = heading
+        if not name.startswith(("dark.", "swatch.", "look.")):
+            lines.append("  <!-- {} -->".format(palette.comment(name).replace("--", "-")))
+        lines.append('  <color name="{}">{}</color>'.format(name, value))
+    return lines
+
+
+def build_themes():
+    """colors/defaults.xml (Oscuro with Menta, Kodi's "Skin default"), a colour theme for every other
+    mode and accent with what differs from it, and the boards' palette."""
+    palette = _palette()
+    COLORS.mkdir(parents=True, exist_ok=True)
+    default = palette.colours()
+    header = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- Written by tools/skin_assets.py themes from "
+              "kodyfin.palette: edit the table there and run it again. AARRGGBB. -->\n")
+    text = header + ("<!-- Kodyfin's colours: Oscuro with Menta, Kodi's \"Skin default\". Every other mode and "
+                     "accent is a colour theme in this folder (Ajustes, Pantalla: Modo and Color de acento), "
+                     "which Kodi loads over these. -->\n<colors>\n")
+    text += "\n".join(_colour_lines(default, palette)) + "\n</colors>\n"
+    (COLORS / "defaults.xml").write_text(text, encoding="utf-8", newline="\n")
+    written = {"defaults.xml"}
+    for mode, accent, theme in palette.themes():
+        if theme == palette.DEFAULT_THEME:
+            continue
+        named = palette.colours(mode, accent)
+        changed = [name for name, value in named.items() if default[name] != value]
+        text = header + "<!-- Colour theme {}: Ajustes' Modo {} with Color de acento {} (Pantalla); Kodi's " \
+                        "lookandfeel.skincolors. Kodi takes every colour not here from defaults.xml. -->\n" \
+                        "<colors>\n".format(theme, mode, accent)
+        text += "\n".join(_colour_lines(named, palette, only=set(changed))) + "\n</colors>\n"
+        (COLORS / (theme + ".xml")).write_text(text, encoding="utf-8", newline="\n")
+        written.add(theme + ".xml")
+    for stale in COLORS.glob("*.xml"):
+        if stale.name not in written:
+            stale.unlink()
+    # The boards' palette: the same table as CSS colours, per mode and accent
+    def css(value):
+        alpha, rgb = int(value[:2], 16), value[2:]
+        if alpha == 255:
+            return "#" + rgb
+        return "rgba({},{},{},{:.3f})".format(int(rgb[0:2], 16), int(rgb[2:4], 16), int(rgb[4:6], 16), alpha / 255)
+    import json
+    board = {"modes": {}, "accents": {}}
+    for mode in palette.MODES:
+        board["modes"][mode] = {name: css(value) for name, value in palette.colours(mode).items()
+                                if not name.startswith(("swatch.", "look.", "dark."))}
+    for accent in palette.ACCENTS:
+        board["accents"][accent] = {mode: "#" + palette.accent_colour(accent, mode) for mode in palette.MODES}
+    BOARD_PALETTE.write_text("// Written by tools/skin_assets.py themes from kodyfin.palette (the skin's colour "
+                             "themes): do not edit.\nwindow.KODYFIN_THEMES = " + json.dumps(board, indent=1) + ";\n",
+                             encoding="utf-8", newline="\n")
+    print("colour themes written to", COLORS, "({} files)".format(len(written)))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications"]
+                             "notifications", "themes", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -2720,7 +2922,7 @@ def main():
          "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
-         "notifications": build_notifications}[step]()
+         "notifications": build_notifications, "themes": build_themes, "light": build_light}[step]()
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@
         <top>590</top>
         <width>1920</width>
         <height>580</height>
-        <texture colordiffuse="ground">white.png</texture>
+        <texture colordiffuse="dark.ground">white.png</texture>
       </control>
     </control>
 
@@ -54,7 +54,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>eyebrow</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndEyebrow]</label>
         <visible>!$EXP[EndSeries]</visible>
       </control>
@@ -65,7 +65,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>eyebrow</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndEyebrow]</label>
         <visible>$EXP[EndSeries]</visible>
       </control>
@@ -76,7 +76,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>heading</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$VAR[EndHeading]</label>
       </control>
       <control type="label">
@@ -86,7 +86,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>body</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$LOCALIZE[31501]</label>
         <visible>$EXP[EndSeries]</visible>
       </control>
@@ -107,7 +107,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndNote]</label>
       </control>
     </control>
@@ -123,7 +123,7 @@
         <height>40</height>
         <aligny>center</aligny>
         <font>row</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$LOCALIZE[31031]</label>
       </control>
     </control>
@@ -162,7 +162,7 @@
       <height>24</height>
       <aligny>center</aligny>
       <font>hint</font>
-      <textcolor>quiet</textcolor>
+      <textcolor>dark.quiet</textcolor>
       <label>$LOCALIZE[31507]</label>
     </control>
   </controls>

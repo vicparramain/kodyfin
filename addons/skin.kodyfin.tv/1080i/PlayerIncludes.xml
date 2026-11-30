@@ -22,7 +22,7 @@
       <height>52</height>
       <aligny>center</aligny>
       <font>display44</font>
-      <textcolor>text</textcolor>
+      <textcolor>dark.text</textcolor>
       <label>$VAR[PlayerTitle]</label>
     </control>
     <control type="label">
@@ -32,7 +32,7 @@
       <height>32</height>
       <aligny>center</aligny>
       <font>meta</font>
-      <textcolor>body</textcolor>
+      <textcolor>dark.body</textcolor>
       <label>$VAR[PlayerSubtitle]</label>
     </control>
     <control type="label">
@@ -43,7 +43,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>clock</font>
-      <textcolor>clock</textcolor>
+      <textcolor>dark.clock</textcolor>
       <label>$INFO[System.Time(hh:mm)]</label>
     </control>
     <control type="label">
@@ -54,7 +54,7 @@
       <align>right</align>
       <aligny>center</aligny>
       <font>metasmall</font>
-      <textcolor>meta</textcolor>
+      <textcolor>dark.meta</textcolor>
       <label>$LOCALIZE[31022] $INFO[Player.FinishTime(hh:mm)]$VAR[PlayerSleeps]</label>
       <visible>!String.IsEmpty(Player.TimeRemaining)</visible>
     </control>
@@ -120,7 +120,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>$LOCALIZE[31104]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro) + !$EXP[SeekInLabel]</visible>
         </control>
@@ -129,7 +129,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>badgecaps</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$LOCALIZE[31104]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),intro) + $EXP[SeekInLabel]</visible>
         </control>
@@ -138,7 +138,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>$LOCALIZE[31105]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap) + !$EXP[SeekInLabel]</visible>
         </control>
@@ -147,7 +147,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>badgecaps</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$LOCALIZE[31105]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),recap) + $EXP[SeekInLabel]</visible>
         </control>
@@ -156,7 +156,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>$LOCALIZE[31420]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),preview) + !$EXP[SeekInLabel]</visible>
         </control>
@@ -165,7 +165,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>badgecaps</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$LOCALIZE[31420]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.mark),preview) + $EXP[SeekInLabel]</visible>
         </control>
@@ -178,7 +178,7 @@
         <align>right</align>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$LOCALIZE[31106]</label>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.credits))</visible>
       </control>
@@ -201,7 +201,7 @@
         <width>1728</width>
         <height>6</height>
         <texturebg border="3" colordiffuse="clear">shapes/bar.png</texturebg>
-        <midtexture border="3" colordiffuse="accent">shapes/bar.png</midtexture>
+        <midtexture border="3" colordiffuse="dark.accent">shapes/bar.png</midtexture>
         <info>Player.Progress</info>
         <visible>Integer.IsGreater(Player.Progress,0)</visible>
       </control>
@@ -225,7 +225,7 @@
         <height>32</height>
         <aligny>center</aligny>
         <font>meta</font>
-        <textcolor>clock</textcolor>
+        <textcolor>dark.clock</textcolor>
         <label>$PARAM[elapsed]$VAR[PlayerSeekSegment]</label>
       </control>
       <control type="label">
@@ -236,7 +236,7 @@
         <align>right</align>
         <aligny>center</aligny>
         <font>meta</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$VAR[PlayerRemaining]</label>
       </control>
     </definition>
@@ -288,10 +288,10 @@
        plan); an empty property reads as 0, so an empty end never holds anything. -->
   <expression name="SeekInLabel">Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.np.markstart)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.np.markend))</expression>
   <variable name="PlayerSeekSegment">
-    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.end))">[COLOR meta] · $LOCALIZE[31119][/COLOR]</value>
-    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.end))">[COLOR meta] · $LOCALIZE[31118][/COLOR]</value>
-    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.end))">[COLOR meta] · $LOCALIZE[31121][/COLOR]</value>
-    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.end))">[COLOR meta] · $LOCALIZE[31120][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.recap.end))">[COLOR dark.meta] · $LOCALIZE[31119][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.intro.end))">[COLOR dark.meta] · $LOCALIZE[31118][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.preview.end))">[COLOR dark.meta] · $LOCALIZE[31121][/COLOR]</value>
+    <value condition="Integer.IsGreaterOrEqual(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.start)) + Integer.IsLess(Player.SeekTime(secs),Window(Home).Property(kodyfin.seg.credits.end))">[COLOR dark.meta] · $LOCALIZE[31120][/COLOR]</value>
   </variable>
 
   <!-- Times as 1:24 or 1:02:03, not Kodi's 01:24 -->
@@ -328,7 +328,7 @@
         <height>64</height>
         <label/>
         <pulseonselect>false</pulseonselect>
-        <texturefocus colordiffuse="text">osd/circle64.png</texturefocus>
+        <texturefocus colordiffuse="dark.text">osd/circle64.png</texturefocus>
         <texturenofocus colordiffuse="$PARAM[rest]">osd/circle64.png</texturenofocus>
         <onclick>$PARAM[click]</onclick>
         <onleft>$PARAM[onleft]</onleft>
@@ -352,7 +352,7 @@
         <top>$PARAM[top]</top>
         <width>$PARAM[size]</width>
         <height>$PARAM[size]</height>
-        <texture colordiffuse="text">osd/icons/$PARAM[icon].png</texture>
+        <texture colordiffuse="dark.text">osd/icons/$PARAM[icon].png</texture>
         <visible>!Control.HasFocus($PARAM[id]) + [$PARAM[if]]</visible>
       </control>
       <control type="image">
@@ -360,7 +360,7 @@
         <top>$PARAM[top]</top>
         <width>$PARAM[size]</width>
         <height>$PARAM[size]</height>
-        <texture colordiffuse="ink">osd/icons/$PARAM[icon].png</texture>
+        <texture colordiffuse="dark.ink">osd/icons/$PARAM[icon].png</texture>
         <visible>Control.HasFocus($PARAM[id]) + [$PARAM[if]]</visible>
       </control>
     </definition>
@@ -384,8 +384,8 @@
         <height>56</height>
         <label>$PARAM[label]</label>
         <font>label</font>
-        <textcolor>clock</textcolor>
-        <focusedcolor>ink</focusedcolor>
+        <textcolor>dark.clock</textcolor>
+        <focusedcolor>dark.ink</focusedcolor>
         <textoffsetx>20</textoffsetx>
         <aligny>center</aligny>
         <pulseonselect>false</pulseonselect>
@@ -443,6 +443,8 @@
   <include name="OsdPanelFrame">
     <param name="heading"/>
     <param name="eyebrow" default="$INFO[Window(Home).Property(kodyfin.np.eyebrow)]"/>
+    <!-- The player's panels keep the dark look (dark.*); the grid's follow the mode (tone "") -->
+    <param name="tone" default="dark."/>
     <definition>
       <control type="image">
         <left>1150</left>
@@ -456,14 +458,14 @@
         <top>0</top>
         <width>640</width>
         <height>1080</height>
-        <texture colordiffuse="panel">white.png</texture>
+        <texture colordiffuse="$PARAM[tone]panel">white.png</texture>
       </control>
       <control type="image">
         <left>1280</left>
         <top>0</top>
         <width>1</width>
         <height>1080</height>
-        <texture colordiffuse="panelline">white.png</texture>
+        <texture colordiffuse="$PARAM[tone]panelline">white.png</texture>
       </control>
       <control type="label">
         <left>1328</left>
@@ -472,7 +474,7 @@
         <height>26</height>
         <aligny>center</aligny>
         <font>caption</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>$PARAM[tone]quiet</textcolor>
         <label>$PARAM[eyebrow]</label>
       </control>
       <control type="label">
@@ -482,7 +484,7 @@
         <height>48</height>
         <aligny>center</aligny>
         <font>heading</font>
-        <textcolor>text</textcolor>
+        <textcolor>$PARAM[tone]text</textcolor>
         <label>$PARAM[heading]</label>
       </control>
     </definition>
@@ -500,7 +502,7 @@
         <height>22</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$PARAM[label]</label>
       </control>
     </definition>
@@ -532,7 +534,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
           <label>$PARAM[label]</label>
         </control>
       </control>
@@ -573,7 +575,7 @@
   <!-- A row's ground: quiet at rest, white while focused -->
   <include name="OsdListGround">
     <param name="id"/>
-    <param name="rest" default="panelrow"/>
+    <param name="rest" default="dark.panelrow"/>
     <param name="texture" default="shapes/r12.png"/>
     <definition>
       <control type="image">
@@ -585,7 +587,7 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>Control.HasFocus($PARAM[id])</visible>
       </control>
     </definition>
@@ -613,8 +615,8 @@
           <height>64</height>
           <aligny>center</aligny>
           <font>label</font>
-          <textcolor>text</textcolor>
-          <label>[B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])][/B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail),&#x2002;[COLOR meta],[/COLOR]]</label>
+          <textcolor>dark.text</textcolor>
+          <label>[B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])][/B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail),&#x2002;[COLOR dark.meta],[/COLOR]]</label>
           <visible>!Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="label">
@@ -623,8 +625,8 @@
           <height>64</height>
           <aligny>center</aligny>
           <font>label</font>
-          <textcolor>ink</textcolor>
-          <label>[B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])][/B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail),&#x2002;[COLOR inksub],[/COLOR]]</label>
+          <textcolor>dark.ink</textcolor>
+          <label>[B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n])][/B]$INFO[Window(Home).Property(kodyfin.np.$PARAM[kind]$PARAM[n].detail),&#x2002;[COLOR dark.inksub],[/COLOR]]</label>
           <visible>Control.HasFocus($PARAM[id])</visible>
         </control>
         <control type="image">
@@ -632,7 +634,7 @@
           <top>20</top>
           <width>24</width>
           <height>24</height>
-          <texture colordiffuse="accent">osd/icons/check.png</texture>
+          <texture colordiffuse="dark.accent">osd/icons/check.png</texture>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.$PARAM[kind]on),$PARAM[place])</visible>
         </control>
         <include content="OsdListButton">
@@ -656,8 +658,8 @@
     <param name="height" default="64"/>
     <param name="font" default="button"/>
     <param name="align" default="left"/>
-    <param name="rest" default="text"/>
-    <param name="focused" default="ink"/>
+    <param name="rest" default="dark.text"/>
+    <param name="focused" default="dark.ink"/>
     <definition>
       <control type="label">
         <left>$PARAM[left]</left>
@@ -713,8 +715,8 @@
           <param name="top" value="38"/>
           <param name="height" value="20"/>
           <param name="font" value="hint"/>
-          <param name="rest" value="meta"/>
-          <param name="focused" value="inksub"/>
+          <param name="rest" value="dark.meta"/>
+          <param name="focused" value="dark.inksub"/>
         </include>
         <include content="OsdListText">
           <param name="id" value="$PARAM[id]"/>
@@ -723,7 +725,7 @@
           <param name="width" value="20"/>
           <param name="font" value="mono24"/>
           <param name="align" value="center"/>
-          <param name="rest" value="ageline"/>
+          <param name="rest" value="dark.ageline"/>
         </include>
         <include content="OsdListText">
           <param name="id" value="$PARAM[id]"/>
@@ -740,7 +742,7 @@
           <param name="width" value="20"/>
           <param name="font" value="mono24"/>
           <param name="align" value="center"/>
-          <param name="rest" value="ageline"/>
+          <param name="rest" value="dark.ageline"/>
         </include>
         <include content="OsdListButton">
           <param name="id" value="$PARAM[id]"/>
@@ -781,7 +783,7 @@
         <visible>$PARAM[visible]</visible>
         <include content="OsdListGround">
           <param name="id" value="$PARAM[id]"/>
-          <param name="rest" value="line"/>
+          <param name="rest" value="dark.line"/>
           <param name="texture" value="shapes/outline-r12.png"/>
         </include>
         <include content="OsdListText">
@@ -798,8 +800,8 @@
           <param name="width" value="430"/>
           <param name="height" value="20"/>
           <param name="font" value="hint"/>
-          <param name="rest" value="meta"/>
-          <param name="focused" value="inksub"/>
+          <param name="rest" value="dark.meta"/>
+          <param name="focused" value="dark.inksub"/>
         </include>
         <!-- The switch: a 56x32 track, accent when on, and its 24 px knob sliding 24 px -->
         <control type="image">
@@ -807,7 +809,7 @@
           <top>16</top>
           <width>56</width>
           <height>32</height>
-          <texture colordiffuse="accent">osd/switch.png</texture>
+          <texture colordiffuse="dark.accent">osd/switch.png</texture>
           <visible>$PARAM[on]</visible>
         </control>
         <control type="image">
@@ -833,13 +835,13 @@
           <control type="image">
             <width>24</width>
             <height>24</height>
-            <texture colordiffuse="ink">masks/circle.png</texture>
+            <texture colordiffuse="dark.ink">masks/circle.png</texture>
             <visible>$PARAM[on] | Control.HasFocus($PARAM[id])</visible>
           </control>
           <control type="image">
             <width>24</width>
             <height>24</height>
-            <texture colordiffuse="text">masks/circle.png</texture>
+            <texture colordiffuse="dark.text">masks/circle.png</texture>
             <visible>![$PARAM[on]] + !Control.HasFocus($PARAM[id])</visible>
           </control>
         </control>
@@ -872,8 +874,8 @@
         <height>28</height>
         <aligny>center</aligny>
         <font>label</font>
-        <textcolor>text</textcolor>
-        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR meta],[/COLOR]]</label>
+        <textcolor>dark.text</textcolor>
+        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR dark.meta],[/COLOR]]</label>
         <visible>!Control.HasFocus(9384)</visible>
       </control>
       <control type="label">
@@ -883,8 +885,8 @@
         <height>28</height>
         <aligny>center</aligny>
         <font>label</font>
-        <textcolor>ink</textcolor>
-        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR inksub],[/COLOR]]</label>
+        <textcolor>dark.ink</textcolor>
+        <label>[B]$INFO[Window(Home).Property(kodyfin.np.ainame)][/B]$INFO[Window(Home).Property(kodyfin.np.aidetail),&#x2002;[COLOR dark.inksub],[/COLOR]]</label>
         <visible>Control.HasFocus(9384)</visible>
       </control>
       <include content="OsdListText">
@@ -894,15 +896,15 @@
         <param name="width" value="504"/>
         <param name="height" value="20"/>
         <param name="font" value="hint"/>
-        <param name="rest" value="meta"/>
-        <param name="focused" value="inksub"/>
+        <param name="rest" value="dark.meta"/>
+        <param name="focused" value="dark.inksub"/>
       </include>
       <control type="image">
         <left>500</left>
         <top>10</top>
         <width>24</width>
         <height>24</height>
-        <texture colordiffuse="accent">osd/icons/check.png</texture>
+        <texture colordiffuse="dark.accent">osd/icons/check.png</texture>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.aion))</visible>
       </control>
       <include content="OsdListButton">
@@ -986,7 +988,7 @@
             <top>20</top>
             <width>24</width>
             <height>24</height>
-            <texture colordiffuse="text">osd/icons/search.png</texture>
+            <texture colordiffuse="dark.text">osd/icons/search.png</texture>
             <visible>!Control.HasFocus(9385)</visible>
           </control>
           <control type="image">
@@ -994,7 +996,7 @@
             <top>20</top>
             <width>24</width>
             <height>24</height>
-            <texture colordiffuse="ink">osd/icons/search.png</texture>
+            <texture colordiffuse="dark.ink">osd/icons/search.png</texture>
             <visible>Control.HasFocus(9385)</visible>
           </control>
           <include content="OsdListText">
@@ -1013,15 +1015,15 @@
             <param name="width" value="420"/>
             <param name="height" value="20"/>
             <param name="font" value="hint"/>
-            <param name="rest" value="meta"/>
-            <param name="focused" value="inksub"/>
+            <param name="rest" value="dark.meta"/>
+            <param name="focused" value="dark.inksub"/>
           </include>
           <control type="image">
             <left>504</left>
             <top>22</top>
             <width>20</width>
             <height>20</height>
-            <texture colordiffuse="quiet">icons/arrow-right.png</texture>
+            <texture colordiffuse="dark.quiet">icons/arrow-right.png</texture>
             <visible>!Control.HasFocus(9385)</visible>
           </control>
           <control type="image">
@@ -1029,7 +1031,7 @@
             <top>22</top>
             <width>20</width>
             <height>20</height>
-            <texture colordiffuse="ink">icons/arrow-right.png</texture>
+            <texture colordiffuse="dark.ink">icons/arrow-right.png</texture>
             <visible>Control.HasFocus(9385)</visible>
           </control>
           <include content="OsdListButton">
@@ -1114,13 +1116,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="image">
@@ -1141,7 +1143,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>display22</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[ListItem.Property(initials)]</label>
         <visible>String.IsEmpty(ListItem.Property(photo))</visible>
       </control>
@@ -1161,7 +1163,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -1173,7 +1175,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1185,7 +1187,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>caption</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -1197,7 +1199,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>caption</font>
-        <textcolor>inksub</textcolor>
+        <textcolor>dark.inksub</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1276,7 +1278,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31730]</label>
         <animation effect="slide" end="0,-672" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),1)">Conditional</animation>
         <animation effect="slide" end="0,-576" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.pcount),2)">Conditional</animation>
@@ -1304,13 +1306,13 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="label">
@@ -1320,7 +1322,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>metasmall</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -1331,7 +1333,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>metasmall</font>
-        <textcolor>inksub</textcolor>
+        <textcolor>dark.inksub</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1342,7 +1344,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -1353,7 +1355,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1365,7 +1367,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>accent</textcolor>
+        <textcolor>dark.accent</textcolor>
         <label>$LOCALIZE[31735]</label>
         <visible>Integer.IsEqual(ListItem.Property(n),Player.Chapter) + ![$PARAM[focused]]</visible>
       </control>
@@ -1377,7 +1379,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$LOCALIZE[31735]</label>
         <visible>Integer.IsEqual(ListItem.Property(n),Player.Chapter) + $PARAM[focused]</visible>
       </control>
@@ -1485,7 +1487,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31734]</label>
         <animation effect="slide" end="0,-720" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.ccount),1)">Conditional</animation>
         <animation effect="slide" end="0,-648" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.ccount),2)">Conditional</animation>
@@ -1524,7 +1526,7 @@
         <top>76</top>
         <width>$PARAM[width]</width>
         <height>4</height>
-        <texture border="6,0,0,0" colordiffuse="accent">shapes/still-bar-left.png</texture>
+        <texture border="6,0,0,0" colordiffuse="dark.accent">shapes/still-bar-left.png</texture>
         <visible>$PARAM[shown]</visible>
       </control>
     </definition>
@@ -1535,13 +1537,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="dark.text">settings/row.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <!-- The still, 1:1 (masks/still-row.png), cut by its bar as Seguir viendo's cards are (CardPicture):
@@ -1552,7 +1554,7 @@
         <top>8</top>
         <width>128</width>
         <height>72</height>
-        <texture diffuse="masks/still-row.png" colordiffuse="avatar">white.png</texture>
+        <texture diffuse="masks/still-row.png" colordiffuse="dark.avatar">white.png</texture>
         <visible>Integer.IsLess(ListItem.Property(percent),5)</visible>
       </control>
       <control type="image">
@@ -1569,7 +1571,7 @@
         <top>8</top>
         <width>128</width>
         <height>72</height>
-        <texture diffuse="masks/still-row-cut.png" colordiffuse="avatar">white.png</texture>
+        <texture diffuse="masks/still-row-cut.png" colordiffuse="dark.avatar">white.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),95)</visible>
       </control>
       <control type="image">
@@ -1586,7 +1588,7 @@
         <top>8</top>
         <width>128</width>
         <height>72</height>
-        <texture diffuse="masks/still-row-top.png" colordiffuse="avatar">white.png</texture>
+        <texture diffuse="masks/still-row-top.png" colordiffuse="dark.avatar">white.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
       </control>
       <control type="image">
@@ -1611,7 +1613,7 @@
         <top>76</top>
         <width>128</width>
         <height>4</height>
-        <texture colordiffuse="herotrack">shapes/still-bar.png</texture>
+        <texture colordiffuse="dark.herotrack">shapes/still-bar.png</texture>
         <visible>!String.IsEmpty(ListItem.Property(percent)) + Integer.IsLess(ListItem.Property(percent),5)</visible>
       </control>
       <control type="image">
@@ -1619,7 +1621,7 @@
         <top>76</top>
         <width>128</width>
         <height>4</height>
-        <texture colordiffuse="herotrack">shapes/still-bar-track.png</texture>
+        <texture colordiffuse="dark.herotrack">shapes/still-bar-track.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),95)</visible>
       </control>
       <include content="OsdEpisodeFill"><param name="width" value="13"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.Property(percent),5) + Integer.IsLess(ListItem.Property(percent),15)"/></include>
@@ -1636,7 +1638,7 @@
         <top>76</top>
         <width>128</width>
         <height>4</height>
-        <texture colordiffuse="accent">shapes/still-bar.png</texture>
+        <texture colordiffuse="dark.accent">shapes/still-bar.png</texture>
         <visible>Integer.IsGreaterOrEqual(ListItem.Property(percent),95)</visible>
       </control>
       <control type="label">
@@ -1647,7 +1649,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -1659,7 +1661,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1671,7 +1673,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true)</visible>
       </control>
@@ -1683,7 +1685,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>accent</textcolor>
+        <textcolor>dark.accent</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true)</visible>
       </control>
@@ -1695,7 +1697,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>inksub</textcolor>
+        <textcolor>dark.inksub</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -1705,7 +1707,7 @@
         <top>34</top>
         <width>20</width>
         <height>20</height>
-        <texture colordiffuse="accent">osd/icons/playing.png</texture>
+        <texture colordiffuse="dark.accent">osd/icons/playing.png</texture>
         <visible>String.IsEqual(ListItem.Property(playing),true) + ![$PARAM[focused]]</visible>
       </control>
       <control type="image">
@@ -1713,7 +1715,7 @@
         <top>34</top>
         <width>20</width>
         <height>20</height>
-        <texture colordiffuse="ink">osd/icons/playing.png</texture>
+        <texture colordiffuse="dark.ink">osd/icons/playing.png</texture>
         <visible>String.IsEqual(ListItem.Property(playing),true) + $PARAM[focused]</visible>
       </control>
     </definition>
@@ -1734,7 +1736,7 @@
           <top>48</top>
           <width>64</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
         </control>
         <control type="image">
@@ -1742,7 +1744,7 @@
           <top>48</top>
           <width>80</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
         </control>
         <control type="image">
@@ -1750,7 +1752,7 @@
           <top>48</top>
           <width>96</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
         </control>
         <control type="image">
@@ -1758,7 +1760,7 @@
           <top>48</top>
           <width>112</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
         </control>
         <control type="image">
@@ -1766,7 +1768,7 @@
           <top>48</top>
           <width>64</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
         </control>
         <control type="image">
@@ -1774,7 +1776,7 @@
           <top>48</top>
           <width>80</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
         </control>
         <control type="image">
@@ -1782,7 +1784,7 @@
           <top>48</top>
           <width>96</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
         </control>
         <control type="image">
@@ -1790,7 +1792,7 @@
           <top>48</top>
           <width>112</width>
           <height>26</height>
-          <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
         </control>
         <control type="image">
@@ -1798,7 +1800,7 @@
           <top>48</top>
           <width>64</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
         </control>
         <control type="image">
@@ -1806,7 +1808,7 @@
           <top>48</top>
           <width>80</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
         </control>
         <control type="image">
@@ -1814,7 +1816,7 @@
           <top>48</top>
           <width>96</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
         </control>
         <control type="image">
@@ -1822,7 +1824,7 @@
           <top>48</top>
           <width>112</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
         </control>
         <control type="image">
@@ -1830,7 +1832,7 @@
           <top>48</top>
           <width>64</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),64)</visible>
         </control>
         <control type="image">
@@ -1838,7 +1840,7 @@
           <top>48</top>
           <width>80</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),80)</visible>
         </control>
         <control type="image">
@@ -1846,7 +1848,7 @@
           <top>48</top>
           <width>96</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),96)</visible>
         </control>
         <control type="image">
@@ -1854,7 +1856,7 @@
           <top>48</top>
           <width>112</width>
           <height>26</height>
-          <texture border="7" colordiffuse="inksub">shapes/outline-r5.png</texture>
+          <texture border="7" colordiffuse="dark.inksub">shapes/outline-r5.png</texture>
           <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true) + String.IsEqual(ListItem.Property(tagw),112)</visible>
         </control>
         <control type="label">
@@ -1866,7 +1868,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$INFO[ListItem.Property(tag)]</label>
           <visible>![$PARAM[focused]] + !String.IsEqual(ListItem.Property(playing),true)</visible>
         </control>
@@ -1879,7 +1881,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$INFO[ListItem.Property(tag)]</label>
           <visible>![$PARAM[focused]] + String.IsEqual(ListItem.Property(playing),true)</visible>
         </control>
@@ -1892,7 +1894,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>inksub</textcolor>
+          <textcolor>dark.inksub</textcolor>
           <label>$INFO[ListItem.Property(tag)]</label>
           <visible>$PARAM[focused] + !String.IsEqual(ListItem.Property(playing),true)</visible>
         </control>
@@ -1905,7 +1907,7 @@
           <aligny>center</aligny>
           <scroll>false</scroll>
           <font>badge</font>
-          <textcolor>inksub</textcolor>
+          <textcolor>dark.inksub</textcolor>
           <label>$INFO[ListItem.Property(tag)]</label>
           <visible>$PARAM[focused] + String.IsEqual(ListItem.Property(playing),true)</visible>
         </control>
@@ -1963,8 +1965,8 @@
           <param name="height" value="20"/>
           <param name="font" value="hint"/>
           <param name="align" value="center"/>
-          <param name="rest" value="meta"/>
-          <param name="focused" value="inksub"/>
+          <param name="rest" value="dark.meta"/>
+          <param name="focused" value="dark.inksub"/>
         </include>
         <control type="group">
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.sprev))</visible>
@@ -1975,7 +1977,7 @@
             <param name="width" value="20"/>
             <param name="font" value="mono24"/>
             <param name="align" value="center"/>
-            <param name="rest" value="ageline"/>
+            <param name="rest" value="dark.ageline"/>
           </include>
         </control>
         <control type="group">
@@ -1987,7 +1989,7 @@
             <param name="width" value="20"/>
             <param name="font" value="mono24"/>
             <param name="align" value="center"/>
-            <param name="rest" value="ageline"/>
+            <param name="rest" value="dark.ageline"/>
           </include>
         </control>
         <control type="button" id="9401">
@@ -2101,7 +2103,7 @@
         <height>24</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31733]</label>
         <animation effect="slide" end="0,-672" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.ecount),1)">Conditional</animation>
         <animation effect="slide" end="0,-576" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.np.ecount),2)">Conditional</animation>
@@ -2154,7 +2156,7 @@
         <height>48</height>
         <aligny>center</aligny>
         <font>heading</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.np.heading2)]</label>
       </control>
       <control type="group">
@@ -2172,7 +2174,7 @@
           <top>4</top>
           <width>22</width>
           <height>22</height>
-          <texture colordiffuse="text">icons/star.png</texture>
+          <texture colordiffuse="dark.text">icons/star.png</texture>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
         </control>
         <control type="image">
@@ -2185,7 +2187,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>rating24</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.np.rating)]</label>
         </control>
         <control type="image">
@@ -2198,7 +2200,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>meta</textcolor>
+          <textcolor>dark.meta</textcolor>
           <label>TMDb</label>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
         </control>
@@ -2211,7 +2213,7 @@
           <top>5</top>
           <width>1</width>
           <height>20</height>
-          <texture colordiffuse="separator">white.png</texture>
+          <texture colordiffuse="dark.separator">white.png</texture>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.rating))</visible>
         </control>
         <control type="image">
@@ -2224,7 +2226,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>metasmall</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.np.meta)]</label>
         </control>
         <control type="image">
@@ -2240,7 +2242,7 @@
             <top>2</top>
             <width>40</width>
             <height>26</height>
-            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+            <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>40</width>
@@ -2248,7 +2250,7 @@
             <align>center</align>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>body</textcolor>
+            <textcolor>dark.body</textcolor>
             <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
           </control>
         </control>
@@ -2260,7 +2262,7 @@
             <top>2</top>
             <width>48</width>
             <height>26</height>
-            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+            <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>48</width>
@@ -2268,7 +2270,7 @@
             <align>center</align>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>body</textcolor>
+            <textcolor>dark.body</textcolor>
             <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
           </control>
         </control>
@@ -2280,7 +2282,7 @@
             <top>2</top>
             <width>56</width>
             <height>26</height>
-            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+            <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>56</width>
@@ -2288,7 +2290,7 @@
             <align>center</align>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>body</textcolor>
+            <textcolor>dark.body</textcolor>
             <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
           </control>
         </control>
@@ -2300,7 +2302,7 @@
             <top>2</top>
             <width>64</width>
             <height>26</height>
-            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+            <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>64</width>
@@ -2308,7 +2310,7 @@
             <align>center</align>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>body</textcolor>
+            <textcolor>dark.body</textcolor>
             <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
           </control>
         </control>
@@ -2320,7 +2322,7 @@
             <top>2</top>
             <width>72</width>
             <height>26</height>
-            <texture border="7" colordiffuse="ageline">shapes/outline-r5.png</texture>
+            <texture border="7" colordiffuse="dark.ageline">shapes/outline-r5.png</texture>
           </control>
           <control type="label">
             <width>72</width>
@@ -2328,7 +2330,7 @@
             <align>center</align>
             <aligny>center</aligny>
             <font>hint</font>
-            <textcolor>body</textcolor>
+            <textcolor>dark.body</textcolor>
             <label>$INFO[Window(Home).Property(kodyfin.np.age)]</label>
           </control>
         </control>
@@ -2340,7 +2342,7 @@
         <height>26</height>
         <aligny>center</aligny>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
+        <textcolor>dark.quiet</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.np.facts)]</label>
       </control>
       <control type="textbox">
@@ -2349,7 +2351,7 @@
         <width>544</width>
         <height>504</height>
         <font>bodysmall</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.np.plot)]</label>
       </control>
       <!-- Under the plot, up a line for each of the 14 it leaves empty: how it plays (mockup 74),
@@ -2382,7 +2384,7 @@
           <height>22</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
           <label>$LOCALIZE[31383]</label>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.method))</visible>
         </control>
@@ -2391,7 +2393,7 @@
           <height>30</height>
           <aligny>center</aligny>
           <font>label</font>
-          <textcolor>text</textcolor>
+          <textcolor>dark.text</textcolor>
           <label>$VAR[OsdMethod]</label>
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.method))</visible>
         </control>
@@ -2399,7 +2401,7 @@
           <width>544</width>
           <height>68</height>
           <font>body22</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <label>$VAR[OsdConvertNote]</label>
           <visible>String.IsEqual(Window(Home).Property(kodyfin.np.method),convert)</visible>
         </control>
@@ -2420,8 +2422,8 @@
             <param name="width" value="144"/>
             <param name="font" value="mono22"/>
             <param name="align" value="right"/>
-            <param name="rest" value="meta"/>
-            <param name="focused" value="inksub"/>
+            <param name="rest" value="dark.meta"/>
+            <param name="focused" value="dark.inksub"/>
           </include>
           <control type="button" id="9332">
             <width>544</width>
@@ -2446,7 +2448,7 @@
           <height>24</height>
           <aligny>center</aligny>
           <font>hint</font>
-          <textcolor>quiet</textcolor>
+          <textcolor>dark.quiet</textcolor>
           <label>$LOCALIZE[31033]</label>
         </control>
       </control>
@@ -2457,8 +2459,8 @@
 
   <!-- How it plays (mockup 74): "Reproducción directa · 4K HDR", "Convirtiendo · 1080p" -->
   <variable name="OsdMethod">
-    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.method),convert)">[B]$LOCALIZE[31385][/B]$INFO[Window(Home).Property(kodyfin.np.quality),[COLOR meta] · ,[/COLOR]]</value>
-    <value>[B]$LOCALIZE[31384][/B]$INFO[Window(Home).Property(kodyfin.np.quality),[COLOR meta] · ,[/COLOR]]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.np.method),convert)">[B]$LOCALIZE[31385][/B]$INFO[Window(Home).Property(kodyfin.np.quality),[COLOR dark.meta] · ,[/COLOR]]</value>
+    <value>[B]$LOCALIZE[31384][/B]$INFO[Window(Home).Property(kodyfin.np.quality),[COLOR dark.meta] · ,[/COLOR]]</value>
   </variable>
   <variable name="OsdConvertNote">
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.versions))">$LOCALIZE[31386]</value>
@@ -2508,8 +2510,8 @@
     <focusedcolor>ink</focusedcolor>
     <textoffsetx>24</textoffsetx>
     <aligny>center</aligny>
-    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-    <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+    <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+    <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
   </include>
 
   <!-- ===== Saltar intro, its undo and the next-episode card (mockups 60 to 64) =====
@@ -2634,7 +2636,7 @@
         <height>80</height>
         <aligny>center</aligny>
         <font>metasmall</font>
-        <textcolor>body</textcolor>
+        <textcolor>dark.body</textcolor>
         <shadowcolor>chip</shadowcolor>
         <label>$VAR[SkipNote]</label>
       </control>
@@ -2648,8 +2650,8 @@
         <height>80</height>
         <label>$VAR[SkipButtonLabel]</label>
         <font>button</font>
-        <textcolor>text</textcolor>
-        <focusedcolor>ink</focusedcolor>
+        <textcolor>dark.text</textcolor>
+        <focusedcolor>dark.ink</focusedcolor>
         <textoffsetx>36</textoffsetx>
         <aligny>center</aligny>
         <pulseonselect>false</pulseonselect>
@@ -2694,7 +2696,7 @@
         <top>202</top>
         <width>$PARAM[width]</width>
         <height>4</height>
-        <texture border="$PARAM[border]" colordiffuse="accent">$PARAM[texture]</texture>
+        <texture border="$PARAM[border]" colordiffuse="dark.accent">$PARAM[texture]</texture>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.next.count),$PARAM[count]) + Integer.IsGreaterOrEqual(Player.Time(secs),Window(Home).Property(kodyfin.next.c$PARAM[before]))</visible>
         <animation effect="zoom" start="$PARAM[from],100" end="100,100" center="0,204" time="1000" tween="linear">Visible</animation>
       </control>
@@ -2776,13 +2778,13 @@
     <value condition="$EXP[SubtitleSync]">$LOCALIZE[31635]</value>
   </variable>
   <variable name="SubtitleSearchHints">
-    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR quiet]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
-    <value condition="$EXP[SubtitleDeaf]">[COLOR quiet]$LOCALIZE[31636][/COLOR]</value>
+    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR dark.quiet]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
+    <value condition="$EXP[SubtitleDeaf]">[COLOR dark.quiet]$LOCALIZE[31636][/COLOR]</value>
     <value>$VAR[SubtitleSearchFit]</value>
   </variable>
   <variable name="SubtitleSearchHintsFocused">
-    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR inksub]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
-    <value condition="$EXP[SubtitleDeaf]">[COLOR inksub]$LOCALIZE[31636][/COLOR]</value>
+    <value condition="$EXP[SubtitleDeaf] + $EXP[SubtitleSync]">[COLOR dark.inksub]$LOCALIZE[31636][/COLOR]   $VAR[SubtitleSearchFit]</value>
+    <value condition="$EXP[SubtitleDeaf]">[COLOR dark.inksub]$LOCALIZE[31636][/COLOR]</value>
     <value>$VAR[SubtitleSearchFit]</value>
   </variable>
 
@@ -2793,13 +2795,13 @@
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>88</height>
-        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="label">
@@ -2810,7 +2812,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$VAR[SubtitleSearchLanguage]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2822,7 +2824,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$VAR[SubtitleSearchLanguage]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -2836,7 +2838,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>accent</textcolor>
+        <textcolor>dark.accent</textcolor>
         <label>$VAR[SubtitleSearchHints]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2849,7 +2851,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>ink</textcolor>
+        <textcolor>dark.ink</textcolor>
         <label>$VAR[SubtitleSearchHintsFocused]</label>
         <visible>$PARAM[focused] + !$EXP[SubtitleSearchDownloading]</visible>
       </control>
@@ -2862,7 +2864,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>inksub</textcolor>
+        <textcolor>dark.inksub</textcolor>
         <label>$LOCALIZE[31637]</label>
         <visible>$PARAM[focused] + $EXP[SubtitleSearchDownloading]</visible>
       </control>
@@ -2870,7 +2872,7 @@
         <left>488</left>
         <top>25</top>
         <visible>$PARAM[focused] + $EXP[SubtitleSearchDownloading]</visible>
-        <include content="SubtitleSearchDots"><param name="colour" value="ink"/></include>
+        <include content="SubtitleSearchDots"><param name="colour" value="dark.ink"/></include>
       </control>
       <control type="label">
         <left>20</left>
@@ -2880,7 +2882,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2892,7 +2894,7 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>inksub</textcolor>
+        <textcolor>dark.inksub</textcolor>
         <label>$INFO[ListItem.Label2]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -2909,13 +2911,13 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="dark.text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="image">
@@ -2933,8 +2935,8 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>text</textcolor>
-        <selectedcolor>text</selectedcolor>
+        <textcolor>dark.text</textcolor>
+        <selectedcolor>dark.text</selectedcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2945,8 +2947,8 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>button</font>
-        <textcolor>ink</textcolor>
-        <selectedcolor>ink</selectedcolor>
+        <textcolor>dark.ink</textcolor>
+        <selectedcolor>dark.ink</selectedcolor>
         <label>$INFO[ListItem.Label]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -2958,8 +2960,8 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>quiet</textcolor>
-        <selectedcolor>quiet</selectedcolor>
+        <textcolor>dark.quiet</textcolor>
+        <selectedcolor>dark.quiet</selectedcolor>
         <label>$LOCALIZE[31633]</label>
         <visible>![$PARAM[focused]]</visible>
       </control>
@@ -2971,8 +2973,8 @@
         <aligny>center</aligny>
         <scroll>false</scroll>
         <font>hint</font>
-        <textcolor>inksub</textcolor>
-        <selectedcolor>inksub</selectedcolor>
+        <textcolor>dark.inksub</textcolor>
+        <selectedcolor>dark.inksub</selectedcolor>
         <label>$LOCALIZE[31633]</label>
         <visible>$PARAM[focused]</visible>
       </control>
@@ -3035,7 +3037,7 @@
         <height>46</height>
         <aligny>center</aligny>
         <font>tab</font>
-        <textcolor>meta</textcolor>
+        <textcolor>dark.meta</textcolor>
         <label>$PARAM[label]</label>
       </control>
       <control type="label">
@@ -3045,7 +3047,7 @@
         <height>40</height>
         <aligny>center</aligny>
         <font>label</font>
-        <textcolor>text</textcolor>
+        <textcolor>dark.text</textcolor>
         <label>$PARAM[value]</label>
       </control>
     </definition>
@@ -3082,7 +3084,7 @@
   <variable name="ProcessOutput">
     <value condition="Player.Passthrough">$LOCALIZE[31653]</value>
     <value condition="String.StartsWith(Player.Process(audiodecoder),pt-)">$LOCALIZE[31654]</value>
-    <value condition="!String.IsEmpty(Player.Process(audiodecoder)) + !String.IsEqual(Player.Process(audiodecoder),unknown)">$LOCALIZE[31654][COLOR meta] · $INFO[Player.Process(audiodecoder)][/COLOR]</value>
+    <value condition="!String.IsEmpty(Player.Process(audiodecoder)) + !String.IsEqual(Player.Process(audiodecoder),unknown)">$LOCALIZE[31654][COLOR dark.meta] · $INFO[Player.Process(audiodecoder)][/COLOR]</value>
   </variable>
   <!-- How JellyCon plays it (the service's kodyfin.np.method), as the Info panel says it -->
   <variable name="ProcessMethod">

@@ -36,8 +36,8 @@
           <height>80</height>
           <label>&#x2003;&#x2002;$LOCALIZE[31827]</label>
           <font>button</font>
-          <textcolor>text</textcolor>
-          <focusedcolor>ink</focusedcolor>
+          <textcolor>dark.text</textcolor>
+          <focusedcolor>dark.ink</focusedcolor>
           <textoffsetx>36</textoffsetx>
           <aligny>center</aligny>
           <pulseonselect>false</pulseonselect>
@@ -63,7 +63,7 @@
           <height>80</height>
           <aligny>center</aligny>
           <font>metasmall</font>
-          <textcolor>body</textcolor>
+          <textcolor>dark.body</textcolor>
           <shadowcolor>chip</shadowcolor>
           <label>$INFO[Window(Home).Property(kodyfin.offer.note)]</label>
         </control>

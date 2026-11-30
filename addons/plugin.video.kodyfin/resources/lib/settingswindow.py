@@ -4,8 +4,10 @@ RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction], the top bar's Aju
 settings branch. run() shows the window, as Buscar's does, and
 sleeps TICK ms at a time while Kodi hands it the window's callbacks; searchwindow.py says why not
 doModal, and why a script rather than the service. The window lives until Back leaves it or Home
-is active again. A new accent reloads the skin, controls and all: Ajustes leaves first, then run()
-sets the colour theme and, once the skin is back, opens Ajustes again on the same row.
+is active again. A new look (Modo, Color de acento: one Kodi colour theme) reloads the skin, controls
+and all: Ajustes raises a cover in the page's colour (the skin's Custom_1150_Cover.xml), leaves under
+it, run() sets the theme, waits for the reloaded skin to open the cover again and opens Ajustes on the
+same choice, and the cover fades onto the new look (mockup 132).
 
 What each row offers and how a value reads is kodyfin.preferences. This module reads and writes
 the values: the plugin's settings, the service's switches (service.kodyfin's settings, which the
@@ -27,7 +29,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, jellyfin, preferences, rows, tmdb, tracks, trakt, wizard
+from kodyfin import ai, jellyfin, palette, preferences, rows, tmdb, tracks, trakt, wizard
 from resources.lib import traktlogin
 
 PLUGIN = "plugin.video.kodyfin"
@@ -37,9 +39,16 @@ HOME_ID = 10000
 HOME = xbmcgui.Window(HOME_ID)
 TICK = 30  # ms between two looks at the window's place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
+SHOW_AGAIN = 1.0  # s between two asks to show a window Kodi has not shown yet
 RELOAD_CHECK = 0.5  # s between two looks for a skin reloaded under the window
 NO_DIALOG = 9999  # xbmcgui.getCurrentWindowDialogId() with no dialog on top
-SKIN_BACK = 10  # s: how long a new accent's skin reload may take before Ajustes opens again
+SKIN_BACK = 10  # s: how long a new look's skin reload may take before Ajustes opens again
+# The cover over a change of look (Custom_1150_Cover.xml): it fades in for COVER_IN s before Ajustes
+# leaves, and out once Ajustes is back and its own opening has played (COVER_OUT s after the focus
+# is on the choice). Its colour is the page's as it was, its dots the text's.
+COVER, COVER_COLOUR, COVER_DOTS = "kodyfin.cover", "kodyfin.cover.colour", "kodyfin.cover.dots"
+COVER_BACK, COVER_LOADED = "kodyfin.cover.back", "kodyfin.cover.loaded"
+COVER_IN, COVER_OUT = 0.22, 0.3
 
 # script-kodyfin-settings.xml
 SECTIONS = 100
@@ -71,8 +80,11 @@ SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_
 # Saltar episodios de relleno (Saltos): an anime's next episode past the filler and recaps MyAnimeList
 # flags (kodyfin.filler), the plugin's filler_skip, which the plugin and the service read
 FILLER_SKIP = 2311
-SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
-SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
+SCREENSAVER, DELAY, CLOCK = 2401, 2402, 2404
+# Aspecto (mockup 130): Modo's cards and Color de acento's swatches, lists this window fills
+MODE_PICKER, ACCENT_PICKER = 2407, 2408
+SECTION_OF_ROW = {MODE_PICKER: "display", ACCENT_PICKER: "display", CLOCK: "display", SCREENSAVER: "display",
+                  DELAY: "display"}
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
@@ -104,7 +116,11 @@ SKIP_HEADINGS = {"intro_skip": 31327, "recap_skip": 31410, "next_countdown": 313
 FORCED_ONLY, MEDIA_DEFAULT, ORIGINAL, NONE, INTERFACE, SIGN_OUT_LABEL, CANCEL, MINUTES = (13207, 307, 308, 231,
                                                                                          309, 20126, 222, 14044)
 SUBTITLES_LABEL, SCREENSAVER_LABEL = 287, 360
-ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER}
+# The looks' names (kodyfin.palette's modes and accents)
+DARK_MODE, BLACK_MODE, LIGHT_MODE, CORAL, PINK, LIME, NEUTRAL = range(30380, 30387)
+MODE_NAMES = {"dark": DARK_MODE, "black": BLACK_MODE, "light": LIGHT_MODE}
+ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER, "coral": CORAL, "pink": PINK,
+                "lime": LIME, "neutral": NEUTRAL}
 SCREENSAVER_NAMES = {"screensaver.kodyfin": COVERS, "screensaver.xbmc.builtin.dim": DIM,
                      "screensaver.xbmc.builtin.black": BLACK}
 QUICK_CONNECT_POLL = 2  # s
@@ -227,10 +243,18 @@ def client(addon, token=None):
 
 class SettingsWindow(xbmcgui.WindowXML):
 
-    def start(self, section=None, row=None):
+    def start(self, section=None, row=None, position=None, covered=False):
+        """section and row: where to open; position: the choice to select in a picker row;
+        covered: under the cover of a change of look, which goes once that row has the focus."""
         self.addon = xbmcaddon.Addon(PLUGIN)
         self.words = texts(self.addon)
-        self.section, self.row = section, row
+        self.section, self.row, self.position = section, row, position
+        # When to lift the cover (covered): once the row has the focus, and in any case after a few
+        # seconds, should it never get it
+        self.uncover_at = time.monotonic() + 5 if covered else None
+        self.uncover = covered
+        self.leave_at = None  # when to leave for a new look, once the cover is up
+        self.show_again = time.monotonic() + SHOW_AGAIN  # when to ask Kodi again to show it, unseen
         self.window_id = None
         self.seen = False
         self.covered = False  # another window is over it: its values may change meanwhile
@@ -238,8 +262,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.shown_section = section
         self.created = time.monotonic()
         self.leaving = False
-        self.reload_at = None  # (section, row) to open again on, once a new accent is in
-        self.theme = None  # that accent's colour theme
+        self.reload_at = None  # (section, row, position) to open again on, once a new look is in
+        self.theme = None  # that look's colour theme
         self.focus_at = None  # (row, time): focus a row once its section shows
         self.views = None
         self.done = []  # results of threads, applied by tick in the window's thread
@@ -259,11 +283,12 @@ class SettingsWindow(xbmcgui.WindowXML):
                 item.setProperties({"id": section, "icon": icon, "external": "true" if section == "kodi" else ""})
                 items.append(item)
             sections.addItems(items)
+        self.fill_pickers()
         wanted, row = HOME.getProperty("kodyfin.settings.section") or self.section, self.row
         HOME.clearProperty("kodyfin.settings.section")
         if wanted:
-            self.show_section(wanted, row)
-            self.section = self.row = None
+            self.show_section(wanted, row, self.position)
+            self.section = self.row = self.position = None
         elif self.focus() == 0:
             # Kodi focuses the default control before onInit fills it, so nothing has the focus
             self.setFocusId(SECTIONS)
@@ -336,8 +361,10 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.pick_delay()
         elif control_id == CLOCK:
             self.pick_clock()
-        elif control_id == ACCENT:
-            self.pick_accent()
+        elif control_id == MODE_PICKER:
+            self.pick_look(control_id, mode=preferences.MODES[self.getControl(control_id).getSelectedPosition()])
+        elif control_id == ACCENT_PICKER:
+            self.pick_look(control_id, accent=preferences.ACCENTS[self.getControl(control_id).getSelectedPosition()])
         if not self.leaving:
             self.refresh()
 
@@ -356,12 +383,14 @@ class SettingsWindow(xbmcgui.WindowXML):
         elif section == "about":
             xbmc.executebuiltin("ActivateWindow(1130)")
 
-    def show_section(self, section, row=None):
+    def show_section(self, section, row=None, position=None):
         ids = [entry[0] for entry in SECTION_ROWS]
         if section in ids:
             self.getControl(SECTIONS).selectItem(ids.index(section))
             self.setFocusId(SECTIONS)  # selecting an item as the window opens leaves no focus
             if row:
+                if position is not None and row in (MODE_PICKER, ACCENT_PICKER):
+                    self.getControl(row).selectItem(position)
                 # The section's rows show a frame later: Kodi focuses no hidden control
                 self.focus_at = (row, time.monotonic() + 0.15)
 
@@ -377,9 +406,21 @@ class SettingsWindow(xbmcgui.WindowXML):
             done, self.done = self.done, []
         for apply in done:
             apply()
-        if self.focus_at and time.monotonic() >= self.focus_at[1]:
+        now = time.monotonic()
+        if self.focus_at and now >= self.focus_at[1]:
             self.setFocusId(self.focus_at[0])
             self.focus_at = None
+            if self.uncover:
+                # Ajustes is back on the choice: the cover goes once its own opening has played
+                self.uncover, self.uncover_at = False, min(self.uncover_at, now + COVER_OUT)
+        if self.uncover_at and now >= self.uncover_at:
+            self.uncover_at = None
+            lift_cover()
+        if self.leave_at and now >= self.leave_at:
+            # The cover is up: the reload can happen behind it
+            self.leave_at = None
+            self.leave()
+            return False
         current = xbmcgui.getCurrentWindowId()
         if current == self.window_id:
             if not self.seen:
@@ -397,6 +438,11 @@ class SettingsWindow(xbmcgui.WindowXML):
         if self.leaving:
             return False
         if not self.seen:
+            # Kodi refuses to activate a window while a modal dialog is up (the busy dialog of a page
+            # loading under the cover): ask again once it has gone
+            if now >= self.show_again and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+                self.show_again = now + SHOW_AGAIN
+                self.show()
             return time.monotonic() - self.created < NEVER_SHOWN
         return current != HOME_ID
 
@@ -481,9 +527,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("delay", words.minutes.format(int(minutes or 0)))
         clock = self.clock_choice()
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
-        accent = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
-        self.set("accent", string(ACCENT_NAMES[accent.key]))
-        self.set("accentcolor", accent.color)
+        self.mark_pickers()
 
     def wizard_value(self):
         """"Terminado" once the setup wizard went through every step, else "Sin terminar"."""
@@ -640,18 +684,63 @@ class SettingsWindow(xbmcgui.WindowXML):
         if choice != "hidden":
             set_kodi_setting("locale.use24hourclock", preferences.CLOCK_VALUES[choice])
 
-    def pick_accent(self):
-        current = preferences.accent_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
-        labels = [self.addon.getLocalizedString(ACCENT_NAMES[accent.key]) for accent in preferences.ACCENTS]
-        chosen = self.choose(kodi_string(ACCENT_LABEL), labels, preferences.ACCENTS.index(current))
-        if chosen is None or preferences.ACCENTS[chosen] == current:
+    # ----- Aspecto: the look ------------------------------------------------------------
+
+    def fill_pickers(self):
+        """Modo's cards and Color de acento's swatches (mockup 130). Each colour is the name of one of
+        the skin's (look.<mode>.*, swatch.<accent>), so a card shows its mode and a swatch its accent
+        as the theme in use draws them."""
+        string = self.addon.getLocalizedString
+        modes = self.getControl(MODE_PICKER)
+        if modes.size() == 0:
+            items = []
+            for mode in preferences.MODES:
+                item = xbmcgui.ListItem(string(MODE_NAMES[mode]), offscreen=True)
+                item.setProperties({name: "look.{}.{}".format(mode, name)
+                                    for name in ("ground", "surface", "text", "meta", "line", "accent")})
+                items.append(item)
+            modes.addItems(items)
+        accents = self.getControl(ACCENT_PICKER)
+        if accents.size() == 0:
+            items = []
+            for accent in preferences.ACCENTS:
+                item = xbmcgui.ListItem(string(ACCENT_NAMES[accent]), offscreen=True)
+                item.setProperty("swatch", "swatch." + accent)
+                items.append(item)
+            accents.addItems(items)
+            # Entering a picker lands on the choice in use (show_section may then pick another)
+            mode, accent = preferences.look_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+            modes.selectItem(preferences.MODES.index(mode))
+            accents.selectItem(preferences.ACCENTS.index(accent))
+
+    def mark_pickers(self):
+        """The mode and the accent in use: their check."""
+        mode, accent = preferences.look_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+        for control_id, keys, current in ((MODE_PICKER, preferences.MODES, mode),
+                                          (ACCENT_PICKER, preferences.ACCENTS, accent)):
+            picker = self.getControl(control_id)
+            for index, key in enumerate(keys):
+                if index < picker.size():
+                    picker.getListItem(index).setProperty("current", "true" if key == current else "")
+
+    def pick_look(self, control_id, mode=None, accent=None):
+        """OK on a mode's card or an accent's swatch: its colour theme, with the other half of the look
+        kept. Kodi reloads the skin for a new colour theme, and with it the controls of a window on
+        show, which Python would still hold: Ajustes raises the cover, leaves under it once it is up
+        (tick), and run() sets the theme and opens Ajustes again on this choice."""
+        theme = kodi_setting("lookandfeel.skincolors", "SKINDEFAULT")
+        wanted = preferences.pick_theme(theme, mode=mode, accent=accent)
+        if not wanted or self.leave_at:
             return
-        # Kodi reloads the skin for a new colour theme, and with it the controls of a window on
-        # show, which Python would still hold: Ajustes leaves first, and run() sets the theme
-        # and opens it again on this row
-        self.reload_at = ("display", ACCENT)
-        self.theme = preferences.ACCENTS[chosen].theme
-        self.leave()
+        now = palette.colours(*preferences.look_of(theme))
+        HOME.clearProperty(COVER_BACK)
+        HOME.setProperty(COVER_COLOUR, now["ground"])
+        HOME.setProperty(COVER_DOTS, now["text"])
+        HOME.setProperty(COVER, "true")
+        log("look: {} -> {}".format(theme, wanted))
+        self.reload_at = ("display", control_id, self.getControl(control_id).getSelectedPosition())
+        self.theme = wanted
+        self.leave_at = time.monotonic() + COVER_IN
 
     def tmdb_key(self):
         string = self.addon.getLocalizedString
@@ -771,15 +860,24 @@ def still_open():
     return int(window_id)
 
 
-def wait_for_skin(monitor, theme):
-    """Until the skin is back with the new colour theme on Home, at most SKIN_BACK s."""
+def lift_cover():
+    """The cover over a change of look fades out (Custom_1150_Cover.xml)."""
+    for name in (COVER, COVER_BACK, COVER_LOADED):
+        HOME.clearProperty(name)
+
+
+def wait_for_skin(monitor):
+    """Until the reloaded skin has opened the cover again (its onload says so) and no modal dialog is
+    up, at most SKIN_BACK s: the windows are Kodi's again, under the cover. The window under Ajustes
+    loads again with the skin, and a page of the video window (Mi lista, an item page) shows Kodi's
+    busy dialog meanwhile, which is modal: Kodi refuses to activate a window while one is up."""
     deadline = time.monotonic() + SKIN_BACK
     while time.monotonic() < deadline and not monitor.abortRequested():
-        if (xbmc.getInfoLabel("Skin.CurrentColourTheme").lower() == theme.lower()
-                and xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog")):
-            monitor.waitForAbort(0.3)
-            return
-        monitor.waitForAbort(0.1)
+        if HOME.getProperty(COVER_LOADED) and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+            monitor.waitForAbort(0.1)
+            return True
+        monitor.waitForAbort(0.05)
+    return False
 
 
 def run(section=None):
@@ -793,13 +891,14 @@ def run(section=None):
         return
     addon = xbmcaddon.Addon(PLUGIN)
     monitor = xbmc.Monitor()
-    row = None
+    row = position = None
+    covered = False
     while not monitor.abortRequested():
         window = None
         reload_at = window_id = None
         try:
             window = SettingsWindow(XML, addon.getAddonInfo("path"), "default", "1080i")
-            window.start(section, row)
+            window.start(section, row, position, covered)
             window.show()
             while not monitor.abortRequested():
                 xbmc.sleep(TICK)  # the window's callbacks run in here
@@ -813,7 +912,7 @@ def run(section=None):
             HOME.clearProperty("kodyfin.settings.window")
         if not reload_at:
             break
-        section, row = reload_at
+        section, row, position = (tuple(reload_at) + (None,))[:3]
         # A window Kodi still holds as the skin reloads comes back as the one on show: wait until
         # it is gone
         gone_by = time.monotonic() + 3
@@ -824,7 +923,17 @@ def run(section=None):
             except Exception:  # Kodi has no window of that id any more
                 break
             monitor.waitForAbort(0.1)
+        covered = bool(theme)
         if theme:
-            set_kodi_setting("lookandfeel.skincolors", theme)
-            wait_for_skin(monitor, theme)
+            # The reloaded skin opens the cover again whole (no fade in) and says so
+            HOME.clearProperty(COVER_LOADED)
+            HOME.setProperty(COVER_BACK, "true")
+            if set_kodi_setting("lookandfeel.skincolors", theme):
+                if not wait_for_skin(monitor):
+                    log("the skin did not come back in {} s".format(SKIN_BACK), xbmc.LOGWARNING)
+            else:
+                covered = False
+                lift_cover()
+    if HOME.getProperty(COVER):  # nothing will lift it now
+        lift_cover()
     log("closed")
