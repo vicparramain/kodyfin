@@ -1213,3 +1213,18 @@ msgstr "Ahora"
 msgctxt "#31800"
 msgid "Themed rows"
 msgstr "Filas temáticas"
+
+# Ajustes, Reproducción, Saltos: an anime's next episode past MyAnimeList's filler and recaps
+# (kodyfin.filler, mockups 122 to 124)
+msgctxt "#31850"
+msgid "Skip filler episodes"
+msgstr "Saltar episodios de relleno"
+
+msgctxt "#31851"
+msgid "In anime, the next episode skips filler and recaps, by MyAnimeList"
+msgstr "En anime, el siguiente salta el relleno y los resúmenes, según MyAnimeList"
+
+# Acerca de: where the filler and recap marks come from
+msgctxt "#31852"
+msgid "Filler and recaps: MyAnimeList, through Jikan"
+msgstr "Relleno y resúmenes: MyAnimeList, a través de Jikan"

@@ -12,7 +12,10 @@
      - ¿Sigues ahí? (kodyfin.next.kind still): LLEVAS 3 CAPÍTULOS SEGUIDOS, Seguir viendo (the next
        one now) and Salir (stops); unanswered, playback stops at the end.
      - Up and Down open the controls, which keep the keys (OsdOnTop) while the card rises 124 px
-       over the bar; Up from the bar comes back here. Apagar al terminar shows no card. -->
+       over the bar; Up from the bar comes back here. Apagar al terminar shows no card.
+     - Past filler (Saltar episodios de relleno, kodyfin.filler: mockup 124) the card is one quiet line
+       taller, 240, its foot where it was: "» Relleno saltado: E45–E47" (kodyfin.next.skipped) under
+       the episode's line, the buttons and the countdown 32 px lower, the picture centred. -->
 <window type="dialog" id="1181" modality="modal">
   <visible>$EXP[SkipsMayShow] + String.IsEmpty(Window(Home).Property(kodyfin.np.sleep)) + [!System.HasActiveModalDialog | Window.IsVisible(1181) | Window.IsActive(videoosd)] + $EXP[NextOpens]</visible>
   <defaultcontrol always="true">21</defaultcontrol>
@@ -26,6 +29,7 @@
       <left>1024</left>
       <top>776</top>
       <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar) | Window.IsActive(videoosd)">Conditional</animation>
+      <animation effect="slide" end="0,-32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
       <!-- Not over the OSD's side panels -->
       <visible>String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
@@ -34,11 +38,25 @@
         <width>800</width>
         <height>208</height>
         <texture border="22" colordiffuse="card">shapes/r20.png</texture>
+        <visible>!!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <control type="image">
         <width>800</width>
         <height>208</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>!!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
+      </control>
+      <control type="image">
+        <width>800</width>
+        <height>240</height>
+        <texture border="22" colordiffuse="card">shapes/r20.png</texture>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
+      </control>
+      <control type="image">
+        <width>800</width>
+        <height>240</height>
+        <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
       </control>
       <!-- The next episode's picture: its tone of the surface while it loads, or without one -->
       <control type="image">
@@ -47,6 +65,7 @@
         <width>288</width>
         <height>162</height>
         <texture diffuse="masks/still.png" colordiffuse="avatar">white.png</texture>
+        <animation effect="slide" end="0,16" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
       </control>
       <control type="image">
         <left>24</left>
@@ -56,6 +75,7 @@
         <aspectratio scalediffuse="false">scale</aspectratio>
         <texture diffuse="masks/still.png" background="true">$INFO[Window(Home).Property(kodyfin.next.image)]</texture>
         <fadetime>200</fadetime>
+        <animation effect="slide" end="0,16" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
       </control>
       <control type="label">
         <left>340</left>
@@ -87,6 +107,28 @@
         <textcolor>body</textcolor>
         <label>$VAR[NextLine]</label>
       </control>
+      <!-- The filler it comes past, quiet, after the skip's icon -->
+      <control type="group">
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))</visible>
+        <control type="image">
+          <left>340</left>
+          <top>129</top>
+          <width>18</width>
+          <height>18</height>
+          <texture colordiffuse="quiet">osd/icons/skip.png</texture>
+        </control>
+        <control type="label">
+          <left>366</left>
+          <top>126</top>
+          <width>410</width>
+          <height>24</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>caption</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.next.skipped)]</label>
+        </control>
+      </control>
       <control type="grouplist" id="20">
         <left>340</left>
         <top>132</top>
@@ -94,6 +136,7 @@
         <height>56</height>
         <orientation>horizontal</orientation>
         <itemgap>12</itemgap>
+        <animation effect="slide" end="0,32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
         <onleft>noop</onleft>
         <onright>noop</onright>
         <!-- Ver ahora, or Seguir viendo: the next episode now (the service, which covers the switch) -->
@@ -141,6 +184,7 @@
       <control type="group">
         <visible>$EXP[NextCounts]</visible>
         <animation effect="fade" start="100" end="45" time="0" condition="Player.Paused">Conditional</animation>
+        <animation effect="slide" end="0,32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
         <include>NextSteps</include>
       </control>
     </control>
