@@ -35,16 +35,17 @@ THANKS = frozenset(("Thanks", "Special Thanks"))
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ROLE_LENGTH = 40  # the line about the focused title has room for this much of a role
 
-# The page's filters, Todo first (the default): every title, those on the server, films, series
-FILTERS = ("all", "server", "movies", "shows")
+# The page's filters, Todo first (the default): every title, films, series. Every title it shows can be
+# watched (Jellyfin first, then the user's services: kodyfin.providers), so no filter tells them apart.
+FILTERS = ("all", "movies", "shows")
 ROW = 20  # titles a row shows, as every row
 
 # One title of a filmography. kind: "Movie" or "Series" (Jellyfin's types); tmdb: TMDb's id;
 # date: when it came out (YYYY-MM-DD); poster: TMDb's image path or ""; characters: the
 # roles played in it; departments: what else they did (TMDb's crew departments).
 Credit = namedtuple("Credit", "kind tmdb title year date poster popularity characters departments")
-# What a filter shows: the first ROW of each part and how many each holds in all
-Rows = namedtuple("Rows", "server missing server_total missing_total")
+# What a filter shows: the first ROW of each part (Jellyfin's; the user's services') and how many each holds
+Rows = namedtuple("Rows", "server services server_total services_total")
 
 # TMDb's answer, trimmed to what the page reads, so the copy kept for a week stays small
 _PERSON_KEYS = ("id", "name", "biography", "birthday", "place_of_birth", "known_for_department", "gender",
@@ -243,10 +244,8 @@ def line(credit, texts, kind_word=""):
 
 # ----- filters and the two rows ---------------------------------------------------------
 
-def matches(credit, name, on_server):
+def matches(credit, name):
     """Whether a title belongs to the filter name (FILTERS)."""
-    if name == "server":
-        return on_server
     if name == "movies":
         return credit.kind == "Movie"
     if name == "shows":
@@ -254,19 +253,22 @@ def matches(credit, name, on_server):
     return True
 
 
-def rows(titles, server_keys, limit=ROW):
-    """What each filter shows: {filter: Rows}. server_keys: the (kind, TMDb id) of the titles
-    the server has. The "server" filter (Disponible) leaves the second row empty."""
+def rows(titles, server_keys, service_keys=(), limit=ROW):
+    """What each filter shows: {filter: Rows}. server_keys: the (kind, TMDb id) of the titles the server
+    has, which always go in the first row, whatever service has them too (Jellyfin first); service_keys:
+    those one of the user's services has, the second row. A title in neither is not shown."""
     out = {}
     for name in FILTERS:
-        chosen = [title for title in titles if matches(title, name, (title.kind, title.tmdb) in server_keys)]
+        chosen = [title for title in titles if matches(title, name)]
         server = [title for title in chosen if (title.kind, title.tmdb) in server_keys]
-        missing = [title for title in chosen if (title.kind, title.tmdb) not in server_keys]
-        out[name] = Rows(server[:limit], missing[:limit], len(server), len(missing))
+        services = [title for title in chosen if (title.kind, title.tmdb) not in server_keys
+                    and (title.kind, title.tmdb) in service_keys]
+        out[name] = Rows(server[:limit], services[:limit], len(server), len(services))
     return out
 
 
-def counts(titles, server_keys):
-    """Titles each filter finds: {"all": 34, "server": 12, "movies": 20, "shows": 14}."""
-    return {name: sum(1 for title in titles if matches(title, name, (title.kind, title.tmdb) in server_keys))
+def counts(titles, server_keys, service_keys=()):
+    """Titles each filter shows, both rows: {"all": 34, "movies": 20, "shows": 14}."""
+    return {name: sum(1 for title in titles if matches(title, name) and ((title.kind, title.tmdb) in server_keys
+                                                                         or (title.kind, title.tmdb) in service_keys))
             for name in FILTERS}

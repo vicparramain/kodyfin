@@ -180,26 +180,33 @@ def test_roles_read_as_in_reparto():
     assert people.role_text(title._replace(characters=("Guest",), departments=("Writing",)), texts) == "Guion"
 
 
-def test_filters_split_the_titles_between_the_server_and_the_rest():
+def test_jellyfin_first_then_the_users_services_and_nothing_else():
     titles = people.credits(marta(), TODAY)
     on_server = {("Movie", "1"), ("Series", "21"), ("Movie", "8")}
-    assert people.counts(titles, on_server) == {"all": 7, "server": 3, "movies": 4, "shows": 3}
-    found = people.rows(titles, on_server)
+    # Films 2 and 7 and series 27 are on the user's services; 26 is on none: it is not shown. Film 8 is on
+    # a service too, but the server has it: it is Jellyfin's
+    on_services = {("Movie", "2"), ("Movie", "7"), ("Series", "27"), ("Movie", "8")}
+    assert people.counts(titles, on_server, on_services) == {"all": 6, "movies": 4, "shows": 2}
+    found = people.rows(titles, on_server, on_services)
     assert [t.tmdb for t in found["all"].server] == ["1", "21", "8"]
-    assert [t.tmdb for t in found["all"].missing] == ["2", "26", "7", "27"]
-    assert (found["all"].server_total, found["all"].missing_total) == (3, 4)
-    assert found["server"].missing == [] and found["server"].missing_total == 0
-    assert [t.tmdb for t in found["movies"].server] == ["1", "8"] and [t.tmdb for t in found["movies"].missing] == ["2", "7"]
-    assert [t.tmdb for t in found["shows"].server] == ["21"] and [t.tmdb for t in found["shows"].missing] == ["26", "27"]
+    assert [t.tmdb for t in found["all"].services] == ["2", "7", "27"]
+    assert (found["all"].server_total, found["all"].services_total) == (3, 3)
+    assert [t.tmdb for t in found["movies"].server] == ["1", "8"] and [t.tmdb for t in found["movies"].services] == ["2", "7"]
+    assert [t.tmdb for t in found["shows"].server] == ["21"] and [t.tmdb for t in found["shows"].services] == ["27"]
+    # No service of the user's has anything: the server's titles alone
+    alone = people.rows(titles, on_server)
+    assert alone["all"].services == [] and people.counts(titles, on_server)["all"] == 3
+    assert set(people.FILTERS) == {"all", "movies", "shows"}
 
 
 def test_rows_hold_twenty_and_count_them_all():
     data = marta(movie_credits={"cast": [film(n, "Film {}".format(n), "2020-01-01", float(n), character="X")
                                          for n in range(1, 31)], "crew": []}, tv_credits={})
     titles = people.credits(data, TODAY)
-    found = people.rows(titles, {("Movie", "30")})
-    assert len(found["all"].missing) == 20 and found["all"].missing_total == 29
-    assert found["all"].missing[0].tmdb == "29" and found["all"].server_total == 1
+    everywhere = {("Movie", str(n)) for n in range(1, 31)}
+    found = people.rows(titles, {("Movie", "30")}, everywhere)
+    assert len(found["all"].services) == 20 and found["all"].services_total == 29
+    assert found["all"].services[0].tmdb == "29" and found["all"].server_total == 1
 
 
 def test_a_namesake_is_told_apart_by_the_title_of_the_page():
