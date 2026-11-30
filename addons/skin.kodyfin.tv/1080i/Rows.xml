@@ -475,7 +475,7 @@
   <include name="CarouselButton">
     <control type="button" id="5052">
       <left>96</left>
-      <top>420</top>
+      <top>412</top>
       <width>auto</width>
       <height>64</height>
       <label>  $LOCALIZE[31713]</label>

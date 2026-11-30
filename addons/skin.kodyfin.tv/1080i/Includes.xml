@@ -310,14 +310,23 @@
             <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
             <visible>String.IsEmpty(Window(Home).Property(kodyfin.weather.badge))</visible>
           </control>
-          <!-- With the weather: the pill wraps both (board L35), the weather in the ink too -->
+          <!-- With the weather: the pill wraps both (board L35), 21 px before the icon, which sits 6 px
+               before a temperature of three characters or two; the weather in the ink too -->
           <control type="image">
-            <left>1582</left>
+            <left>1588</left>
             <top>38</top>
-            <width>287</width>
+            <width>281</width>
             <height>60</height>
             <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
-            <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge))</visible>
+            <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))</visible>
+          </control>
+          <control type="image">
+            <left>1607</left>
+            <top>38</top>
+            <width>262</width>
+            <height>60</height>
+            <texture border="30,0,30,0" colordiffuse="text">bar/clock-pill.png</texture>
+            <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge)) + String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))</visible>
           </control>
           <include content="WeatherBadge"><param name="left" value="1603"/><param name="top" value="38"/><param name="colour" value="ink"/></include>
           <control type="label">
@@ -340,7 +349,8 @@
             <font>button22</font>
             <textcolor>text</textcolor>
             <label>$LOCALIZE[31470]</label>
-            <animation effect="slide" end="-60,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge))">Conditional</animation>
+            <animation effect="slide" end="-57,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))">Conditional</animation>
+            <animation effect="slide" end="-48,0" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge)) + String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))">Conditional</animation>
           </control>
         </control>
       </control>

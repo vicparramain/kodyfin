@@ -5,6 +5,7 @@
      simply does not show:
        temp        now's temperature: "18°", "9°", "−3°", "−12°" (a true minus sign)
        badge       the same in three characters at most, as WeatherBadge's box holds it ("−12" drops its °)
+       badge.wide  "true" when it takes three characters, "" for two ("9°"): where the icon goes
        icon        now's icon, 30 px: weather/bar/<icon>.png (the moon between sunset and sunrise)
        icon.large  the same at 56 px, for the control centre: weather/large/<icon>.png
        condition   the sky in words: "Intervalos nubosos"
@@ -20,9 +21,10 @@
      Open-Meteo's licence (CC BY 4.0) also asks for its name beside its data: where the details show
      (the control centre), $LOCALIZE[31965] says "Datos de Open-Meteo.com". -->
 <includes>
-  <!-- Board L35's fixed box grown with the top bar, 99 x 60 (the bar's pills): the 30 px icon, 12 px
-       of air and 57 px for the temperature, right-aligned in JetBrains Mono 32, so "21°", "9°" and "−12"
-       take the same room and nothing moves; the clock goes 21 px to its right. colour: body at rest (L35's #C9CCD3, Claro's
+  <!-- Board L35's box grown with the top bar, 99 x 60 (the bar's pills): the temperature right-aligned in
+       its end (JetBrains Mono 32, 19 px a character), 21 px before the clock, which never moves; the 30 px
+       icon 6 px before the temperature, wherever it starts (badge.wide: three characters or two; the
+       user found the gap after the icon odd with "6°"). colour: body at rest (L35's #C9CCD3, Claro's
        #353B45), ink on the focused pill. Hidden while there is no forecast to show. -->
   <include name="WeatherBadge">
     <param name="left" default="0"/>
@@ -36,10 +38,11 @@
         <height>60</height>
         <visible>!String.IsEmpty(Window(Home).Property(kodyfin.weather.badge))</visible>
         <control type="image">
-          <left>0</left>
+          <left>6</left>
           <top>15</top>
           <width>30</width>
           <height>30</height>
+          <animation effect="slide" end="19,0" time="0" condition="String.IsEmpty(Window(Home).Property(kodyfin.weather.badge.wide))">Conditional</animation>
           <texture colordiffuse="$PARAM[colour]">$INFO[Window(Home).Property(kodyfin.weather.icon)]</texture>
         </control>
         <!-- Three characters of JetBrains Mono at 32 px are 57 px as Kodi sets them (19 each); the

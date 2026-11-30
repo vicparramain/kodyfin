@@ -330,9 +330,9 @@
            tools/skin_assets.py (Rows.xml): a row with nothing folds away and Up and Down pass
            over it. -->
       <!-- The rows sit lower while the carousel is on show (it or the apps have the focus): the
-           first row's title at 514, the apps', Seguir viendo's when there are none -->
+           first row's title at 506, the apps', Seguir viendo's when there are none -->
       <control type="group">
-        <animation effect="slide" end="0,60" time="240" tween="cubic" easing="inout" condition="$EXP[CarouselOn]">Conditional</animation>
+        <animation effect="slide" end="0,52" time="240" tween="cubic" easing="inout" condition="$EXP[CarouselOn]">Conditional</animation>
         <include>InicioRows</include>
       </control>
     </control>
