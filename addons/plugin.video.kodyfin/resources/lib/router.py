@@ -26,6 +26,8 @@ its cards in one request and without those watched since; empty until the servic
   ?row=chosen                      Elegidas para ti: the titles Gemini chose today, each with its reason
                                    (property reason), from the service's ai.json (kodyfin.ai)
                                    (Rows.xml); a card's caption names its kind and first genre
+  ?row=theme&n=1..3                a themed row Gemini named (kodyfin.themes), today's or the last good
+                                   day's: its first item has property rowtitle, the theme's name
   ?row=genres                      Explorar por género: tiles, property path opens the grid
 Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
@@ -680,6 +682,38 @@ def chosen_row(api):
     return listed
 
 
+def theme_row(api, params):
+    """A themed row (mockup 119): the n-th of the rows Gemini named today, or the last good day's while
+    today's answer is missing (kodyfin.themes), its posters in one request in Gemini's order, less
+    those watched or begun since; one whose name says its titles are short keeps those that run short.
+    Its first card carries the row's title (rowtitle), the theme's name. No reasons under the posters.
+    Empty without one (no key, the switch off, nothing good lately): the row folds away."""
+    from kodyfin import discovery, themes
+    try:
+        n = int(params.get("n") or 0)
+    except ValueError:
+        return []
+    made = ai_picks(api)
+    rows_ = themes.shown(made)
+    if not 1 <= n <= len(rows_):
+        return []
+    theme = rows_[n - 1]
+    ids = theme["ids"]
+    items = discovery.still_unwatched(themes.listed(theme, discovery.in_order(api.items(ids), ids)))[:LIMIT]
+    localised = texts()
+    dark = dark_logos(api, items)
+    badged = set(theme.get("4k") or ())
+    marks = Marks(api)
+    listed = []
+    for position, item in enumerate(items):
+        card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
+        entry = card_item(card, menu.describe(item, localised), marks.of(item))
+        if position == 0:
+            entry.setProperty("rowtitle", theme["name"])
+        listed.append((card_url(card), entry, True))
+    return listed
+
+
 def latest_text(titles, localised):
     """(text, lines) for the hero's "Lo último: …" of a library or genre tile: its newest three,
     as many as fit in two lines of the plot's box (fit.LATEST), the last one cut with an ellipsis
@@ -1285,7 +1319,7 @@ def drop_from_daily_rows(copies):
     changed = bool(data and discovery.without_disliked(data, copies))
     if changed:
         discovery.write(DAILY_ROWS, data)
-    picked = ai.read(AI_PICKS)  # Elegidas para ti and the picks' reasons
+    picked = ai.read(AI_PICKS)  # Elegidas para ti, the themed rows and the picks' reasons
     if picked and ai.without_disliked(picked, copies):
         ai.write(AI_PICKS, picked)
         changed = True
@@ -2209,8 +2243,10 @@ def run(argv):
     listed = []
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
-    # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "saga": "id", "seasons": "id", "episodes": "season", "library": "id",
+    # id; those first calls come without one and get an empty row. ?row=saga is two rows: with an
+    # id, a film page's La saga (its path is empty until the page has one: MyVideoNav.xml); without,
+    # Inicio's Termina la saga, a daily row.
+    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
              "person": "key", "mylist": "kind"}
     # A person page checks its own (tmdb or name); Mi lista needs nothing
     page_needs = {"genre": "name", "person": "", "mylist": ""}
@@ -2234,7 +2270,7 @@ def run(argv):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
-            elif row == "saga":
+            elif row == "saga" and params.get("id"):
                 listed = saga_row(api, params)
             elif row == "person":
                 listed = person_row(api, params)
@@ -2252,6 +2288,8 @@ def run(argv):
                 listed = daily_row(api, row)
             elif row == "chosen":
                 listed = chosen_row(api)
+            elif row == "theme":
+                listed = theme_row(api, params)
             elif row == "genres":
                 listed = genre_row(api)
             else:
