@@ -162,10 +162,14 @@ def test_a_film_without_a_sure_mark_reads_its_dialogue_45_s_in(kodi):
     assert len(kodi.server.asked) == 1  # once a playback
 
 
-def test_a_sure_mark_or_no_text_track_reads_nothing(kodi):
+def test_a_sure_mark_the_files_chapters_or_no_text_track_read_nothing(kodi):
     sure = segments.plan([Mark("credits", 5600, 6000, True, "chapters")], LENGTH)
     play(kodi, kodi.module.Found(item(), sure, None, None, None))
     tick(kodi, 100.0)
+    assert kodi.server.asked == []
+    named = segments.plan([Mark("credits", 5600, 6000, False, "chapters")], LENGTH)
+    play(kodi, kodi.module.Found(item(), named, None, None, None))
+    assert tick(kodi, 100.0)["end.from"] == "5600"
     assert kodi.server.asked == []
     play(kodi, kodi.module.Found(item(text=False), segments.plan([], LENGTH), None, None, None))
     tick(kodi, 100.0)

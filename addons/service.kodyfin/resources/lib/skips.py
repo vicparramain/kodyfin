@@ -15,10 +15,10 @@ plan, so nothing on screen waits for this loop.
   the next episode through the plugin's play action, the video covered by the ground and busy
   dots until it plays, and the watched mark once a sure credits mark was reached.
 - The credits without a mark (kodyfin.endcredits): DIALOGUE_AFTER seconds into a film or a
-  series' last episode without a sure credits mark, or an episode without any (the card's), with
-  a text subtitle track, its dialogue is read in a thread with the long timeout, kept or fetched
-  (recap.subtitles_for, which the recaps share, one fetch at a time per item): the end panel and
-  the card come just after its last line.
+  series' last episode whose credits no mark decides (a sure one, the file's chapters), or an
+  episode without any mark (the card's), with a text subtitle track, its dialogue is read in a
+  thread with the long timeout, kept or fetched (recap.subtitles_for, which the recaps share, one
+  fetch at a time per item): the end panel and the card come just after its last line.
 - Everything is keyed to the item JellyCon plays: an answer about another item is dropped, and
   the next episode is asked for once per playback.
 """
@@ -358,8 +358,9 @@ class Skips(object):
 
     def hear(self, playing_id, position):
         """The dialogue for the credits without a mark: asked for once DIALOGUE_AFTER seconds have
-        played, for the end panel when nothing marks them for sure, for the card when nothing
-        marks them at all, and given to the Session once the thread has read it."""
+        played, for the end panel when no mark decides them (endcredits.decided: a sure one, the
+        file's chapters), for the card when nothing marks them at all, and given to the Session
+        once the thread has read it."""
         with self.lock:
             heard, self.heard = self.heard, None
         if heard and heard[0] == playing_id == self.item_id:
@@ -382,7 +383,7 @@ class Skips(object):
         credits = session.plan.marks.get("credits")
         panel = session.settings.film_end and (not session.facts.episode or session.facts.last)
         card = session.facts.episode and session.facts.next
-        wanted = (((panel and not (credits and credits.sure)) or (card and not credits))
+        wanted = (((panel and not endcredits.decided(session.length, credits)) or (card and not credits))
                   and recap.has_text(self.item, self.source_id))
         api = self.client() if wanted else None
         if api:
