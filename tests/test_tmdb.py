@@ -190,3 +190,27 @@ def test_ajustes_checks_a_typed_key_without_a_language():
     down, _ = client({"/3/authentication": 503})
     with pytest.raises(tmdb.TmdbError):
         down.check_key()
+
+
+def test_buscar_finds_titles_by_name_in_spanish():
+    api, transport = client({
+        "/3/search/movie": {"results": [{"id": 137, "title": "Atrapado en el tiempo", "original_title": "Groundhog Day",
+                                         "release_date": "1993-02-11", "vote_count": 7000},
+                                        {"id": 5, "title": "Sin fecha", "release_date": ""}, {"title": "no id"}]},
+        "/3/search/multi": {"results": [{"id": 1622, "media_type": "tv", "name": "Supernatural",
+                                         "original_name": "Supernatural", "first_air_date": "2005-09-13",
+                                         "vote_count": 9000},
+                                        {"id": 31, "media_type": "person", "name": "Tom Hanks"}]},
+        "/3/movie/137/external_ids": {"imdb_id": "tt0107048"},
+        "/3/tv/9/external_ids": {"imdb_id": None},
+    })
+    assert api.search_titles("Movie", "Groundhog Day") == [
+        {"id": "137", "kind": "Movie", "title": "Atrapado en el tiempo", "original": "Groundhog Day", "year": 1993,
+         "votes": 7000},
+        {"id": "5", "kind": "Movie", "title": "Sin fecha", "original": "", "year": None, "votes": 0}]
+    assert transport.calls[0][1]["query"] == "Groundhog Day" and transport.calls[0][1]["include_adult"] == "false"
+    assert api.search_multi("supernatural") == [
+        {"id": "1622", "kind": "Series", "title": "Supernatural", "original": "Supernatural", "year": 2005,
+         "votes": 9000}]  # people are left out
+    assert api.imdb_id("Movie", "137") == "tt0107048" and api.imdb_id("Series", "9") is None
+    assert "language" not in transport.calls[-1][1]

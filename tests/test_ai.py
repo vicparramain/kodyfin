@@ -132,9 +132,9 @@ def test_the_recorded_answer_reads_back_to_the_ids_sent():
 
 def test_a_per_minute_quota_waits_as_google_says_once():
     gemini, transport, clock = client((429, quota_error("3s")), (200, answer_of({"titulos": [{"n": 1, "motivo": "x y z"}]})))
-    found, answer = ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
-    assert clock.slept == [3.5] and answer.tries == 2 and len(transport.calls) == 2
-    assert found[0]["id"] == "c1"
+    reply = ai.ask(gemini, "algo", [], LIVE_INPUT["candidates"])
+    assert clock.slept == [3.5] and reply.answer.tries == 2 and len(transport.calls) == 2
+    assert reply.picks[0]["id"] == "c1"
 
 
 def test_the_days_quota_or_a_long_wait_is_not_waited_for():
@@ -368,13 +368,58 @@ def test_an_ask_reads_back_its_titles():
                                                                {"n": 1, "motivo": "Para pasar miedo juntos"},
                                                                {"n": 7, "motivo": "Fuera"}]})))
     history_ = [{"title": "Arcane", "year": 2021, "kind": "Series", "genres": ["Animación"], "rating": "up"}]
-    found, _ = ai.ask(gemini, "algo de «miedo»", history_, candidates)
-    assert [(pick["id"], pick["reason"]) for pick in found] == [("h3", "Si os gustó Arcane"),
-                                                                ("h1", "Para pasar miedo juntos")]
+    reply = ai.ask(gemini, "algo de «miedo»", history_, candidates)
+    assert [(pick["id"], pick["reason"]) for pick in reply.picks] == [("h3", "Si os gustó Arcane"),
+                                                                      ("h1", "Para pasar miedo juntos")]
+    assert reply.guesses == [] and not reply.sure  # a mood: no «pide», nothing recognised
     prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
-    assert 'Les apetece: «algo de "miedo"»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
-    assert transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]["properties"]["titulos"][
-        "maxItems"] == ai.ASK_LIMIT
+    assert 'Piden: «algo de "miedo"»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
+    schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
+    assert list(schema["properties"]) == ["pide", "busca", "seguro", "titulos"]  # the order it answers in
+    assert schema["properties"]["titulos"]["maxItems"] == ai.ASK_LIMIT
+    assert transport.calls[0][3]["systemInstruction"]["parts"][0]["text"] == ai.ASK_SYSTEM
+
+
+def test_the_ask_system_differs_from_the_daily_one_only_in_its_first_rule():
+    daily, ask = ai.SYSTEM.splitlines(), ai.ASK_SYSTEM.splitlines()
+    assert [n for n, (one, other) in enumerate(zip(daily, ask)) if one != other] == [2]
+    assert "busca" in ask[2] and len(daily) == len(ask)
+
+
+def recognised(busca, pide="titulo", sure=True, titulos=()):
+    return answer_of({"pide": pide, "busca": busca, "seguro": sure, "titulos": list(titulos)})
+
+
+def test_a_request_that_describes_a_title_brings_gemini_s_guesses():
+    candidates = ai.Pool(pool_catalog()).entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
+    gemini, _, _ = client((200, recognised(
+        [{"titulo": "Groundhog Day", "titulo_es": "Atrapado en el tiempo", "año": 1993, "tipo": "película",
+          "pista": "un día que se repite"},
+         {"titulo": "Groundhog Day", "titulo_es": "Atrapado en el tiempo", "año": 1993, "tipo": "película"}],
+        titulos=[{"n": 1, "motivo": "Otro día que no se acaba"}])))
+    reply = ai.ask(gemini, "la peli en la que un tío revive el mismo día", [], candidates)
+    assert reply.sure and reply.guesses == [ai.Guess("Atrapado en el tiempo", "Groundhog Day", 1993, "Movie",
+                                                     "Un día que se repite")]  # the same title once
+    assert [pick["id"] for pick in reply.picks] == ["h1"]
+
+
+@pytest.mark.parametrize("entry, guess", [
+    ({"titulo": "Supernatural", "titulo_es": "Sobrenatural", "año": 2005, "tipo": "serie"},
+     ai.Guess("Sobrenatural", "Supernatural", 2005, "Series", "")),
+    ({"titulo": "Old Boy", "titulo_es": "", "año": 2003.0, "tipo": "Película"},
+     ai.Guess("Old Boy", "Old Boy", 2003, "Movie", "")),
+    ({"titulo": "Future", "titulo_es": "Futuro", "año": 2999, "tipo": "película", "pista": "Futuro y pasado"},
+     ai.Guess("Futuro", "Future", None, "Movie", "")),  # no such year; the clue gives the title away
+    ({"titulo": "", "titulo_es": "", "año": 2001, "tipo": "película"}, None),
+])
+def test_a_guess_is_read_with_care(entry, guess):
+    found = ai.guesses_of({"pide": "titulo", "busca": [entry]}, this_year=2026)
+    assert found == ([guess] if guess else [])
+
+
+def test_a_mood_names_no_title_whatever_it_says():
+    data = {"pide": "ganas", "busca": [{"titulo": "Arcane", "titulo_es": "Arcane", "año": 2021, "tipo": "serie"}]}
+    assert ai.guesses_of(data) == [] and ai.guesses_of({"busca": data["busca"]}) == []
 
 
 # ----- the cache and the daily pass -----------------------------------------------------------
@@ -445,3 +490,16 @@ def test_a_requests_own_words_find_titles_by_name():
     assert found[:2] == ["Movie:tmdb:xmas", "Series:tmdb:noel"]
     assert ai.read_wish("una serie como Arcane", {"arcane": "k"}, TODAY).words == ()
     assert ai.read_wish("algo de miedo para esta noche", today=TODAY).words == ()
+
+
+def test_the_recorded_find_answer_reads_back_to_a_guess_and_the_ids_sent():
+    """Gemini's own answer (tools/check_gemini.py --live --find, on the invented titles) to a request
+    that describes a film it knows."""
+    answer = json.loads((FIXTURES / "gemini_find.json").read_text(encoding="utf-8"))
+    gemini, _, _ = client((200, answer))
+    reply = ai.ask(gemini, "la peli en la que un tío revive el mismo día una y otra vez", LIVE_INPUT["history"],
+                   LIVE_INPUT["candidates"])
+    assert reply.sure and [(guess.title, guess.original, guess.year, guess.kind) for guess in reply.guesses] == [
+        ("Atrapado en el tiempo", "Groundhog Day", 1993, "Movie")]
+    assert reply.guesses[0].clue == "Un meteorólogo repite la misma jornada"
+    assert [pick["id"] for pick in reply.picks] == ["c7"]
