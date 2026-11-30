@@ -2243,8 +2243,10 @@ def run(argv):
     listed = []
     api = client()
     # Kodi loads a page's rows as soon as the window opens, before the page has set its
-    # id; those first calls come without one and get an empty row.
-    needs = {"cast": "id", "similar": "id", "saga": "id", "seasons": "id", "episodes": "season", "library": "id",
+    # id; those first calls come without one and get an empty row. ?row=saga is two rows: with an
+    # id, a film page's La saga (its path is empty until the page has one: MyVideoNav.xml); without,
+    # Inicio's Termina la saga, a daily row.
+    needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
              "person": "key", "mylist": "kind"}
     # A person page checks its own (tmdb or name); Mi lista needs nothing
     page_needs = {"genre": "name", "person": "", "mylist": ""}
@@ -2268,7 +2270,7 @@ def run(argv):
             row = params["row"]
             if row == "cast":
                 listed = cast_row(api, params)
-            elif row == "saga":
+            elif row == "saga" and params.get("id"):
                 listed = saga_row(api, params)
             elif row == "person":
                 listed = person_row(api, params)
