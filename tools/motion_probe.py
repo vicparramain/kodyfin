@@ -39,6 +39,7 @@ Steps, separated by ";":
   still[:<ms>]        until the window has not changed for <ms> (600 by default), 15 s at most
   expect:<id>[|<id>]  the focus should be here now (a finding if not)
   setting:<id>=<value>  a Kodi setting (a text one: the screensaver's mode)
+  property:<key>=<value>  a Home property of kodyfin's, through the dev bridge ({now}: the Unix time)
   mark:<name>         the action under test starts here: the recording starts just before it
 Without a mark the recording starts with the steps.
 
@@ -274,7 +275,7 @@ def run_step(step, grabber, context):
     kind, _, value = step.partition(":")
     if "@" in kind and kind.startswith("ok"):  # ok@<ids>
         kind, value = "ok", step.split("@", 1)[1]
-    value = value.replace("{t}", datetime.now().strftime("%H:%M:%S"))
+    value = value.replace("{t}", datetime.now().strftime("%H:%M:%S")).replace("{now}", "{:.3f}".format(time.time()))
     for key, item in context.get("values", {}).items():
         value = value.replace("{" + key + "}", item)
     if kind == "key":
@@ -319,6 +320,9 @@ def run_step(step, grabber, context):
         now = focused()
         if now not in wanted:
             context["expectations"].append((time.perf_counter(), now, wanted))
+    elif kind == "property":  # property:<key>=<value>, a Home property of kodyfin's (the dev bridge)
+        key, _, setting = value.partition("=")
+        dev.bridge("property", key, setting) if setting else dev.bridge("property", key)
     elif kind == "setting":  # setting:<id>=<value>, a Kodi setting (Settings.SetSettingValue)
         key, _, setting = value.partition("=")
         dev.rpc("Settings.SetSettingValue", {"setting": key, "value": setting})
@@ -352,6 +356,9 @@ def scenarios():
         "movie-seen": s("Marcar como vista, then no vista again (dry run)",
                         "mark:seen; okbutton:seen; still:1500; mark:unseen; okbutton:seen; still:1500",
                         setup=HOME + "; " + MOVIE + "; pagebutton:seen; still:600", needs=("movie",)),
+        "movie-refresh": s("the film's page loaded again in place (Container.Refresh, as Marcar como vista did "
+                           "before 30 November 2026)", "mark:refresh; builtin:Container.Refresh; still:2500",
+                           setup=HOME + "; " + MOVIE + "; pagebutton:seen; still:600", needs=("movie",)),
         "movie-rate": s("Valorar: its three open, Me gusta, then taken back (dry run)",
                         "mark:open; okbutton:rate; still:800; mark:like; ok@8602; still:1200; "
                         "mark:reopen; okbutton:rate; still:800; mark:unlike; ok@8602; still:1200",
@@ -401,6 +408,13 @@ def scenarios():
                          "mark:left; key:left; still:1500; mark:episodes; key:down; still:900; key:right; still:600; "
                          "mark:up; key:up; still:900; key:up; still:900", setup=HOME + "; " + SERIES,
                          needs=("series",)),
+        "series-marks": s("a series page's rows loading again after a mark (kodyfin.marks), the focus on an "
+                          "episode", "mark:marks; property:kodyfin.marks={now}; still:2500",
+                          setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900; key:right; "
+                          "still:700", needs=("series",)),
+        "series-refresh": s("a series page loaded again in place (Container.Refresh, after a mark of its own)",
+                            "mark:refresh; builtin:Container.Refresh; still:2500",
+                            setup=HOME + "; " + SERIES + "; pagebutton:seen; still:600", needs=("series",)),
         "series-menu": s("the item menu on an episode, and Back",
                          "mark:open; key:c; still:1000; mark:close; action:back; still:1000",
                          setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900",
@@ -416,6 +430,19 @@ def scenarios():
                           setup=HOME + "; focus:5091; still:1500; key:down; still:1200"),
         "inicio-carousel": s("Inicio's carousel moving on by itself", "mark:wait; wait:9500; still:900",
                              setup=HOME + "; focus:5091; still:1500"),
+        # The library grid: open, its sort panel, Down its rows, a poster's page and Back, Back
+        "grid": s("a library's grid opens from Inicio, Down two rows, a film's page and Back, and Back",
+                  "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&id={library}"
+                  "&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)@20000; "
+                  "still:1500; mark:down; key:down; still:700; key:down; still:700; mark:page; ok@52; "
+                  "until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; still:1500; mark:pageback; "
+                  "action:back; still:1500; mark:back; action:back; still:1200", setup=HOME, needs=("library",)),
+        "grid-sort": s("the grid's sort panel opens, a sort, and the grid loads again",
+                       "mark:panel; key:up; still:700; ok@8310; still:1000; mark:sort; key:down; still:400; "
+                       "ok@9411; still:2500",
+                       setup=HOME + "; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&"
+                       "id={library}&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)"
+                       "@20000; still:1500", needs=("library",)),
         # Places
         "mylist": s("Mi lista from Inicio's top bar, and Back",
                     "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
@@ -449,7 +476,13 @@ def pick_items(profile=None):
             # Leer más needs a plot the page cuts; a trailer gives the row its widest buttons
             score = (len(item.get("Overview") or "") > 330) + bool(item.get("RemoteTrailers"))
             found[kind].append((score, item["Id"]))
-    return {kind: max(entries)[1] for kind, entries in found.items() if entries}
+    picked = {kind: max(entries)[1] for kind, entries in found.items() if entries}
+    try:  # a films library, for the grid (Inicio's Bibliotecas opens the same)
+        views = json.loads((profile / "pages" / "views.json").read_text(encoding="utf-8"))
+        picked["library"] = next(view["Id"] for view in views if view.get("CollectionType") == "movies")
+    except (OSError, ValueError, StopIteration, TypeError, KeyError):
+        pass
+    return picked
 
 
 # ----- the analysis --------------------------------------------------------------------------------
@@ -913,7 +946,8 @@ def main():
         needs = {need for name in args.names for need in known[name].needs}
         if needs:
             picked = pick_items()
-            values = {"movie": args.movie or picked.get("movie", ""), "series": args.series or picked.get("series", "")}
+            values = {"movie": args.movie or picked.get("movie", ""), "series": args.series or picked.get("series", ""),
+                      "library": picked.get("library", "")}
             missing = [need for need in needs if not values.get(need)]
             if missing:
                 sys.exit("no {} to open: pass --{}".format(missing[0], missing[0]))
