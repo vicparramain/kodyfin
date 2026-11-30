@@ -103,7 +103,7 @@ def test_an_unknown_code_is_a_plain_cloud_without_words():
 
 def test_the_textures_are_named_as_the_icons():
     assert sorted(weather.ICON_SIZES) == sorted((weather.BAR, weather.HOUR_ICONS, weather.LARGE))
-    assert weather.ICON_SIZES[weather.BAR] == 26  # board L35: 26 px beside the clock
+    assert weather.ICON_SIZES[weather.BAR] == 30  # board L35's 26 px, grown with the top bar
 
 
 # ----- temperatures -------------------------------------------------------------------------------
