@@ -5,8 +5,9 @@ passes the plan's probable mark, the cues it keeps and the file's length.
 
 - Lines: the cues that are speech. Left out: sounds ("[Música]", subtitletext.is_sound), song
   lyrics (a credits song is written between ♪ or #), signs (a line in capitals: a place's name,
-  "MARVEL TELEVISION / presenta"; the title itself, the title card) and the subtitles' and the
-  dub's own credits ("Subtítulos: ...", "Traducción: ...", "Supervisión creativa ...").
+  "MARVEL TELEVISION / presenta", "FIN", read from pictures as "FlN" too; the title itself, the
+  title card) and the subtitles' and the dub's own credits ("Subtítulos: ...", "Supervisión
+  creativa ...").
 - The film's end: its last line. A group of lines after a long silence that ends close to the
   file's end plays after the credits (a post-credits scene): the end panel steps aside for it,
   and the line before the silence is the film's last. Further from the end such a group may as
@@ -16,7 +17,7 @@ passes the plan's probable mark, the cues it keeps and the file's length.
   a file of two chapters: the file names them, though not surely enough to act by itself); a
   probable mark from the other sources that starts within MARK_AFTER after the last line; OFFSET
   after the last line (on 24 of the server's films and episodes the credits came 0 to 90 s after
-  it, half of them within 13 s: the panel comes as they start or a little before); without lines,
+  it, half of them within 15 s: the panel comes as they start or a little before); without lines,
   a probable mark; else SHARE of a film's length before its end, at least SHORTEST (early rather
   than late), or an episode's last minute. A mark or a last line further than REACH from the end
   is not where credits are (another cut, a track that stops short, or an ending of five wordless
@@ -51,15 +52,17 @@ _CREDIT = re.compile(r"^\W*(?:subt[ií]tul\w*|traduc\w*|subtitle\w*|translat\w*|
                      r"doblaje|supervisi[oó]n creativa|dubbing", re.IGNORECASE | re.DOTALL)
 _LETTERS = re.compile(r"[^\W\d_]")
 _WORDS = re.compile(r"[^\W_]+")
-SIGN_LETTERS = 4  # a line of this many letters or more, all capitals, is a sign...
+SIGN_LETTERS = 3  # a line of this many letters or more, all capitals, is a sign ("FIN")...
 CAPITAL_TRACK = 0.5  # ...unless the track writes this share of its cues so (old captions)
+OCR_LOWER = "il"  # what a track read from pictures makes of I and ¡ ("FlN", "iNOS VEMOS")
 
 
 def _capitals(text):
-    """Whether a line of the cue is in capitals."""
+    """Whether a line of the cue is in capitals, an l or i read for I or ¡ aside."""
     for line in text.split("\n"):
         letters = _LETTERS.findall(line)
-        if len(letters) >= SIGN_LETTERS and not any(letter.islower() for letter in letters):
+        sure = [letter for letter in letters if letter not in OCR_LOWER]
+        if len(letters) >= SIGN_LETTERS and len(sure) >= 2 and not any(letter.islower() for letter in sure):
             return True
     return False
 
