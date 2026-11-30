@@ -2,7 +2,8 @@
 <!-- Acerca de (ActivateWindow(1130)): kodyfin's version and the attribution TMDb's terms ask for,
      its logo and its notice, the segment databases behind the skips (TheIntroDB asks for credit,
      IntroDB and AniSkip appreciate it), where the filler and recap marks come from (MyAnimeList's
-     flags, through Jikan: neither's terms ask for credit, but the marks are theirs), and the notice Trakt's API Use Policy asks for in an app's
+     flags, through Jikan: neither's terms ask for credit, but the marks are theirs), JustWatch as the source of
+     where to watch a title not here (TMDb's terms ask for it: Mi lista para todo), and the notice Trakt's API Use Policy asks for in an app's
      About or Settings (its logo is optional: not used), and the AI's: Gemini named as what writes
      the picks and reasons, what it receives, and that it can be wrong (the Gemini API's terms ask for
      attribution of generated content where the law does), in the style of mockup 10. OK on the rail's Ajustes opens it until
@@ -20,15 +21,15 @@
     </control>
     <control type="group">
       <left>580</left>
-      <top>252</top>
+      <top>239</top>
       <control type="image">
         <width>760</width>
-        <height>576</height>
+        <height>602</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
       </control>
       <control type="image">
         <width>760</width>
-        <height>576</height>
+        <height>602</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
       </control>
       <control type="label">
@@ -86,9 +87,21 @@
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31852]</label>
       </control>
+      <!-- Where to watch a title not here (Mi lista para todo): JustWatch's data, which TMDb's terms ask
+           to credit as its source -->
       <control type="label">
         <left>40</left>
         <top>332</top>
+        <width>680</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31950]</label>
+      </control>
+      <control type="label">
+        <left>40</left>
+        <top>358</top>
         <width>680</width>
         <height>22</height>
         <aligny>center</aligny>
@@ -99,7 +112,7 @@
       <!-- Hint at 17 px is a label font: two labels' lines of a textbox, set 24 px apart -->
       <control type="textbox">
         <left>40</left>
-        <top>358</top>
+        <top>384</top>
         <width>680</width>
         <height>48</height>
         <font>hint</font>
@@ -109,7 +122,7 @@
       <!-- As the DialogButton include draws Kodi's own dialog buttons -->
       <control type="button" id="10">
         <left>40</left>
-        <top>418</top>
+        <top>444</top>
         <width>680</width>
         <height>72</height>
         <pulseonselect>false</pulseonselect>
@@ -125,7 +138,7 @@
       </control>
       <control type="label">
         <left>40</left>
-        <top>514</top>
+        <top>540</top>
         <width>680</width>
         <height>22</height>
         <font>hint</font>
