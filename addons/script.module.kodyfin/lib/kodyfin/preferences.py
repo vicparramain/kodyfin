@@ -11,13 +11,13 @@ Where a value lives:
   service.kodyfin's, as the player reads them: the subtitles that set themselves, the memory of
     each series' tracks and ¿Sigues ahí?;
   Kodi's, as its own settings windows change them too: the audio and subtitle languages, the
-    screensaver and its delay, the 12 or 24-hour clock and the colour theme (the accent);
+    screensaver and its delay, the 12 or 24-hour clock and the colour theme (the mode and the accent);
   the skin's: a hidden clock (kodyfin.noclock).
 """
 
 from collections import namedtuple
 
-from kodyfin import skipping, tracks
+from kodyfin import palette, skipping, tracks
 
 # In the order of mockups 50 and 51
 SECTIONS = ("accounts", "playback", "home", "display", "kodi", "about")
@@ -141,11 +141,11 @@ CLOCKS = ("24", "12", "hidden")
 # Kodi's locale.use24hourclock: "regional" follows the region, which the Spanish language pack
 # sets to Canarias (12 horas); "24hours" and "12hours" force one (Kodi's LangInfo.cpp)
 CLOCK_VALUES = {"24": "24hours", "12": "12hours"}
-# The accent: Kodi's colour themes of the skin (colors/*.xml, lookandfeel.skincolors); the mint of
-# the mockups is the skin's default. Each with its colour, for the swatch beside its name.
-Accent = namedtuple("Accent", "key theme color")
-ACCENTS = (Accent("mint", "SKINDEFAULT", "FF5EE6B8"), Accent("blue", "Blue", "FF6CB6FF"),
-           Accent("lavender", "Lavender", "FFB49CFF"), Accent("amber", "Amber", "FFFFC15C"))
+# The look: a mode (Oscuro, Negro, Claro) and an accent, together one of Kodi's colour themes of the
+# skin (colors/*.xml, lookandfeel.skincolors), named by kodyfin.palette; Oscuro with Menta is the
+# skin's default. Ajustes offers them as Modo's cards and Color de acento's swatches.
+MODES = palette.MODES
+ACCENTS = palette.ACCENTS
 
 
 def delay_choice(minutes):
@@ -169,10 +169,24 @@ def clock_choice(value, hidden, regional_is_24):
     return "24" if regional_is_24 else "12"
 
 
-def accent_of(theme):
-    """The accent of Kodi's lookandfeel.skincolors value (with or without .xml); mint by default."""
-    name = (theme or "").rsplit(".xml", 1)[0]
-    return next((accent for accent in ACCENTS if accent.theme.lower() == name.lower()), ACCENTS[0])
+def look_of(theme):
+    """(mode, accent) of Kodi's lookandfeel.skincolors value (with or without .xml): the themes picked
+    before the modes came (Blue, Lavender, Amber) are Oscuro with that accent; anything else is the
+    default."""
+    return palette.parse_theme(theme)
+
+
+def theme_for(mode, accent):
+    """Kodi's colour theme for a mode and an accent."""
+    return palette.theme_name(mode, accent)
+
+
+def pick_theme(theme, mode=None, accent=None):
+    """The theme after a pick in Ajustes: the new mode or accent with the other one kept, or None
+    when nothing changes."""
+    current_mode, current_accent = look_of(theme)
+    wanted = theme_for(mode or current_mode, accent or current_accent)
+    return None if wanted == theme_for(current_mode, current_accent) else wanted
 
 
 # ----- Inicio ------------------------------------------------------------------------------
