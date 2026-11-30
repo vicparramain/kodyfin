@@ -142,11 +142,12 @@ def mode_to_restore(marker, current):
 
 def cached_items(data):
     """The items of a cached row: {"items": [...]}, or a page of rows such as Mi lista's
-    {"rows": {"movies": {"items": [...]}, "shows": {...}}}, whose rows take turns."""
+    {"rows": {"movies": {"items": [...]}, "shows": {...}}}, whose rows take turns. The server's
+    alone: Mi lista's titles from elsewhere (kodyfin.elsewhere: {"elsewhere": ...}, no Id) stay out."""
     if not isinstance(data, dict):
         return []
     if isinstance(data.get("items"), list):
-        return [item for item in data["items"] if isinstance(item, dict)]
+        return [item for item in data["items"] if isinstance(item, dict) and item.get("Id")]
     rows = data.get("rows") if isinstance(data.get("rows"), dict) else {}
     mixed = []
     for row in rows.values():
