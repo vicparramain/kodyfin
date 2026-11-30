@@ -29,6 +29,7 @@ Logs name counts, tokens and times, never a title or a word of the text.
 
 import datetime
 import json
+import os
 import threading
 import time
 import traceback
@@ -38,7 +39,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, jellyfin, present, recap, subtitletext, tracks
+from kodyfin import ai, jellyfin, logo, playing, present, recap, subtitletext, tracks
 
 HOME = xbmcgui.Window(10000)
 PLUGIN = "plugin.video.kodyfin"
@@ -46,6 +47,7 @@ PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
 JELLYCON_NOW = "plugin.video.jellycon-now_playing"
 RESUMING = "kodyfin.resuming"  # the plugin's play action: where a resume goes (seconds)
+LOGOS = PROFILE + "logos.json"  # clear logos measured once (the plugin's dark_logos, the pause screen's)
 
 PREFETCH = 45.0  # seconds of playback before the dialogue is fetched
 WAIT = 20.0  # seconds a press of the pill waits for a fetch under way...
@@ -129,6 +131,35 @@ def jellycon_source(item_id):
     except ValueError:
         return None
     return data.get("source_id") if isinstance(data, dict) and data.get("item_id") == item_id else None
+
+
+def logo_of(api, item):
+    """A title's clear logo for the dialog, '' when it has none or it is too dark for our ground:
+    measured once from a small PNG and kept with the plugin's measures, as the pause screen's."""
+    owner, tag = present.logo_ref(item)
+    if not owner or not tag:
+        return ""
+    path = xbmcvfs.translatePath(LOGOS)
+    try:
+        with open(path, encoding="utf-8") as stored:
+            measured = json.load(stored)
+    except (OSError, ValueError):
+        measured = {}
+    measured = measured if isinstance(measured, dict) else {}
+    if tag not in measured:
+        try:
+            measured[tag] = logo.luminance(api.fetch(api.image_url(owner, "Logo", tag, maxWidth=80, format="Png")))
+        except jellyfin.JellyfinError:
+            return ""
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path + ".tmp", "w", encoding="utf-8") as stored:
+                json.dump(measured, stored)
+            os.replace(path + ".tmp", path)
+        except OSError:
+            pass
+    dark = {tag} if measured.get(tag) is not None and measured[tag] < logo.DARK else set()
+    return playing.logo_url(item, api.image_url, dark)
 
 
 def seguir_viendo(api):
@@ -396,6 +427,9 @@ class Recaps(object):
             return self.recap_message(wanted, string(NO_ANSWER))
         try:
             point, item, episodes = self.point_of(api, wanted)
+            if HOME.getProperty("kodyfin.recap.want") == wanted:  # the item menu knows no series' name
+                publish("kodyfin.recap.", {"title": present.clean_title(item.get("Name"), None)[0],
+                                           "logo": logo_of(api, item)})
             if not point:
                 return self.recap_message(wanted, string(NOTHING_YET))
             kept = kept_recaps()
