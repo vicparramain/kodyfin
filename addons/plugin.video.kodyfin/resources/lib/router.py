@@ -2081,7 +2081,7 @@ def hide_from_continue(item):
     os.makedirs(PROFILE, exist_ok=True)
     with open(HIDDEN, "w", encoding="utf-8") as stored:
         json.dump(hidden, stored)
-    refresh_after_change()
+    refresh_after_change(())  # Seguir viendo alone
 
 
 def season_option(season):
@@ -2108,28 +2108,41 @@ def seen_menu(api, params):
     if season_id:
         label, season_played = season_option(api.item(season_id))
         options.append((label, "seen", ""))
-        actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1"}))
+        actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1",
+                                             "series": series["Id"]}))
     title, _ = present.clean_title(series.get("Name"), series.get("ProductionYear"))
     choice = ask(string(WHAT_TO_MARK), options, eyebrow=title.upper())
     if choice is not None:
         actions[choice]()
 
 
-def refresh_after_change():
-    """Rows on Inicio (their watched marks too) and the page on screen show the new state."""
-    HOME.setProperty("kodyfin.refresh", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
-    HOME.setProperty("kodyfin.watched", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
+def refresh_after_change(item_ids=None):
+    """Seguir viendo, the rows of Inicio that show the titles changed (item_ids: their ids, as
+    kodyfin.shown knows what each row lists; None, every row) and the page on screen show the new
+    state. Only the rows that show them load again, not every row reached."""
+    stamp = str(xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
+    HOME.setProperty("kodyfin.refresh", stamp)
+    if item_ids is None:
+        HOME.setProperty("kodyfin.watched", stamp)
+    else:
+        from kodyfin import shown
+        for list_id in shown.showing(os.path.join(PAGE_CACHE, shown.FOLDER), item_ids):
+            HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
     if xbmc.getCondVisibility("Window.IsActive(videos)"):
         xbmc.executebuiltin("Container.Refresh")
 
 
 def watched(api, params):
     """Marcar como vista / no vista; a film in several libraries is marked in all of them, so
-    no copy turns up later as unwatched."""
+    no copy turns up later as unwatched. series: the episode's or season's, whose card may change
+    too (the item menu and the series page say it)."""
     played = params.get("played") == "1"
     group, _ = copy_group(api, params["id"])
     jobs.each(lambda item_id: api.set_played(item_id, played), group or [params["id"]])
-    refresh_after_change()
+    shown_as = group or [params["id"]]
+    if params.get("series"):
+        shown_as = shown_as + (copy_group(api, params["series"])[0] or [params["series"]])
+    refresh_after_change(shown_as)
 
 
 # menu.Texts attribute -> string id: the item menu's own lines, on top of TEXT_IDS
@@ -2148,8 +2161,8 @@ MENU_ACTIONS = {
     "trailer": lambda api, data: trailer({"video": data["y"]}),
     "version": lambda api, data: version(api, {"id": data["id"]}),
     "series": lambda api, data: open_page(data["s"], "series"),
-    "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1"}),
-    "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0"}),
+    "seen": lambda api, data: watched(api, {"id": data["id"], "played": "1", "series": data.get("s") or ""}),
+    "unseen": lambda api, data: watched(api, {"id": data["id"], "played": "0", "series": data.get("s") or ""}),
     "remove": lambda api, data: hide_from_continue(menu.as_item(data)),
     "list": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "1"}),
     "unlist": lambda api, data: set_in_list(api, {"id": menu.list_target(data), "on": "0"}),
@@ -2360,3 +2373,16 @@ def run(argv):
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
+    if params.get("row") and params.get("list", "").isdigit():
+        note_shown(params["list"], listed)
+
+
+def note_shown(list_id, listed):
+    """An Inicio row (list=<its list id>) notes the cards it lists, once Kodi has them: a title
+    watched then reloads only the rows that show it (kodyfin.shown, the service)."""
+    from kodyfin import shown
+    try:
+        shown.note(os.path.join(PAGE_CACHE, shown.FOLDER), list_id,
+                   [item.getProperty("id") for _, item, _ in listed])
+    except OSError as error:
+        log("shown: {}".format(error), xbmc.LOGWARNING)

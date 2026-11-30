@@ -26,9 +26,11 @@ Milestones 3 and 4:
   every grid and page, an empty card.
 - Watched marks: once what just played is watched on the server, its other
   copies are marked too (JellyCon reports only the copy it played) and the rows
-  that show the marks reload (Window(Home).Property(kodyfin.watched)). After each
-  daily sync, films watched elsewhere (another client, another copy) get their
-  copies marked the same way, with the date they were watched.
+  of Inicio that show it reload, each by its own Window(Home).Property(kodyfin.w.<list
+  id>), as each row notes what it lists (kodyfin.shown); the others stay as they are.
+  After each daily sync, films watched elsewhere (another client, another copy) get
+  their copies marked the same way, with the date they were watched, and every row
+  reloads (kodyfin.watched).
 
 Milestone 5: what plays, for the player's OSD (resources/lib/nowplaying.py): the
 title, the Info panel's texts, the segment marks, the next episode and the tracks
@@ -108,6 +110,7 @@ PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
 ROWS_PATH = PROFILE + "discovery.json"  # kodyfin.discovery.FILENAME
+PAGES_PATH = PROFILE + "pages/"  # the plugin's page cache, where Inicio's rows note what they list
 FOLLOWING_PATH = PROFILE + "following.json"  # kodyfin.following.FILENAME: the series the user watches
 TMDB_CACHE_PATH = PROFILE + "tmdb.json"  # TMDb's answers the daily rows keep
 LOGOS_PATH = PROFILE + "logos.json"  # the plugin's measured clear logos (router.dark_logos)
@@ -564,7 +567,8 @@ def fetch_anime(monitor):
 
 def after_playback(item_id, credits=False):
     """What just played, once the server has it as watched: its other copies are marked too, as
-    one film is one card with one state, and the rows that show watched marks reload. credits:
+    one film is one card with one state, and the rows of Inicio that show it (any copy, and an
+    episode's series) reload, the others staying as they are (reload_rows_showing). credits:
     it stopped past a sure credits mark, so it is watched even short of the server's 90 % (a long
     ending), marked as Marcar como visto does. Nothing is marked in the dev computer's dry run
     (kodyfin.dryrun), where a test video stands in for a server item."""
@@ -586,10 +590,15 @@ def after_playback(item_id, credits=False):
         if not user.get("Played"):
             return
         others = []
+        # What Inicio's rows may show of it: every copy, and an episode's series (its card's mark
+        # and its Nuevo episodio label), every copy of that too
+        series = played[0].get("SeriesId") if played[0].get("Type") == "Episode" else None
+        shown_as = [item_id] + ([series] if series else [])
         index = serverindex.open_ready(xbmcvfs.translatePath(INDEX_PATH), api)
         if index:
             try:
                 others = [copy for copy, _ in index.unwatched_copies([item_id])]
+                shown_as = index.group_ids(item_id) + (index.group_ids(series) if series else [])
             finally:
                 index.close()
         for copy in others:
@@ -600,10 +609,23 @@ def after_playback(item_id, credits=False):
     except Exception:  # a bug here must not end the service
         log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
         return
-    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+    reloaded = reload_rows_showing(shown_as + others)
     if xbmc.getCondVisibility("Window.IsActive(videos)"):  # a grid or a page: its marks too
         xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
-    log("watched: rows reloaded{}".format(", {} other copies marked".format(len(others)) if others else ""))
+    log("watched: {} of Inicio's rows reloaded{}".format(
+        reloaded, ", {} other copies marked".format(len(others)) if others else ""))
+
+
+def reload_rows_showing(item_ids):
+    """Inicio's rows that last listed one of item_ids (kodyfin.shown) load again, each by its own
+    kodyfin.w.<list id>; the others stay as they are. Before, every row reached loaded again at
+    once, some twenty plugin calls, as the user came back to Inicio. Returns how many."""
+    from kodyfin import shown
+    rows = shown.showing(xbmcvfs.translatePath(PAGES_PATH + shown.FOLDER), item_ids)
+    stamp = str(int(time.time()))
+    for list_id in rows:
+        xbmcgui.Window(HOME_WINDOW).setProperty(shown.PROPERTY.format(list_id), stamp)
+    return len(rows)
 
 
 def rows_after_playback(item_id, credits, stopped):
