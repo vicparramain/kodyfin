@@ -207,6 +207,9 @@ def test_cached_rows_flat_or_in_rows():
                      "shows": {"items": [series("s1")]}}}
     assert [i["Id"] for i in screensaver.cached_items(page)] == ["m1", "s1", "m2", "m3"]
     assert screensaver.cached_items(None) == [] and screensaver.cached_items({"items": "x"}) == []
+    # Mi lista's titles from elsewhere (Mi lista para todo) are not the server's: they stay out
+    page["rows"]["movies"]["items"].insert(1, {"elsewhere": {"key": "Movie:900401", "title": "Invented"}})
+    assert [i["Id"] for i in screensaver.cached_items(page)] == ["m1", "s1", "m2", "m3"]
 
 
 def test_trim_keeps_what_a_slide_needs(texts):
