@@ -67,6 +67,9 @@ SKIP_ROWS = {2305: "intro_skip", 2308: "recap_skip", 2306: "next_countdown", 230
 SKIP_PROPERTIES = {"intro_skip": "skip", "recap_skip": "recap", "next_countdown": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
 SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there"}
+# Saltar episodios de relleno (Saltos): an anime's next episode past the filler and recaps MyAnimeList
+# flags (kodyfin.filler), the plugin's filler_skip, which the plugin and the service read
+FILLER_SKIP = 2310
 SCREENSAVER, DELAY, CLOCK, ACCENT = 2401, 2402, 2404, 2406
 SECTION_OF_ROW = {ACCENT: "display", CLOCK: "display", SCREENSAVER: "display", DELAY: "display"}
 
@@ -297,6 +300,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.gemini_key()
         elif control_id == AI_SWITCH:
             self.flip("ai_on")  # the service asks Gemini, or folds the row away, within a minute
+        elif control_id == FILLER_SKIP:
+            self.flip("filler_skip")  # the next episode that starts goes past the filler
         elif control_id == WIZARD:
             # Its window opens over Ajustes, which comes back as it closes
             xbmc.executebuiltin("RunScript({},menu)".format(SETUP))
@@ -463,6 +468,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("subtitles", preferences.subtitle_label(choice, shown_in, words))
         self.set("remember", "true" if service_bool("remember_series") else "")
         self.set("stillthere", "true" if service_bool("still_there") else "")
+        self.set("fillerskip", "true" if addon.getSettingBool("filler_skip") else "")
         for setting, name in SKIP_PROPERTIES.items():
             self.set(name, preferences.skip_label(setting, addon.getSetting(setting), words, row=True))
         # Pantalla
