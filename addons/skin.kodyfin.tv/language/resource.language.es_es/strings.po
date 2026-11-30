@@ -1236,3 +1236,12 @@ msgstr "Modo"
 msgctxt "#31901"
 msgid "Dark, black for OLED screens, or light. The player stays dark."
 msgstr "Oscuro, negro para pantallas OLED o claro. El reproductor sigue oscuro."
+
+# Acerca de: the weather beside the clock, its data (Open-Meteo's, under CC BY 4.0), its places (GeoNames, through Open-Meteo's geocoding) and the network's place (GeoJS), and its icons (Lucide's, ISC)
+msgctxt "#31960"
+msgid "Weather: Open-Meteo.com (CC BY 4.0), GeoNames and GeoJS"
+msgstr "Tiempo: Open-Meteo.com (CC BY 4.0), GeoNames y GeoJS"
+
+msgctxt "#31961"
+msgid "Weather icons: Lucide (ISC licence)"
+msgstr "Iconos del tiempo: Lucide (licencia ISC)"

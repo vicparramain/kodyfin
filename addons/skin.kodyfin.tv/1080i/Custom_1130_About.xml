@@ -6,7 +6,10 @@
      About or Settings (its logo is optional: not used), and the AI's: Gemini named as what writes
      the picks and reasons, what it receives, and that it can be wrong (the Gemini API's terms ask for
      attribution of generated content where the law does), in the style of mockup 10. OK on the rail's Ajustes opens it until
-     Ajustes exists. Kodi loads skin files named custom* as windows of their own id. -->
+     Ajustes exists. Kodi loads skin files named custom* as windows of their own id. The weather beside the clock
+     (WeatherIncludes.xml): Open-Meteo's data under CC BY 4.0, which asks for credit, GeoNames' places
+     through its geocoding (CC BY 4.0 too), GeoJS's place of the network, and Lucide's icons (ISC: its
+     notice in media/weather/LICENSE-Lucide.txt). -->
 <window type="dialog" id="1130">
   <defaultcontrol always="true">10</defaultcontrol>
   <include>DialogMotion</include>
@@ -20,15 +23,15 @@
     </control>
     <control type="group">
       <left>580</left>
-      <top>252</top>
+      <top>226</top>
       <control type="image">
         <width>760</width>
-        <height>576</height>
+        <height>628</height>
         <texture border="22" colordiffuse="dialog">shapes/r20.png</texture>
       </control>
       <control type="image">
         <width>760</width>
-        <height>576</height>
+        <height>628</height>
         <texture border="24" colordiffuse="dialogline">shapes/outline-r22.png</texture>
       </control>
       <control type="label">
@@ -96,10 +99,30 @@
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31549]</label>
       </control>
+      <control type="label">
+        <left>40</left>
+        <top>358</top>
+        <width>680</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31960]</label>
+      </control>
+      <control type="label">
+        <left>40</left>
+        <top>384</top>
+        <width>680</width>
+        <height>22</height>
+        <aligny>center</aligny>
+        <font>hint</font>
+        <textcolor>quiet</textcolor>
+        <label>$LOCALIZE[31961]</label>
+      </control>
       <!-- Hint at 17 px is a label font: two labels' lines of a textbox, set 24 px apart -->
       <control type="textbox">
         <left>40</left>
-        <top>358</top>
+        <top>410</top>
         <width>680</width>
         <height>48</height>
         <font>hint</font>
@@ -109,7 +132,7 @@
       <!-- As the DialogButton include draws Kodi's own dialog buttons -->
       <control type="button" id="10">
         <left>40</left>
-        <top>418</top>
+        <top>470</top>
         <width>680</width>
         <height>72</height>
         <pulseonselect>false</pulseonselect>
@@ -125,7 +148,7 @@
       </control>
       <control type="label">
         <left>40</left>
-        <top>514</top>
+        <top>566</top>
         <width>680</width>
         <height>22</height>
         <font>hint</font>
