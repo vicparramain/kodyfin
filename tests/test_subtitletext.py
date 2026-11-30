@@ -285,9 +285,84 @@ def test_store_ages_and_prunes(tmp_path):
 
 def test_best_reads_the_playing_source(tmp_path):
     item = {"Id": "i1", "MediaSources": [{"Id": "other", "MediaStreams": []}, SOURCE]}
-    server = FakeServer()
+    styled = ("[Events]\n" + "".join("Dialogue: 0,0:00:{:02d}.00,0:00:{:02d}.50,Main,,0,0,0,,Line {}\n".format(k, k, k)
+                                     for k in range(25))).encode("utf-8")
+    server = TracksServer({5: styled, 4: _srt(25), 6: _srt(25)})
     found = st.best(server, st.Store(str(tmp_path)), item, "s1", ["french", "english"])
-    assert found.index == 5 and found.source == "s1"
+    assert found.index == 5 and found.source == "s1" and server.asked == [5]
     assert st.best(server, st.Store(str(tmp_path)), item, "other", ["english"]) is None
     failing = FakeServer(error=JellyfinError("down"))
     assert st.best(failing, st.Store(str(tmp_path / "x")), item, "s1", ["english"]) is None
+
+
+def _srt(count, every=30.0):
+    """An SRT of count cues, one every few seconds."""
+    blocks = []
+    for k in range(count):
+        start = 10.0 + k * every
+        blocks.append("{}\n{} --> {}\nLine {}\n".format(k + 1, _stamp(start), _stamp(start + 2), k))
+    return "\n".join(blocks).encode("utf-8")
+
+
+def _stamp(seconds):
+    millis = int(seconds * 1000)
+    return "{:02d}:{:02d}:{:02d},{:03d}".format(millis // 3600000, millis // 60000 % 60, millis // 1000 % 60,
+                                                millis % 1000)
+
+
+class TracksServer(object):
+    """The subtitle route with a body per track index; an error for some."""
+
+    def __init__(self, bodies, errors=None):
+        self.bodies, self.errors, self.asked = bodies, errors or {}, []
+
+    def subtitle(self, item_id, source_id, index, fmt="srt", timeout=None):
+        self.asked.append(index)
+        if index in self.errors:
+            raise self.errors[index]
+        return self.bodies[index]
+
+
+# As a copy of Smile on the server: Spanish 3, the default, only the signs (11 cues), Spanish 4 the
+# full one, English 5; 117 minutes, so a full track has at least 176 cues
+SIGNS = {"Id": "smile", "RunTimeTicks": 117 * st.TICKS_PER_MINUTE, "MediaSources": [{"Id": "copy", "MediaStreams": [
+    {"Type": "Subtitle", "Index": 3, "Codec": "subrip", "Language": "spa", "IsDefault": True},
+    {"Type": "Subtitle", "Index": 4, "Codec": "subrip", "Language": "spa"},
+    {"Type": "Subtitle", "Index": 5, "Codec": "subrip", "Language": "eng"},
+    {"Type": "Subtitle", "Index": 6, "Codec": "subrip", "Language": "spa", "Title": "Forzados"}]}]}
+
+
+def test_full_tracks():
+    assert st.full([st.Cue(0, 1, "x")] * 20)
+    assert not st.full([st.Cue(0, 1, "x")] * 19)
+    assert st.minutes_of(SIGNS) == 117
+    assert not st.full([st.Cue(0, 1, "x")] * 175, 117) and st.full([st.Cue(0, 1, "x")] * 176, 117)
+
+
+def test_best_passes_over_a_track_of_signs(tmp_path):
+    server = TracksServer({3: _srt(11), 4: _srt(180), 5: _srt(190), 6: _srt(4)})
+    store = st.Store(str(tmp_path))
+    assert st.pick(st.tracks(SIGNS["MediaSources"][0]), ["spanish"]).index == 3  # the default, unread
+    found = st.best(server, store, SIGNS, "copy", ["spanish"])
+    assert found.index == 4 and server.asked == [3, 4]
+    # Forced tracks are short by nature: taken as they are
+    assert st.best(server, store, SIGNS, "copy", ["spanish"], forced=True).index == 6
+
+
+def test_best_goes_on_to_the_next_language(tmp_path):
+    server = TracksServer({3: _srt(11), 4: _srt(12), 5: _srt(190)})
+    found = st.best(server, st.Store(str(tmp_path)), SIGNS, "copy", ["spanish", "english"])
+    assert found.index == 5 and server.asked == [3, 4, 5]
+    with pytest.raises(st.SubtitleError) as thin:
+        st.first_full(server, st.Store(str(tmp_path)), SIGNS, "copy", ["spanish"])
+    assert thin.value.kind == st.THIN
+    assert st.best(server, st.Store(str(tmp_path)), SIGNS, "copy", ["spanish"]) is None
+
+
+def test_best_skips_a_broken_track_but_stops_when_the_server_does_not_answer(tmp_path):
+    broken = TracksServer({4: _srt(180)}, errors={3: JellyfinError("GET /Videos: HTTP 500", 500)})
+    assert st.best(broken, st.Store(str(tmp_path / "a")), SIGNS, "copy", ["spanish"]).index == 4
+    down = TracksServer({4: _srt(180)}, errors={3: JellyfinError("GET /Videos: timed out")})
+    with pytest.raises(st.SubtitleError) as server:
+        st.first_full(down, st.Store(str(tmp_path / "b")), SIGNS, "copy", ["spanish"])
+    assert server.value.kind == st.SERVER and down.asked == [3]

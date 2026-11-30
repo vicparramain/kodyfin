@@ -87,6 +87,52 @@ def language_key(code):
     return _BY_CODE.get(code) or _BY_CODE.get(code.split("-")[0])
 
 
+# A language a track's title names, when it has no code (files often leave it out: "español",
+# "1.[Eng].srt", "Forzados Castellano", "Castellano AC3 5.1"). Names in English, Spanish and their
+# own language, and three-letter codes; not two-letter ones ("de", "la" are words), nor codes that
+# are Spanish words ("por", "fin", "dan").
+TITLE_LANGUAGES = {
+    "spanish": ("español", "espanol", "castellano", "spanish", "latino", "latinoamericano", "spa", "esp"),
+    "english": ("english", "inglés", "ingles", "eng"),
+    "french": ("french", "francés", "frances", "français", "francais", "fre", "fra"),
+    "italian": ("italian", "italiano", "ita"),
+    "german": ("german", "alemán", "aleman", "deutsch", "ger", "deu"),
+    "portuguese": ("portuguese", "portugués", "portugues", "português", "brasileño", "brazilian"),
+    "catalan": ("catalan", "català", "catalán", "cat"),
+    "basque": ("basque", "euskera", "euskara", "vasco", "eus", "baq"),
+    "galician": ("galician", "gallego", "galego", "glg"),
+    "japanese": ("japanese", "japonés", "japones", "jpn"),
+    "korean": ("korean", "coreano", "kor"),
+    "chinese": ("chinese", "chino", "chi", "zho"),
+    "russian": ("russian", "ruso", "rus"),
+    "dutch": ("dutch", "neerlandés", "holandés", "nld", "dut"),
+    "swedish": ("swedish", "sueco", "swe"),
+    "polish": ("polish", "polaco", "pol"),
+    "romanian": ("romanian", "rumano", "ron", "rum"),
+    "greek": ("greek", "griego", "ell", "gre"),
+    "hebrew": ("hebrew", "hebreo", "heb"),
+    "czech": ("czech", "checo", "cze", "ces"),
+    "ukrainian": ("ukrainian", "ucraniano", "ukr"),
+    "arabic": ("arabic", "árabe", "arabe"),
+    "turkish": ("turkish", "turco"),
+}
+_BY_TITLE = {word: key for key, words in TITLE_LANGUAGES.items() for word in words}
+_TITLE_WORDS = re.compile(r"[^\W\d_]+")
+
+
+def language_of(stream):
+    """A stream's language as a key of LANGUAGES, or None: by its code (Kodi's language, Jellyfin's
+    Language), else by what its title says (Kodi's name, Jellyfin's Title)."""
+    stream = stream or {}
+    key = language_key(stream.get("language") or stream.get("Language"))
+    if key:
+        return key
+    for word in _TITLE_WORDS.findall((stream.get("name") or stream.get("Title") or "").lower()):
+        if word in _BY_TITLE:
+            return _BY_TITLE[word]
+    return None
+
+
 def language_name(code, words):
     """The language's name in our strings, or '' when we have none for it."""
     key = language_key(code)
@@ -232,12 +278,13 @@ def auto_subtitles(audio, subtitles, language):
     in `language` (a key of LANGUAGES, the household's) when the audio is in another one, and
     the forced ones always: with audio in `language`, its forced track if it has one, else none.
     None leaves Kodi's choice: the audio's language is unknown, or nothing is in `language`.
+    A track without a language code goes by its title ("Castellano AC3 5.1", "español").
 
     audio: Kodi's current audio stream; subtitles: its subtitle streams (JSON-RPC)."""
-    spoken = language_key((audio or {}).get("language"))
+    spoken = language_of(audio) if audio else None
     if not spoken or not language:
         return None
-    mine = [stream for stream in subtitles or [] if language_key(stream.get("language")) == language]
+    mine = [stream for stream in subtitles or [] if language_of(stream) == language]
     if spoken == language:
         forced = [stream for stream in mine if is_forced(stream)]
         return (True, forced[0].get("index")) if forced else (False, None)
