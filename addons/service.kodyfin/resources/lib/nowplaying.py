@@ -21,6 +21,8 @@
   worked out half way through, for the end panel over the credits.
 - Trakt (traktservice.Scrobbler): each tick tells it what plays, only when the file streams from
   the plugin's server and JellyCon names the item; the look-up gives what Trakt knows it by.
+- Spanish subtitles translated by Gemini when the title has none (aisubs.py): the panel's row
+  Español · traducidos con IA, the translation ahead of playback, and the growing file Kodi shows.
 - For Kodi's subtitle search (Buscar subtítulos, OpenSubtitles.com's add-on): the item's ids,
   year and original title in the playing item's video tag (Player.updateInfoTag, Kodi 20 on), as
   JellyCon gives Kodi the title and episode only and the add-on finds by them.
@@ -38,8 +40,9 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import (chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks, trakt,
-                     watching)
+from kodyfin import (aisubs, chapters, jellyfin, jobs, logo, playing, present, rows, serverindex, trackmemory, tracks,
+                     trakt, watching)
+from resources.lib.aisubs import AiSubtitles
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
 from resources.lib.skips import Skips
@@ -63,8 +66,10 @@ DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "ra
 MARKS = ("chapters",)
 # The tracks' values, then the panel's rows (mockup 71): a1 to a8 and s0 (off) to s23, each with
 # .detail and .on; acount and aon, scount and son: how many rows and which plays; afocus and
-# sfocus: the id of the row in use, which the Audio y subtítulos button focuses
-TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son", "afocus", "sfocus")
+# sfocus: the id of the row in use, which the Audio y subtítulos button focuses; ai, ainame,
+# aidetail, aion and ainote: the row of the subtitles translated by Gemini (aisubs.py)
+TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son", "afocus", "sfocus", "ai", "ainame", "aidetail",
+           "aion", "ainote")
           + tuple("a{}{}".format(k, part) for k in range(1, tracks.AUDIO_ROWS + 1) for part in ("", ".detail", ".on"))
           + tuple("s{}{}".format(k, part) for k in range(tracks.SUBTITLE_ROWS) for part in ("", ".detail", ".on")))
 # The panel's delays and switches, how it plays, and what stops at the end
@@ -74,6 +79,7 @@ SESSION = ("adelay", "adelayon", "sdelay", "sdelayon", "rememberable", "remember
 # SUBTITLE_ROW + its place (0, off, to 23) (PlayerIncludes.xml)
 AUDIO_ROW = 9350
 SUBTITLE_ROW = 9360
+AI_ROW = 9384  # Español · traducidos con IA, after Desactivados
 RECHECK_TRACKS = 5.0  # seconds: JSON-RPC once in a while too, for a change the labels do not show
 NO_STREAMS = 10.0  # seconds after which a file that lists no streams is set up as it is
 # The plugin's play action sets this to where a resume goes (seconds); the skin covers the video
@@ -195,6 +201,9 @@ class NowPlaying(object):
         self.series = None
         self.streak = watching.Streak()  # outlives each playback: episodes in a row
         self.choices = Choices(rpc, trackmemory.Memory(xbmcvfs.translatePath(MEMORY)), kodi_language(), log)
+        self.monitor = xbmc.Monitor()
+        self.ai = AiSubtitles(client, log, self.choices.language, self.monitor.abortRequested)
+        self.strings = None  # this add-on, for its strings
         self.sleep = False
         self.stopping = False
         self.still_there_on = True
@@ -236,6 +245,7 @@ class NowPlaying(object):
         except RuntimeError:  # playback ended meanwhile
             pass
         self.show_tracks()
+        hint = self.show_ai(player, hint)
         self.show_chapters()
         self.show_quality()
         self.watch_end(player)
@@ -287,6 +297,7 @@ class NowPlaying(object):
         now = jellycon_now(playing_file)
         self.skips.begin(now.get("item_id") if now else None, player)
         self.choices.reset(jellycon=bool(now))
+        self.ai.reset()
         # The episode the last one said came next: its series is known before any look-up
         if now and self.next_id and now.get("item_id") == self.next_id and self.series:
             self.choices.item("episode", self.series)
@@ -309,6 +320,7 @@ class NowPlaying(object):
     def start(self, item_id, player):
         self.forget_item()
         self.item_id = item_id
+        self.ai.begin(item_id, jellycon_now(self.file).get("source_id"))
         self.last_item_id = item_id
         self.streak.started(item_id, time.monotonic(), xbmc.getGlobalIdleTime())
         try:
@@ -349,6 +361,9 @@ class NowPlaying(object):
             values.update(playing.cast_rows(item, self.texts, api.image_url))
             values["logo"] = self.pause_logo(api, item)
             values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
+            values["_sources"] = item.get("MediaSources") or []  # the AI subtitles' source tracks
+            values["_aititle"] = aisubs.title_of(item, series.result() if series_id else None)
+            values["_runtime"] = item.get("RunTimeTicks") or 0
             others = playing.other_versions(item, 0 if series_id else self.other_copies(item_id))
             values["versions"] = str(others) if others else ""
         except jellyfin.JellyfinError as error:
@@ -452,6 +467,7 @@ class NowPlaying(object):
         self.next_id = values.get("next") or None
         self.series = values.get("series") or None
         self.trakt_ref = values.get("_trakt")
+        self.ai.described(values.get("id"), values.get("_sources"), values.get("_aititle"), values.get("_runtime"))
         self.choices.item(self.kind, self.series)
         self.streak.next_known(self.next_id)
 
@@ -547,6 +563,8 @@ class NowPlaying(object):
                     if self.choices.apply(state, video):
                         self.tracks_seen = None
                         self.recheck_at = now + 1.0
+                    if self.choices.rule_wanted:
+                        self.ai.auto(state.get("currentaudiostream"))
                 elif now - self.choices.since > NO_STREAMS:
                     self.choices.applied = True
         except (ValueError, TypeError, KeyError, StopIteration) as error:
@@ -561,8 +579,13 @@ class NowPlaying(object):
         self.set("subtitles", tracks.subtitle_value(subtitle, enabled, self.words))
         self.show_rows("a", tracks.audio_rows(state.get("audiostreams"), audio, self.words), 1, tracks.AUDIO_ROWS)
         first = (self.choices.language, tracks.language_key((audio or {}).get("language")))
-        self.show_rows("s", tracks.subtitle_rows(state.get("subtitles"), subtitle, enabled, self.words, first), 0,
-                       tracks.SUBTITLE_ROWS)
+        # The translated track has its own row (show_ai): Kodi's entry for its file is left out, and
+        # while it is the one in use no other row is
+        listed = [stream for stream in state.get("subtitles") or [] if not aisubs.is_ours(stream)]
+        found = tracks.subtitle_rows(listed, subtitle, enabled, self.words, first)
+        if self.ai.selected(state) or aisubs.is_ours(subtitle):
+            found = [row._replace(on=False) for row in found]
+        self.show_rows("s", found, 0, tracks.SUBTITLE_ROWS)
 
     def show_rows(self, kind, rows_found, first, places):
         """The panel's rows of one kind (a or s) from place `first` on, with their count and the
@@ -593,9 +616,11 @@ class NowPlaying(object):
                 if stream:
                     self.choices.picked_audio(stream, self.state, video)
             elif kind == "subtitles" and position == 0:
+                self.ai.unwanted()
                 rpc("Player.SetSubtitle", {"playerid": video, "subtitle": "off"})
                 self.choices.picked_subtitles_track(None, False)
             elif kind == "subtitles" and 0 < position < len(self.subtitle_indexes):
+                self.ai.unwanted()
                 index = self.subtitle_indexes[position]
                 rpc("Player.SetSubtitle", {"playerid": video, "subtitle": index, "enable": True})
                 stream = next((s for s in self.state.get("subtitles") or [] if s.get("index") == index), None)
@@ -606,6 +631,47 @@ class NowPlaying(object):
             log("tracks: " + str(error), xbmc.LOGWARNING)
         # Read them again on the next tick, and once more a second later: Kodi applies the switch
         # on its player's thread, so JSON-RPC can still give the old tracks at first
+        self.tracks_seen = None
+        self.recheck_at = time.monotonic() + 1.0
+
+    def show_ai(self, player, hint):
+        """The row of the subtitles translated by Gemini (aisubs.py), and what is new of them for
+        Kodi. Returns the sooner of hint and the translation's own (seconds), or None."""
+        wait = None
+        try:
+            wait = self.ai.tick(player, self.state, self.choices.subtitle_delay)
+        except Exception:  # a bug must not stop the rest of the look
+            log("ai subtitles: " + traceback.format_exc(), xbmc.LOGERROR)
+        if self.ai.reloaded:  # Kodi lists the file as ours now: its streams are read again
+            self.ai.reloaded = False
+            self.tracks_seen = None
+            self.recheck_at = time.monotonic() + 1.0
+        if self.words is None:
+            self.words = track_words()
+        if self.strings is None:
+            self.strings = xbmcaddon.Addon()
+        for key, value in self.ai.properties(self.state, self.words, self.strings).items():
+            self.set(key, value)
+        if self.ai.selected(self.state):
+            self.set("sfocus", str(AI_ROW))
+        elif HOME.getProperty(PREFIX + "sfocus") == str(AI_ROW):
+            self.tracks_seen = None  # the row in use is another one again: show_tracks says which
+        if wait is None:
+            return hint
+        return wait if hint is None else min(hint, wait)
+
+    def pick_ai(self):
+        """Español · traducidos con IA picked in the panel: shown from now on, kept for the series as
+        Spanish subtitles. Until its first lines are translated, Kodi's other subtitles go."""
+        player = self.player or xbmc.Player()
+        if not self.ai.pick(player):
+            return
+        self.choices.picked_subtitles_track({"language": "spa", "name": aisubs.KODI_NAME}, True)
+        current = self.state.get("currentsubtitle") or {}
+        if not self.ai.loaded and self.state.get("subtitleenabled") and not aisubs.is_ours(current):
+            video = video_player()
+            if video is not None:
+                rpc("Player.SetSubtitle", {"playerid": video, "subtitle": "off"})
         self.tracks_seen = None
         self.recheck_at = time.monotonic() + 1.0
 
@@ -620,8 +686,9 @@ class NowPlaying(object):
 
     def on_notification(self, sender, method, data):
         """The skin's NotifyAll(service.kodyfin,...): audio.N and subtitles.N (a row picked),
-        delay.audio.up/down/zero and delay.subtitles.up/down/zero, remember and sleep (the
-        switches); the keymap's chapter.next and chapter.previous; the skips' skip.<kind>,
+        subtitles.ai (Español · traducidos con IA), delay.audio.up/down/zero and
+        delay.subtitles.up/down/zero, remember and sleep (the switches); the keymap's chapter.next
+        and chapter.previous; the skips' skip.<kind>,
         skip.back.<kind>, skip.undo, next.now and next.hide; end.hide (Back on the end panel)."""
         if sender != "service.kodyfin":
             return
@@ -637,6 +704,8 @@ class NowPlaying(object):
             return
         if kind in ("audio", "subtitles") and rest.isdigit():
             self.pick(kind, int(rest))
+        elif name == "subtitles.ai":
+            self.pick_ai()
         elif kind == "delay":
             which, _, how = rest.partition(".")
             video = video_player() if which in ("audio", "subtitles") and how in ("up", "down", "zero") else None
@@ -682,6 +751,7 @@ class NowPlaying(object):
             self.scrobbler.stop()
         self.server_file = False
         self.skips.stop()
+        self.ai.stop()
         Skips.clear_properties()
         self.forget_item()
         for key in TRACKS + SESSION:

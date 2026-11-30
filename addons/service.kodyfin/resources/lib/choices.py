@@ -54,6 +54,9 @@ class Choices(object):
         self.episode = False
         self.series = None
         self.picked_subtitles = False  # by hand in this playback: the rule leaves them alone
+        # The rule wanted subtitles in Kodi's language (the audio is in another one) as the file
+        # started: the AI translates them when the file has no full ones (aisubs.py)
+        self.rule_wanted = False
         self.audio_delay = None  # seconds as set, None until read
         self.subtitle_delay = None
         # The switches, read once a playback rather than on every tick
@@ -91,6 +94,8 @@ class Choices(object):
         wanted = trackmemory.match_subtitles(entry.get("subtitles"), subtitle_streams)
         if wanted is None and self.auto_on:
             wanted = tracks.auto_subtitles(audio, subtitle_streams, self.language)
+            spoken = tracks.language_of(audio) if audio else None
+            self.rule_wanted = bool(spoken) and spoken != self.language
         changed = self.show_subtitles(wanted, state, video) or changed
         self.log("choices: {} as the file starts: audio {}, subtitles {}".format(
             "the series'" if entry else "Kodi's" if wanted is None else "set by themselves",
