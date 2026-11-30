@@ -1,16 +1,16 @@
 # CLAUDE.md
 
-kodyfin is a Kodi front end for a friend's Jellyfin server: a TV skin (remote), later a touch skin (phone), a plugin, a playback service, a setup wizard and a Kodi repository. Full spec: docs/spec.md. Mockups: docs/mockups (PNG renders plus their canvas sources, with exact sizes and colors).
+kodyfin is a Kodi front end for a friend's Jellyfin server: a TV skin (remote), a plugin, a playback service, a setup wizard and a Kodi repository. Full spec: docs/spec.md. Mockups: docs/mockups (PNG renders plus their canvas sources, with exact sizes and colors).
 
 ## Add-on ids
-script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, skin.kodyfin.touch, screensaver.kodyfin, script.kodyfin.setup, repository.kodyfin
+script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, screensaver.kodyfin, script.kodyfin.setup, repository.kodyfin
 
 ## Hard rules
 - Never change or require anything on the Jellyfin server. Normal user token only.
 - Build for Kodi 21 Omega and 22 Piers at once: require xbmc.gui 5.17.0 and xbmc.python 3.0.0. Kodi 22 (RC2) still accepts both (abi 5.17.0 and 3.0.0); only Estuary 22 needs 5.18.0.
 - JellyCon stays unmodified: we call its play URLs, read its window properties and set a few of its settings from the setup wizard (JellyCon integration in the spec).
 - Logic shared by plugin and service lives in script.module.kodyfin with no Kodi imports, so pytest runs it on the computer.
-- No live TV: the user dropped it (Live TV: dropped, in the spec).
+- No live TV: the user dropped it (Live TV: dropped, in the spec). No phone skin either: the phone uses Jellyfin's official app (Touch skin: dropped).
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
 - Light but never abrupt: animate only position, scale and opacity, 160 to 300 ms (Motion in the spec). Nothing scrolls by itself: a plot that does not fit ends in an ellipsis and the item pages offer Leer más (Kodi's autoscroll moves in steps; the user turned it down). The one exception, the user's choice: Inicio's carousel moves on to the next pick after 8 s with no key (a 600 ms crossfade), as Prime Video, Disney+ and Max do; any key stops it.
 - Duplicates are one entry; play the highest resolution unless the user picks another version.
@@ -155,7 +155,8 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - A list clips its items to its own rect: one card wide, with layouts 24 px wider than the card, it shows one card, and Control.Move slides the next in, cut at both edges (¿No sabes qué ver?'s Otra). A diffuse mask may carry a fade as well as the rounded corners (masks/pick.png): art that fades into the page that way needs no dark scrim layer over its anti-aliased corners.
 - Skin.TimerElapsedSecs(name) is a fraction (8.215038): Integer.IsGreaterOrEqual against it works. A timer's onstart and onstop take a condition, checked when they run: one stop condition can end the count two ways and only one of them act (the carousel's). Timers.xml takes no $EXP: write the conditions out.
 - A crossfade of a list's items with two layers (Inicio's carousel): one reads Container(id).ListItem, the other Container(id).ListItem(1) at nothing but loaded. The second fades in over the first, then Control.Move(id,1) and the fade's end in one go: the first now asks for the very picture the second had loaded (shared, no wait) and the second goes back to nothing with the next one. A layer held at nothing between fades takes two Conditional fades that multiply: start 100 end 0 time 0 while no fade is under way, and start 0 end 100 reversible="false" during one.
-- A Conditional animation replays only when its condition turns true again: for a short animation on every key press, toggle a property between two values (r0, r1) with one animation for each.
+- A Conditional animation replays only when its condition turns true again: for a short animation on every key press, toggle a property between two values (r0, r1) with one animation for each, reversible="false".
+- A Conditional animation played back (its condition turned false, reversible as by default) ends applied at its start, not at nothing: start is the look while the condition is false. A fade start="35" end="100" played back left Inicio's carousel at 35 % (the user's "greyed out"). For an animation that only plays something in, make start the normal look, or use reversible="false", which drops it at once.
 - JSON-RPC's Input.SendText (Kore's Send text, Yatse's keyboard) goes to Kodi's keyboard dialog when one is open, else as text to the focused control of the topmost window, which only an edit control takes; a container ignores it and Kodi hands it to hidden controls of the same id placed before it in the file (CGUIControlGroup::SendControlMessage). The phone apps open their own keyboard only on Input.OnInputRequested, when Kodi's keyboard dialog opens. Buscar's keys are edits so (SearchIncludes.xml).
 - A readonly edit (ControlEdit.setType(-1, "") from Python; no XML for it) takes OK without a keyboard and sends no click; it clicks, and runs <ontextchange>, only when its text is set. Kodi runs no <onfocus> or <onclick> of an edit (track its focus in Python's onFocus). While an edit has the focus Kodi reads keys through the VirtualKeyboard keymap first: Back reaches a Python window's onAction twice. Python reads an edit only by its own id: getControl(id) keeps the first visible control of an id.
 - Kodi's named colours (system/colors.xml: yellow, red...) give way to the skin's of the same name: colors/defaults.xml's yellow recolours every [COLOR yellow] an add-on writes (OpenSubtitles' match score). $VAR[name,prefix,postfix] works as $INFO does.
