@@ -11,10 +11,13 @@
        (kodyfin.started), and the layer fades out in 200 ms while the K. shrinks to 96 % about the
        screen's centre, as Inicio opens under it as always: Inicio is whole at 200 ms, as without it.
        Hidden then, it is never drawn again: Window(Home)'s properties outlive a skin reload and go
-       only when Kodi quits. -->
+       only when Kodi quits. The layer shows only when Kodi showed the picture of the look in use:
+       the service names its theme in the skin string kodyfin.splash once the picture is in place,
+       so the first start after installing (Kodi's own picture) and a look changed too late for the
+       picture open Inicio as before. -->
   <include name="StartupCover">
     <control type="group">
-      <visible>String.IsEmpty(Window(Home).Property(kodyfin.started))</visible>
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.started)) + String.IsEqual(Skin.String(kodyfin.splash),$INFO[Skin.CurrentColourTheme])</visible>
       <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
       <control type="image">
         <left>0</left>
