@@ -40,6 +40,8 @@ Steps, separated by ";":
   expect:<id>[|<id>]  the focus should be here now (a finding if not)
   setting:<id>=<value>  a Kodi setting (a text one: the screensaver's mode)
   property:<key>=<value>  a Home property of kodyfin's, through the dev bridge ({now}: the Unix time)
+  text:<letters>      letters typed as a phone sends them (Input.SendText): Buscar's keys take them
+  rpc:<method>[:<json>]  any JSON-RPC call: Input.ShowOSD (it toggles), Player.PlayPause:{"playerid":1}
   mark:<name>         the action under test starts here: the recording starts just before it
 Without a mark the recording starts with the steps.
 
@@ -154,13 +156,15 @@ class Grabber:
         self.recorder = None  # while one records, still steps read its frames
 
     def grab(self):
-        """A frame at a quarter of the window's size, RGB, each pixel the mean of its 4x4."""
+        """A frame at a quarter of the window's size, RGB, each pixel the mean of four of its 4x4 (every
+        other row and column: a 3 px line is never missed; a full mean took 29 ms, half the budget)."""
         with self.lock:
             self.gdi32.BitBlt(self.memory, 0, 0, self.width, self.height, self.screen, self.left, self.top,
                               0x00CC0020)
-            bgra = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.height, self.width, 4).copy()
-        small = bgra[:, :, :3].reshape(self.height // SCALE, SCALE, self.width // SCALE, SCALE, 3).mean(axis=(1, 3))
-        return small[:, :, ::-1].astype(np.uint8)
+            bgra = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.height, self.width, 4)[:, :, 2::-1]
+            small = (bgra[0::SCALE, 0::SCALE].astype(np.uint16) + bgra[0::SCALE, 2::SCALE] + bgra[2::SCALE, 0::SCALE]
+                     + bgra[2::SCALE, 2::SCALE]) >> 2
+        return small.astype(np.uint8)
 
     def latest(self):
         """The newest frame: the recorder's while it records, else a new one."""
@@ -320,6 +324,11 @@ def run_step(step, grabber, context):
         now = focused()
         if now not in wanted:
             context["expectations"].append((time.perf_counter(), now, wanted))
+    elif kind == "rpc":  # rpc:<method>[:<json params>], any JSON-RPC call (Input.ShowOSD, Player.PlayPause...)
+        method, _, params = value.partition(":")
+        dev.rpc(method, json.loads(params) if params else {})
+    elif kind == "text":  # text:<letters>, typed as a phone types (Input.SendText): Buscar's keys take it
+        dev.rpc("Input.SendText", {"text": value, "done": False})
     elif kind == "property":  # property:<key>=<value>, a Home property of kodyfin's (the dev bridge)
         key, _, setting = value.partition("=")
         dev.bridge("property", key, setting) if setting else dev.bridge("property", key)
@@ -335,6 +344,9 @@ def run_step(step, grabber, context):
 # ----- the scenarios -------------------------------------------------------------------------------
 
 HOME = "builtin:ActivateWindow(Home); until:Window.IsActive(home); still:800"
+# tools/test_video.py's file in the PC Kodi's profile, playing for 3 s
+PLAY = (HOME + "; builtin:PlayMedia(special://profile/kodyfin-test.mkv); until:Player.HasVideo@20000; "
+        "until:Window.IsActive(fullscreenvideo)@10000; wait:3000")
 MOVIE = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id={movie}&t={t},return); "
          "until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; still:1500")
 SERIES = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id={series}&kind=series&t={t},"
@@ -351,6 +363,10 @@ def scenarios():
     return {
         # The item pages (the user's report of 30 November 2026: Me gusta, Marcar como vista)
         "movie-open": s("a film's page opens from Inicio", "mark:open; " + MOVIE, setup=HOME, needs=("movie",)),
+        "movie-after-series": s("a film's page opens from Inicio right after a series' page was left: what the "
+                                "window shows while the film's loads", "mark:open; " + MOVIE,
+                                setup=HOME + "; " + SERIES + "; " + HOME,
+                                needs=("movie", "series")),
         "movie-back": s("Back from a film's page to Inicio", "mark:back; action:back; still:1200",
                         setup=HOME + "; " + MOVIE, needs=("movie",)),
         "movie-seen": s("Marcar como vista, then no vista again (dry run)",
@@ -451,9 +467,26 @@ def scenarios():
         "search": s("Buscar opens and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
                     "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:back; action:back; "
                     "still:1200", setup=HOME),
+        "search-type": s("letters typed in Buscar: its rows come and change",
+                         "mark:type; text:ma; still:2500; mark:more; text:r; still:2500",
+                         setup=HOME + "; builtin:RunScript(plugin.video.kodyfin,search); "
+                         "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500",
+                         after="action:back; still:800"),
         "settings": s("Ajustes opens, a section, and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,settings); "
                       "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500; mark:down; key:down; "
                       "still:800; key:down; still:800; mark:back; action:back; still:1200", setup=HOME),
+        # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never
+        # the server's files, which would write the household's history. The OSD's Siguiente episodio
+        # (9205) plays from the server: no OK there.
+        "player-osd": s("the OSD opens, Audio y subtítulos' panel opens and closes, the OSD closes",
+                        "mark:osd; rpc:Input.ShowOSD; still:900; mark:panel; key:down; still:500; ok@9201; still:1200; "
+                        "mark:panelback; action:back; still:900; mark:close; rpc:Input.ShowOSD; still:900",
+                        setup=PLAY, after="action:stop; still:1000"),
+        "player-pause": s("the video paused (the pause screen) and played again",
+                          "mark:pause; rpc:Player.PlayPause:{\"playerid\":1}; wait:2500; still:900; mark:play; "
+                          "key:space; still:1200", setup=PLAY, after="action:stop; still:1000"),
+        "player-stop": s("the video stops and Kodi goes back to the window under it", "mark:stop; action:stop; still:1500",
+                         setup=PLAY),
         # Ours for the run (the PC has none, as dev.py --pc setup leaves it), Kodi's defaults after
         "screensaver": s("the screensaver starts, and a key ends it", "mark:in; builtin:ActivateScreensaver; "
                          "wait:4000; mark:out; key:left; still:1500",
