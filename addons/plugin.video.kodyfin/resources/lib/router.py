@@ -2371,9 +2371,14 @@ def genre_panel(base, state, cached, localised):
 
 
 def more(params):
-    """Down on the grid's last row: one page more, if the grid has it."""
+    """Down on the grid's last row: one page more, if the grid has it. A grid listed again from what
+    it kept (Back to it after another grid was opened) may find grid.json another grid's: it is made
+    again for this opening, and the next Down pages on."""
     state = recall("grid")
     if not state or state.get("key") != params.get("key"):
+        if pagecache.key(pagecache.parse(xbmc.getInfoLabel("Container.FolderPath").partition("?")[2])):
+            forget_listing(xbmc.getInfoLabel("Container.FolderPath"))
+            xbmc.executebuiltin("Container.Refresh")
         return
     if state.get("listed") is not None and state["shown"] >= state["listed"]:
         return
