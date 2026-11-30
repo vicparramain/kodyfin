@@ -79,16 +79,22 @@ Filler and recap episodes (kodyfin.filler): once a day, while Kodi is idle, the 
 series the ledger holds get MyAnimeList's per-episode flags through Jikan (a page every 1.5 s at
 most, each entry's list kept a month), matched to the server's episodes (fetch_filler).
 
-Mi lista para todo (kodyfin.elsewhere, kodyfin.providers): once a day, while Kodi is idle, Mi lista's
-titles from elsewhere get their details and where to watch them in Spain again (TMDb, JustWatch's
-data: one request a title, a pause between them), and the TV's apps are noted, so Mi lista says which
-app OK opens without asking anything as it loads (fetch_where).
+Mis servicios and Mi lista para todo (kodyfin.providers, kodyfin.elsewhere): once a day, while Kodi is
+idle, the TV's apps are noted (their services count by default), TMDb's logos of the providers asked
+again after a month, and Mi lista's titles from elsewhere get their details and where to watch them in
+Spain again (TMDb, JustWatch's data: one request a title, a pause between them), so the pages ask for
+nothing of it as they load (fetch_where).
 
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
 chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
 (kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
 the next minute's look when Ajustes gets a new key or the switch goes on. ai.json, never on Home
 load.
+
+Inicio's Aplicaciones (resources/lib/homeapps.py, kodyfin.apps): the row's file kept in step with what is
+installed (the companion APK's apps.json, else Kodi's own listing of Android apps) at start, when Kodi comes
+back to the front and when the companion says it looked again; the companion's handshake and messages
+(Home, a card to play, its files new); the focus waiting on an app's tile as Kodi comes back from it.
 
 Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py, kodyfin.recap): what plays gets its
 dialogue fetched in the background and the OSD's pill; the pill and the recap dialog ask through
@@ -115,7 +121,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, recaps, traktservice, weatherservice
+from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -686,15 +692,14 @@ def fetch_filler(monitor):
 
 
 def fetch_where(monitor):
-    """Mi lista para todo: its titles from elsewhere whose details and offers are a day old (or were
-    never had) asked of TMDb again, one request each with where to watch appended, a pause before each
-    and nothing while Kodi is in use (pause_for); and on Android the TV's apps (Kodi's androidapp://
-    listing), so Mi lista's hero says which app OK opens. Into kodyfin.providers' cache, which the plugin
-    reads as Mi lista loads: a page never asks for them. Nothing without such titles."""
+    """Mis servicios and Mi lista para todo, once a day while Kodi is idle: on Android the TV's apps (Kodi's
+    androidapp:// listing), whose services count by default; TMDb's logos of the providers, a month; and Mi
+    lista's titles from elsewhere whose details and offers are a day old (or were never had), asked of TMDb
+    again, one request each with where to watch appended, a pause before each and nothing while Kodi is in
+    use (pause_for). Into kodyfin.providers' cache, which the plugin reads as its pages load: a page never
+    asks for them."""
     from kodyfin import elsewhere, providers, tmdb
     others = elsewhere.load(xbmcvfs.translatePath(ELSEWHERE_PATH))
-    if not others:
-        return
     path = xbmcvfs.translatePath(WATCH_PATH)
     cache, now = providers.load(path), time.time()
     due = [other for other in others
@@ -703,7 +708,8 @@ def fetch_where(monitor):
     apps_due = (xbmc.getCondVisibility("System.Platform.Android")
                 and not 0 <= now - (cache["apps"].get("at") or 0) < providers.DAY)
     key = tmdb_key()
-    if not (apps_due or (due and key)) or not quiet(monitor):
+    logos_due = bool(key) and providers.logos_of(cache, now=now, fresh=providers.MONTH) is None
+    if not (apps_due or logos_due or (due and key)) or not quiet(monitor):
         return
     started, learnt = time.monotonic(), {}
     try:
@@ -712,6 +718,14 @@ def fetch_where(monitor):
             installed = providers.installed_apps(listing.get("files"))
             if installed:
                 providers.merge(path, apps={"at": int(time.time()), "installed": installed})
+        if logos_due:
+            client = tmdb.Client(key)
+            try:
+                providers.merge(path, logos=providers.catalog(client.providers("movie"), client.providers("tv")))
+            except (tmdb.TmdbError, ValueError) as error:
+                log("logos: " + str(error), xbmc.LOGWARNING)
+            finally:
+                client.close()
         if due and key:
             client, pause = tmdb.Client(key), pause_for(monitor, gentle=True)
             try:
@@ -735,8 +749,9 @@ def fetch_where(monitor):
     except Exception:  # a bug must not end the daily work
         log("where to watch: " + traceback.format_exc(), xbmc.LOGERROR)
         return
-    log("where to watch: {} of {} titles from elsewhere asked again{}, {:.1f} s".format(
-        len(learnt), len(others), ", the TV's apps noted" if apps_due else "", time.monotonic() - started))
+    log("where to watch: {} of {} titles from elsewhere asked again{}{}, {:.1f} s".format(
+        len(learnt), len(others), ", the TV's apps noted" if apps_due else "",
+        ", the providers' logos" if logos_due else "", time.monotonic() - started))
 
 
 def after_playback(item_id, credits=False):
@@ -977,6 +992,7 @@ class Monitor(xbmc.Monitor):
         super().__init__()
         self.now = now
         self.recaps = recapper
+        self.apps = None  # Inicio's Aplicaciones and the companion APK (resources/lib/homeapps.py)
         self.weather = weather
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
@@ -995,6 +1011,8 @@ class Monitor(xbmc.Monitor):
             self.now.on_notification(sender, method, data)
             if self.recaps:
                 self.recaps.on_notification(sender, method, data)
+            if self.apps:
+                self.apps.on_notification(sender, method, data)
             if self.weather:
                 self.weather.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -1082,6 +1100,11 @@ def main():
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
     weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP)
     monitor = Monitor(now, recapper, weather)
+    # Inicio's Aplicaciones: the row kept in step with what is installed, the companion's handshake
+    # and messages, the focus on the app's tile when Kodi comes back from it
+    home_apps = homeapps.HomeApps(fresh_due=lambda: monitor.fresh.due)
+    monitor.apps = home_apps
+    home_apps.start()
     indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
     indexer.start()
     skies = threading.Thread(target=weather.run, name="kodyfin-weather")
@@ -1132,6 +1155,10 @@ def main():
             except Exception:  # a bug here must not stop the rest
                 monitor.woke_at = None
                 log("wake: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            home_apps.tick()
+        except Exception:  # a bug here must not stop the rest
+            log("apps: " + traceback.format_exc(), xbmc.LOGERROR)
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
@@ -1144,6 +1171,7 @@ def main():
             now.passthrough.restore("the service stops")
         except Exception:  # Kodi may be closing
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
+    home_apps.stop()
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most

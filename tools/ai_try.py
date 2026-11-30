@@ -286,14 +286,10 @@ def cmd_ask(folder, env, args):
                                       if match.key else "not available"))
     texts = aisearch.Texts()
     for name, value in (("for_request", "Para «{request}»"), ("found", "Es esta: {title}"),
-                        ("alike", "Parecidas a «{title}»"), ("missing", "Es «{title}»{year}, pero no está disponible"),
-                        ("quoted", "«{title}»"), ("either", "{first} o {second}"), ("which", "¿Es alguna de estas?"),
-                        ("not_available", "No disponible: {titles}"), ("not_available_many", "No disponibles: {titles}"),
-                        ("maybe_missing", "Puede ser {titles}, pero no está disponible"),
-                        ("maybe_missing_many", "Puede ser {titles}, pero no están disponibles")):
+                        ("alike", "Parecidas a «{title}»"), ("which", "¿Es alguna de estas?"), ("which_one", "¿Es esta?")):
         setattr(texts, name, value)
     heads = aisearch.headlines(result, args.text, texts)
-    print("top: {} | line: {} | row: {}".format(heads.top, heads.line, heads.row))
+    print("top: {} | row: {}".format(heads.top, heads.row))
     written = written_by(answer.data, "titulos", 1, candidates)
     for pick in reply.picks:
         entry = pick["entry"]

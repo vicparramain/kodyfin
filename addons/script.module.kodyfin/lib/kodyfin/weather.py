@@ -68,7 +68,7 @@ NAMES = tuple(PREFIX + name for name in ("temp", "badge", "icon", "icon.large", 
 ICONS = ("clear-day", "clear-night", "partly-cloudy-day", "partly-cloudy-night", "cloudy", "fog", "drizzle", "rain",
          "heavy-rain", "snow", "thunderstorm")
 BAR, HOUR_ICONS, LARGE = "weather/bar/", "weather/hour/", "weather/large/"
-ICON_SIZES = {BAR: 26, HOUR_ICONS: 28, LARGE: 56}
+ICON_SIZES = {BAR: 30, HOUR_ICONS: 28, LARGE: 56}
 NIGHT_KINDS = ("clear", "partly-cloudy")  # the kinds with a moon at night
 
 # WMO weather interpretation codes, as Open-Meteo documents them: the icon's kind (board L37: 0 clear,

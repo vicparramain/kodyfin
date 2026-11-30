@@ -28,12 +28,14 @@
       </control>
 
       <!-- ===== Sections: 440x64, 8 apart; the focused one white, the one on show at 10 % while
-           its settings have the focus ===== -->
+           its settings have the focus. Seven, each layout's 72 within the list's height: Kodi counts
+           the items that fit by their layouts, and would scroll one away to show a seventh cut short ===== -->
+      <!-- Nine sections of 72 px, all in view -->
       <control type="list" id="100">
         <left>96</left>
         <top>212</top>
         <width>440</width>
-        <height>496</height>
+        <height>648</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
         <onup>9005</onup>
@@ -41,6 +43,8 @@
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),home)">220</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),playback)">230</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),display)">240</onright>
+        <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
+        <onright condition="String.IsEqual(Container(100).ListItem.Property(id),apps)">2601</onright>
         <itemlayout width="440" height="72">
           <control type="image">
             <left>22</left>
@@ -381,6 +385,41 @@
           </control>
         </control>
 
+        <!-- Mis servicios: the services the user has, each with its official logo (TMDb's) and a switch, on by
+             default where its app is on the TV; Mostrar alquiler y compra, off by default. Only these count
+             wherever a title from elsewhere shows (the person page, Mi lista: kodyfin.providers) -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),services)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31953]"/><param name="line" value="$LOCALIZE[31954]"/></include>
+          <control type="grouplist" id="250">
+            <include>AjustesRows</include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31955]"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2501"/><param name="up" value="noop"/><param name="down" value="2502"/><param name="key" value="netflix"/><param name="label" value="Netflix"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2502"/><param name="up" value="2501"/><param name="down" value="2503"/><param name="key" value="prime"/><param name="label" value="Prime Video"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2503"/><param name="up" value="2502"/><param name="down" value="2504"/><param name="key" value="disney"/><param name="label" value="Disney+"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2504"/><param name="up" value="2503"/><param name="down" value="2505"/><param name="key" value="max"/><param name="label" value="HBO Max"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2505"/><param name="up" value="2504"/><param name="down" value="2506"/><param name="key" value="movistar"/><param name="label" value="Movistar Plus+"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2506"/><param name="up" value="2505"/><param name="down" value="2507"/><param name="key" value="filmin"/><param name="label" value="Filmin"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2507"/><param name="up" value="2506"/><param name="down" value="2508"/><param name="key" value="skyshowtime"/><param name="label" value="SkyShowtime"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2508"/><param name="up" value="2507"/><param name="down" value="2509"/><param name="key" value="appletv"/><param name="label" value="Apple TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2509"/><param name="up" value="2508"/><param name="down" value="2510"/><param name="key" value="atresplayer"/><param name="label" value="atresplayer"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2510"/><param name="up" value="2509"/><param name="down" value="2511"/><param name="key" value="rtve"/><param name="label" value="RTVE Play"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2511"/><param name="up" value="2510"/><param name="down" value="2512"/><param name="key" value="rakuten"/><param name="label" value="Rakuten TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2512"/><param name="up" value="2511"/><param name="down" value="2513"/><param name="key" value="pluto"/><param name="label" value="Pluto TV"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2513"/><param name="up" value="2512"/><param name="down" value="2514"/><param name="key" value="crunchyroll"/><param name="label" value="Crunchyroll"/></include>
+            <include content="AjustesServiceRow"><param name="id" value="2514"/><param name="up" value="2513"/><param name="down" value="2520"/><param name="key" value="mubi"/><param name="label" value="MUBI"/></include>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31956]"/></include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2520"/>
+              <param name="up" value="2514"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31957]"/>
+              <param name="help" value="$LOCALIZE[31958]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.rentbuy),true)"/>
+            </include>
+          </control>
+        </control>
+
         <!-- Pantalla -->
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),display)</visible>
@@ -467,6 +506,124 @@
               <param name="help" value="$LOCALIZE[31964]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.weather)]"/>
             </include>
+          </control>
+        </control>
+
+        <!-- Aplicaciones (board L23): Inicio's apps row as it stands (2501, filled by Python), Añadir
+             app last; Mover and Quitar de Inicio for the tile in focus; the switch for new apps. OK
+             on a tile offers Mover and Quitar; while one moves, the hidden 2509 keeps the focus, so
+             Left and Right move the tile (Python) and not the focus; OK puts it down, Back puts it
+             back. Netflix in Seguir viendo and the YouTube row come with their features. -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),apps)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31431]"/><param name="line" value="$LOCALIZE[31440]"/></include>
+          <control type="label">
+            <left>640</left>
+            <top>306</top>
+            <width>800</width>
+            <height>24</height>
+            <aligny>center</aligny>
+            <font>eyebrow</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[Window.Property(kodyfin.set.appscount)]</label>
+          </control>
+          <control type="list" id="2601">
+            <left>636</left>
+            <top>336</top>
+            <width>1110</width>
+            <!-- As tall as the tiles before AjustesAppLayouts' zoom: a list clips what it draws to its
+                 own rect in its items' coordinates before their zoom, which cut the tiles in half -->
+            <height>190</height>
+            <orientation>horizontal</orientation>
+            <scrolltime tween="cubic" easing="out">200</scrolltime>
+            <onup>noop</onup>
+            <ondown>2602</ondown>
+            <onleft>100</onleft>
+            <onright>noop</onright>
+            <include content="AjustesAppLayouts"><param name="list" value="2601"/></include>
+          </control>
+          <!-- The tile's caption, under it (Python moves it): its name and place, or how it moves -->
+          <control type="label" id="2608">
+            <left>560</left>
+            <top>432</top>
+            <width>300</width>
+            <height>26</height>
+            <align>center</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>hint</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[Window.Property(kodyfin.set.appcaption)]</label>
+          </control>
+          <control type="button" id="2609">
+            <visible allowhiddenfocus="true">false</visible>
+            <onleft>noop</onleft>
+            <onright>noop</onright>
+            <onup>noop</onup>
+            <ondown>noop</ondown>
+          </control>
+          <control type="grouplist" id="260">
+            <left>640</left>
+            <top>470</top>
+            <width>1100</width>
+            <height>64</height>
+            <orientation>horizontal</orientation>
+            <itemgap>14</itemgap>
+            <onup>2601</onup>
+            <ondown>2604</ondown>
+            <onleft>100</onleft>
+            <onright>noop</onright>
+            <include content="AjustesAppButton"><param name="id" value="2602"/><param name="label" value="$LOCALIZE[31442]"/><param name="note" value="$LOCALIZE[31441]"/></include>
+            <include content="AjustesAppButton"><param name="id" value="2603"/><param name="label" value="$LOCALIZE[31449]"/><param name="note" value="$LOCALIZE[31451]"/></include>
+          </control>
+          <control type="grouplist" id="261">
+            <left>616</left>
+            <top>566</top>
+            <width>1120</width>
+            <height>400</height>
+            <itemgap>8</itemgap>
+            <orientation>vertical</orientation>
+            <onleft>100</onleft>
+            <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31443]"/></include>
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2604"/>
+              <param name="up" value="2602"/><param name="down" value="noop"/>
+              <param name="label" value="$LOCALIZE[31444]"/>
+              <param name="help" value="$LOCALIZE[31445]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.appsjoin),true)"/>
+            </include>
+          </control>
+        </control>
+
+        <!-- Ajustes de Android (board L33): one entry, as Ajustes de Kodi: OK opens Google TV's own
+             settings (through the companion when there is one), Back or the Home button come back.
+             The pane only says what is there; Wi-Fi and sound pages open from the control centre. -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),android)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31450]"/><param name="line" value=""/></include>
+          <control type="textbox">
+            <left>640</left>
+            <top>240</top>
+            <width>1060</width>
+            <height>80</height>
+            <font>body22</font>
+            <textcolor>meta</textcolor>
+            <label>$LOCALIZE[31452]</label>
+          </control>
+          <control type="grouplist">
+            <left>616</left>
+            <top>330</top>
+            <width>1120</width>
+            <height>420</height>
+            <itemgap>8</itemgap>
+            <orientation>vertical</orientation>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31453]"/><param name="help" value="$LOCALIZE[31454]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31455]"/><param name="help" value="$LOCALIZE[31456]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31457]"/><param name="help" value="$LOCALIZE[31458]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31459]"/><param name="help" value="$LOCALIZE[31460]"/></include>
+            <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31461]"/><param name="help" value="$LOCALIZE[31462]"/></include>
           </control>
         </control>
 
