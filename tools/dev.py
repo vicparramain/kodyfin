@@ -51,7 +51,8 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
                           named ("default" empties it); the service asks Gemini within a minute
   rpc <method> [json]     call any Kodi JSON-RPC method
   front                   TV: bring Kodi to the front (it takes over the screen)
-  restart                 stop and start Kodi
+  restart                 stop and start Kodi (the TV: Kodi quits by itself first, as it saves its
+                          settings only then, and is force-stopped after)
 
 The TV: on Android 14 adb can read Kodi's folder and rewrite files that exist, but
 cannot create files there. So add-ons are staged in /sdcard/kodyfin-dev/addons and
@@ -173,6 +174,27 @@ class Tv:
 
     def stop(self):
         self.shell(f"am force-stop {self.package}")
+
+    def running(self):
+        return bool(self.shell(f"pidof {self.package} || true").strip())
+
+    def quit(self, seconds=30):
+        """Kodi quits by itself, then whatever is left is force-stopped. Kodi writes its settings to
+        guisettings.xml only as it quits (or as its settings screens close): Settings.SetSettingValue
+        over JSON-RPC changes them in memory only, so a forced stop alone loses what kodisettings
+        set. On Android the process ends with Kodi's activity."""
+        wait = seconds
+        try:
+            rpc("Application.Quit", timeout=10)
+        except RuntimeError as error:  # in the background Kodi takes nothing; it has nothing new to save
+            print("Kodi did not take Application.Quit:", error)
+            wait = 3
+        except OSError:
+            pass  # Kodi may drop the connection as it quits
+        deadline = time.time() + wait
+        while time.time() < deadline and self.running():
+            time.sleep(1)
+        self.stop()
 
     def start(self):
         # Same intent as the launcher icon: brings a running Kodi to the front, or starts it.
@@ -809,7 +831,10 @@ def cmd_front():
 
 
 def cmd_restart():
-    TARGET.stop()
+    if isinstance(TARGET, Tv):
+        TARGET.quit()  # so Kodi saves what JSON-RPC set (kodisettings): a forced stop alone loses it
+    else:
+        TARGET.stop()  # taskkill without /F: Kodi closes and saves
     TARGET.start()
     print("Kodi restarted")
 
