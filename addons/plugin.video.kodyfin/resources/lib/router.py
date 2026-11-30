@@ -900,8 +900,22 @@ def theme_row(api, params):
     if not 1 <= n <= len(rows_):
         return []
     theme = rows_[n - 1]
-    ids = theme["ids"]
-    items = discovery.still_unwatched(themes.listed(theme, discovery.in_order(api.items(ids), ids)))[:LIMIT]
+    # The titles of the user's services (kodyfin.outside) are their type and TMDb id, with their card in the
+    # theme; the server's are copies' ids
+    cards = theme.get("cards") or {}
+    ids = [item_id for item_id in theme["ids"] if item_id not in cards]
+    items = discovery.still_unwatched(themes.listed(theme, discovery.in_order(api.items(ids), ids) if ids else []))
+    others = []
+    if cards and items:
+        from kodyfin import dismissed, outside, providers
+        others = outside.kept([cards[item_id] for item_id in theme["ids"] if item_id in cards],
+                              providers.parse_choices(ADDON.getSetting("services")),
+                              (daily_rows(api) or {}).get("outside_services") or [], ADDON.getSettingBool("rent_buy"),
+                              dismissed.keys(DISMISSED))
+        server_count, outside_count = outside.share(len(items), len(others), LIMIT)
+        items, others = items[:server_count], others[:outside_count]
+    else:
+        items = items[:LIMIT]
     localised = texts()
     dark = dark_logos(api, items)
     badged = set(theme.get("4k") or ())
@@ -913,6 +927,8 @@ def theme_row(api, params):
         if position == 0:
             entry.setProperty("rowtitle", theme["name"])
         listed.append((card_url(card), entry, True))
+    for found in others:
+        listed.append(outside_item(found, localised))
     return listed
 
 
