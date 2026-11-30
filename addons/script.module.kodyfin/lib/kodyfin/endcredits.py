@@ -120,6 +120,15 @@ def _within(mark, length):
     return mark.start if length - REACH * length <= mark.start < length else None
 
 
+def decided(length, mark=None):
+    """Whether the plan's credits mark says where the credits start whatever the dialogue says: a
+    sure one, or the file's own chapters near the end. The dialogue is read only when it is not
+    (the first request for a file's subtitles has the server read the whole file)."""
+    if mark is None:
+        return False
+    return mark.sure or (mark.source == "chapters" and _within(mark, length) is not None)
+
+
 def guess(length, mark=None, scene=None, found=None, film=True):
     """The Ending of a file of `length` seconds without a sure credits mark, or None without a
     length. mark: the plan's probable credits mark (kodyfin.segments.Mark) or None; scene: the

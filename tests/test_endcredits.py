@@ -114,6 +114,14 @@ def test_a_probable_mark_is_taken_where_it_fits():
     assert endcredits.guess(LENGTH, agreeing, (5900, 5990), found).scenes == [(5900, 5990)]
 
 
+def test_a_sure_mark_or_the_files_chapters_decide_without_the_dialogue():
+    assert endcredits.decided(LENGTH, Mark("credits", 5600, 6000, True, "theintrodb"))
+    assert endcredits.decided(LENGTH, Mark("credits", 5600, 6000, False, "chapters"))
+    assert not endcredits.decided(LENGTH, Mark("credits", 2000, 6000, False, "chapters"))  # not near the end
+    assert not endcredits.decided(LENGTH, Mark("credits", 5600, 6000, False, "introdb"))
+    assert not endcredits.decided(LENGTH)
+
+
 def test_without_lines_or_a_mark_a_share_of_a_films_length_or_an_episodes_last_minute():
     assert endcredits.guess(LENGTH) == endcredits.Ending(5580.0, [], "length")  # 7 % before the end
     assert endcredits.guess(2400.0).start == 2220.0  # at least 3 minutes
