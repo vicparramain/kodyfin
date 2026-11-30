@@ -642,12 +642,62 @@ def pending_ratings(folder):
     comes with job None, for the service to drop."""
     box = os.path.join(folder, OUTBOX)
     try:
-        names = sorted(name for name in os.listdir(box) if name.endswith(".json"))
+        names = sorted(name for name in os.listdir(box) if name.endswith(".json") and not name.startswith(SEEN))
     except OSError:
         return []
     found = []
     for name in names:
         job = _read_json(os.path.join(box, name))
         valid = isinstance(job, dict) and job.get("kind") in ("movies", "shows") and isinstance(job.get("title"), dict)
+        found.append((os.path.join(box, name), job if valid else None))
+    return found
+
+
+# ----- Ya la he visto: an outside title the household watched elsewhere, to Trakt's history ----------
+
+SEEN = "seen-"  # the outbox's files of Ya la he visto, beside the ratings'
+
+
+def seen_body(kind, tmdb_id, title="", year=None, when=None):
+    """POST /sync/history for a film (kind "Movie") or a whole series marked Ya la he visto on an outside
+    card: by its TMDb id, with its title and year, watched at when; a show without seasons is every
+    episode of it, as Trakt documents it."""
+    entry = {"ids": {"tmdb": int(tmdb_id)}}
+    if title:
+        entry["title"] = title
+    if year:
+        entry["year"] = int(year)
+    if when:
+        entry["watched_at"] = stamp(when)
+    return {"movies" if kind == "Movie" else "shows": [entry]}
+
+
+def queue_seen(folder, kind, tmdb_id, title="", year=None, now=None):
+    """Ya la he visto's way to Trakt's history: left in the outbox for the service, which sends it while
+    connected and tries again while Trakt cannot be reached. Nothing is left when no account is connected.
+    Returns whether it was queued."""
+    if not connected(folder) or not str(tmdb_id).isdigit():
+        return False
+    now = now or time.time()
+    job = {"kind": "seen", "media": "Movie" if kind == "Movie" else "Series", "tmdb": str(tmdb_id),
+           "title": title or "", "year": int(year) if str(year or "").isdigit() else None, "at": int(now)}
+    name = "{}{:013d}-{}.json".format(SEEN, int(now * 1000), uuid.uuid4().hex[:8])
+    _write_json(os.path.join(folder, OUTBOX, name), job)
+    return True
+
+
+def pending_seen(folder):
+    """The titles marked Ya la he visto waiting in the outbox, oldest first: [(path, job)]; job None for a
+    file that cannot be read, for the service to drop."""
+    box = os.path.join(folder, OUTBOX)
+    try:
+        names = sorted(name for name in os.listdir(box) if name.endswith(".json") and name.startswith(SEEN))
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        job = _read_json(os.path.join(box, name))
+        valid = (isinstance(job, dict) and job.get("kind") == "seen" and job.get("media") in ("Movie", "Series")
+                 and str(job.get("tmdb") or "").isdigit())
         found.append((os.path.join(box, name), job if valid else None))
     return found
