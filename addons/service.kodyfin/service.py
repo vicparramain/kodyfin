@@ -75,9 +75,10 @@ The series the user watches (kodyfin.following): the daily work keeps their ledg
 episode plays its series is noted at once (note_watched), so its Nuevo episodio label goes.
 
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
-chooses Elegidas para ti and writes the reasons of ¿No sabes qué ver?'s picks, in one request while
-Kodi is idle, again within the day when that failed, and at the next minute's look when Ajustes
-gets a new key or the switch goes on. ai.json, never on Home load.
+chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
+(kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
+the next minute's look when Ajustes gets a new key or the switch goes on. ai.json, never on Home
+load.
 """
 
 import json
@@ -374,9 +375,9 @@ def tmdb_key():
 
 
 def rows_wanted(api):
-    """The daily rows are due (made_rows_wanted), or the AI's input has never been made: an update
-    brings Elegidas para ti within the hour."""
-    return made_rows_wanted(api) or not os.path.exists(aipass.path())
+    """The daily rows are due (made_rows_wanted), or the AI's input has never been made, or comes from
+    before the themed rows: an update brings Elegidas para ti and the themed rows within the hour."""
+    return made_rows_wanted(api) or aipass.wants_input()
 
 
 def made_rows_wanted(api):
