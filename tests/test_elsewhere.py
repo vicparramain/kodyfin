@@ -43,7 +43,8 @@ def test_what_the_hero_says(spanish):
     assert elsewhere.meta(coast, None, spanish) == "Serie · 2019"
     assert elsewhere.title_of(coast, None) == "Costa Fría"
     assert elsewhere.title_of(coast, {"title": "Costa fría (nueva)"}) == "Costa fría (nueva)"
-    assert elsewhere.eyebrow(summer, spanish, "No disponible") == "PELÍCULA · 2024 · NO DISPONIBLE"
+    assert elsewhere.eyebrow(summer, spanish) == "PELÍCULA · 2024"
+    assert elsewhere.eyebrow(coast, spanish) == "SERIE · 2019"
 
 
 def test_a_card_from_what_the_cache_says(spanish):

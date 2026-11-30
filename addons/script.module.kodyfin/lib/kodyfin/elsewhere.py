@@ -130,10 +130,10 @@ def rating(details, texts):
     return present.rating_text(details.get("rating"), texts)
 
 
-def eyebrow(entry, texts, nowhere=""):
-    """'PELÍCULA · 2021 · NO DISPONIBLE': the line above a dialog's title."""
+def eyebrow(entry, texts):
+    """'PELÍCULA · 2021': the line above a dialog's title."""
     word = texts.show if entry.get("kind") == "Series" else texts.movie
-    parts = [word, str(entry.get("year") or ""), nowhere]
+    parts = [word, str(entry.get("year") or "")]
     return texts.separator.join(part for part in parts if part).upper()
 
 
