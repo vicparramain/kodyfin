@@ -1600,25 +1600,9 @@ def elsewhere_cards(others):
     cache = providers.load(WATCH)
     installed = providers.installed_of(cache)
     localised, words = texts(), where_texts()
-    out = {}
-    for other in others:
-        title_key = elsewhere.key_of(other)
-        cached = cache["titles"].get(title_key) or {}
-        details = cached.get("about") or {}
-        asked = "offers" in cached
-        found = providers.unpacked(cached.get("offers"))
-        title = elsewhere.title_of(other, details)
-        out[title_key] = {
-            "key": title_key, "kind": other["kind"], "tmdb": other["tmdb"], "title": title,
-            "year": details.get("year") or other.get("year") or "",
-            "poster": details.get("poster") or other.get("poster") or "", "backdrop": details.get("backdrop") or "",
-            "meta": elsewhere.meta(other, details, localised), "rating": elsewhere.rating(details, localised),
-            "plot": details.get("overview") or "",
-            # Its title at the hero's middle size at most: the line of where sits above it (L31)
-            "size": "s" if present.title_size(title) == "s" else "m",
-            "mark": providers.mark(found), "where": providers.where(found, words) if asked else "",
-            "hint": providers.hint(found, installed, words) if asked else ""}
-    return out
+    return {elsewhere.key_of(other): elsewhere.described(other, cache["titles"].get(elsewhere.key_of(other)),
+                                                        installed, localised, words)
+            for other in others}
 
 
 def elsewhere_item(other, suffix):
