@@ -20,13 +20,14 @@ No Kodi imports: the caller passes the file's path and a jellyfin.Client.
 """
 
 import datetime
-import hashlib
 import os
-import re
 import sqlite3
 from collections import namedtuple
 
 from . import duplicates, rows
+# The time stamps and the fingerprint live in kodyfin.stamps, so rows that never open the index
+# check a file's fingerprint without loading sqlite3; their names stay here for every caller.
+from .stamps import fingerprint, parse, stamp, utcnow  # noqa: F401
 
 FILENAME = "index.sqlite"
 PAGE = 500
@@ -94,29 +95,6 @@ ON CONFLICT (id, library) DO UPDATE SET
 
 # Genres as the server names them, kept as "|Drama|Comedia|" so that each is found whole
 GENRE_MARK = "|"
-
-_STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})")
-
-
-def utcnow():
-    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0)
-
-
-def stamp(moment):
-    """A naive UTC datetime as the server's ISO dates: 2026-11-29T10:00:00Z."""
-    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def parse(value):
-    """stamp's text back as a datetime, or None. A regex: strptime fails in Kodi's threads."""
-    match = _STAMP.match(value or "")
-    return datetime.datetime(*(int(part) for part in match.groups())) if match else None
-
-
-def fingerprint(client):
-    """Which server and user the index describes, without keeping the address itself."""
-    return hashlib.sha1("{}|{}".format(client.base, client.user_id).encode("utf-8")).hexdigest()
-
 
 def open_ready(path, client=None):
     """The index for reading, or None until there is a whole one: no file yet, a layout of
