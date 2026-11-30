@@ -201,6 +201,7 @@ def test_three_themes_at_most():
 @pytest.mark.parametrize("name, kept", [
     ("  «Thrillers que no te dejan respirar.»  ", "Thrillers que no te dejan respirar"),
     ("para una noche de tormenta", "Para una noche de tormenta"),
+    ("[B]Para una noche de tormenta[/B]", "Para una noche de tormenta"),  # no Kodi formatting
     ("Lo mejor del suspense para vosotros", ""),  # praise
     ("Joyas escondidas del catálogo", ""),  # praise, and the catalogue
     ("Thrillers", ""),  # only a genre

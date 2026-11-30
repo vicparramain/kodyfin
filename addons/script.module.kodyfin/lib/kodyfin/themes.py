@@ -192,7 +192,9 @@ def clean_name(text, watched=()):
     """A theme's name as it may show: one line, no quotes around it nor a full stop after it, its first
     letter in capitals; "" when it is too short or too long, has a banned word or praise, names a
     title the household watched (watched: watched_names) or says no more than a genre or a kind."""
-    text = " ".join(str(text or "").split()).strip(" \"'«»“”")
+    # No brackets: Kodi reads [B] and the like in a label as formatting
+    text = re.sub(r"\[/?[A-Za-z]+[^\]]*\]", " ", str(text or ""))
+    text = " ".join(text.replace("[", " ").replace("]", " ").split()).strip(" \"'«»“”")
     while text.endswith(".") and not text.endswith("..."):
         text = text[:-1].rstrip()
     if not SHORTEST <= len(text) <= LONGEST or ai.BANNED.search(text):
