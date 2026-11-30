@@ -8,8 +8,8 @@
      Connect's or Trakt's), entry (typed with the remote or on the phone through a QR code),
      checklist (Kodi's settings ticking off, 400), remote (the phone as a remote) or message.
      Up to three buttons (9001 to 9003, labels b1 to b3, icons i1 to i3) in one grouplist that each
-     kind places. Each new screen fades in (Python flips kodyfin.setup.turn between a and b; the
-     first one comes in with the window). No top bar: the wizard leads nowhere else. -->
+     kind places. Each new screen fades in, the first one too (Python flips kodyfin.setup.turn between
+     a and b). No top bar: the wizard leads nowhere else. -->
 <window>
   <defaultcontrol always="false">100</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
