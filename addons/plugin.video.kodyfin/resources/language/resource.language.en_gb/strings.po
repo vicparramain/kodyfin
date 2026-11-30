@@ -998,3 +998,58 @@ msgstr ""
 msgctxt "#30386"
 msgid "Neutral"
 msgstr ""
+
+# Inicio's Aplicaciones (boards L21 to L28): the long press on a tile, its menu's line over the app's name
+msgctxt "#30900"
+msgid "App · {n} of {total} on Home"
+msgstr ""
+
+msgctxt "#30901"
+msgid "Open"
+msgstr ""
+
+msgctxt "#30902"
+msgid "Move"
+msgstr ""
+
+msgctxt "#30903"
+msgid "◀ ▶ along the row"
+msgstr ""
+
+msgctxt "#30904"
+msgid "Remove from Home"
+msgstr ""
+
+msgctxt "#30905"
+msgid "stays installed"
+msgstr ""
+
+msgctxt "#30906"
+msgid "Arrange in Settings"
+msgstr ""
+
+msgctxt "#30907"
+msgid "Apps"
+msgstr ""
+
+# The hero of an app's tile, when Inicio has no carousel: its line and its plot
+msgctxt "#30908"
+msgid "App"
+msgstr ""
+
+msgctxt "#30909"
+msgid "OK opens it. Hold OK to move it or remove it from Home."
+msgstr ""
+
+msgctxt "#30910"
+msgid "App · New"
+msgstr ""
+
+# Mover (board L22): the row's title while an app's tile moves, and the line beside it
+msgctxt "#30911"
+msgid "Moving {name}"
+msgstr ""
+
+msgctxt "#30912"
+msgid "{n} of {total} · ◀ ▶ moves it · OK leaves it here · Back, as it was"
+msgstr ""

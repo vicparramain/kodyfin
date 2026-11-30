@@ -208,6 +208,15 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- Apps nuevas a la fila (Aplicaciones, board L23): an app installed later joins Inicio's
+             Aplicaciones by itself, at the end of the household's apps, marked new (kodyfin.apps,
+             which service.kodyfin reads at each look at the apps) -->
+        <setting id="apps_join" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <!-- Recomendaciones con IA (Cuentas): the AI's switch, on while there is a key -->
         <setting id="ai_on" type="boolean" label="30260" help="">
           <level>0</level>
