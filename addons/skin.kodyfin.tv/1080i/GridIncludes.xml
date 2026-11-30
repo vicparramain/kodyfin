@@ -378,13 +378,13 @@
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="panelrow">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="panelrow">settings/row12.png</texture>
         <visible>![$PARAM[focused]]</visible>
       </control>
       <control type="image">
         <width>544</width>
         <height>64</height>
-        <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        <texture border="18,14,18,14" colordiffuse="text">settings/row12.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="label">

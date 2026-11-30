@@ -72,13 +72,13 @@
           <control type="image">
             <width>440</width>
             <height>64</height>
-            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
             <visible>Control.HasFocus(100)</visible>
           </control>
           <control type="image">
             <width>440</width>
             <height>64</height>
-            <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
             <visible>!Control.HasFocus(100)</visible>
           </control>
           <control type="image">

@@ -170,8 +170,8 @@
              so Up and Down pass over a hidden row by its own navigation -->
         <visible>$PARAM[visible]</visible>
         <label/>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
         <onleft>100</onleft>
         <onup>$PARAM[up]</onup>
@@ -313,7 +313,7 @@
       <control type="image">
         <width>1120</width>
         <height>$PARAM[height]</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
       </control>
       <control type="label">
         <left>24</left>
@@ -585,8 +585,8 @@
           <font>button</font>
           <textcolor>text</textcolor>
           <focusedcolor>ink</focusedcolor>
-          <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-          <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+          <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+          <texturenofocus border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texturenofocus>
           <pulseonselect>false</pulseonselect>
           <onleft>100</onleft>
           <onup>$PARAM[up]</onup>
@@ -729,7 +729,7 @@
       <include content="LookButton">
         <param name="focus" value="settings/row-more-focus.png"/>
         <param name="nofocus" value="settings/row-more.png"/>
-        <param name="border" value="16,16,28,16"/>
+        <param name="border" value="18,16,34,16"/>
       </include>
     </control>
     <control type="radiobutton" id="8">
@@ -761,9 +761,9 @@
       <texturedowndisabled colordiffuse="quiet">settings/spin-left.png</texturedowndisabled>
     </control>
     <control type="image" id="11">
-      <description>Between groups without a title: a hairline</description>
-      <height>1</height>
-      <texture colordiffuse="panelline">white.png</texture>
+      <description>Between groups without a title: a hairline inset to the rows' inner width, with air</description>
+      <height>25</height>
+      <texture border="24,12,24,12" colordiffuse="panelline">settings/separator.png</texture>
     </control>
     <control type="edit" id="12">
       <description>Text: the value at the right, asterisks for a hidden one</description>
@@ -785,7 +785,7 @@
     <control type="label" id="14">
       <description>A group's title, as the boards' IDIOMAS (mono, capitals, quiet)</description>
       <height>48</height>
-      <textoffsetx>32</textoffsetx>
+      <textoffsetx>44</textoffsetx>
       <textoffsety>18</textoffsety>
       <font>eyebrow</font>
       <textcolor>quiet</textcolor>
@@ -802,11 +802,14 @@
     </control>
   </include>
 
-  <!-- A button has one text offset for its label and its value (label2): 32 rather than the
-       boards' 24 keeps the value clear of the chevron in the texture's right border -->
+  <!-- A button has one text offset for its label and its value (label2): 44 keeps the value 20 px
+       clear of the chevron, which sits inside the curve (the texture's right border), and the label as
+       far in.
+       Kodi sets a row as wide as its grouplist, which cuts at its edges: the rows' textures keep 2 px
+       of nothing at their sides (settings/row.png, row-more.png), so no curve meets the cut. -->
   <include name="SettingRowCommon">
     <height>64</height>
-    <textoffsetx>32</textoffsetx>
+    <textoffsetx>44</textoffsetx>
     <aligny>center</aligny>
     <font>label</font>
     <textcolor>text</textcolor>
@@ -818,8 +821,8 @@
   </include>
 
   <include name="SettingRowPlain">
-    <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-    <texturenofocus border="16" colordiffuse="panelrow">shapes/r14.png</texturenofocus>
+    <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+    <texturenofocus border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texturenofocus>
   </include>
 
   <!-- ===== A section's categories (3, from the template button 10), 64 tall and 8 apart.
@@ -854,7 +857,7 @@
         <textcolor>meta</textcolor>
         <focusedcolor>$VAR[SettingsCategoryLabel]</focusedcolor>
         <disabledcolor>quiet</disabledcolor>
-        <texturefocus border="16" colordiffuse="$VAR[SettingsCategoryFill]">shapes/r14.png</texturefocus>
+        <texturefocus border="20,16,20,16" colordiffuse="$VAR[SettingsCategoryFill]">settings/row.png</texturefocus>
         <texturenofocus/>
         <pulseonselect>false</pulseonselect>
       </control>
@@ -941,8 +944,8 @@
         <focusedcolor>ink</focusedcolor>
         <disabledcolor>ageline</disabledcolor>
         <label>$PARAM[label]</label>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
         <visible>$PARAM[visible]</visible>
       </control>
@@ -1043,13 +1046,13 @@
       <control type="image">
         <width>1104</width>
         <height>64</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         <visible>!$PARAM[focused]</visible>
       </control>
       <control type="image">
         <width>1104</width>
         <height>64</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
         <visible>$PARAM[focused]</visible>
       </control>
       <control type="image">
@@ -1172,7 +1175,7 @@
         <focusedcolor>ink</focusedcolor>
         <disabledcolor>ageline</disabledcolor>
         <label>$PARAM[label]</label>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
         <texturenofocus/>
         <pulseonselect>false</pulseonselect>
         <visible>$PARAM[visible]</visible>
@@ -1195,7 +1198,7 @@
         <focusedcolor>ink</focusedcolor>
         <disabledcolor>ageline</disabledcolor>
         <label>$PARAM[label]</label>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
         <texturenofocus/>
         <radiowidth>72</radiowidth>
         <radioheight>32</radioheight>
@@ -1220,19 +1223,19 @@
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         <visible>!$PARAM[focused]</visible>
       </control>
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
       </control>
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
         <visible>$PARAM[focused] + !Control.HasFocus($PARAM[list])</visible>
       </control>
       <control type="image">
@@ -1411,7 +1414,7 @@
         <control type="image">
           <width>1208</width>
           <height>52</height>
-          <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+          <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         </control>
         <control type="label" id="$PARAM[id]">
           <left>24</left>
@@ -1433,19 +1436,19 @@
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         <visible>!$PARAM[focused]</visible>
       </control>
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus(50)</visible>
       </control>
       <control type="image">
         <width>1208</width>
         <height>72</height>
-        <texture border="16" colordiffuse="selected">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
         <visible>$PARAM[focused] + !Control.HasFocus(50)</visible>
       </control>
       <control type="label">
@@ -1546,8 +1549,8 @@
         <focusedcolor>ink</focusedcolor>
         <disabledcolor>ageline</disabledcolor>
         <label>$PARAM[label]</label>
-        <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-        <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
         <pulseonselect>false</pulseonselect>
       </control>
     </definition>
@@ -1626,19 +1629,19 @@
       <control type="image">
         <width>848</width>
         <height>64</height>
-        <texture border="16" colordiffuse="panelrow">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
       </control>
       <control type="image">
         <width>848</width>
         <height>64</height>
-        <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
       </control>
       <control type="image">
         <width>848</width>
         <height>64</height>
-        <texture border="16" colordiffuse="accent">shapes/outline-r14.png</texture>
+        <texture border="20,16,20,16" colordiffuse="accent">settings/row-outline.png</texture>
         <visible>ListItem.IsSelected</visible>
       </control>
       <control type="image">

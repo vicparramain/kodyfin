@@ -572,7 +572,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texture>
           </control>
           <control type="image">
             <left>632</left>
@@ -641,7 +641,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
           </control>
           <control type="image">
             <left>632</left>
@@ -722,7 +722,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="line">shapes/outline-r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texture>
           </control>
           <control type="image">
             <left>632</left>
@@ -859,7 +859,7 @@
           <control type="image">
             <width>680</width>
             <height>64</height>
-            <texture border="16" colordiffuse="text">shapes/r14.png</texture>
+            <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
           </control>
           <control type="image">
             <left>632</left>
@@ -1038,8 +1038,8 @@
             <font>button22</font>
             <textcolor>body</textcolor>
             <focusedcolor>ink</focusedcolor>
-            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
             <pulseonselect>false</pulseonselect>
           </control>
           <control type="button" id="8">
@@ -1050,8 +1050,8 @@
             <font>button22</font>
             <textcolor>body</textcolor>
             <focusedcolor>ink</focusedcolor>
-            <texturefocus border="16" colordiffuse="text">shapes/r14.png</texturefocus>
-            <texturenofocus border="16" colordiffuse="line">shapes/outline-r14.png</texturenofocus>
+            <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+            <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
             <pulseonselect>false</pulseonselect>
           </control>
         </control>
