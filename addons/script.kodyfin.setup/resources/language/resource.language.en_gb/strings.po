@@ -63,6 +63,10 @@ msgctxt "#32012"
 msgid "One moment"
 msgstr ""
 
+msgctxt "#32013"
+msgid "Type it with the remote"
+msgstr ""
+
 # The steps' names
 msgctxt "#32020"
 msgid "Language and look"
@@ -90,6 +94,18 @@ msgstr ""
 
 msgctxt "#32026"
 msgid "Phone as a remote"
+msgstr ""
+
+msgctxt "#32027"
+msgid "Carrying on where you left off"
+msgstr ""
+
+msgctxt "#32028"
+msgid "What is ticked on the left is done. A few steps are left, and anything to type you can type on your phone."
+msgstr ""
+
+msgctxt "#32029"
+msgid "OK to carry on · Back to leave: the wizard comes back next time"
 msgstr ""
 
 # Welcome (mockup 88)
@@ -147,6 +163,10 @@ msgstr ""
 
 msgctxt "#32043"
 msgid "Spanish · 24-hour clock"
+msgstr ""
+
+msgctxt "#32044"
+msgid "Your Trakt account"
 msgstr ""
 
 # The language and the look
@@ -232,11 +252,11 @@ msgid "Hello, {name}"
 msgstr ""
 
 msgctxt "#32065"
-msgid "Signing JellyCon in"
+msgid "Getting JellyCon ready, which plays the videos"
 msgstr ""
 
-msgctxt "#32067"
-msgid "JellyCon could not sign in: it will ask the first time it plays"
+msgctxt "#32066"
+msgid "The previous code expired: type this one"
 msgstr ""
 
 msgctxt "#32068"
@@ -255,13 +275,45 @@ msgctxt "#32071"
 msgid "Kodi will ask whether to install JellyCon: say Yes."
 msgstr ""
 
+msgctxt "#32072"
+msgid "Kodyfin and JellyCon are in Jellyfin with your account."
+msgstr ""
+
+msgctxt "#32073"
+msgid "Sign in with another account"
+msgstr ""
+
+msgctxt "#32074"
+msgid "Kodyfin is in, but JellyCon, which plays the videos, is not ready yet."
+msgstr ""
+
+msgctxt "#32075"
+msgid "Get JellyCon ready"
+msgstr ""
+
+msgctxt "#32076"
+msgid "Quick Connect is off"
+msgstr ""
+
+msgctxt "#32077"
+msgid "This Jellyfin does not let apps sign in with a code. Ask whoever runs it to turn Quick Connect on, then try again."
+msgstr ""
+
+msgctxt "#32078"
+msgid "Check that the TV is online and that the address is the one your phone's app uses, then try again."
+msgstr ""
+
+msgctxt "#32079"
+msgid "The TV has no connection: check the wifi or the cable"
+msgstr ""
+
 # Typed on the phone (mockup 90): the TV's text and the phone's page
 msgctxt "#32080"
-msgid "From the phone"
+msgid "From the phone, on the same wifi"
 msgstr ""
 
 msgctxt "#32081"
-msgid "Point the camera at the code, paste and press Send: it reaches the TV by itself."
+msgid "Point the phone's camera at the code, type or paste, and press Send to the TV."
 msgstr ""
 
 msgctxt "#32082"
@@ -288,6 +340,10 @@ msgctxt "#32087"
 msgid "Received from the phone: checking…"
 msgstr ""
 
+msgctxt "#32088"
+msgid "That address cannot be found: check how it is written"
+msgstr ""
+
 # TMDb
 msgctxt "#32090"
 msgid "Your TMDb key"
@@ -306,7 +362,7 @@ msgid "Key accepted"
 msgstr ""
 
 msgctxt "#32094"
-msgid "TMDb does not accept that key"
+msgid "TMDb does not take that key: check it is whole"
 msgstr ""
 
 msgctxt "#32095"
@@ -317,9 +373,21 @@ msgctxt "#32096"
 msgid "This TV already has a key: a new one replaces it"
 msgstr ""
 
+msgctxt "#32097"
+msgid "TMDb does not answer: try again"
+msgstr ""
+
 # Trakt
 msgctxt "#32100"
 msgid "Connect Trakt"
+msgstr ""
+
+msgctxt "#32101"
+msgid "Trakt does not know that Client ID: copy it again"
+msgstr ""
+
+msgctxt "#32102"
+msgid "That does not look like a Client ID: copy it whole"
 msgstr ""
 
 msgctxt "#32103"
@@ -338,12 +406,24 @@ msgctxt "#32106"
 msgid "Connected as {name}"
 msgstr ""
 
+msgctxt "#32107"
+msgid "The code expired: press Connect for a new one"
+msgstr ""
+
+msgctxt "#32108"
+msgid "The connection was turned down on Trakt"
+msgstr ""
+
+msgctxt "#32109"
+msgid "Trakt does not answer: try again"
+msgstr ""
+
 msgctxt "#32190"
 msgid "Connect"
 msgstr ""
 
 msgctxt "#32191"
-msgid "What you watch, your ratings and your history, in step with Trakt. You approve a code at trakt.tv/activate; the first time, Kodyfin asks for your Trakt app's Client ID."
+msgid "What you watch, your ratings and your history, in step with Trakt. Connect shows a code: approve it at trakt.tv/activate on your phone."
 msgstr ""
 
 msgctxt "#32192"
@@ -370,6 +450,10 @@ msgctxt "#32197"
 msgid "Trakt could not be connected"
 msgstr ""
 
+msgctxt "#32198"
+msgid "Connected"
+msgstr ""
+
 # OpenSubtitles
 msgctxt "#32110"
 msgid "Your OpenSubtitles account"
@@ -392,7 +476,7 @@ msgid "Account checked"
 msgstr ""
 
 msgctxt "#32115"
-msgid "OpenSubtitles does not accept that account"
+msgid "OpenSubtitles does not take that user name and password"
 msgstr ""
 
 msgctxt "#32116"
@@ -401,6 +485,14 @@ msgstr ""
 
 msgctxt "#32117"
 msgid "Account saved"
+msgstr ""
+
+msgctxt "#32118"
+msgid "This TV already has {user}'s account: a new one replaces it"
+msgstr ""
+
+msgctxt "#32119"
+msgid "It is the user name, not the email"
 msgstr ""
 
 # Kodi's settings (mockup 91)
@@ -417,7 +509,7 @@ msgid "Subtitles in our style"
 msgstr ""
 
 msgctxt "#32123"
-msgid "Inter · dark band"
+msgid "Inter · thin outline"
 msgstr ""
 
 msgctxt "#32124"
@@ -496,6 +588,30 @@ msgctxt "#32142"
 msgid "could not be set"
 msgstr ""
 
+msgctxt "#32143"
+msgid "JellyCon could not sign in"
+msgstr ""
+
+msgctxt "#32144"
+msgid "Kodyfin is in, but JellyCon, which plays the videos, is not. Try again; if it keeps failing, repeat this step later from Ajustes › Cuentas › Asistente de configuración."
+msgstr ""
+
+msgctxt "#32145"
+msgid "JellyCon was not installed"
+msgstr ""
+
+msgctxt "#32146"
+msgid "It plays the videos. Try again, and when Kodi asks whether to install it, say Yes."
+msgstr ""
+
+msgctxt "#32147"
+msgid "JellyCon could not be installed"
+msgstr ""
+
+msgctxt "#32148"
+msgid "Check that the TV is online and try again. If it keeps failing, repeat this step later from Ajustes › Cuentas › Asistente de configuración."
+msgstr ""
+
 # The phone as a remote (mockup 92)
 msgctxt "#32150"
 msgid "Your phone as a remote"
@@ -522,7 +638,7 @@ msgid "Password"
 msgstr ""
 
 msgctxt "#32156"
-msgid "Write it down now: it is not shown again. Here you can make another."
+msgid "Write it down now: it is not shown again. Ajustes can make another."
 msgstr ""
 
 msgctxt "#32157"
@@ -551,6 +667,14 @@ msgstr ""
 
 msgctxt "#32163"
 msgid "Phone as a remote"
+msgstr ""
+
+msgctxt "#32164"
+msgid "Kodyfin has what it needs. The phone as a remote, whenever you like, from Ajustes › Cuentas › Asistente de configuración."
+msgstr ""
+
+msgctxt "#32166"
+msgid "Kodi asks before it lets a phone control it: say Yes. Try again, or carry on and do it later from Ajustes."
 msgstr ""
 
 # Done (mockup 92)
@@ -589,4 +713,12 @@ msgstr ""
 
 msgctxt "#32183"
 msgid "Done"
+msgstr ""
+
+msgctxt "#32186"
+msgid "All in place"
+msgstr ""
+
+msgctxt "#32187"
+msgid "Kodi is already in Spanish from Spain, with the 24-hour clock and Kodyfin's look."
 msgstr ""
