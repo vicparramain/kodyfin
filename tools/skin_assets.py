@@ -943,6 +943,10 @@ ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
 INICIO_OPEN = {"cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE, "posters": ITEM_PAGE,
                "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
+# A title of the user's services in a recommendation row (kodyfin.outside, ListItem.Property(kind) elsewhere):
+# OK opens its dialog (the plugin's action=missing), as on the person page
+OUTSIDE = "String.IsEqual(ListItem.Property(kind),elsewhere)"
+OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
 # Up from the first row with something, and Back from its first title: the top bar on Inicio, the
@@ -1291,6 +1295,9 @@ def inicio(lines):
         if k:
             out.append('    <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(list_id, INICIO_TO_FIRST))
         condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
+        if INICIO_OPEN[kind] == ITEM_PAGE:
+            condition = ' condition="!{}"'.format(OUTSIDE)
+            out.append('    <onclick condition="{}">{}</onclick>'.format(OUTSIDE, escape(OUTSIDE_OPEN)))
         out += ['    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])),
                 '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
                 '    <include content="{}"><param name="list" value="{}"/></include>'.format(layouts, list_id),
@@ -1397,6 +1404,8 @@ def build_rows():
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
+                "where": item + "Property(where)", "whereref": item + "Property(whereref)",
+                "wherelogo": item + "Property(logo)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id)}
 
     # (condition, fields), first match first. The conditions exclude each other, so the
@@ -1435,8 +1444,14 @@ def build_rows():
     # plot's first line
     variable("HeroUpcoming", "upcoming")
     variable("HeroUpcomingRef", "upcomingref")
+    # A title of the user's services (kodyfin.outside): where to watch it after its service's logo, and
+    # JustWatch's credit, in the same line
+    variable("HeroWhere", "where")
+    variable("HeroWhereRef", "whereref")
+    variable("HeroWhereLogo", "wherelogo")
     expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
     expression("HeroHasUpcoming", lambda f: "!String.IsEmpty({})".format(f["upcoming"]))
+    expression("HeroHasWhere", lambda f: "!String.IsEmpty({})".format(f["where"]))
     expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))

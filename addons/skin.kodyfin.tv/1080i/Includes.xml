@@ -1258,6 +1258,62 @@
     </definition>
   </include>
 
+  <!-- Inicio's hero, a title of the user's services (kodyfin.outside): its service's official logo (TMDb's, as
+       the card's mark, cut to the chip's corners with its faint edge), where to watch it and the source, in
+       the line Próximamente takes (UpcomingLine) -->
+  <include name="WhereLine">
+    <param name="top"/>
+    <param name="logo"/>
+    <param name="line"/>
+    <param name="reference"/>
+    <param name="visible"/>
+    <definition>
+      <control type="grouplist">
+        <left>96</left>
+        <top>$PARAM[top]</top>
+        <width>1100</width>
+        <height>39</height>
+        <orientation>horizontal</orientation>
+        <itemgap>12</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>$PARAM[visible]</visible>
+        <control type="group">
+          <top>4</top>
+          <width>30</width>
+          <height>30</height>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture diffuse="masks/logo.png" background="true">$PARAM[logo]</texture>
+            <aspectratio>stretch</aspectratio>
+          </control>
+          <control type="image">
+            <width>30</width>
+            <height>30</height>
+            <texture>sources/edge-30.png</texture>
+          </control>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>39</height>
+          <aligny>center</aligny>
+          <font>button</font>
+          <textcolor>text</textcolor>
+          <label>$PARAM[line]</label>
+        </control>
+        <control type="label">
+          <left>4</left>
+          <width>auto</width>
+          <height>39</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>meta</textcolor>
+          <label>$PARAM[reference]</label>
+        </control>
+      </control>
+    </definition>
+  </include>
+
   <!-- ===== Item pages (mockups 13 and 14): the page's texts come as container properties ===== -->
 
   <!-- An item page opened from a grid, a person page or Mi lista: Back goes through the relay 9902

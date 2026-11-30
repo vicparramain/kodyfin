@@ -47,7 +47,7 @@
     <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=server&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
   </variable>
   <variable name="PersonServicesPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=services&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),person)">plugin://plugin.video.kodyfin/?row=person&amp;key=$INFO[Container.Property(kodyfin.personkey)]&amp;part=services&amp;filter=$VAR[PersonFilter]&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;r=$INFO[Window(Home).Property(kodyfin.putaside)]</value>
   </variable>
   <variable name="PersonCount1">
     <value condition="$EXP[PersonMovies]">$INFO[Container.Property(kodyfin.n1movies)]</value>
