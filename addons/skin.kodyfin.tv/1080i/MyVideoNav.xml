@@ -29,7 +29,7 @@
 
     <!-- ===================== Movie page (mockup 13) ===================== -->
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),movie)</visible>
+      <visible>String.IsEqual(Container.Property(kodyfin.page),movie) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
            focus, a second step for Más como esta under the saga (nested, so going from one to the
@@ -306,7 +306,7 @@
 
     <!-- ===================== Series page (mockup 14) ===================== -->
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),series)</visible>
+      <visible>String.IsEqual(Container.Property(kodyfin.page),series) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
            second step for Más como esta (nested, so going from one to the other only moves on) -->
@@ -749,7 +749,7 @@
          120; Down on the last row asks for the next (action=more) and Kodi refreshes the same
          path, which keeps the poster in focus. -->
     <control type="group">
-      <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
+      <visible>String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <!-- Under the top bar while it shows, the focus on the pills or the first row; once it goes
            lower the bar fades out and the grid rises into its room, as Inicio's rows do. The

@@ -2581,6 +2581,10 @@ def run(argv):
             xbmcplugin.setContent(handle, "videos")
     except jellyfin.JellyfinError as error:
         log(str(error), xbmc.LOGWARNING)
+    if params.get("page"):
+        # The path this page was called with: the skin draws a page only while it is the window's
+        # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
+        xbmcplugin.setProperty(handle, "kodyfin.path", argv[0] + argv[2])
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)

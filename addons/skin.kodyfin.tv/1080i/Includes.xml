@@ -1058,6 +1058,11 @@
   <!-- The video window's top bar fades out once the focus leaves the page's first row (mockup
        46): below an item page's buttons; on a person page once it rises for its second row; on a
        grid below its first row (GridBarAway); on Mi lista once it rises for Series -->
+  <!-- A page of ours is drawn only while its listing is the window's: the video window keeps the
+       last listing's properties when it closes, and opened for another page it drew the last one
+       (a series left a minute ago) for a moment before the new one came. The plugin publishes the
+       path it was called with (kodyfin.path); Kodi sets the window's path to the new one as it opens. -->
+  <expression name="PageCurrent">String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</expression>
   <!-- The movie page's saga (mockup 87): its row holds films (it folds away while it has none) -->
   <expression name="PageHasSaga">Integer.IsGreater(Container(805).NumItems,0)</expression>
   <expression name="VideoBarAway">[String.IsEqual(Container.Property(kodyfin.page),movie) + [Control.HasFocus(800) | Control.HasFocus(805) | Control.HasFocus(810)]] | [String.IsEqual(Container.Property(kodyfin.page),series) + [Control.HasFocus(601) | Control.HasFocus(700) | Control.HasFocus(801) | Control.HasFocus(811)]] | [String.IsEqual(Container.Property(kodyfin.page),person) + Control.HasFocus(830) + $EXP[PersonRow1]] | [String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[GridBarAway]] | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListOnShows] + $EXP[ListHasMovies]]</expression>
