@@ -17,7 +17,7 @@
        picture open Inicio as before. -->
   <include name="StartupCover">
     <control type="group">
-      <visible>String.IsEmpty(Window(Home).Property(kodyfin.started)) + String.IsEqual(Skin.String(kodyfin.splash),$INFO[Skin.CurrentColourTheme])</visible>
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.started)) + String.IsEqual(Skin.String(kodyfin.splash),Skin.CurrentColourTheme)</visible>
       <animation effect="fade" start="100" end="0" time="200">Hidden</animation>
       <control type="image">
         <left>0</left>
