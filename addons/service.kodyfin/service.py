@@ -79,6 +79,11 @@ Filler and recap episodes (kodyfin.filler): once a day, while Kodi is idle, the 
 series the ledger holds get MyAnimeList's per-episode flags through Jikan (a page every 1.5 s at
 most, each entry's list kept a month), matched to the server's episodes (fetch_filler).
 
+Mi lista para todo (kodyfin.elsewhere, kodyfin.providers): once a day, while Kodi is idle, Mi lista's
+titles from elsewhere get their details and where to watch them in Spain again (TMDb, JustWatch's
+data: one request a title, a pause between them), and the TV's apps are noted, so Mi lista says which
+app OK opens without asking anything as it loads (fetch_where).
+
 The AI's daily pass (resources/lib/aipass.py, kodyfin.ai): once the daily rows are made, Gemini
 chooses Elegidas para ti, writes the reasons of the carousel's picks and names the themed rows
 (kodyfin.themes), in one request while Kodi is idle, again within the day when that failed, and at
@@ -109,7 +114,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex
+from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import aipass, recaps, traktservice, weatherservice
 from resources.lib.nowplaying import NowPlaying
 
@@ -125,6 +130,10 @@ PAUSED_BY = "kodyfin.pausedby"
 # Custom_1150_Cover.xml): should the script that raised it stop before it lifts it, the screen would
 # stay covered, so a cover still up after COVER_LIMIT s goes. Looked at every COVER_EVERY s.
 COVER, COVER_LIMIT, COVER_EVERY = "kodyfin.cover", 20.0, 5.0
+# Kodi's start-up picture (kodyfin.splash): the skin's of the look in use, in Kodi's own folder,
+# looked at every SPLASH_EVERY s (two labels; the files only when the look or the skin changed)
+SPLASH_EVERY = 5.0
+SKIN = "skin.kodyfin.tv"
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -142,6 +151,8 @@ ANIME_EVERY = 7 * 86400  # Fribb updates the list every few days; a week is plen
 FILLER_PATH = PROFILE + filler.FILENAME  # the anime's filler and recap marks, which the plugin reads
 JIKAN_PATH = PROFILE + filler.CACHE  # Jikan's answers behind them, a month each
 FILLER_EVERY = 24 * 3600
+ELSEWHERE_PATH = PROFILE + "elsewhere.json"  # kodyfin.elsewhere.FILENAME: Mi lista's titles from elsewhere
+WATCH_PATH = PROFILE + "watch.json"  # kodyfin.providers.FILENAME: where each can be watched, the TV's apps
 # What screensaver.kodyfin set aside of Kodi's screensaver.mode to let the screen sleep
 # (kodyfin.screensaver.AWAY)
 SCREENSAVER_AWAY = "special://profile/addon_data/screensaver.kodyfin/away.json"
@@ -576,6 +587,8 @@ def index_loop(session=None, state=None, recapper=None):
             fetch_anime(monitor)
         if worked and not monitor.abortRequested() and filler_wanted():
             fetch_filler(monitor)
+        if worked and not monitor.abortRequested():
+            fetch_where(monitor)
         if worked:
             gc.collect()  # what the big jobs left in cycles goes at once, not in a later full collection
         # Seguir viendo's recaps, made ahead while Kodi is idle (Ponme al día)
@@ -670,6 +683,60 @@ def fetch_filler(monitor):
     log("filler: {} of {} followed series are anime, {} episodes marked; {} requests to the server, {} to Jikan, "
         "{:.0f} s ({})".format(summary.anime, summary.followed, summary.marked, summary.requests, summary.jikan,
                                time.monotonic() - started, summary.state))
+
+
+def fetch_where(monitor):
+    """Mi lista para todo: its titles from elsewhere whose details and offers are a day old (or were
+    never had) asked of TMDb again, one request each with where to watch appended, a pause before each
+    and nothing while Kodi is in use (pause_for); and on Android the TV's apps (Kodi's androidapp://
+    listing), so Mi lista's hero says which app OK opens. Into kodyfin.providers' cache, which the plugin
+    reads as Mi lista loads: a page never asks for them. Nothing without such titles."""
+    from kodyfin import elsewhere, providers, tmdb
+    others = elsewhere.load(xbmcvfs.translatePath(ELSEWHERE_PATH))
+    if not others:
+        return
+    path = xbmcvfs.translatePath(WATCH_PATH)
+    cache, now = providers.load(path), time.time()
+    due = [other for other in others
+           if providers.known(cache, elsewhere.key_of(other), now=now, fresh=providers.DAY) is None
+           or not (cache["titles"].get(elsewhere.key_of(other)) or {}).get("about")]
+    apps_due = (xbmc.getCondVisibility("System.Platform.Android")
+                and not 0 <= now - (cache["apps"].get("at") or 0) < providers.DAY)
+    key = tmdb_key()
+    if not (apps_due or (due and key)) or not quiet(monitor):
+        return
+    started, learnt = time.monotonic(), {}
+    try:
+        if apps_due:
+            listing = json_rpc("Files.GetDirectory", directory="androidapp://sources/apps/", media="files") or {}
+            installed = providers.installed_apps(listing.get("files"))
+            if installed:
+                providers.merge(path, apps={"at": int(time.time()), "installed": installed})
+        if due and key:
+            client, pause = tmdb.Client(key), pause_for(monitor, gentle=True)
+            try:
+                for other in due:
+                    if pause():
+                        break
+                    try:
+                        details = client.details(other["kind"], other["tmdb"])
+                    except (tmdb.TmdbError, ValueError) as error:
+                        log("where to watch: " + str(error), xbmc.LOGWARNING)
+                        continue
+                    learnt[elsewhere.key_of(other)] = providers.entry(
+                        providers.offers(details.get("watch/providers")), providers.about(details, other["kind"]))
+            finally:
+                client.close()
+            if learnt:
+                providers.merge(path, learnt)
+    except OSError as error:
+        log("where to watch: " + str(error), xbmc.LOGWARNING)
+        return
+    except Exception:  # a bug must not end the daily work
+        log("where to watch: " + traceback.format_exc(), xbmc.LOGERROR)
+        return
+    log("where to watch: {} of {} titles from elsewhere asked again{}, {:.1f} s".format(
+        len(learnt), len(others), ", the TV's apps noted" if apps_due else "", time.monotonic() - started))
 
 
 def after_playback(item_id, credits=False):
@@ -956,6 +1023,40 @@ class CoverWatch:
             log("Ajustes' cover was still up: lifted", xbmc.LOGWARNING)
 
 
+class SplashWatch:
+    """Kodi's start-up picture follows the look in use (kodyfin.splash): when the colour theme or the
+    skin changes, and once as the service starts."""
+
+    def __init__(self):
+        self.next, self.seen = 0.0, None
+
+    def tick(self, now, force=False):
+        if now < self.next and not force:
+            return
+        self.next = now + SPLASH_EVERY
+        look = (xbmc.getSkinDir(), xbmc.getInfoLabel("Skin.CurrentColourTheme"))
+        if look == self.seen or not look[1]:
+            return
+        self.seen = look
+        folder = xbmcvfs.translatePath("special://home/media/")
+        if look[0] != SKIN:
+            if splash.remove(os.path.join(folder, splash.TARGET)):
+                log("start-up picture: Kodi's own again ({} in use)".format(look[0]))
+            return
+        name = splash.picture_for(look[1])
+        source = xbmcvfs.translatePath("special://skin/media/{}/{}".format(splash.FOLDER, name))
+        outcome = splash.install(source, folder)
+        if outcome != "kept":
+            log("start-up picture: {} ({})".format(outcome, name),
+                xbmc.LOGWARNING if outcome == "missing" else xbmc.LOGINFO)
+        # What Kodi will show at its next start, for the skin's cover over Inicio's first frame
+        # (StartupCover): the theme's own picture, or none of ours
+        shown = look[1] if outcome in ("written", "kept") else ""
+        if xbmc.getInfoLabel("Skin.String({})".format(splash.SHOWN)) != shown:
+            xbmc.executebuiltin('Skin.SetString({},"{}")'.format(splash.SHOWN, shown) if shown else
+                                "Skin.Reset({})".format(splash.SHOWN))
+
+
 def main():
     ensure_keymap()
     try:
@@ -991,6 +1092,7 @@ def main():
     gc.freeze()
     log("started")
     cover = CoverWatch()
+    pictures = SplashWatch()
     while not monitor.abortRequested():
         hint = None
         try:
@@ -1020,6 +1122,10 @@ def main():
             cover.tick(time.monotonic())
         except Exception:  # a bug here must not stop the rest
             log("cover: " + traceback.format_exc(), xbmc.LOGERROR)
+        try:
+            pictures.tick(time.monotonic())
+        except Exception:  # a bug here must not stop the rest
+            log("start-up picture: " + traceback.format_exc(), xbmc.LOGERROR)
         if monitor.woke_at:
             try:
                 focus_after_wake(monitor)
@@ -1029,6 +1135,10 @@ def main():
         # Sooner when a skip or the next episode is due: Kodi's own time decides the moment
         if monitor.waitForAbort(min(0.5, max(0.02, hint)) if hint else 0.5):
             break
+    try:  # a look changed just before Kodi quits still makes the next start
+        pictures.tick(time.monotonic(), force=True)
+    except Exception:  # Kodi may be closing
+        log("start-up picture: " + traceback.format_exc(), xbmc.LOGERROR)
     if not xbmc.Player().isPlayingVideo():  # else the next run of the service takes over what is off
         try:
             now.passthrough.restore("the service stops")

@@ -119,21 +119,51 @@ def write_text(file_path, text):
     os.replace(temporary, file_path)
 
 
+INSTALLED, REFUSED, UNAVAILABLE, FAILED = "installed", "refused", "unavailable", "failed"
+ASKING = "Window.IsActive(yesnodialog)"
+INSTALLING = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
+
+
 def install(addon_id, monitor, confirm=True, timeout=300):
-    """Install an add-on from the repositories, as Kodi's InstallAddon does. Kodi asks first; the
-    wizard, which the user started for this, says Yes itself when confirm (the dialog stays for
-    the user should the click be lost). True once Kodi has it."""
+    """Install an add-on from the repositories, as Kodi's InstallAddon does
+    (CAddonInstaller::InstallModal, 21 and 22): Kodi asks first, then installs with its progress
+    dialog. The wizard, which the user started for this, says Yes itself when confirm (the
+    question stays for the user should the click be lost).
+
+    INSTALLED once Kodi has it; REFUSED when the question went away and nothing installed (No);
+    UNAVAILABLE when Kodi asked nothing (no repository offers it, or Kodi cannot reach them);
+    FAILED when the install ended without it."""
     if installed(addon_id):
-        return True
+        return INSTALLED
     xbmc.executebuiltin("InstallAddon({})".format(addon_id))
-    deadline = time.monotonic() + timeout
-    clicked = False
+    started = time.monotonic()
+    deadline = started + timeout
+    asked = clicked = worked = False
+    quiet_since = None
     while time.monotonic() < deadline and not monitor.abortRequested():
         if installed(addon_id):
-            return True
-        if confirm and not clicked and xbmc.getCondVisibility("Window.IsActive(yesnodialog)"):
-            monitor.waitForAbort(0.4)  # Kodi has the dialog's buttons ready
-            xbmc.executebuiltin("SendClick({},11)".format(YES_NO))
-            clicked = True
+            return INSTALLED
+        now = time.monotonic()
+        if xbmc.getCondVisibility(ASKING):
+            asked, quiet_since = True, None
+            if confirm and not clicked:
+                monitor.waitForAbort(0.4)  # Kodi has the dialog's buttons ready
+                xbmc.executebuiltin("SendClick({},11)".format(YES_NO))
+                clicked = True
+        elif xbmc.getCondVisibility(INSTALLING):
+            worked, quiet_since = True, None
+        else:
+            quiet_since = quiet_since or now
+            if not asked and now - started > 12:
+                log("{}: Kodi did not offer it".format(addon_id), xbmc.LOGWARNING)
+                return UNAVAILABLE
+            # Kodi registers the add-on as its progress closes: a moment's grace. Without a
+            # progress seen, the install may still be starting after the wizard's own Yes: longer
+            if worked and now - quiet_since > 3:
+                log("{}: the install failed".format(addon_id), xbmc.LOGWARNING)
+                return FAILED
+            if asked and not worked and now - quiet_since > (20 if clicked else 3):
+                log("{}: not installed (No)".format(addon_id), xbmc.LOGWARNING)
+                return REFUSED
         monitor.waitForAbort(0.3)
-    return installed(addon_id)
+    return INSTALLED if installed(addon_id) else FAILED

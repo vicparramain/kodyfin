@@ -1,10 +1,11 @@
-"""Write the TV skin's DialogSelect.xml, Kodi's select dialog (mockups 10, 15 and 55).
+"""Write the TV skin's DialogSelect.xml, Kodi's select dialog (mockups 10, 15, 55 and L32).
 
 Usage: python tools/skin_select_dialog.py
 
 Two kinds of callers share it. Our menus (the item menu, the question where to start, the
-versions) set an eyebrow and an icon per row through the plugin (Window(Home).Property(
-kodyfin.menu.*), ListItem.Property(icon)). Kodi's own lists (a setting's values, add-ons, a
+versions, a title not here) set an eyebrow and an icon per row through the plugin (Window(Home).Property(
+kodyfin.menu.*), ListItem.Property(icon)); a title not here (mockup L32) also says where to watch it
+under its name, after its app's mark (where, mark), and has its own line under the options (hint). Kodi's own lists (a setting's values, add-ons, a
 multiple choice) bring a heading and, at times, the value in use (ListItem.IsSelected, a check),
 an add-on's icon and summary (the detailed list), and buttons: Aceptar for a multiple choice,
 Más… for add-ons (5 and 8). Kodi does not size this dialog to its items, so there is a panel for
@@ -24,6 +25,8 @@ ROW_W = WIDTH - 2 * PAD
 HEADER = {True: 144, False: 108}
 TITLE = {True: 68, False: 40}
 PROGRESS = 41     # the resume question's progress row: gap 20 and 21 px
+WHERE = 40        # a title not here's line of where to watch it (mockup L32): gap 14 and 26 px
+WHERE_ROWS = 4    # its options: Añadir a Mi lista, Ver en <app>, Ver tráiler
 BUTTONS = 80      # gap 24 and Kodi's buttons, 56
 HINT_GAP = {True: 24, False: 46}
 BOTTOM = {True: 40, False: 54}
@@ -32,6 +35,9 @@ EYEBROW = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))"
 PLAIN = "String.IsEmpty(Window(Home).Property(kodyfin.menu.eyebrow))"
 PROGRESS_ON = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))"
 PROGRESS_OFF = "String.IsEmpty(Window(Home).Property(kodyfin.menu.progress))"
+WHERE_ON = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.where))"
+WHERE_OFF = "String.IsEmpty(Window(Home).Property(kodyfin.menu.where))"
+HINT_OWN = "!String.IsEmpty(Window(Home).Property(kodyfin.menu.hint))"
 WITH_BUTTONS = "[Control.IsVisible(5) | Control.IsVisible(8)]"
 NO_BUTTONS = "![Control.IsVisible(5) | Control.IsVisible(8)]"
 LONG = "[Integer.IsGreater(Container(3).NumItems,{0}) | Integer.IsGreater(Container(6).NumItems,{0})]".format(MAX_ROWS)
@@ -43,21 +49,24 @@ def count(n):
     return "[{0}(Container(3).NumItems,{1}) | {0}(Container(6).NumItems,{1})]".format(test, value)
 
 
-def height(n, eyebrow, buttons, progress):
-    return (HEADER[eyebrow] + (PROGRESS if progress else 0) + n * ROW - 8 + (BUTTONS if buttons else 0)
-            + HINT_GAP[eyebrow] + HINT + BOTTOM[eyebrow])
+def height(n, eyebrow, buttons, progress, where=False):
+    return (HEADER[eyebrow] + (PROGRESS if progress else 0) + (WHERE if where else 0) + n * ROW - 8
+            + (BUTTONS if buttons else 0) + HINT_GAP[eyebrow] + HINT + BOTTOM[eyebrow])
 
 
-# Every shape the dialog takes: (rows, eyebrow, buttons, progress). The progress row comes only
-# with the resume question: two rows, an eyebrow, no buttons.
-VARIANTS = [(n, e, b, False) for n in range(1, MAX_ROWS + 1) for e in (True, False) for b in (False, True)]
-VARIANTS.append((2, True, False, True))
+# Every shape the dialog takes: (rows, eyebrow, buttons, progress, where). The progress row comes only
+# with the resume question: two rows, an eyebrow, no buttons; the line of where with a title not here:
+# up to WHERE_ROWS rows, an eyebrow, no buttons.
+VARIANTS = [(n, e, b, False, False) for n in range(1, MAX_ROWS + 1) for e in (True, False) for b in (False, True)]
+VARIANTS.append((2, True, False, True, False))
+VARIANTS += [(n, True, False, False, True) for n in range(1, WHERE_ROWS + 1)]
 
 
-def condition(n, eyebrow, buttons, progress):
+def condition(n, eyebrow, buttons, progress, where=False):
     parts = [count(n), EYEBROW if eyebrow else PLAIN, WITH_BUTTONS if buttons else NO_BUTTONS]
     if eyebrow:
         parts.append(PROGRESS_ON if progress else PROGRESS_OFF)
+        parts.append(WHERE_ON if where else WHERE_OFF)
     return " + ".join(parts)
 
 
@@ -176,6 +185,7 @@ def list_control(list_id, detailed):
              '        <scrolltime tween="cubic" easing="out">200</scrolltime>',
              "        <ondown>9001</ondown>",
              slide(PROGRESS, PROGRESS_ON),
+             slide(WHERE, WHERE_ON),
              slide(HEADER[False] - HEADER[True], PLAIN)]
     lines += layout("itemlayout", False, detailed) + layout("focusedlayout", True, detailed)
     lines.append("      </control>")
@@ -185,7 +195,7 @@ def list_control(list_id, detailed):
 def footer_slides():
     """The buttons and the hint follow the last row."""
     lines = [slide((min(n, MAX_ROWS) - 1) * ROW, count(n)) for n in range(2, MAX_ROWS + 1)]
-    lines += [slide(PROGRESS, PROGRESS_ON), slide(HEADER[False] - HEADER[True], PLAIN)]
+    lines += [slide(PROGRESS, PROGRESS_ON), slide(WHERE, WHERE_ON), slide(HEADER[False] - HEADER[True], PLAIN)]
     return "\n".join(lines)
 
 
@@ -207,8 +217,9 @@ def dialog_button(control_id):
 
 first_footer = HEADER[True] + ROW - 8 + 24  # one row, an eyebrow: where the buttons start
 xml = """<?xml version="1.0" encoding="UTF-8"?>
-<!-- Kodi's select dialog (mockups 10, 15 and 55). Our menus (the item menu, the question where to
-     start, the versions) bring an eyebrow and the header's progress line in
+<!-- Kodi's select dialog (mockups 10, 15, 55 and L32). Our menus (the item menu, the question where to
+     start, the versions, a title not here) bring an eyebrow and the header's progress line or line of
+     where to watch it in
      Window(Home).Property(kodyfin.menu.*) and an icon and a value on each row; Kodi's own lists
      bring the value in use (checked), an add-on's icon and summary, and buttons such as Aceptar
      for a multiple choice (5, 8). Kodi does not size this dialog to its items, so there is a
@@ -272,6 +283,32 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
           <label>$INFO[Window(Home).Property(kodyfin.menu.progress)]</label>
         </control>
       </control>
+      <!-- A title not here (mockup L32): where to watch it, after its app's mark (media/sources) -->
+      <control type="grouplist">
+        <left>{pad}</left>
+        <top>{where_top}</top>
+        <width>{row_w}</width>
+        <height>26</height>
+        <orientation>horizontal</orientation>
+        <itemgap>10</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <visible>{where_on}</visible>
+        <control type="image">
+          <width>36</width>
+          <height>26</height>
+          <texture>$INFO[Window(Home).Property(kodyfin.menu.mark),sources/,-26.png]</texture>
+          <aspectratio align="left">keep</aspectratio>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.menu.mark))</visible>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>26</height>
+          <aligny>center</aligny>
+          <font>mono19</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.menu.where)]</label>
+        </control>
+      </control>
 {simple}
 {detailed}
       <control type="scrollbar" id="61">
@@ -311,6 +348,18 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
           <font>hint</font>
           <textcolor>quiet</textcolor>
           <label>$LOCALIZE[31033]</label>
+          <visible>!{hint_own}</visible>
+          <animation effect="slide" end="0,{hint_gap}" time="0" condition="{plain}">Conditional</animation>
+          <animation effect="slide" end="0,{buttons}" time="0" condition="{with_buttons}">Conditional</animation>
+        </control>
+        <!-- A menu's own line instead: a title not here credits JustWatch for where to watch it -->
+        <control type="label">
+          <width>{row_w}</width>
+          <height>{hint}</height>
+          <font>hint</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window(Home).Property(kodyfin.menu.hint)]</label>
+          <visible>{hint_own}</visible>
           <animation effect="slide" end="0,{hint_gap}" time="0" condition="{plain}">Conditional</animation>
           <animation effect="slide" end="0,{buttons}" time="0" condition="{with_buttons}">Conditional</animation>
         </control>
@@ -326,7 +375,9 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
            progress_top=TITLE[True] + 46 + 20, progress_on=PROGRESS_ON, simple=list_control(3, False),
            detailed=list_control(6, True), bar_left=PAD + ROW_W + 12, list_top=HEADER[True],
            list_h=MAX_ROWS * ROW - 8, long=LONG,
-           list_slides="\n".join([slide(PROGRESS, PROGRESS_ON), slide(HEADER[False] - HEADER[True], PLAIN)]),
+           list_slides="\n".join([slide(PROGRESS, PROGRESS_ON), slide(WHERE, WHERE_ON),
+                                   slide(HEADER[False] - HEADER[True], PLAIN)]),
+           where_top=TITLE[True] + 46 + 14, where_on=WHERE_ON, hint_own=HINT_OWN,
            footer=first_footer, footer_slides=footer_slides(), button5=dialog_button(5), button8=dialog_button(8),
            hint=HINT, hint_gap=HINT_GAP[False] - HINT_GAP[True], plain=PLAIN, buttons=BUTTONS,
            with_buttons=WITH_BUTTONS)

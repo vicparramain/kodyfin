@@ -359,9 +359,10 @@ msgctxt "#31131"
 msgid "Not available"
 msgstr ""
 
-# Person page: TMDb's credit for the filmography and the photo
+# Person page: TMDb's credit for the filmography and the photo, and JustWatch's for where to watch
+# the titles not here (TMDb's terms ask for both)
 msgctxt "#31132"
-msgid "Filmography and photo: TMDB"
+msgid "Filmography and photo: TMDB · Where to watch: JustWatch"
 msgstr ""
 
 # Acerca de: the line above the title, before the version number
@@ -1236,6 +1237,12 @@ msgstr ""
 
 msgctxt "#31901"
 msgid "Dark, black for OLED screens, or light. The player stays dark."
+msgstr ""
+
+# Acerca de: where the lines of where to watch a title come from (Mi lista para todo), as TMDb's
+# terms ask: JustWatch's data, through TMDB
+msgctxt "#31950"
+msgid "Where to watch: JustWatch, through TMDB"
 msgstr ""
 
 # Acerca de: the weather beside the clock, its data (Open-Meteo's, under CC BY 4.0), its places (GeoNames, through Open-Meteo's geocoding) and the network's place (GeoJS), and its icons (Lucide's, ISC)

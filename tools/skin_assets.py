@@ -1,6 +1,6 @@
 """Build the TV skin's fonts and textures from the mockups' values.
 
-Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [light]
+Usage: python tools/skin_assets.py [fonts] [textures] [fallbacks] [metrics] [person] [grid] ... [themes] [splash] [light]
        (all by default, in order)
 
 fonts         static instances of the variable Google Fonts (OFL) the skin
@@ -18,6 +18,9 @@ search        Buscar's mic icons and glow (also part of textures)
 person        the person page's photo mask, filter pills and glow
 mylist        Mi lista's hearts (page button, item menu, the empty list's), a full row's round
               buttons and the empty list's glow
+sources       the marks of where a title is (Mi lista para todo, L31 and L32): Kodyfin's K., Netflix's
+              N, Prime Video's PV, Disney+'s D+ and another app's arrow, at the cards', the hero's and
+              the dialog's heights (media/sources)
 settings      Ajustes and Kodi's settings windows (media/settings): section and tile icons,
               rows, switches, slider, the context menu's panel and the glow
 tmdb          TMDb's logo for the Acerca de dialog, rendered once from its SVG by a
@@ -39,7 +42,9 @@ weather       the weather's eleven icons (board L37, Lucide's) at each size they
               the clock, 28 and 56 in the control centre (media/weather, kodyfin.weather)
 themes        the colour themes (colors/*.xml: a mode and an accent each) and the boards' palette,
               from kodyfin.palette
-light         Claro's copies of the textures whose colours are baked in (media/light/), after
+splash        Kodi's start-up picture, one per mode and accent (media/splash, mockups 133 to 135),
+              and the two textures of the cover that hands it over to Inicio
+light        Claro's copies of the textures whose colours are baked in (media/light/), after
               the others: recoloured from them
 
 Everything is written into addons/skin.kodyfin.tv. Run it again after
@@ -1978,6 +1983,102 @@ def build_mylist():
     print("Mi lista textures written to", MEDIA)
 
 
+# ----- Mi lista para todo: where a title is (L31, L32) ------------------------------------------
+
+# A title's mark (MiListaTodo.dc.html's .src): a chip as high as its row needs, at least as wide, its
+# short name in white, centred, 7 px either side (at 32), on its app's colour: Kodyfin's K. on the dark
+# ground with a faint edge, Netflix's N, Prime Video's PV, Disney+'s D+ with a light edge (never their
+# logos), and another app's mark, an arrow out, as the dark K. (the hero names the app). Fixed colours,
+# as everything on artwork: the same in every mode. Kodyfin's dot is a layer of its own (-dot), white,
+# which the skin tints with the accent.
+# (key, text, font, size at 32 px, fill RGBA, edge RGBA or None, edge width at 32 px)
+SOURCE_DARK, SOURCE_DARK_EDGE = (10, 11, 14, 255), (244, 245, 247, 77)
+SOURCE_MARKS = (
+    ("netflix", "N", "inter", 19, (0xE5, 0x09, 0x14, 255), None, 0),
+    ("prime", "PV", "inter", 15, (0x1D, 0x8F, 0xE1, 255), None, 0),
+    ("disney", "D+", "inter", 15, (0x13, 0x24, 0x6B, 255), (120, 170, 255, 128), 1.0),
+    ("kodyfin", "K.", "archivo", 16, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
+    ("other", None, None, 0, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
+)
+# Heights and their names: Mi lista's cards (32, at the watched mark's place), the hero's line (30), the
+# dialog of a title not here (26); the corner's radius at each (the boards': 8, 8 and 7). Kodyfin's K.
+# shows on cards alone.
+SOURCE_SIZES = ((32, "", 8), (30, "-30", 8), (26, "-26", 7))
+SOURCE_PAD = 7
+# The arrow out (the dialog's Ver en Netflix, "M7 17L17 7M9 7h8v8"), its strokes 2 wide in 24 units
+ARROW_OUT = [("line", [(7, 17), (17, 7)]), ("line", [(9, 7), (17, 7), (17, 15)])]
+
+
+def source_font(name, size):
+    """Inter ExtraBold (made here from the variable font: the skin bundles no 800) or the display font."""
+    from io import BytesIO
+    from PIL import ImageFont
+    if name == "archivo":
+        return ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), size)
+    data = BytesIO()
+    instancer.instantiateVariableFont(TTFont(fetch("inter", FONT_SOURCES["inter"][0])),
+                                      {"opsz": 14, "wght": 800}).save(data)
+    return ImageFont.truetype(BytesIO(data.getvalue()), size)
+
+
+def source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius):
+    """(chip, dot or None) of one mark at one height: RGBA images of the same size. Each layer is a
+    mask drawn 8 times larger and brought down alone, then laid in its colour: no fringe where a
+    transparent pixel's colour would bleed."""
+    scale = height / 32.0
+    font = source_font(font_name, round(size32 * scale) * SS) if text else None
+    ink = text.rstrip(".") if text else ""
+    advance = font.getlength(text) / SS if text else 0
+    width = max(height, math.ceil(advance + 2 * SOURCE_PAD * scale))
+    big_w, big_h = width * SS, height * SS
+
+    def layer(mask, colour):
+        alpha = np.asarray(downsample(mask, (width, height)), np.float32) / 255 * colour[3] / 255
+        image = Image.new("RGBA", (width, height), colour[:3] + (0,))
+        image.putalpha(Image.fromarray((alpha * 255).round().astype(np.uint8), "L"))
+        return image
+
+    shape = Image.new("L", (big_w, big_h), 0)
+    ImageDraw.Draw(shape).rounded_rectangle([0, 0, big_w - 1, big_h - 1], radius=radius * SS, fill=255)
+    chip = layer(shape, fill)
+    if edge:
+        line = edge32 * scale * SS
+        ring = shape.copy()
+        ImageDraw.Draw(ring).rounded_rectangle([line, line, big_w - 1 - line, big_h - 1 - line],
+                                               radius=max(0, radius * SS - line), fill=0)
+        chip = Image.alpha_composite(chip, layer(ring, edge))
+    ink_mask, dot = Image.new("L", (big_w, big_h), 0), None
+    if text:
+        # Capitals centred as CSS centres Inter's (line-height 1): the cap height's middle on the chip's
+        cap = font.getbbox("H", anchor="ls")
+        baseline = big_h / 2 + (cap[3] - cap[1]) / 2
+        left = (big_w - font.getlength(text)) / 2
+        ImageDraw.Draw(ink_mask).text((left, baseline), ink, font=font, fill=255, anchor="ls")
+        if text.endswith("."):
+            mark = Image.new("L", (big_w, big_h), 0)
+            ImageDraw.Draw(mark).text((left + font.getlength(ink), baseline), ".", font=font, fill=255, anchor="ls")
+            dot = layer(mark, (255, 255, 255, 255))
+    else:
+        side = round(18 * scale) * SS
+        arrow = icon(side, ARROW_OUT, width=2.2).getchannel("A")
+        ink_mask.paste(arrow, ((big_w - side) // 2, (big_h - side) // 2))
+    chip = Image.alpha_composite(chip, layer(ink_mask, (255, 255, 255, 255)))
+    return chip, dot
+
+
+def build_sources():
+    """media/sources: the marks of where a title is (Mi lista para todo, L31 and L32)."""
+    for key, text, font_name, size32, fill, edge, edge32 in SOURCE_MARKS:
+        for height, suffix, radius in SOURCE_SIZES:
+            if key == "kodyfin" and suffix:
+                continue
+            chip, dot = source_mark(key, text, font_name, size32, fill, edge, edge32, height, radius)
+            save(chip, "sources/{}{}.png".format(key, suffix))
+            if dot is not None:
+                save(dot, "sources/{}-dot{}.png".format(key, suffix))
+    print("where-a-title-is marks written to", MEDIA / "sources")
+
+
 # ----- discovery (mockups 83 to 87) ---------------------------------------------------------
 
 # Próximamente (mockups 84 and 85): the calendar, 24 px before the line that says when the next
@@ -2954,18 +3055,95 @@ def build_themes():
     print("colour themes written to", COLORS, "({} files)".format(len(written)))
 
 
+# ----- the start-up picture (mockups 133 to 135, kodyfin.splash) ---------------------------------
+
+# The add-on icon's K in the display font with a round dot in the accent, alone in the middle of the
+# page's ground (Arranque.dc.html): the K at 184 px, its origin at 844 on the baseline at 603 (its cap
+# 126.6 px tall, its ink from 859.6 to 1014.4), the dot 36 px wide from 1024 on that baseline, so the
+# pair is centred on the screen. The skin's cover over Inicio's first frame (StartupIncludes.xml)
+# draws the same two textures at these boxes.
+SPLASH_SIZE = (1920, 1080)
+SPLASH_FONT, SPLASH_ORIGIN = 184, (844, 603)
+SPLASH_K_BOX = (858, 475, 158, 129)  # left, top, width, height: the K's ink and a pixel round it
+SPLASH_DOT_BOX = (1024, 567, 36, 36)
+
+
+def _splash_masks():
+    """The K and the dot as L masks of their boxes, drawn at 8x and averaged down."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(str(FONTS / "Archivo-ExpandedExtraBold.ttf"), SPLASH_FONT * SS)
+    left, top, width, height = SPLASH_K_BOX
+    big = Image.new("L", (width * SS, height * SS), 0)
+    ImageDraw.Draw(big).text(((SPLASH_ORIGIN[0] - left) * SS, (SPLASH_ORIGIN[1] - top) * SS), "K", font=font,
+                             fill=255, anchor="ls")
+    ink = big.getbbox()
+    # The ink keeps a pixel clear on every side, so Kodi's filtering never cuts the edge
+    assert ink[0] >= SS and ink[1] >= SS and ink[2] <= (width - 1) * SS and ink[3] <= (height - 1) * SS, ink
+    k_mask = big.resize((width, height), Image.BOX)
+    size = SPLASH_DOT_BOX[2]
+    disc = Image.new("L", (size * SS, size * SS), 0)
+    ImageDraw.Draw(disc).ellipse([0, 0, size * SS - 1, size * SS - 1], fill=255)
+    return k_mask, disc.resize((size, size), Image.BOX)
+
+
+def build_splash():
+    """The skin's start-up pictures (media/splash/<mode>-<accent>.png, one per mode and accent, which
+    service.kodyfin copies to Kodi's special://home/media/splash.png) and the cover's two textures
+    (media/splash/k.png and dot.png, white)."""
+    from PIL import PngImagePlugin
+    palette = _palette()
+    from kodyfin import splash
+    k_mask, dot_mask = _splash_masks()
+    save(white(k_mask), "splash/k.png")
+    save(white(dot_mask), "splash/dot.png")
+    info = PngImagePlugin.PngInfo()
+    info.add_text(splash.KEYWORD, splash.TEXT)
+    written = {"k.png", "dot.png"}
+    sizes = []
+    for mode in palette.MODES:
+        for accent in palette.ACCENTS:
+            named = palette.colours(mode, accent)
+            rgb = {name: tuple(int(named[name][i:i + 2], 16) for i in (2, 4, 6)) for name in ("ground", "text", "accent")}
+            image = Image.new("RGB", SPLASH_SIZE, rgb["ground"])
+            image.paste(rgb["text"], SPLASH_K_BOX[:2], k_mask)
+            image.paste(rgb["accent"], SPLASH_DOT_BOX[:2], dot_mask)
+            # A palette of the colours used when they fit one (always, with one ground and two
+            # inks): smaller, and quicker for Kodi to read at its start
+            pixels = np.asarray(image, dtype=np.uint32)
+            codes = (pixels[..., 0] << 16) | (pixels[..., 1] << 8) | pixels[..., 2]
+            used, index = np.unique(codes.reshape(-1), return_inverse=True)
+            if len(used) <= 256:
+                exact = Image.fromarray(index.reshape(codes.shape).astype(np.uint8), "P")
+                exact.putpalette([int(code >> shift) & 255 for code in used for shift in (16, 8, 0)])
+                assert np.array_equal(np.asarray(exact.convert("RGB")), np.asarray(image))
+                image = exact
+            name = splash.picture_name(mode, accent)
+            path = MEDIA / "splash" / name
+            image.save(path, optimize=True, pnginfo=info)
+            assert splash.MARK in path.read_bytes()[:splash.HEAD]
+            written.add(name)
+            sizes.append(path.stat().st_size)
+    for stale in (MEDIA / "splash").glob("*.png"):
+        if stale.name not in written:
+            stale.unlink()
+    print("start-up pictures written to", MEDIA / "splash", "({} files, {} to {} KB)".format(
+        len(sizes), min(sizes) // 1024, -(-max(sizes) // 1024)))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
-                             "notifications", "weather", "themes", "light"]
+                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
+                             "notifications", "weather", "themes", "splash", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "bar": build_bar, "settings": build_settings, "skips": build_skips,
+         "mylist": build_mylist, "sources": build_sources, "bar": build_bar, "settings": build_settings,
+         "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
+         "splash": build_splash,
          "light": build_light}[step]()
 
 
