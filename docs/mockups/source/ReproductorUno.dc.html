@@ -60,6 +60,10 @@ body{margin:0}
 <span class="pill" style="background:{{pillBg}}; color:{{pillFg}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M7 11h4M13 11h4M7 15h6"></path></svg>Audio y subtítulos</span>
 <span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3.2"></circle><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path><circle cx="16.5" cy="8" r="2.6"></circle><path d="M16.5 13c2.2 0 3.8 1.4 4.3 4"></path></svg>Reparto</span>
 <span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><circle cx="12" cy="7.6" r="1.1" fill="currentColor" stroke="none"></circle></svg>Info</span>
+<!-- Capítulos, only for a file with two or more chapters (mockup 126); Episodios for an episode
+     (mockup 125), before Siguiente episodio -->
+<sc-if value="{{hasChapters}}" hint-placeholder-val="{{false}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"></path></svg>Capítulos</span></sc-if>
+<sc-if value="{{episode}}" hint-placeholder-val="{{true}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="6" rx="1.5"></rect><rect x="3" y="13.5" width="18" height="6" rx="1.5"></rect></svg>Episodios</span></sc-if>
 <sc-if value="{{episode}}" hint-placeholder-val="{{true}}"><span class="pill" style="background:rgba(244,245,247,0.10); color:#E6E8EC"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M6 5.5v13l9-6.5z" fill="currentColor"></path><rect x="16.5" y="5.5" width="2.5" height="13" rx="1" fill="currentColor"></rect></svg>Siguiente episodio</span></sc-if>
 </div>
 
@@ -208,6 +212,47 @@ body{margin:0}
 <p class="abs" style="left:1328px; top:{{processHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </sc-if>
 
+<!-- ===== Episodios (mockup 125): the season's episodes, as the series page lists them, under a
+     season row: Left and Right on it go from season to season (Especiales too), the episodes
+     following at once; season tabs as the series page's would not fit the panel's 544 px whole. It
+     opens on the episode playing; Up from the first episode reaches the season row, Down returns.
+     OK on another episode puts it on, from where it was left (as Seguir viendo does), under the
+     cover the next episode starts with; on the one playing it closes the panel. ===== -->
+<sc-if value="{{view === 'episodes'}}" hint-placeholder-val="{{false}}">
+<div class="row" style="top:150px; background:rgba(244,245,247,0.04)">
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px; align-items:center"><span style="font:600 24px/28px 'Inter', sans-serif">Temporada 2</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">2 de 4 · 8 episodios</span></span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+</div>
+<sc-for list="{{episodes}}" as="e">
+<div class="abs" style="left:1328px; top:{{e.y}}px; width:544px; height:88px; border-radius:14px; background:{{e.bg}}">
+<div style="position:absolute; left:8px; top:8px; width:128px; height:72px; border-radius:10px; overflow:hidden; background:{{e.art}}">
+<sc-if value="{{e.seen}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:6px; top:6px; width:24px; height:24px; border-radius:12px; background:rgba(10,11,14,0.72); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+<sc-if value="{{e.percent}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:0; bottom:0; width:128px; height:4px; background:rgba(244,245,247,0.25)"><span style="position:absolute; left:0; top:0; width:{{e.percent * 1.28}}px; height:4px; background:#5EE6B8"></span></span></sc-if>
+</div>
+<p style="position:absolute; left:152px; top:16px; margin:0; font:600 24px/28px 'Inter', sans-serif; color:{{e.fg}}; white-space:nowrap">{{e.title}}</p>
+<p style="position:absolute; left:152px; top:50px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:{{e.sub}}">{{e.meta}}</p>
+<sc-if value="{{e.playing}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:20px; top:34px; display:flex; align-items:flex-end; gap:3px; height:20px"><span style="width:4px; height:12px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:20px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:8px; border-radius:2px; background:{{e.mark}}"></span></span></sc-if>
+</div>
+</sc-for>
+<p class="abs" style="left:1328px; top:1012px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">OK lo pone desde donde lo dejaste</p>
+</sc-if>
+
+<!-- ===== Capítulos (mockup 126): the file's chapters, each with where it starts and its name (from
+     the file; "Capítulo 4" when it has none), no pictures (the user turned chapter images down: they
+     come out black). The chapter playing is marked Ahora, and the panel opens on it; OK jumps to a
+     chapter's start. ===== -->
+<sc-if value="{{view === 'chapterlist'}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{chapterRows}}" as="c">
+<div class="row" style="top:{{c.y}}px; background:{{c.bg}}; gap:0">
+<span style="flex:0 0 112px; font:500 21px/1 'JetBrains Mono', monospace; color:{{c.sub}}">{{c.time}}</span>
+<span style="flex:1 1 auto; font:600 24px/1 'Inter', sans-serif; color:{{c.fg}}; white-space:nowrap">{{c.name}}</span>
+<sc-if value="{{c.now}}" hint-placeholder-val="{{false}}"><span style="font:500 17px/1 'JetBrains Mono', monospace; color:{{c.mark}}">Ahora</span></sc-if>
+</div>
+</sc-for>
+<p class="abs" style="left:1328px; top:{{chapterHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">OK salta ahí</p>
+</sc-if>
+
 <!-- ===== Two small windows of Kodi's over full-screen video (and any screen): the volume
      (DialogVolumeBar.xml: a phone remote's volume, which is Kodi's own; the TV's volume is the
      TV's) as a pill at the top centre, for a second; and a task Kodi runs in the background
@@ -230,7 +275,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["sleep","chapters","info","subsearch","subdownload","subpicked","process","corners","episodes","chapterlist"],"default":"sleep","section":"Estado"},"playback":{"editor":"enum","options":["direct","convert"],"default":"convert","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
 class Component extends DCLogic {
   renderVals() {
     const view = this.props.view ?? 'sleep';
@@ -305,22 +350,54 @@ class Component extends DCLogic {
       f.y = top;
       top += f.section ? 34 : 48;
     });
+    // Episodios: Orilla Norte's second season, its sixth episode playing (and in focus as the
+    // panel opens), the first five watched, the seventh begun on another day
+    const arts = ['linear-gradient(180deg, #9aa6ad 0%, #2f3a40 100%)',
+      'linear-gradient(180deg, #16243f 0%, #3b3a63 60%, #8c5b74 100%)',
+      'linear-gradient(180deg, #c7ccd2 0%, #6a7378 100%)',
+      'linear-gradient(180deg, #3b3a63 0%, #e59a63 70%, #1f3d47 71%)'];
+    const episodes = [
+      ['E1 · Despertar', '49 min', true, 0], ['E2 · La casa del puerto', '52 min', true, 0],
+      ['E3 · Lo que dijo el mar', '50 min', true, 0], ['E4 · Bajamar', '51 min', true, 0],
+      ['E5 · El faro', '52 min', true, 0], ['E6 · La niebla', 'Viendo ahora', false, 0],
+      ['E7 · Mar de fondo', 'quedan 31 min', false, 42], ['E8 · La subasta', '49 min', false, 0]
+    ].map((e, i) => {
+      const focused = i === 5;
+      return { title: e[0], meta: e[1], seen: e[2], percent: e[3], playing: i === 5, y: 230 + i * 96,
+        art: arts[i % arts.length], bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)',
+        fg: focused ? '#0A0B0E' : '#F4F5F7', sub: focused ? '#4A4F59' : '#A3A7B0',
+        mark: focused ? '#0A0B0E' : '#5EE6B8' };
+    });
+    // Capítulos: Ámbar's eight, the third playing (24:10)
+    const chapterRows = [
+      ['0:00', 'Apertura'], ['9:30', 'La llegada'], ['21:00', 'El archivo'], ['38:00', 'Capítulo 4'],
+      ['57:00', 'La tormenta'], ['1:11:00', 'Capítulo 6'], ['1:26:00', 'El faro'], ['1:44:00', 'Créditos']
+    ].map((c, i) => {
+      const focused = i === 2;
+      return { time: c[0], name: c[1], now: i === 2, y: 158 + i * 72,
+        bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)', fg: focused ? '#0A0B0E' : '#F4F5F7',
+        sub: focused ? '#4A4F59' : '#A3A7B0', mark: focused ? '#0A0B0E' : '#5EE6B8' };
+    });
+    const film = view === 'chapters' || view === 'chapterlist';
     return {
+      episodes: episodes, chapterRows: chapterRows, chapterHint: 158 + 8 * 72 + 14,
+      hasChapters: film,
       status: loading ? 'Descargando subtítulos...' : '7 subtítulos encontrados', results: results, facts: facts,
       processHint: top + 20,
-      view: view, converting: converting, episode: view !== 'chapters',
-      title: view === 'chapters' ? 'Ámbar' : 'Orilla Norte',
-      line: view === 'chapters' ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla',
+      view: view, converting: converting, episode: !film,
+      title: film ? 'Ámbar' : 'Orilla Norte',
+      line: film ? '2023 · 1 h 52 min' : 'T2 · E6 · La niebla',
       tracks: view === 'subpicked' ? picked : tracks, delays: delays, switches: switches,
-      marks: view === 'chapters' ? marks : [],
+      marks: film ? marks : [],
       progress: Math.round(24 * 60 / total * 1728 + 10 / total * 1728),
       barFocus: view === 'chapters',
       elapsed: '24:10', remaining: '−1:27:50',
       ends: view === 'sleep' ? 'termina a las 18:21 y se apaga' : 'termina a las 19:10',
       pillBg: 'rgba(244,245,247,0.10)', pillFg: '#E6E8EC',
-      eyebrow: 'ORILLA NORTE · T2 E6',
+      eyebrow: film ? 'PELÍCULA' : 'ORILLA NORTE · T2 E6',
       heading: view === 'info' ? 'La niebla' : view === 'process' ? 'Detalles técnicos'
-        : view === 'subsearch' || view === 'subdownload' ? 'Buscar subtítulos' : 'Audio y subtítulos',
+        : view === 'subsearch' || view === 'subdownload' ? 'Buscar subtítulos'
+        : view === 'episodes' ? 'Episodios' : view === 'chapterlist' ? 'Capítulos' : 'Audio y subtítulos',
       method: converting ? 'Convirtiendo' : 'Reproducción directa',
       quality: converting ? ' · 1080p' : ' · 4K HDR',
       hintTop: converting ? 712 : 560

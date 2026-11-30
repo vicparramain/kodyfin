@@ -80,7 +80,8 @@ ENDPOINTS = [
     ("Seasons", "get", "/Shows/{seriesId}/Seasons", ["userId", "fields", "enableUserData"]),
     # The player's Siguiente episodio: from the episode on (startItemId), seasons included, with the
     # ids and chapters the skips need and the episode's own image for the next-episode card. Trakt to
-    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids
+    # Jellyfin reads a series' every episode the server has (isMissing false) with their own ids. The
+    # player's Episodios panel reads a season (seasonId) with its images and the user's data only
     ("Episodes, up next, Trakt to Jellyfin", "get", "/Shows/{seriesId}/Episodes",
      ["userId", "seasonId", "fields", "startItemId", "limit", "enableUserData", "enableImageTypes",
       "imageTypeLimit", "isMissing", "enableImages"]),

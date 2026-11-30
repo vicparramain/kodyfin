@@ -11,16 +11,35 @@ from .present import clean_title, duration_text, rating_text
 
 TICKS_PER_SECOND = 10000000
 
+# Every line of the Info panel (PlayerIncludes.xml's OsdInfoPanel, mockup 17) stays whole in its
+# 544 px, a few px spare for Kodi's rendering: a line too long drops its least telling parts, and
+# only when nothing else is left ends in whole words and an ellipsis (never a word or an icon cut).
+PANEL = 540
+EYEBROW = ("jetbrainsmono-medium", 19)  # caption, as every side panel's eyebrow
+HEADING = ("inter-semibold", 36)  # heading: one line, else two, the rest of the panel a line lower
+HEADING_LINES = 2
+META = ("jetbrainsmono-medium", 21)  # metasmall
+FACTS = ("jetbrainsmono-medium", 17)  # hint
+RATING = ("inter-semibold", 24)  # rating24
+SOURCE = ("jetbrainsmono-medium", 17)  # hint: "TMDb" after the rating
+AGE = ("jetbrainsmono-medium", 17)  # hint, in the age badge
+# The row round the meta line: the star (22) and 8 px, the rating, 8, TMDb, 16, a rule of 1 and 16;
+# 16 before the age badge, which is 18 px wider than its text (pages.age_width)
+STAR_ROOM, RULE_ROOM, AGE_GAP, AGE_PADDING = 22 + 8 + 8, 16 + 1 + 16, 16, 18
+# The episode line under the title on the OSD (1300 px) and the pause screen (900 px): meta, 24 px
+LINE = ("jetbrainsmono-medium", 24, 900)
+
 
 def describe(item, texts, series=None):
     """{key: text} for the properties kodyfin.np.<key>:
 
     id, kind (movie or episode), series (the series id of an episode), title and line (the
     OSD's top: 'Orilla Norte' over 'T2 · E6 · La niebla'), eyebrow (the panels', in capitals as
-    the menus' eyebrows: 'ORILLA NORTE · T2 E6' or 'PELÍCULA'), heading, rating ('8,1'), meta
-    ('2025 · 52 min · Drama'), age and agew (the badge and its width), facts (air date and
-    direction, or a film's credits), plot (cut to the Info panel with an ellipsis) and plotlines
-    (the lines it takes there), and cast (how many actors, '' for none).
+    the menus' eyebrows: 'ORILLA NORTE · T2 E6' or 'PELÍCULA'), heading and heading2 (its second
+    line, '' when it takes one), rating ('8,1'), meta ('2025 · 52 min · Drama'), age and agew (the
+    badge and its width), facts (air date and direction, or a film's credits), plot (cut to the
+    Info panel with an ellipsis) and plotlines (the lines it takes there), and cast (how many
+    actors, '' for none). Each line of the Info panel fits its width (PANEL).
     """
     series = series or {}
     episode = item.get("Type") == "Episode"
@@ -39,28 +58,40 @@ def describe(item, texts, series=None):
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
         season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
         numbered = season is not None and number is not None
-        line = episode_line(item, texts)
-        eyebrow = texts.separator.join(
-            [title] + ([texts.episode_ref.format(season=season, episode=number)] if numbered else []))
+        line = episode_line(item, texts, LINE)
+        eyebrow = _eyebrow(title, [texts.episode_ref.format(season=season, episode=number)] if numbered else [], texts)
         heading = name or title
         aired = pages.date_text(item.get("PremiereDate"), texts)
-        directors = _names(item, "Director")
-        facts = texts.separator.join(
-            ([texts.aired.format(date=aired)] if aired else [])
-            + ([texts.directed.format(names=", ".join(directors))] if directors else []))
+        directors = _names(item, "Director")  # two at most
+        # The second director goes first, then direction
+        facts = fit.first_fitting(
+            [texts.separator.join(([texts.aired.format(date=aired)] if aired else [])
+                                  + ([texts.directed.format(names=", ".join(directors[:most]))] if most else []))
+             for most in range(len(directors), -1, -1)],
+            *FACTS, PANEL)
         rating = item.get("CommunityRating") or series.get("CommunityRating")
         age = pages.age_text(item.get("OfficialRating") or series.get("OfficialRating"))
     else:
         title = clean_title(name, item.get("ProductionYear"))[0]
         line = texts.separator.join(meta[:2])
-        eyebrow = texts.movie
+        eyebrow = _eyebrow(texts.movie, [], texts)
         heading = title
-        facts = pages.credits(item, texts)
+        # The second writer goes first, then the second director, then the writers
+        facts = fit.first_fitting([pages.credits(item, texts, directors, writers)
+                                   for directors, writers in ((2, 2), (2, 1), (1, 1), (2, 0), (1, 0))], *FACTS, PANEL)
         rating = item.get("CommunityRating")
         age = pages.age_text(item.get("OfficialRating"))
 
+    rating = rating_text(rating, texts)
+    if age and fit.width(age, *AGE) + AGE_PADDING > pages.AGE_WIDTHS[-1]:
+        age = ""  # no badge holds it ("Från 15 år"): it goes rather than spill out of its frame
+    meta = info_meta(meta, rating, pages.age_width(age) if age else 0, texts)
+    headings = heading_lines(heading)
+    # A heading on two lines takes one of the plot's
+    plot_box = fit.INFO[:3] + (fit.INFO[3] - (len(headings) - 1),)
+
     actors = [person for person in item.get("People") or [] if person.get("Type") in ("Actor", "GuestStar")]
-    plot = fit.clamp(item.get("Overview") or "", *fit.INFO)[0]
+    plot = fit.clamp(item.get("Overview") or "", *plot_box)[0]
     pause_plot = fit.clamp(item.get("Overview") or series.get("Overview") or "", *fit.PAUSE)[0]
     return {
         "id": item.get("Id") or "",
@@ -68,18 +99,48 @@ def describe(item, texts, series=None):
         "series": (item.get("SeriesId") or "") if episode else "",
         "title": title or name,
         "line": line,
-        "eyebrow": eyebrow.upper(),
-        "heading": heading,
-        "rating": rating_text(rating, texts),
-        "meta": texts.separator.join(meta),
+        "eyebrow": eyebrow,
+        "heading": headings[0],
+        "heading2": headings[1] if len(headings) > 1 else "",
+        "rating": rating,
+        "meta": meta,
         "age": age,
         "agew": str(pages.age_width(age)) if age else "",
         "facts": facts,
         "plot": plot,
-        "plotlines": str(len(fit.wrap(plot, *fit.INFO[:3]))) if plot else "",
+        "plotlines": str(len(fit.wrap(plot, *plot_box[:3]))) if plot else "",
         "pauseplot": pause_plot,
         "cast": str(len(actors)) if actors else "",
     }
+
+
+def info_meta(parts, rating, age_width, texts):
+    """The meta line as the Info panel's row holds it beside the rating ('8,1', '' for none) and
+    the age badge (its width, 0 for none): the genre goes first, then the runtime; the year
+    always fits."""
+    room = PANEL - (AGE_GAP + age_width if age_width else 0)
+    if rating:
+        room -= STAR_ROOM + fit.width(rating, *RATING) + fit.width("TMDb", *SOURCE) + RULE_ROOM
+    return fit.first_fitting([texts.separator.join(parts[:count]) for count in range(len(parts), 0, -1)],
+                             *META, room)
+
+
+def heading_lines(heading):
+    """The Info panel's heading as the lines it takes: one, else two (the second ends in an
+    ellipsis when even two are not enough)."""
+    font, size = HEADING
+    if fit.width(heading, font, size) <= PANEL:
+        return [heading]
+    text, _ = fit.clamp(heading, font, size, PANEL, HEADING_LINES)
+    return fit.wrap(text, font, size, PANEL)[:HEADING_LINES]
+
+
+def _eyebrow(title, after, texts):
+    """'ORILLA NORTE · T2 E6' in capitals, the title shortened to whole words and an ellipsis when
+    the line would not fit the panels (the episode's reference stays)."""
+    tail = texts.separator.join([""] + after) if after else ""
+    room = PANEL - fit.width(tail.upper(), *EYEBROW)
+    return fit.first_fitting([title.upper()], *EYEBROW, room) + tail.upper()
 
 
 def logo_url(item, image_url, dark=()):
@@ -128,11 +189,13 @@ def other_versions(item, copies=0):
 
 
 CAST_ROWS = 20  # the Reparto panel's places
+PLUGIN_URL = "plugin://plugin.video.kodyfin/"
 
 
-def cast_rows(item, texts, image_url):
+def cast_rows(item, texts, image_url, series=None, person_tmdb=None):
     """{key: text} for the Reparto panel (mockup 08): p1 to p20, each with .role ('como Inés'),
-    .photo (resized by the server), .initials and .tone for one without a photo, and pcount."""
+    .photo (resized by the server), .initials and .tone for one without a photo, and .path, their
+    person page (person_path; person_tmdb: {server id: TMDb id} of the people); and pcount."""
     people = pages.cast(item, texts, image_url, limit=CAST_ROWS)
     rows = {"pcount": str(len(people)) if people else ""}
     for place in range(1, CAST_ROWS + 1):
@@ -143,6 +206,84 @@ def cast_rows(item, texts, image_url):
         rows[key + ".photo"] = person.photo if person else ""
         rows[key + ".initials"] = person.initials if person else ""
         rows[key + ".tone"] = person.tone if person else ""
+        rows[key + ".path"] = (person_path(person, place, item, texts, series, (person_tmdb or {}).get(person.id))
+                               if person else "")
+    return rows
+
+
+def person_path(person, place, item, texts, series=None, tmdb_id=None):
+    """The person page of a row of the player's Reparto: the plugin's ?page=person as the item
+    pages' Reparto opens it (router.cast_row: their TMDb id, else their name and the title they are
+    credited with, which TMDb is asked by), its eyebrow naming the film or the episode's series
+    ('REPARTO · ÁMBAR (2023)'), with player=1, so Back there returns to the video, and ci, the row's
+    place (0 first), where the panel opens again. The skin adds t, which makes each opening new."""
+    from urllib.parse import urlencode
+
+    from . import duplicates, people
+    episode = item.get("Type") == "Episode"
+    work = (series or {}) if episode else item
+    if episode:
+        title, year = clean_title(item.get("SeriesName") or work.get("Name"), None)[0], work.get("ProductionYear")
+    else:
+        title, year = clean_title(item.get("Name"), item.get("ProductionYear"))
+    link = {"page": "person"}
+    if tmdb_id:
+        link["tmdb"] = tmdb_id
+    link.update({"name": person.name, "from": people.eyebrow(texts.cast_label, title, year)})
+    title_tmdb = duplicates.provider_id(work, "Tmdb")
+    if not tmdb_id and title_tmdb:
+        link["match"] = "{}:{}".format("Series" if episode else "Movie", title_tmdb)
+    if person.id:
+        link["person"] = person.id
+    link.update({"player": "1", "ci": str(place - 1)})
+    return PLUGIN_URL + "?" + urlencode(link)
+
+
+# ----- the Episodios panel (mockup 125) ---------------------------------------------------------
+
+EPISODE_ROWS = 60  # its places (PlayerIncludes.xml)
+# A row's title, beside the 128 px still and before the playing mark: Inter SemiBold 24 in 352 px
+EPISODE_TITLE = ("inter-semibold", 24, 544 - 152 - 40)
+
+
+def season_row(seasons, shown, texts):
+    """The Episodios panel's season row for the season at `shown` (pages.season_list's order):
+    season ('Temporada 2', 'Especiales'), seasonsub ('8 episodios'), and sprev and snext when
+    Left or Right lead to another."""
+    season = seasons[shown] if 0 <= shown < len(seasons) else None
+    count = season.count if season else 0
+    return {"season": season.label if season else "",
+            "seasonsub": (texts.one_episode if count == 1 else texts.episodes_count.format(count=count))
+            if count else "",
+            "sprev": "true" if season and shown > 0 else "",
+            "snext": "true" if season and shown < len(seasons) - 1 else ""}
+
+
+def episode_rows(items, texts, image_url, playing_id):
+    """{key: text} for the Episodios panel: e1 to e60, each 'E5 · El faro' (cut to its line) with
+    .meta as the series page says it ('52 min · quedan 17 min'; 'Viendo ahora' for the one
+    playing), .thumb, .percent and .seen (the bar and the watched mark), .playing, .id and .ticks
+    (where OK resumes it: where it was left unless it was finished, as Seguir viendo does); ecount,
+    and eat, the place of the one playing (0 first; '' when this season does not hold it). A
+    season longer than the panel shows the 60 round the one playing."""
+    cards = pages.episodes(items, texts, image_url)
+    ids = [card.id for card in cards]
+    at = ids.index(playing_id) if playing_id in ids else -1
+    first = 0 if at < EPISODE_ROWS else min(at - EPISODE_ROWS // 2, len(cards) - EPISODE_ROWS)
+    shown = cards[first:first + EPISODE_ROWS]
+    rows = {"ecount": str(len(shown)) if shown else "", "eat": str(at - first) if at >= 0 else ""}
+    for place in range(1, EPISODE_ROWS + 1):
+        card = shown[place - 1] if place <= len(shown) else None
+        key = "e{}".format(place)
+        playing = bool(card) and card.id == playing_id
+        rows[key] = fit.first_fitting([card.title], *EPISODE_TITLE) if card else ""
+        rows[key + ".meta"] = (texts.watching_now if playing else card.meta) if card else ""
+        rows[key + ".thumb"] = card.thumb if card else ""
+        rows[key + ".percent"] = str(card.percent) if card and card.percent else ""
+        rows[key + ".seen"] = "true" if card and card.seen else ""
+        rows[key + ".playing"] = "true" if playing else ""
+        rows[key + ".id"] = card.id if card else ""
+        rows[key + ".ticks"] = str(card.resume_ticks if card and not card.seen else 0) if card else ""
     return rows
 
 
@@ -167,13 +308,19 @@ def next_episode(episodes, current_id):
     return episode.get("Id"), (ticks if ticks and not user.get("Played") else 0)
 
 
-def episode_line(episode, texts):
-    """'T1 · E4 · Título': an episode as the OSD's line and the play-next card name it."""
+def episode_line(episode, texts, box=None):
+    """'T1 · E4 · Título': an episode as the OSD's line and the play-next card name it. With box
+    (font, size, width), the title is shortened to whole words and an ellipsis when the line would
+    not fit."""
     if not episode:
         return ""
     season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
     parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
-    return texts.separator.join(parts + ([episode["Name"]] if episode.get("Name") else []))
+    name = episode.get("Name") or ""
+    if name and box:
+        font, size, room = box
+        name = fit.first_fitting([name], font, size, room - fit.width(texts.separator.join(parts + [""]), font, size))
+    return texts.separator.join(parts + ([name] if name else []))
 
 
 # ----- Buscar subtítulos (Kodi's subtitle search with OpenSubtitles.com's add-on) -----------

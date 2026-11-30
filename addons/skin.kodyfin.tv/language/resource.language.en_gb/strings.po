@@ -1187,6 +1187,30 @@ msgctxt "#31714"
 msgid "Carousel at the top"
 msgstr ""
 
+msgctxt "#31730"
+msgid "OK opens their page · the video waits, paused"
+msgstr ""
+
+msgctxt "#31731"
+msgid "Episodes"
+msgstr ""
+
+msgctxt "#31732"
+msgid "Chapters"
+msgstr ""
+
+msgctxt "#31733"
+msgid "OK puts it on from where you left it"
+msgstr ""
+
+msgctxt "#31734"
+msgid "OK jumps there"
+msgstr ""
+
+msgctxt "#31735"
+msgid "Now"
+msgstr ""
+
 msgctxt "#31800"
 msgid "Themed rows"
 msgstr ""
