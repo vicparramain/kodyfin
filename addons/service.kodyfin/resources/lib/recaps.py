@@ -2,7 +2,7 @@
 
 - What plays: JellyCon's item (its currently_playing_id), looked up once in a thread with its media
   sources. A text subtitle track in any language, forced ones aside, and a Gemini key show the
-  OSD's ¿Qué me he perdido? pill (Window(Home)'s kodyfin.missed.on). PREFETCH seconds into the
+  OSD's ¿Qué me he perdido? pill (Window(Home)'s kodyfin.missed.on), and PREFETCH seconds into the
   playback its dialogue track is fetched, in a thread with the long timeout (the server's first
   extraction of a film's tracks took a minute or two), and kept (subtitletext.Store in the plugin's
   profile, which the AI translation shares): a press of the pill is then one request to Gemini.
@@ -180,7 +180,7 @@ class Playing(object):
     def __init__(self, item_id, source_id, start):
         self.item_id, self.source_id, self.start = item_id, source_id, start
         self.item = None  # with its media sources, once looked up
-        self.has_text = False
+        self.has_text = False  # a text subtitle track, and a Gemini key to tell anything from it
         self.fetching = False
         self.ready = threading.Event()  # its dialogue fetched, or found missing
         self.seen_from = None  # Kodi's position when the resumed playback was first seen running
@@ -247,7 +247,7 @@ class Recaps(object):
             log(traceback.format_exc(), xbmc.LOGERROR)
             return
         key, _ = settings()
-        playing.has_text = recap.has_text(item, playing.source_id)
+        playing.has_text = bool(key) and recap.has_text(item, playing.source_id)
         title = item.get("SeriesId") if item.get("Type") == "Episode" else item.get("Id")
         found = kept_recaps().get(title) if key else None
         if found and recap.offer(found, item.get("Id"), playing.start, utcnow()):
@@ -256,7 +256,7 @@ class Recaps(object):
                                                           else item.get("Name"), None)[0])
         playing.item = item
         if self.playing is playing:
-            publish("kodyfin.missed.", {"on": "1" if playing.has_text and key else ""})
+            publish("kodyfin.missed.", {"on": "1" if playing.has_text else ""})
 
     def fetch(self, playing):
         """The dialogue of what plays, fetched and kept in a thread of its own."""
