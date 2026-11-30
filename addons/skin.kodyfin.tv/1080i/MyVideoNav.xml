@@ -77,8 +77,11 @@
         <control type="group">
           <left>96</left>
           <top>452</top>
-          <!-- Kodi reads no number from a property: the page's listed item carries the resume point -->
+          <!-- Kodi reads no number from a property: the page's listed item carries the resume point.
+               Marcar como vista or no vista on this page fades it: the server has no resume point
+               any more (PageSeenSwitched), and the page stays as it is. -->
           <visible>Integer.IsGreater(Container(50).ListItem.PercentPlayed,0)</visible>
+          <animation effect="fade" start="100" end="0" time="200" condition="$EXP[PageSeenSwitched]">Conditional</animation>
           <control type="progress">
             <left>0</left>
             <top>7</top>
@@ -134,7 +137,7 @@
         <onright>noop</onright>
         <onup>9003</onup>
         <ondown>800</ondown>
-        <include content="PageButtonPlace"><param name="id" value="8010"/><param name="n" value="1"/></include>
+        <include content="PageFirstPlace"><param name="id" value="8010"/></include>
         <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8030"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
         <include content="PageButtonPlace"><param name="id" value="8040"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
@@ -261,7 +264,7 @@
         <onclick condition="!String.IsEqual(Container(805).ListItem.Property(here),true)">Container.Update($INFO[Container(805).ListItem.FileNameAndPath])</onclick>
         <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(805).NumItems,0)">Conditional</animation>
         <include content="PosterLayouts"><param name="list" value="805"/></include>
-        <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=saga&amp;id=]</content>
+        <content target="videos">$VAR[SagaPath]</content>
       </control>
 
       <!-- Más como esta, under the saga; in the saga's place when the film has none -->
@@ -295,7 +298,7 @@
           <onclick>SetFocus(8000)</onclick>
           <onclick>Container.Update($INFO[Container(810).ListItem.FileNameAndPath])</onclick>
           <include content="PosterLayouts"><param name="list" value="810"/></include>
-          <content target="videos">$INFO[Container.Property(kodyfin.movieid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
+          <content target="videos">$VAR[MovieSimilarPath]</content>
         </control>
       </control>
       </control>
@@ -380,7 +383,7 @@
             <onup>9003</onup>
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
-            <include content="PageButtonPlace"><param name="id" value="8110"/><param name="n" value="1"/></include>
+            <include content="PageFirstPlace"><param name="id" value="8110"/></include>
             <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8140"/><param name="n" value="4"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
@@ -419,7 +422,7 @@
             <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
             <onclick>SetFocus(700,0,absolute)</onclick>
             <include>SeasonTabLayouts</include>
-            <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=seasons&amp;id=]</content>
+            <content target="videos">$VAR[SeasonsPath]</content>
           </control>
 
           <!-- Episodes of the season on show: the focused tab while the tabs have focus.
@@ -564,7 +567,7 @@
           <onclick>SetFocus(8100)</onclick>
           <onclick>Container.Update($INFO[Container(811).ListItem.FileNameAndPath])</onclick>
           <include content="PosterLayouts"><param name="list" value="811"/></include>
-          <content target="videos">$INFO[Container.Property(kodyfin.seriesid),plugin://plugin.video.kodyfin/?row=similar&amp;id=]</content>
+          <content target="videos">$VAR[SeriesSimilarPath]</content>
         </control>
       </control>
     </control>
