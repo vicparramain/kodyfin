@@ -365,8 +365,8 @@
 
   <!-- Watched (the server's state; a series once all its episodes are): a white check in a dark
        circle, 32 px, at the top left of posters, cards, grid cells and episodes (mockup 29). Each
-       corner holds one thing: watched top left, 4K top right, chips such as SERIE and NO DISPONIBLE
-       bottom left (PosterTag), progress along the bottom; a rewatch shows the check and the bar.
+       corner holds one thing: watched top left, 4K top right, chips such as SERIE bottom left
+       (PosterTag), progress along the bottom; a rewatch shows the check and the bar.
        On posters it sits at 12,10, level with the 4K badge; on cards and episodes at 12,12. -->
   <include name="WatchedMark">
     <param name="left" default="12"/>
