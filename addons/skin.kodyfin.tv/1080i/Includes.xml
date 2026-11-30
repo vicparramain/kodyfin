@@ -1099,9 +1099,48 @@
     </definition>
   </include>
 
-  <!-- DialogConfirm.xml with one button and no bar (Kodi's OK dialog: 11 alone). A progress
-       dialog never shows 11, so it keeps the full box whatever buttons it has -->
-  <expression name="DialogOneButton">Control.IsVisible(11) + !Control.IsVisible(10) + !Control.IsVisible(12) + !Control.IsVisible(20)</expression>
+  <!-- DialogConfirm.xml: how many lines its text takes (1 to 16, measured by its grouplists out of
+       sight, 9201 to 9216, k lines tall: Container(id).HasNext when the text needs more), and what
+       else takes room under it (a progress bar one line, a code two), for the box that fits -->
+  <expression name="ConfirmText1">!Container(9201).HasNext</expression>
+  <expression name="ConfirmText2">Container(9201).HasNext + !Container(9202).HasNext</expression>
+  <expression name="ConfirmText3">Container(9202).HasNext + !Container(9203).HasNext</expression>
+  <expression name="ConfirmText4">Container(9203).HasNext + !Container(9204).HasNext</expression>
+  <expression name="ConfirmText5">Container(9204).HasNext + !Container(9205).HasNext</expression>
+  <expression name="ConfirmText6">Container(9205).HasNext + !Container(9206).HasNext</expression>
+  <expression name="ConfirmText7">Container(9206).HasNext + !Container(9207).HasNext</expression>
+  <expression name="ConfirmText8">Container(9207).HasNext + !Container(9208).HasNext</expression>
+  <expression name="ConfirmText9">Container(9208).HasNext + !Container(9209).HasNext</expression>
+  <expression name="ConfirmText10">Container(9209).HasNext + !Container(9210).HasNext</expression>
+  <expression name="ConfirmText11">Container(9210).HasNext + !Container(9211).HasNext</expression>
+  <expression name="ConfirmText12">Container(9211).HasNext + !Container(9212).HasNext</expression>
+  <expression name="ConfirmText13">Container(9212).HasNext + !Container(9213).HasNext</expression>
+  <expression name="ConfirmText14">Container(9213).HasNext + !Container(9214).HasNext</expression>
+  <expression name="ConfirmText15">Container(9214).HasNext + !Container(9215).HasNext</expression>
+  <expression name="ConfirmText16">Container(9215).HasNext</expression>
+  <expression name="ConfirmExtra0">!Control.IsVisible(20) + String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</expression>
+  <expression name="ConfirmExtra1">Control.IsVisible(20) + String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</expression>
+  <expression name="ConfirmExtra2">!Control.IsVisible(20) + !String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</expression>
+  <expression name="ConfirmExtra3">Control.IsVisible(20) + !String.IsEmpty(Window(Home).Property(kodyfin.dialog.code))</expression>
+  <!-- Its buttons: as wide as their labels, 56 tall, outlined at rest and white with focus, as a
+       settings dialog's (SettingsDialogButton, without its visible: Kodi hides the unused) -->
+  <include name="ConfirmButton">
+    <param name="id"/>
+    <definition>
+      <control type="button" id="$PARAM[id]">
+        <width>auto</width>
+        <height>56</height>
+        <textoffsetx>26</textoffsetx>
+        <aligny>center</aligny>
+        <font>button22</font>
+        <textcolor>body</textcolor>
+        <focusedcolor>ink</focusedcolor>
+        <texturefocus border="20,16,20,16" colordiffuse="text">settings/row.png</texturefocus>
+        <texturenofocus border="20,16,20,16" colordiffuse="line">settings/row-outline.png</texturenofocus>
+        <pulseonselect>false</pulseonselect>
+      </control>
+    </definition>
+  </include>
 
   <!-- ===== Dialog button, 680x72: white when focused, outlined otherwise ===== -->
 
