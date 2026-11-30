@@ -654,8 +654,8 @@ msgid "Kodi did not turn its remote control on"
 msgstr "Kodi no activó el control remoto"
 
 msgctxt "#32160"
-msgid "Kodi will ask whether to allow remote control: say Yes."
-msgstr "Kodi preguntará si permite el control remoto: di que sí."
+msgid "Kodi will show a warning before it lets a phone control it: say Yes. The password the wizard sets keeps it safe."
+msgstr "Kodi mostrará un aviso antes de dejar que el móvil lo maneje: di que sí. La contraseña que pone el asistente lo protege."
 
 msgctxt "#32161"
 msgid "New password"
@@ -674,8 +674,8 @@ msgid "Kodyfin has what it needs. The phone as a remote, whenever you like, from
 msgstr "Kodyfin ya tiene lo que necesita. El móvil como mando, cuando quieras, desde Ajustes › Cuentas › Asistente de configuración."
 
 msgctxt "#32166"
-msgid "Kodi asks before it lets a phone control it: say Yes. Try again, or carry on and do it later from Ajustes."
-msgstr "Kodi pregunta antes de dejar que el móvil lo maneje: di que sí. Prueba otra vez, o sigue y hazlo más tarde desde Ajustes."
+msgid "Kodi shows a warning before it lets a phone control it, and it needs a Yes. Try again, or carry on and do it later from Ajustes."
+msgstr "Kodi muestra un aviso antes de dejar que el móvil lo maneje, y hace falta decirle que sí. Prueba otra vez, o sigue y hazlo más tarde desde Ajustes."
 
 # Done (mockup 92)
 msgctxt "#32170"
