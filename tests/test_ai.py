@@ -162,12 +162,13 @@ def test_the_recorded_answer_reads_back_to_the_ids_sent():
     assert ids and set(ids) <= {entry["id"] for entry in LIVE_INPUT["candidates"]}
     assert len(ids) == len(set(ids))
     assert all(pick["reason"] and len(pick["reason"]) <= ai.REASON_LIMIT for pick in result["chosen"])
-    assert result["reasons"] == {"p1": "Más misterio, como en «Orilla Norte»", "p2": "Si os gustó «Ruta 66 al norte»"}
+    assert result["reasons"] == {"p1": "Más misterio, como en «Orilla Norte»", "p2": "Si te gustó «Ruta 66 al norte»"}
     # The model said "Porque os encantó Orilla Norte" four times and "Para pasar miedo juntos" twice:
     # each reason shows once at most, a watched title goes in «», and these titles have no card, so a
-    # reason that says no more than a genre ("Para ver ciencia ficción") goes
+    # reason that says no more than a genre ("Para ver ciencia ficción") goes. Recorded when kodyfin
+    # spoke in the plural, it reads in the singular
     reasons = [pick["reason"] for pick in result["chosen"]]
-    assert reasons == ["Porque os encantó «Orilla Norte»", "Si os gustó «Hielo fino»", "Si os gustó «Ruta 66 al norte»"]
+    assert reasons == ["Porque te encantó «Orilla Norte»", "Si te gustó «Hielo fino»", "Si te gustó «Ruta 66 al norte»"]
 
 
 def test_a_per_minute_quota_waits_as_google_says_once():
@@ -191,7 +192,7 @@ def test_the_days_quota_or_a_long_wait_is_not_waited_for():
 
 def test_a_busy_gemini_is_tried_again_while_the_budget_lasts():
     busy = (503, {"error": {"code": 503, "status": "UNAVAILABLE", "message": "The model is overloaded."}})
-    gemini, _, clock = client(busy, busy, (200, answer_of({"elegidas": [{"n": 1, "motivo": "Si os gustó Hielo fino"}]})))
+    gemini, _, clock = client(busy, busy, (200, answer_of({"elegidas": [{"n": 1, "motivo": "Si te gustó Hielo fino"}]})))
     result, answer = ai.daily(gemini, dict(LIVE_INPUT, picks=[]))
     assert answer.tries == 3 and len(clock.slept) == 2 and result["chosen"][0]["id"] == "c1"
     gemini, _, clock = client(busy, busy, busy, busy)
@@ -316,15 +317,15 @@ def test_numbers_outside_the_list_and_repeats_are_dropped():
     answer = {"elegidas": [{"n": 3, "motivo": "Para reír juntos."}, {"n": 99, "motivo": "Inventada"},
                            {"n": 3, "motivo": "Otra vez"}, {"n": 0, "motivo": "Cero"}, {"n": "2", "motivo": "Texto"},
                            {"n": 2.0, "motivo": "«Más misterio, como en Orilla Norte»"},
-                           {"n": 4, "motivo": "Lo mejor de vuestro servidor"},
-                           {"n": 5, "motivo": "Como visteis Los años de ceniza, os gustará"},
-                           {"n": 6, "motivo": "Porque visteis Mar de fondo"},
-                           {"n": 9, "motivo": "Porque os gustó Hielo fino"}],
+                           {"n": 4, "motivo": "Lo mejor de tu servidor"},
+                           {"n": 5, "motivo": "Como viste Los años de ceniza, te gustará"},
+                           {"n": 6, "motivo": "Porque viste Mar de fondo"},
+                           {"n": 9, "motivo": "Porque te gustó Hielo fino"}],
               "motivos": [{"n": 1, "motivo": "No es un pick"}, {"n": 12, "motivo": "Fantasía para el finde"}]}
     result = ai.daily_result(answer, LIVE_INPUT)
     assert result["chosen"] == [{"id": "c3", "reason": "Para reír juntos"},
                                 {"id": "c2", "reason": "Más misterio, como en «Orilla Norte»"},
-                                {"id": "c9", "reason": "Porque os gustó «Hielo fino»"}]
+                                {"id": "c9", "reason": "Porque te gustó «Hielo fino»"}]
     assert result["reasons"] == {}  # "Fantasía para el finde" says no more than a genre, and the picks have no card
 
 
@@ -468,7 +469,7 @@ def test_an_ask_reads_back_its_titles():
                   "h3": {"Id": "h3", "Type": "Series", "ChildCount": 1, "RecursiveItemCount": 8,
                          "Overview": "Un faro abandonado guarda las voces de quienes lo habitaron."}}
     candidates = pool.entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
-    gemini, transport, _ = client((200, answer_of({"titulos": [{"n": 2, "motivo": "Si os gustó Arcane"},
+    gemini, transport, _ = client((200, answer_of({"titulos": [{"n": 2, "motivo": "Si te gustó Arcane"},
                                                                {"n": 1, "motivo": "Terror cortito para esta noche"},
                                                                {"n": 7, "motivo": "Fuera"}]})))
     history_ = [{"title": "Arcane", "year": 2021, "kind": "Series", "genres": ["Animación"], "rating": "up"}]
@@ -480,11 +481,11 @@ def test_an_ask_reads_back_its_titles():
     line = next(text for text in transport.calls[0][3]["contents"][0]["parts"][0]["text"].splitlines()
                 if text.startswith("1. "))
     assert line == ("1. Noche de lobos (2020) · película · Terror · 92 min · TMDb 7,9 · la mejor nota de 2020 "
-                    "entre vuestras películas · país: España · de qué va: Una familia se encierra en su casa de campo "
+                    "entre tus películas · país: España · de qué va: Una familia se encierra en su casa de campo "
                     "mientras algo acecha en el bosque.")
     assert reply.guesses == [] and not reply.sure  # a mood: no «pide», nothing recognised
     prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
-    assert 'Piden: «algo de "miedo" cortito»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
+    assert 'Lo que pide: «algo de "miedo" cortito»' in prompt and "- Arcane (2021) · serie · Animación · Me gusta" in prompt
     schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
     assert list(schema["properties"]) == ["pide", "busca", "seguro", "titulos"]  # the order it answers in
     assert schema["properties"]["titulos"]["maxItems"] == ai.ASK_LIMIT
@@ -548,6 +549,23 @@ def test_the_cache_is_whole_and_of_its_server(tmp_path):
     assert not ai.without_disliked(record, ["zz"])
 
 
+def test_reasons_kept_in_the_plural_read_in_the_singular():
+    # Written before 30 November 2026, when kodyfin spoke in the plural, they stay until the next day's
+    # answer: Inicio shows them in the singular meanwhile
+    record = ai.fresh_record("s", {"day": "2026-11-30", "made": "2026-11-30T03:00:00Z"}, NOW)
+    ai.settle(record, KEY, None, NOW, {"chosen": [{"id": "c1", "reason": "Porque visteis «Orilla Norte»"}],
+                                       "reasons": {"p1": "La mejor nota de 2019 que tenéis"}})
+    assert ai.chosen(record) == [("c1", "Porque viste «Orilla Norte»")]
+    assert ai.reason_for(record, "p1") == "La mejor nota de 2019 que tienes"
+
+
+def test_the_prompts_speak_to_the_viewer_in_the_singular():
+    for system in (ai.SYSTEM, ai.ASK_SYSTEM):
+        assert "habla de tú, en singular" in system and "«Porque viste …», «Si te gustó …»" in system
+        assert not any(word in system for word in ("pareja", "visteis", "os gustó", "os encantó", "tenéis"))
+    assert "le vayan a encantar" in ai.CHOSEN_TASK and "Lo que pide:" in ai.ASK_TASK
+
+
 def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_changed():
     record = ai.fresh_record("s", {"day": "2026-11-29", "made": "2026-11-29T10:00:00Z"}, NOW)
     assert ai.due(record, KEY, None, True, NOW)
@@ -570,13 +588,18 @@ def test_the_daily_pass_asks_once_and_again_only_when_it_failed_or_the_key_chang
 
 
 @pytest.mark.parametrize("reason, honest", [
-    ("Porque os encantó Hereditario de 2018", "Porque visteis «Hereditario»"),  # watched, never rated
-    ("Si os gustó Ruta 66 al norte (2020)", "Si os gustó «Ruta 66 al norte»"),  # Trakt 8: a like
-    ("Porque os encantó Hielo fino", "Porque visteis «Hielo fino»"),  # Me gusta is no Me encanta
-    ("Os encantó «Hielo fino»: aquí hay más", "Visteis «Hielo fino»: aquí hay más"),
-    ("Porque os encantó Orilla Norte", "Porque os encantó «Orilla Norte»"),
+    ("Porque te encantó Hereditario de 2018", "Porque viste «Hereditario»"),  # watched, never rated
+    ("Si te gustó Ruta 66 al norte (2020)", "Si te gustó «Ruta 66 al norte»"),  # Trakt 8: a like
+    ("Porque te encantó Hielo fino", "Porque viste «Hielo fino»"),  # Me gusta is no Me encanta
+    ("Te encantó «Hielo fino»: aquí hay más", "Viste «Hielo fino»: aquí hay más"),
+    ("Porque te encantó Orilla Norte", "Porque te encantó «Orilla Norte»"),
+    ("Si te ha gustado «Hereditario»", "Si viste «Hereditario»"),  # the perfect too
     ("Terror de 2018 para no dormir", "Terror de 2018 para no dormir"),
-    ("Si os encantó el terror", ""),  # a liking of nothing watched
+    ("Si te encantó el terror", ""),  # a liking of nothing watched
+    # The plural kodyfin spoke in before 30 November 2026: checked all the same, and in the singular
+    ("Porque os encantó Hielo fino", "Porque viste «Hielo fino»"),
+    ("Si os gustó Ruta 66 al norte (2020)", "Si te gustó «Ruta 66 al norte»"),
+    ("Si os encantó el terror", ""),
 ])
 def test_a_reason_claims_no_more_than_the_ratings_say(reason, honest):
     from kodyfin import reasons

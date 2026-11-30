@@ -209,10 +209,21 @@ def test_three_themes_at_most():
     ("Series de suspense", ""),  # a kind and a genre, nothing more
     ("Suspense de los 90", ""),  # a genre and a decade
     ("Si os gustó Orilla Norte", ""),  # a title the household watched
+    ("Si te gustó Orilla Norte", ""),
     ("Un thriller que se alarga y se alarga sin parar nunca jamás", ""),  # too long
+    # In the singular: kodyfin never speaks to the viewer in the plural
+    ("Series de misterio para vuestras tardes", "Series de misterio para tus tardes"),
+    ("Thrillers que os dejarán sin aliento", "Thrillers que te dejarán sin aliento"),
 ])
 def test_names_are_cleaned(name, kept):
     assert themes.clean_name(name, themes.watched_names(THEMES_INPUT["history"])) == kept
+
+
+def test_a_name_kept_in_the_plural_reads_in_the_singular():
+    # Named before 30 November 2026, it may stay for a few days (carry): it shows in the singular
+    record = {"state": ai.OK, "themes": [{"name": "Series de misterio para vuestras tardes", "ids": ["t1"], "4k": []}]}
+    assert [row["name"] for row in themes.shown(record)] == ["Series de misterio para tus tardes"]
+    assert record["themes"][0]["name"] == "Series de misterio para vuestras tardes"  # the record as it was
 
 
 def test_a_name_said_lately_or_twice_goes():

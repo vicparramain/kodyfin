@@ -1142,7 +1142,7 @@ msgstr "con Gemini"
 
 msgctxt "#31823"
 msgid "Going over what you've watched…"
-msgstr "Repasando lo que habéis visto…"
+msgstr "Repasando lo que has visto…"
 
 msgctxt "#31824"
 msgid "What did I miss?"
@@ -1195,7 +1195,7 @@ msgstr "Filas temáticas"
 
 msgctxt "#31780"
 msgid "A title, a person or what you feel like"
-msgstr "Un título, una persona o lo que os apetece"
+msgstr "Un título, una persona o lo que te apetece"
 
 msgctxt "#31781"
 msgid "I didn't hear you"
@@ -1203,7 +1203,7 @@ msgstr "No te he oído"
 
 msgctxt "#31785"
 msgid "Say a title, a person or what you feel like"
-msgstr "Di un título, una persona o lo que os apetece"
+msgstr "Di un título, una persona o lo que te apetece"
 
 # Ajustes, Reproducción, Saltos: an anime's next episode past MyAnimeList's filler and recaps
 # (kodyfin.filler, mockups 122 to 124)
