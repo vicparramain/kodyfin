@@ -763,9 +763,9 @@ def still_open():
     window_id = HOME.getProperty("kodyfin.search.window")
     if not window_id.isdigit():
         return None
-    try:
-        xbmcgui.Window(int(window_id))  # raises when Kodi has no window of that id
-    except Exception:  # Kodi's "Window id does not exist"
+    # Its xmlfile property, never xbmcgui.Window(id): that raises for a window gone, and Kodi logs
+    # "EXCEPTION: Window id does not exist" each time
+    if not xbmc.getInfoLabel("Window({}).Property(xmlfile)".format(window_id)):
         HOME.clearProperty("kodyfin.search.window")  # left by a script that ended abruptly
         return None
     return int(window_id)
