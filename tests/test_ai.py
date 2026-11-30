@@ -385,6 +385,27 @@ def test_a_series_meets_a_film_genre_by_what_tmdb_files_series_under():
         "Series:tmdb:kd", "Series:tmdb:kc", "Series:tmdb:tn"}
 
 
+@pytest.mark.parametrize("premise, genres", [
+    ("Un pueblo costero donde los fantasmas de los ahogados vuelven cada invierno.", ["Terror"]),
+    ("A widow is haunted by her late husband.", ["Terror"]),
+    ("Dos desconocidos se enamoran en Seúl.", ["Romance"]),
+    ("An unlikely couple falls in love.", ["Romance"]),
+    ("Un comando persigue a un terrorista por Europa.", []),  # a terrorist is no horror
+    ("Una espía del Reino Unido.", ["Suspense"]),  # nor a kingdom a fantasy
+    ("Poseidón y los dioses del Olimpo.", []),
+    ("Realmente quiere volver a una escuela concertada.", []),  # Spanish words under English stems
+    ("A doctor demonstrates a cure on the spectrum.", []),
+    ("Una joven bruja aprende magia en una escuela.", ["Fantasía"]),
+    ("Una intriga palaciega del siglo XVIII.", ["Historia"]),
+    ("Una start-up del siglo XXI, basada en hechos reales.", []),  # the present day, true events: no period
+    ("Un hacker ha pirateado su cerebro.", []),
+    ("Una banda de rock busca su primer éxito.", ["Música"]),
+    ("", []),
+])
+def test_a_premise_reads_as_the_genres_series_never_carry(premise, genres):
+    assert ai.premise_genres(premise) == genres
+
+
 def test_the_childrens_libraries_come_in_only_when_asked_for():
     pool = ai.Pool(pool_catalog())
     family = pool.candidates(pool.wish("una peli familiar", TODAY))
