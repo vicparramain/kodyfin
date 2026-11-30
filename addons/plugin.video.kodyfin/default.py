@@ -18,6 +18,11 @@ elif sys.argv[1:2] == ["trakt"]:
 
     traktlogin.run()
 else:
-    from resources.lib import router
+    # A page or a page row kept from its last opening lists at once, without the router
+    # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
+    from resources.lib import fastpage
 
-    router.run(sys.argv)
+    if not fastpage.attempt(sys.argv):
+        from resources.lib import router
+
+        router.run(sys.argv)
