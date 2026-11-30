@@ -1,0 +1,837 @@
+"""tools/tvnight.py and tools/tvprobe.py against made-up TV output: never a real adb, never the TV.
+
+A FakeTV answers the adb commands the steps send (packages, settings, CEC, the display) from its
+own state, and fails on anything else; every Device here runs "fake-adb" against "fake:5555"."""
+
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+import tvnight  # noqa: E402
+import tvprobe  # noqa: E402
+
+PM_F = """package:/system/app/Feedback/Feedback.apk=com.google.android.feedback
+package:/data/app/~~Zk3x0a==/com.netflix.ninja-Hq1Yw9==/base.apk=com.netflix.ninja
+package:/product/priv-app/LauncherX/LauncherX.apk=com.google.android.apps.tv.launcherx
+package:/system/app/AdServices/AdServices.apk=com.google.android.adservices.api
+package:/data/app/~~abc=/org.xbmc.kodi-1==/base.apk=org.xbmc.kodi
+"""
+
+# ----- parsers ---------------------------------------------------------------------------------------
+
+
+def test_pm_lists_keep_the_name_after_the_last_equals():
+    found = tvnight.parse_pm_list(PM_F)
+    assert found["com.netflix.ninja"] == "/data/app/~~Zk3x0a==/com.netflix.ninja-Hq1Yw9==/base.apk"
+    assert found["org.xbmc.kodi"] == "/data/app/~~abc=/org.xbmc.kodi-1==/base.apk"
+    plain = tvnight.parse_pm_list("package:com.foo.bar\r\npackage:com.baz.qux uid:10123\nnoise\n")
+    assert plain == {"com.foo.bar": None, "com.baz.qux": None}
+
+
+def test_settings_list_reads_values_with_equals_and_empty_ones():
+    found = tvnight.parse_settings_list("a_key=1\nwith_eq=x=y\nempty=\n  continuation of a value\nnull_one=null\n")
+    assert found == {"a_key": "1", "with_eq": "x=y", "empty": "", "null_one": "null"}
+
+
+def test_cec_display_role_and_component_parsers():
+    assert tvnight.parse_cec("power_control_mode = to_tv\n", "power_control_mode") == "to_tv"
+    assert tvnight.parse_cec("java.lang.IllegalArgumentException: Setting not allowed\n", "power_control_mode") is None
+    assert tvnight.parse_preferred_mode("User preferred display mode: null\n") == "null"
+    assert tvnight.parse_preferred_mode("User preferred display mode: 3840 2160 60.0\n") == "3840 2160 60.0"
+    assert tvnight.parse_match_pref("Match content frame rate type: 1\n") == "1"
+    assert tvnight.parse_role_holders("com.google.android.apps.tv.launcherx\n") == ["com.google.android.apps.tv.launcherx"]
+    brief = ("2 activities found:\n  Activity #0:\n    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1"
+             " isDefault=true\n    com.google.android.apps.tv.launcherx/.home.HomeActivity\n  Activity #1:\n"
+             "    priority=-1000 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n"
+             "    com.google.android.tungsten.setupwraith/com.google.android.libraries.tv.RecoveryActivity\n")
+    assert tvnight.parse_components(brief) == [
+        "com.google.android.apps.tv.launcherx/.home.HomeActivity",
+        "com.google.android.tungsten.setupwraith/com.google.android.libraries.tv.RecoveryActivity"]
+
+
+def test_accessibility_keeps_other_services_and_adds_ours_once():
+    assert tvnight.merge_accessibility("null") == tvnight.COMPANION_REDIRECT
+    other = "com.other.app/.Helper"
+    assert tvnight.merge_accessibility(other) == other + ":" + tvnight.COMPANION_REDIRECT
+    ours = "com.kodyfin.home/.home.RedirectService"
+    assert tvnight.merge_accessibility(other + ":" + ours) == other + ":" + ours
+
+
+def test_redirect_state_reads_the_key_filter_capability():
+    dump = ("Bound services:{Service[label=Kodyfin Home: Google TV's home opens Kodyfin, feedbackType[FEEDBACK_GENERIC],"
+            " capabilities=0, eventTypes=TYPES_WINDOW_STATE_CHANGED]}\n"
+            "Enabled services:{{com.kodyfin.home/com.kodyfin.home.home.RedirectService}}\n")
+    assert tvnight.redirect_state(dump) == (True, False)
+    assert tvnight.redirect_state(dump.replace("capabilities=0", "capabilities=8")) == (True, True)
+    assert tvnight.redirect_state("Enabled services:{}\n") == (False, None)
+
+
+def test_companion_log_prints_counts_and_timings_never_titles():
+    log = ("11-30 21:00:01.000 I/KodyfinHome( 999): listings granted: com.netflix.ninja: watchnext=2 channels=0 programs=0\n"
+           "11-30 21:00:02.000 W/KodyfinHome( 999): Seguir viendo: Unable to resolve host example.invalid\n"
+           "11-30 21:00:03.000 I/KodyfinHome( 999): Kodi answered after 412 ms\n"
+           "11-30 21:00:03.100 I/KodyfinHome( 999): sent [Home] after 450 ms\n")
+    keep, others = tvnight.companion_counts(log)
+    assert keep == ["listings granted: com.netflix.ninja: watchnext=2 channels=0 programs=0",
+                    "Kodi answered after 412 ms", "sent [Home] after 450 ms"]
+    assert others == 1
+    counts = tvnight.apps_json_counts(json.dumps({"apps": [{}, {}], "continue": [{"source": "netflix"}, {"source": "netflix"},
+                                                 {"source": "watchlist"}], "youtube": {"items": [1, 2, 3]}, "listings": True}))
+    assert counts == {"apps": 2, "continue": {"netflix": 2, "watchlist": 1}, "youtube": 3, "listings": True}
+
+
+def test_apps_rows_put_installed_apps_first_with_their_names():
+    components = tvnight.parse_components(
+        "    com.netflix.ninja/.MainActivity\n    org.xbmc.kodi/.Splash\n"
+        "    com.google.android.apps.tv.launcherx/.Apps\n    com.netflix.ninja/.Other\n")
+    rows = tvnight.apps_rows(components, tvnight.parse_pm_list(PM_F), {"org.xbmc.kodi": "Kodi 22"})
+    assert [(row["label"], row["package"], row["system"]) for row in rows] == [
+        ("Kodi 22", "org.xbmc.kodi", False), ("Netflix", "com.netflix.ninja", False),
+        ("", "com.google.android.apps.tv.launcherx", True)]
+
+
+def edid_bytes():
+    edid = bytearray(256)
+    edid[0:8] = b"\x00\xff\xff\xff\xff\xff\xff\x00"
+    maker = ((ord("S") - 64) << 10) | ((ord("A") - 64) << 5) | (ord("M") - 64)
+    edid[8], edid[9] = maker >> 8, maker & 0xFF
+    edid[10], edid[11], edid[16], edid[17] = 0x34, 0x12, 10, 32
+    edid[54:72] = bytes([0, 0, 0, 0xFC, 0]) + b"QE65LS03B\n   "
+    edid[126] = 1
+    block = bytearray(128)
+    block[0], block[1] = 0x02, 0x03
+    data = bytearray()
+    data += bytes([(1 << 5) | 6, (1 << 3) | 1, 0x07, 0x07, (10 << 3) | 5, 0x06, 0x01])  # LPCM 2ch; E-AC3 6ch JOC
+    data += bytes([(3 << 5) | 7, 0x03, 0x0C, 0x00, 0x10, 0x00, 0x00, 60])  # HDMI VSDB 1.0.0.0, 300 MHz
+    data += bytes([(7 << 5) | 3, 6, 0x0D, 0x01])  # HDR static metadata: SDR, ST2084, HLG
+    block[2] = 4 + len(data)
+    block[4:4 + len(data)] = data
+    edid[128:256] = block
+    return bytes(edid)
+
+
+def test_edid_summary_reads_maker_audio_and_hdmi_blocks():
+    lines = tvnight.edid_summary(edid_bytes())
+    assert lines[0].startswith("maker SAM  product 0x1234")
+    assert "name QE65LS03B" in lines
+    assert "audio LPCM 2ch 32,44.1,48 kHz" in lines
+    assert "audio E-AC3 6ch 44.1,48 kHz +JOC (Atmos)" in lines
+    assert "HDMI VSDB physical address 1.0.0.0  max TMDS 300 MHz" in lines
+    assert "HDR static metadata, EOTFs: SDR, ST2084/HDR10, HLG" in lines
+    assert tvnight.edid_summary(b"") == ["no EDID (0 bytes)"]
+
+
+# ----- the plans: debloat and settings ---------------------------------------------------------------
+
+
+def test_debloat_targets_are_batch_a_and_b_only_by_name():
+    assert tvnight.debloat_targets() == list(tvnight.DEBLOAT_A)
+    assert tvnight.debloat_targets(["videos"])[-1] == "com.google.android.videos"
+    with pytest.raises(SystemExit):
+        tvnight.debloat_targets(["com.google.android.apps.tv.launcherx"])
+    assert not tvnight.find_never(tvnight.DEBLOAT_A + tuple(tvnight.DEBLOAT_B.values()))
+    for never in ("com.google.android.apps.tv.launcherx", "com.google.android.tungsten.setupwraith",
+                  "com.google.android.katniss", "com.google.android.tv.remote.service",
+                  "com.google.android.apps.mediashell", "com.android.vending", "com.google.android.gms",
+                  "com.google.android.gsf", "com.android.tv.settings", "com.google.android.tv.dfuservice",
+                  "com.google.android.tv.overlay.dfuservice", "com.android.providers.tv", "org.xbmc.kodi",
+                  "com.kodyfin.home", "android", "com.android.systemui", "rm -rf /"):
+        assert tvnight.find_never([never]) == [never], never
+
+
+def test_debloat_states_from_the_lists():
+    states = tvnight.debloat_states(["a.b", "c.d", "e.f"], {"a.b": None, "c.d": None}, {"c.d": None})
+    assert states == {"a.b": "enabled", "c.d": "disabled", "e.f": "missing"}
+
+
+def write_backup(folder, settings=None, cec=None, prefs=None, packages=PM_F, disabled=""):
+    folder.mkdir(parents=True, exist_ok=True)
+    settings = settings or {}
+    for namespace in ("global", "secure", "system"):
+        (folder / "settings-{}.txt".format(namespace)).write_text(
+            "".join("{}={}\n".format(k, v) for k, v in settings.get(namespace, {"some_key": "1"}).items()), encoding="utf-8")
+    (folder / "cec-settings.txt").write_text(cec if cec is not None else (
+        "hdmi_cec_enabled = 1\npower_control_mode = broadcast\npower_state_change_on_active_source_lost = standby_now\n"
+        "volume_control_enabled = 1\n"), encoding="utf-8")
+    (folder / "display-prefs.txt").write_text(prefs if prefs is not None else (
+        "Match content frame rate type: 1\nUser preferred display mode: null\nUser disabled HDR types: []\n"),
+        encoding="utf-8")
+    (folder / "packages-f.txt").write_text(packages, encoding="utf-8")
+    (folder / "packages-d.txt").write_text(disabled, encoding="utf-8")
+    (folder / "index.json").write_text("[]", encoding="utf-8")
+
+
+def test_settings_plan_from_a_backup(tmp_path):
+    write_backup(tmp_path, settings={
+        "global": {"encoded_surround_output": "1", "hdr_conversion_mode": "2", "window_animation_scale": "0.5"},
+        "secure": {"minimal_post_processing_allowed": "0", "sleep_timeout": "-1"},
+        "system": {"screen_off_timeout": "900000"}})
+    current = tvnight.current_from_backup(tmp_path)
+    rows = {item.key: (value, action) for item, value, action in tvnight.settings_rows(tvnight.select_items(), current)}
+    assert rows["secure/match_content_frame_rate"] == ("null", "change")
+    assert rows["secure/minimal_post_processing_allowed"] == ("0", "same")
+    assert rows["global/encoded_surround_output"] == ("1", "change")
+    assert rows["cec/hdmi_cec_enabled"] == ("1", "same")
+    assert rows["cec/power_control_mode"] == ("broadcast", "change")
+    assert rows["cec/power_state_change_on_active_source_lost"] == ("standby_now", "change")
+    assert rows["system/screen_off_timeout"] == ("900000", "same")
+    assert rows["secure/sleep_timeout"] == ("-1", "change")
+    assert rows["secure/attentive_timeout"] == ("null", "change")
+    assert "global/window_animation_scale" not in rows  # optional
+    checks = {key: ok for key, value, ok, note in tvnight.check_rows(current)}
+    assert checks == {"global/hdr_conversion_mode": False, "global/are_user_disabled_hdr_formats_allowed": True,
+                      "global/user_disabled_hdr_formats": True, "global/low_power_standby_enabled": False}
+    assert current["match_pref"] == "1"
+
+
+def test_optional_groups_replace_and_select(tmp_path):
+    keys = {item.key: item.target for item in tvnight.select_items(["surround-manual", "animations"])}
+    assert keys["global/encoded_surround_output"] == "3"
+    assert keys["global/encoded_surround_output_enabled_formats"] == "5,6,18"
+    assert keys["global/window_animation_scale"] == "0.5"
+    only = tvnight.select_items(only=["power_control_mode", "secure/sleep_timeout"])
+    assert [item.key for item in only] == ["cec/power_control_mode", "secure/sleep_timeout"]
+    skipped = tvnight.select_items(skip=["attentive_timeout"])
+    assert "secure/attentive_timeout" not in [item.key for item in skipped]
+    with pytest.raises(SystemExit):
+        tvnight.select_items(["everything"])
+
+
+def test_undo_of_each_kind():
+    items = {item.key: item for item in tvnight.SETTINGS if item.group in ("default", "resolution")}
+    match = items["secure/match_content_frame_rate"]
+    assert match.undo("null", "1") == [{"shell": "settings delete secure match_content_frame_rate"},
+                                       {"shell": "cmd display set-match-content-frame-rate-pref 1"}]
+    assert match.undo("0") == [{"shell": "settings put secure match_content_frame_rate 0"}]
+    assert items["cec/power_control_mode"].undo("broadcast") == [
+        {"shell": "cmd hdmi_control cec_setting set power_control_mode broadcast"}]
+    mode = items["display/user_preferred_mode"]
+    assert mode.undo("null") == [{"shell": "cmd display clear-user-preferred-display-mode"}]
+    assert mode.undo("1920 1080 60.0") == [{"shell": "cmd display set-user-preferred-display-mode 1920 1080 60.0"}]
+    assert tvnight.values_equal("3840 2160 60.0", "3840 2160 60") and not tvnight.values_equal("1", "2")
+
+
+def test_backup_diff(tmp_path):
+    write_backup(tmp_path / "a", settings={"secure": {"sleep_timeout": "-1"}}, disabled="")
+    write_backup(tmp_path / "b", settings={"secure": {"sleep_timeout": "1800000", "new_key": "x"}},
+                 disabled="package:com.google.android.feedback\n")
+    lines = tvnight.backup_diff(tmp_path / "a", tmp_path / "b")
+    assert "+ desactivados com.google.android.feedback" in lines
+    assert "~ secure/sleep_timeout: -1 -> 1800000" in lines
+    assert "~ secure/new_key: (no) -> x" in lines
+
+
+# ----- the session, the journal and the steps against a fake TV --------------------------------------
+
+
+class FakeTV(object):
+    """Answers what the steps send, from its own state; anything else fails the test."""
+
+    def __init__(self, packages=PM_F, disabled=(), settings=None, cec=None):
+        self.calls = []
+        self.packages = tvnight.parse_pm_list(packages)
+        self.disabled = set(disabled)
+        self.settings = settings or {"global": {}, "secure": {}, "system": {}}
+        self.cec = cec or {"hdmi_cec_enabled": "1", "power_control_mode": "broadcast",
+                           "power_state_change_on_active_source_lost": "standby_now", "volume_control_enabled": "1"}
+        self.match_pref = "1"
+        self.preferred = None
+        self.before_write = None
+
+    canned = {}
+
+    def __call__(self, argv, timeout):
+        assert argv[:3] == ["fake-adb", "-s", "fake:5555"] or argv[:2] == ["fake-adb", "connect"], argv
+        args = argv[3:]
+        self.calls.append(args)
+        if args[0] == "exec-out" and args[1].startswith("dumpsys SurfaceFlinger --edid"):
+            return 0, edid_bytes(), b""
+        if args[0] == "push":
+            return 0, b"1 file pushed", b""
+        if args[0] != "shell":
+            raise AssertionError("unexpected adb call: {}".format(args))
+        if args[1] in self.canned:
+            answer = self.canned[args[1]]
+            answer = answer(self) if callable(answer) else answer
+            return (answer[0], answer[1].encode("utf-8"), b"") if isinstance(answer, tuple) else (0, answer.encode("utf-8"), b"")
+        return 0, self.shell(args[1]).encode("utf-8"), b""
+
+    def writes(self):
+        return [call[1] for call in self.calls if re.match(r"(pm (disable|enable)|settings (put|delete)|"
+                                                           r"cmd hdmi_control cec_setting set|cmd display set|sync)", call[1])]
+
+    def shell(self, command):
+        words = shlex.split(command)
+        if re.match(r"(pm (disable|enable)|settings (put|delete)|cmd hdmi_control cec_setting set|cmd display set)",
+                    command) and self.before_write:
+            self.before_write(command)
+        if words[:3] == ["pm", "list", "packages"]:
+            flags = [w for w in words[3:] if w.startswith("-")]
+            names = [w for w in words[3:] if not w.startswith("-")]
+            chosen = [p for p in self.packages if (not names or names[0] in p)
+                      and ("-d" not in flags or p in self.disabled) and ("-e" not in flags or p not in self.disabled)]
+            return "".join("package:{}\n".format(p) for p in chosen)
+        if words[:3] == ["pm", "disable-user", "--user"]:
+            self.disabled.add(words[4])
+            return "Package {} new state: disabled-user\n".format(words[4])
+        if words[:3] == ["pm", "enable", "--user"]:
+            self.disabled.discard(words[4])
+            return "Package {} new state: enabled\n".format(words[4])
+        if words == ["sync"]:
+            return ""
+        if words[:2] == ["settings", "get"]:
+            return self.settings[words[2]].get(words[3], "null") + "\n"
+        if words[:2] == ["settings", "put"]:
+            self.settings[words[2]][words[3]] = words[4]
+            return ""
+        if words[:2] == ["settings", "delete"]:
+            self.settings[words[2]].pop(words[3], None)
+            return "Deleted 1 rows\n"
+        if words[:4] == ["cmd", "hdmi_control", "cec_setting", "get"]:
+            return "{} = {}\n".format(words[4], self.cec[words[4]])
+        if words[:4] == ["cmd", "hdmi_control", "cec_setting", "set"]:
+            self.cec[words[4]] = words[5]
+            return "{} = {}\n".format(words[4], words[5])
+        if command == "cmd display get-match-content-frame-rate-pref":
+            return "Match content frame rate type: {}\n".format(self.match_pref)
+        if words[:3] == ["cmd", "display", "set-match-content-frame-rate-pref"]:
+            self.match_pref = words[3]
+            return ""
+        if command == "cmd display get-user-preferred-display-mode":
+            return "User preferred display mode: {}\n".format(self.preferred or "null")
+        if command.startswith("p=$(pidof -s org.xbmc.kodi);"):  # measure cpu's loop
+            return "100.00 500 100\n101.00 520 105\n102.00 560 110\n"
+        raise AssertionError("unexpected command: " + command)
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch):
+    monkeypatch.setenv(tvnight.ROOT_ENV, str(tmp_path / "backups"))
+    monkeypatch.delenv(tvnight.SESSION_ENV, raising=False)
+    return tmp_path / "backups"
+
+
+def run(argv, tv=None, kodi=None):
+    lines = []
+
+    def factory(session, writes):
+        if tv is None:
+            raise AssertionError("this step must not reach the TV")
+        return tvnight.Device(session, "fake-adb", "fake:5555", writes, runner=tv)
+    code = tvnight.main(argv, device_factory=factory, kodi_factory=kodi, out=lines.append)
+    return code, "\n".join(lines)
+
+
+def only_session(root):
+    folders = [folder for folder in root.iterdir() if folder.is_dir()]
+    assert len(folders) == 1
+    return folders[0]
+
+
+def test_sessions_are_reused_for_18_hours(tmp_path):
+    import datetime
+    now = datetime.datetime(2026, 11, 30, 21, 5)
+    first = tvnight.choose_session(tmp_path, now=now)
+    assert first.name == "2026-11-30_2105"
+    first.mkdir()
+    assert tvnight.choose_session(tmp_path, now=now + datetime.timedelta(hours=4)) == first  # past midnight too
+    later = tvnight.choose_session(tmp_path, now=now + datetime.timedelta(hours=20))
+    assert later != first and later.name == "2026-12-01_1705"
+    assert tvnight.choose_session(tmp_path, "mine", now) == tmp_path / "mine"
+    with pytest.raises(SystemExit):
+        tvnight.Session(root=tvnight.REPO / "build" / "x")  # never inside the repo
+
+
+def test_secrets_never_reach_the_screen_or_the_log(root, monkeypatch):
+    monkeypatch.delenv("TVNIGHT_TV", raising=False)
+    monkeypatch.setattr(tvnight, "read_env", lambda: {"TV_ADB_ADDRESS": "192.0.2.7:5555", "KODI_HTTP_PORT": "8080",
+                                                      "KODI_TV_HTTP_PASSWORD": "s3cretpass", "KODI_HTTP_USER": "kodi"})
+    lines = []
+    session = tvnight.Session(out=lines.append)
+    session.say("adb: device '192.0.2.7:5555' not found; http://192.0.2.7:8080 as kodi with s3cretpass")
+    assert lines == ["adb: device '$TV' not found; http://$TV_HOST:8080 as kodi with <KODI_TV_HTTP_PASSWORD>"]
+    assert "192.0.2.7" not in (session.path / "tvnight.log").read_text(encoding="utf-8")
+
+
+def test_plans_read_only_the_backup(root):
+    code, out = run(["debloat", "plan"])
+    assert code == 1 and "No hay copia" in out
+    session = tvnight.choose_session(root)
+    write_backup(session / "backup-before", disabled="package:com.google.android.adservices.api\n")
+    code, out = run(["debloat", "plan", "--with", "videos"])
+    assert code == 0
+    assert re.search(r"com\.google\.android\.feedback\s+activo -> se desactiva", out)
+    assert re.search(r"com\.google\.android\.adservices\.api\s+ya desactivado", out)
+    assert re.search(r"com\.google\.android\.apps\.tv\.netoscope\s+no está", out)
+    assert "com.google.android.videos" in out
+    code, out = run(["settings", "plan"])
+    assert code == 0 and "secure/match_content_frame_rate" in out and "!! global/hdr_conversion_mode" in out
+
+
+def test_debloat_without_yes_changes_nothing(root):
+    tv = FakeTV()
+    code, out = run(["debloat", "apply"], tv)
+    assert code == 0
+    assert not [w for w in tv.writes()]
+    assert "(prueba) adb -s $TV shell 'pm disable-user --user 0 com.google.android.feedback'" in out
+    assert not (only_session(root) / "journal.jsonl").exists()
+    tv2 = FakeTV()
+    run(["debloat", "apply", "--yes", "--dry-run"], tv2)
+    assert not tv2.writes()
+
+
+def test_debloat_writes_its_undo_before_each_disable_and_restores(root):
+    tv = FakeTV(disabled={"com.google.android.adservices.api"})
+    seen = []
+
+    def check(command):
+        session = only_session(root)
+        journal = (session / "journal.jsonl").read_text(encoding="utf-8")
+        package = command.split()[-1]
+        if command.startswith("pm disable-user"):
+            assert '"name": "{}"'.format(package) in journal
+            assert "pm enable --user 0 " + package in (session / "restore-debloat.sh").read_text(encoding="utf-8")
+            seen.append(package)
+    tv.before_write = check
+    code, out = run(["debloat", "apply", "--yes"], tv)
+    assert code == 0, out
+    assert seen == ["com.google.android.feedback"]  # the only one installed and enabled
+    assert tv.disabled == {"com.google.android.adservices.api", "com.google.android.feedback"}
+    assert "Coinciden con lo previsto" in out
+    disables = [c for c in tv.writes() if c.startswith("pm disable-user")]
+    assert disables == ["pm disable-user --user 0 com.google.android.feedback"]
+    assert tv.writes()[-1] == "sync"
+    code, out = run(["debloat", "restore", "--yes"], tv)
+    assert code == 0, out
+    assert tv.disabled == {"com.google.android.adservices.api"}  # what was disabled before stays so
+    code, out = run(["debloat", "restore", "--yes"], tv)
+    assert "Nada que deshacer" in out
+
+
+def test_settings_apply_and_restore_round_trip(root):
+    tv = FakeTV(settings={"global": {"encoded_surround_output": "1"}, "secure": {"sleep_timeout": "-1"},
+                          "system": {"screen_off_timeout": "900000"}})
+    original = json.loads(json.dumps(tv.settings)), dict(tv.cec)
+    code, out = run(["settings", "apply"], tv)
+    assert code == 0 and not tv.writes()
+    order = []
+    tv.before_write = lambda command: order.append(
+        (command, (only_session(root) / "journal.jsonl").read_text(encoding="utf-8").count('"event": "planned"')))
+    code, out = run(["settings", "apply", "--yes"], tv)
+    assert code == 0, out
+    assert len(order) == 7 and all(planned == 7 for _, planned in order)  # every undo written before any change
+    assert tv.settings["secure"]["match_content_frame_rate"] == "2"
+    assert tv.settings["global"]["encoded_surround_output"] == "0"
+    assert tv.settings["secure"]["attentive_timeout"] == "14400000"
+    assert tv.cec["power_control_mode"] == "to_tv" and tv.cec["power_state_change_on_active_source_lost"] == "none"
+    script = (only_session(root) / "restore-settings.sh").read_text(encoding="utf-8")
+    assert "settings delete secure match_content_frame_rate" in script
+    tv.match_pref = "2"
+    tv.before_write = None
+    code, out = run(["settings", "restore", "--yes"], tv)
+    assert code == 0, out
+    assert (tv.settings, tv.cec) == original
+    assert tv.match_pref == "1"  # the live value back too, as the key was unset
+
+
+def test_journal_undoes_only_what_started_newest_first(tmp_path):
+    journal = tvnight.Journal(tmp_path / "journal.jsonl")
+    first = journal.plan("r1", "settings", "settings", "a", ["x"], [{"shell": "undo a"}], "1")
+    second = journal.plan("r1", "settings", "settings", "b", ["y"], [{"shell": "undo b"}], "2")
+    journal.plan("r1", "settings", "settings", "c", ["z"], [{"shell": "undo c"}], "3")  # never started
+    journal.mark(first, "applying")
+    journal.mark(first, "done")
+    journal.mark(second, "applying")
+    journal.mark(second, "done", ok=False)
+    assert [entry["name"] for entry in journal.to_undo("settings")] == ["b", "a"]
+    journal.mark(second, "undone", ok=True)
+    assert [entry["name"] for entry in journal.to_undo("settings")] == ["a"]
+    assert journal.to_undo("debloat") == []
+
+
+class FakeKodi(object):
+    def __init__(self, session):
+        self.events = FakeKodi.events
+        self.session = session
+        self.settings = {"audiooutput.dtspassthrough": True, "audiooutput.channels": 1, "videoplayer.seeksteps": [-10, 10]}
+
+    def snapshot(self):
+        self.events.append("snapshot")
+        wanted = [("passthrough", "audiooutput.dtspassthrough", False), ("passthrough", "audiooutput.channels", 8),
+                  ("seek", "videoplayer.seeksteps", [-10, 10])]
+        return {"wanted": wanted, "current": {key: self.settings[key] for _, key, _ in wanted},
+                "extra": [("plugin.video.jellycon", "promptPlayNextEpisodePercentage", "100", "95")],
+                "versioncheck": True, "versioncheck_id": "service.xbmc.versioncheck",
+                "passthrough_device": "audiooutput.passthroughdevice", "device_now": "AUDIOTRACK:AudioTrack (IEC)"}
+
+    def versions(self):
+        return {"plugin.video.kodyfin": "0.1.0"}
+
+    def apply(self):
+        journal = (self.session.path / "journal.jsonl").read_text(encoding="utf-8")
+        assert '"value": true' in journal and '"key": "audiooutput.channels", "value": 1' in journal
+        self.events.append("apply")
+        self.settings.update({"audiooutput.dtspassthrough": False, "audiooutput.channels": 8})
+        return True, None, ""
+
+    def push(self, ids):
+        self.events.append("push")
+        return True, None, "".join("{}: done in 1.0 s\n".format(addon) for addon in ids)
+
+    def clean_restart(self):
+        self.events.append("restart")
+        return True
+
+    def setting(self, key):
+        return self.settings[key]
+
+    def status(self):
+        return "target: tv | Kodi 22.0"
+
+    def undo(self, action):
+        self.events.append(("undo", action.get("key") or action.get("addon")))
+        return True, ""
+
+
+def test_kodi_step_journals_then_applies_pushes_and_restarts(root, monkeypatch):
+    monkeypatch.setattr(tvnight, "git", lambda *args: {"--abbrev-ref": "main", "--short": "a85dbbd"}.get(
+        args[1] if len(args) > 1 else "", ""))
+    FakeKodi.events = []
+    code, out = run(["kodi"], kodi=FakeKodi)
+    assert code == 0 and FakeKodi.events == ["snapshot"]
+    assert "audiooutput.dtspassthrough" in out and "(prueba) python tools/dev.py push" in out
+    code, out = run(["kodi", "--yes"], kodi=FakeKodi)
+    assert code == 0, out
+    assert FakeKodi.events == ["snapshot", "snapshot", "apply", "push", "restart"]
+    assert "Add-ons instalados: 7 de 7" in out and "siguen puestos" in out
+    FakeKodi.events = []
+    code, out = run(["kodi", "restore", "--yes"], kodi=FakeKodi)
+    assert code == 0, out
+    assert ("undo", "audiooutput.channels") in FakeKodi.events and FakeKodi.events[-1] == "restart"
+
+
+def backup_answers(disabled="package:com.google.android.adservices.api\n"):
+    answers = {command: "" for _, command in tvnight.BACKUP}
+    answers.update({
+        "pm list packages -f": PM_F,
+        "pm list packages -d": disabled,
+        "settings list global": "encoded_surround_output=1\nhdr_conversion_mode=2\n",
+        "settings list secure": "sleep_timeout=-1\nandroid_id=0000\n",
+        "settings list system": "screen_off_timeout=900000\n",
+        "cmd package resolve-activity --brief " + tvnight.HOME_QUERY:
+            "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n"
+            "com.google.android.apps.tv.launcherx/.home.HomeActivity\n",
+        "cmd role get-role-holders --user 0 android.app.role.HOME": "com.google.android.apps.tv.launcherx\n",
+        "settings get secure enabled_accessibility_services; settings get secure accessibility_enabled": "null\nnull\n",
+        "dumpsys SurfaceFlinger --display-id": 'Display 4619827259835644672 (HWC display 0): port=0 pnpId=SAM\n',
+        "pidof org.xbmc.kodi || true": "4242\n",
+        "appops get org.xbmc.kodi MANAGE_EXTERNAL_STORAGE": "MANAGE_EXTERNAL_STORAGE: allow; time=+1d\n",
+        "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'":
+            "  topResumedActivity=ActivityRecord{b3c u0 org.xbmc.kodi/.Main t12}\n",
+    })
+    answers[[c for _, c in tvnight.BACKUP if "JSONRPC.Ping" in c][0]] = '{"id":1,"jsonrpc":"2.0","result":"pong"}'
+    answers[[c for _, c in tvnight.BACKUP if c.startswith("dumpsys meminfo")][0]] = (1, "")  # a failure is kept going
+    return answers
+
+
+def test_backup_takes_everything_read_only_and_diffs(root):
+    tv = FakeTV()
+    tv.canned = backup_answers()
+    code, out = run(["backup"], tv)
+    assert code == 0, out
+    assert not tv.writes()
+    folder = only_session(root) / "backup-before"
+    for name, _ in tvnight.BACKUP:
+        assert (folder / name).exists(), name
+    assert (folder / "edid-4619827259835644672.bin").read_bytes() == edid_bytes()
+    assert "maker SAM" in (folder / "edid-4619827259835644672.txt").read_text(encoding="utf-8")
+    assert "Paquetes: 5 instalados, 1 desactivados." in out
+    assert "rol HOME: com.google.android.apps.tv.launcherx" in out
+    assert "JSON-RPC local (TCP 9090): responde" in out and "acceso a todos los archivos: allow" in out
+    assert "En pantalla: org.xbmc.kodi/.Main" in out and "Sin respuesta útil: meminfo.txt" in out
+    tv.canned = backup_answers("package:com.google.android.adservices.api\npackage:com.google.android.feedback\n")
+    code, out = run(["backup", "--label", "after"], tv)
+    assert code == 0 and (only_session(root) / "backup-after").is_dir()
+    code, out = run(["backup", "diff"])
+    assert "+ desactivados com.google.android.feedback" in out
+
+
+class CompanionTV(FakeTV):
+    """The Streamer as the companion's report describes it: set-home-activity says Success and
+    changes nothing while launcherx is enabled."""
+
+    def __init__(self):
+        FakeTV.__init__(self)
+        self.companion = False
+        self.granted = False
+        self.home = "com.google.android.apps.tv.launcherx/.home.HomeActivity"
+        self.role = "com.google.android.apps.tv.launcherx"
+        logcat = ("11-30 21:00:01.000 I/KodyfinHome( 999): listings granted: com.netflix.ninja: watchnext=2 channels=0 programs=0\n"
+                  "11-30 21:00:01.100 W/KodyfinHome( 999): Seguir viendo: A Secret Title failed\n")
+        apps = json.dumps({"apps": [{"package": "com.netflix.ninja", "label": "Netflix"}], "listings": True,
+                           "continue": [{"source": "netflix", "title": "A Secret Title"}], "youtube": {"items": []}})
+
+        def install(tv):
+            tv.companion = True
+            return "Success\n"
+
+        def uninstall(tv):
+            tv.companion = False
+            return "Success\n"
+
+        def grant(tv):
+            tv.granted = True
+            return ""
+
+        def revoke(tv):
+            tv.granted = False
+            return ""
+
+        def accessibility(tv):
+            enabled = tv.settings["secure"].get("enabled_accessibility_services", "")
+            if "com.kodyfin.home" not in enabled:
+                return "Enabled services:{}\n"
+            return ("Bound services:{Service[label=Kodyfin Home: Google TV's home opens Kodyfin, capabilities=0, "
+                    "eventTypes=TYPES_WINDOW_STATE_CHANGED]}\nEnabled services:{{" + enabled + "}}\n")
+
+        def role_add(tv):
+            tv.role = "com.google.android.apps.tv.launcherx"
+            return ""
+        self.canned = {
+            "pm list packages com.kodyfin.home": lambda tv: "package:com.kodyfin.home\n" if tv.companion else "",
+            "pm install -r /data/local/tmp/kh.apk": install,
+            "pm uninstall com.kodyfin.home": uninstall,
+            "rm -f /data/local/tmp/kh.apk": "",
+            "dumpsys package com.kodyfin.home | grep -m1 versionName": "    versionName=0.1.0\n",
+            "dumpsys package com.kodyfin.home | grep android.permission.READ_TV_LISTINGS":
+                lambda tv: "      android.permission.READ_TV_LISTINGS: granted={}\n".format(str(tv.granted).lower()),
+            "pm grant com.kodyfin.home android.permission.READ_TV_LISTINGS": grant,
+            "pm revoke com.kodyfin.home android.permission.READ_TV_LISTINGS": revoke,
+            "date +'%m-%d %H:%M:%S.000'": "11-30 21:00:00.000\n",
+            "am start -n com.kodyfin.home/.SyncActivity": "Starting: Intent { cmp=com.kodyfin.home/.SyncActivity }\n",
+            "logcat -d -v time -T '11-30 21:00:00.000' -s KodyfinHome:V": logcat,
+            "cat /sdcard/Android/media/com.kodyfin.home/kodyfin/apps.json": apps,
+            "cmd package resolve-activity --brief " + tvnight.HOME_QUERY: lambda tv: "priority=0\n" + tv.home + "\n",
+            "cmd role get-role-holders --user 0 android.app.role.HOME": lambda tv: tv.role + "\n",
+            "cmd package set-home-activity --user 0 com.kodyfin.home/.HomeActivity": "Success\n",
+            "cmd package set-home-activity --user 0 com.google.android.apps.tv.launcherx/.home.HomeActivity": "Success\n",
+            "cmd role add-role-holder --user 0 android.app.role.HOME com.google.android.apps.tv.launcherx": role_add,
+            "dumpsys accessibility": accessibility,
+        }
+
+
+def test_companion_steps_and_their_undo(root, tmp_path, monkeypatch):
+    import zipfile
+    monkeypatch.setattr(tvnight.time, "sleep", lambda seconds: None)
+    apk = tmp_path / "app-release.apk"
+    with zipfile.ZipFile(apk, "w") as archive:
+        archive.writestr("AndroidManifest.xml", b"\x03\x00")
+        archive.writestr("classes.dex", b"dex\n")
+    tv = CompanionTV()
+    code, out = run(["companion", "install", "--apk", str(apk)], tv)
+    assert code == 0 and not tv.companion and "(prueba) adb -s $TV push" in out
+    assert not [call for call in tv.calls if call[0] == "push"]
+    code, out = run(["companion", "install", "--apk", str(apk), "--yes"], tv)
+    assert code == 0 and tv.companion and "instalado, versión 0.1.0" in out, out
+    script = only_session(root) / "restore-companion.sh"
+    assert "pm uninstall com.kodyfin.home" in script.read_text(encoding="utf-8")
+    code, out = run(["companion", "sync", "--yes"], tv)
+    assert code == 0 and tv.granted, out
+    assert "listings granted: com.netflix.ninja: watchnext=2" in out and "Secret" not in out
+    assert "apps.json: 1 apps, Seguir viendo netflix 1, YouTube 0 vídeos" in out
+    code, out = run(["companion", "home1", "--yes"], tv)
+    assert code == 0 and "no lo ha tomado" in out, out
+    code, out = run(["companion", "home2", "--yes"], tv)
+    assert code == 1 and "intento 1 sigue puesto" in out
+    code, out = run(["companion", "undo", "home1", "--yes"], tv)
+    assert code == 0, out
+    assert ["shell", "cmd package set-home-activity --user 0 com.google.android.apps.tv.launcherx/.home.HomeActivity"] in tv.calls
+    code, out = run(["companion", "home2", "--yes"], tv)
+    assert code == 0, out
+    assert tv.settings["secure"]["enabled_accessibility_services"] == tvnight.COMPANION_REDIRECT
+    assert tv.settings["secure"]["accessibility_enabled"] == "1"
+    assert "Redirección: activa; filtra teclas: no." in out
+    code, out = run(["companion", "undo", "all", "--yes"], tv)
+    assert code == 0, out
+    assert "enabled_accessibility_services" not in tv.settings["secure"]
+    assert "accessibility_enabled" not in tv.settings["secure"]
+    assert not tv.granted and not tv.companion
+    assert "pm uninstall" not in script.read_text(encoding="utf-8")  # nothing left to undo
+
+
+def test_apps_and_idle_cpu(root):
+    tv = FakeTV()
+    tv.canned = {
+        "cmd package query-activities --brief " + tvnight.LEANBACK_QUERY:
+            "2 activities found:\n  Activity #0:\n    priority=0\n    com.netflix.ninja/.MainActivity\n"
+            "  Activity #1:\n    priority=0\n    org.xbmc.kodi/.Splash\n",
+        "pm list packages -f": PM_F,
+        "cat /sdcard/Android/media/com.kodyfin.home/kodyfin/apps.json 2>/dev/null": "",
+    }
+    code, out = run(["apps"], tv)
+    assert code == 0 and re.search(r"Netflix\s+com\.netflix\.ninja", out) and re.search(r"Kodi\s+org\.xbmc\.kodi", out)
+    code, out = run(["measure", "cpu"], tv)
+    assert code == 0 and "media 35 %, mín. 25, máx. 45" in out, out
+
+
+def test_kodi_step_wants_main(root, monkeypatch):
+    monkeypatch.setattr(tvnight, "git", lambda *args: "agent/x" if "--abbrev-ref" in args else "")
+    FakeKodi.events = []
+    code, out = run(["kodi", "--yes"], kodi=FakeKodi)
+    assert code == 1 and "main" in out and FakeKodi.events == []
+
+
+# ----- tvprobe: the scripts, the recording and the maths ---------------------------------------------
+
+
+@pytest.mark.skipif(not shutil.which("sh"), reason="no POSIX sh here")
+@pytest.mark.parametrize("script", [tvprobe.counters_script(3600), tvprobe.frames_script(0.5, 40),
+                                    tvprobe.frames_script(1, 100, tvprobe.STOP_FILE), tvprobe.LOGCAT_COMMAND])
+def test_device_scripts_parse_as_posix_sh(script):
+    done = subprocess.run(["sh", "-n", "-c", script], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+
+
+def test_key_lines_count_only_presses():
+    assert tvprobe.parse_key("[   51234.000123] /dev/input/event3: EV_KEY       KEY_DOWN             DOWN    ") == (
+        51234.000123, "KEY_DOWN", "DOWN")
+    up = tvprobe.parse_key("[   51234.100000] /dev/input/event3: EV_KEY       KEY_DOWN             UP")
+    assert up[2] == "UP" and not tvprobe.is_down(up[2])  # the scratch counted this release as a press
+    assert tvprobe.is_down("00000001") and not tvprobe.is_down("00000002")
+    assert tvprobe.parse_key("[   1.0] EV_SYN SYN_REPORT 00000000") is None
+
+
+def test_present_times_skip_empty_and_pending_entries():
+    lines = ["16666666", "100 200 300", "0 0 0", "100 9223372036854775807 300", "150 250 350", "150 250 350"]
+    assert tvprobe.present_times(lines) == [200, 250]
+
+
+def burst(start, count=18, step=1 / 60.0, stall_after=None, stall=0.0):
+    frames, at = [], start
+    for index in range(count):
+        frames.append(round(at, 6))
+        at += step + (stall if stall_after == index else 0.0)
+    return frames
+
+
+def keys_at(times, start_host=10000.0, name="KEY_DOWN"):
+    return [tvprobe.Key(start_host + (t - times[0]), t, name) for t in times]
+
+
+def test_windows_latency_and_gaps():
+    keys = keys_at([100.0, 101.0, 102.0])
+    # the second key's burst stalls once and is still moving when the third key comes
+    frames = burst(100.040) + burst(101.030, count=58, stall_after=5, stall=0.104) + burst(102.050)
+    rows = tvprobe.key_windows(keys, sorted(frames))
+    assert [row["first_ms"] for row in rows][:2] == [40.0, 30.0]
+    assert [row["busy"] for row in rows] == [False, False, True]
+    assert rows[0]["longest"] == pytest.approx(16.7, abs=0.2)
+    assert rows[1]["longest"] == pytest.approx(120.7, abs=0.2)
+    summary = tvprobe.latency_summary(rows)
+    assert summary["n"] == 2 and summary["busy"] == 1 and summary["p95"] == 40.0 and summary["pass"] is True
+
+
+def test_percentile_is_nearest_rank():
+    values = list(range(10, 101, 10))
+    assert tvprobe.percentile(values, 95) == 100 and tvprobe.percentile(values, 50) == 50
+    assert tvprobe.percentile([30], 95) == 30 and tvprobe.percentile([], 95) is None
+
+
+def test_idle_returns_and_the_ten_seconds_after():
+    start_host = 1000.0
+    times = [5000.0, 5000.8, 5001.6]
+    keys = [tvprobe.Key(start_host + 35 * 60 + (t - 5000.0), t, "KEY_DOWN") for t in times]
+    keys.append(tvprobe.Key(keys[-1].host + 31 * 60, 9000.0, "KEY_UP"))
+    returns = tvprobe.idle_returns(keys, 30, start=start_host)
+    assert [(index, round(idle)) for index, idle in returns] == [(0, 2100), (3, 1860)]
+    smooth = sorted(burst(5000.04) + burst(5000.84) + burst(5001.64))
+    assert tvprobe.after_idle(keys, smooth, 0)["pass"] is True
+    stalled = sorted(burst(5000.04, stall_after=3, stall=0.2) + burst(5000.84) + burst(5001.64))
+    result = tvprobe.after_idle(keys, stalled, 0)
+    assert result["pass"] is False and result["over"][0] == pytest.approx(216.7, abs=0.2)
+    assert result["keys"] == 3 and result["first_ms"] == 40.0
+    assert tvprobe.idle_returns(keys[:3], 30) == []  # no start: the first key has nothing before it
+
+
+def recording_text():
+    k = "[ {:>12.6f}] /dev/input/event3: EV_KEY       {}             {}"
+    lines = ["N 1000.000 probe for 8 h", "Y 1000.500 SurfaceView[org.xbmc.kodi/org.xbmc.kodi.Main](BLAST)#42",
+             "C 1001.000 S 500.10 4242 100 50 7 900 51200 60",
+             "C 1001.010 V pswpin 10 pswpout 2 pgmajfault 30 workingset_refault_file 5 workingset_refault_anon 1",
+             "C 1001.020 M MemAvailable: 1048576 kB Cached: 2048 kB SwapFree: 4096 kB",
+             "C 1001.030 F 1800000 1000000", "C 1001.040 G 650000000",
+             "C 1002.000 S 501.10 4242 160 60 37 950 51200 61",
+             "C 1002.010 V pswpin 25 pswpout 2 pgmajfault 60 workingset_refault_file 9 workingset_refault_anon 1"]
+    lines.append("K 2900.010 " + k.format(7000.0, "KEY_DOWN", "DOWN"))
+    lines.append("K 2900.090 " + k.format(7000.08, "KEY_DOWN", "UP"))
+    frames = burst(7000.045)
+    lines.append("R 2900.600 " + " ".join(str(int(t * 1e9)) for t in frames))
+    lines.append("L 2900.200 2026-11-30 21:00:00.000 T:1 info <general>: GET https://example.invalid/Items?api_key=abc")
+    lines.append("P 2899.000 4242 before")
+    lines.append("X 2910.000 stopped")
+    return "\n".join(lines) + "\n"
+
+
+def test_read_recording_and_the_report(tmp_path):
+    path = tmp_path / "probe.log"
+    path.write_text(recording_text(), encoding="utf-8")
+    rec = tvprobe.read_recording(path)
+    assert len(rec.keys) == 1 and rec.keys[0].name == "KEY_DOWN" and rec.keys[0].mono == 7000.0
+    assert len(rec.frames) == 18 and rec.layers and rec.pids[0][1] == "4242"
+    second = tvprobe.per_second(rec.counters)[1002]
+    assert second["cpu"] == pytest.approx(70.0) and second["majflt"] == pytest.approx(30.0)
+    assert second["swapin"] == pytest.approx(15.0) and second["rss"] == 200
+    lines = []
+    summary = tvprobe.probe_report(path, 30, out=lines.append)
+    text = "\n".join(lines)
+    assert summary["returns"] and "-> CUMPLE (máx. 50 ms)" in text  # 31 min after the recording started
+    assert "api_key" not in text and "example.invalid" not in text  # the log line printed is scrubbed
+
+
+def test_home_measure_from_its_recording(tmp_path):
+    k = "[ {:>12.6f}] /dev/input/event3: EV_KEY       KEY_HOMEPAGE         DOWN"
+    frames = burst(2000.25, count=22)
+    lines = ["P 8999.000 4242 before", "K 9000.020 " + k.format(2000.0),
+             "A 9000.100 11-30 I wm_set_resumed_activity: [0,com.google.android.apps.tv.launcherx/.home.HomeActivity,x]",
+             "A 9000.200 11-30 I wm_set_resumed_activity: [0,org.xbmc.kodi/.Main,resumeTopActivity]",
+             "A 9000.300 11-30 I KodyfinHome: Kodi answered after 210 ms",
+             "A 9000.350 11-30 I KodyfinHome: sent [Home] after 260 ms",
+             "R 9001.000 " + " ".join(str(int(t * 1e9)) for t in frames), "P 9010.000 4242 after"]
+    path = tmp_path / "home.log"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    result = tvprobe.return_result(tvprobe.read_recording(path), "home")
+    assert result["first_ms"] == 250 and result["settle_ms"] == pytest.approx(600, abs=2)
+    assert result["flash"] is True and result["limit_ms"] == 1500 and result["pass"] is True
+    assert result["companion_answered_ms"] == 210 and result["companion_sent_ms"] == 260
+    assert result["cold"] is False
+    assert [component for _, component in result["resumed"]][0].startswith("com.google.android.apps.tv.launcherx")
+    lines = []
+    tvprobe.describe_return(result, lines.append)
+    assert "Inicio: Kodi en pantalla a los 250 ms" in lines[0]
+
+
+def test_jank_walk_counts_the_stalls():
+    times = [300.0 + i for i in range(12)]
+    keys = keys_at(times[:6]) + keys_at(times[6:], name="KEY_UP")
+    frames = []
+    for index, at in enumerate(times):
+        frames += burst(at + 0.03, stall_after=4 if index == 7 else None, stall=0.06)
+    rec = tvprobe.Recording()
+    rec.keys, rec.frames = keys, sorted(frames)
+    result = tvprobe.jank_result(rec)
+    assert result["keys"] == 12 and result["pass"] is False
+    assert result["over"] == [pytest.approx(76.7, abs=0.2)]
+    assert result["latency"]["p95"] == 30.0
+
+
+def test_cpu_from_samples_and_scrub():
+    assert tvprobe.cpu_from_samples("100.00 500 100\n101.00 520 105\n102.00 530 110\nbad line\n") == [25.0, 15.0]
+    assert tvprobe.scrub("open https://host.example/x?api_key=1 Token=abc") == "open <…> <…>"
