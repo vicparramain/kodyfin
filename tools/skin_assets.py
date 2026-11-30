@@ -714,15 +714,18 @@ WATCHED = "&w=$INFO[Window(Home).Property(kodyfin.watched)]"
 # with its newest items, LIBRARY_ROWS at most: row j is named by tile j (its label, and its
 # rowpath, empty for the library Novedades en pelis already shows, whose row then folds away).
 LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
-# ¿No sabes qué ver? (mockup 105): its list holds today's picks and shows one, the one on show, as a
-# wide card; it never takes the focus, as a list would move along its picks with Left and Right. Two
-# buttons on the card take it: Ver ficha, whose OK opens the pick's page, and Otra beside it, whose OK
-# moves the list on to the next pick (Control.Move wraps around), so no request and no plugin call.
-PICK_LIST, PICK_CARD, PICK_OTHER, PICK_BUTTONS = 5050, 5052, 5051, 5053
+# Inicio's carousel (mockup 108, Home.xml and CarouselIncludes.xml): its list holds today's picks
+# (about 8) and never takes the focus, off screen; the carousel shows its current item over the whole
+# top of Inicio, and the next one, preloaded, in a layer that fades in over it. Ver ficha (PICK_CARD)
+# takes the focus: OK opens the pick's page, Left and Right move the list (Control.Move wraps around),
+# so no request and no plugin call. Ajustes' switch for it is the old row's (kodyfin.hiderow.pick).
+PICK_LIST, PICK_CARD = 5050, 5052
 # Elegidas para ti (mockup 100): the titles Gemini chose today, each with its reason under it. Its
-# path, and the pick's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
+# path, and the carousel's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
 CHOSEN_LIST = 5350
 AI = "&ai=$INFO[Window(Home).Property(kodyfin.ai)]"
+CAROUSEL_PATH = PLUGIN_ROW + "pick" + WATCHED + AI
+CAROUSEL_HIDE = "kodyfin.hiderow.pick"
 
 
 def library_tile(j, field):
@@ -741,8 +744,6 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # that hides it, as if it had nothing.
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
-    # ¿No sabes qué ver? (mockup 86): one of today's picks at a time, and Otra (PICK_CARD, PICK_OTHER)
-    Row(PICK_LIST, "pick", "$LOCALIZE[31570]", PLUGIN_ROW + "pick" + WATCHED + AI, None, HIDE_ROW("pick")),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + WATCHED, None, HIDE_ROW("top10")),
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + WATCHED + AI, None, HIDE_ROW("chosen")),
     Row(5400, "posters", "$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]", PLUGIN_ROW + "because" + WATCHED, None,
@@ -769,8 +770,6 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     "cards": (50, 240, 320, 3, "CardLayouts"),
-    # One wide card (mockup 105): the next row's title 56 px under it
-    "pick": (50, 340, 446, 0, "PickLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
     # Posters with their reason under them, two lines (AiIncludes.xml)
@@ -800,17 +799,16 @@ HOME_FOCUS = "Window.Property(kodyfin.homefocus)"
 
 
 def inicio(lines):
-    """Inicio's rows (INICIO) and the actions that name them all, for Home.xml's buttons 9900
-    (where focus belongs) and 5091 (Inicio from its start)."""
+    """Inicio's carousel and rows (INICIO) and the actions that name them all, for Home.xml's
+    buttons 9900 (where focus belongs) and 5091 (Inicio from its start)."""
     from xml.sax.saxutils import escape
     ids = [spec.id for spec in INICIO]
     hide = {spec.id: spec.hide for spec in INICIO}
-    # What takes the focus for a row: its list, or for ¿No sabes qué ver? its pick's card
-    focus = {spec.id: PICK_CARD if spec.kind == "pick" else spec.id for spec in INICIO}
+    focus = {spec.id: spec.id for spec in INICIO}
 
     def enter(i):
-        """SetFocus's parameters to enter row i at its first title (the pick: as it is)."""
-        return str(focus[i]) if focus[i] != i else "{},0,absolute".format(i)
+        """SetFocus's parameters to enter row i at its first title."""
+        return "{},0,absolute".format(i)
     pitch = [INICIO_KINDS[spec.kind][2] for spec in INICIO]
     row, reach = "Window.Property(kodyfin.home.row)", "Window(Home).Property(kodyfin.home.reach)"
     # A list's own items (the placeholder fade, the reset to its first item), and what the rest
@@ -830,6 +828,75 @@ def inicio(lines):
 
     slide = '<animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" condition="{}">Conditional</animation>'
 
+    carousel_hidden = "Skin.HasSetting({})".format(CAROUSEL_HIDE)
+    lines.append("")
+    lines.append("  <!-- ===== Inicio's carousel (mockup 108): shown while today's picks have loaded and Ajustes")
+    lines.append("       has not turned it off; on, while it is the place last in focus (lastrow), which Inicio")
+    lines.append("       opens on. Its list feeds the carousel (CarouselIncludes.xml) from off screen. ===== -->")
+    lines.append('  <expression name="CarouselShown">[{} + !{}]</expression>'.format(has(PICK_LIST), carousel_hidden))
+    lines.append('  <expression name="CarouselOn">[String.IsEqual(Window.Property(lastrow),{}) + $EXP[CarouselShown]]</expression>'.format(PICK_LIST))
+    # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet
+    lines.append('  <expression name="CarouselTakes">[$EXP[CarouselOn] | [String.IsEmpty(Window.Property(lastrow)) + $EXP[CarouselShown]]]</expression>')
+    lines.append('  <variable name="CarouselPath"><value condition="!{}">{}</value></variable>'.format(
+        carousel_hidden, escape(CAROUSEL_PATH)))
+    lines.append('  <include name="CarouselList">')
+    lines.append('    <!-- Never focused: should anything focus it, Ver ficha takes it. Visible but off screen,')
+    lines.append('         as Kodi loads no hidden list. -->')
+    lines.append('    <control type="fixedlist" id="{}">'.format(PICK_LIST))
+    lines.append('      <left>0</left>')
+    lines.append('      <top>-200</top>')
+    lines.append('      <width>100</width>')
+    lines.append('      <height>100</height>')
+    lines.append('      <orientation>horizontal</orientation>')
+    lines.append('      <focusposition>0</focusposition>')
+    lines.append('      <movement>0</movement>')
+    lines.append('      <scrolltime>0</scrolltime>')
+    lines.append('      <onfocus>SetFocus({})</onfocus>'.format(PICK_CARD))
+    lines.append('      <itemlayout width="100" height="100"/>')
+    lines.append('      <focusedlayout width="100" height="100"/>')
+    lines.append('      <content target="videos">$VAR[CarouselPath]</content>')
+    lines.append('    </control>')
+    lines.append('  </include>')
+    # Ver ficha: the one control of the carousel that takes the focus (mockup 108). OK opens the
+    # pick's page; Left and Right go to the previous and next pick at once, stopping a fade under
+    # way, and toggle kodyfin.car.key so the carousel's key animation plays for each press; Down
+    # goes to the first row with something (Kodi passes over empty rows by their own Down), Up and
+    # Back to the top bar. It shows only with the carousel (CarouselOn), fading with it, else it
+    # showed through behind the rows; hidden, it still takes the focus (Up from the first row, Back,
+    # Home's 9900), and its focus puts the carousel back. Without picks, or switched off in Ajustes,
+    # it is disabled, and the keys pass over it by its own navigation.
+    key = "Window(Home).Property(kodyfin.car.key)"
+    lines.append('  <include name="CarouselButton">')
+    lines.append('    <control type="button" id="{}">'.format(PICK_CARD))
+    for line in ('<left>{}</left>'.format(CONTENT_LEFT), '<top>{}</top>'.format(CAROUSEL_BUTTON_TOP),
+                 '<width>auto</width>', '<height>64</height>',
+                 '<label>\u2003\u2002$LOCALIZE[31713]</label>',
+                 '<font>button</font>', '<textcolor>body</textcolor>', '<focusedcolor>ink</focusedcolor>',
+                 '<textoffsetx>26</textoffsetx>', '<aligny>center</aligny>', '<pulseonselect>false</pulseonselect>',
+                 '<texturefocus border="60,16,26,16">buttons/info-focus.png</texturefocus>',
+                 '<texturenofocus border="60,16,26,16">buttons/info-nofocus.png</texturenofocus>',
+                 '<visible allowhiddenfocus="true">$EXP[CarouselOn]</visible>',
+                 '<enable>$EXP[CarouselShown]</enable>',
+                 '<animation effect="fade" start="0" end="100" time="240">Visible</animation>',
+                 '<animation effect="fade" start="100" end="0" time="240">Hidden</animation>',
+                 '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
+                 '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
+                 '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
+                 '<onup>{}</onup>'.format(INICIO_BAR),
+                 '<ondown>{}</ondown>'.format(ids[0])):
+        lines.append('      ' + line)
+    for side, step in (("left", -1), ("right", 1)):
+        first, second = side[0] + "0", side[0] + "1"
+        lines.append('      <on{0} condition="String.IsEqual({1},{2})">SetProperty(kodyfin.car.key,{3},home)</on{0}>'.format(side, key, first, second))
+        lines.append('      <on{0} condition="!String.IsEqual({1},{2})">SetProperty(kodyfin.car.key,{2},home)</on{0}>'.format(side, key, first))
+        lines.append('      <on{}>ClearProperty(kodyfin.car.fade,home)</on{}>'.format(side, side))
+        lines.append('      <on{0}>Control.Move({1},{2})</on{0}>'.format(side, PICK_LIST, step))
+    lines.append('      <onback>SetFocus({})</onback>'.format(INICIO_BAR))
+    # OK during a fade opens the pick on show, which the fade's end puts back at once
+    lines.append('      <onclick>ClearProperty(kodyfin.car.fade,home)</onclick>')
+    lines.append('      <onclick>{}</onclick>'.format(escape(PICK_PAGE)))
+    lines.append('    </control>')
+    lines.append('  </include>')
     lines.append("")
     lines.append("  <!-- ===== Inicio: a row with nothing, or not loading yet, or hidden by its switch in Ajustes")
     lines.append("       (kodyfin.hiderow.*), is folded away; InicioFirst names the first row with something,")
@@ -842,11 +909,11 @@ def inicio(lines):
         lines.append('  <expression name="InicioFirst{}">[{}]</expression>'.format(
             list_id, " + ".join([shown(list_id)] + [none(i) for i in ids[:k]])))
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
-    lines.append('  <expression name="InicioBack">[{}]</expression>'.format(" | ".join(
+    lines.append('  <expression name="InicioBack">[$EXP[CarouselTakes] | {}]</expression>'.format(" | ".join(
         "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, shown(i)) for i in ids)))
     # The top bar shows while the row last in focus is the first with something (the bar keeps it
     # while it has the focus), or nothing has loaded yet; below, it fades out (mockup 46)
-    lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | {}]</expression>'.format(
+    lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | $EXP[CarouselOn] | {}]</expression>'.format(
         " | ".join("[String.IsEqual(Window.Property(lastrow),{0}) + $EXP[InicioFirst{0}]]".format(i) for i in ids)))
     # Up or Down will land somewhere: a row above, or below, that holds or is loading something
     # and is not hidden
@@ -915,11 +982,6 @@ def inicio(lines):
                     '    <textcolor>text</textcolor>',
                     '    <label>{}</label>'.format(escape(spec.title)),
                     '  </control>']
-        if kind == "pick":
-            out += pick_row(spec, k, top + offset, path, shown(list_id), reach, ids, focus, escape)
-            lines += [indent + line for line in out + ['</control>']]
-            top += pitch[k]
-            continue
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
                 '    <left>{}</left>'.format(ROW_LIST_LEFT),
                 '    <top>{}</top>'.format(top + offset),
@@ -943,7 +1005,7 @@ def inicio(lines):
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
             out.append('    <onup>{}</onup>'.format(focus[ids[k - 1]]))
         else:
-            out.append('    <onup>{}</onup>'.format(INICIO_BAR))
+            out.append('    <onup>{}</onup>'.format(PICK_CARD))
         if k < len(INICIO) - 1:
             # Down also lets the rows further down load: when it passes over rows with nothing
             # to one not loaded yet, Kodi runs each passed row's actions, and the next Down lands
@@ -957,7 +1019,9 @@ def inicio(lines):
         # Back, as on Netflix: to this row's first item and to the first item of the first row
         # with something (Home's 5092 knows which); from there to the top bar. Kodi reads all the
         # conditions before it runs any action, so a row put back at its first item stays there.
-        out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({1})</onback>'.format(
+        out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + $EXP[CarouselShown]">SetFocus({1})</onback>'.format(
+            list_id, PICK_CARD))
+        out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + !$EXP[CarouselShown]">SetFocus({1})</onback>'.format(
             list_id, INICIO_BAR))
         out.append('    <onback condition="!Integer.IsEqual(Container({0}).CurrentItem,1)">SetFocus({0},0,absolute)</onback>'.format(list_id))
         if k:
@@ -987,13 +1051,19 @@ def inicio(lines):
     # that has; on the first opening nothing has loaded yet, and the first row is loading.
     guard = "String.IsEmpty({})".format(HOME_FOCUS)
     lines.append('  <include name="InicioFocus">')
+    lines.append('    <onfocus condition="{} + $EXP[CarouselTakes]">SetFocus({})</onfocus>'.format(guard, PICK_CARD))
+    # Opening on the carousel before its picks have loaded (Kodi's start, a skin reload): the first
+    # row takes the focus meanwhile, and Timers.xml's carouselfirst gives it to the carousel once
+    # they have, unless a key came first
+    lines.append('    <onfocus condition="{} + [String.IsEmpty(Window.Property(lastrow)) | String.IsEqual(Window.Property(lastrow),{})] + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(
+        guard, PICK_LIST, carousel_hidden))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
             guard, list_id, shown(list_id), focus[list_id]))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + !$EXP[InicioBack] + $EXP[InicioFirst{}]">SetFocus({})</onfocus>'.format(
             guard, list_id, focus[list_id]))
-    lines.append('    <onfocus condition="{} + $EXP[InicioNothing]">SetFocus({})</onfocus>'.format(guard, focus[ids[0]]))
+    lines.append('    <onfocus condition="{} + $EXP[InicioNothing] + !$EXP[CarouselTakes]">SetFocus({})</onfocus>'.format(guard, focus[ids[0]]))
     lines.append("  </include>")
 
     # Home's 5091 (the bar's Inicio, and Back on Buscar's bar): Inicio from its start, every row at
@@ -1008,14 +1078,18 @@ def inicio(lines):
         lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,{})</onfocus>'.format(list_id, k))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(lastrow,{})</onfocus>'.format(ids[0]))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(kodyfin.home.row,0)</onfocus>')
+    # The carousel, last, so its lastrow wins: back to its first pick, and the place Inicio shows
+    lines.append('    <onfocus condition="Integer.IsGreater(Container({0}).CurrentItem,1)">Control.Move({0},-$INFO[Container({0}).CurrentItem])</onfocus>'.format(PICK_LIST))
+    lines.append('    <onfocus condition="{1} + !Integer.IsEqual(Container({0}).CurrentItem,1)">Control.Move({0},1)</onfocus>'.format(PICK_LIST, has(PICK_LIST)))
+    lines.append('    <onfocus>ClearProperty(kodyfin.car.fade,home)</onfocus>')
+    lines.append('    <onfocus condition="$EXP[CarouselShown]">SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST))
+    lines.append('    <onfocus condition="!$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(carousel_hidden))
     lines.append("  </include>")
 
 
 # A quiet line beside a row's title (Top 10: where its ranking comes from; the pick: how it is chosen,
 # or Gemini's reason for the pick on show; Elegidas para ti: who chose it)
-# The pick's note counts today's picks: "hoy · 3 de 12"
-ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]",
-             "pick": "$LOCALIZE[31710] · $INFO[Container({0}).CurrentItem] $LOCALIZE[31711] $INFO[Container({0}).NumItems]".format(PICK_LIST)}
+ROW_HINTS = {"top10": "$LOCALIZE[31018]", "reasons": "$LOCALIZE[31671]"}
 
 
 def quiet_hint(label, visible=None):
@@ -1034,95 +1108,10 @@ def row_hint(kind):
     """The controls after a row's title in its grouplist (ROW_HINTS)."""
     if kind == "reasons":  # "con Gemini" after a quiet sparkle (mockup 100)
         return sparkle(16, 19, "quiet") + quiet_hint(ROW_HINTS[kind])
-    if kind == "pick":  # which of today's picks shows, when there is more than one (its reason is on the card)
-        return quiet_hint(ROW_HINTS[kind], "Integer.IsGreater(Container({}).NumItems,1)".format(PICK_LIST))
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
-# The pick's card (mockup 105, Includes.xml's PickCard): three card places wide, and where its
-# buttons sit on it
-PICK_CARD_SIZE, PICK_BUTTONS_AT = (1104, 340), (40, 236)
-
-
-def pick_row(spec, k, list_top, path, shown, reach, ids, focus, escape):
-    """¿No sabes qué ver? (mockup 105): the list of today's picks, one wide card at a time and never
-    focused (PickLayouts draws the card: the pick's backdrop, its reason, title and line), and the
-    two buttons on the card that take the focus, Ver ficha and Otra, in a grouplist that sizes them
-    to their labels. Both belong to the row (lastrow names the list, so the hero follows the pick),
-    and show only while it does."""
-    card_left, card_top = CONTENT_LEFT, list_top
-    # Bare ids, as the other rows name theirs: Kodi passes over a row that cannot take the focus by
-    # its own Up or Down. Up and Down leave the pick as it is.
-    up = focus[ids[k - 1]] if k else INICIO_BAR
-
-    def keys():
-        out = ['      <pulseonselect>false</pulseonselect>',
-               '      <visible>{}</visible>'.format(shown),
-               '      <onfocus>SetProperty(lastrow,{})</onfocus>'.format(spec.id),
-               '      <onfocus>SetProperty(kodyfin.home.row,{})</onfocus>'.format(k),
-               '      <onfocus condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</onfocus>'.format(reach, k),
-               '      <onup>{}</onup>'.format(up)]
-        if k < len(ids) - 1:
-            out.append('      <ondown condition="!Integer.IsGreaterOrEqual({0},{1})">SetProperty(kodyfin.home.reach,{1})</ondown>'.format(reach, k + 1))
-            out.append('      <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
-        else:
-            out.append('      <ondown>noop</ondown>')
-        return out
-
-    def button(control_id, icon, label):
-        # A page button (mockup 13): the icon in its texture's left border, the label after it (an em
-        # and an en space make the icon's room, as pages.button_text's spaces do)
-        return ['    <control type="button" id="{}">'.format(control_id),
-                '      <width>auto</width>', '      <height>64</height>',
-                '      <label>\u2003\u2002{}</label>'.format(label),
-                '      <font>button</font>', '      <textcolor>body</textcolor>', '      <focusedcolor>ink</focusedcolor>',
-                '      <textoffsetx>26</textoffsetx>', '      <aligny>center</aligny>',
-                '      <texturefocus border="60,16,26,16">buttons/{}-focus.png</texturefocus>'.format(icon),
-                '      <texturenofocus border="60,16,26,16">buttons/{}-nofocus.png</texturenofocus>'.format(icon)] + keys()
-
-    out = ['  <!-- The picks, one card wide, 24 px apart: Otra slides the next one in -->',
-           '  <control type="fixedlist" id="{}">'.format(spec.id),
-           '    <left>{}</left>'.format(card_left),
-           '    <top>{}</top>'.format(card_top),
-           '    <width>{}</width>'.format(PICK_CARD_SIZE[0]),
-           '    <height>{}</height>'.format(PICK_CARD_SIZE[1]),
-           '    <orientation>horizontal</orientation>',
-           '    <focusposition>0</focusposition>',
-           '    <movement>0</movement>',
-           '    <scrolltime tween="cubic" easing="inout">240</scrolltime>',
-           '    <!-- Never focused: should anything focus it, Ver ficha takes it -->',
-           '    <onfocus>SetFocus({})</onfocus>'.format(PICK_CARD),
-           '    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container({0}).NumItems,0)">Conditional</animation>'.format(spec.id),
-           '    <include>PickLayouts</include>',
-           '    <content target="videos">{}</content>'.format(escape(path)),
-           '  </control>',
-           "  <!-- Ver ficha opens the pick's page; Otra (one press to the right) shows the next pick, round",
-           '       and round. Left at Ver ficha and Right at Otra do nothing; Up and Down leave the pick as it',
-           '       is; Back: the first row, or the top bar from there. The long press opens the item menu,',
-           "       which reads the list (the router's STAND_INS). -->",
-           '  <control type="grouplist" id="{}">'.format(PICK_BUTTONS),
-           '    <left>{}</left>'.format(card_left + PICK_BUTTONS_AT[0]),
-           '    <top>{}</top>'.format(card_top + PICK_BUTTONS_AT[1]),
-           '    <width>{}</width>'.format(PICK_CARD_SIZE[0] - 2 * PICK_BUTTONS_AT[0]),
-           '    <height>64</height>',
-           '    <orientation>horizontal</orientation>',
-           '    <itemgap>16</itemgap>',
-           '    <usecontrolcoords>true</usecontrolcoords>',
-           '    <visible>{}</visible>'.format(shown),
-           '    <onleft>noop</onleft>',
-           '    <onright>noop</onright>']
-    out += button(PICK_CARD, "info", "$LOCALIZE[31713]")
-    out += ['      <onback condition="$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_BAR),
-            '      <onback condition="!$EXP[InicioFirst{}]">SetFocus({})</onback>'.format(spec.id, INICIO_TO_FIRST),
-            '      <onclick>{}</onclick>'.format(escape(PICK_PAGE)),
-            '    </control>']
-    out += button(PICK_OTHER, "shuffle", "$LOCALIZE[31572]")
-    out += ['      <onback>{}</onback>'.format(PICK_CARD),
-            '      <onclick>Control.Move({},1)</onclick>'.format(spec.id),
-            '    </control>',
-            '  </control>']
-    return out
-
-
+# Ver ficha's place on the carousel (mockup 108)
+CAROUSEL_BUTTON_TOP = 510
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -1650,9 +1639,8 @@ def build_mylist():
 
 # ----- discovery (mockups 83 to 87) ---------------------------------------------------------
 
-# Otra (mockup 86): the shuffle, 34 px on its card; Próximamente (mockups 84 and 85): the calendar,
-# 24 px before the line that says when the next episode comes
-SHUFFLE = "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"
+# Próximamente (mockups 84 and 85): the calendar, 24 px before the line that says when the next
+# episode comes
 CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), ("line", [(8, 3), (8, 7)]),
             ("line", [(16, 3), (16, 7)])]
 
@@ -1710,31 +1698,21 @@ def build_notifications():
     print("notification icons written to", MEDIA)
 
 
-# ¿No sabes qué ver?'s card (mockup 105): its backdrop shows through a mask that is the card's rounded
-# box and, across it, the mockup's scrim turned round (the art at 4 % on the left, where the text and
-# buttons are, whole from three quarters on; a little darker than the board, as real backdrops are
-# busier than its gradient), so no dark layer meets the art's anti-aliased corners
-PICK_ART_FADE = [(0.0, 0.04), (0.36, 0.13), (0.72, 0.82), (1.0, 1.0)]
-
-
-def pick_mask():
-    w, h = PICK_CARD_SIZE
-    box = np.asarray(rounded_mask(w, h, 14), np.float32) / 255
-    x = (np.arange(w) + 0.5) / w
-    fade = np.interp(x, [p for p, _ in PICK_ART_FADE], [a for _, a in PICK_ART_FADE]).astype(np.float32)
-    alpha = Image.fromarray((box * fade[None, :] * 255).round().astype(np.uint8), "L")
-    return white(alpha)
+# Inicio's carousel (mockup 108): the scrims over its backdrop, darker on the left for the text (a little
+# darker than the board, as real backdrops are brighter than its gradient), at
+# the top behind the bar and the clock, and into the ground at its foot, where Seguir viendo starts
+CAROUSEL_LEFT = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]
+CAROUSEL_TOP = [(0.0, 0.6), (1.0, 0.0)]
+CAROUSEL_BOTTOM = [(0.0, 0.0), (0.55, 0.85), (1.0, 1.0)]
 
 
 def build_discovery():
-    save(path_icon(34, SHUFFLE, 1.8), "icons/shuffle.png")
-    save(pick_mask(), "masks/pick.png")
-    # The card's buttons, page buttons (mockup 13): Ver ficha with the info icon, Otra with the shuffle
-    shuffle = ([("line", points) for points in svg_polylines(SHUFFLE)], 1.8, [])
+    # Ver ficha, the carousel's button, a page button (mockup 13) with the info icon
     for focused in (True, False):
-        state = PAGE_BUTTON_STATES[focused]
-        save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(state))
-        save(page_button(shuffle, focused), "buttons/shuffle-{}.png".format(state))
+        save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(PAGE_BUTTON_STATES[focused]))
+    save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False), "scrims/carousel-left.png")
+    save(gradient_strip(CAROUSEL_TOP, 200, vertical=True), "scrims/carousel-top.png")
+    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True), "scrims/carousel-bottom.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
     print("discovery icons written to", MEDIA)
 

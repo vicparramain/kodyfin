@@ -814,8 +814,8 @@ msgid "Gemini API key"
 msgstr "Clave de la API de Gemini"
 
 msgctxt "#30572"
-msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why for Don't know what to watch? and answers Tell me what you feel like in Search."
-msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en ¿No sabes qué ver? y responde a Dime qué te apetece en Buscar."
+msgid "Your own key from aistudio.google.com. With it Gemini, Google's AI, chooses Chosen for you, says why in Home's carousel and answers Tell me what you feel like in Search."
+msgstr "Tu propia clave de aistudio.google.com. Con ella Gemini, la IA de Google, elige Elegidas para ti, dice por qué en el carrusel de Inicio y responde a Dime qué te apetece en Buscar."
 
 msgctxt "#30573"
 msgid "Gemini model"

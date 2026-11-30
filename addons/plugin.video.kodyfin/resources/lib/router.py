@@ -21,8 +21,8 @@ its cards in one request and without those watched since; empty until the servic
   ?row=recommended                 Recomendado para ti
   ?row=unwatched                   De tus géneros, sin ver
   ?row=saga                        Termina la saga
-  ?row=pick                        ¿No sabes qué ver?: today's picks as cards, one on show at a time,
-                                   each with Gemini's reason (property reason) when the AI has one
+  ?row=pick                        Inicio's carousel: today's picks, CAROUSEL at most, one on show at a
+                                   time, each with Gemini's reason (property reason) when the AI has one
   ?row=chosen                      Elegidas para ti: the titles Gemini chose today, each with its reason
                                    (property reason), from the service's ai.json (kodyfin.ai)
                                    (Rows.xml); a card's caption names its kind and first genre
@@ -81,11 +81,13 @@ SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, ke
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
 DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
 AI_PICKS = os.path.join(PROFILE, "ai.json")  # kodyfin.ai.FILENAME, made by service.kodyfin
-# A reason under a poster: two lines of Inter 19 in 240 px (AiIncludes.xml); on ¿No sabes qué ver?'s
-# card, one line of Inter Medium 22 in 994 px (Includes.xml's PickCard), measured as SemiBold, a little
-# wider, as the metrics have no Medium
+# A reason under a poster: two lines of Inter 19 in 240 px (AiIncludes.xml); on the carousel, one line
+# of Inter Medium 24 in 1100 px (CarouselIncludes.xml), measured as SemiBold, a little wider, as the
+# metrics have no Medium
 REASON_BOX = ("inter-regular", 19, 240, 2)
-PICK_REASON_BOX = ("inter-semibold", 22, 994, 1)
+PICK_REASON_BOX = ("inter-semibold", 24, 1100, 1)
+# Inicio's carousel (mockup 108): about 8 of today's picks, a dot each
+CAROUSEL = 8
 BASE = "plugin://plugin.video.kodyfin/"
 JELLYCON = "plugin.video.jellycon"
 YOUTUBE = "plugin.video.youtube"
@@ -605,8 +607,8 @@ def daily_rows(api):
 def daily_row(api, row):
     """A poster row of the daily rows: its cards in one request, in the service's order, less
     those watched since it made them. Top 10 ranks its cards; the first card of Porque viste
-    carries the row's title, which names the film it follows. ¿No sabes qué ver? (pick) shows its
-    cards one at a time, a wide card each (Rows.xml)."""
+    carries the row's title, which names the film it follows. Inicio's carousel (pick) shows CAROUSEL
+    of today's picks, one at a time (CarouselIncludes.xml)."""
     from kodyfin import discovery
     made = daily_rows(api) or {}
     ids = (made.get("rows") or {}).get(row) or []
@@ -614,7 +616,7 @@ def daily_row(api, row):
         return []
     top = row == "top10"
     items = discovery.still_unwatched(discovery.in_order(api.items(ids), ids), finished_only=top)
-    items = items[:discovery.TOP if top else LIMIT]
+    items = items[:discovery.TOP if top else CAROUSEL if row == "pick" else LIMIT]
     if top:  # Buscar shows them while nothing is typed, without asking the server (service.kodyfin)
         remember("top10", {"items": items, "4k": [i["Id"] for i in items if i.get("Id") in (made.get("4k") or ())]})
     localised = texts()
@@ -631,7 +633,7 @@ def daily_row(api, row):
             entry.setProperty("rank", str(position + 1))
         if row == "because" and position == 0 and title:
             entry.setProperty("rowtitle", string(BECAUSE).format(title=title))
-        if row == "pick":  # Gemini's reason, on the card (its line is the hero's, meta)
+        if row == "pick":  # Gemini's reason, on the carousel (its line is the hero's, meta)
             entry.setProperty("reason", reason_text(ai_reason(picked, item.get("Id")), PICK_REASON_BOX))
         listed.append((card_url(card), entry, True))
     return listed
@@ -2085,9 +2087,9 @@ def menu_texts():
     return localised
 
 
-# Buttons that stand for a list's item: ¿No sabes qué ver?'s card and Otra, for its list of picks
-# (Rows.xml: the list never takes the focus)
-STAND_INS = {"5052": "5050", "5051": "5050"}
+# Buttons that stand for a list's item: the carousel's Ver ficha, for its list of picks (Rows.xml: the
+# list never takes the focus)
+STAND_INS = {"5052": "5050"}
 
 
 def focused_item():
