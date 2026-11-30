@@ -117,8 +117,7 @@
         <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         <include>BusyDots</include>
       </control>
-      <!-- Nothing found (or why the AI could not answer), and what Gemini recognised that is not
-           available ("Es «…» (1993), pero no está disponible"): one line over the rows -->
+      <!-- Nothing found, or why the AI could not answer: one line over the rows -->
       <control type="label">
         <left>688</left>
         <top>160</top>
