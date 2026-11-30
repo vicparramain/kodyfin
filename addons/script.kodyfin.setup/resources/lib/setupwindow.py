@@ -47,6 +47,9 @@ REGION = "España (24 horas)"  # the Spanish pack's default is Canarias (12 hora
 CODE_LIFE = 600.0  # s: a Quick Connect code lasts ten minutes
 QUICK_CONNECT_POLL = 2  # s
 QR_SIZE = 296  # px: the QR code's image control, drawn 1:1 (whole pixels a module)
+# The code's line (script-kodyfin-setup.xml's 500): its fill shows once it is as wide as it is
+# tall, so both its rounded ends are whole
+PROGRESS_WIDTH, PROGRESS_HEIGHT = 480, 6
 
 # script-kodyfin-setup.xml
 STEPS, CHECKS, PROGRESS = 100, 400, 500
@@ -84,7 +87,7 @@ OPENSUBTITLES_PROBLEMS = {"refused": 32115, "email": 32119}
 PROPERTIES = ("kind", "eyebrow", "title", "big", "body", "hint", "needs", "need1", "need2", "need3", "needicon1",
               "needicon2", "needicon3", "code", "left", "waiting", "note", "address", "qr", "phoneeyebrow",
               "phonetext", "url", "status", "working", "remoteeyebrow", "remotetext", "addresslabel", "userlabel",
-              "passwordlabel", "ip", "user", "password", "remotenote", "b1", "b2", "b3", "i1", "i2", "i3")
+              "passwordlabel", "ip", "user", "password", "remotenote", "b1", "b2", "b3", "i1", "i2", "i3", "fill")
 
 ADDON = xbmcaddon.Addon(ADDON_ID)
 
@@ -330,10 +333,12 @@ class Ui(object):
                 item.setLabel2(value)
 
     def progress(self, percent):
+        percent = max(0.0, min(100.0, percent))
         try:
-            self.window.getControl(PROGRESS).setPercent(max(0.0, min(100.0, percent)))
+            self.window.getControl(PROGRESS).setPercent(percent)
         except (RuntimeError, TypeError, AttributeError):
             pass
+        self.prop("fill", "true" if percent * PROGRESS_WIDTH / 100 >= PROGRESS_HEIGHT else "")
 
     # ----- waiting -----------------------------------------------------------------------------
 
@@ -1346,10 +1351,11 @@ def preview(monitor, which):
         welcome(ui)
     elif which == "resume":
         welcome(ui, resume=True)
-    elif which == "jellyfin":
+    elif which in ("jellyfin", "jellyfin-new"):
         ui.show_step("jellyfin")
-        code_screen(ui, PREVIEW_HOST, code="482 913", left=string(32054).format(time="7:52"))
-        ui.progress(21)
+        fresh = which == "jellyfin-new"
+        code_screen(ui, PREVIEW_HOST, code="482 913", left=string(32054).format(time="10:00" if fresh else "7:52"))
+        ui.progress(0 if fresh else 21)
         ui.wait()
     elif which == "address":
         entry("jellyfin", string(32056), string(32057), status=string(32088), optional=False)
@@ -1435,7 +1441,7 @@ def preview(monitor, which):
             pass
 
 
-PREVIEWS = ("welcome", "resume", "jellyfin", "address", "jellyfin-off", "jellyfin-unreachable", "signedin",
+PREVIEWS = ("welcome", "resume", "jellyfin", "jellyfin-new", "address", "jellyfin-off", "jellyfin-unreachable", "signedin",
             "jellycon", "jellycon-refused", "tmdb", "tmdb-refused", "trakt", "trakt-app", "trakt-sync",
             "opensubtitles", "kodi", "phone-refused", "done", "done-nophone", "look-failed", "look", "menu")
 
