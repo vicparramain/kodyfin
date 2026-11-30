@@ -2050,14 +2050,24 @@ def grid_page(handle, api, params):
     key = "|".join((scope, opened, grid.key(state)))
     cached = recall("grid") or {}
     if cached.get("key") != key or not 0 <= time.time() - cached.get("time", 0) < GRID_TTL:
-        previous = cached if cached.get("opening") == scope + "|" + opened else {}
-        cached = grid_titles(api, library, name, kind, state, previous)
-        if cached is None:
-            if genre_scope:
-                log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
-                return []
-            cached = server_grid()
-        cached.update(key=key, time=time.time(), opening=scope + "|" + opened)
+        if grid_again(cached, scope, grid.key(state)):
+            # The same grid in another opening (Bibliotecas again after a film): what the last one
+            # worked out and the posters it fetched serve again, from its first page, with no index
+            # query and no request (some 0.5 s on the PC, the request most of it)
+            cached = dict(cached, shown=GRID_PAGE, key=key, opening=scope + "|" + opened)
+            kept = dict(cached)
+            # The page more (more) goes by this opening's key: kept once Kodi has the listing
+            AFTER_LISTING.append(lambda: remember("grid", kept))
+        else:
+            previous = cached if cached.get("opening") == scope + "|" + opened else {}
+            cached = grid_titles(api, library, name, kind, state, previous)
+            if cached is None:
+                if genre_scope:
+                    log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
+                    return []
+                cached = server_grid()
+            cached.update(key=key, time=time.time(), opening=scope + "|" + opened, scope=scope,
+                          state=grid.key(state))
     fill_grid(api, library, state, cached)
 
     localised = texts()
@@ -2107,6 +2117,17 @@ def grid_page(handle, api, params):
         # from=grid: Back from these pages comes to the grid's poster (MyVideoNav.xml, 9902)
         listed.append((card_url(card) + "&from=grid", grid_item(card, letter), True))
     return listed
+
+
+def grid_again(cached, scope, state_key):
+    """Whether the grid kept (grid.json) is this one in another opening and still good: the same
+    library or genre, sort, filters and letter, worked out from the server index, recently and after
+    the last mark or sync (kodyfin.pagecache's ROW_MAX_AGE and its epochs), so its posters' marks and
+    what Sin ver leaves out are as they are now."""
+    made = cached.get("time") or 0
+    if cached.get("mode") != "index" or cached.get("scope") != scope or cached.get("state") != state_key:
+        return False
+    return 0 <= time.time() - made < pagecache.ROW_MAX_AGE and made > max(pagecache.epochs(fastpage.folder()))
 
 
 def grid_titles(api, library, genre, kind, state, previous):
@@ -2334,12 +2355,15 @@ def item_page(handle, api, params):
 
 def build_page(api, params):
     """A series' seasons and next episode go out with the item when the link says "series",
-    else as soon as the item says so; the page waits once for all of them."""
+    else as soon as the item says so; the page waits once for all of them. Those fastpage.ahead
+    asked for before the router loaded are taken from there."""
     early = {}
     if params.get("kind") == "series":
-        early = {"id": params["id"], "seasons": jobs.Job(api.seasons, params["id"]),
-                 "next": jobs.Job(api.next_episode, params["id"])}
-    item = api.item(params["id"])
+        early = {"id": params["id"],
+                 "seasons": fastpage.taken("seasons", params["id"]) or jobs.Job(api.seasons, params["id"]),
+                 "next": fastpage.taken("next", params["id"]) or jobs.Job(api.next_episode, params["id"])}
+    asked = fastpage.taken("item", params["id"])
+    item = asked.result() if asked else api.item(params["id"])
     if item.get("Type") == "Episode" and item.get("SeriesId"):
         item = api.item(item["SeriesId"])
     if item.get("Type") == "Movie" and "copies" not in early:
@@ -2909,7 +2933,9 @@ def run(argv):
         return
 
     LISTING = fastpage.Listing(handle)
+    begun = time.perf_counter()
     listed, done = build(params, handle)
+    built = time.perf_counter()
     if params.get("page"):
         # The path this page was called with: the skin draws a page only while it is the window's
         # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
@@ -2919,8 +2945,10 @@ def run(argv):
         xbmcplugin.setContent(handle, "videos")
     fastpage.finish(handle, items, content=False)
     # Kodi's debug log dates this line: from "start processing" to here is what the window waited for
-    log("{} listed {} in {:.0f} ms".format(params.get("page") and "page=" + params["page"] or "row=" + params.get(
-        "row", ""), len(listed), (time.perf_counter() - STARTED) * 1000), xbmc.LOGDEBUG)
+    now = time.perf_counter()
+    log("{} listed {} in {:.0f} ms (imports {:.0f}, made {:.0f}, handed to Kodi {:.0f})".format(
+        params.get("page") and "page=" + params["page"] or "row=" + params.get("row", ""), len(listed),
+        (now - STARTED) * 1000, (begun - STARTED) * 1000, (built - begun) * 1000, (now - built) * 1000), xbmc.LOGDEBUG)
     if params.get("row") and params.get("list", "").isdigit():
         note_shown(params["list"], listed)
     if done:  # Kodi shows the listing meanwhile

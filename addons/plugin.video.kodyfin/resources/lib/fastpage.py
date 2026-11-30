@@ -175,6 +175,42 @@ def finish(handle, items, content=True):
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
 
 
+# ----- a page made anew: its first requests go out before the router loads ------------------------
+
+AHEAD = {}  # {(request, item id): kodyfin.jobs.Job} started by ahead, taken by the router (taken)
+ASKS = {"item": "item", "seasons": "seasons", "next": "next_episode"}  # request: Client method
+
+
+def ahead(params):
+    """An item page with no good kept listing: its first requests (the item, and a series' seasons
+    and next episode) go to the server now, each in a thread, while the router loads, whose imports
+    take as long as an answer or longer (the TV's CPU; the PC's Kodi compiles the standard library
+    anew in every call). The router takes them (taken) and asks only for what is not here."""
+    if params.get("page") != "item" or not params.get("id"):
+        return
+    import xbmcaddon
+
+    from kodyfin import jobs
+    addon = xbmcaddon.Addon(PLUGIN)
+    server, token, user, device = (addon.getSetting(key) for key in ("server_url", "token", "user_id", "device_id"))
+    if not (server and token and user):
+        return
+    version, item_id = addon.getAddonInfo("version"), params["id"]
+
+    def ask(request):
+        from kodyfin import jellyfin  # the first thread imports it; the others wait for that
+        api = jellyfin.Client(server, token, user, device or "kodyfin", device="Kodi", version=version)
+        return getattr(api, ASKS[request])(item_id)
+    for request in ["item"] + (["seasons", "next"] if params.get("kind") == "series" else []):
+        AHEAD[(request, item_id)] = jobs.Job(ask, request)
+
+
+def taken(request, item_id):
+    """The Job that ahead started for this request ("item", "seasons", "next"), or None: its result()
+    waits for the answer, or raises the request's error."""
+    return AHEAD.pop((request, item_id), None)
+
+
 # ----- listed again from the cache -------------------------------------------------------------
 
 LISTED = []  # holds True once serve has handed its listing to Kodi
@@ -200,10 +236,11 @@ def serve(argv):
         return False
     kept = folder()
     value = pagecache.load(kept, name)
-    if value is None or tuple(value.get("route") or ()) != found:
-        return False
-    state = pagecache.verdict(value, stamp(), pagecache.epochs(kept))
+    state = None
+    if value is not None and tuple(value.get("route") or ()) == found:
+        state = pagecache.verdict(value, stamp(), pagecache.epochs(kept))
     if state is None:
+        ahead(params)
         return False
     handle = int(argv[1])
     properties = dict(value["properties"])
