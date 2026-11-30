@@ -1,0 +1,423 @@
+{
+ "note": "Invented for the recap tests: the boards' Orilla Norte. Not from any server.",
+ "series": {
+  "Id": "series-orilla",
+  "Name": "Orilla Norte",
+  "Type": "Series"
+ },
+ "episodes": [
+  {
+   "Id": "ep101",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 1,
+   "Name": "La llegada",
+   "Overview": "Inés vuelve a Orilla Norte para cerrar la casa de su padre, el farero, muerto en una tormenta.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-11T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep102",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 2,
+   "Name": "El cuaderno",
+   "Overview": "Inés encuentra el cuaderno de su padre, con una fecha marcada en rojo y los nombres de cuatro vecinos tachados.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep103",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 3,
+   "Name": "Bajamar",
+   "Overview": "Tomás, el guardia civil del pueblo, le pide a Inés que deje de remover el pasado.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep104",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 4,
+   "Name": "La subasta",
+   "Overview": "En la subasta del puerto, Inés reconoce la lancha de su padre entre los lotes.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep105",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 1,
+   "IndexNumber": 5,
+   "Name": "La niebla",
+   "Overview": "La niebla deja el pueblo incomunicado. Por la radio del faro, una voz responde a Inés por su nombre.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep201",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 1,
+   "Name": "Tres días",
+   "Overview": "Inés pasa tres noches en el faro esperando la voz, que vuelve siempre a la misma hora.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-11T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep202",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 2,
+   "Name": "El registro",
+   "Overview": "Tomás revisa el registro del puerto y descubre que alguien lo corrigió la noche de la tormenta.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep203",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 3,
+   "Name": "Las redes",
+   "Overview": "Los pescadores se niegan a hablar con Inés, salvo Rosa, que le habla de un barco sin nombre.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep204",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 4,
+   "Name": "Marea alta",
+   "Overview": "Inés y Tomás siguen la lancha de la subasta hasta una cala que no sale en los mapas.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep205",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 5,
+   "Name": "La llave",
+   "Overview": "En la cala encuentran una caja de metal vacía y una llave que no abre ninguna puerta del faro.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0,
+    "LastPlayedDate": "2026-11-12T22:00:00.0000000Z"
+   }
+  },
+  {
+   "Id": "ep206",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 6,
+   "Name": "El faro",
+   "Overview": "Tomás confiesa que él envió las cartas y que el barco de Marcos se hundió con el padre de Inés dentro.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": false,
+    "PlaybackPositionTicks": 21200000000,
+    "LastPlayedDate": "2026-11-12T22:41:07.1234567Z"
+   }
+  },
+  {
+   "Id": "ep207",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 2,
+   "IndexNumber": 7,
+   "Name": "Marcos",
+   "Overview": "Marcos vuelve al pueblo después de veinte años.",
+   "RunTimeTicks": 31200000000,
+   "UserData": {
+    "Played": false,
+    "PlaybackPositionTicks": 0
+   }
+  },
+  {
+   "Id": "ep001",
+   "SeriesId": "series-orilla",
+   "Type": "Episode",
+   "ParentIndexNumber": 0,
+   "IndexNumber": 1,
+   "Name": "Detrás de las cámaras",
+   "Overview": "Cómo se rodó la serie en la costa.",
+   "RunTimeTicks": 12000000000,
+   "UserData": {
+    "Played": true,
+    "PlaybackPositionTicks": 0
+   }
+  }
+ ],
+ "cues": [
+  [
+   60.0,
+   62.5,
+   "Tomás, ¿has visto lo que pone en el registro?"
+  ],
+  [
+   120.441,
+   122.941,
+   "La lancha salió del puerto la noche de la niebla."
+  ],
+  [
+   180.882,
+   183.382,
+   "El registro dice que no se movió."
+  ],
+  [
+   241.324,
+   243.824,
+   "Alguien lo corrigió, Inés. Con otra letra."
+  ],
+  [
+   301.765,
+   304.265,
+   "[Gaviotas]"
+  ],
+  [
+   362.206,
+   364.706,
+   "¿Quién tenía la llave del registro?"
+  ],
+  [
+   422.647,
+   425.147,
+   "Solo el capitán del puerto y yo."
+  ],
+  [
+   483.088,
+   485.588,
+   "Entonces sabes quién fue."
+  ],
+  [
+   543.529,
+   546.029,
+   "No es tan sencillo."
+  ],
+  [
+   603.971,
+   606.471,
+   "Rosa dijo que vio luces en la cala esa noche."
+  ],
+  [
+   664.412,
+   666.912,
+   "Rosa ve luces en todas partes."
+  ],
+  [
+   724.853,
+   727.353,
+   "Pues yo la creo."
+  ],
+  [
+   785.294,
+   787.794,
+   "Vamos al faro antes de que caiga la noche."
+  ],
+  [
+   845.735,
+   848.235,
+   "♪ Canción de taberna ♪"
+  ],
+  [
+   906.176,
+   908.676,
+   "La puerta está abierta."
+  ],
+  [
+   966.618,
+   969.118,
+   "Mi padre nunca la dejaba abierta."
+  ],
+  [
+   1027.059,
+   1029.559,
+   "Mira la radio."
+  ],
+  [
+   1087.5,
+   1090.0,
+   "La han desmontado."
+  ],
+  [
+   1147.941,
+   1150.441,
+   "Hay una nota pegada. Es la letra de mi padre."
+  ],
+  [
+   1208.382,
+   1210.882,
+   "¿Qué pone?"
+  ],
+  [
+   1268.824,
+   1271.324,
+   "No respondas."
+  ],
+  [
+   1329.265,
+   1331.765,
+   "¿No respondas a quién?"
+  ],
+  [
+   1389.706,
+   1392.206,
+   "A la voz. Él también la oía."
+  ],
+  [
+   1450.147,
+   1452.647,
+   "Inés, deberíamos irnos."
+  ],
+  [
+   1510.588,
+   1513.088,
+   "Espera. Esta llave... es la de la caja de la cala."
+  ],
+  [
+   1571.029,
+   1573.529,
+   "No abre nada aquí."
+  ],
+  [
+   1631.471,
+   1633.971,
+   "Entonces abre algo en otro sitio."
+  ],
+  [
+   1691.912,
+   1694.412,
+   "Son casi las once."
+  ],
+  [
+   1752.353,
+   1754.853,
+   "La hora de la voz."
+  ],
+  [
+   1812.794,
+   1815.294,
+   "Tomás, la radio no tiene corriente."
+  ],
+  [
+   1873.235,
+   1875.735,
+   "Y aun así se enciende."
+  ],
+  [
+   1933.676,
+   1936.176,
+   "Tomás."
+  ],
+  [
+   1994.118,
+   1996.618,
+   "¿Has oído eso?"
+  ],
+  [
+   2054.559,
+   2057.059,
+   "Ha dicho tu nombre."
+  ],
+  [
+   2125.0,
+   2127.5,
+   "Fui yo, Inés."
+  ],
+  [
+   2145.0,
+   2147.5,
+   "Yo envié las cartas."
+  ],
+  [
+   2165.0,
+   2167.5,
+   "¿Qué cartas?"
+  ],
+  [
+   2185.0,
+   2187.5,
+   "Las que recibía tu padre."
+  ],
+  [
+   2205.0,
+   2207.5,
+   "Confieso que lo sabía desde el principio."
+  ],
+  [
+   2225.0,
+   2227.5,
+   "El barco de Marcos se hundió con tu padre dentro."
+  ],
+  [
+   2245.0,
+   2247.5,
+   "Marcos sobrevivió."
+  ],
+  [
+   2265.0,
+   2267.5,
+   "Mañana llega al pueblo."
+  ]
+ ],
+ "point": 2120,
+ "after": [
+  "cartas",
+  "confieso",
+  "Marcos",
+  "hundió",
+  "sobrevivió"
+ ]
+}

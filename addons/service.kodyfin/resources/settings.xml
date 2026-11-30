@@ -18,6 +18,13 @@
           <default>true</default>
           <control type="toggle"/>
         </setting>
+        <!-- Spanish subtitles translated by Gemini start by themselves when the rule above wants
+             them and the file has none (resources/lib/aisubs.py); the panel offers them anyway -->
+        <setting id="ai_subtitles" type="boolean" label="32376" help="32377">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
         <!-- ¿Sigues ahí? after three episodes in a row without a key (kodyfin.watching) -->
         <setting id="still_there" type="boolean" label="32165" help="32166">
           <level>0</level>

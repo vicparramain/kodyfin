@@ -2,7 +2,9 @@
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
 collection a film belongs to and that collection's films, and the next episode of the series the
-user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name; the
+user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
+and for its AI row titles by name (a query that is a known title stays away from Gemini; the title
+Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id); the
 person page reads a person with their credits (kodyfin.people makes it plain data), and a
 title the server lacks offers its trailer. The key is passed in: a v3 API key (sent as
 api_key) or a v4 read access token (sent as a bearer token), whichever the user has.
@@ -158,6 +160,27 @@ class Client(object):
                  "popularity": result.get("popularity") or 0}
                 for result in data.get("results") or [] if result.get("id") and result.get("name")]
 
+    def search_titles(self, kind, query):
+        """Films (kind "Movie") or series whose title matches, in TMDb's order (the likeliest first):
+        [{"id", "kind", "title", "original", "year", "votes"}], title in the client's language (Spain's
+        name), year None when TMDb has no date. Buscar's AI row looks up the title Gemini recognised."""
+        media = "movie" if kind == "Movie" else "tv"
+        data = self.get("/search/{}".format(media), query=query, include_adult="false")
+        return [_title(result, media) for result in data.get("results") or [] if result.get("id")]
+
+    def search_multi(self, query):
+        """Films and series whose title matches, as search_titles() gives them, both kinds in TMDb's
+        order (people left out): Buscar keeps a query that is a known title from Gemini."""
+        data = self.get("/search/multi", query=query, include_adult="false")
+        return [_title(result, result["media_type"]) for result in data.get("results") or []
+                if result.get("id") and result.get("media_type") in KINDS]
+
+    def imdb_id(self, kind, tmdb_id):
+        """A film's or series' IMDb id ("tt0107048"), or None: the server index may know a copy by it alone."""
+        media = "movie" if kind == "Movie" else "tv"
+        found = str(self.get("/{}/{}/external_ids".format(media, tmdb_id), language=None).get("imdb_id") or "")
+        return found.strip().lower() or None
+
     def person(self, person_id):
         """A person with their film and series credits and their bio in other languages, in one
         request: TMDb's answer as it comes (kodyfin.people reads it and trims it for keeping)."""
@@ -191,6 +214,17 @@ def pick_trailer(videos):
 def image_url(path, size="w185"):
     """A TMDb image by its path ("/abc.jpg"), at one of TMDb's sizes (w185, w342, h632...)."""
     return IMAGES + size + path if path else ""
+
+
+def _title(result, media):
+    """A film or series of a search's results, plain: its id, kind, names, year and votes."""
+    movie = media == "movie"
+    date = (result.get("release_date") if movie else result.get("first_air_date")) or ""
+    return {"id": str(result["id"]), "kind": KINDS[media],
+            "title": (result.get("title") if movie else result.get("name")) or "",
+            "original": (result.get("original_title") if movie else result.get("original_name")) or "",
+            "year": int(date[:4]) if date[:4].isdigit() else None,
+            "votes": result.get("vote_count") or 0}
 
 
 def _results(page, media):
