@@ -42,6 +42,46 @@ LIVE_INPUT = {
 }
 
 
+def series_card(number, title, year, kind, genres, seasons, episodes, minutes, country, premise):
+    entry = {"id": "v{}".format(number), "key": "v{}".format(number), "title": title, "year": year,
+             "kind": "Series" if kind == "s" else "Movie", "genres": list(genres), "minutes": minutes,
+             "countries": [country], "premise": premise}
+    if kind == "s":
+        entry.update({"seasons": seasons, "episodes": episodes})
+    return entry
+
+
+# The input of tools/check_gemini.py --live --find "serie de terror" --series (its SERIES), which
+# fixtures/gemini_series.json replies to: horror series filed as TMDb files them (v1 to v5), others
+# filed so that are no horror, and two horror films
+SERIES = [series_card(number, *row) for number, row in enumerate([
+    ("La casa de los Arrieta", 2024, "s", ("Drama", "Misterio"), 1, 8, 52, "España",
+     "Una familia hereda un caserón en Navarra donde los muertos no se han ido."),
+    ("Ceniza y hueso", 2023, "s", ("Ciencia ficción", "Drama"), 2, 16, 45, "España",
+     "Un brote convierte a los vecinos de un pueblo de Teruel en muertos que caminan."),
+    ("Lumbre", 2022, "s", ("Misterio", "Drama"), 1, 6, 50, "España",
+     "Un cura joven se enfrenta a una posesión demoníaca en una aldea gallega."),
+    ("Marea de sal", 2025, "s", ("Ciencia ficción", "Misterio"), 1, 8, 47, "Corea del Sur",
+     "Algo que sale del mar de noche se lleva a los pescadores de una isla."),
+    ("Las voces del pozo", 2021, "s", ("Drama", "Misterio"), 1, 10, 42, "Argentina",
+     "Una psicóloga oye en las sesiones de un niño la voz de una mujer muerta hace un siglo."),
+    ("Distrito Sur", 2024, "s", ("Crimen", "Drama", "Misterio"), 2, 16, 50, "España",
+     "Dos inspectoras investigan una red de blanqueo en el puerto de Algeciras."),
+    ("Órbita Cero", 2023, "s", ("Ciencia ficción", "Drama"), 1, 10, 55, "Estados Unidos",
+     "La tripulación de una nave colonial despierta antes de tiempo y lejos de su destino."),
+    ("El reino de las brumas", 2022, "s", ("Ciencia ficción", "Acción"), 3, 24, 48, "Reino Unido",
+     "Una princesa y un herrero buscan la espada que devolverá la magia a su reino."),
+    ("Cartas a Oporto", 2025, "s", ("Drama",), 1, 8, 44, "Portugal",
+     "Dos desconocidos se escriben durante un verano y acaban enamorándose."),
+    ("Academia Nocturna", 2024, "s", ("Ciencia ficción", "Comedia", "Drama"), 2, 20, 28, "Estados Unidos",
+     "En un internado para jóvenes vampiros, los exámenes son lo que más miedo da."),
+    ("La cripta de Soria", 2019, "m", ("Terror",), 0, 0, 94, "España",
+     "Tres amigos pasan la noche en una cripta para grabar un vídeo y no todos salen."),
+    ("Sangre en el páramo", 2021, "m", ("Terror", "Suspense"), 0, 0, 101, "España",
+     "Una pareja que se pierde en un páramo de noche descubre que algo la sigue."),
+], 1)]
+
+
 def recorded():
     return json.loads((FIXTURES / "gemini_daily.json").read_text(encoding="utf-8"))
 
@@ -338,7 +378,9 @@ def test_the_pool_offers_what_the_wish_names():
     pool = ai.Pool(pool_catalog(), started={"Movie:tmdb:seen"})
     scary = pool.candidates(pool.wish("algo de miedo", TODAY))
     assert scary[0] == "Movie:tmdb:h1" and "Movie:tmdb:seen" not in scary
-    assert set(scary) == {"Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"}
+    # The titles of the genre itself first; then a series filed under a stand-in of Terror (Ciencia
+    # ficción: TMDb gives series no Terror), for Gemini to judge by its card
+    assert set(scary[:3]) == {"Movie:tmdb:h1", "Movie:tmdb:h2", "Series:tmdb:h3"} and scary[3:] == ["Series:tmdb:arcane"]
     # The genre named goes first in what is sent, so Gemini sees why it is there
     entry = next(entry for entry in pool.entries(scary, pool.wish("algo de miedo", TODAY)) if entry["id"] == "h2")
     assert entry["genres"] == ["Terror", "Drama", "Misterio"] and set(entry) == {"title", "year", "kind", "genres",
@@ -347,6 +389,61 @@ def test_the_pool_offers_what_the_wish_names():
     assert like.like == "Series:tmdb:arcane"
     assert pool.candidates(like)[0] == "Series:tmdb:a2" and "Series:tmdb:arcane" not in pool.candidates(like)
     assert pool.candidates(pool.wish("algo del oeste antiguo", TODAY)) == ["Movie:tmdb:old"]
+
+
+def stand_in_catalog():
+    """Series as TMDb files them (no Romance, Terror or Suspense but on a stray few), and films."""
+    rows = [copy("kd", kind="Series", genres=("Drama",), name="Luna de Seúl", rating=8.4),
+            copy("kc", kind="Series", genres=("Comedia", "Drama"), name="Café de medianoche", rating=7.6),
+            copy("tn", kind="Series", genres=("Telenovela",), name="Corazón de sal", rating=6.4),
+            copy("sr", kind="Series", genres=("Drama", "Romance"), name="Cartas a Lisboa", rating=6.0),
+            copy("sc", kind="Series", genres=("Comedia",), name="La oficina del quinto", rating=8.0),
+            copy("cr", kind="Series", genres=("Crimen",), name="Distrito norte", rating=8.8),
+            copy("my", kind="Series", genres=("Misterio", "Ciencia ficción"), name="La casa del lago", rating=7.9),
+            copy("fr", genres=("Romance", "Drama"), name="Verano en Oporto", rating=7.0),
+            copy("fd", genres=("Drama",), name="La fábrica", rating=8.6),
+            copy("fh", genres=("Terror",), name="La cripta", rating=6.8)]
+    return Catalog(rows)
+
+
+def test_a_series_meets_a_film_genre_by_what_tmdb_files_series_under():
+    pool = ai.Pool(stand_in_catalog())
+    # Only one series carries Romance: it goes first, then those filed as dramas or soaps, the best
+    # rated first; a crime series and the films stay out
+    assert pool.candidates(pool.wish("series de amor", TODAY)) == [
+        "Series:tmdb:sr", "Series:tmdb:kd", "Series:tmdb:kc", "Series:tmdb:tn"]
+    # A romantic comedy: comedy and drama together first (as TMDb files one), then those of one of
+    # the genres named, the best rated first, and the dramas and soaps alone after them
+    assert pool.candidates(pool.wish("una serie de comedia romántica", TODAY)) == [
+        "Series:tmdb:kc", "Series:tmdb:sc", "Series:tmdb:sr", "Series:tmdb:kd", "Series:tmdb:tn"]
+    assert pool.candidates(pool.wish("una serie de terror", TODAY)) == ["Series:tmdb:my"]
+    assert pool.candidates(pool.wish("una serie de suspense", TODAY)) == ["Series:tmdb:cr", "Series:tmdb:my"]
+    # Films carry their genres: unchanged; a mixed request keeps the genre's own titles first
+    assert pool.candidates(pool.wish("una peli romántica", TODAY)) == ["Movie:tmdb:fr"]
+    mixed = pool.candidates(pool.wish("algo romántico", TODAY))
+    assert mixed[:2] == ["Movie:tmdb:fr", "Series:tmdb:sr"] and set(mixed[2:]) == {
+        "Series:tmdb:kd", "Series:tmdb:kc", "Series:tmdb:tn"}
+
+
+@pytest.mark.parametrize("premise, genres", [
+    ("Un pueblo costero donde los fantasmas de los ahogados vuelven cada invierno.", ["Terror"]),
+    ("A widow is haunted by her late husband.", ["Terror"]),
+    ("Dos desconocidos se enamoran en Seúl.", ["Romance"]),
+    ("An unlikely couple falls in love.", ["Romance"]),
+    ("Un comando persigue a un terrorista por Europa.", []),  # a terrorist is no horror
+    ("Una espía del Reino Unido.", ["Suspense"]),  # nor a kingdom a fantasy
+    ("Poseidón y los dioses del Olimpo.", []),
+    ("Realmente quiere volver a una escuela concertada.", []),  # Spanish words under English stems
+    ("A doctor demonstrates a cure on the spectrum.", []),
+    ("Una joven bruja aprende magia en una escuela.", ["Fantasía"]),
+    ("Una intriga palaciega del siglo XVIII.", ["Historia"]),
+    ("Una start-up del siglo XXI, basada en hechos reales.", []),  # the present day, true events: no period
+    ("Un hacker ha pirateado su cerebro.", []),
+    ("Una banda de rock busca su primer éxito.", ["Música"]),
+    ("", []),
+])
+def test_a_premise_reads_as_the_genres_series_never_carry(premise, genres):
+    assert ai.premise_genres(premise) == genres
 
 
 def test_the_childrens_libraries_come_in_only_when_asked_for():
@@ -508,6 +605,40 @@ def test_a_requests_own_words_find_titles_by_name():
     assert found[:2] == ["Movie:tmdb:xmas", "Series:tmdb:noel"]
     assert ai.read_wish("una serie como Arcane", {"arcane": "k"}, TODAY).words == ()
     assert ai.read_wish("algo de miedo para esta noche", today=TODAY).words == ()
+
+
+def test_a_request_for_a_genre_series_never_carry_tells_gemini_how_they_are_filed():
+    note = ai.series_note(ai.read_wish("serie de terror", today=TODAY), SERIES)
+    assert note == ("Las series no llevan nunca el género «Terror» en sus datos: TMDb no se lo da a ninguna, y las "
+                    "archiva como «Misterio» o «Ciencia ficción». Decide si una serie es de «Terror» por lo que sabes "
+                    "de ella y por de qué va, no por los géneros que lleva, y elige todas las que lo sean y solo esas.")
+    two = ai.series_note(ai.read_wish("una serie de comedia romántica de terror", today=TODAY), SERIES)
+    assert "los géneros «Terror» ni «Romance»" in two and "es de «Terror» o de «Romance»" in two
+    assert "las de «Romance» como «Drama» o «Telenovela»" in two
+    assert ai.series_note(ai.read_wish("algo de miedo", today=TODAY), SERIES)  # mixed: its series too
+    # Not for films alone, a genre series carry, no series among the candidates, or no wish
+    assert ai.series_note(ai.read_wish("una peli de terror", today=TODAY), SERIES) == ""
+    assert ai.series_note(ai.read_wish("una serie de crímenes", today=TODAY), SERIES) == ""
+    assert ai.series_note(ai.read_wish("algo de miedo", today=TODAY), SERIES[10:]) == ""
+    assert ai.series_note(None, SERIES) == ""
+
+
+def test_the_recorded_series_answer_keeps_the_horror_series_and_nothing_else():
+    """Gemini's own answer (tools/check_gemini.py --live --find "serie de terror" --series, on the
+    invented series, with the note): four of the five horror series filed under Drama, Misterio or
+    Ciencia ficción, none of the series that are no horror, no film. Without the note it had kept
+    three, leaving out both filed under Ciencia ficción."""
+    answer = json.loads((FIXTURES / "gemini_series.json").read_text(encoding="utf-8"))
+    gemini, transport, _ = client((200, answer))
+    wish = ai.read_wish("serie de terror", today=TODAY)
+    reply = ai.ask(gemini, "serie de terror", LIVE_INPUT["history"], SERIES, wish=wish)
+    assert [pick["id"] for pick in reply.picks] == ["v1", "v2", "v3", "v5"]
+    prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
+    assert prompt.endswith("\n\n" + ai.series_note(wish, SERIES))
+    # Without a wish (Buscar always passes one), the prompt is as before
+    gemini, transport, _ = client((200, answer))
+    ai.ask(gemini, "serie de terror", LIVE_INPUT["history"], SERIES)
+    assert "Las series no llevan" not in transport.calls[0][3]["contents"][0]["parts"][0]["text"]
 
 
 def test_the_recorded_find_answer_reads_back_to_a_guess_and_the_ids_sent():

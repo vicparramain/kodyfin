@@ -7,13 +7,17 @@
      (the plugin's open_recap) and the offer at playback (Custom_1191_RecapOffer.xml, with the recap
      ready). Its onload asks service.kodyfin, which fills Window(Home)'s kodyfin.recap.*
      (resources/lib/recaps.py): a recap kept for where the title was left at once, else one made in
-     a few seconds. Back closes it; the other keys do nothing. Over the paused video the video stays
-     paused, and the pause screen waits while it shows (a modal dialog). -->
+     a few seconds. Back closes it; the other keys do nothing. Opened from the offer, which paused the
+     video, it plays the video again as it closes (kodyfin.pausedby recap, only while the video is
+     still paused: PlayerControl(Play) toggles); over a video paused otherwise, the video stays
+     paused. The pause screen waits while it shows (a modal dialog). -->
 <window type="dialog" id="1190" modality="modal">
   <defaultcontrol always="true">10</defaultcontrol>
   <!-- Over the paused video, over its seek bar too, whose band would cover the text's foot -->
   <zorder>2</zorder>
   <onload>NotifyAll(service.kodyfin,recap)</onload>
+  <onunload condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),recap) + Player.Paused">PlayerControl(Play)</onunload>
+  <onunload condition="String.IsEqual(Window(Home).Property(kodyfin.pausedby),recap)">ClearProperty(kodyfin.pausedby,home)</onunload>
   <animation type="WindowOpen" reversible="false">
     <effect type="fade" start="0" end="100" time="240"/>
   </animation>

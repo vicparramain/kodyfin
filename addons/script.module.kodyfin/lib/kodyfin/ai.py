@@ -481,21 +481,27 @@ def varied(catalog, profile, scored, count, per_genre=PER_GENRE, series_share=SE
     """count keys of scored ([(score, key)], best first), at most per_genre led by one genre and,
     when there are enough, a series_share of series, so Gemini has films and series to choose from.
     Should the limits leave room, the best of the rest fill it."""
-    series_wanted = min(int(count * series_share),
-                        sum(1 for _, key in scored if catalog.titles[key].kind == "Series"))
+    return varied_by(scored, count, per_genre, series_share, lambda key: catalog.titles[key].kind == "Series",
+                     lambda key: discovery.lead_genre(profile, catalog.titles[key].genres))
+
+
+def varied_by(scored, count, per_genre, series_share, is_series, lead_of):
+    """varied(), each title's kind and lead genre told by is_series(key) and lead_of(key) (Buscar's
+    prepared pool has them worked out: kodyfin.searchpool)."""
+    series_wanted = min(int(count * series_share), sum(1 for _, key in scored if is_series(key)))
     keys, led, series = [], {}, 0
     for _, key in scored:
         if len(keys) >= count:
             break
-        is_series = catalog.titles[key].kind == "Series"
-        if not is_series and count - len(keys) <= series_wanted - series:
+        serial = is_series(key)
+        if not serial and count - len(keys) <= series_wanted - series:
             continue  # the room left is the series'
-        lead = discovery.lead_genre(profile, catalog.titles[key].genres)
+        lead = lead_of(key)
         if led.get(lead, 0) >= per_genre:
             continue
         led[lead] = led.get(lead, 0) + 1
         keys.append(key)
-        series += is_series
+        series += serial
     if len(keys) < count:
         chosen = set(keys)
         keys += [key for _, key in scored if key not in chosen][:count - len(keys)]
@@ -833,8 +839,119 @@ COMMON_WORDS = {"pelicula", "peliculas", "serie", "series", "quiero", "tenga", "
 # A request's wish: kinds ("Movie", "Series" or both), genres wanted, like: the key of a title
 # named after "como" (its genres count as wanted), years: (from, to) or None, short: a short one
 # wanted (Gemini is told; the index has no runtimes), kids: for children, so the children's
-# libraries come in (rows.DISCOVERY_SKIP), which otherwise stay out, as in the recommendation rows
-Wish = namedtuple("Wish", "kinds genres like years short kids words", defaults=((),))
+# libraries come in (rows.DISCOVERY_SKIP), which otherwise stay out, as in the recommendation rows;
+# words: stems of its other words, for titles named so; countries: those its nationalities name
+# (kodyfin.reasons.countries_in), whose titles Buscar's prepared pool puts first (kodyfin.searchpool)
+Wish = namedtuple("Wish", "kinds genres like years short kids words countries", defaults=((), ()))
+NATION = 4.0  # what a title of a country the request names adds to its score, where its card tells
+
+# TMDb's series genres lack some of its film genres, so the server's series never carry them (on the
+# PC's index, 30 November 2026: of 4,834 series, 6 Romance, 2 Terror, 10 Suspense, 3 Música and 3
+# Historia), and "series coreanas de amor" found 6 candidates. A series meets a request for one of
+# them by what TMDb files such series under (kodyfin.genres names its "Action & Adventure" Acción, its
+# "Sci-Fi & Fantasy" Ciencia ficción, its "War & Politics" Bélica, its "Soap" Telenovela), counting
+# STAND_IN of the genre, and Gemini judges each from its card. A series met by stand-ins alone goes
+# after the titles that carry the genre itself (STAND_IN_TIER: more than a score for rating, taste
+# and freshness can make up), unless a country the request names lifts it: a mixed request keeps its
+# films, and "algo coreano de amor" brings K-dramas after Korean romance films. Among those, a series
+# whose card's premise reads as the genre (SERIES_PREMISE_WORDS) goes above the others, which lose
+# UNREAD_TIER besides, and the premise alone lets a series in: of some 108 series whose premise reads
+# as horror, 17 ranked among the 150 that "serie de terror" sends by rating, taste and freshness
+SERIES_STAND_INS = {
+    "Romance": ("Drama", "Telenovela"),
+    "Terror": ("Misterio", "Ciencia ficción"),
+    "Suspense": ("Misterio", "Crimen"),
+    "Aventura": ("Acción",),
+    "Fantasía": ("Ciencia ficción",),
+    "Historia": ("Bélica", "Documental", "Drama"),
+    "Música": ("Documental", "Reality"),
+}
+STAND_IN = 0.5
+STAND_IN_TIER = 2.5
+UNREAD_TIER = 2.5
+
+# Words of a premise that read as one of those genres: Spanish, and English for the overviews the
+# server left untranslated; plain (kodyfin.ai.plain), "*" ending a stem. Short on purpose: they only
+# order the stand-ins, and Gemini judges each title from its card all the same
+SERIES_PREMISE_WORDS = {
+    "Romance": ("amor", "amores", "enamor*", "romance", "romantic*", "boda*", "novio", "novia", "novios", "novias",
+                "noviazgo", "flechazo", "amante*", "matrimonio*", "casarse", "love", "lover*", "wedding*", "marriage",
+                "boyfriend*", "girlfriend*", "dating"),
+    "Terror": ("terror", "terrorific*", "horror*", "fantasma*", "espiritus", "demonio*", "demoniac*", "diabolic*",
+               "poseido", "poseida", "exorcis*", "maldicion*", "zombi*", "vampir*", "hombre lobo", "licantrop*",
+               "monstruo*", "criatura*", "sobrenatural*", "paranormal*", "pesadilla*", "aterrador*", "siniestr*",
+               "macabr*", "ghost*", "haunt*", "demon", "demons", "demonic", "possessed", "possession", "curse", "curses", "cursed",
+               "undead", "werewol*", "monster*", "creature*", "supernatural*", "nightmare*", "terrifying"),
+    "Suspense": ("asesin*", "secuestr*", "conspiracion*", "venganza", "thriller", "espia", "espias", "fugitiv*",
+                 "rehen*", "chantaj*", "acecha*", "murder*", "killer*", "kidnap*", "conspiracy", "revenge",
+                 "spy", "spies", "hostage*", "blackmail*", "stalk*", "assassin*"),
+    "Fantasía": ("magia", "magic*", "mago", "magos", "maga", "hechic*", "hechiz*", "bruja*", "brujo*", "dragon*",
+                 "hada", "hadas", "elfo*", "mitolog*", "mitic*", "profecia*", "encantamiento*", "superpoder*",
+                 "wizard*", "witch*", "sorcer*", "fairy", "fairies", "elf", "elves", "spell", "spells", "realm",
+                 "realms", "prophecy", "mythic*", "enchant*", "superpower*"),
+    "Aventura": ("aventura*", "expedicion*", "tesoro*", "explorador*", "naufrag*", "travesia*", "pirata", "piratas",
+                 "adventure*", "expedition*", "treasure*", "explorer*", "quest", "pirate", "pirates", "journey*"),
+    "Historia": ("historic*", "de epoca", "siglo xi", "siglo xii", "siglo xiii", "siglo xiv", "siglo xv", "siglo xvi",
+                 "siglo xvii", "siglo xviii", "siglo xix", "siglo xx", "imperio*", "dinastia*", "medieval*",
+                 "edad media", "reinado*", "guerra mundial", "monarqu*", "historical", "period drama", "empire*",
+                 "dynast*", "reign", "world war"),
+    "Música": ("music*", "cancion*", "cantante*", "cantautor*", "concierto*", "rock", "rapero*", "orquesta*",
+               "compositor*", "idol*", "song*", "singer*", "concert", "concerts", "orchestra*", "rapper*"),
+}
+
+
+def _words_pattern(words):
+    """One regex for a list of plain words: whole words, or stems where a word ends in "*"."""
+    return re.compile(r"\b(?:{})".format("|".join(re.escape(word[:-1]) if word.endswith("*")
+                                                  else re.escape(word) + r"\b" for word in words)))
+
+
+_PREMISE_PATTERNS = {genre: _words_pattern(words) for genre, words in SERIES_PREMISE_WORDS.items()}
+
+
+def premise_genres(premise):
+    """The genres series never carry that a premise reads as (SERIES_PREMISE_WORDS), in their order."""
+    text = plain(premise)
+    return [genre for genre, pattern in _PREMISE_PATTERNS.items() if pattern.search(text)] if text else []
+
+
+def series_terms(wanted, code=lambda name: name):
+    """What a series meets a request's genres by: [(weight, the genre, its stand-ins)] in the order
+    wanted ({genre: weight}) lists them; code(name) gives what a title's genres hold (None: none has
+    it)."""
+    return [(weight, code(name), tuple(found for found in (code(other) for other in SERIES_STAND_INS.get(name, ()))
+                                       if found is not None)) for name, weight in wanted.items()]
+
+
+def series_overlap(terms, genres, read=()):
+    """(a series' overlap with the request, whether it carries a genre wanted itself, whether its premise
+    reads as one it does not): each genre wanted counts its weight when the series carries it, else
+    STAND_IN of it when its premise reads as it or for one of its stand-ins. genres: the series' (names,
+    or their codes in one string); read: the genres its premise reads as (premise_genres, the same way)."""
+    overlap, itself, by_premise = 0.0, False, False
+    for weight, name, stand_ins in terms:
+        if name is not None and name in genres:
+            overlap += weight
+            itself = True
+        elif name is not None and name in read:
+            overlap += weight * STAND_IN
+            by_premise = True
+        elif any(other in genres for other in stand_ins):
+            overlap += weight * STAND_IN
+    return overlap, itself, by_premise
+
+
+def series_tier(wanted, itself, by_premise):
+    """What a series' score loses for how it met the request: nothing when it carries a genre wanted
+    (or none is), STAND_IN_TIER when its premise reads as one, else UNREAD_TIER more."""
+    if itself or not wanted:
+        return 0.0
+    return STAND_IN_TIER if by_premise else STAND_IN_TIER + UNREAD_TIER
+
+
+def series_must(genres):
+    """The genres a series must carry one of for a request naming genres: theirs or their stand-ins."""
+    return set(genres) | {other for name in genres for other in SERIES_STAND_INS.get(name, ())}
 
 
 def _has(text, words):
@@ -886,10 +1003,23 @@ def read_wish(request, titles=None, today=None):
     for words, _ in GENRE_WORDS:
         named.update(word.rstrip("*") for word in words)
     stems = tuple(sorted({word[:STEM] for word in text.split() if len(word) >= STEM and word not in COMMON_WORDS
+                          and not reasons.is_nationality(word)
                           and not any(word.startswith(known) for known in named if len(known) >= 4)}))
     if like:  # the words that named the liked title say nothing more
         stems = tuple(stem for stem in stems if stem not in plain(match.group(1)))
-    return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS), stems)
+    return Wish(kinds, tuple(wanted), like, years, _has(text, SHORT_WORDS), _has(text, KIDS_WORDS), stems,
+                reasons.countries_in(text))
+
+
+def base_score(title, profile, this_year):
+    """What a title scores for a request whatever it asks (Pool._scored): its rating, the household's
+    taste and its freshness, to six decimals: Buscar's prepared pool keeps it ahead as whole millionths
+    (kodyfin.searchpool), which read back as the very same number."""
+    rating = discovery.credible(title.rating) or 0.0
+    quality = max(0.0, min(1.0, (rating - 5.0) / 3.5))
+    fresh = max(0.0, min(1.0, 1.0 - (this_year - (title.year or this_year - 30)) / 40.0))
+    taste = discovery.match(profile, title.genres) if profile else 0.0
+    return round(1.2 * quality + 0.6 * taste + 0.3 * fresh, 6)
 
 
 class Pool(object):
@@ -933,14 +1063,17 @@ class Pool(object):
             scored = self._scored(wish, wanted, kinds, True)
         if wanted:
             return [key for _, key in scored[:count]]
-        return varied(self.catalog, self.profile, scored, count, per_genre=max(PER_GENRE, count // 8),
-                      series_share=SERIES_SHARE if len(kinds) == 2 else 0.0)
+        return self.varied(scored, count, max(PER_GENRE, count // 8), SERIES_SHARE if len(kinds) == 2 else 0.0)
+
+    def varied(self, scored, count, per_genre, series_share):
+        return varied(self.catalog, self.profile, scored, count, per_genre, series_share)
 
     def _scored(self, wish, wanted, kinds, kids):
         """[(score, key)], the best first, of the titles a wish may get; kids: the children's
         libraries too."""
         titles = self.catalog.titles
         this_year = datetime.date.today().year
+        terms, must = series_terms(wanted), series_must(wish.genres)  # for a series (SERIES_STAND_INS)
         scored = []
         for key in self.keys:
             title = titles[key]
@@ -948,18 +1081,19 @@ class Pool(object):
                 continue
             if wish.years and not (title.year and wish.years[0] <= title.year <= wish.years[1]):
                 continue
-            overlap = sum(wanted.get(name, 0.0) for name in title.genres)
+            tier = 0.0
+            if title.kind == "Series":
+                overlap, itself, by_premise = series_overlap(terms, title.genres)
+                tier = series_tier(wanted, itself, by_premise)
+            else:
+                overlap = sum(wanted.get(name, 0.0) for name in title.genres)
             if wanted and not overlap:
                 continue
-            if wish.genres and not set(wish.genres) & set(title.genres):
+            if wish.genres and not (must if title.kind == "Series" else set(wish.genres)) & set(title.genres):
                 continue
             named = wish.words and any(word.startswith(stem) for stem in wish.words for word in self.words.get(key, ()))
-            rating = discovery.credible(title.rating) or 0.0
-            quality = max(0.0, min(1.0, (rating - 5.0) / 3.5))
-            fresh = max(0.0, min(1.0, 1.0 - (this_year - (title.year or this_year - 30)) / 40.0))
-            taste = discovery.match(self.profile, title.genres) if self.profile else 0.0
-            score = 1.5 * overlap + 1.2 * quality + 0.6 * taste + 0.3 * fresh + (2.5 if named else 0.0)
-            scored.append((score, key))
+            score = 1.5 * overlap + base_score(title, self.profile, this_year) + (2.5 if named else 0.0)
+            scored.append((score - tier if tier else score, key))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
 
@@ -997,6 +1131,13 @@ class Pool(object):
         for copy in missing:
             self.cards.setdefault(copy, {})
 
+    def facts(self, key, copy):
+        """A title's card (kodyfin.reasons.facts_of) from the server's item of its copy shown, when
+        fetched; None otherwise."""
+        if self.cards.get(copy):
+            return reasons.facts_of(self.cards[copy], self.catalog.titles[key].genres)
+        return None
+
     def short(self, keys, api):
         """short_only() with the runtimes the server gives (fetch: the cards come with them)."""
         copies = self.shown(keys)
@@ -1017,8 +1158,9 @@ class Pool(object):
             title = self.catalog.titles[key]
             copy = self.catalog.shown_copy(key, False, self.hidden, self.skipped)
             entry = title_entry(title, copy, first)
-            if self.cards.get(copy):
-                reasons.attach(entry, reasons.facts_of(self.cards[copy], title.genres))
+            facts = self.facts(key, copy)
+            if facts:
+                reasons.attach(entry, facts)
             score = discovery.credible(title.rating)
             if score:
                 entry["score"] = round(score, 1)
@@ -1060,15 +1202,46 @@ Guess = namedtuple("Guess", "title original year kind clue")
 Reply = namedtuple("Reply", "picks guesses sure answer")
 
 
+# A request for a genre series never carry (SERIES_STAND_INS): its series come filed under others,
+# and Gemini, told only their genres, kept 8 of the PC's horror series for "serie de terror", leaving
+# out others plainly so (Kingdom, filed as Drama and Misterio)
+SERIES_NOTE = ("Las series no llevan nunca {genres} en sus datos: TMDb no {pronoun} da a ninguna, y {filed}. Decide si "
+               "una serie es de {either} por lo que sabes de ella y por de qué va, no por los géneros que lleva, y "
+               "elige todas las que lo sean y solo esas.")
+
+
+def _listed(names, last=" o "):
+    """«A», «B» o «C»."""
+    quoted = ["«{}»".format(name) for name in names]
+    return quoted[0] if len(quoted) == 1 else ", ".join(quoted[:-1]) + last + quoted[-1]
+
+
+def series_note(wish, candidates):
+    """The line a request gets when it names genres series never carry, admits series and has some
+    among its candidates (SERIES_NOTE, naming what TMDb files such series under), else ""."""
+    gaps = [name for name in (wish.genres if wish else ()) if name in SERIES_STAND_INS]
+    if not gaps or "Series" not in wish.kinds or not any(entry.get("kind") == "Series" for entry in candidates):
+        return ""
+    if len(gaps) == 1:
+        return SERIES_NOTE.format(genres="el género " + _listed(gaps), pronoun="se lo", either=_listed(gaps),
+                                  filed="las archiva como " + _listed(SERIES_STAND_INS[gaps[0]]))
+    filed = ", y ".join("las de {} como {}".format(_listed([name]), _listed(SERIES_STAND_INS[name])) for name in gaps)
+    return SERIES_NOTE.format(genres="los géneros " + _listed(gaps, " ni "), pronoun="se los",
+                              either=_listed(gaps, " o de ").replace("», «", "», de «"), filed="archiva " + filed)
+
+
 def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
     """(system, prompt, schema) of a Buscar request: Gemini says whether it describes one title
     («titulo»: which, by its own knowledge, and the numbered titles like it) or a mood («ganas»: the
-    numbered titles that fit)."""
+    numbered titles that fit). wish (read_wish's): a genre series never carry adds series_note."""
     request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
     numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
     parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
              ASK_TASK.format(request=request, limit=min(limit, len(candidates)),
                              similar=min(SIMILAR_LIMIT, len(candidates)))]
+    note = series_note(wish, candidates)
+    if note:
+        parts.append(note)
     guess = {"type": "object",
              "properties": {"titulo": {"type": "string"}, "titulo_es": {"type": "string"},
                             "año": {"type": "integer"}, "tipo": {"type": "string", "enum": ["película", "serie"]},
@@ -1118,10 +1291,11 @@ def guesses_of(data, this_year=None, request=""):
     return found
 
 
-def ask(client, request, history, candidates, budget=ASK_BUDGET):
-    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(). A request
-    with no candidates still goes: it may name a title."""
-    system, prompt, schema = ask_prompt(request, history, candidates)
+def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None):
+    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(); wish: what
+    the request was read as (aisearch.wish), for series_note. A request with no candidates still goes:
+    it may name a title."""
+    system, prompt, schema = ask_prompt(request, history, candidates, wish)
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
     guesses = guesses_of(answer.data, request=request)
     picks = [{"id": entry["id"], "reason": reason, "entry": entry}
