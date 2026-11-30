@@ -303,48 +303,51 @@
         <animation effect="slide" end="0,196" time="240" tween="cubic" easing="inout" condition="$EXP[CarouselOn]">Conditional</animation>
         <include>InicioRows</include>
       </control>
-
-      <include>Clock</include>
-
-      <!-- Inicio's notice (mockup 83): one quiet line under the clock naming what arrived in Seguir
-           viendo since its series was watched, each episode once (the plugin sets kodyfin.notice as the
-           row loads). It fades in, stays 8 s (Timers.xml puts it away) and fades out; it never takes
-           the focus, and the row's cards keep their labels. -->
-      <control type="grouplist">
-        <left>600</left>
-        <top>100</top>
-        <width>1248</width>
-        <height>30</height>
-        <orientation>horizontal</orientation>
-        <align>right</align>
-        <itemgap>12</itemgap>
-        <usecontrolcoords>true</usecontrolcoords>
-        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.notice)) + String.IsEmpty(Window(Home).Property(kodyfin.noticeoff))</visible>
-        <animation effect="fade" start="0" end="100" time="220">Visible</animation>
-        <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
-        <control type="image">
-          <top>10</top>
-          <width>10</width>
-          <height>10</height>
-          <texture colordiffuse="accent">shapes/r5.png</texture>
-        </control>
-        <control type="label">
-          <width>auto</width>
-          <height>30</height>
-          <aligny>center</aligny>
-          <font>label22</font>
-          <textcolor>text</textcolor>
-          <label>$INFO[Window(Home).Property(kodyfin.notice)]</label>
-        </control>
-      </control>
-
-      <!-- The top bar, Inicio its place on show. It fades out once the focus leaves the first row
-           with something and comes back with it (mockup 46); the clock stays. -->
-      <include content="TopBar">
-        <param name="home_here" value="true"/>
-        <param name="away" value="!$EXP[InicioAtTop]"/>
-      </include>
     </control>
+
+    <!-- The clock, its notice and the top bar stay out of the page's opening animation, so they
+         never slide or fade in as Inicio opens: the bar stands still from window to window, as on
+         Netflix (TopBar in Includes.xml) -->
+    <include>Clock</include>
+
+    <!-- Inicio's notice (mockup 83): one quiet line under the clock naming what arrived in Seguir
+         viendo since its series was watched, each episode once (the plugin sets kodyfin.notice as the
+         row loads). It fades in, stays 8 s (Timers.xml puts it away) and fades out; it never takes
+         the focus, and the row's cards keep their labels. -->
+    <control type="grouplist">
+      <left>600</left>
+      <top>100</top>
+      <width>1248</width>
+      <height>30</height>
+      <orientation>horizontal</orientation>
+      <align>right</align>
+      <itemgap>12</itemgap>
+      <usecontrolcoords>true</usecontrolcoords>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.notice)) + String.IsEmpty(Window(Home).Property(kodyfin.noticeoff))</visible>
+      <animation effect="fade" start="0" end="100" time="220">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
+      <control type="image">
+        <top>10</top>
+        <width>10</width>
+        <height>10</height>
+        <texture colordiffuse="accent">shapes/r5.png</texture>
+      </control>
+      <control type="label">
+        <width>auto</width>
+        <height>30</height>
+        <aligny>center</aligny>
+        <font>label22</font>
+        <textcolor>text</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.notice)]</label>
+      </control>
+    </control>
+
+    <!-- The top bar, Inicio its place on show. It fades out once the focus leaves the first row
+         with something and comes back with it (mockup 46); the clock stays. -->
+    <include content="TopBar">
+      <param name="home_here" value="true"/>
+      <param name="away" value="!$EXP[InicioAtTop]"/>
+    </include>
 
     <!-- Inicio from its start, every row at its first item and the focus on the first row with
          something: OK on the bar's Inicio comes here, and from another window (and Back on Buscar's
