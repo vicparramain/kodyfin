@@ -758,10 +758,11 @@ def library_tile(j, field):
 HIDE_ROW = "kodyfin.hiderow.{}".format
 
 # Inicio, top to bottom (spec: Inicio rows): Row(list id, kind, title, path, ready, hide). A row
-# loads once the focus has come within INICIO_AHEAD rows of it (kodyfin.home.reach, the furthest
-# row reached), and once ready holds, so a few load at start. One with nothing folds away, and Up
-# and Down pass over it: Kodi follows an unfocusable control's own navigation. hide: the skin bool
-# that hides it, as if it had nothing.
+# loads once ready holds and it is open: the first INICIO_FIRST from the start, the others once the
+# focus has come within INICIO_AHEAD rows (kodyfin.home.reach, the furthest row reached) or the idle
+# preload got to them (kodyfin.home.preload, Timers.xml's iniciopreload: one row at a time while
+# nobody presses a key). One with nothing folds away, and Up and Down pass over it: Kodi follows an
+# unfocusable control's own navigation. hide: the skin bool that hides it, as if it had nothing.
 INICIO = (
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
@@ -803,6 +804,26 @@ INICIO_KINDS = {
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
 INICIO_AHEAD = 4
+INICIO_FIRST = 5
+# What reloads a row: Home's properties in its path that the service and the plugin bump
+# (kodyfin.watched, the row's own kodyfin.w.<list id>, kodyfin.ai). Inicio holds a row back while one
+# differs from the value it last let the row load with (kodyfin.held.<list id>.<name>): its path is
+# empty meanwhile, so Kodi keeps what the row shows and asks for nothing. The value is copied, and
+# the row loads, at once for a row near the focus (the row above it down to INICIO_AHEAD under it:
+# Timers.xml's inicionear), else when the idle preload gets to it: after kodyfin.watched, Inicio's
+# rows load again one at a time, not all at once. Seguir viendo (kodyfin.refresh), Bibliotecas
+# (kodyfin.libraries) and the carousel are never held.
+INICIO_STAMPS = (("watched", "kodyfin.watched"), ("w", "kodyfin.w.{}"), ("ai", "kodyfin.ai"))
+# Home's controls whose visibility the timers read, as Timers.xml takes no $EXP: a row or the
+# carousel is loading; a row near the focus waits for new values; the preload has a row to open or
+# to let load again
+INICIO_LOADING, INICIO_NEAR, INICIO_DUE = 5093, 5094, 5095
+
+
+def stamps(spec):
+    """(held, live) for each Home property in a row's path that reloads it (INICIO_STAMPS)."""
+    return [("kodyfin.held.{}.{}".format(spec.id, name), live.format(spec.id))
+            for name, live in INICIO_STAMPS if "Property({})".format(live.format(spec.id)) in spec.path]
 # OK: Seguir viendo plays at once; a poster opens its page (the time makes each opening a new
 # path: with the same one, Kodi's "return" keeps the window where it was); a genre or library
 # tile its grid.
@@ -850,6 +871,41 @@ def inicio(lines):
     def none(i):
         empty = "Integer.IsEqual(Container({}).NumItems,0)".format(i)
         return "[{} | {}]".format(empty, hidden(i)) if hide[i] else empty
+
+    # When a row asks for its items (INICIO_FIRST, INICIO_STAMPS). Window(Home) by name: the timers
+    # read these in Kodi's default context, a dialog's when one is on top.
+    home = "Window(Home).Property({})".format
+    preload, at = home("kodyfin.home.preload"), home("kodyfin.home.row")
+
+    def wanted(spec):
+        """Its library is there and Ajustes shows it (Bibliotecas loads hidden: it names the rows after it)."""
+        return ([spec.ready] if spec.ready else []) + (
+            ["!" + hidden(spec.id)] if spec.hide and spec.id not in FEEDS_OTHERS else [])
+
+    def opened(k):
+        """Row k is open: None for the first ones, open from the start."""
+        if k < INICIO_FIRST:
+            return None
+        return "[Integer.IsGreaterOrEqual({},{}) | Integer.IsGreaterOrEqual({},{})]".format(
+            reach, max(1, k - INICIO_AHEAD), preload, k)
+
+    def unchanged(spec):
+        """Each value that reloads the row is the one it was last let load with."""
+        return ["String.IsEqual({},{})".format(home(held), home(live)) for held, live in stamps(spec)]
+
+    def near(k):
+        """Row k gets new values at once: the focus is on the row under it, on it, or up to
+        INICIO_AHEAD rows above it (kodyfin.home.row is the row in focus, 0 on the carousel); or the
+        row shows nothing and the focus has come within INICIO_AHEAD rows of it, as Down passing
+        over rows with nothing does: the next Down must land on it, as before."""
+        focus = " + ".join((["Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AHEAD)] if k > INICIO_AHEAD else [])
+                           + ["!Integer.IsGreater({},{})".format(at, k + 1)])
+        reached = ["Integer.IsGreaterOrEqual({},{})".format(reach, k - INICIO_AHEAD)] if k > INICIO_AHEAD else []
+        return "[[{}] | [{}]]".format(focus, " + ".join(["!" + has(INICIO[k].id)] + reached))
+
+    def asks(k, spec):
+        """The conditions of row k's path: empty while one fails, so Kodi keeps what it shows."""
+        return [condition for condition in [opened(k)] if condition] + wanted(spec) + unchanged(spec)
 
     slide = '<animation effect="slide" end="0,-{}" time="240" tween="cubic" easing="inout" condition="{}">Conditional</animation>'
 
@@ -953,12 +1009,56 @@ def inicio(lines):
             lines.append('  <expression name="InicioBelow{}">[{}]</expression>'.format(
                 list_id, " | ".join(can_take(i) for i in ids[k + 1:])))
     for k, spec in enumerate(INICIO):
-        conditions = ["Integer.IsGreaterOrEqual({},{})".format(reach, k - INICIO_AHEAD)] if k > INICIO_AHEAD else []
-        conditions += [spec.ready] if spec.ready else []
-        conditions += ["!" + hidden(spec.id)] if spec.hide and spec.id not in FEEDS_OTHERS else []
+        conditions = asks(k, spec)
         if conditions:
             lines.append('  <variable name="InicioRow{}"><value condition="{}">{}</value></variable>'.format(
                 spec.id, " + ".join(conditions), escape(spec.path)))
+
+    # The timers that let rows load (Timers.xml: inicionear, iniciopreload, and the carousel's fade,
+    # which waits for a row loading). They read these expressions through the visibility of Home's
+    # controls in InicioLoad, and copy one value a step: SetProperty($VAR[...],home), the variable
+    # giving the property and its value (its first match, top to bottom). A row with two values to
+    # copy stays held until both are, so it loads once. Kodi works these out every frame and stops at
+    # the first term that settles one, so a changed value, rare, comes first.
+    lines.append("")
+    lines.append("  <!-- ===== Inicio's rows load near the focus, or one at a time while nobody presses a key ===== -->")
+    lines.append('  <expression name="InicioLoading">[{}]</expression>'.format(" | ".join(
+        "Container({}).IsUpdating".format(i) for i in [PICK_LIST] + ids)))
+    near_terms, due_terms, near_values, due_values = [], [], [], []
+    for k, spec in enumerate(INICIO):
+        want, closed, same = wanted(spec), opened(k), unchanged(spec)
+        held_back = ["![{}]".format(" + ".join(same))] if same else []
+        if held_back:
+            near_terms.append("[{}]".format(" + ".join(held_back + want + ([closed] if closed else []) + [near(k)])))
+        reasons = (["!" + closed] if closed else []) + held_back
+        if reasons:
+            due_terms.append("[{}]".format(" + ".join(want + ["[{}]".format(" | ".join(reasons))])))
+        if closed:
+            due_values.append((" + ".join(want + ["!" + closed]), "kodyfin.home.preload,{}".format(k)))
+        for held, live in stamps(spec):
+            differs = "!String.IsEqual({},{})".format(home(held), home(live))
+            copy = "{},$INFO[{}]".format(held, home(live))
+            near_values.append((" + ".join([differs] + want + ([closed] if closed else []) + [near(k)]), copy))
+            due_values.append((" + ".join(want + [differs]), copy))
+    lines.append('  <expression name="InicioNearHeld">[{}]</expression>'.format(" | ".join(near_terms)))
+    # Not while the carousel fades, nor in the second before a fade is due (Timers.xml's carousel: 8 s
+    # on the pick and 9 s since the last key), so a row never starts loading as a fade starts; the
+    # fade itself waits for a row that is loading
+    fade_due = "Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),7) + System.IdleTime(8)"
+    lines.append('  <expression name="InicioPreloadDue">[[{}] + !$EXP[InicioLoading] + String.IsEmpty({}) + ![{}]]</expression>'.format(
+        " | ".join(due_terms), home("kodyfin.car.fade"), fade_due))
+    for name, values in (("InicioNearCopy", near_values), ("InicioPreloadStep", due_values)):
+        lines.append('  <variable name="{}">'.format(name))
+        for condition, value in values:
+            lines.append('    <value condition="{}">{}</value>'.format(condition, value))
+        lines.append("    <value>kodyfin.home.none,</value>")
+        lines.append("  </variable>")
+    lines.append('  <include name="InicioLoad">')
+    for control_id, name in ((INICIO_LOADING, "InicioLoading"), (INICIO_NEAR, "InicioNearHeld"),
+                             (INICIO_DUE, "InicioPreloadDue")):
+        lines += ['    <control type="image" id="{}">'.format(control_id),
+                  '      <visible>$EXP[{}]</visible>'.format(name), '    </control>']
+    lines.append("  </include>")
 
     lines.append('  <include name="InicioRows">')
     lines.append("    <!-- The rows rise as the focus goes down: by the pitch of each row above the one in focus")
@@ -977,8 +1077,7 @@ def inicio(lines):
             lines.append(indent + '<control type="group">')
             indent += "  "
             lines.append(indent + slide.format(pitch[k - 1], "$EXP[InicioEmpty{}]".format(ids[k - 1])))
-        variable = k > INICIO_AHEAD or spec.ready or (spec.hide and list_id not in FEEDS_OTHERS)
-        path = "$VAR[InicioRow{}]".format(list_id) if variable else spec.path
+        path = "$VAR[InicioRow{}]".format(list_id) if asks(k, spec) else spec.path
         out = ['<control type="group">',
                # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
                # list, so a path given while it is hidden would never load

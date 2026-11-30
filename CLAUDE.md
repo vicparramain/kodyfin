@@ -18,7 +18,7 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Only show what is on the server. Recommendation rows are computed once a day by the service and cached, never on Home load.
 - English for code, comments, identifiers and source strings (resource.language.en_gb). Spanish lives in resource.language.es_es.
 - No secrets or personal data in the repo: server URL, users, tokens, API keys, Trakt credentials. Local dev values go in .env, which git ignores (see .env.example).
-- Cached rows, server-resized images, no live blur, rows load only for the visible section.
+- Cached rows, server-resized images, no live blur; rows load near the focus, or one at a time while the user is idle (a reload too: only the rows near the focus at once).
 - Ponme al día and ¿Qué me he perdido? never tell anything after where the household is: only text from before the point goes to Gemini (subtitles up to it, summaries of earlier episodes, never the overview of a film or an episode not finished), and the prompt forbids adding, guessing and deducing (kodyfin.recap). Fetch subtitles ahead, in a thread with the long timeout, and few: the first request for a file's embedded track makes the friend's server read the whole file.
 
 ## Workflow

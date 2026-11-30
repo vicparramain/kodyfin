@@ -379,5 +379,10 @@
       <include>InicioFocus</include>
       <onfocus>ClearProperty(kodyfin.homefocus)</onfocus>
     </control>
+
+    <!-- What Timers.xml reads of Inicio's rows, as it takes no $EXP (Rows.xml): drawn nowhere, their
+         visibility says a row is loading (5093), a row near the focus waits for new values (5094), the
+         idle preload has a row to open or to let load again (5095) -->
+    <include>InicioLoad</include>
   </controls>
 </window>
