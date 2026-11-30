@@ -597,8 +597,9 @@ class NowPlaying(object):
         # while it is the one in use no other row is
         listed = [stream for stream in state.get("subtitles") or [] if not aisubs.is_ours(stream)]
         found = tracks.subtitle_rows(listed, subtitle, enabled, self.words, first)
+        # (With subtitles off, ours may stay Kodi's track: Desactivados is the row in use then)
         if self.ai.selected(state) or (aisubs.is_ours(subtitle) and enabled):
-            found = [row._replace(on=False) for row in found]  # off, ours stays Kodi's track: Desactivados is
+            found = [row._replace(on=False) for row in found]
         self.show_rows("s", found, 0, tracks.SUBTITLE_ROWS)
 
     def show_rows(self, kind, rows_found, first, places):
