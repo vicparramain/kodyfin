@@ -108,6 +108,43 @@
     </definition>
   </include>
 
+  <!-- Ajustes' Aplicaciones (board L23): the row as it stands, tiles of 146x82 12 px apart (Inicio's
+       drawn at 0.702), Añadir app last; layouts of 158x96, the tile at 4,4 for the ring. Python
+       fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
+       moves (kodyfin.set.moving), the list never has the focus and its selected tile keeps the ring. -->
+  <include name="AjustesAppLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="158" height="96">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <animation effect="zoom" start="70.2" end="70.2" center="0,0" time="0" condition="true">Conditional</animation>
+          <include>AppTile</include>
+        </control>
+      </itemlayout>
+      <focusedlayout width="158" height="96">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="77,45"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <animation effect="zoom" start="70.2" end="70.2" center="0,0" time="0" condition="true">Conditional</animation>
+            <include>AppTile</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>154</width>
+            <height>90</height>
+            <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
+            <visible>Control.HasFocus($PARAM[list]) | String.IsEqual(Window.Property(kodyfin.set.moving),true)</visible>
+          </control>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
   <!-- The row's layouts: 228x125, the tile at 4,4 for the ring (4 px round, zoom 1.06 about its
        centre, 160 ms), as the other rows' cards -->
   <include name="AppLayouts">

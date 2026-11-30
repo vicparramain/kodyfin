@@ -1250,3 +1250,105 @@ msgstr ""
 msgctxt "#32302"
 msgid "LAST"
 msgstr ""
+
+# Ajustes' Aplicaciones (board L23)
+msgctxt "#32310"
+msgid "The apps of Home's row, in this order. OK on one to move it or remove it."
+msgstr ""
+
+msgctxt "#32311"
+msgid "◀ ▶ and OK"
+msgstr ""
+
+msgctxt "#32312"
+msgid "Move"
+msgstr ""
+
+msgctxt "#32313"
+msgid "With the apps"
+msgstr ""
+
+msgctxt "#32314"
+msgid "New apps join the row"
+msgstr ""
+
+msgctxt "#32315"
+msgid "What you install from the Play Store arrives at the end by itself, marked New"
+msgstr ""
+
+msgctxt "#32316"
+msgid "Add app"
+msgstr ""
+
+msgctxt "#32317"
+msgid "always"
+msgstr ""
+
+msgctxt "#32318"
+msgid "OK to move or remove · ◀ ▶ along the row · Down, the rest · Left, the sections"
+msgstr ""
+
+msgctxt "#32319"
+msgid "Remove from Home"
+msgstr ""
+
+# Ajustes de Android (board L33): one entry beside Ajustes de Kodi; its pane says what Google TV's settings hold
+msgctxt "#32320"
+msgid "Android settings"
+msgstr ""
+
+msgctxt "#32321"
+msgid "stays installed"
+msgstr ""
+
+msgctxt "#32322"
+msgid "Google TV's own, on their own screen: network, remote, sound, accounts, apps and the TV itself. OK opens them; Back comes back here."
+msgstr ""
+
+msgctxt "#32323"
+msgid "Network & Internet"
+msgstr ""
+
+msgctxt "#32324"
+msgid "Wi-Fi, cable, VPN"
+msgstr ""
+
+msgctxt "#32325"
+msgid "Display & Sound"
+msgstr ""
+
+msgctxt "#32326"
+msgid "Resolution, HDR, audio output"
+msgstr ""
+
+msgctxt "#32327"
+msgid "Remotes & Accessories"
+msgstr ""
+
+msgctxt "#32328"
+msgid "The remote, Bluetooth"
+msgstr ""
+
+msgctxt "#32329"
+msgid "Apps"
+msgstr ""
+
+msgctxt "#32330"
+msgid "Permissions, storage, uninstall"
+msgstr ""
+
+msgctxt "#32331"
+msgid "System"
+msgstr ""
+
+msgctxt "#32332"
+msgid "Power, date and time, updates"
+msgstr ""
+
+msgctxt "#32333"
+msgid "OK to open Google TV's settings · Back or the Home button return to Kodyfin"
+msgstr ""
+
+msgctxt "#32334"
+msgid "◀ ▶ moves it · OK leaves it here · Back, as it was"
+msgstr ""

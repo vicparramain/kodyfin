@@ -1623,6 +1623,26 @@ def build_apps():
     words.putalpha(downsample(ink, (w, h)))
     tile.alpha_composite(words)
     save(tile, "apps/playstore.png")
+    # Ajustes' Añadir app (L23): the tile's dashed line, nothing inside, and its plus
+    dashes = Image.new("L", (w * SS, h * SS), 0)
+    draw = ImageDraw.Draw(dashes)
+    r, inset, dash, gap, line = APP_RADIUS * SS, 1.5 * SS, 7 * SS, 5 * SS, 1.5 * SS
+    left, top, right, bottom = inset, inset, w * SS - inset, h * SS - inset
+    straight = [((left + r, top), (right - r, top)), ((right, top + r), (right, bottom - r)),
+                ((right - r, bottom), (left + r, bottom)), ((left, bottom - r), (left, top + r))]
+    for (x0, y0), (x1, y1) in straight:
+        length = math.hypot(x1 - x0, y1 - y0)
+        at = 0.0
+        while at < length:
+            end = min(at + dash, length)
+            draw.line([(x0 + (x1 - x0) * at / length, y0 + (y1 - y0) * at / length),
+                       (x0 + (x1 - x0) * end / length, y0 + (y1 - y0) * end / length)], fill=255, width=round(line))
+            at += dash + gap
+    for cx, cy, start in ((left + r, top + r, 180), (right - r, top + r, 270), (right - r, bottom - r, 0),
+                          (left + r, bottom - r, 90)):
+        draw.arc([cx - r, cy - r, cx + r, cy + r], start, start + 90, fill=255, width=round(line))
+    save(white(downsample(dashes, (w, h))), "apps/add.png")
+    save(path_icon(40, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
     # ÚLTIMA's way back, 12 px, a 3 px line as the board draws it
     save(path_icon(12, LAST_ARROW, 3), "apps/last.png")
     # Mover's arrows: the disc white, the chevron in the ink, each whole in its own pixels
@@ -2343,6 +2363,9 @@ SECTION_ICONS = {
     "screen": "M3 5h18v12H3zM8 21h8M12 17v4",
     "kodi": "M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1",
     "about": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
+    # Aplicaciones (board L23) and Ajustes de Android (L33)
+    "apps": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    "android": "M7 10a5 5 0 0 1 10 0v7H7zM9.5 6.5L8 4.5M14.5 6.5L16 4.5M10 9.5h.01M14 9.5h.01M4 11v5M20 11v5M10 17v3M14 17v3",
 }
 # Kodi's settings hub (mockup 52): its tiles' icons, 34 px with a 1.7 line
 TILE_ICONS = {
