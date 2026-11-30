@@ -30,7 +30,8 @@ CONTROLS = {int(c.get("id")): c for c in LISTS}
 TIMERS_XML = (SKIN / "Timers.xml").read_text(encoding="utf-8")
 TIMERS = {t.findtext("name"): t for t in ET.fromstring(TIMERS_XML).iter("timer")}
 SIMULATED = ("inicionear", "iniciopreload", "inicioskin")
-CAROUSEL, CONTINUE, LIBRARIES = 5050, 5000, 5900
+# Aplicaciones (the apps row, first under the carousel) asks no server and is never held
+CAROUSEL, APPS, CONTINUE, LIBRARIES = 5050, 5020, 5000, 5900
 PATHS = {CAROUSEL: "$VAR[CarouselPath]", **{i: CONTROLS[i].findtext("content") for i in ORDER}}
 FRAME, SLOW, LOAD = 50, 500, 800  # ms: a frame, Kodi's reads of the timers, a row's plugin call
 
@@ -324,7 +325,7 @@ def parse(condition):
 
 
 def rows_only(loads):
-    return [list_id for list_id in loads if list_id not in (CAROUSEL, CONTINUE)]
+    return [list_id for list_id in loads if list_id not in (CAROUSEL, APPS, CONTINUE)]
 
 
 def opened(**kwargs):
@@ -338,8 +339,8 @@ def opened(**kwargs):
 def test_inicio_opens_with_the_first_rows_and_the_rest_wait():
     inicio = Inicio()
     inicio.tick()
-    assert inicio.loads == [CAROUSEL, CONTINUE, 5300, 5350, 5400, 5360]
-    assert all(not inicio.paths[list_id] for list_id in ORDER[5:])
+    assert inicio.loads == [CAROUSEL, APPS, CONTINUE, 5300, 5350, 5400, 5360]
+    assert all(not inicio.paths[list_id] for list_id in ORDER[6:])
 
 
 def test_while_idle_the_rows_load_one_at_a_time_top_to_bottom_each_once():
@@ -352,7 +353,7 @@ def test_while_idle_the_rows_load_one_at_a_time_top_to_bottom_each_once():
     assert len(inicio.loads) == len(set(inicio.loads))
     # the libraries Bibliotecas lists, no more: the other library rows ask for nothing
     assert all(not inicio.paths[6000 + j] for j in range(4, 16))
-    first, last = inicio.log[6][0], inicio.log[-1][0]
+    first, last = inicio.log[7][0], inicio.log[-1][0]
     assert first >= 2.0  # two seconds without a key before the first row
     assert last - first < 13 * (LOAD / 1000 + 1.6)  # then a row whenever the last has loaded and a second passed
 
@@ -378,11 +379,11 @@ def test_a_row_hidden_in_ajustes_is_passed_over_and_asks_for_nothing():
 def test_the_focus_still_loads_the_rows_ahead_of_it_at_once():
     inicio = opened()
     inicio.wait(1, keys=True)  # Inicio's first second after the skin loaded (inicioskin): the first rows alone
-    inicio.focus(1)
+    inicio.focus(2)  # Top 10, under the apps and Seguir viendo
     assert sorted(inicio.jobs) == [5500]  # four rows ahead, as before
     inicio.finish()
-    inicio.focus(2)
     inicio.focus(3)
+    inicio.focus(4)
     assert sorted(inicio.jobs) == [5100, 5200]
 
 
@@ -390,7 +391,7 @@ def test_the_focus_still_loads_the_rows_ahead_of_it_at_once():
 def loaded_inicio():
     inicio = opened()
     inicio.wait(60)
-    assert all(inicio.paths[list_id] for list_id in ORDER[:18])
+    assert all(inicio.paths[list_id] for list_id in ORDER[:19])
     inicio.loads.clear()
     inicio.log.clear()
     return inicio
@@ -398,7 +399,7 @@ def loaded_inicio():
 
 def test_after_a_reload_of_every_row_only_those_near_the_focus_load_at_once(loaded_inicio):
     inicio = loaded_inicio
-    inicio.focus(0)
+    inicio.focus(1)  # Seguir viendo
     inicio.props["kodyfin.watched"] = "1733000000"
     inicio.tick()
     assert inicio.loads == [CAROUSEL]  # the carousel's picks at once; the rows wait, showing what they had
@@ -411,13 +412,13 @@ def test_after_a_reload_of_every_row_only_those_near_the_focus_load_at_once(load
     assert [list_id for list_id, _ in steps] == [5500, 5100, 5200, 5370, 5700, 5380, 5800, 6000, 6001, 6002, 6003]
     assert all(others == [] for _, others in steps)
     assert len(inicio.loads) == len(set(inicio.loads))  # each once, Explorar por género and Bibliotecas not at all
-    assert all("w=1733000000" in inicio.paths[list_id] for list_id in ORDER[1:18] if list_id not in (5600, 5900))
+    assert all("w=1733000000" in inicio.paths[list_id] for list_id in ORDER[2:19] if list_id not in (5600, 5900))
 
 
 def test_a_title_watched_reloads_a_far_row_only_when_idle_and_a_near_one_at_once(loaded_inicio):
     inicio = loaded_inicio
-    for k in range(1, 7):
-        inicio.focus(k)  # Novedades en series: rows 5 to 10 are near
+    for k in range(2, 8):
+        inicio.focus(k)  # Novedades en series: rows 6 to 11 are near
     inicio.props["kodyfin.w.5100"] = "12:00:01"  # near: Novedades en pelis
     inicio.props["kodyfin.w.6002"] = "12:00:01"  # far: a library row
     inicio.wait(3, keys=True)
@@ -428,7 +429,7 @@ def test_a_title_watched_reloads_a_far_row_only_when_idle_and_a_near_one_at_once
 
 def test_the_ai_answer_reloads_its_rows_the_same_way(loaded_inicio):
     inicio = loaded_inicio
-    inicio.focus(0)
+    inicio.focus(1)  # Seguir viendo
     inicio.props["kodyfin.ai"] = "1733000123"
     inicio.wait(3, keys=True)
     assert rows_only(inicio.loads) == [5350, 5360]  # Elegidas para ti and the first themed row, near
@@ -438,30 +439,32 @@ def test_the_ai_answer_reloads_its_rows_the_same_way(loaded_inicio):
 
 def test_a_row_reached_after_a_reload_loads_once_with_the_new_values():
     inicio = opened()
+    inicio.focus(1)  # Seguir viendo, under the apps
     inicio.props["kodyfin.watched"] = "1733000000"  # before the preload or the focus got further
     inicio.wait(3, keys=True)
     inicio.finish()
     inicio.loads.clear()
-    inicio.focus(1)  # opens Recomendado para ti (row 5) as the focus comes near
+    inicio.focus(2)  # opens Recomendado para ti (row 6) as the focus comes near
     inicio.wait(2, keys=True)
     assert inicio.loads == [5500]
     assert "w=1733000000&" in inicio.paths[5500]
 
 
 def test_down_over_rows_with_nothing_still_loads_the_rows_after_them_after_a_reload():
-    """Rows 5 to 8 came back empty and fold; Down from row 4 passes over them, each passed row's own
+    """Rows 6 to 9 came back empty and fold; Down from row 5 passes over them, each passed row's own
     Down pushing kodyfin.home.reach further and taking the values of the row it opens: those rows
     load at once and once, though a reload came before any of them had loaded."""
     inicio = opened()
+    inicio.focus(1)  # Seguir viendo, under the apps
     inicio.props["kodyfin.watched"] = "1733000000"
     inicio.wait(3, keys=True)
     inicio.counts.update({list_id: 0 for list_id in (5500, 5100, 5200, 5370)})
-    for k in range(1, 5):
+    for k in range(2, 6):
         inicio.focus(k)
         inicio.finish()
     inicio.loads.clear()
-    inicio.down_over(range(4, 9))
-    assert sorted(inicio.jobs) == [5380, 5600, 5700, 5800, 5900]  # rows 9 to 13
+    inicio.down_over(range(5, 10))
+    assert sorted(inicio.jobs) == [5380, 5600, 5700, 5800, 5900]  # rows 10 to 14
     inicio.wait(3, keys=True)
     assert sorted(inicio.loads) == [5380, 5600, 5700, 5800, 5900]  # once each: nothing left to copy
     assert "w=1733000000&" in inicio.paths[5800]
@@ -492,7 +495,7 @@ def test_after_a_skin_reload_only_the_first_rows_ask_then_the_rest_one_at_a_time
     reloaded = Inicio(props=loaded_inicio.props)
     reloaded.last_key = -30000
     reloaded.tick()
-    assert reloaded.loads == [CAROUSEL, CONTINUE, 5300, 5350, 5400, 5360]
+    assert reloaded.loads == [CAROUSEL, APPS, CONTINUE, 5300, 5350, 5400, 5360]
     assert not reloaded.props.get("kodyfin.home.reach")
     reloaded.wait(60)
     steps = reloaded.preload_steps(since=0.1)

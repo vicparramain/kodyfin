@@ -30,12 +30,12 @@ KODI_STRINGS = set(range(0, 30000)) | set(range(33000, 40000))
 # bounding box's depth, and the deepest common glyph under the baseline (g, p, q, y, ¿, the comma)
 FONT_DEPTHS = {"Inter": (1.111, 0.331, 0.216), "Archivo": (1.104, 0.414, 0.205), "JetBrainsMono": (1.02, 0.3, 0.18)}
 # The top bar's pills (TopBar in Includes.xml) keep one width in every look, so the bar never
-# moves: 57 px for the round end and the icon, the label in Inter SemiBold at 22 px as Kodi
-# measures it, and 22 px after it, for each language the skin speaks (its param es or en). Kodi
+# moves: 66 px for the round end and the icon, the label in Inter SemiBold at 26 px as Kodi
+# measures it, and 25 px after it, for each language the skin speaks (its param es or en). Kodi
 # counts the last glyph's ink where it reaches past the advance, which advances do not tell: a
 # pill may be a pixel wider than this.
 BAR_PILLS = ("TopBarRest", "TopBarLooks")
-BAR_FONT, BAR_SIZE, BAR_BEFORE, BAR_AFTER = "inter-semibold", 22, 57, 22
+BAR_FONT, BAR_SIZE, BAR_BEFORE, BAR_AFTER = "inter-semibold", 26, 66, 25
 BAR_LANGUAGES = {"es": "resource.language.es_es", "en": "resource.language.en_gb"}
 
 
@@ -114,6 +114,11 @@ def main():
     strings = set()
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+        # Kodi 22 reads a skin's strings only from 31000 to 31999 (ADDON::IsSkinStringId): $LOCALIZE and
+        # Python's getLocalizedString take any other id from Kodi's own strings, empty there (Kodi 21
+        # loads every id of the skin's file, so it shows only on 22)
+        for number in sorted(n for n in strings if not 31000 <= n <= 31999):
+            problem(po, f"string {number} is outside the skin's range, 31000 to 31999: Kodi 22 shows it empty")
     for po in skin.glob("language/*/strings.po"):
         text = po.read_text(encoding="utf-8").replace("\r\n", "\n")
         found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', text)}
