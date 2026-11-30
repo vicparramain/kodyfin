@@ -610,8 +610,7 @@ class SearchWindow(xbmcgui.WindowXML):
         stage, answer = self.asker.state(self.ai_waiting)
         if answer is not None:
             waiting, self.ai_waiting = self.ai_waiting, None
-            self.set("aibusy", "")
-            self.show_ai(waiting, answer)
+            self.show_ai(waiting, answer)  # the placeholders and their title go first
         elif stage == askai.ASKING and not self.getProperty("kodyfin.search.aibusy"):
             self.set("aititle", self.fit_text("row", self.ai_texts.for_request, request=self.ai_waiting))
             self.set("ainote", "row")
