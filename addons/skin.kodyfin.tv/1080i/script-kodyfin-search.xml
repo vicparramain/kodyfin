@@ -18,8 +18,8 @@
        (ReasonLayouts), placeholder cards while it asks (aibusy: first or after), after the library's
        rows when they match the query strongly (851), else before them (850). A title Gemini recognised
        goes at the very top: "Es esta: …" with its card, line and plot (870, FoundLayouts), or "¿Es
-       alguna de estas?" with the available ones (871); what is not available is one line over the
-       rows (ailine). The row titles: aitop and aititle; "con Gemini" beside the first (ainote).
+       alguna de estas?" with the available ones (871); one not available is never named. The row
+       titles: aitop and aititle; "con Gemini" beside the first (ainote).
      - Rows of 240x360 posters, as everywhere else. They slide under the fixed count line as on
        Inicio: the row in focus rises to the top, and a row with nothing folds away.
      - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
@@ -131,19 +131,6 @@
         <visible>!String.IsEmpty(Window.Property(kodyfin.search.none))</visible>
         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       </control>
-      <control type="label">
-        <left>688</left>
-        <top>160</top>
-        <width>1180</width>
-        <height>40</height>
-        <aligny>center</aligny>
-        <font>row</font>
-        <textcolor>body</textcolor>
-        <label>$INFO[Window.Property(kodyfin.search.ailine)]</label>
-        <visible>!String.IsEmpty(Window.Property(kodyfin.search.ailine))</visible>
-        <!-- Once the rows under it have mostly made its room -->
-        <animation effect="fade" start="0" end="100" time="200" delay="120">Visible</animation>
-      </control>
 
       <!-- The rows, top to bottom: what Gemini recognised (870 or 871), the AI row when the library has
            no strong match (850), Películas, Series, Personas, and the AI row after them (851). Each folds
@@ -157,9 +144,6 @@
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas810] + [Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas820] + [Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas830] + [Control.HasFocus(851)]">Conditional</animation>
-        <!-- Under the line of what is not available. Gemini's answer brings it seconds after the rows
-             showed: they make room in 240 ms, as rows move, where they jumped -->
-        <animation effect="slide" end="0,64" time="240" tween="cubic" easing="out" condition="!String.IsEmpty(Window.Property(kodyfin.search.ailine))">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas870]]">Conditional</animation>
           <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
