@@ -255,3 +255,30 @@ def test_the_titles_of_the_countries_named_go_first(tmp_path):
     assert 0 < len(japanese) < len(keys) and keys[:len(japanese)] == japanese
     assert sorted(keys) == sorted(classic.candidates(wish, ai.ASK_CANDIDATES)) != keys  # the same titles, reordered
     assert prepared.candidates(wish._replace(countries=()), 12) == classic.candidates(wish, 12)
+
+
+def test_a_series_whose_premise_reads_as_the_genre_goes_before_the_other_stand_ins(tmp_path):
+    """TMDb gives series no Terror: those filed under its stand-ins, or not, whose card's premise reads
+    as horror go after the series that carry Terror and before the stand-ins whose premise does not."""
+    rows = [copy("own", "series", "Series", ("Terror", "Drama"), 6.0, name="La casa del páramo"),
+            copy("read", "series", "Series", ("Misterio",), 6.5, name="El faro gris"),
+            copy("plain", "series", "Series", ("Misterio",), 7.5, name="Distrito oeste"),
+            copy("only", "series", "Series", ("Drama",), 7.0, name="Las cartas"),
+            copy("scifi", "series", "Series", ("Ciencia ficción",), 8.9, name="Órbita"),
+            copy("film", "pelis", "Movie", ("Terror",), 7.0, name="La cripta")]
+    catalog = Catalog(rows)
+    overviews = {"own": "Una familia se muda al páramo.",
+                 "read": "Un pueblo costero donde los fantasmas de los ahogados vuelven cada invierno.",
+                 "plain": "Dos inspectores investigan una red de corrupción en la ciudad.",
+                 "only": "A widow is haunted by the ghost of her husband.",  # a drama alone: its premise lets it in
+                 "scifi": "Una nave colonial viaja hacia un planeta lejano."}
+    draft = searchpool.Draft(catalog, set(), set(), {}, {}, TODAY, SOURCE)
+    draft.add([{"Id": copy_id, "Type": "Series", "Overview": text} for copy_id, text in overviews.items()])
+    path = str(tmp_path / searchpool.FILENAME)
+    draft.write(path)
+    prepared, _ = searchpool.load(path, SOURCE, set())
+    assert prepared.candidates(prepared.wish("una serie de terror", TODAY)) == [
+        "Series:tmdb:own", "Series:tmdb:only", "Series:tmdb:read", "Series:tmdb:scifi", "Series:tmdb:plain"]
+    # Without cards (the pool built in Buscar), the stand-ins by rating alone, and no drama
+    classic = ai.Pool(catalog).candidates(ai.Pool(catalog).wish("una serie de terror", TODAY))
+    assert classic == ["Series:tmdb:own", "Series:tmdb:scifi", "Series:tmdb:plain", "Series:tmdb:read"]

@@ -18,7 +18,9 @@ request to the server per question. The service has the catalog in hand for the 
 
 SearchPool answers as kodyfin.ai.Pool does, from the columns; a Title is made only for the titles a
 question touches (LeanCatalog). As the cards tell each title's countries, it also puts first the
-titles of those a request names ("terror japonés": kodyfin.ai.Wish.countries). A card serves CARD_DAYS, a series' only until an episode comes; the
+titles of those a request names ("terror japonés": kodyfin.ai.Wish.countries), and as they tell a
+series' premise, which genres series never carry it reads as (themes: kodyfin.ai.premise_genres), so
+"serie de terror" sends those before the others filed under the genre's stand-ins. A card serves CARD_DAYS, a series' only until an episode comes; the
 titles Buscar may offer get theirs, the likeliest first, CARDS_A_DAY a day at most. One missing is
 asked of the server at the question, as before.
 
@@ -127,7 +129,7 @@ class Draft(object):
         self.genres = sorted({name for title in catalog.titles.values() for name in title.genres})
         if len(self.genres) >= ord(NO_LEAD) - CODE:
             raise ValueError("too many genres for a character each")
-        code = {name: chr(CODE + number) for number, name in enumerate(self.genres)}
+        code = self.code = {name: chr(CODE + number) for number, name in enumerate(self.genres)}
         between()
         imdb_of = {}
         for (_, imdb_id), key in sorted((imdb_keys or {}).items()):
@@ -196,6 +198,17 @@ class Draft(object):
         pooled = [place for place in range(len(self.cards)) if _flags(flags, place) & POOLED]
         return sum(1 for place in pooled if self.cards[place]), len(pooled)
 
+    def themes(self, between=_nothing):
+        """For each title, the genres series never carry that its card's premise reads as
+        (kodyfin.ai.premise_genres), as genre characters: a series' only."""
+        kinds, found = self.columns["kinds"], []
+        for place, card in enumerate(self.cards):
+            found.append("".join(self.code[name] for name in ai.premise_genres(card[7]) if name in self.code)
+                         if card and kinds[place] == "S" else "")
+            if (place + 1) % (STEP * 4) == 0:
+                between()
+        return found
+
     def lines(self, between=None):
         """The file's lines: the pool's JSON, then the REST columns, a line each, and each title's card
         on a line of its own (empty without one)."""
@@ -209,6 +222,7 @@ class Draft(object):
             head[name] = SEP.join(columns[name])
         # The countries of the cards: a table, and each title's as characters (NATION_CODE + its place)
         head["countries"] = sorted({name for card in self.cards if card for name in card[6]})
+        head["themes"] = SEP.join(self.themes(between))
         place_of = {name: chr(NATION_CODE + number) for number, name in enumerate(head["countries"])}
         head["nations"] = SEP.join("".join(place_of[name] for name in card[6]) if card else "" for card in self.cards)
         parts = []
@@ -500,10 +514,14 @@ class SearchPool(ai.Pool):
         low, high = wish.years or (0, 0)
         like = self.place.get(wish.like) if wish.like else None
         places = self.pooled
-        if wanted:  # only the titles that share a genre it wants, or a series' stand-in: by substring, in C
+        themes = self.column("themes")
+        wanted_codes = {name for _, name, _ in terms if name is not None}
+        if wanted:  # only the titles that share a genre it wants, a series' stand-in or premise: in C
             places = set()
             for one in set(weights) | {other for _, _, stand_ins in terms for other in stand_ins}:
                 places.update(place for place, text in enumerate(codes) if one in text)
+            for one in wanted_codes:
+                places.update(place for place, text in enumerate(themes) if one in text)
         nation = self.of_countries(wish.countries)
         scored = []
         for place in places:
@@ -514,17 +532,21 @@ class SearchPool(ai.Pool):
             if wish.years and not (years[place] and low <= years[place] <= high):
                 continue
             title_codes = codes[place]
-            itself = True
+            tier = 0.0
             if kinds_of[place] == "S":
-                overlap, itself = ai.series_overlap(terms, title_codes)
+                read = themes[place]
+                overlap, itself, by_premise = ai.series_overlap(terms, title_codes, read)
+                tier = ai.series_tier(wanted, itself, by_premise)
+                if wish.genres and not (series_must.intersection(title_codes) or must.intersection(read)):
+                    continue
             else:
                 overlap = sum(weights.get(one, 0.0) for one in title_codes) if weights else 0.0
+                if wish.genres and not must.intersection(title_codes):
+                    continue
             if wanted and not overlap:
                 continue
-            if wish.genres and not (series_must if kinds_of[place] == "S" else must).intersection(title_codes):
-                continue
             score = 1.5 * overlap + base[place] / SCALE + (2.5 if named and named(plain[place]) else 0.0)
-            score = score if itself or not wanted else score - ai.STAND_IN_TIER
+            score = score - tier if tier else score
             scored.append((score + ai.NATION if place in nation else score, all_keys[place]))
         scored.sort(key=lambda pair: (-pair[0], pair[1]))
         return scored
