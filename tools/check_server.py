@@ -18,7 +18,9 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
    (TheIntroDB's is YAML: needs PyYAML, else skipped), then one live call each
    with the documents' own public examples, to tell an outage from a change; and
    Fribb's anime list, which maps a series' TVDb or TMDb season to the MyAnimeList
-   id AniSkip asks by: the fields kodyfin.segmentsources.anime_rows reads.
+   id AniSkip asks by: the fields kodyfin.segmentsources.anime_rows reads. Jikan
+   too, MyAnimeList's unofficial API, for the filler and recap episodes
+   (kodyfin.filler): its route, its fields and the address its document names.
 6. Trakt (TRAKT_ENDPOINTS): every route kodyfin.trakt uses, its host (the OAuth ones on
    auth.trakt.tv), the request fields it sends and the answer's fields it reads, against Trakt's
    API document. With --trakt-live and TRAKT_CLIENT_ID in .env, one device code is asked for (it
@@ -259,7 +261,17 @@ SEGMENT_APIS = [
          ["found", "results.interval.startTime", "results.interval.endTime", "results.skipType",
           "results.episodeLength"]),
     ], "https://api.aniskip.com/v2/skip-times/21/1?types=op&types=ed&episodeLength=0"),
+    # Not a segment database: MyAnimeList's per-episode filler and recap flags (kodyfin.filler), read
+    # through Jikan, its unofficial read-only API, whose document lives in its repository. Its limits
+    # (3 a second, 60 a minute) and its 24 h cache are in the document's description
+    ("Jikan (MyAnimeList)", "https://raw.githubusercontent.com/jikan-me/jikan-rest/master/storage/api-docs/api-docs.json",
+     "json", [
+        ("Filler and recap episodes of an anime, 100 a page", "/anime/{id}/episodes", ["page"],
+         ["data.mal_id", "data.aired", "data.filler", "data.recap", "pagination.has_next_page"]),
+    ], "https://api.jikan.moe/v4/anime/1/episodes?page=1"),
 ]
+# The address each document must name as its server, where kodyfin calls it
+SEGMENT_SERVERS = {"Jikan (MyAnimeList)": "https://api.jikan.moe/v4"}
 
 # Trakt (kodyfin.trakt, service.kodyfin): (purpose, method, path in Trakt's API document, host,
 # request body fields we send, answer fields we read; dotted: inside a list or object). Trakt's
@@ -530,13 +542,22 @@ def check_segment_apis():
             continue
         paths = spec.get("paths", {})
         print(f"  {name} API document {spec.get('info', {}).get('version')}, {len(paths)} paths")
+        server = SEGMENT_SERVERS.get(name)
+        if server:
+            named = [entry.get("url", "").rstrip("/") for entry in spec.get("servers") or []]
+            moved = server not in named
+            problems += moved
+            print(f"  {'WARN' if moved else 'ok':7} server {server}" + (f"  (the document names {', '.join(named)})"
+                                                                         if moved else ""))
         for purpose, path, params, fields in endpoints:
             operation = (paths.get(path) or {}).get("get")
             if not operation:
                 problems += 1
                 print(f"  MISSING GET  {path:44} {purpose}")
                 continue
-            declared = {p.get("name") for p in operation.get("parameters", []) if p.get("in") == "query"}
+            # Parameters may be shared ones the document refers to ($ref)
+            declared = {p.get("name") for p in (_resolve(p, spec) for p in operation.get("parameters", []))
+                        if p.get("in") == "query"}
             notes = [f"no {p}" for p in params if p not in declared]
             responses = operation.get("responses") or {}
             try:
