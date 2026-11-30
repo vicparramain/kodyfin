@@ -884,7 +884,7 @@ HIDE_ROW = "kodyfin.hiderow.{}".format
 # nobody presses a key). One with nothing folds away, and Up and Down pass over it: Kodi follows an
 # unfocusable control's own navigation. hide: the skin bool that hides it, as if it had nothing.
 INICIO = (
-    Row(APPS_LIST, "apps", "$LOCALIZE[32300]", APPS_PATH, None, None),
+    Row(APPS_LIST, "apps", "$LOCALIZE[31431]", APPS_PATH, None, None),
     Row(5000, "cards", "$LOCALIZE[31010]", PLUGIN_ROW + "continue&refresh=$INFO[Window(Home).Property(kodyfin.refresh)]", None, None),
     Row(5300, "top10", "$LOCALIZE[31013]", PLUGIN_ROW + "top10" + watched(5300), None, HIDE_ROW("top10")),
     Row(CHOSEN_LIST, "reasons", "$LOCALIZE[31670]", PLUGIN_ROW + "chosen" + watched(CHOSEN_LIST) + AI, None, HIDE_ROW("chosen")),

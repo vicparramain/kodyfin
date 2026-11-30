@@ -114,6 +114,11 @@ def main():
     strings = set()
     for po in skin.glob("language/resource.language.en_gb/strings.po"):
         strings |= {int(n) for n in re.findall(r'msgctxt "#(\d+)"', po.read_text(encoding="utf-8"))}
+        # Kodi 22 reads a skin's strings only from 31000 to 31999 (ADDON::IsSkinStringId): $LOCALIZE and
+        # Python's getLocalizedString take any other id from Kodi's own strings, empty there (Kodi 21
+        # loads every id of the skin's file, so it shows only on 22)
+        for number in sorted(n for n in strings if not 31000 <= n <= 31999):
+            problem(po, f"string {number} is outside the skin's range, 31000 to 31999: Kodi 22 shows it empty")
     for po in skin.glob("language/*/strings.po"):
         text = po.read_text(encoding="utf-8").replace("\r\n", "\n")
         found = {int(n) for n in re.findall(r'msgctxt "#(\d+)"', text)}

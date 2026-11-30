@@ -69,7 +69,7 @@
         <scroll>false</scroll>
         <font>badge</font>
         <textcolor>dark.accent</textcolor>
-        <label>$LOCALIZE[32301]</label>
+        <label>$LOCALIZE[31432]</label>
       </control>
     </control>
     <control type="group">
@@ -93,7 +93,7 @@
         <scroll>false</scroll>
         <font>badge</font>
         <textcolor>dark.text</textcolor>
-        <label>$LOCALIZE[32302]</label>
+        <label>$LOCALIZE[31433]</label>
       </control>
     </control>
   </include>
