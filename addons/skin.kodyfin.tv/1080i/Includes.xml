@@ -1568,6 +1568,8 @@
         <itemgap>14</itemgap>
         <usecontrolcoords>true</usecontrolcoords>
         <visible>$EXP[PageRoundFocus]</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
         <control type="label">
           <width>auto</width>
           <height>24</height>

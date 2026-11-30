@@ -155,6 +155,8 @@
         <textcolor>quiet</textcolor>
         <label>$LOCALIZE[31032]</label>
         <visible>!$EXP[PageRoundFocus] + !ControlGroup(8600).HasFocus</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+        <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
       </control>
       <include content="PageRoundLine"><param name="top" value="599"/></include>
       <include content="RateTray"><param name="base" value="860"/><param name="top" value="516"/><param name="line" value="599"/></include>
