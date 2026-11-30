@@ -12,6 +12,17 @@ sys.path.insert(0, str(ROOT / "addons" / "script.module.kodyfin" / "lib"))
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def gemini_turn_without_waiting(monkeypatch):
+    """The service's Gemini turn (kodyfin.ai.TURN) keeps TURN_GAP seconds between requests and is
+    shared by the whole interpreter: in tests it starts fresh and never sleeps, or every test that
+    asks Gemini twice would wait 4 s of real time. Tests of the turn itself build their own Turn
+    with a fake clock."""
+    from kodyfin import ai
+    monkeypatch.setattr(ai.TURN, "next_at", None)
+    monkeypatch.setattr(ai.TURN, "sleep", lambda seconds: None)
+
+
 @pytest.fixture
 def fixture():
     """Load a sanitised response recorded by tools/record_fixtures.py."""
