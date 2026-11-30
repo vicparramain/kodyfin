@@ -69,6 +69,9 @@
   <!-- The next-episode card (mockup 63): the dialogs' surface at 96 %; the countdown's line while
        paused is the accent at 45 % (a fade of the line) -->
   <color name="card">F5121419</color>
+  <!-- Inicio's carousel (mockup 108): its dots, and the current one's track under its fill -->
+  <color name="carouseldot">52F4F5F7</color>
+  <color name="carouseltrack">4DF4F5F7</color>
   <!-- Kodi's named colours (system/colors.xml) give way to the skin's: an add-on's "[COLOR yellow]"
        (OpenSubtitles' match score in Buscar subtítulos, mockup 93) is our quiet grey -->
   <color name="yellow">FF8A8F99</color>
