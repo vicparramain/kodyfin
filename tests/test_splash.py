@@ -104,3 +104,14 @@ def test_remove_takes_only_ours(tmp_path):
     assert splash.remove(str(target)) is False and target.exists()
     target.write_bytes((PICTURES / "dark-mint.png").read_bytes())
     assert splash.remove(str(target)) is True and not target.exists()
+
+
+def test_install_leaves_a_jpg_of_the_users_first(tmp_path):
+    """Kodi takes splash.jpg before splash.png: with one of the user's there, ours would never show
+    (and the skin's cover must not draw a picture Kodi did not)."""
+    source = PICTURES / "dark-mint.png"
+    assert splash.install(str(source), str(tmp_path / "media")) == "written"
+    assert (tmp_path / "media" / splash.TARGET).read_bytes() == source.read_bytes()
+    (tmp_path / "media" / splash.FIRST).write_bytes(b"\xff\xd8\xff\xe0" + b"\0" * 100)
+    assert splash.install(str(PICTURES / "light-blue.png"), str(tmp_path / "media")) == "theirs"
+    assert (tmp_path / "media" / splash.TARGET).read_bytes() == source.read_bytes()

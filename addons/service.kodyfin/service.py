@@ -966,17 +966,23 @@ class SplashWatch:
         if look == self.seen or not look[1]:
             return
         self.seen = look
-        target = xbmcvfs.translatePath("special://home/media/" + splash.TARGET)
+        folder = xbmcvfs.translatePath("special://home/media/")
         if look[0] != SKIN:
-            if splash.remove(target):
+            if splash.remove(os.path.join(folder, splash.TARGET)):
                 log("start-up picture: Kodi's own again ({} in use)".format(look[0]))
             return
         name = splash.picture_for(look[1])
         source = xbmcvfs.translatePath("special://skin/media/{}/{}".format(splash.FOLDER, name))
-        outcome = splash.update(source, target)
+        outcome = splash.install(source, folder)
         if outcome != "kept":
             log("start-up picture: {} ({})".format(outcome, name),
                 xbmc.LOGWARNING if outcome == "missing" else xbmc.LOGINFO)
+        # What Kodi will show at its next start, for the skin's cover over Inicio's first frame
+        # (StartupCover): the theme's own picture, or none of ours
+        shown = look[1] if outcome in ("written", "kept") else ""
+        if xbmc.getInfoLabel("Skin.String({})".format(splash.SHOWN)) != shown:
+            xbmc.executebuiltin('Skin.SetString({},"{}")'.format(splash.SHOWN, shown) if shown else
+                                "Skin.Reset({})".format(splash.SHOWN))
 
 
 def main():
