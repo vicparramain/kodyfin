@@ -16,7 +16,9 @@
        stamp       when the forecast came, as Unix time
      The icons are white lines (media/weather, Lucide's: LICENSE-Lucide.txt there; tools/skin_assets.py
      weather), drawn at those sizes: tint them with the text's colours (colordiffuse), so Claro's light
-     page works too. Credited in Acerca de (Custom_1130_About.xml): Open-Meteo, GeoNames, GeoJS, Lucide. -->
+     page works too. Credited in Acerca de (Custom_1130_About.xml): Open-Meteo, GeoNames, GeoJS, Lucide.
+     Open-Meteo's licence (CC BY 4.0) also asks for its name beside its data: where the details show
+     (the control centre), $LOCALIZE[31965] says "Datos de Open-Meteo.com". -->
 <includes>
   <!-- Board L35's fixed box, 87 x 52 (the bar's pills): the 26 px icon, 10 px of air and 51 px for the
        temperature, right-aligned in JetBrains Mono 28, so "21°", "9°" and "−3°" take the same room and

@@ -1259,3 +1259,8 @@ msgstr ""
 msgctxt "#31964"
 msgid "The weather's, beside the clock. Unless you type one, your connection's, which is approximate."
 msgstr ""
+
+# The control centre's weather block: Open-Meteo's licence (CC BY 4.0) asks for its name beside its data
+msgctxt "#31965"
+msgid "Data: Open-Meteo.com"
+msgstr ""
