@@ -250,10 +250,12 @@ def test_the_forms_of_a_reason(reason, form):
 
 @pytest.mark.parametrize("entry, reason, kept", [
     # Numbers in words are numbers too, years included
-    (FILM, "Noventa y dos minutos de mareas", "Noventa y dos minutos de mareas"),
-    (dict(FILM, minutes=100), "Cien minutos en un acantilado gallego", "Cien minutos en un acantilado gallego"),
+    (FILM, "Noventa y dos minutos de mareas", "92 minutos de mareas"),  # a count of 13 or more in digits
+    (dict(FILM, minutes=100), "Cien minutos en un acantilado gallego", "100 minutos en un acantilado gallego"),
     (FILM, "Ciento veinte minutos de terror", ""),
-    (FILM, "Terror gallego de dos mil veinticuatro", "Terror gallego de dos mil veinticuatro"),
+    (FILM, "Terror gallego de dos mil veinticuatro", "Terror gallego de 2024"),
+    (FILM, "Terror gallego en europa", "Terror gallego en Europa"),  # a continent of its country, in capitals
+    (FILM, "Terror gallego en asia", ""),
     (FILM, "Terror gallego de dos mil diecinueve", ""),
     # The best rated is of its year, said so
     (dict(FILM, best=True), "La mejor nota de vuestras películas", ""),
@@ -261,8 +263,8 @@ def test_the_forms_of_a_reason(reason, form):
     # A country by its name: the card's, or a place of the premise
     (FILM, "Terror en España, junto al mar", "Terror en España, junto al mar"),
     (FILM, "Terror en México, junto al mar", ""),
-    (dict(FILM, countries=["Guatemala"]), "Noventa minutos de terror en Guatemala",
-     "Noventa minutos de terror en Guatemala"),  # 92 minutes, five either way; a country the card names
+    (dict(FILM, countries=["Guatemala"]), "noventa minutos de terror en guatemala",
+     "90 minutos de terror en Guatemala"),  # 92 minutes, five either way; a country the card names, in capitals
     (dict(FILM, countries=["Guatemala"]), "Setenta minutos de terror en Guatemala", ""),
 ])
 def test_numbers_years_and_countries_in_words(entry, reason, kept):
