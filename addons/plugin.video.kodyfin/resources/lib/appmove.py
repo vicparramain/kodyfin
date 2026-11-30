@@ -23,11 +23,11 @@ PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-appmove.xml"
 HOME = xbmcgui.Window(10000)
 BAND, ARROWS, HOLDER, ROW = 10, 20, 50, 100
-# Inicio's geometry (Rows.xml, AppsIncludes.xml): the row's title at 548 under the carousel, 454 without;
-# tiles 228 apart from 96, eight in view; the focus walks the row before it slides (movement 7)
-TOP_CAROUSEL, TOP_HERO = 548, 454
-LEFT, STEP, IN_VIEW, MOVEMENT = 96, 228, 8, 7
-ARROW_OFFSET = 30
+# Inicio's geometry (Rows.xml, AppsIncludes.xml): the row's title at 514 under the carousel, 454 without;
+# tiles 344 apart from 96, five in view; the focus walks a row of five (movement 4)
+TOP_CAROUSEL, TOP_HERO = 514, 454
+LEFT, STEP, IN_VIEW, MOVEMENT = 96, 344, 5, 4
+ARROW_OFFSET, ARROW_TOP = 38, 110  # the discs' group, from the tile's left and the row's title
 # Kodi's action ids
 LEFT_ACTION, RIGHT_ACTION, SELECT, PREVIOUS_MENU, NAV_BACK = 1, 2, 7, 10, 92
 SHOWN_WAIT = 3.0  # s Inicio's row has to list the new order before the window goes anyway
@@ -35,7 +35,7 @@ MOVING, MOVE_LINE = 30911, 30912
 
 
 def cursor_of(index, count):
-    """Where Kodi's fixedlist (focusposition 0, movement 7, eight in view) shows its selected item:
+    """Where Kodi's fixedlist (focusposition 0, movement 4, five in view) shows its selected item:
     the focus walks along a row that fits, and in a longer one stays at the left edge until the row's
     last eight (CGUIFixedListContainer::SelectItem)."""
     if count <= IN_VIEW:
@@ -85,7 +85,7 @@ class MoveWindow(xbmcgui.WindowXMLDialog):
         row = self.getControl(ROW)
         row.selectItem(self.index)
         cursor = cursor_of(self.index, len(self.order))
-        self.getControl(ARROWS).setPosition(LEFT + cursor * STEP - ARROW_OFFSET, 82)
+        self.getControl(ARROWS).setPosition(LEFT + cursor * STEP - ARROW_OFFSET, ARROW_TOP)
         self.setProperty("kodyfin.move.title", self.title)
         self.setProperty("kodyfin.move.line", self.line.format(n=self.index + 1, total=len(self.order)))
 
