@@ -442,12 +442,15 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         # The titles of the user's services, after the server's in each row (kodyfin.outside)
         outside_rows = {}
         if outside and outside.get("services") and tmdb.live():
-            outside_rows, asked_outside = services_rows(
+            outside_rows, for_themes, asked_outside = services_rows(
                 ask, tmdb, catalog, found, profile, day, now, outside, trending, recommendations,
                 source.get("key") if picker.rows.get("because") else None, collections, parts,
                 (trakt or {}).get("watched"), log)
             outside_made["counts"] = dict({name: len(entries) for name, entries in outside_rows.items()},
-                                          asked=asked_outside)
+                                          themes=len(for_themes), asked=asked_outside)
+            # The themed rows' candidates, after the server's: their title, year, type, genres and rating
+            # are all that goes to Gemini (kodyfin.ai.outside_entry)
+            ai_input["more"] = list(ai_input.get("more") or []) + [ai.outside_entry(entry) for entry in for_themes]
 
         # tmdb: the key they were made with, so a new key (not a failing one) makes them again
         data = {
@@ -510,7 +513,9 @@ def services_rows(ask, tmdb, catalog, found, profile, day, now, setup, trending,
     discover by the user's favourite genres on their services' plans (a few pages, the server having the
     most popular), ordered by taste, and last Top 10's from this week's trending titles. Each is checked
     against where to watch it (kodyfin.outside.Gatherer), within the day's budget, and what TMDb answered goes
-    to the plugin's cache. Returns ({row: titles}, how many titles TMDb was asked about)."""
+    to the plugin's cache. Returns ({row: titles}, the themed rows' candidates of the user's services, how
+    many titles TMDb was asked about): the themes' are what De tus géneros' discover, Recomendado's and Porque
+    viste's recommendations left, checked as the rows' are, in no row (kodyfin.themes, ai.outside_entry)."""
     from . import dismissed, outside, providers
     services, rent_buy = set(setup["services"]), bool(setup.get("rent_buy"))
     cache = providers.load(setup["watch"]) if setup.get("watch") else {"titles": {}, "apps": {}, "logos": {}}
@@ -536,15 +541,18 @@ def services_rows(ask, tmdb, catalog, found, profile, day, now, setup, trending,
 
     made = {"saga": gather.take([("Movie", film) for film in outside.gaps(catalog, found, collections, parts, day)])}
     ask.between()
+    because_refs = []
     if because_key and catalog.titles[because_key].tmdb:
         title = catalog.titles[because_key]
-        made["because"] = gather.take(missing(tmdb.recommendations(title.kind, title.tmdb)))
+        because_refs = missing(tmdb.recommendations(title.kind, title.tmdb))
+        made["because"] = gather.take(because_refs)
         ask.between()
     scores = {}
     for weight, refs in recommendations:
         for position, ref in enumerate(missing(refs)):
             scores[ref] = scores.get(ref, 0.0) + weight * max(0.1, 1.0 - position / 20.0)
-    made["recommended"] = gather.take(sorted(scores, key=lambda ref: (-scores[ref], ref)))
+    recommended_refs = sorted(scores, key=lambda ref: (-scores[ref], ref))
+    made["recommended"] = gather.take(recommended_refs)
     ask.between()
     # De tus géneros: films and series of the user's favourite genres on their services' plans, by turns
     provider_ids = sorted({provider for key in services if providers.service(key)
@@ -572,9 +580,14 @@ def services_rows(ask, tmdb, catalog, found, profile, day, now, setup, trending,
     made["unwatched"] = outside.scored(taken, profile, day, discovery.match, discovery.quality)[:outside.PER_ROW]
     ask.between()
     made["top10"] = gather.take(missing(trending), outside.TOP_PER_ROW, ranked=True, tries=outside.TOP_TRIES)
+    ask.between()
+    # The themed rows' candidates: what the rows' sources left, De tus géneros' first (on the user's
+    # services by its request), in no row
+    left = [ref for ref in interleaved + recommended_refs + because_refs if providers.key(*ref) not in gather.taken]
+    for_themes = gather.take(left, outside.THEMES)
     if gather.learnt and setup.get("watch"):
         providers.merge(setup["watch"], gather.learnt)
-    return {name: entries for name, entries in made.items() if entries}, gather.asked
+    return {name: entries for name, entries in made.items() if entries}, for_themes, gather.asked
 
 
 def prepare_search(ask, api, index, catalog, hidden, skipped, ai_input, day, path, log):

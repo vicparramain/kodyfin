@@ -399,6 +399,20 @@ def title_entry(title, copy_id=None, first=()):
     return entry
 
 
+def outside_entry(found):
+    """A title of the user's services (kodyfin.outside) among the themed rows' candidates, after the
+    server's: in the prompt only its title, year, type, genres and TMDb rating (describe's "score"), as
+    for any title; the card the plugin shows travels beside them in the input ("card"), never sent. Its
+    key and id are its type and TMDb id ("Movie:603"), which no copy of the server has."""
+    key = "{}:{}".format(found["kind"], found["tmdb"])
+    entry = {"title": " ".join((found.get("title") or "").split()), "year": found.get("year") or None,
+             "kind": found["kind"], "genres": list(found.get("genres") or [])[:GENRES_SENT], "key": key, "id": key,
+             "card": found}
+    if found.get("rating"):
+        entry["score"] = round(float(found["rating"]), 1)
+    return entry
+
+
 def line(entry, number=None, rating=None, facts=True, linked=()):
     """One title as the prompt names it: "12. Hielo fino (2024) · película · Drama, Suspense", and
     with facts its card (kodyfin.reasons.describe: "98 min · nota 7,3 en TMDb · …"). A history line

@@ -522,3 +522,19 @@ def test_without_services_or_tmdb_the_rows_stay_the_servers(world, tmp_path):
     assert "outside" not in cache
     _, cache, _ = make(world, tmp_path, tmdb_client=None, outside={"services": ["netflix"]})
     assert "outside" not in cache
+
+
+def test_the_themed_rows_get_the_titles_the_rows_left(world, tmp_path):
+    index, api, trend, _ = world
+    more = [("Movie", str(900740 + n)) for n in range(10)]
+    trend.recs[("Movie", "f03")] = trend.recs[("Movie", "f03")] + more
+    trend.titles = {ref: on_service("Sobrante {}".format(ref[1])) for ref in more}
+    summary, cache, _ = make(world, tmp_path, outside={"services": ["netflix"], "watch": str(tmp_path / "watch.json")})
+    shown = [entry["tmdb"] for entry in cache["outside"]["recommended"]]
+    assert len(shown) == 8  # a row keeps eight: six to show, two to stand in
+    themed = [entry for entry in summary.ai["more"] if entry.get("card")]
+    # The ones Recomendado left, after the server's candidates, in no row; only what may go to Gemini beside the card
+    assert [entry["id"] for entry in themed] == ["Movie:900748", "Movie:900749"]
+    assert summary.ai["more"][-2:] == themed and not set(entry["card"]["tmdb"] for entry in themed) & set(shown)
+    assert set(themed[0]) == {"title", "year", "kind", "genres", "key", "id", "card", "score"}
+    assert summary.outside["themes"] == 2
