@@ -139,8 +139,8 @@ FILLER_TEXT_IDS = {"filler": 30750, "recap": 30751, "skipped": 30752, "filler_sk
                    "filler_source": 30755, "recap_source": 30756, "episode": 30757, "episodes": 30758,
                    "episode_ref": 30005}
 RATINGS = os.path.join(PROFILE, "ratings.json")  # kodyfin.ratings.FILENAME: what kodyfin rated
-# Set on the dev computer only (tools/dev.py dryrun): ratings, Me encanta's favourite and Mi lista's
-# heart are logged, not sent, as the server is a friend's
+# Set on the dev computer only (tools/dev.py dryrun): ratings, Me encanta's favourite, Mi lista's
+# heart and Marcar como vista are logged, not sent, as the server is a friend's
 DRY_RUN = "kodyfin.dryrun"
 LIST_ADD, LIST_REMOVE = 30241, 30242
 MARK_SEEN_F, MARK_SEEN_M, MARK_UNSEEN_F, MARK_UNSEEN_M, GO_TO_SERIES, NO_YOUTUBE = (30044, 30045, 30046, 30047,
@@ -266,12 +266,32 @@ def remember(name, data):
         json.dump(data, cache)
 
 
-def recall(name):
+def recall(name, within=None, after=0.0):
+    """What a call kept (remember), or None. within: only when written in the last so many seconds
+    (a page's rows read what the page fetched a moment ago, never an old visit's); after: only when
+    written after this Unix time (kodyfin.marks: a title marked as watched since)."""
+    path = os.path.join(PAGE_CACHE, name + ".json")
     try:
-        with open(os.path.join(PAGE_CACHE, name + ".json"), encoding="utf-8") as cached:
+        if within is not None or after:
+            written = os.path.getmtime(path)
+            if written < after or (within is not None and time.time() - written > within):
+                return None
+        with open(path, encoding="utf-8") as cached:
             return json.load(cached)
     except (OSError, ValueError):
         return None
+
+
+# A page's rows trust what the page fetched for them this long (season tabs, episodes)
+ROW_CACHE_SECONDS = 120
+
+
+def marked_since(params):
+    """The Unix time in a row's w (kodyfin.marks, as refresh_after_change set it), or 0."""
+    try:
+        return float(params.get("w") or 0)
+    except ValueError:
+        return 0.0
 
 
 def keep_for_screensaver(row, items):
@@ -1445,13 +1465,15 @@ def season_row(api, params):
     current = (recall("page-" + params["id"]) or {}).get("season")
     localised = texts()
     listed = []
-    seasons = recall("seasons-" + params["id"])  # the page has just fetched them
+    # The page has just fetched them, unless a mark came since (w)
+    seasons = recall("seasons-" + params["id"], within=ROW_CACHE_SECONDS, after=marked_since(params))
     if seasons is None:
         seasons = api.seasons(params["id"])
     by_id = {season["Id"]: season for season in seasons}
     for index, season in enumerate(pages.season_list(seasons, localised)):
         entry = xbmcgui.ListItem(season.label, str(season.count), offscreen=True)
         entry.setProperties({"id": season.id, "kind": "season", "index": str(index), "seriesid": params["id"],
+                             "number": "" if season.number is None else str(season.number),  # seen_menu
                              "current": "true" if season.id == current else "",
                              "fresh": "true" if season.fresh else "",
                              "watched": "true" if season.watched else "",  # every episode watched
@@ -1462,7 +1484,8 @@ def season_row(api, params):
 
 
 def episode_row(api, params):
-    cached = recall("episodes-" + params["season"])
+    # The page fetched the season it opens on a moment ago, unless a mark came since (w)
+    cached = recall("episodes-" + params["season"], within=ROW_CACHE_SECONDS, after=marked_since(params))
     items = cached if cached is not None else api.episodes(params["series"], params["season"])
     localised = texts()
     # An anime's filler and recap marks (kodyfin.filler), its module loaded only for a series that has some
@@ -1895,8 +1918,10 @@ BUTTON_ACTIONS = {
     "trailer": lambda page: url(action="trailer", video=page.trailer),
     "version": lambda page: url(action="version", id=page.item_id),
     "next": lambda page: url(action="play", id=page.next_episode_id, ticks=page.next_ticks, ask=0),
-    "seen": lambda page: url(action="watched", id=page.item_id, played=1),
-    "unseen": lambda page: url(action="watched", id=page.item_id, played=0),
+    # Marcar como vista and no vista: the skin adds played=1 or played=0, as the button says now
+    # (MyVideoNav.xml, PageSeen), as it switches at once
+    "seen": lambda page: url(action="watched", id=page.item_id),
+    "unseen": lambda page: url(action="watched", id=page.item_id),
     "seenmenu": lambda page: url(action="seenmenu", id=page.item_id),
     # Mi lista: the skin adds on=1 or on=0, as its heart is empty or full (MyVideoNav.xml, PageInList)
     "mylist": lambda page: url(action="mylist", id=page.item_id),
@@ -2019,7 +2044,24 @@ def list_page(handle, api, page, item, episode_index):
         # Valorar: the rating given, Me gusta told from Me encanta by kodyfin's record (a favourite
         # saved in Mi lista apart from it)
         "rated": rated_now(page.item_id, page.rated),
+        # When it was built: a Seguir con switched in place before (next_in_place) gives way to its own
+        "builtat": str(int(time.time())),
     }
+    # Marcar como vista and no vista switch at once (PageSeenSlot): the film page has both labels,
+    # padded to one width (kodyfin.pages), and says whether the film is watched; the series page's
+    # button opens a menu and keeps its one label
+    seen = next((button for button in buttons if button.kind in ("seen", "unseen", "seenmenu")), None)
+    if seen and seen.kind == "seenmenu":
+        label = pages.button_text(seen.label, seen.value)
+        # played: its menu opens without asking the server (seen_menu)
+        properties.update(seenlabel=label, unseenlabel=label, seenname=seen.label, unseenname=seen.label,
+                          played="true" if (item.get("UserData") or {}).get("Played") else "")
+    elif seen:
+        mark_seen, mark_unseen = (seen.label, seen.alike[0]) if seen.kind == "seen" else (seen.alike[0], seen.label)
+        properties.update(seentoggle="true", played="true" if seen.kind == "unseen" else "",
+                          seenlabel=pages.button_text(mark_seen, "", (mark_unseen,)),
+                          unseenlabel=pages.button_text(mark_unseen, "", (mark_seen,)),
+                          seenname=mark_seen, unseenname=mark_unseen)
     if page.kind == "series":
         properties.update(season=page.current_season or "", seasonindex=str(page.season_index),
                           episodeindex=str(episode_index),
@@ -2188,40 +2230,63 @@ def hide_from_continue(item):
 
 def season_option(season):
     """('Marcar la temporada 2 como vista', played now) for a season item."""
-    number = season.get("IndexNumber")
-    played = bool((season.get("UserData") or {}).get("Played"))
+    return season_words(season.get("IndexNumber"), bool((season.get("UserData") or {}).get("Played")))
+
+
+def season_words(number, played):
     if number == 0:
         return string(SPECIALS_UNSEEN if played else SPECIALS_SEEN), played
     return string(SEASON_UNSEEN if played else SEASON_SEEN).format(number=number), played
 
 
+def season_tab(season_id):
+    """(number, watched) of a season as its tab on the series page shows it (season_row), or None."""
+    tabs = "Container(601)"
+    for index in range(int(xbmc.getInfoLabel(tabs + ".NumItems") or 0)):
+        item = "{}.ListItemAbsolute({}).Property".format(tabs, index)
+        if xbmc.getInfoLabel(item + "(id)") == season_id:
+            number = xbmc.getInfoLabel(item + "(number)")
+            return (int(number), xbmc.getInfoLabel(item + "(watched)") == "true") if number.isdigit() else None
+    return None
+
+
 def seen_menu(api, params):
-    """The series page's Marcar como vista: the whole series, or the season on show."""
-    series = api.item(params["id"])
+    """The series page's Marcar como vista: the whole series, or the season on show. The menu opens
+    with what the page shows of them (the series' state, the season's tab), with no request to make
+    first, as each costs on the TV; asked of the server when the page cannot tell."""
+    series_id = params["id"]
+    on_page = xbmc.getInfoLabel("Container.Property(kodyfin.seriesid)") == series_id
     # The season on show, as MyVideoNav.xml works it out (EpisodesSeason)
-    if xbmc.getInfoLabel("Window(Videos).Property(kodyfin.seasonfor)") == series["Id"]:
+    if xbmc.getInfoLabel("Window(Videos).Property(kodyfin.seasonfor)") == series_id:
         season_id = xbmc.getInfoLabel("Window(Videos).Property(kodyfin.season)")
     else:
         season_id = xbmc.getInfoLabel("Container.Property(kodyfin.season)")
+    if on_page:
+        series_played = xbmc.getInfoLabel("Container.Property(kodyfin.played)") == "true"
+        title = xbmc.getInfoLabel("Container.Property(kodyfin.title)")
+    else:
+        series = api.item(series_id)
+        series_played = bool((series.get("UserData") or {}).get("Played"))
+        title, _ = present.clean_title(series.get("Name"), series.get("ProductionYear"))
     options, actions = [], []
-    series_played = bool((series.get("UserData") or {}).get("Played"))
     options.append((string(SERIES_UNSEEN if series_played else SERIES_SEEN), "seen", ""))
-    actions.append(lambda: watched(api, {"id": series["Id"], "played": "0" if series_played else "1"}))
+    actions.append(lambda: watched(api, {"id": series_id, "played": "0" if series_played else "1"}))
     if season_id:
-        label, season_played = season_option(api.item(season_id))
+        tab = season_tab(season_id) if on_page else None
+        label, season_played = season_words(*tab) if tab else season_option(api.item(season_id))
         options.append((label, "seen", ""))
         actions.append(lambda: watched(api, {"id": season_id, "played": "0" if season_played else "1",
-                                             "series": series["Id"]}))
-    title, _ = present.clean_title(series.get("Name"), series.get("ProductionYear"))
+                                             "series": series_id}))
     choice = ask(string(WHAT_TO_MARK), options, eyebrow=title.upper())
     if choice is not None:
         actions[choice]()
 
 
-def refresh_after_change(item_ids=None):
+def refresh_after_change(item_ids=None, api=None):
     """Seguir viendo, the rows of Inicio that show the titles changed (item_ids: their ids, as
     kodyfin.shown knows what each row lists; None, every row) and the page on screen show the new
-    state. Only the rows that show them load again, not every row reached."""
+    state. Only the rows that show them load again, not every row reached. api: for a series page's
+    Seguir con after a mark of its own (next_in_place)."""
     stamp = str(xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
     HOME.setProperty("kodyfin.refresh", stamp)
     if item_ids is None:
@@ -2230,21 +2295,71 @@ def refresh_after_change(item_ids=None):
         from kodyfin import shown
         for list_id in shown.showing(os.path.join(PAGE_CACHE, shown.FOLDER), item_ids):
             HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
-    if xbmc.getCondVisibility("Window.IsActive(videos)"):
-        xbmc.executebuiltin("Container.Refresh")
+    if not xbmc.getCondVisibility("Window.IsActive(videos)"):
+        return
+    page = xbmc.getInfoLabel("Container.Property(kodyfin.page)")
+    if page in ("movie", "series"):
+        # An item page never loads again for a mark: Kodi clears the window's listing as it asks for
+        # the next, so the whole page went for a second and faded back. Its rows with watched marks
+        # (the saga, Más como esta, the season tabs and the episodes) load again in place, keeping
+        # their focus and pictures (kodyfin.marks in their paths, MyVideoNav.xml); a film's own
+        # Marcar como vista switched at once (PageSeenSlot), and a series' own Seguir con follows
+        # (next_in_place).
+        HOME.setProperty("kodyfin.marks", "{:.3f}".format(time.time()))
+        page_id = xbmc.getInfoLabel("Container.Property(kodyfin.id)")
+        if page == "series" and page_id in (item_ids or ()) and api is not None:
+            next_in_place(api, page_id)
+        return
+    xbmc.executebuiltin("Container.Refresh")
+
+
+def next_in_place(api, series_id):
+    """The series page's Seguir con as it is after a mark of its own series: the next episode the
+    server gives now, in the first button's place (kodyfin.nextfor names the series, nextlabel and
+    nextaction say it, empty when there is none left; nextat dates it, so a page built later, as
+    after playback, shows its own: MyVideoNav.xml's PageNextSlot)."""
+    item = api.item(series_id)
+    next_episode = api.next_episode(series_id)
+    swapped, skipped = past_filler(api, [next_episode] if next_episode else [])
+    next_episode = swapped[0] if swapped else next_episode
+    page = pages.series_page(item, [], next_episode, texts(), api.image_url,
+                             skipped=filler_texts().skipped if skipped else "")
+    first = page.buttons[0] if page.buttons and page.buttons[0].kind == "next" else None
+    HOME.setProperty("kodyfin.nextlabel", pages.button_text(first.label, first.value) if first else "")
+    HOME.setProperty("kodyfin.nextaction", BUTTON_ACTIONS["next"](page) if first else "")
+    HOME.setProperty("kodyfin.nextat", str(int(time.time())))
+    HOME.setProperty("kodyfin.nextfor", series_id)
 
 
 def watched(api, params):
     """Marcar como vista / no vista; a film in several libraries is marked in all of them, so
     no copy turns up later as unwatched. series: the episode's or season's, whose card may change
-    too (the item menu and the series page say it)."""
+    too (the item menu and the series page say it). The film page's button switches at once
+    (kodyfin.seenfor names the title, kodyfin.seen says which way: Home properties, as the heart's)
+    and the page stays as it is; should the server say no, it switches back. In the dev computer's
+    dry run (kodyfin.dryrun) nothing is sent: the button switches, the rest stays."""
+    item_id = params["id"]
     played = params.get("played") == "1"
-    group, _ = copy_group(api, params["id"])
-    jobs.each(lambda item_id: api.set_played(item_id, played), group or [params["id"]])
-    shown_as = group or [params["id"]]
+    group, _ = copy_group(api, item_id)
+    marked = group or [item_id]
+    dry_run = HOME.getProperty(DRY_RUN) == "1"
+    try:
+        if dry_run:
+            log("watched: {} {} (dry run)".format("played" if played else "unplayed", ", ".join(marked)))
+        else:
+            jobs.each(lambda copy: api.set_played(copy, played), marked)
+    except jellyfin.JellyfinError:
+        if HOME.getProperty("kodyfin.seenfor") == item_id:  # the page's button switched at once: back
+            HOME.setProperty("kodyfin.seen", "0" if played else "1")
+        raise
+    HOME.setProperty("kodyfin.seenfor", item_id)
+    HOME.setProperty("kodyfin.seen", "1" if played else "0")
+    if dry_run:
+        return  # the server's state is unchanged: nothing to load again
+    shown_as = list(marked)
     if params.get("series"):
         shown_as = shown_as + (copy_group(api, params["series"])[0] or [params["series"]])
-    refresh_after_change(shown_as)
+    refresh_after_change(shown_as, api)
 
 
 # menu.Texts attribute -> string id: the item menu's own lines, on top of TEXT_IDS
@@ -2288,6 +2403,9 @@ def menu_texts():
             setattr(localised, name, value)
     return localised
 
+
+# An item page's rows, by their ?row= name, whose items say the page they are for (property for)
+PAGE_ROWS = ("cast", "similar", "saga", "seasons")
 
 # Buttons that stand for a list's item: the carousel's Ver ficha, for its list of picks (Rows.xml: the
 # list never takes the focus)
@@ -2358,6 +2476,13 @@ def item_menu(api, params):
             return
         in_continue = xbmc.getInfoLabel(source + ".Property(continue)") == "true"
         data = facts_from_server(api, item_id, localised, in_continue)
+    # Marcar como vista switched since the item was listed (a film page's button, which loads
+    # nothing again, or this menu before the row came back)
+    if HOME.getProperty("kodyfin.seenfor") == data.get("id"):
+        if HOME.getProperty("kodyfin.seen") == "1":
+            data["w"] = 1
+        else:
+            data.pop("w", None)
     # Mi lista's line: a title as it was listed, an episode's series as the record last saw it,
     # either as changed since in this session
     target, listed = menu.list_target(data), None
@@ -2472,6 +2597,17 @@ def run(argv):
             xbmcplugin.setContent(handle, "videos")
     except jellyfin.JellyfinError as error:
         log(str(error), xbmc.LOGWARNING)
+    if params.get("page"):
+        # The path this page was called with: the skin draws a page only while it is the window's
+        # (MyVideoNav.xml's PageCurrent), as the window keeps the last page's properties meanwhile
+        xbmcplugin.setProperty(handle, "kodyfin.path", argv[0] + argv[2])
+    page_of_row = params.get("series") if params.get("row") == "episodes" else (
+        params.get("id") if params.get("row") in PAGE_ROWS else None)
+    if page_of_row:
+        # Whose page a row's items are for: a row keeps its last items while its new path loads, and
+        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml)
+        for _, entry, _ in listed:
+            entry.setProperty("for", page_of_row)
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
