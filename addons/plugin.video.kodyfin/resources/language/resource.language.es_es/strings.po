@@ -1013,6 +1013,26 @@ msgctxt "#30815"
 msgid "Removed from My list"
 msgstr "Quitada de Mi lista"
 
+# An outside card's menu (a title of the user's services): never suggest it again (kodyfin.dismissed)
+msgctxt "#30816"
+msgid "Not interested"
+msgstr "No me interesa"
+
+# An outside card's menu: watched elsewhere; it goes to the Trakt account's history and is never suggested again
+msgctxt "#30817"
+msgid "I've seen it"
+msgstr "Ya la he visto"
+
+# A toast: No me interesa, or Ya la he visto without a Trakt account
+msgctxt "#30818"
+msgid "Out of your suggestions"
+msgstr "Fuera de tus sugerencias"
+
+# A toast: Ya la he visto, sent to the Trakt account's history
+msgctxt "#30819"
+msgid "Marked as watched on Trakt"
+msgstr "Marcada como vista en Trakt"
+
 # Ajustes, Pantalla, El tiempo (settingswindow.py's pick_weather): the city of the weather beside the clock
 msgctxt "#30790"
 msgid "From the network"

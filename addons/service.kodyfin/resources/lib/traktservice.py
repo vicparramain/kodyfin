@@ -37,7 +37,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import jellyfin, serverindex, trakt, traktimport, traktsync
+from kodyfin import jellyfin, outside, serverindex, trakt, traktimport, traktsync
 
 PLUGIN = "plugin.video.kodyfin"
 INDEX = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
@@ -323,7 +323,7 @@ class Live(threading.Thread):
                 elif time.monotonic() >= self.next_look:
                     self.next_look = time.monotonic() + OUTBOX_EVERY
                     if self.session.connected() and self.state.bind(self.session.account()):
-                        self.rate() or self.catch_up_waiting()
+                        self.rate() or self.seen() or self.catch_up_waiting()
                     else:
                         self.drop_outbox()
             except Exception:  # a bug here must not end the scrobbles
@@ -391,6 +391,31 @@ class Live(threading.Thread):
         remove(path)
         return True
 
+    def seen(self):
+        """The oldest title marked Ya la he visto on an outside card, to the history: a film, or a whole
+        series. True when it did something (one request at most)."""
+        jobs = trakt.pending_seen(self.session.path)
+        if not jobs:
+            return False
+        path, job = jobs[0]
+        if job is None:
+            remove(path)
+            return True
+        name = "{}:{}".format(job["media"], job["tmdb"])
+        try:
+            self.session.call("add_history", trakt.seen_body(job["media"], job["tmdb"], job.get("title"), job.get("year"),
+                                                             job.get("at")))
+        except Unavailable:
+            return True
+        except trakt.TraktError as error:
+            if error.temporary:
+                return True
+            log("Ya la he visto {}: dropped ({})".format(name, error), xbmc.LOGWARNING)
+        else:
+            log("Ya la he visto {}: in the history".format(name))
+        remove(path)
+        return True
+
     def catch_up_waiting(self):
         """The plays past 80 % whose stop did not reach Trakt, as plays for its history."""
         with self.state.lock:
@@ -410,8 +435,9 @@ class Live(threading.Thread):
         return True
 
     def drop_outbox(self):
-        """Ratings left while connected go once nothing is: they are sent only while connected."""
-        for path, _ in trakt.pending_ratings(self.session.path):
+        """Ratings and Ya la he visto left while connected go once nothing is: they are sent only while
+        connected."""
+        for path, _ in trakt.pending_ratings(self.session.path) + trakt.pending_seen(self.session.path):
             remove(path)
 
 
@@ -474,6 +500,10 @@ def daily(session, state, plugin_client, pause, index_path=None):
             log("watched lists read: {} keys".format(len(watched.data())))
         else:
             watched = traktsync.Watched(stored)
+        # The films and series watched, small, for the pages that suggest titles of the user's services
+        titles_path = os.path.join(session.path, outside.TRAKT_TITLES)
+        if lists is not None or not os.path.exists(titles_path):
+            write_json(titles_path, {"titles": [list(pair) for pair in sorted(watched.titles())]})
         ratings_path = os.path.join(session.path, RATINGS)
         if traktsync.activities_changed(state.activities, activities, RATED) or not os.path.exists(ratings_path):
             rated = traktsync.rated(ask("ratings", "movies"), ask("ratings", "shows"))

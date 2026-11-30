@@ -971,6 +971,10 @@ TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System
 INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
                "posters": ITEM_PAGE,
                "themed": ITEM_PAGE, "reasons": ITEM_PAGE, "genres": TILE_GRID, "libraries": TILE_GRID}
+# A title of the user's services in a recommendation row (kodyfin.outside, ListItem.Property(kind) elsewhere):
+# OK opens its dialog (the plugin's action=missing), as on the person page
+OUTSIDE = "String.IsEqual(ListItem.Property(kind),elsewhere)"
+OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
 # Up from the first row with something, and Back from its first title: the top bar on Inicio, the
@@ -1326,6 +1330,10 @@ def inicio(lines):
                     '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
         else:
             condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
+            if INICIO_OPEN[kind] == ITEM_PAGE:
+                # A title of the user's services opens its dialog, the server's its page
+                condition = ' condition="!{}"'.format(OUTSIDE)
+                out.append('    <onclick condition="{}">{}</onclick>'.format(OUTSIDE, escape(OUTSIDE_OPEN)))
             out.append('    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])))
         out += [
                 '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
@@ -1433,6 +1441,8 @@ def build_rows():
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
+                "where": item + "Property(where)", "whereref": item + "Property(whereref)",
+                "wherelogo": item + "Property(logo)",
                 "loading": "Container({0}).IsUpdating + String.IsEmpty(Container({0}).ListItem.Label)".format(list_id),
                 "key": item + "FileNameAndPath"}
 
@@ -1474,8 +1484,14 @@ def build_rows():
     # plot's first line
     variable("HeroUpcoming", "upcoming")
     variable("HeroUpcomingRef", "upcomingref")
+    # A title of the user's services (kodyfin.outside): where to watch it after its service's logo, and
+    # JustWatch's credit, in the same line
+    variable("HeroWhere", "where")
+    variable("HeroWhereRef", "whereref")
+    variable("HeroWhereLogo", "wherelogo")
     expression("HeroHasLogo", lambda f: f["logo"] and "!String.IsEmpty({})".format(f["logo"]))
     expression("HeroHasUpcoming", lambda f: "!String.IsEmpty({})".format(f["upcoming"]))
+    expression("HeroHasWhere", lambda f: "!String.IsEmpty({})".format(f["where"]))
     expression("HeroHasRating", lambda f: f["rating"] and "!String.IsEmpty({})".format(f["rating"]))
     for size, word in (("l", "Large"), ("m", "Medium"), ("s", "Small")):
         expression("HeroTitle" + word, lambda f, size=size: "String.IsEqual({},{})".format(f["size"], size))
@@ -2546,8 +2562,9 @@ SECTION_ICONS = {
     "play": "M6 4l14 8-14 8z",
     "home": "M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5",
     "screen": "M3 5h18v12H3zM8 21h8M12 17v4",
-    # Mis servicios: four app tiles
-    "services": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+    # Mis servicios: the services' titles, stacked cards with a play on the front one (Aplicaciones has
+    # the four app tiles)
+    "services": "M4 9h16v11H4zM6 6h12M8 3h8M10.5 12v5l4-2.5z",
     "kodi": "M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1",
     "about": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01",
     # Aplicaciones (board L23) and Ajustes de Android (L33)

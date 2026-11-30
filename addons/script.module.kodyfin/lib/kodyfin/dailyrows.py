@@ -26,6 +26,12 @@ read already, and the cards of the titles that get a reason with the history's p
 per 50, about 2 s in all: kodyfin.reasons): the service asks Gemini afterwards, and again within the
 day should that fail.
 
+With the user's services (outside: Mis servicios), the recommendation rows get their titles too, after
+the server's (kodyfin.outside): candidates from what the rows asked TMDb already, and a request or two
+more, each checked against where to watch it in Spain (TMDb's details with it appended, kept a week in the
+plugin's kodyfin.providers cache, a few dozen a day at most). Never one on the server, in the Trakt
+account's history or put aside from an outside card's menu (kodyfin.dismissed).
+
 Last, with search_path, Buscar's AI row gets its pool for the day (kodyfin.searchpool: the titles it
 may offer, worked out from the same catalog and AI input, with their cards), so a request in Buscar
 only loads a file.
@@ -33,6 +39,7 @@ only loads a file.
 No Kodi imports: the service passes the clients, the paths and the pause.
 """
 
+import calendar
 import datetime
 import json
 import os
@@ -61,9 +68,10 @@ CATALOG_STEP = 2000
 # rows: {row: cards kept}; requests: Jellyfin's and TMDb's; tmdb: "ok", "no key" or what failed;
 # complete: False when Kodi closed first or the index was not ready (nothing written); ai: the AI's
 # daily input (kodyfin.ai.daily_input), None when the rows were not made; search: Buscar's pool
-# (prepare_search: its cards and titles), None when it was not made.
-Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb ai search",
-                     defaults=(None, None))
+# (prepare_search: its cards and titles), None when it was not made; outside: {row: titles of the
+# user's services kept} and how many TMDb was asked about, None without services.
+Summary = namedtuple("Summary", "rows genres requests tmdb_requests seconds complete tmdb ai search outside",
+                     defaults=(None, None, None))
 
 
 class Stopped(Exception):
@@ -244,7 +252,8 @@ def user_ratings(ask, api, records, played):
 
 
 def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, day=None, pause=None,
-         tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None, search_path=None):
+         tmdb_client=None, log=None, ratings_path=None, trakt=None, following_path=None, search_path=None,
+         outside=None):
     """Work the rows out and write them to path. Returns a Summary.
 
     api: jellyfin.Client; index: a ready serverindex.ServerIndex; tmdb_key: the user's (empty:
@@ -255,6 +264,10 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     account is connected (discovery.add_trakt), read once a day by the service. following_path:
     where the ledger of the series the user watches goes (kodyfin.following), made after the rows.
     search_path: where Buscar's AI row finds its pool ready (kodyfin.searchpool), made last.
+    outside: the user's services for the rows' titles of theirs (kodyfin.outside): {"services": their keys
+    (kodyfin.providers.chosen), "rent_buy": Mostrar alquiler y compra, "watch": the plugin's cache of where
+    to watch each title (kodyfin.providers), "dismissed": the plugin's titles put aside (kodyfin.dismissed)};
+    None or no services, none.
     """
     started = time.monotonic()
     now = now or serverindex.utcnow()
@@ -265,9 +278,12 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
     cache = TmdbCache(tmdb_cache, now)
     tmdb = _Tmdb(client, cache, ask, log)
 
+    outside_made = {}
+
     def summary(made, genres=0, complete=True, ai_input=None, search=None):
         return Summary(made, genres, ask.requests, client.requests if client else 0,
-                       time.monotonic() - started, complete, tmdb.state, ai_input, search)
+                       time.monotonic() - started, complete, tmdb.state, ai_input, search,
+                       outside_made.get("counts"))
 
     try:
         views = ask(api.views)
@@ -352,11 +368,12 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
         picker.take("because", find_because)
         ask.between()
 
-        boosted = set()
+        boosted, recommendations = set(), []
 
         def find_recommended(allow):
             asked = [(weight, tmdb.recommendations(catalog.titles[key].kind, catalog.titles[key].tmdb))
                      for key, weight in discovery.seeds(catalog, found, day, now, allow)] if tmdb.live() else []
+            recommendations[:] = asked  # the titles the server lacks among them: the user's services'
             keys, every = discovery.recommended(catalog, asked, found, picker.taken, allow, rest | novedades)
             boosted.update(every)
             return keys
@@ -420,6 +437,20 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                     backdrops[item["Id"]] = tags[0]
         art = discovery.tile_art([tile._replace(choices=tile.choices[:discovery.TILE_CHOICES]) for tile in tiles],
                                  backdrops, shown.get)
+        ask.between()
+
+        # The titles of the user's services, after the server's in each row (kodyfin.outside)
+        outside_rows = {}
+        if outside and outside.get("services") and tmdb.live():
+            outside_rows, for_themes, asked_outside = services_rows(
+                ask, tmdb, catalog, found, profile, day, now, outside, trending, recommendations,
+                source.get("key") if picker.rows.get("because") else None, collections, parts,
+                (trakt or {}).get("watched"), log)
+            outside_made["counts"] = dict({name: len(entries) for name, entries in outside_rows.items()},
+                                          themes=len(for_themes), asked=asked_outside)
+            # The themed rows' candidates, after the server's: their title, year, type, genres and rating
+            # are all that goes to Gemini (kodyfin.ai.outside_entry)
+            ai_input["more"] = list(ai_input.get("more") or []) + [ai.outside_entry(entry) for entry in for_themes]
 
         # tmdb: the key they were made with, so a new key (not a failing one) makes them again
         data = {
@@ -436,6 +467,12 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
                             **({"id": art[tile.name][0], "backdrop": art[tile.name][1]} if tile.name in art else {}))
                        for tile in tiles],
         }
+        if outside and outside.get("services"):
+            # The services they were made for: one switched off since leaves its titles (kodyfin.outside.kept),
+            # one switched on makes the rows again (the service's made_rows_wanted)
+            data["outside_services"] = sorted(outside["services"])
+            if outside_rows:
+                data["outside"] = outside_rows
         if source.get("key") and picker.rows.get("because"):
             title = catalog.titles[source["key"]]
             data["because"] = {"title": present.clean_title(title.name, title.year)[0],
@@ -466,6 +503,91 @@ def make(api, index, path, tmdb_key="", tmdb_cache=None, logos=None, now=None, d
             log("Buscar's pool: {!r}".format(error))
     return summary({name: len(keys) for name, keys in picker.rows.items()}, len(data["genres"]), ai_input=ai_input,
                    search=search)
+
+
+def services_rows(ask, tmdb, catalog, found, profile, day, now, setup, trending, recommendations, because_key,
+                  collections, parts, trakt_watched, log):
+    """The recommendation rows' titles of the user's services (kodyfin.outside), in the order they take them
+    (outside.ROWS): Termina la saga's next films, Porque viste's from TMDb's recommendations for its title,
+    Recomendado's from those its seeds got (scored as the row scores the server's), De tus géneros' from TMDb's
+    discover by the user's favourite genres on their services' plans (a few pages, the server having the
+    most popular), ordered by taste, and last Top 10's from this week's trending titles. Each is checked
+    against where to watch it (kodyfin.outside.Gatherer), within the day's budget, and what TMDb answered goes
+    to the plugin's cache. Returns ({row: titles}, the themed rows' candidates of the user's services, how
+    many titles TMDb was asked about): the themes' are what De tus géneros' discover, Recomendado's and Porque
+    viste's recommendations left, checked as the rows' are, in no row (kodyfin.themes, ai.outside_entry)."""
+    from . import dismissed, outside, providers
+    services, rent_buy = set(setup["services"]), bool(setup.get("rent_buy"))
+    cache = providers.load(setup["watch"]) if setup.get("watch") else {"titles": {}, "apps": {}, "logos": {}}
+    excluded = {providers.key(pair[0], pair[1]) for pair in trakt_watched or () if len(pair) == 2}
+    if setup.get("dismissed"):
+        excluded |= dismissed.keys(setup["dismissed"])
+    failed = []
+
+    def lookup(kind, tmdb_id):
+        try:
+            return ask(tmdb.client.details, kind, tmdb_id)
+        except tmdb_api.TmdbError as error:
+            failed.append(error)
+            if len(failed) >= 3:  # TMDb failing: what is left waits for tomorrow
+                gather.budget = 0
+                log("titles of the user's services: {}; the rest tomorrow".format(error))
+            return None
+    gather = outside.Gatherer(cache, lookup, services, rent_buy, excluded, providers.logos_of(cache),
+                              now=calendar.timegm(now.timetuple()))
+
+    def missing(refs):
+        return [(kind, str(tmdb_id)) for kind, tmdb_id in refs if (kind, str(tmdb_id)) not in catalog.by_tmdb]
+
+    made = {"saga": gather.take([("Movie", film) for film in outside.gaps(catalog, found, collections, parts, day)])}
+    ask.between()
+    because_refs = []
+    if because_key and catalog.titles[because_key].tmdb:
+        title = catalog.titles[because_key]
+        because_refs = missing(tmdb.recommendations(title.kind, title.tmdb))
+        made["because"] = gather.take(because_refs)
+        ask.between()
+    scores = {}
+    for weight, refs in recommendations:
+        for position, ref in enumerate(missing(refs)):
+            scores[ref] = scores.get(ref, 0.0) + weight * max(0.1, 1.0 - position / 20.0)
+    recommended_refs = sorted(scores, key=lambda ref: (-scores[ref], ref))
+    made["recommended"] = gather.take(recommended_refs)
+    ask.between()
+    # De tus géneros: films and series of the user's favourite genres on their services' plans, by turns
+    provider_ids = sorted({provider for key in services if providers.service(key)
+                           for provider in providers.discover_ids(providers.service(key), rent_buy)})
+    kinds = providers.KINDS if rent_buy else tuple(kind for kind in providers.KINDS if kind not in providers.STORE)
+    found_kinds = []
+    for kind in ("Movie", "Series"):
+        genre_ids = outside.genre_ids(profile, kind)
+        if not genre_ids or not provider_ids or not tmdb.live():
+            continue
+        # The most popular are the server's as a rule: pages until enough of those it lacks
+        refs, page, pages = [], 1, 1
+        try:
+            while page <= min(pages, outside.DISCOVER_PAGES) and len(missing(refs)) < outside.PER_ROW + 4:
+                answer, pages = ask(tmdb.client.discover_titles, kind, genre_ids, provider_ids, kinds, "ES", 200, page)
+                refs += answer
+                page += 1
+        except tmdb_api.TmdbError as error:
+            log("De tus géneros on the user's services: {}".format(error))
+        found_kinds.append(missing(refs))
+    interleaved = [ref for group in zip(*found_kinds) for ref in group] if len(found_kinds) > 1 else []
+    for group in found_kinds:
+        interleaved += [ref for ref in group if ref not in interleaved]
+    taken = gather.take(interleaved, outside.PER_ROW + 4)
+    made["unwatched"] = outside.scored(taken, profile, day, discovery.match, discovery.quality)[:outside.PER_ROW]
+    ask.between()
+    made["top10"] = gather.take(missing(trending), outside.TOP_PER_ROW, ranked=True, tries=outside.TOP_TRIES)
+    ask.between()
+    # The themed rows' candidates: what the rows' sources left, De tus géneros' first (on the user's
+    # services by its request), in no row
+    left = [ref for ref in interleaved + recommended_refs + because_refs if providers.key(*ref) not in gather.taken]
+    for_themes = gather.take(left, outside.THEMES)
+    if gather.learnt and setup.get("watch"):
+        providers.merge(setup["watch"], gather.learnt)
+    return {name: entries for name, entries in made.items() if entries}, for_themes, gather.asked
 
 
 def prepare_search(ask, api, index, catalog, hidden, skipped, ai_input, day, path, log):

@@ -109,7 +109,7 @@ class FakeTrakt(object):
         # Episodes sent by show and numbers: Trakt lists them by their own ids, which these lack, so
         # under made-up ones Jellyfin does not know; by their own ids: those
         for show in body.get("shows", []):
-            for season in show["seasons"]:
+            for season in show.get("seasons") or ():  # a whole show (Ya la he visto) has none
                 for episode in season["episodes"]:
                     self.episodes.append({"plays": 1, "last_watched_at": episode["watched_at"], "episode": {
                         "season": season["number"], "number": episode["number"],
@@ -473,3 +473,25 @@ def test_what_the_server_lacked_is_marked_once_it_comes_though_trakt_did_not_mov
     monkeypatch.setattr(service.serverindex, "open_ready", lambda path, client=None: opened.append(path) or service.index)
     assert service.daily(session, state, lambda: jellyfin, lambda: False) == (True, 0)
     assert opened == []
+
+
+def test_ya_la_he_visto_goes_from_the_outbox_to_the_history(connected):
+    service, session, state, fake, folder = connected
+    live = service.Live(session, state)
+    trakt.queue_seen(folder, "Series", "900902", "Costa inventada", 2019, now=1795000001)
+    assert live.seen()
+    assert fake.calls[-1] == ("add_history", {"shows": [{"ids": {"tmdb": 900902}, "title": "Costa inventada",
+                                                         "year": 2019, "watched_at": "2026-11-18T11:06:41.000Z"}]})
+    assert trakt.pending_seen(folder) == [] and not live.seen()
+    # Trakt out of reach: it waits in the outbox for the next look
+    trakt.queue_seen(folder, "Movie", "900901", now=1795000002)
+    fake.fail["add_history"] = trakt.TraktError("POST /sync/history: timed out")  # no status: temporary
+    assert live.seen() and len(trakt.pending_seen(folder)) == 1
+
+
+def test_the_watched_titles_go_small_to_the_pages(connected, tmp_path):
+    from kodyfin import outside
+    service, session, state, fake, folder = connected
+    fake.movies = [{"last_watched_at": "2026-11-02T20:00:00.000Z", "movie": {"ids": {"tmdb": 900951}}}]
+    assert service.daily(session, state, lambda: FakeJellyfin(), lambda: False)[0]
+    assert "Movie:900951" in outside.trakt_titles(folder)
