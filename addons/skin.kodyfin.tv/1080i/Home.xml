@@ -40,6 +40,11 @@
         <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
       </animation>
 
+      <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): today's picks across the whole top,
+           Inicio opens on it. Under the hero: as the two take turns, the hero fades in or out over the
+           carousel's scrims, which stay whole while its pictures fade under them. -->
+      <include>Carousel</include>
+
       <!-- The hero of the title in focus in the rows. While the carousel is on show it is not drawn
            (its picture is not even loaded): the carousel is the top of Inicio then. -->
       <control type="group">
@@ -335,10 +340,7 @@
         </control>
       </control>
 
-      <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): today's picks across the whole top,
-           Inicio opens on it; Ver ficha takes the focus (Rows.xml), the list that feeds it sits off
-           screen -->
-      <include>Carousel</include>
+      <!-- Ver ficha takes the carousel's focus (Rows.xml), the list that feeds it sits off screen -->
       <include>CarouselList</include>
       <include>CarouselButton</include>
 

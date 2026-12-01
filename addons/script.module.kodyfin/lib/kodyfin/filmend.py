@@ -118,8 +118,7 @@ def describe(item, texts, rated, series=None, episode=None):
     Has terminado, else Estás al día) and fav (a favourite already: no note about Mi lista)."""
     if series is not None:
         title, _ = present.clean_title(series.get("Name"), None)
-        season, number = (episode or {}).get("ParentIndexNumber"), (episode or {}).get("IndexNumber")
-        line = texts.episode_ref.format(season=season, episode=number) if None not in (season, number) else ""
+        line = present.episode_reference(episode or {}, texts.episode_ref, texts)  # 'T3 E6', 'E6' or nothing
         rated_item = series
         kind, ended = "series", "1" if series.get("Status") == "Ended" else ""
     else:

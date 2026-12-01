@@ -35,7 +35,7 @@ from collections import namedtuple
 
 from . import pages
 from .present import Texts as _CardTexts
-from .present import clean_title, duration_text, episode_reference, quality
+from .present import clean_title, duration_text, episode_reference, quality, season_name
 
 Option = namedtuple("Option", "kind label icon value")
 
@@ -116,11 +116,10 @@ def facts(item, texts, in_continue=False, page=None):
     if kind == "Season":
         number = item.get("IndexNumber")
         data["n"], _ = clean_title(item.get("SeriesName"), None)
-        # The tab's own label, not the server's name for it (season_list)
-        if number is None:
-            data["e"] = (item.get("Name") or "").upper()
-        else:
-            data["e"] = (texts.specials if number == 0 else texts.season.format(number=number)).upper()
+        # The tab's own label, not the server's name for it (season_list), which one it could not
+        # number keeps (Temporada desconocida)
+        data["e"] = season_name(number, texts, item.get("Name")).upper()
+        if isinstance(number, int):
             data["k"] = number
         return data
 
@@ -208,8 +207,10 @@ def options(data, texts, series_on_show="", listed=None):
         number = data.get("k")
         if number == 0:
             label = texts.specials_unseen if played else texts.specials_seen
-        else:
+        elif isinstance(number, int):
             label = (texts.season_unseen if played else texts.season_seen).format(number=number)
+        else:  # a season the server could not number: the season on show, never 'temporada None'
+            label = texts.mark_unseen if played else texts.mark_seen
         return [Option("unseen" if played else "seen", label, "seen", "")]
 
     out = []
