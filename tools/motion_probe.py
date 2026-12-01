@@ -508,6 +508,12 @@ def scenarios():
                          "still:900; mark:up; key:up; still:900", setup=HOME + "; focus:5091; still:1500"),
         "inicio-carousel": s("Inicio's carousel moving on by itself", "mark:wait; wait:9500; still:900",
                              setup=HOME + "; focus:5091; still:1500"),
+        "carousel-twice": s("Inicio's carousel moving on by itself twice: the second fade's pictures were loaded "
+                            "while the first pick showed", "mark:first; wait:9500; still:900; mark:second; "
+                            "wait:9500; still:900", setup=HOME + "; focus:5091; still:1500"),
+        "carousel-wrap": s("Inicio's carousel moving on by itself from its last pick to its first (the dots' row)",
+                           "mark:wait; wait:9500; still:900",
+                           setup=HOME + "; focus:5091; still:800; builtin:Control.Move(5050,-1); still:1500"),
         # The library grid: open, its sort panel, Down its rows, a poster's page and Back, Back
         "grid": s("a library's grid opens from Inicio, Down two rows, a film's page and Back, and Back",
                   "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&id={library}"
