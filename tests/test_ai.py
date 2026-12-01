@@ -833,3 +833,34 @@ def test_the_turn_is_one_request_at_a_time():
     one.join(5)
     two.join(5)
     assert order == ["first in", "first out", "second in"]
+
+
+def test_the_titles_of_the_users_services_are_chosen_apart_after_the_servers():
+    """Buscar with the user's services: among 150 of the server's, Gemini filled its picks with them alone (two live
+    requests of 1 December 2026), so the services' titles, numbered after them, are chosen apart («servicios»):
+    the server's picks stay first and each list keeps to its own numbers."""
+    pool = ai.Pool(pool_catalog())
+    mine = pool.entries(["Movie:tmdb:h1", "Series:tmdb:h3"])
+    theirs = [ai.outside_entry({"kind": "Movie", "tmdb": "900301", "title": "Verano en rojo", "year": 2022,
+                                "genres": ["Comedia"], "rating": 7.1, "premise": "Dos hermanas heredan un chiringuito."}),
+              ai.outside_entry({"kind": "Series", "tmdb": "900302", "title": "Verano infinito", "year": 2024,
+                                "genres": ["Drama"], "rating": 7.4, "premise": "Un pueblo de costa y su verano."})]
+    gemini, transport, _ = client((200, answer_of({
+        "pide": "ganas", "busca": [], "seguro": False,
+        "titulos": [{"n": 3, "motivo": "Fuera de los suyos"}, {"n": 2, "motivo": ""}, {"n": 1, "motivo": ""}],
+        "servicios": [{"n": 4, "motivo": "Un pueblo de costa en verano"}, {"n": 1, "motivo": "De los suyos no"},
+                      {"n": 3, "motivo": "Dos hermanas y un chiringuito"}]})))
+    reply = ai.ask(gemini, "algo de verano", [], mine + theirs, theirs=2)
+    assert [pick["id"] for pick in reply.picks] == ["h3", "h1", "Series:900302", "Movie:900301"]
+    prompt = transport.calls[0][3]["contents"][0]["parts"][0]["text"]
+    assert "Los títulos del 3 al 4 no están aquí" in prompt and "En «titulos» elige solo del 1 al 2" in prompt
+    assert "hasta 2 del 3 al 4" in prompt
+    assert "4. Verano infinito (2024) · serie · Drama · TMDb 7,4 · de qué va: Un pueblo de costa y su verano." in prompt
+    schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
+    assert schema["required"][-1] == "servicios" and schema["properties"]["servicios"]["maxItems"] == 2
+    # Without titles of the user's services the request is as it was
+    gemini, transport, _ = client((200, answer_of({"pide": "ganas", "busca": [], "seguro": False, "titulos": []})))
+    ai.ask(gemini, "algo de verano", [], mine)
+    schema = transport.calls[0][3]["generationConfig"]["responseFormat"]["text"]["schema"]
+    assert "servicios" not in schema["properties"]
+    assert "plataformas" not in transport.calls[0][3]["contents"][0]["parts"][0]["text"]

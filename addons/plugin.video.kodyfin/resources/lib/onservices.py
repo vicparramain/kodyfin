@@ -228,12 +228,15 @@ class Services(object):
 
     # ----- the AI row -------------------------------------------------------------------------
 
-    def ai_candidates(self, wish, catalog):
+    def ai_candidates(self, wish, catalog, text=""):
         """The user's services' titles a request may get, for Gemini's candidates after the library's
-        (kodyfin.searchservices.ai_candidates): discover by what the request was read as (wish), for the
-        kinds it admits, DISCOVER_PAGES pages each, all at once, then the next pages of a kind the server
-        has too many of to leave its share, DISCOVER_ROUNDS times at most. [] without services, for a short
-        request or when TMDb or the server index cannot say."""
+        (kodyfin.searchservices.ai_candidates): first the titles of TMDb's search for the request's own words
+        (searchservices.request_words: "verano" of "algo de verano para reír") that one of the user's services
+        offers, AI_WORD_TITLES checked at most; then discover's by what the request was read as (wish), for
+        the kinds it admits, DISCOVER_PAGES pages each, all at once with the words' searches, and the next
+        pages of a kind the server has too many of to leave its share, DISCOVER_ROUNDS times at most. Each
+        with its premise: TMDb's overview in Spanish, else in English (english). [] without services, for a
+        short request or when TMDb or the server index cannot say."""
         if not self.active():
             return []
         like = catalog.titles.get(wish.like) if wish.like else None
@@ -247,6 +250,8 @@ class Services(object):
                 ids += [provider for provider in providers.discover_ids(entry, self.rent_buy) if provider not in ids]
         if not ids:
             return []
+        words = searchservices.request_words(text, wish)
+        searching = jobs.Job(self.word_titles, words) if words else None
 
         def one(task):
             step, page = task
@@ -274,10 +279,53 @@ class Services(object):
             # A kind short of its share asks its next pages, unless TMDb has no more (a page came short)
             short = [place for place in short if all(len(page) >= 20 for (at, _), page in zip(tasks, pages)
                                                      if at == place)
-                     and len(searchservices.ai_candidates([answers[place]], today, server, put_aside)) < share]
+                     and len(searchservices.picked([answers[place]], today, server, put_aside)) < share]
             if not short:
                 break
-        return searchservices.ai_candidates(answers, today, server, put_aside)
+        named = []
+        if searching is not None:
+            cards = searching.result()  # never raises: a word TMDb does not answer for has none
+            found = self.server_has([(card["kind"], card["id"]) for answer in cards for card in answer])
+            if found is not None:
+                server |= found
+                titles = searchservices.picked(cards, today, server, put_aside, searchservices.AI_WORD_TITLES)
+                offers = self.offers([(card["kind"], card["id"]) for card in titles])
+                named = [card for card in titles if providers.mine(offers.get((card["kind"], card["id"])) or [],
+                                                                   self.services, self.rent_buy)]
+        entries = searchservices.ai_candidates(answers, today, server, put_aside, named=named)
+        self.english(entries)
+        log("my services' titles for a request: {} named for its words (of {} words), {} in all".format(
+            len(named), len(words), len(entries)), xbmc.LOGDEBUG)
+        return entries
+
+    def word_titles(self, words):
+        """TMDb's search for each of a request's words ([[card]], kept for the window's life as a typed term's):
+        none for a word TMDb does not answer for."""
+        out = []
+        for word in words:
+            try:
+                out.append(self.search(word))
+            except (tmdb.TmdbError, ValueError) as error:
+                log("my services' titles: {}".format(error), xbmc.LOGWARNING)
+                out.append([])
+        return out
+
+    def english(self, entries):
+        """The premise of the entries TMDb has no Spanish overview of, from its English one (tmdb.Client.overview),
+        AT_ONCE at once; one with neither goes without."""
+        missing = [entry for entry in entries if not entry.get("premise")]
+        if not missing:
+            return
+
+        def ask(entry):
+            try:
+                with self.clients.use() as client:
+                    return client.overview(entry["kind"], entry["tmdb"])
+            except (tmdb.TmdbError, ValueError) as error:
+                log("my services' titles: {}".format(error), xbmc.LOGWARNING)
+                return ""
+        for entry, overview in zip(missing, jobs.each(ask, missing, at_once=searchservices.AT_ONCE)):
+            entry["premise"] = searchservices.premise(overview)
 
     def checked(self, found):
         """found (the AI's picks of the user's services' titles) as entries, those one of the user's
