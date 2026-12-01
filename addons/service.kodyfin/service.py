@@ -105,6 +105,12 @@ The weather beside the clock (resources/lib/weatherservice.py, kodyfin.weather):
 publishes Window(Home)'s kodyfin.weather.* from what it keeps, at once at start, and asks Open-Meteo
 every half hour while Kodi is in use and idle (the place from the network once a day at most, or the
 city typed in Ajustes), never while the device sleeps nor on Inicio's load.
+
+The frame-rate diagnosis (tools/fpsdiag.py, kodyfin.diag): the hidden setting diag_quiet holds the
+background work it names (the daily work, Trakt, where to watch, the apps' looks, the start-up
+picture's watch, the weather) while the tool measures Inicio, and NotifyAll(service.kodyfin,
+diag.threads) logs the service's threads with their native ids. Empty, as by default, it holds
+nothing (DIAG).
 """
 
 import gc
@@ -117,14 +123,16 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
-from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
+from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
+from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
-HOME_WINDOW = 10000
+# Window(Home) and Kodi's conditions take no GUI lock here (resources/lib/nolock.py, kodyfin.lockfree): the
+# service looks twice a second for as long as Kodi runs, and each getCondVisibility made Kodi's main loop
+# sleep a frame's moment, each xbmcgui.Window call wait for the frame being drawn
 REFRESH_DELAY = 3.0
 # What of kodyfin's paused the video, so that coming back to it plays it again (the skin's
 # Window(Home).Property: cast, Reparto's person page; missed, ¿Qué me he perdido?; recap, Ponme al
@@ -192,6 +200,10 @@ NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Win
                 " + !Window.IsVisible(busydialognocancel)")
 # Kodi settings the skin needs: Kodi's ".." item would sit first in every grid and page.
 KODI_SETTINGS = {"filelists.showparentdiritems": False}
+# The diagnosis' diag_quiet (kodyfin.diag): read again this often, and at once when the service's
+# settings change (Monitor.onSettingsChanged: the dev bridge sets it)
+DIAG_EVERY = 30.0
+DIAG_HOLD_STEP = 1.0  # how often held work looks whether it may go on
 
 # Android's Back key reaches Kodi as backspace; escape and browser_back cover keyboards.
 # The remote has no menu key: a long press of OK (return or enter) opens our item menu
@@ -255,6 +267,48 @@ def json_rpc(method, **params):
     return answer.get("result")
 
 
+class Diag(object):
+    """The background work tools/fpsdiag.py holds while it measures (the hidden setting diag_quiet,
+    kodyfin.diag): read from a fresh Addon, as the dev bridge's change never reaches one already made.
+    Threads read parts, which one assignment replaces whole."""
+
+    def __init__(self):
+        self.parts, self.next = frozenset(), 0.0
+
+    def refresh(self, now=None, force=False):
+        now = time.monotonic() if now is None else now
+        if now < self.next and not force:
+            return
+        self.next = now + DIAG_EVERY
+        try:
+            parts = diag.parse(xbmcaddon.Addon().getSetting(diag.SETTING))
+        except RuntimeError:  # Kodi closing
+            return
+        if parts != self.parts:
+            self.parts = parts
+            log("diagnosis: holding " + diag.describe(parts))
+
+    def holds(self, part):
+        return part in self.parts
+
+    def hold(self, monitor, part):
+        """Waits while part is held. False once Kodi closes meanwhile."""
+        while self.holds(part):
+            if monitor.waitForAbort(DIAG_HOLD_STEP):
+                return False
+        return True
+
+
+DIAG = Diag()
+
+
+def log_threads():
+    """The diagnosis asked (diag.NOTIFY): each of the service's threads with its native id, which
+    /proc/<pid>/task/<id> names on the TV."""
+    log(diag.THREADS + diag.thread_line([(thread.name, getattr(thread, "native_id", None))
+                                        for thread in threading.enumerate()]))
+
+
 def ensure_settings():
     """Kodi's settings the skin needs, put back if they changed (the setup wizard sets them too)."""
     for setting, value in KODI_SETTINGS.items():
@@ -285,10 +339,10 @@ def restore_screensaver():
 
 
 def quiet(monitor):
-    """Wait until nobody has pressed a key for QUIET_FOR seconds and nothing plays. False when
-    Kodi closes meanwhile."""
+    """Wait until nobody has pressed a key for QUIET_FOR seconds and nothing plays, nor does the
+    diagnosis hold the daily work (DIAG). False when Kodi closes meanwhile."""
     told = False
-    while xbmc.getGlobalIdleTime() < QUIET_FOR or xbmc.Player().isPlaying():
+    while xbmc.getGlobalIdleTime() < QUIET_FOR or xbmc.Player().isPlaying() or DIAG.holds("daily"):
         if not told:
             log("daily work: waiting until Kodi is idle")
             told = True
@@ -300,9 +354,11 @@ def quiet(monitor):
 def pause_for(monitor, gentle):
     """The pause between two requests of the daily work, which is also where it stops when Kodi
     closes (True). Gentle (an index or rows to refresh, not to build): a key pressed or playback
-    started meanwhile holds the work until Kodi is idle again."""
+    started meanwhile holds the work until Kodi is idle again. The diagnosis (DIAG) holds any."""
     def pause():
         if monitor.waitForAbort(INDEX_GAP):
+            return True
+        if DIAG.holds("daily") and not DIAG.hold(monitor, "daily"):
             return True
         if gentle and (xbmc.getGlobalIdleTime() < BUSY or xbmc.Player().isPlaying()):
             return not quiet(monitor)
@@ -341,7 +397,7 @@ class Player(xbmc.Player):
     def forget_pause():
         """The video plays again, stopped or gave way to another file: whatever of ours paused it
         no longer does (PAUSED_BY), so the way back from it leaves the video as it is."""
-        xbmcgui.Window(HOME_WINDOW).clearProperty(PAUSED_BY)
+        HOME.clearProperty(PAUSED_BY)
 
     def onPlayBackStopped(self):
         self.forget_pause()
@@ -550,9 +606,9 @@ def trakt_work(monitor, session, state):
         return False
     if marked:
         forget_kept()
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
-        if xbmc.getCondVisibility("Window.IsActive(videos)"):
+        HOME.setProperty("kodyfin.watched", str(int(time.time())))
+        HOME.setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
+        if holds("Window.IsActive(videos)"):
             xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
         log("trakt: {} items marked played, rows reloaded".format(marked))
     return done
@@ -588,11 +644,13 @@ def index_loop(session=None, state=None, recapper=None):
             moment = trakt_moment()
             TRAKT_SOON.clear()
             next_trakt = min(next_trakt, time.monotonic())
-        if session and time.monotonic() >= next_trakt:
+        if session and time.monotonic() >= next_trakt and not DIAG.holds("trakt"):
             done = trakt_work(monitor, session, state)
             next_trakt = time.monotonic() + (TRAKT_EVERY if done else TRAKT_RETRY)
         if monitor.abortRequested():
             break
+        if DIAG.holds("daily"):
+            continue  # the diagnosis measures: what is due waits for the next look after it
         synced = worked = False
         if time.monotonic() >= next_sync:
             synced = worked = sync_index(monitor)
@@ -619,7 +677,7 @@ def index_loop(session=None, state=None, recapper=None):
             fetch_anime(monitor)
         if worked and not monitor.abortRequested() and filler_wanted():
             fetch_filler(monitor)
-        if worked and not monitor.abortRequested():
+        if worked and not monitor.abortRequested() and not DIAG.holds("where"):
             fetch_where(monitor)
         if worked:
             gc.collect()  # what the big jobs left in cycles goes at once, not in a later full collection
@@ -731,7 +789,7 @@ def fetch_where(monitor):
     due = [other for other in others
            if providers.known(cache, elsewhere.key_of(other), now=now, fresh=providers.DAY) is None
            or not (cache["titles"].get(elsewhere.key_of(other)) or {}).get("about")]
-    apps_due = (xbmc.getCondVisibility("System.Platform.Android")
+    apps_due = (holds("System.Platform.Android")
                 and not 0 <= now - (cache["apps"].get("at") or 0) < providers.DAY)
     key = tmdb_key()
     logos_due = bool(key) and providers.logos_of(cache, now=now, fresh=providers.MONTH) is None
@@ -790,7 +848,7 @@ def after_playback(item_id, credits=False):
     api = plugin_client()
     if not api:
         return
-    if xbmcgui.Window(HOME_WINDOW).getProperty("kodyfin.dryrun") == "1":
+    if HOME.getProperty("kodyfin.dryrun") == "1":
         log("watched: dry run, {} not marked{}".format(item_id, " (stopped at its credits)" if credits else ""))
         return
     try:
@@ -829,7 +887,7 @@ def after_playback(item_id, credits=False):
         log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
         return
     reloaded = reload_rows_showing(shown_as + others)
-    if xbmc.getCondVisibility("Window.IsActive(videos)"):  # a grid or a page: its marks too
+    if holds("Window.IsActive(videos)"):  # a grid or a page: its marks too
         xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
     log("watched: {} of Inicio's rows reloaded{}".format(
         reloaded, ", {} other copies marked".format(len(others)) if others else ""))
@@ -856,8 +914,9 @@ def reload_rows_showing(item_ids):
     from kodyfin import shown
     rows = shown.showing(xbmcvfs.translatePath(PAGES_PATH + shown.FOLDER), item_ids)
     stamp = str(int(time.time()))
-    for list_id in rows:
-        xbmcgui.Window(HOME_WINDOW).setProperty(shown.PROPERTY.format(list_id), stamp)
+    with HOME.batch():
+        for list_id in rows:
+            HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
     return len(rows)
 
 
@@ -875,18 +934,19 @@ def rows_after_playback(item_id, credits, stopped):
         except Exception:  # a bug there must not keep the row from reloading
             log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
     started = time.monotonic()
-    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
+    HOME.setProperty("kodyfin.refresh", str(int(time.time())))
     log("rows refreshed after playback")
-    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000)"):
+    if not holds("Window.IsActive(home) + Control.HasFocus(5000)"):
         return
     if row_reloaded(monitor, started) is None:
         return
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - stopped
-    if (untouched and not xbmc.Player().isPlaying()
-            and xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000) + " + NOTHING_OVER)
-            and not xbmc.getCondVisibility("Integer.IsEqual(Container(5000).CurrentItem,1)")):
-        xbmc.executebuiltin("SetFocus(5000,0,absolute)")
-        log("after playback: the focus on Seguir viendo's first card")
+    if untouched and not xbmc.Player().isPlaying():
+        on_row, at_first = each("Window.IsActive(home) + Control.HasFocus(5000) + " + NOTHING_OVER,
+                                "Integer.IsEqual(Container(5000).CurrentItem,1)")
+        if on_row and not at_first:
+            xbmc.executebuiltin("SetFocus(5000,0,absolute)")
+            log("after playback: the focus on Seguir viendo's first card")
 
 
 def row_reloaded(monitor, started):
@@ -897,7 +957,7 @@ def row_reloaded(monitor, started):
     while loading and time.monotonic() - started < FRESH_RELOAD:
         if monitor.waitForAbort(0.2):
             return None
-        updating = xbmc.getCondVisibility("Window.IsActive(home) + Container(5000).IsUpdating")
+        updating = holds("Window.IsActive(home) + Container(5000).IsUpdating")
         seen = seen or updating
         loading = updating or (not seen and time.monotonic() - started < 3)
     return seen
@@ -960,7 +1020,7 @@ def mark_copies(monitor):
         marked += 1
     if marked:
         forget_kept()
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+        HOME.setProperty("kodyfin.watched", str(int(time.time())))
         log("watched copies: {} marked like the copy watched".format(marked))
 
 
@@ -974,7 +1034,7 @@ def focus_after_wake(monitor):
     if since > WAKE_FOCUS[1] or xbmc.getInfoLabel("System.CurrentControlId") not in ("", "0", "-1"):
         monitor.woke_at = None
         return
-    if xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog"):
+    if holds("Window.IsActive(home) + !System.HasActiveModalDialog"):
         monitor.woke_at = None
         xbmc.executebuiltin("SetFocus(9900)")
         log("woke up: the focus is back on Inicio")
@@ -988,8 +1048,8 @@ def fresh_inicio():
     it has, the focus is set again, unless someone pressed a key meanwhile. Its own thread."""
     monitor = xbmc.Monitor()  # one per thread
     started = time.monotonic()
-    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
-    if xbmc.getCondVisibility("Window.IsActive(home)"):
+    HOME.setProperty("kodyfin.refresh", str(int(time.time())))
+    if holds("Window.IsActive(home)"):
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
     else:
         xbmc.executebuiltin("SetProperty(kodyfin.homefocus,{},home)".format(INICIO_FROM_START))
@@ -998,7 +1058,7 @@ def fresh_inicio():
     if seen is None:
         return
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
-    if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
+    if untouched and holds("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
     log("fresh Inicio after hours asleep: Seguir viendo {}, the focus at Inicio's start{}".format(
         "reloaded" if seen else "asked again", "" if untouched else " (a key came first: left as it is)"))
@@ -1009,7 +1069,7 @@ def check_fresh(monitor):
     go), never over the screensaver (it comes as it ends) or a dialog (it waits a minute at most)."""
     fresh = monitor.fresh
     wall = time.time()
-    if xbmc.getCondVisibility("System.ScreenSaverActive"):
+    if holds("System.ScreenSaverActive"):
         fresh.hold(wall)
         return
     if wall - fresh.due_since < FRESH_AFTER:
@@ -1018,7 +1078,7 @@ def check_fresh(monitor):
         fresh.done()
         log("fresh Inicio: something plays, Inicio stays as it is")
         return
-    if not xbmc.getCondVisibility(NOTHING_OVER):
+    if not holds(NOTHING_OVER):
         if fresh.expired(wall):
             fresh.done()
             log("fresh Inicio: a dialog stayed over it, Inicio stays as it is")
@@ -1046,7 +1106,13 @@ class Monitor(xbmc.Monitor):
     def onScreensaverDeactivated(self):
         self.fresh.screensaver_ended(time.time())
 
+    def onSettingsChanged(self):
+        DIAG.refresh(force=True)  # the diagnosis' diag_quiet, from the dev bridge
+
     def onNotification(self, sender, method, data):
+        if sender == "service.kodyfin" and method == diag.NOTIFY:
+            log_threads()
+            return
         if sender == "xbmc" and method == "System.OnSleep":
             self.fresh.sleep(time.time())
         if sender == "xbmc" and method == "System.OnWake":
@@ -1075,14 +1141,13 @@ class CoverWatch:
         if now < self.next:
             return
         self.next = now + COVER_EVERY
-        home = xbmcgui.Window(HOME_WINDOW)
-        if not home.getProperty(COVER):
+        if not HOME.getProperty(COVER):
             self.since = None
         elif self.since is None:
             self.since = now
         elif now - self.since > COVER_LIMIT:
             for name in (COVER, COVER + ".back", COVER + ".loaded"):
-                home.clearProperty(name)
+                HOME.clearProperty(name)
             self.since = None
             log("Ajustes' cover was still up: lifted", xbmc.LOGWARNING)
 
@@ -1095,7 +1160,7 @@ class SplashWatch:
         self.next, self.seen = 0.0, None
 
     def tick(self, now, force=False):
-        if now < self.next and not force:
+        if (now < self.next or DIAG.holds("splash")) and not force:
             return
         self.next = now + SPLASH_EVERY
         look = (xbmc.getSkinDir(), xbmc.getInfoLabel("Skin.CurrentColourTheme"))
@@ -1128,6 +1193,7 @@ def main():
         restore_screensaver()
     except Exception:  # Kodi's settings must not stop the service
         log("settings: " + traceback.format_exc(), xbmc.LOGERROR)
+    DIAG.refresh(force=True)  # a diagnosis under way holds its parts from the start
     player = Player()
 
     def watched(item_id, credits):
@@ -1136,7 +1202,7 @@ def main():
     # Trakt: one session for the account, its state, and the thread that sends what plays
     session = traktservice.Session(version=xbmcaddon.Addon().getAddonInfo("version"))
     state = traktservice.State()
-    live = traktservice.Live(session, state)
+    live = traktservice.Live(session, state, held=lambda: DIAG.holds("trakt"))
     live.start()
     now = NowPlaying(plugin_client, watched, traktservice.Scrobbler(session, live))
     player.now = now
@@ -1144,11 +1210,12 @@ def main():
     recapper = recaps.Recaps(plugin_client)
     recapper.clear()
     # The weather beside the clock: what it keeps shows at once, and it asks by the daily work's rules
-    weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP)
+    weather = weatherservice.Weather(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP,
+                                     held=lambda: DIAG.holds("weather"))
     monitor = Monitor(now, recapper, weather)
     # Inicio's Aplicaciones: the row kept in step with what is installed, the companion's handshake
     # and messages, the focus on the app's tile when Kodi comes back from it
-    home_apps = homeapps.HomeApps(fresh_due=lambda: monitor.fresh.due)
+    home_apps = homeapps.HomeApps(fresh_due=lambda: monitor.fresh.due, held=lambda: DIAG.holds("apps"))
     monitor.apps = home_apps
     home_apps.start()
     indexer = threading.Thread(target=index_loop, args=(session, state, recapper), name="kodyfin-index")
@@ -1164,6 +1231,10 @@ def main():
     pictures = SplashWatch()
     while not monitor.abortRequested():
         hint = None
+        try:
+            DIAG.refresh()
+        except Exception:  # a bug here must not stop the rest
+            log("diagnosis: " + traceback.format_exc(), xbmc.LOGERROR)
         try:
             hint = now.tick(player)
         except Exception:  # a bug here must not stop the row refresh or the index

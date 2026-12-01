@@ -8,6 +8,7 @@ import sys
 import types
 from pathlib import Path
 
+import kodicalls
 import pytest
 
 from kodyfin import passthrough as rule
@@ -68,13 +69,16 @@ def kodi(monkeypatch, tmp_path):
     fake = FakeKodi()
     xbmc = types.ModuleType("xbmc")
     xbmc.LOGINFO, xbmc.LOGWARNING, xbmc.LOGERROR = 1, 2, 3
-    xbmc.getInfoLabel = lambda label: fake.labels.get(label, "")
-    xbmc.getCondVisibility = lambda condition: fake.passing if condition == "Player.Passthrough" else False
-    xbmc.executeJSONRPC = fake.execute
+    # Player.Passthrough through XBMC.GetInfoBooleans (resources/lib/nolock.py), the batches the service
+    # sends to the stand-in
+    kodicalls.install(xbmc, {}, lambda condition: fake.passing if condition == "Player.Passthrough" else False,
+                      labels=fake.labels, rpc=fake.execute)
     xbmcvfs = types.ModuleType("xbmcvfs")
     xbmcvfs.translatePath = lambda path: str(tmp_path / Path(path).name)
-    for name, module in (("xbmc", xbmc), ("xbmcvfs", xbmcvfs)):
+    resources, lib = types.ModuleType("resources"), types.ModuleType("resources.lib")
+    for name, module in (("xbmc", xbmc), ("xbmcvfs", xbmcvfs), ("resources", resources), ("resources.lib", lib)):
         monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", lib)
     spec = importlib.util.spec_from_file_location("passthrough_under_test", SERVICE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

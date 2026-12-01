@@ -26,10 +26,10 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import weather
+from resources.lib.nolock import HOME as HOME_WINDOW  # Window(Home) without the GUI lock
 
 HOME = 10000
 PLUGIN = "plugin.video.kodyfin"
@@ -63,10 +63,11 @@ def device_zone():
 
 
 class Weather(object):
-    """quiet_for, busy and gap: service.py's QUIET_FOR, BUSY and INDEX_GAP."""
+    """quiet_for, busy and gap: service.py's QUIET_FOR, BUSY and INDEX_GAP; held: whether the
+    frame-rate diagnosis holds the weather (service.py's DIAG), when it neither asks nor publishes."""
 
-    def __init__(self, quiet_for=120, busy=10, gap=0.2):
-        self.quiet_for, self.busy, self.gap = quiet_for, busy, gap
+    def __init__(self, quiet_for=120, busy=10, gap=0.2, held=lambda: False):
+        self.quiet_for, self.busy, self.gap, self.held = quiet_for, busy, gap, held
         self.path = xbmcvfs.translatePath(PROFILE + weather.FILENAME)
         self.state = weather.load(self.path)
         self.published = None  # what Window(Home) holds of ours; None: set every name at the first look
@@ -93,7 +94,8 @@ class Weather(object):
         monitor = xbmc.Monitor()  # one per thread
         while not monitor.abortRequested():
             try:
-                self.look(monitor)
+                if not self.held():
+                    self.look(monitor)
             except Exception:  # a bug here must not end the badge's updates
                 log(traceback.format_exc(), xbmc.LOGERROR)
             if self.wait(monitor, LOOK):
@@ -184,7 +186,7 @@ class Weather(object):
         values = weather.present(self.state, time.time(), conditions=self.conditions(),
                                  clock24="%H" in xbmc.getRegion("time"),
                                  meridiem=meridiem if len(meridiem) == 2 else ("AM", "PM"))
-        home = xbmcgui.Window(HOME)
+        home = HOME_WINDOW
         for name, value in values.items():
             if self.published is None or self.published.get(name) != value:
                 if value:
