@@ -242,6 +242,17 @@ def set_core_options(core, options):
             log("{}: {} set to {}".format(core, key, value))
 
 
+def core_settings(core):
+    """The options kodyfin.games.core_options may set, as the core has them now."""
+    option = games.CPU_OPTION.get(core)
+    if not option:
+        return {}
+    try:
+        return {option[0]: xbmcaddon.Addon(core).getSetting(option[0])}
+    except RuntimeError:  # not installed
+        return {}
+
+
 def mark_start(path, title, core):
     """A start on the recompiler, noted until the service sees the game end: should Kodi go down with it,
     the service finds the note as Kodi starts again (gamesservice's after_crash)."""
@@ -272,8 +283,11 @@ def play(query):
         log("no such game: " + path, xbmc.LOGWARNING)
         return
     launch = games.launch_path(path, core, xbmcvfs.translatePath(TEMP))
-    options = games.core_options(core, path, unsafe_games())
-    set_core_options(core, options)
+    if params.get("options") == "keep":  # the TV session's tries (tools/tvnight.py games n64): the core as it is
+        options = core_settings(core)
+    else:
+        options = games.core_options(core, path, unsafe_games())
+        set_core_options(core, options)
     if games.recompiles(core, options):
         mark_start(path, params.get("title", ""), core)
     item = xbmcgui.ListItem(params.get("title", ""), offscreen=True)
@@ -284,7 +298,7 @@ def play(query):
     save = games.newest_save(xbmcvfs.translatePath(SAVES), launch) if params.get("from") != "start" else None
     if save:
         # No core named: Kodi asks which save (window 10830), and the skin picks the newest while RESUME is
-        # set; the save names its own core. The service clears RESUME once the game plays
+        # set (DialogSelect.xml, which clears it three seconds on); the save names its own core
         xbmc.executebuiltin("SetProperty({},1,home)".format(RESUME))
     elif core:
         tag.setGameClient(core)
