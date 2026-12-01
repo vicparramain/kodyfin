@@ -35,6 +35,12 @@ elif sys.argv[1:2] == ["trakt"]:
     from resources.lib import traktlogin
 
     traktlogin.run()
+elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
+    # Juegos (docs/retro.md, path A): the games of one folder and RetroPlayer, without the router
+    # (resources/lib/gamespage.py)
+    from resources.lib import gamespage
+
+    gamespage.run(sys.argv)
 elif QUERY.startswith("?row=apps"):
     # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
     from resources.lib import appsrow

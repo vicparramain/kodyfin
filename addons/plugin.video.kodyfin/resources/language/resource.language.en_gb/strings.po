@@ -1180,3 +1180,20 @@ msgstr ""
 msgctxt "#30944"
 msgid "back when you watch"
 msgstr ""
+
+# Juegos (resources/lib/gamespage.py, docs/retro.md)
+msgctxt "#30945"
+msgid "Games"
+msgstr ""
+
+msgctxt "#30946"
+msgid "{count} games"
+msgstr ""
+
+msgctxt "#30947"
+msgid "1 game"
+msgstr ""
+
+msgctxt "#30948"
+msgid "No games in this folder yet"
+msgstr ""
