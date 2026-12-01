@@ -827,40 +827,46 @@
       <label>$INFO[ListItem.Label]</label>
       <visible>String.IsEqual(ListItem.Property(postertitle),true)</visible>
     </control>
+    <!-- The badges in one group, shown when any of them would (4K, watched, where it is, its chip, new):
+         Kodi works out a list item's group's controls only while it shows, so a plain poster, most of
+         Inicio's, reads one condition for them a frame, not five controls -->
     <control type="group">
-      <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
-      <control type="image">
-        <left>192</left>
-        <top>12</top>
-        <width>36</width>
-        <height>27</height>
-        <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
+      <visible>String.IsEqual(ListItem.Property(is4k),true) | String.IsEqual(ListItem.Property(watched),true) | !String.IsEmpty(ListItem.Property(source)) | !String.IsEmpty(ListItem.Property(tag)) | !String.IsEmpty(ListItem.Property(new))</visible>
+      <control type="group">
+        <visible>String.IsEqual(ListItem.Property(is4k),true)</visible>
+        <control type="image">
+          <left>192</left>
+          <top>12</top>
+          <width>36</width>
+          <height>27</height>
+          <texture border="7" colordiffuse="badge">shapes/r5.png</texture>
+        </control>
+        <control type="image">
+          <left>192</left>
+          <top>12</top>
+          <width>36</width>
+          <height>27</height>
+          <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
+        </control>
+        <control type="label">
+          <left>192</left>
+          <top>12</top>
+          <width>36</width>
+          <height>27</height>
+          <align>center</align>
+          <aligny>center</aligny>
+          <font>badge</font>
+          <textcolor>dark.text</textcolor>
+          <label>4K</label>
+        </control>
       </control>
-      <control type="image">
-        <left>192</left>
-        <top>12</top>
-        <width>36</width>
-        <height>27</height>
-        <texture border="7" colordiffuse="badgeline">shapes/outline-r5.png</texture>
-      </control>
-      <control type="label">
-        <left>192</left>
-        <top>12</top>
-        <width>36</width>
-        <height>27</height>
-        <align>center</align>
-        <aligny>center</aligny>
-        <font>badge</font>
-        <textcolor>dark.text</textcolor>
-        <label>4K</label>
-      </control>
+      <include>WatchedMark</include>
+      <include>SourceMark</include>
+      <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml), or the
+           label of a series that got something new -->
+      <include>PosterTag</include>
+      <include content="NewTag"><param name="top" value="319"/></include>
     </control>
-    <include>WatchedMark</include>
-    <include>SourceMark</include>
-    <!-- A chip at the bottom left, such as SERIE on the person page (PersonIncludes.xml), or the
-         label of a series that got something new -->
-    <include>PosterTag</include>
-    <include content="NewTag"><param name="top" value="319"/></include>
     </definition>
   </include>
 
