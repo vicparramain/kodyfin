@@ -383,3 +383,90 @@ def test_a_zipped_game_reaches_its_core_as_the_core_can_read_it(tmp_path):
     assert games.launch_path(str(arcade), "game.libretro.fbneo", str(tmp_path / "temp")) == str(arcade)
     assert games.launch_path(str(tmp_path / "plain.nes"), "game.libretro.nestopia", "unused") == \
         str(tmp_path / "plain.nes")
+
+
+# ----- Nintendo 64's CPU core -------------------------------------------------------------------------------------
+
+def n64_rom(ipl3_sum=0xD057C85244, region=b"P", size=0x2000):
+    """An invented ROM in .z64 order: the first word, a region letter, an IPL3 whose words add up to
+    ipl3_sum (Nintendo's CIC 6102 by default), nothing else."""
+    words = [0xFFFFFFFF] * (ipl3_sum // 0xFFFFFFFF) + [ipl3_sum % 0xFFFFFFFF]
+    words += [0] * (1008 - len(words))
+    data = bytearray(size)
+    data[0:4] = b"\x80\x37\x12\x40"
+    data[0x20:0x2C] = b"INVENTED 64 "
+    data[0x3B:0x3F] = b"NZZ" + region
+    data[0x40:0x1000] = struct.pack(">1008I", *words)
+    return bytes(data)
+
+
+def swapped(data, order):
+    if order == "v64":
+        out = bytearray(data)
+        out[0::2], out[1::2] = data[1::2], data[0::2]
+        return bytes(out)
+    return b"".join(data[at:at + 4][::-1] for at in range(0, len(data), 4))
+
+
+def test_a_licensed_n64_cartridge_keeps_the_recompiler_and_homebrew_gets_the_interpreter(tmp_path):
+    core = "game.libretro.mupen64plus-nx"
+    licensed = write(tmp_path / "Nintendo 64" / "Invented Kart (Europe).z64", n64_rom())
+    assert games.licensed_n64(str(licensed))
+    assert games.core_options(core, str(licensed)) == {"mupen64plus-cpucore": "dynamic_recompiler"}
+    assert games.recompiles(core, games.core_options(core, str(licensed)))
+    for order in ("v64", "n64"):  # the same cartridge in the other byte orders
+        other = write(tmp_path / "Nintendo 64" / ("Invented Kart (Europe)." + order), swapped(n64_rom(), order))
+        assert games.licensed_n64(str(other)), order
+    packed = zipped(tmp_path / "Nintendo 64" / "Invented Kart (Europe).zip", {"Invented Kart (Europe).z64": n64_rom()})
+    assert games.licensed_n64(str(packed))
+    # Homebrew: its own boot code (libdragon's IPL3 since 2023), or Nintendo's with no region
+    homebrew = write(tmp_path / "Nintendo 64" / "Jam (World).z64", n64_rom(ipl3_sum=0x861B1D6BA5, region=b"\x00"))
+    assert games.core_options(core, str(homebrew)) == {"mupen64plus-cpucore": "cached_interpreter"}
+    assert not games.recompiles(core, games.core_options(core, str(homebrew)))
+    copied_boot = write(tmp_path / "Nintendo 64" / "Old Demo.z64", n64_rom(region=b"\x00"))
+    assert not games.licensed_n64(str(copied_boot))
+    # A game that once took Kodi down, and what is no ROM at all
+    assert games.core_options(core, str(licensed), unsafe={str(licensed): "Invented Kart"}) == {
+        "mupen64plus-cpucore": "cached_interpreter"}
+    assert not games.licensed_n64(str(write(tmp_path / "notes.z64", b"# not a rom")))
+    assert games.core_options("game.libretro.parallel_n64", str(licensed)) == {
+        "parallel-n64-cpucore": "dynamic_recompiler_ari64"}
+    assert games.core_options("game.libretro.nestopia", str(licensed)) == {}
+
+
+# ----- Seguir jugando and Juegos' order -----------------------------------------------------------------------------
+
+def test_kodi_keys_a_game_s_saves_on_its_path_s_last_three_parts(tmp_path):
+    # The CRCs of two folders Kodi 22 RC2 made on the PC, 1 December 2026, for free games
+    assert games.kodi_crc("Juegos/Arcade/gridlee.zip") == 0x1B6F6023
+    assert games.kodi_crc("games/nes/nova.nes") == 0x4C1701A4
+    assert games.save_key("C:\\Users\\Someone\\AppData\\Roaming\\Kodi\\Juegos\\Arcade\\gridlee.zip") == \
+        "Juegos/Arcade/gridlee.zip"
+    assert games.save_key("/storage/emulated/0/Juegos/NES/nova.nes") == "Juegos/NES/nova.nes"
+    inside = games.zip_member_url("/storage/emulated/0/Juegos/NES/Nova (World).zip", "Nova (World).nes")
+    assert games.save_key(inside) == "NES/Nova (World).zip/Nova (World).nes"
+    root = tmp_path / "games"
+    rom = "/storage/emulated/0/Juegos/NES/Nova (Europe).nes"
+    folder = root / "Nova (Europe).nes_{:08x}".format(games.kodi_crc("Juegos/NES/Nova (Europe).nes"))
+    assert games.newest_save(str(root), rom) is None
+    folder.mkdir(parents=True)
+    (folder / "savedata.srm").write_bytes(b"x")
+    assert games.newest_save(str(root), rom) is None  # the core's own memory is no savestate
+    for name in ("20261201_150158.sav", "20261201_153153.sav", "20261201_153153.jpg", "20261130_235959.sav"):
+        (folder / name).write_bytes(b"x")
+    assert games.newest_save(str(root), rom) == str(folder / "20261201_153153.sav")
+    other = root / "Nova (Europe).nes_{:08x}".format(games.kodi_crc("Juegos/Game Boy/Nova (Europe).nes"))
+    other.mkdir()
+    (other / "20261202_000000.sav").write_bytes(b"x")  # another file of that name, elsewhere: not this game's
+    assert games.newest_save(str(root), rom) == str(folder / "20261201_153153.sav")
+
+
+def test_juegos_orders_by_last_started_title_system_or_newest_file():
+    listed = [{"key": "nes:b", "title": "Beta", "added": 30}, {"key": "nes:a", "title": "Álamo", "added": 10},
+              {"key": "gb:c", "title": "Cometa", "added": 20}]
+    played = {"gb:c": 200, "nes:a": 100}
+    assert [game["key"] for game in games.sort_games(listed, "recent", played)] == ["gb:c", "nes:a", "nes:b"]
+    assert [game["key"] for game in games.sort_games(listed, "recent")] == ["nes:b", "nes:a", "gb:c"]
+    assert [game["title"] for game in games.sort_games(listed, "title")] == ["Álamo", "Beta", "Cometa"]
+    assert [game["key"] for game in games.sort_games(listed, "added")] == ["nes:b", "gb:c", "nes:a"]
+    assert games.sort_games(listed, "system") == listed
