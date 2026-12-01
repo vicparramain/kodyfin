@@ -1460,7 +1460,7 @@ msgid "It saves itself where you are"
 msgstr ""
 
 msgctxt "#31974"
-msgid "Back to keep playing · Hold Back to quit"
+msgid "Back to go on · Hold Back to quit"
 msgstr ""
 
 msgctxt "#31975"

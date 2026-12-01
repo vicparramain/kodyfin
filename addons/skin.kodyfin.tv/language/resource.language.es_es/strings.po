@@ -1459,8 +1459,8 @@ msgid "It saves itself where you are"
 msgstr "Se guarda sola donde estás"
 
 msgctxt "#31974"
-msgid "Back to keep playing · Hold Back to quit"
-msgstr "Atrás para seguir jugando · Mantén Atrás para salir"
+msgid "Back to go on · Hold Back to quit"
+msgstr "Atrás para seguir · Mantén Atrás para salir"
 
 msgctxt "#31975"
 msgid "Back or Circle also take you back to the game"

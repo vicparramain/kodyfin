@@ -86,15 +86,32 @@ def scan(root):
     return found
 
 
+def titles(root):
+    """{file name: {"title", "licence"}} from the folder's titles.json (tools/tvnight.py games apply
+    writes it for the free games), else nothing: the file's name stands for its title."""
+    import json
+    try:
+        with open(os.path.join(root, "titles.json"), encoding="utf-8") as handle:
+            found = json.load(handle)
+        return found if isinstance(found, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def page(argv):
     handle = int(argv[1])
     root = folder()
     games = scan(root)
+    named = titles(root)
     listed = []
-    for system, path, title in games:
+    for index, (system, path, title) in enumerate(games):
+        known = named.get(os.path.basename(path)) or {}
+        title = known.get("title") or title
+        games[index] = (system, path, title)
+        meta = " · ".join(part for part in (system[1], known.get("licence", "")) if part)
         item = xbmcgui.ListItem(title, offscreen=True)
         item.setProperties({"kind": "game", "tone": tone_of(title), "postertitle": "true",
-                            "meta": system[1], "system": system[0]})
+                            "meta": meta, "system": system[0]})
         address = BASE + "?" + urllib.parse.urlencode({"action": "playgame", "file": path, "core": system[2],
                                                         "title": title, "platform": system[1]})
         listed.append((address, item, False))

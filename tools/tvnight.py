@@ -63,6 +63,7 @@ import shlex
 import subprocess
 import sys
 import time
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -2772,6 +2773,9 @@ GAME_SETTINGS = (("gamesgeneral.enableautosave", True), ("gamesgeneral.enablerew
                  ("input.enablejoystick", True))
 GAME_LOG = re.compile(r"GameClient|RetroPlayer|game\.libretro|ADDON: (caching|Could not)|Failed to play game|"
                       r"CPeripheralBusAndroid|appearance|Savestate|dlopen|internal error", re.I)
+# What Kodi's log says once a core runs a game (Kodi 22 RC2 on the PC: "GameClient: ... declares 60.099 fps",
+# "Running the core's first frame", "First software frame from the core: 256x224")
+LOADED_MARKS = ("GameClient: Loading", "declares", "first frame", "First software frame", "First hardware frame")
 GAME_FAIL = re.compile(r"Failed to play game|had an internal error|Could not locate|dlopen failed|"
                        r"can't be found|Failed to load", re.I)
 
@@ -2783,14 +2787,15 @@ def game_path(game):
 def game_lines(text):
     """Kodi's log lines about a game starting, and whether they say it loaded and what failed."""
     lines = [line for line in (text or "").splitlines() if GAME_LOG.search(line)]
-    loaded = any("GameClient: Loading" in line or ("RetroPlayer" in line and "Opening" in line) for line in lines)
+    loaded = any(mark in line for line in lines for mark in LOADED_MARKS)
     failures = [line for line in lines if GAME_FAIL.search(line)]
     return lines, loaded, failures
 
 
 def fetch_free_games(ctx):
     """The free games in the session's cache, downloaded once and checked against their pins; their
-    licences beside them (LICENCES.txt). Returns [(game, local path)] of those that check."""
+    licences beside them (LICENCES.txt), and titles.json for Juegos (each file's title and licence).
+    Returns [(game, local path)] of those that check."""
     import urllib.request
     cache = ctx.session.folder("games-cache")
     good, notes = [], []
@@ -2809,6 +2814,8 @@ def fetch_free_games(ctx):
         notes.append("{} ({}): {} · {} · {}".format(game["title"], game["file"], game["licence"], game["author"],
                                                      game["url"]))
     (cache / "LICENCES.txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
+    (cache / "titles.json").write_text(json.dumps({game["file"]: {"title": game["title"], "licence": game["licence"]}
+                                                   for game, _ in good}, ensure_ascii=False, indent=1), encoding="utf-8")
     return good
 
 
@@ -2863,7 +2870,7 @@ def cmd_games(ctx):
         len(good), len(FREE_GAMES), ctx.session.path / "games-cache" / "LICENCES.txt"))
     paths = [game_path(game) for game, _ in good]
     undo = [{"shell": "rm -rf " + GAMES_FOLDER}] if not state["folder"] else \
-        [{"shell": "rm -f " + " ".join(shlex.quote(path) for path in paths)}]
+        [{"shell": "rm -f " + " ".join(shlex.quote(path) for path in paths + [GAMES_FOLDER + "/titles.json"])}]
     ident = ctx.session.journal.plan(ctx.session.run, "games", "files", "juegos libres", paths, undo,
                                      {"folder": state["folder"], "files": state["files"]})
     restore_script(ctx.session, "games")
@@ -2872,6 +2879,8 @@ def cmd_games(ctx):
     for game, local in good:
         ctx.device.shell("mkdir -p {}/{}".format(GAMES_FOLDER, game["system"]), write=True)
         ok = ctx.device.call(["push", str(local), game_path(game)], write=True, timeout=120).ok and ok
+    titles = ctx.session.path / "games-cache" / "titles.json"
+    ok = ctx.device.call(["push", str(titles), GAMES_FOLDER + "/titles.json"], write=True).ok and ok
     ctx.session.journal.mark(ident, "done", ok)
     ctx.say("Juegos copiados a la tele: {}".format("hecho" if ok else "FALLO (ver tvnight.log)"))
     failed = 0
@@ -2909,18 +2918,27 @@ def games_verify(ctx):
         ctx.say("No está {}: antes, python tools/tvnight.py games apply --yes".format(path))
         return 1
     mark = int((re.findall(r"\d+", ctx.device.shell("wc -l < {}".format(KODI_LOG)).out) or ["0"])[0])
-    ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(path))
+    # Through Juegos' own start (its core named, so Kodi asks nothing); with an older plugin, PlayMedia,
+    # whose question (which emulator: the installed one first and focused) is answered with Select
+    query = urllib.parse.urlencode({"action": "playgame", "file": path, "core": "game.libretro.nestopia",
+                                    "title": "Nova the Squirrel", "platform": "NES"})
+    ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "RunPlugin(plugin://plugin.video.kodyfin/?{})".format(query))
     seen_game = False
-    for _ in range(30):
+    for attempt in range(40):
         time.sleep(0.5)
         try:
-            has_game, _ = ctx.kodi.booleans(["Player.HasGame", "Player.Playing"])
+            has_game, asking = ctx.kodi.booleans(["Player.HasGame", "Window.IsActive(selectdialog)"])
         except Exception as error:  # Kodi busy opening the game
             ctx.session.log("verify: {}".format(error))
             continue
         if has_game:
             seen_game = True
             break
+        if asking:
+            ctx.kodi.quietly(ctx.kodi.dev.rpc, "Input.Select")
+        elif attempt == 10:
+            ctx.session.log("verify: no game from the plugin's start; PlayMedia")
+            ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(path))
     if seen_game:
         time.sleep(8)  # a few seconds of frames and sound, and the pad's map in the log
         result = ctx.device.call(["exec-out", "screencap", "-p"], write=True, quiet=True)
