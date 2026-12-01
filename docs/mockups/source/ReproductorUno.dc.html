@@ -12,12 +12,12 @@
 <style>
 body{margin:0}
 .abs{position:absolute; margin:0}
-.sect{position:absolute; left:1328px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99}
-.row{position:absolute; left:1328px; width:544px; height:64px; box-sizing:border-box; padding:0 20px; display:flex; align-items:center; gap:16px; border-radius:12px}
+.sect{position:absolute; left:1208px; margin:0; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99}
+.row{position:absolute; left:1208px; width:656px; height:80px; box-sizing:border-box; padding:0 20px; display:flex; align-items:center; gap:16px; border-radius:12px}
 .pill{display:flex; align-items:center; gap:12px; height:56px; padding:0 22px 0 20px; box-sizing:border-box; border-radius:28px; font:500 24px/1 'Inter', sans-serif; white-space:nowrap}
 .round{display:flex; align-items:center; justify-content:center; width:64px; height:64px; border-radius:32px}
-.switch{position:relative; flex:0 0 56px; width:56px; height:32px; border-radius:16px}
-.knob{position:absolute; top:4px; width:24px; height:24px; border-radius:12px}
+.switch{position:relative; flex:0 0 64px; width:64px; height:36px; border-radius:18px}
+.knob{position:absolute; top:4px; width:28px; height:28px; border-radius:14px}
 </style>
 </helmet>
 <div style="position:relative; width:1920px; height:1080px; overflow:hidden; background:#0A0B0E; color:#F4F5F7; font-family:'Inter', system-ui, sans-serif">
@@ -37,7 +37,7 @@ body{margin:0}
 <p class="abs" style="left:96px; top:66px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:52px; text-transform:uppercase">{{title}}</p>
 <p class="abs" style="left:96px; top:120px; font:500 24px/32px 'JetBrains Mono', monospace; color:#C9CCD3">{{line}}</p>
 <p class="abs" style="right:96px; top:70px; font:500 36px/40px 'JetBrains Mono', monospace; color:#E6E8EC">17:42</p>
-<p class="abs" style="right:96px; top:114px; font:500 21px/28px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
+<p class="abs" style="right:96px; top:112px; font:500 24px/32px 'JetBrains Mono', monospace; color:#A3A7B0">{{ends}}</p>
 
 <!-- The seek bar: the track, the progress, and the file's chapters as 2 px ticks (mockup 65's,
      only when the file has chapters); the knob, larger in its ring while the bar has focus -->
@@ -71,60 +71,68 @@ body{margin:0}
 
 <sc-if value="{{view !== 'chapters' &amp;&amp; view !== 'corners'}}" hint-placeholder-val="{{false}}">
 <div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:1080px; background:rgba(5,6,8,0.5)"></div>
-<aside class="abs" style="left:1280px; top:0; width:640px; height:1080px; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
-<p class="abs" style="left:1328px; top:56px; font:500 19px/26px 'JetBrains Mono', monospace; color:#8A8F99">{{eyebrow}}</p>
-<p class="abs" style="left:1328px; top:86px; font:600 36px/48px 'Inter', sans-serif">{{heading}}</p>
+<!-- The player's panels: 768 px from 1152, their rows 656 from 1208, in the player's type scale
+     (Font.xml's osd*: the user found the 640 px ones small from the sofa, 1 December 2026) -->
+<aside class="abs" style="left:1152px; top:0; width:768px; height:1080px; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
+<p class="abs" style="left:1208px; top:56px; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">{{eyebrow}}</p>
+<p class="abs" style="left:1208px; top:90px; font:600 44px/56px 'Inter', sans-serif">{{heading}}</p>
 </sc-if>
 
 <!-- ===== The whole Audio y subtítulos panel: one list that moves as a page, so any number of
      tracks fits; the delays, then the switches ===== -->
 <sc-if value="{{view === 'sleep'}}" hint-placeholder-val="{{false}}">
-<p class="sect" style="top:158px">AUDIO</p>
-<p class="sect" style="top:348px">SUBTÍTULOS</p>
-<p class="sect" style="top:678px">SINCRONIZACIÓN</p>
+<!-- At its end the page has moved up (188 px here, as Kodi's grouplist shows the row in focus whole):
+     the first rows go under the heading, cut at the list's top, 176 -->
+<div class="abs" style="left:0; top:176px; width:1920px; height:864px; overflow:hidden">
+<div class="abs" style="left:0; top:-188px; width:1920px; height:1052px">
+<p class="sect" style="top:0">AUDIO</p>
+<p class="sect" style="top:236px">SUBTÍTULOS</p>
+<p class="sect" style="top:648px">SINCRONIZACIÓN</p>
 <sc-for list="{{tracks}}" as="t">
 <div class="row" style="top:{{t.y}}px; background:rgba(244,245,247,0.04)">
-<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 24px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 24px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
-<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:15px"><span style="font:600 30px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 30px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
+<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
 </div>
 </sc-for>
 <sc-for list="{{delays}}" as="d">
 <div class="row" style="top:{{d.y}}px; background:rgba(244,245,247,0.04)">
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">{{d.label}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">{{d.help}}</span></span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
-<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">{{d.value}}</span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:2px"><span style="font:600 30px/34px 'Inter', sans-serif">{{d.label}}</span><span style="font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">{{d.help}}</span></span>
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="width:152px; text-align:center; font:500 28px/1 'JetBrains Mono', monospace">{{d.value}}</span>
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
 </div>
 </sc-for>
 <sc-for list="{{switches}}" as="s">
 <div class="row" style="top:{{s.y}}px; background:{{s.bg}}; border:{{s.border}}">
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif; color:{{s.fg}}">{{s.label}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:{{s.sub}}">{{s.help}}</span></span>
-<span class="switch" style="background:{{s.on ? '#5EE6B8' : s.track}}"><span class="knob" style="left:{{s.on ? 28 : 4}}px; background:{{s.on ? '#0A0B0E' : s.fg}}"></span></span>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:2px"><span style="font:600 30px/34px 'Inter', sans-serif; color:{{s.fg}}">{{s.label}}</span><span style="font:500 21px/26px 'JetBrains Mono', monospace; color:{{s.sub}}">{{s.help}}</span></span>
+<span class="switch" style="background:{{s.on ? '#5EE6B8' : s.track}}"><span class="knob" style="left:{{s.on ? 32 : 4}}px; background:{{s.on ? '#0A0B0E' : s.fg}}"></span></span>
 </div>
 </sc-for>
+</div>
+</div>
 </sc-if>
 
 <!-- ===== The Info panel (mockup 17) with how it plays: direct, or converted and another version
      offered ===== -->
 <sc-if value="{{view === 'info'}}" hint-placeholder-val="{{false}}">
-<div class="abs" style="left:1328px; top:150px; height:30px; display:flex; align-items:center; gap:8px">
-<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
-<span style="font:600 24px/1 'Inter', sans-serif">8,1</span><span style="font:500 17px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
-<span style="width:1px; height:20px; margin:0 8px; background:#3A3F49"></span>
-<span style="font:500 21px/1 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
-<span style="margin-left:8px; font:500 17px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px; padding:3px 7px">12</span>
+<div class="abs" style="left:1208px; top:176px; height:36px; display:flex; align-items:center; gap:10px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg>
+<span style="font:600 28px/1 'Inter', sans-serif">8,1</span><span style="font:500 21px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span>
+<span style="width:1px; height:24px; margin:0 10px; background:#3A3F49"></span>
+<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
+<span style="box-sizing:border-box; width:48px; height:32px; margin-left:10px; display:flex; align-items:center; justify-content:center; font:500 21px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px">12</span>
 </div>
-<p class="abs" style="left:1328px; top:190px; font:500 17px/26px 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
-<p class="abs" style="left:1328px; top:238px; width:544px; font:400 24px/30px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
-<p class="sect" style="top:478px">REPRODUCCIÓN</p>
-<p class="abs" style="left:1328px; top:508px; font:600 24px/30px 'Inter', sans-serif">{{method}}<span style="font-weight:500; color:#A3A7B0">{{quality}}</span></p>
+<p class="abs" style="left:1208px; top:224px; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
+<p class="abs" style="left:1208px; top:274px; width:656px; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
+<p class="sect" style="top:538px">REPRODUCCIÓN</p>
+<p class="abs" style="left:1208px; top:574px; font:600 30px/36px 'Inter', sans-serif">{{method}}<span style="font-weight:500; color:#A3A7B0">{{quality}}</span></p>
 <sc-if value="{{converting}}" hint-placeholder-val="{{false}}">
-<p class="abs" style="left:1328px; top:546px; width:544px; font:400 22px/28px 'Inter', sans-serif; color:#C9CCD3">Se adapta al vuelo y pierde algo de calidad. Otra versión podría verse tal cual.</p>
-<div class="row" style="top:616px; background:#F4F5F7; color:#0A0B0E; justify-content:space-between">
-<span style="font:600 24px/1 'Inter', sans-serif">Elegir otra versión</span><span style="font:500 21px/1 'JetBrains Mono', monospace; color:#4A4F59">2 más</span>
+<p class="abs" style="left:1208px; top:618px; width:656px; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">Se adapta al vuelo y pierde algo de calidad. Otra versión podría verse tal cual.</p>
+<div class="row" style="top:704px; background:#F4F5F7; color:#0A0B0E; justify-content:space-between">
+<span style="font:600 30px/1 'Inter', sans-serif">Elegir otra versión</span><span style="font:500 24px/1 'JetBrains Mono', monospace; color:#4A4F59">2 más</span>
 </div>
 </sc-if>
-<p class="abs" style="left:1328px; top:{{hintTop}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+<p class="abs" style="left:1208px; top:{{hintTop}}px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </sc-if>
 
 <!-- ===== Buscar subtítulos (Kodi's subtitle search, DialogSubtitles.xml, with OpenSubtitles.com's
@@ -135,31 +143,31 @@ body{margin:0}
      sordos when it is for the deaf. Kodi pauses while it searches and closes the dialog once the
      download is in, with the new track picked. ===== -->
 <sc-if value="{{view === 'subsearch' || view === 'subdownload'}}" hint-placeholder-val="{{false}}">
-<p class="abs" style="left:1328px; top:150px; height:30px; display:flex; align-items:center; gap:12px; font:500 17px/22px 'JetBrains Mono', monospace; color:#8A8F99">
+<p class="abs" style="left:1208px; top:176px; height:32px; display:flex; align-items:center; gap:14px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">
 <sc-if value="{{view === 'subdownload'}}" hint-placeholder-val="{{false}}"><span style="display:flex; gap:6px"><span style="width:8px; height:8px; border-radius:4px; background:#F4F5F7"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span><span style="width:8px; height:8px; border-radius:4px; background:rgba(244,245,247,0.35)"></span></span></sc-if>
 <span>{{status}}</span><span style="color:#5A5F69">·</span><span>OpenSubtitles.com</span>
 </p>
 <sc-for list="{{results}}" as="r">
-<div class="abs" style="left:1328px; top:{{r.y}}px; width:544px; height:88px; box-sizing:border-box; padding:14px 20px 0; border-radius:12px; background:{{r.bg}}">
-<div style="display:flex; align-items:center; gap:12px; height:30px">
-<span style="font:600 24px/1 'Inter', sans-serif; color:{{r.fg}}">{{r.language}}</span>
-<span style="margin-left:auto; display:flex; align-items:center; gap:18px; font:500 17px/1 'JetBrains Mono', monospace">
+<div class="abs" style="left:1208px; top:{{r.y}}px; width:656px; height:96px; box-sizing:border-box; padding:14px 20px 0; border-radius:12px; background:{{r.bg}}">
+<div style="display:flex; align-items:center; gap:12px; height:36px">
+<span style="font:600 30px/1 'Inter', sans-serif; color:{{r.fg}}">{{r.language}}</span>
+<span style="margin-left:auto; display:flex; align-items:center; gap:26px; font:500 21px/1 'JetBrains Mono', monospace">
 <sc-if value="{{r.deaf}}" hint-placeholder-val="{{false}}"><span style="color:{{r.sub}}">PARA SORDOS</span></sc-if>
 <sc-if value="{{r.fits}}" hint-placeholder-val="{{false}}"><span style="color:{{r.accent}}">{{r.fits}}</span></sc-if>
 </span>
-<sc-if value="{{r.loading}}" hint-placeholder-val="{{false}}"><span style="margin-left:auto; display:flex; align-items:center; gap:10px; font:500 17px/1 'JetBrains Mono', monospace; color:{{r.sub}}">Descargando<span style="display:flex; gap:5px"><span style="width:7px; height:7px; border-radius:4px; background:#0A0B0E"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span></span></span></sc-if>
+<sc-if value="{{r.loading}}" hint-placeholder-val="{{false}}"><span style="margin-left:auto; display:flex; align-items:center; gap:12px; font:500 21px/1 'JetBrains Mono', monospace; color:{{r.sub}}">Descargando<span style="display:flex; gap:5px"><span style="width:7px; height:7px; border-radius:4px; background:#0A0B0E"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span><span style="width:7px; height:7px; border-radius:4px; background:rgba(10,11,14,0.3)"></span></span></span></sc-if>
 </div>
-<p style="margin:6px 0 0; font:500 17px/24px 'JetBrains Mono', monospace; color:{{r.sub}}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{r.release}}<span style="color:{{r.score}}">{{r.match}}</span></p>
+<p style="margin:2px 0 0; font:500 21px/30px 'JetBrains Mono', monospace; color:{{r.sub}}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{r.release}}<span style="color:{{r.score}}">{{r.match}}</span></p>
 </div>
 </sc-for>
-<div class="row" style="top:872px; border:1.5px solid #2E323B; gap:14px">
-<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
-<span style="font:600 24px/1 'Inter', sans-serif">Buscar por nombre</span>
+<div class="row" style="top:852px; border:1.5px solid #2E323B; gap:20px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
+<span style="font:600 30px/1 'Inter', sans-serif">Buscar por nombre</span>
 </div>
-<div class="row" style="top:946px; background:rgba(244,245,247,0.04); gap:14px">
-<span style="width:32px; height:32px; border-radius:8px; background:#1d7fd3; display:flex; align-items:center; justify-content:center; font:700 13px/1 'Inter', sans-serif; color:#fff">OS</span>
-<span style="flex:1 1 auto; font:600 24px/1 'Inter', sans-serif">OpenSubtitles.com</span>
-<span style="font:500 17px/1 'JetBrains Mono', monospace; color:#8A8F99">OK busca otra vez</span>
+<div class="row" style="top:944px; background:rgba(244,245,247,0.04); gap:16px">
+<span style="width:40px; height:40px; border-radius:10px; background:#1d7fd3; display:flex; align-items:center; justify-content:center; font:700 16px/1 'Inter', sans-serif; color:#fff">OS</span>
+<span style="flex:1 1 auto; font:600 30px/1 'Inter', sans-serif">OpenSubtitles.com</span>
+<span style="font:500 21px/1 'JetBrains Mono', monospace; color:#8A8F99">OK busca otra vez</span>
 </div>
 </sc-if>
 
@@ -167,31 +175,27 @@ body{margin:0}
      the Buscar subtítulos row after the tracks (OpenSubtitles' add-on installed), which opened the
      search: a row of the panel with its icon and a line of help ===== -->
 <sc-if value="{{view === 'subpicked'}}" hint-placeholder-val="{{false}}">
-<p class="sect" style="top:158px">AUDIO</p>
-<p class="sect" style="top:348px">SUBTÍTULOS</p>
+<div class="abs" style="left:0; top:176px; width:1920px; height:864px; overflow:hidden">
+<p class="sect" style="top:0">AUDIO</p>
+<p class="sect" style="top:236px">SUBTÍTULOS</p>
 <sc-for list="{{tracks}}" as="t">
 <div class="row" style="top:{{t.y}}px; background:rgba(244,245,247,0.04)">
-<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 24px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 24px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
-<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:15px"><span style="font:600 30px/1 'Inter', sans-serif">{{t.label}}</span><span style="font:500 30px/1 'Inter', sans-serif; color:#A3A7B0">{{t.detail}}</span></span>
+<sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5EE6B8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
 </div>
 </sc-for>
-<div class="row" style="top:728px; background:#F4F5F7; color:#0A0B0E">
-<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Buscar subtítulos</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#4A4F59">Los que falten, en OpenSubtitles.com</span></span>
-<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
+<div class="row" style="top:712px; background:#F4F5F7; color:#0A0B0E">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L20 20"></path></svg>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:2px"><span style="font:600 30px/34px 'Inter', sans-serif">Buscar subtítulos</span><span style="font:500 21px/26px 'JetBrains Mono', monospace; color:#4A4F59">Los que falten, en OpenSubtitles.com</span></span>
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>
 </div>
-<p class="sect" style="top:818px">SINCRONIZACIÓN</p>
-<div class="row" style="top:848px; background:rgba(244,245,247,0.04)">
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Retraso del audio</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">sin retraso</span></span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
-<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">0 s</span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+<p class="sect" style="top:824px">SINCRONIZACIÓN</p>
+<div class="row" style="top:860px; background:rgba(244,245,247,0.04)">
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:2px"><span style="font:600 30px/34px 'Inter', sans-serif">Retraso del audio</span><span style="font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">sin retraso</span></span>
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="width:152px; text-align:center; font:500 28px/1 'JetBrains Mono', monospace">0 s</span>
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
 </div>
-<div class="row" style="top:918px; background:rgba(244,245,247,0.04)">
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px"><span style="font:600 24px/28px 'Inter', sans-serif">Retraso de los subtítulos</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">sin retraso</span></span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
-<span style="width:118px; text-align:center; font:500 24px/1 'JetBrains Mono', monospace">0 s</span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
 </div>
 </sc-if>
 
@@ -203,13 +207,13 @@ body{margin:0}
 <sc-for list="{{facts}}" as="f">
 <sc-if value="{{f.section}}" hint-placeholder-val="{{false}}"><p class="sect" style="top:{{f.y}}px">{{f.section}}</p></sc-if>
 <sc-if value="{{!f.section}}" hint-placeholder-val="{{true}}">
-<div class="abs" style="left:1328px; top:{{f.y}}px; width:544px; height:40px; display:flex; align-items:center">
-<span style="flex:0 0 196px; font:500 21px/1 'Inter', sans-serif; color:#A3A7B0">{{f.label}}</span>
-<span style="flex:1 1 auto; font:500 24px/1 'Inter', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{f.value}}<span style="color:#A3A7B0">{{f.more}}</span></span>
+<div class="abs" style="left:1208px; top:{{f.y}}px; width:656px; height:48px; display:flex; align-items:center">
+<span style="flex:0 0 208px; font:500 24px/1 'Inter', sans-serif; color:#A3A7B0">{{f.label}}</span>
+<span style="flex:1 1 auto; font:500 30px/1 'Inter', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{f.value}}<span style="color:#A3A7B0">{{f.more}}</span></span>
 </div>
 </sc-if>
 </sc-for>
-<p class="abs" style="left:1328px; top:{{processHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+<p class="abs" style="left:1208px; top:{{processHint}}px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </sc-if>
 
 <!-- ===== Episodios (mockup 125): the season's episodes, as the series page lists them, under a
@@ -219,26 +223,26 @@ body{margin:0}
      OK on another episode puts it on, from where it was left (as Seguir viendo does), under the
      cover the next episode starts with; on the one playing it closes the panel. ===== -->
 <sc-if value="{{view === 'episodes' || view === 'fillers'}}" hint-placeholder-val="{{false}}">
-<div class="row" style="top:150px; background:rgba(244,245,247,0.04)">
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
-<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px; align-items:center"><span style="font:600 24px/28px 'Inter', sans-serif">{{seasonName}}</span><span style="font:500 17px/20px 'JetBrains Mono', monospace; color:#A3A7B0">{{seasonSub}}</span></span>
-<span style="font:500 24px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
+<div class="row" style="top:176px; background:rgba(244,245,247,0.04)">
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">‹</span>
+<span style="flex:1 1 auto; display:flex; flex-direction:column; gap:2px; align-items:center"><span style="font:600 30px/34px 'Inter', sans-serif">{{seasonName}}</span><span style="font:500 21px/26px 'JetBrains Mono', monospace; color:#A3A7B0">{{seasonSub}}</span></span>
+<span style="font:500 28px/1 'JetBrains Mono', monospace; color:#5A5F69">›</span>
 </div>
 <sc-for list="{{episodes}}" as="e">
-<div class="abs" style="left:1328px; top:{{e.y}}px; width:544px; height:88px; border-radius:14px; background:{{e.bg}}">
-<div style="position:absolute; left:8px; top:8px; width:128px; height:72px; border-radius:10px; overflow:hidden; background:{{e.art}}">
-<sc-if value="{{e.seen}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:6px; top:6px; width:24px; height:24px; border-radius:12px; background:rgba(10,11,14,0.72); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
-<sc-if value="{{e.percent}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:0; bottom:0; width:128px; height:4px; background:rgba(244,245,247,0.25)"><span style="position:absolute; left:0; top:0; width:{{e.percent * 1.28}}px; height:4px; background:#5EE6B8"></span></span></sc-if>
+<div class="abs" style="left:1208px; top:{{e.y}}px; width:656px; height:112px; border-radius:14px; background:{{e.bg}}">
+<div style="position:absolute; left:11px; top:11px; width:160px; height:90px; border-radius:7px; overflow:hidden; background:{{e.art}}">
+<sc-if value="{{e.seen}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:6px; top:6px; width:28px; height:28px; border-radius:14px; background:rgba(10,11,14,0.72); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F4F5F7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+<sc-if value="{{e.percent}}" hint-placeholder-val="{{false}}"><span style="position:absolute; left:0; bottom:0; width:160px; height:5px; background:rgba(244,245,247,0.25)"><span style="position:absolute; left:0; top:0; width:{{e.percent * 1.6}}px; height:5px; background:#5EE6B8"></span></span></sc-if>
 </div>
-<p style="position:absolute; left:152px; top:16px; margin:0; font:600 24px/28px 'Inter', sans-serif; color:{{e.fg}}; white-space:nowrap">{{e.title}}</p>
-<p style="position:absolute; left:152px; top:50px; margin:0; font:500 17px/22px 'JetBrains Mono', monospace; color:{{e.sub}}">{{e.meta}}</p>
+<p style="position:absolute; left:191px; top:21px; margin:0; font:600 30px/36px 'Inter', sans-serif; color:{{e.fg}}; white-space:nowrap">{{e.title}}</p>
+<p style="position:absolute; left:191px; top:61px; margin:0; font:500 24px/30px 'JetBrains Mono', monospace; color:{{e.sub}}">{{e.meta}}</p>
 <!-- Relleno and Resumen (MyAnimeList's flags, the fillers view): the age badge's quiet look, its
      outline and text, at the right of the meta line, clear of the still's mark and bar -->
-<sc-if value="{{e.tag}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:{{e.playing ? 56 : 20}}px; top:48px; height:26px; box-sizing:border-box; padding:0 8px; border:1.5px solid {{e.tagline}}; border-radius:5px; display:flex; align-items:center; font:600 15px/1 'JetBrains Mono', monospace; color:{{e.tagfg}}">{{e.tag}}</span></sc-if>
-<sc-if value="{{e.playing}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:20px; top:34px; display:flex; align-items:flex-end; gap:3px; height:20px"><span style="width:4px; height:12px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:20px; border-radius:2px; background:{{e.mark}}"></span><span style="width:4px; height:8px; border-radius:2px; background:{{e.mark}}"></span></span></sc-if>
+<sc-if value="{{e.tag}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:{{e.playing ? 60 : 20}}px; top:60px; width:96px; height:32px; box-sizing:border-box; border:1.5px solid {{e.tagline}}; border-radius:5px; display:flex; align-items:center; justify-content:center; font:600 18px/1 'JetBrains Mono', monospace; color:{{e.tagfg}}">{{e.tag}}</span></sc-if>
+<sc-if value="{{e.playing}}" hint-placeholder-val="{{false}}"><span style="position:absolute; right:20px; top:42px; display:flex; align-items:flex-end; gap:4px; height:28px"><span style="width:6px; height:17px; border-radius:3px; background:{{e.mark}}"></span><span style="width:6px; height:28px; border-radius:3px; background:{{e.mark}}"></span><span style="width:6px; height:11px; border-radius:3px; background:{{e.mark}}"></span></span></sc-if>
 </div>
 </sc-for>
-<p class="abs" style="left:1328px; top:1012px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">OK lo pone desde donde lo dejaste</p>
+<p class="abs" style="left:1208px; top:1006px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">OK lo pone desde donde lo dejaste</p>
 </sc-if>
 
 <!-- ===== Capítulos (mockup 126): the file's chapters, each with where it starts and its name (from
@@ -248,12 +252,12 @@ body{margin:0}
 <sc-if value="{{view === 'chapterlist'}}" hint-placeholder-val="{{false}}">
 <sc-for list="{{chapterRows}}" as="c">
 <div class="row" style="top:{{c.y}}px; background:{{c.bg}}; gap:0">
-<span style="flex:0 0 112px; font:500 21px/1 'JetBrains Mono', monospace; color:{{c.sub}}">{{c.time}}</span>
-<span style="flex:1 1 auto; font:600 24px/1 'Inter', sans-serif; color:{{c.fg}}; white-space:nowrap">{{c.name}}</span>
-<sc-if value="{{c.now}}" hint-placeholder-val="{{false}}"><span style="font:500 17px/1 'JetBrains Mono', monospace; color:{{c.mark}}">Ahora</span></sc-if>
+<span style="flex:0 0 136px; font:500 24px/1 'JetBrains Mono', monospace; color:{{c.sub}}">{{c.time}}</span>
+<span style="flex:1 1 auto; font:600 30px/1 'Inter', sans-serif; color:{{c.fg}}; white-space:nowrap">{{c.name}}</span>
+<sc-if value="{{c.now}}" hint-placeholder-val="{{false}}"><span style="font:500 21px/1 'JetBrains Mono', monospace; color:{{c.mark}}">Ahora</span></sc-if>
 </div>
 </sc-for>
-<p class="abs" style="left:1328px; top:{{chapterHint}}px; font:500 17px/24px 'JetBrains Mono', monospace; color:#8A8F99">OK salta ahí</p>
+<p class="abs" style="left:1208px; top:{{chapterHint}}px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">OK salta ahí</p>
 </sc-if>
 
 <!-- ===== Two small windows of Kodi's over full-screen video (and any screen): the volume
@@ -284,17 +288,19 @@ class Component extends DCLogic {
     const view = this.props.view ?? 'sleep';
     const converting = (this.props.playback ?? 'convert') === 'convert';
     const tracks = [
-      ['Español', '5.1 · E-AC3', true, 188], ['Inglés', '5.1 · E-AC3', false, 258],
-      ['Desactivados', '', false, 378], ['Español', 'completos', true, 448],
-      ['Español', 'solo forzados', false, 518], ['Inglés', 'completos', false, 588]
+      // Places in the panel's list (its grouplist from 176): rows of 80 with 8 between, a section
+      // 52 (its name 24 down), the switches 24 further
+      ['Español', '5.1 · E-AC3', true, 36], ['Inglés', '5.1 · E-AC3', false, 124],
+      ['Desactivados', '', false, 272], ['Español', 'completos', true, 360],
+      ['Español', 'solo forzados', false, 448], ['Inglés', 'completos', false, 536]
     ].map((t) => ({ label: t[0], detail: t[1], on: t[2], y: t[3] }));
     const delays = [
-      { label: 'Retraso del audio', help: 'sin retraso', value: '0 s', y: 708 },
-      { label: 'Retraso de los subtítulos', help: 'OK vuelve a 0', value: '+0,3 s', y: 778 }
+      { label: 'Retraso del audio', help: 'sin retraso', value: '0 s', y: 684 },
+      { label: 'Retraso de los subtítulos', help: 'OK vuelve a 0', value: '+0,3 s', y: 772 }
     ];
     const switches = [
-      { label: 'Recordar para esta serie', help: 'Pistas y retrasos, en los siguientes', on: true, focused: false, y: 868 },
-      { label: 'Apagar al terminar este episodio', help: 'Para aquí y la tele se apaga sola', on: true, focused: true, y: 938 }
+      { label: 'Recordar para esta serie', help: 'Pistas y retrasos, en los siguientes', on: true, focused: false, y: 884 },
+      { label: 'Apagar al terminar este episodio', help: 'Para aquí y la tele se apaga sola', on: true, focused: true, y: 972 }
     ].map((s) => Object.assign(s, {
       bg: s.focused ? '#F4F5F7' : 'transparent', border: s.focused ? '0' : '1.5px solid #2E323B',
       fg: s.focused ? '#0A0B0E' : '#F4F5F7', sub: s.focused ? '#4A4F59' : '#A3A7B0',
@@ -319,7 +325,7 @@ class Component extends DCLogic {
       const focused = i === 0;
       return {
         language: r[0], release: r[1], match: r[2], fits: loading && focused ? '' : r[3],
-        deaf: loading && focused ? false : r[4], loading: loading && focused, y: 188 + i * 96,
+        deaf: loading && focused ? false : r[4], loading: loading && focused, y: 222 + i * 104,
         bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)', fg: focused ? '#0A0B0E' : '#F4F5F7',
         sub: focused ? '#4A4F59' : '#A3A7B0', score: focused ? '#4A4F59' : '#8A8F99',
         accent: focused ? '#0A0B0E' : '#5EE6B8', line: focused ? '#4A4F59' : '#5A5F69'
@@ -327,10 +333,10 @@ class Component extends DCLogic {
     });
     // Back in the panel: the downloaded track, picked
     const picked = [
-      ['Español', '5.1 · E-AC3', true, 188], ['Inglés', '5.1 · E-AC3', false, 258],
-      ['Desactivados', '', false, 378], ['Español', 'completos', false, 448],
-      ['Español', 'Externo · completos', true, 518], ['Español', 'solo forzados', false, 588],
-      ['Inglés', 'completos', false, 658]
+      ['Español', '5.1 · E-AC3', true, 36], ['Inglés', '5.1 · E-AC3', false, 124],
+      ['Desactivados', '', false, 272], ['Español', 'completos', false, 360],
+      ['Español', 'Externo · completos', true, 448], ['Español', 'solo forzados', false, 536],
+      ['Inglés', 'completos', false, 624]
     ].map((r) => ({ label: r[0], detail: r[1], on: r[2], y: r[3] }));
     // Detalles técnicos: Kodi's process info for a 4K Dolby Vision episode played directly
     const facts = [
@@ -347,11 +353,11 @@ class Component extends DCLogic {
       { label: 'Modo', value: 'Reproducción directa' },
       { label: 'Búfer', value: '64 %', more: ' · 48 MB/s' }
     ];
-    let top = 158;
+    let top = 176;
     facts.forEach((f) => {
-      if (f.section && top > 158) { top += 22; }
+      if (f.section && top > 176) { top += 28; }
       f.y = top;
-      top += f.section ? 34 : 48;
+      top += f.section ? 36 : 56;
     });
     // Episodios: Orilla Norte's second season, its sixth episode playing (and in focus as the
     // panel opens), the first five watched, the seventh begun on another day
@@ -367,7 +373,7 @@ class Component extends DCLogic {
       ['E43 · Sin bandera', '24 min', true, 0, ''], ['E44 · El trato del almirante', 'Viendo ahora', false, 0, ''],
       ['E45 · Un día en la playa', '24 min', false, 0, 'RELLENO'],
       ['E46 · El torneo de pesca', '24 min', false, 0, 'RELLENO'],
-      ['E47 · Lo que hemos navegado', '24 min', false, 0, 'RESUMEN'], ['E48 · La isla del faro', '24 min', false, 0, '']
+      ['E47 · Lo que hemos…', '24 min', false, 0, 'RESUMEN'], ['E48 · La isla del faro', '24 min', false, 0, '']
     ] : [
       ['E1 · Despertar', '49 min', true, 0, ''], ['E2 · La casa del puerto', '52 min', true, 0, ''],
       ['E3 · Lo que dijo el mar', '50 min', true, 0, ''], ['E4 · Bajamar', '51 min', true, 0, ''],
@@ -376,7 +382,10 @@ class Component extends DCLogic {
     ]).map((e, i) => {
       const at = fillers ? 3 : 5;
       const focused = i === at;
-      return { title: e[0], meta: e[1], seen: e[2], percent: e[3], tag: e[4], playing: i === at, y: 230 + i * 96,
+      // Six rows on show from 272; the anime's list moved down one (E42 first), so E47's mark shows
+      const first = fillers ? 1 : 0;
+      return { title: e[0], meta: e[1], seen: e[2], percent: e[3], tag: e[4], playing: i === at, y: 272 + (i - first) * 120,
+        shown: i >= first && i < first + 6,
         art: arts[i % arts.length], bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)',
         fg: focused ? '#0A0B0E' : '#F4F5F7', sub: focused ? '#4A4F59' : '#A3A7B0',
         mark: focused ? '#0A0B0E' : '#5EE6B8',
@@ -388,15 +397,15 @@ class Component extends DCLogic {
       ['57:00', 'La tormenta'], ['1:11:00', 'Capítulo 6'], ['1:26:00', 'El faro'], ['1:44:00', 'Créditos']
     ].map((c, i) => {
       const focused = i === 2;
-      return { time: c[0], name: c[1], now: i === 2, y: 158 + i * 72,
+      return { time: c[0], name: c[1], now: i === 2, y: 176 + i * 88,
         bg: focused ? '#F4F5F7' : 'rgba(244,245,247,0.04)', fg: focused ? '#0A0B0E' : '#F4F5F7',
         sub: focused ? '#4A4F59' : '#A3A7B0', mark: focused ? '#0A0B0E' : '#5EE6B8' };
     });
     const film = view === 'chapters' || view === 'chapterlist';
     return {
-      episodes: episodes, chapterRows: chapterRows, chapterHint: 158 + 8 * 72 + 14,
+      episodes: episodes.filter((e) => e.shown), chapterRows: chapterRows, chapterHint: 176 + 8 * 88 + 18,
       hasChapters: film,
-      status: loading ? 'Descargando subtítulos...' : '7 subtítulos encontrados', results: results, facts: facts,
+      status: loading ? 'Descargando subtítulos...' : '7 subtítulos encontrados', results: results.slice(0, 6), facts: facts,
       processHint: top + 20,
       view: view, converting: converting, episode: !film,
       seasonName: fillers ? 'Temporada 3' : 'Temporada 2',
@@ -416,7 +425,7 @@ class Component extends DCLogic {
         : view === 'episodes' || fillers ? 'Episodios' : view === 'chapterlist' ? 'Capítulos' : 'Audio y subtítulos',
       method: converting ? 'Convirtiendo' : 'Reproducción directa',
       quality: converting ? ' · 1080p' : ' · 4K HDR',
-      hintTop: converting ? 712 : 560
+      hintTop: converting ? 792 : 618
     };
   }
 }

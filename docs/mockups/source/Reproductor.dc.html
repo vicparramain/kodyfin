@@ -92,66 +92,67 @@ Saltar intro
 </sc-if>
 
 <sc-if value="{{showCast}}" hint-placeholder-val="{{false}}">
-<aside aria-label="Reparto" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
-<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
-<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Reparto</h2>
-<div style="display:flex; flex-direction:column; gap:8px; margin-top:28px">
+<aside aria-label="Reparto" style="position:absolute; left:1152px; top:0; width:768px; height:1080px; box-sizing:border-box; padding:56px 56px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:4px 0 0; font:600 44px/56px 'Inter', sans-serif; color:#F4F5F7">Reparto</h2>
+<div style="display:flex; flex-direction:column; gap:8px; margin-top:30px">
 <sc-for list="{{cast}}" as="p" hint-placeholder-count="6">
-<button type="button" style="display:flex; align-items:center; gap:20px; width:544px; height:88px; padding:0 16px; border:0; border-radius:14px; background:{{p.bg}}; cursor:pointer; text-align:left">
-<span aria-hidden="true" style="display:flex; align-items:center; justify-content:center; flex:0 0 64px; width:64px; height:64px; border-radius:32px; background:{{p.art}}; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:20px; color:rgba(255,255,255,0.85)">{{p.initials}}</span>
-<span style="display:flex; flex-direction:column; gap:6px">
-<span style="font:600 22px/1.1 'Inter', sans-serif; color:{{p.fg}}">{{p.name}}</span>
-<span style="font:500 16px/1.1 'JetBrains Mono', monospace; color:{{p.sub}}">{{p.role}}</span>
+<button type="button" style="display:flex; align-items:center; gap:24px; width:656px; height:112px; padding:0 16px; border:0; border-radius:14px; background:{{p.bg}}; cursor:pointer; text-align:left">
+<span aria-hidden="true" style="display:flex; align-items:center; justify-content:center; flex:0 0 84px; width:84px; height:84px; border-radius:42px; background:{{p.art}}; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:28px; color:rgba(255,255,255,0.85)">{{p.initials}}</span>
+<span style="display:flex; flex-direction:column; gap:2px; width:508px">
+<span style="font:600 30px/34px 'Inter', sans-serif; color:{{p.fg}}; white-space:nowrap">{{p.name}}</span>
+<sc-if value="{{p.name2}}" hint-placeholder-val="{{false}}"><span style="font:600 30px/34px 'Inter', sans-serif; color:{{p.fg}}; white-space:nowrap">{{p.name2}}</span></sc-if>
+<span style="margin-top:2px; font:500 24px/30px 'JetBrains Mono', monospace; color:{{p.sub}}; white-space:nowrap">{{p.role}}</span>
 </span>
 </button>
 </sc-for>
 </div>
-<p style="margin:28px 0 0; font:500 15px/1.4 'JetBrains Mono', monospace; color:#8A8F99">OK abre su ficha y su filmografía · Datos de TMDB</p>
+<p style="margin:26px 0 0; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">OK abre su ficha · el vídeo espera en pausa</p>
 </aside>
 </sc-if>
 
 <sc-if value="{{showAudio}}" hint-placeholder-val="{{false}}">
-<aside aria-label="Audio y subtítulos" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
-<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
-<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">Audio y subtítulos</h2>
-<p style="margin:28px 0 12px; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">AUDIO</p>
-<div style="display:flex; flex-direction:column; gap:6px">
+<aside aria-label="Audio y subtítulos" style="position:absolute; left:1152px; top:0; width:768px; height:1080px; box-sizing:border-box; padding:56px 56px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:4px 0 0; font:600 44px/56px 'Inter', sans-serif; color:#F4F5F7">Audio y subtítulos</h2>
+<p style="margin:30px 0 8px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">AUDIO</p>
+<div style="display:flex; flex-direction:column; gap:8px">
 <sc-for list="{{audio}}" as="t" hint-placeholder-count="3">
-<button type="button" style="display:flex; align-items:center; gap:16px; width:544px; height:64px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
-<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 21px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 15px/1 'JetBrains Mono', monospace; color:{{t.sub}}">{{t.detail}}</span></span>
-<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<button type="button" style="display:flex; align-items:center; gap:16px; width:656px; height:80px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:15px"><span style="font:600 30px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 30px/1 'Inter', sans-serif; color:{{t.sub}}">{{t.detail}}</span></span>
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
 </button>
 </sc-for>
 </div>
-<p style="margin:28px 0 12px; font:500 15px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">SUBTÍTULOS</p>
-<div style="display:flex; flex-direction:column; gap:6px">
+<p style="margin:32px 0 8px; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">SUBTÍTULOS</p>
+<div style="display:flex; flex-direction:column; gap:8px">
 <sc-for list="{{subs}}" as="t" hint-placeholder-count="4">
-<button type="button" style="display:flex; align-items:center; gap:16px; width:544px; height:64px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
-<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:14px"><span style="font:600 21px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 15px/1 'JetBrains Mono', monospace; color:{{t.sub}}">{{t.detail}}</span></span>
-<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<button type="button" style="display:flex; align-items:center; gap:16px; width:656px; height:80px; padding:0 20px; border:0; border-radius:12px; background:{{t.bg}}; cursor:pointer; text-align:left">
+<span style="flex:1 1 auto; display:flex; align-items:baseline; gap:15px"><span style="font:600 30px/1 'Inter', sans-serif; color:{{t.fg}}">{{t.label}}</span><span style="font:500 30px/1 'Inter', sans-serif; color:{{t.sub}}">{{t.detail}}</span></span>
+<sc-if value="{{t.selected}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.check}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
 </button>
 </sc-for>
 </div>
-<div style="display:flex; align-items:center; justify-content:space-between; width:544px; height:64px; margin-top:28px; padding:0 20px; box-sizing:border-box; border-radius:12px; border:1.5px solid #2E323B">
-<span style="font:500 20px/1 'Inter', sans-serif; color:#C9CCD3">Recordar para esta serie</span>
-<button type="button" role="switch" aria-checked="true" aria-label="Recordar para esta serie" style="position:relative; width:56px; height:32px; padding:0; border:0; border-radius:16px; background:{{accent}}; cursor:pointer"><span aria-hidden="true" style="position:absolute; left:28px; top:4px; width:24px; height:24px; border-radius:12px; background:#0A0B0E"></span></button>
+<div style="display:flex; align-items:center; justify-content:space-between; width:656px; height:80px; margin-top:32px; padding:0 20px; box-sizing:border-box; border-radius:12px; border:1.5px solid #2E323B">
+<span style="font:600 30px/1 'Inter', sans-serif; color:#F4F5F7">Recordar para esta serie</span>
+<button type="button" role="switch" aria-checked="true" aria-label="Recordar para esta serie" style="position:relative; width:64px; height:36px; padding:0; border:0; border-radius:18px; background:{{accent}}; cursor:pointer"><span aria-hidden="true" style="position:absolute; left:32px; top:4px; width:28px; height:28px; border-radius:14px; background:#0A0B0E"></span></button>
 </div>
 </aside>
 </sc-if>
 
 <sc-if value="{{showInfo}}" hint-placeholder-val="{{false}}">
-<aside aria-label="Info" style="position:absolute; left:1280px; top:0; width:640px; height:1080px; box-sizing:border-box; padding:56px 48px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
-<p style="margin:0; font:500 16px/1.2 'JetBrains Mono', monospace; letter-spacing:0.14em; color:#8A8F99">ORILLA NORTE · T2 E6</p>
-<h2 style="margin:12px 0 0; font:600 36px/1.2 'Inter', sans-serif; color:#F4F5F7">La niebla</h2>
-<div style="display:flex; align-items:center; gap:16px; margin-top:20px">
-<span style="display:flex; align-items:center; gap:8px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg><span style="font:600 22px/1 'Inter', sans-serif; color:#F4F5F7">8,1</span><span style="font:500 14px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span></span>
-<span aria-hidden="true" style="width:1px; height:20px; background:#3A3F49"></span>
-<span style="font:500 19px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
-<span aria-label="Para mayores de 12 años" style="font:600 14px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px; padding:4px 7px">12</span>
+<aside aria-label="Info" style="position:absolute; left:1152px; top:0; width:768px; height:1080px; box-sizing:border-box; padding:56px 56px; display:flex; flex-direction:column; background:#0F1115; border-left:1px solid #1F2228; box-shadow:-30px 0 80px rgba(0,0,0,0.5)">
+<p style="margin:0; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">ORILLA NORTE · T2 E6</p>
+<h2 style="margin:4px 0 0; font:600 44px/56px 'Inter', sans-serif; color:#F4F5F7">La niebla</h2>
+<div style="display:flex; align-items:center; gap:20px; margin-top:30px; height:36px">
+<span style="display:flex; align-items:center; gap:10px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24"><path d="M12 3.2l2.6 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.5l-5.3 2.9 1.2-5.9L3.4 9.4l6-.7z" fill="#F4F5F7"></path></svg><span style="font:600 28px/1 'Inter', sans-serif; color:#F4F5F7">8,1</span><span style="font:500 21px/1 'JetBrains Mono', monospace; color:#A3A7B0">TMDb</span></span>
+<span aria-hidden="true" style="width:1px; height:24px; background:#3A3F49"></span>
+<span style="font:500 24px/1.2 'JetBrains Mono', monospace; color:#C9CCD3">2025 · 52 min · Drama</span>
+<span aria-label="Para mayores de 12 años" style="box-sizing:border-box; width:48px; height:32px; display:flex; align-items:center; justify-content:center; font:500 21px/1 'JetBrains Mono', monospace; color:#C9CCD3; border:1.5px solid #5A5F69; border-radius:5px">12</span>
 </div>
-<p style="margin:14px 0 0; font:500 16px/1.2 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
-<p style="margin:28px 0 0; font:400 22px/1.5 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
-<p style="margin:28px 0 0; font:500 15px/1.4 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
+<p style="margin:12px 0 0; font:500 21px/30px 'JetBrains Mono', monospace; color:#8A8F99">Emitido el 14 mar 2025 · Dirección Ana Rubio</p>
+<p style="margin:20px 0 0; font:400 26px/39px 'Inter', sans-serif; color:#C9CCD3">La niebla deja el pueblo incomunicado durante tres días. Inés pasa las noches en el faro con la vieja radio de su padre y, cada noche a la misma hora, una voz responde a su nombre. Tomás no cree que esos avisos vengan del pasado y empieza a buscar quién los emite.</p>
+<p style="margin:30px 0 0; font:500 21px/28px 'JetBrains Mono', monospace; color:#8A8F99">Atrás para cerrar</p>
 </aside>
 </sc-if>
 
@@ -163,10 +164,12 @@ class Component extends DCLogic {
     const accent = this.props.accent ?? '#5EE6B8';
     const panel = this.props.panel ?? 'none';
     const cast = [
+      // The service measures each row (kodyfin.playing.CAST_NAME and CAST_ROLE): a name too long for
+      // its 508 px takes two lines, a role keeps one, whole words and an ellipsis when it must
       { name: 'Marta Solís', role: 'como Inés', initials: 'MS', art: 'linear-gradient(160deg, #46506a 0%, #262c3c 100%)' },
       { name: 'Iker Domínguez', role: 'como Tomás', initials: 'ID', art: 'linear-gradient(160deg, #4a5a4e 0%, #232b25 100%)' },
-      { name: 'Nerea Calvo', role: 'como Lola', initials: 'NC', art: 'linear-gradient(160deg, #6a4a56 0%, #2c1f25 100%)' },
-      { name: 'Rubén Arias', role: 'como el padre de Inés', initials: 'RA', art: 'linear-gradient(160deg, #5a4a3e 0%, #2b231d 100%)' },
+      { name: 'Ana Belén Fernández de la Fuente', name2: 'Villaverde', role: 'como Lola', initials: 'AV', art: 'linear-gradient(160deg, #6a4a56 0%, #2c1f25 100%)' },
+      { name: 'Rubén Arias', role: 'como el padre de Inés y el farero…', initials: 'RA', art: 'linear-gradient(160deg, #5a4a3e 0%, #2b231d 100%)' },
       { name: 'Sofía Llorente', role: 'como Mar', initials: 'SL', art: 'linear-gradient(160deg, #3e566a 0%, #1d2833 100%)' },
       { name: 'Andrés Vidal', role: 'como el brigada Ortiz', initials: 'AV', art: 'linear-gradient(160deg, #55505f 0%, #26232b 100%)' }
     ].map((p, i) => Object.assign({}, p, i === 0

@@ -39,7 +39,7 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import discovery, jellyfin, mylist, screensaver, serverindex
+from kodyfin import discovery, jellyfin, lockfree, mylist, screensaver, serverindex
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -92,6 +92,13 @@ def age(path):
 def rpc(method, **params):
     request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
     return json.loads(xbmc.executeJSONRPC(json.dumps(request)))
+
+
+def active():
+    """Whether Kodi's screensaver is still on, asked every TICK for as long as it shows: through
+    XBMC.GetInfoBooleans, which takes no GUI lock (kodyfin.lockfree). getCondVisibility made Kodi's main
+    loop sleep in every frame it waited, more as the calls kept coming, while the backdrops crossfaded."""
+    return lockfree.booleans_answer((ACTIVE,), xbmc.executeJSONRPC(lockfree.booleans_request((ACTIVE,))))[0]
 
 
 def localised(addon):
@@ -235,7 +242,7 @@ class Dialog(xbmcgui.WindowXMLDialog):
 
 def run():
     monitor = Monitor()
-    if not xbmc.getCondVisibility(ACTIVE):
+    if not active():
         return  # a key came before the script did
     started, away = time.monotonic(), False
     addon = xbmcaddon.Addon()
@@ -262,7 +269,7 @@ def run():
         dialog.set(first)  # ...and nothing the window does as it opens can lose it
         steps = timeline(time.monotonic() + screensaver.OPEN, shown)
         when, props = next(steps)
-        while not monitor.woken and not monitor.abortRequested() and xbmc.getCondVisibility(ACTIVE):
+        while not monitor.woken and not monitor.abortRequested() and active():
             now = time.monotonic()
             while when <= now:
                 logo_heights(dialog, props)

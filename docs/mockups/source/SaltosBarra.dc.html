@@ -29,10 +29,10 @@ body{margin:0}
 <div class="abs" style="left:0; top:{{b.y}}px; width:1920px; height:150px">
 <!-- labels -->
 <sc-if value="{{b.label}}" hint-placeholder-val="{{true}}">
-<span class="abs mono" style="left:{{96 + b.label.x}}px; top:0; height:24px; display:flex; align-items:center; font-weight:{{b.label.here ? 600 : 500}}; font-size:17px; color:{{b.label.here ? '#F4F5F7' : '#A3A7B0'}}">{{b.label.text}}</span>
+<span class="abs mono" style="left:{{96 + b.label.x}}px; top:-2px; height:28px; display:flex; align-items:center; font-weight:{{b.label.here ? 600 : 500}}; font-size:21px; color:{{b.label.here ? '#F4F5F7' : '#A3A7B0'}}">{{b.label.text}}</span>
 </sc-if>
 <sc-if value="{{b.end}}" hint-placeholder-val="{{true}}">
-<span class="abs mono" style="right:96px; top:0; height:24px; display:flex; align-items:center; font-weight:500; font-size:17px; color:#A3A7B0">{{b.end}}</span>
+<span class="abs mono" style="right:96px; top:-2px; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#A3A7B0">{{b.end}}</span>
 </sc-if>
 <!-- track, marks, chapter ticks, progress -->
 <div class="abs" style="left:96px; top:36px; width:1728px; height:6px; border-radius:3px; background:rgba(244,245,247,0.22)">

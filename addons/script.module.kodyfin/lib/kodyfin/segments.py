@@ -25,7 +25,8 @@ from collections import namedtuple
 
 TICKS_PER_SECOND = 10000000
 BAR_WIDTH = 1728  # px, the seek bar in PlayerIncludes.xml
-LABEL_ROOM = 160  # px a label needs before the bar's end, where CRÉDITOS goes
+LABEL_ROOM = 208  # px a label needs before the bar's end, where CRÉDITOS goes (both JetBrains Mono
+                  # 21, 13 px a character: RESUMEN's 91 and CRÉDITOS' 104, and a gap)
 BITS = 11  # 2 ** 11 > BAR_WIDTH
 
 KINDS = ("recap", "intro", "preview", "credits")
