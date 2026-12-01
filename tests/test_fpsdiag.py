@@ -375,3 +375,19 @@ def test_compare_summary_counts_stuck_walks_per_skin():
 
 def test_compare_estimate_fits_an_evening_slot():
     assert fpsdiag.compare_estimate("ABBAAB", 3, 30.0) < 30 * 60
+
+
+# ----- tools/framecost.py -------------------------------------------------------------------------------
+
+def test_framecost_counts_fewer_rows_worked_with_rows_asleep():
+    import framecost
+    rows = framecost.skin_rows(SKIN_DIR)
+    assert rows[0]["id"] == 5020 and len(rows) >= 30
+    poster = next(row for row in rows if row["id"] == 5500)
+    assert poster["item"] > 10 and poster["focused"] > poster["item"]
+    near, worked = framecost.frame_cost(rows, 0)
+    everything, all_rows = framecost.frame_cost([dict(row, visible=None) for row in rows], 0)
+    assert worked <= 7 < all_rows and near < everything / 2
+    assert framecost.awake("!Integer.IsGreater({0},3) + Integer.IsGreaterOrEqual({0},1)".format(framecost.ROW), 2)
+    assert not framecost.awake("!Integer.IsGreater({0},3)".format(framecost.ROW), 4)
+    assert framecost.awake(None, 9) and framecost.awake("$EXP[CarouselOn]", 0)
