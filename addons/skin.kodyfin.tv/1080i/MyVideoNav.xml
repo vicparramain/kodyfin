@@ -730,7 +730,9 @@
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
+      <!-- An empty Juegos offers Enviar juegos at once (board 147) -->
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
     </control>
 
     <!-- Right or Back on the rail: back where Left left a page's row or buttons (kodyfin.railfrom),
@@ -754,7 +756,9 @@
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(8200)</onfocus>
-      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
+      <!-- An empty Juegos offers Enviar juegos at once (board 147) -->
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,-$INFO[Container(7100).CurrentItem])</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,1)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7200).CurrentItem,1)">Control.Move(7200,-$INFO[Container(7200).CurrentItem])</onfocus>

@@ -212,7 +212,9 @@
   </include>
 
   <!-- ===== Juegos' pills (MyVideoNav.xml): the grid's look, under its title =====
-       Ordenar names the order in use and opens its panel there; Favoritos shows only the favourites.
+       Ordenar names the order in use and opens its panel there; Favoritos shows only the favourites;
+       Enviar juegos opens the TV's dialog with its address, QR code and pairing code (board 147,
+       Custom_1135_SendGames.xml), which an empty Juegos focuses first.
        The plugin (gamespage.py) gives the labels and URLs: kodyfin.sortname, sortindex, favlabel, fav,
        gamesurl.sort and gamesurl.fav. -->
   <variable name="JuegosFavText"><value condition="String.IsEqual(Container.Property(kodyfin.fav),1)">ink</value><value>body</value></variable>
@@ -261,6 +263,23 @@
           <param name="focus" value="$VAR[JuegosFavFocus]"/>
           <param name="click" value="$INFO[Container.Property(kodyfin.gamesurl.fav)]"/>
         </include>
+        <control type="button" id="8353">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>$LOCALIZE[31860]</label>
+          <font>tab</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>text</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <include content="LookButton">
+            <param name="focus" value="grid/plain-off-focus.png"/>
+            <param name="nofocus" value="grid/plain-off.png"/>
+            <param name="border" value="28,24,28,24"/>
+          </include>
+          <onclick>ActivateWindow(1135)</onclick>
+        </control>
       </control>
     </definition>
   </include>
