@@ -5,15 +5,15 @@
      Kodi's official repository. JellyCon is not one of them: the wizard installs it once it has
      signed it in, as JellyCon's service, started signed out, searches the network and asks in
      English (spec: Repo, build and setup). Its service opens the wizard once, on a new device. -->
-<addon id="script.kodyfin.setup" name="Kodyfin setup" version="0.1.0" provider-name="Kodyfin">
+<addon id="script.kodyfin.setup" name="Kodyfin setup" version="0.1.1" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.python" version="3.0.0"/>
     <import addon="resource.language.es_es" version="11.0.0"/>
-    <import addon="skin.kodyfin.tv" version="0.1.0"/>
-    <import addon="script.module.kodyfin" version="0.1.0"/>
-    <import addon="plugin.video.kodyfin" version="0.1.0"/>
-    <import addon="service.kodyfin" version="0.1.0"/>
-    <import addon="screensaver.kodyfin" version="0.1.0"/>
+    <import addon="skin.kodyfin.tv" version="0.1.1"/>
+    <import addon="script.module.kodyfin" version="0.1.1"/>
+    <import addon="plugin.video.kodyfin" version="0.1.1"/>
+    <import addon="service.kodyfin" version="0.1.1"/>
+    <import addon="screensaver.kodyfin" version="0.1.1"/>
     <import addon="plugin.video.youtube" version="7.0.0"/>
     <import addon="service.subtitles.opensubtitles-com" version="1.0.0"/>
   </requires>
