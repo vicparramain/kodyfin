@@ -380,6 +380,10 @@ CORNER_DARK, CORNER_FROM = 0.85, 0.3
 CARD_SIZE, CARD_RADIUS, CARD_BAR = (352, 198), 14, 6
 # (160x90 since the player's panels grew, 1 December 2026), the fill's curved start STILL_CURVE wide
 STILL_ROW, STILL_ROW_RADIUS, STILL_BAR, STILL_CURVE = (160, 90), 12 * 160 / 288, 5, 7
+# The hero's fades into the page (Home.xml, Mi lista's hero): from the left over 860 px of its 1400, and
+# into the ground at its foot over its last 420 of 820
+HERO_LEFT = [(0, 1.0), (0.28, 0.8), (1, 0)]
+HERO_BOTTOM = [(0, 0), (0.55, 0.85), (1, 1.0)]
 
 
 def build_textures():
@@ -474,13 +478,13 @@ def build_textures():
     # Scrims and overlays (stretched strips).
     # The fades of artwork into the page are white with the fade in their alpha: the skin tints them
     # with the page's colour (colordiffuse="ground"), so they end on it in every mode
-    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False, color=FADE), "scrims/hero-left.png")
+    save(gradient_strip(HERO_LEFT, 256, vertical=False, color=FADE), "scrims/hero-left.png")
     # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
     # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
     # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
     save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False, color=FADE),
          "scrims/page-left.png")
-    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
+    save(gradient_strip(HERO_BOTTOM, 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     # Under the top bar on the item pages (mockup 48): the ground from .6 at the top to clear, 150 px
@@ -900,8 +904,9 @@ INICIO = (
 # A hidden row asks for nothing: its path goes empty. Bibliotecas still loads, hidden: its tiles
 # name the library rows after it (library_tile).
 FEEDS_OTHERS = {LIBRARIES_LIST}
-# Per kind: the list's top under the row's title, its height, the row's pitch (title to next
-# title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
+# Per kind: the list's top under the row's title, its height (past the focused card's picture box,
+# decoded whole: posters 4 + 450, cards 4 + 270, as a list clips before its items' animations; see
+# PosterPictureSharp in Includes.xml), the row's pitch (title to next title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
 # posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
@@ -913,13 +918,13 @@ INICIO_KINDS = {
     # 640x360 drawn at half (HalfSize), and a list clips what it draws to its rect in its items'
     # coordinates before their animations, so at 188 it cut the banners in half
     "apps": (50, 368, 264, 4, "AppLayouts"),
-    "cards": (50, 240, 320, 3, "CardLayouts"),
-    "top10": (60, 368, 460, 3, "Top10Layouts"),
-    "posters": (60, 368, 460, 5, "PosterLayouts"),
+    "cards": (50, 274, 320, 3, "CardLayouts"),
+    "top10": (60, 454, 460, 3, "Top10Layouts"),
+    "posters": (60, 454, 460, 5, "PosterLayouts"),
     # A themed row: posters, its title Gemini's name with a quiet note (ROW_HINTS)
-    "themed": (60, 368, 460, 5, "PosterLayouts"),
+    "themed": (60, 454, 460, 5, "PosterLayouts"),
     # Posters with their reason under them, two lines (AiIncludes.xml)
-    "reasons": (60, 444, 524, 5, "ReasonLayouts"),
+    "reasons": (60, 454, 524, 5, "ReasonLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }
@@ -1491,7 +1496,7 @@ def build_rows():
 
     def row(list_id):
         item = "Container({}).ListItem.".format(list_id)
-        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
+        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
@@ -1528,7 +1533,6 @@ def build_rows():
 
     lines.append("  <!-- ===== Hero ===== -->")
     variable("HeroArt", "art")
-    variable("HeroTone", "tone", "$INFO[{},fallback/tone-,.jpg]")
     variable("HeroLogo", "logo")
     variable("HeroTitle", "title")
     variable("HeroRating", "rating")
@@ -2419,6 +2423,46 @@ def build_notifications():
 CAROUSEL_LEFT = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]
 CAROUSEL_TOP = [(0.0, 0.6), (1.0, 0.0)]
 CAROUSEL_BOTTOM = [(0.0, 0.0), (0.55, 0.85), (1.0, 1.0)]
+
+
+def scrim_profile(stops, length, start, span):
+    """A scrim's alpha at each pixel centre of a picture `length` long, the scrim stretched over its pixels
+    [start, start + span) as the skin draws it, nothing elsewhere."""
+    t = (np.arange(length) + 0.5 - start) / span
+    alpha = np.interp(t, [p for p, _ in stops], [a for _, a in stops])
+    alpha[(t < 0) | (t > 1)] = 0.0
+    return alpha
+
+
+def fade_mask(size, horizontal, vertical, scale=4):
+    """A diffuse mask of a picture `size` drawn (w, h) that fades it into the page as its scrims did: the
+    picture's alpha is what the scrims let through, (1 - a) for each, multiplied. horizontal and vertical:
+    [(stops, start, span)] along each axis. At a quarter of the size: Kodi stretches it smooth."""
+    w, h = size
+    across = np.ones(w)
+    for stops, start, span in horizontal:
+        across *= 1 - scrim_profile(stops, w, start, span)
+    down = np.ones(h)
+    for stops, start, span in vertical:
+        down *= 1 - scrim_profile(stops, h, start, span)
+    alpha = np.outer(down, across)
+    alpha = alpha.reshape(h // scale, scale, w // scale, scale).mean(axis=(1, 3))
+    return white(Image.fromarray((alpha * 255).round().astype(np.uint8), "L"))
+
+
+def build_inicio():
+    """Inicio's backdrops' fades into the page in the pictures' own alpha (diffuse masks, scalediffuse false):
+    the hero's from the left and at its foot (masks/hero.png, 1400x820 at 520,0), and the carousel's at its
+    foot (masks/carousel-foot.png, 1920x900: a strip, Kodi stretches it across). They were scrims of the
+    ground over the pictures, which faded with them as the carousel and the hero took turns (Kodi fades a
+    group control by control), and the pictures' straight edges showed through, a frame across Inicio (the
+    user, 1 December 2026: "dibuja un marco raro en toda la app, al fondo"). A picture that fades into the
+    page itself has no edge to show, and over the ground it looks as its scrims made it. The carousel keeps
+    its left and top scrims, which end on the screen's edges or at nothing: over its two pictures they make
+    the picks' crossfade exact, where two pictures each fading into the page add up in between."""
+    save(fade_mask((1400, 820), [(HERO_LEFT, 0, 860)], [(HERO_BOTTOM, 400, 420)]), "masks/hero.png")
+    save(fade_mask((32, 900), [], [(CAROUSEL_BOTTOM, 560, 340)]), "masks/carousel-foot.png")
+    print("Inicio's masks written to", MEDIA)
 
 
 def build_discovery():
@@ -3380,7 +3424,8 @@ def build_splash():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
+                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "inicio", "ai",
+                             "recap",
                              "notifications", "apps", "weather", "themes", "splash", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
@@ -3389,7 +3434,7 @@ def main():
          "mylist": build_mylist, "sources": build_sources, "rail": build_rail, "settings": build_settings,
          "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
-         "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
+         "discovery": build_discovery, "inicio": build_inicio, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
          "splash": build_splash, "light": build_light, "apps": build_apps}[step]()
 
