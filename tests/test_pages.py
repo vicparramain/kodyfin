@@ -150,6 +150,19 @@ def test_cast_and_credits(movie, spanish):
     assert page.credits == "Dirección Mario Ibarra · Guion Lía Ferrer, Mario Ibarra"
 
 
+def test_credits_leave_out_a_name_the_fonts_cannot_draw(movie, spanish):
+    # Kodi draws a letter its font lacks as an empty box: an anime film's staff, as the server names them
+    # in kanji, made "Dirección ▯▯ · Guion …" on the PC (1 December 2026); invented names
+    movie["People"] = [
+        {"Id": "p3", "Name": "森野 灯", "Type": "Director"},
+        {"Id": "p4", "Name": "Lía Ferrer", "Type": "Writer"},
+        {"Id": "p5", "Name": "森野 灯", "Type": "Writer"},
+    ]
+    assert pages.movie_page(movie, spanish, fake_image_url).credits == "Guion Lía Ferrer"
+    movie["People"] = [{"Id": "p3", "Name": "森野 灯", "Type": "Director"}]
+    assert pages.movie_page(movie, spanish, fake_image_url).credits == ""
+
+
 def test_cast_roles_in_spanish_or_not_at_all(movie, spanish):
     # TMDb's English words for a show's own people (kodyfin.roles)
     movie["People"] = [{"Id": "a", "Name": "Jordan Peele", "Role": "Self - Host", "Type": "Actor"},
