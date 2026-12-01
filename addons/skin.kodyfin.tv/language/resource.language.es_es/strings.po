@@ -1470,3 +1470,73 @@ msgstr "Atrás o el círculo también vuelven al juego"
 msgctxt "#31976"
 msgid "To pause: PS or hold Options · on the TV remote, Back"
 msgstr "Para la pausa: PS o mantén Options · en el mando de la tele, Atrás"
+
+# Enviar juegos (Custom_1135_SendGames.xml): the dialog with the TV's address, its QR code and the code
+msgctxt "#31860"
+msgid "Send games"
+msgstr "Enviar juegos"
+
+msgctxt "#31861"
+msgid "Send games from your computer"
+msgstr "Envía juegos desde el ordenador"
+
+msgctxt "#31862"
+msgid "In the browser of any computer or phone at home, open"
+msgstr "En el navegador de cualquier ordenador o móvil de casa, abre"
+
+msgctxt "#31863"
+msgid "and, the first time, type this code:"
+msgstr "y, la primera vez, escribe este código:"
+
+msgctxt "#31864"
+msgid "Only works while this screen shows"
+msgstr "Solo vale mientras ves esta pantalla"
+
+msgctxt "#31865"
+msgid "or scan it with your phone"
+msgstr "o apunta la cámara del móvil"
+
+msgctxt "#31866"
+msgid "What you send arrives in the TV's Games folder, and Kodyfin sorts it by console. Keep the TV on meanwhile."
+msgstr "Lo que envíes llega a la carpeta Juegos de la tele, y Kodyfin lo coloca por consola. Deja la tele encendida mientras tanto."
+
+msgctxt "#31867"
+msgid "Done"
+msgstr "Hecho"
+
+msgctxt "#31868"
+msgid "Forget devices"
+msgstr "Olvidar dispositivos"
+
+msgctxt "#31869"
+msgid "Kodyfin is putting them in Games"
+msgstr "Kodyfin los está colocando en Juegos"
+
+msgctxt "#31874"
+msgid "Getting ready…"
+msgstr "Preparando…"
+
+msgctxt "#31875"
+msgid "The TV isn't connected to the network."
+msgstr "La tele no está conectada a la red."
+
+msgctxt "#31876"
+msgid "It couldn't start. Close this screen and open it again."
+msgstr "No se pudo poner en marcha. Cierra esta pantalla y vuelve a abrirla."
+
+# Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
+msgctxt "#31870"
+msgid "Games"
+msgstr "Juegos"
+
+msgctxt "#31871"
+msgid "Your games arrive in the TV's Games folder, and Kodyfin sorts them."
+msgstr "Tus juegos llegan a la carpeta Juegos de la tele, y Kodyfin los coloca."
+
+msgctxt "#31872"
+msgid "Send games from your computer"
+msgstr "Enviar juegos desde el ordenador"
+
+msgctxt "#31873"
+msgid "From the browser, with nothing to install"
+msgstr "Desde el navegador, sin instalar nada"
