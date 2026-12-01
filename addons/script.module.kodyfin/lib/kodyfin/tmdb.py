@@ -4,7 +4,9 @@ The daily rows need ids only: this week's trending titles, a title's recommendat
 collection a film belongs to and that collection's films, and the next episode of the series the
 user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
 and for its AI row titles by name (a query that is a known title stays away from Gemini; the title
-Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id); the
+Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id), and the
+titles of the user's services it shows after the server's: those of the typed term, and a request's
+from discover (search_cards, discover_cards: kodyfin.searchservices); the
 person page reads a person with their credits (kodyfin.people makes it plain data), and a
 title the server lacks offers its trailer and where to watch it (kodyfin.providers: Mi lista keeps
 such titles too, with their details). The key is passed in: a v3 API key (sent as
@@ -176,6 +178,36 @@ class Client(object):
         return [_title(result, result["media_type"]) for result in data.get("results") or []
                 if result.get("id") and result.get("media_type") in KINDS]
 
+    def search_cards(self, query):
+        """Films and series whose title matches, in TMDb's order (people left out), each as card() gives
+        it: Buscar's titles of the user's services (kodyfin.searchservices), from the same answer as
+        search_multi's, which famous_title reads too."""
+        data = self.get("/search/multi", query=query, include_adult="false")
+        return [card(result, result["media_type"]) for result in data.get("results") or []
+                if result.get("id") and result.get("media_type") in KINDS]
+
+    def discover_cards(self, kind, provider_ids, kinds, genre_ids=(), years=None, countries=(), region="ES",
+                       min_votes=50, min_rating=None, page=1):
+        """Films (kind "Movie") or series that one of provider_ids offers in region as one of kinds (flatrate,
+        free, ads, rent, buy), of any of genre_ids, out in years (from, to) and from any of countries (ISO
+        codes) when given, known to min_votes voters and rated min_rating or more, the most popular first,
+        each as card() gives it in Spanish: ([card], how many pages). Buscar's AI row: a request's titles
+        on the user's services (kodyfin.searchservices.discover_plan)."""
+        media = "movie" if kind == "Movie" else "tv"
+        dates = "primary_release_date" if kind == "Movie" else "first_air_date"
+        params = {"watch_region": region, "with_watch_providers": "|".join(str(provider) for provider in provider_ids),
+                  "with_watch_monetization_types": "|".join(kinds), "include_adult": "false",
+                  "sort_by": "popularity.desc", "page": page if page > 1 else None, "vote_count.gte": min_votes,
+                  "vote_average.gte": min_rating,
+                  "with_genres": "|".join(str(genre) for genre in genre_ids) if genre_ids else None,
+                  "with_origin_country": "|".join(countries) if countries else None}
+        if years:
+            params[dates + ".gte"] = "{}-01-01".format(years[0])
+            params[dates + ".lte"] = "{}-12-31".format(years[1])
+        data = self.get("/discover/{}".format(media), **params)
+        return ([card(result, media) for result in data.get("results") or [] if result.get("id")],
+                data.get("total_pages") or 1)
+
     def imdb_id(self, kind, tmdb_id):
         """A film's or series' IMDb id ("tt0107048"), or None: the server index may know a copy by it alone."""
         media = "movie" if kind == "Movie" else "tv"
@@ -269,6 +301,20 @@ def _title(result, media):
             "original": (result.get("original_title") if movie else result.get("original_name")) or "",
             "year": int(date[:4]) if date[:4].isdigit() else None,
             "votes": result.get("vote_count") or 0}
+
+
+def card(result, media):
+    """A film or series of a search's or discover's results with what Buscar shows and sends of a title of
+    the user's services: _title's, and its date ('YYYY-MM-DD', "" without one), TMDb's rating, its poster's
+    path, its genre ids, whether it is adult and its popularity."""
+    found = _title(result, media)
+    date = (result.get("release_date") if media == "movie" else result.get("first_air_date")) or ""
+    genres = result.get("genre_ids") or []
+    found.update({"date": date[:10], "rating": float(result.get("vote_average") or 0),
+                  "poster": result.get("poster_path") or "",
+                  "genres": [genre for genre in genres if isinstance(genre, int) and not isinstance(genre, bool)],
+                  "adult": bool(result.get("adult")), "popularity": float(result.get("popularity") or 0)})
+    return found
 
 
 def _results(page, media):
