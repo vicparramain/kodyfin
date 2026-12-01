@@ -298,6 +298,8 @@
         <control type="group">
           <left>1004</left>
           <top>532</top>
+          <!-- Hidden by <visible>, not by a fade as the rail's looks (RailFade): the dots loop, and a group
+               drawn at nothing would keep them animating, and Kodi drawing, on every frame -->
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListRowsReady]]</visible>
           <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
           <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
@@ -341,15 +343,13 @@
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="selected">shapes/r14.png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="text">shapes/r14.png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -357,8 +357,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="ink">rail/$PARAM[place].png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -366,8 +365,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="text">rail/$PARAM[place].png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -375,15 +373,23 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="quiet">rail/$PARAM[place].png</texture>
-          <visible>![$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="![$PARAM[here]] + !Control.HasFocus($PARAM[id])"/></include>
         </control>
       </control>
     </definition>
   </include>
+  <!-- A look of the rail: shown while its condition holds, faded out in 160 ms as it stops and back
+       as it holds again, by one reversible Conditional fade that runs while the look should be hidden.
+       Kodi works it out as the window opens (applied or not, with no fade) and every frame after, so it
+       cannot be left out of step: with <visible> and a Visible and a Hidden fade, Inicio's and Mi lista's
+       looks were now and then not drawn at all as the video window opened again on Mi lista (on the
+       PC, 3 times in 7), where the window starts with its last listing's properties and the looks flip
+       twice as the new one loads. Every look is drawn always, at nothing while hidden. -->
   <include name="RailFade">
-    <animation effect="fade" start="0" end="100" time="160">Visible</animation>
-    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+    <param name="shown"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="160" condition="![$PARAM[shown]]">Conditional</animation>
+    </definition>
   </include>
 
   <!-- A rail icon's button: no look of its own (RailLook draws it), the rail's keys. Back on the rail
