@@ -87,3 +87,15 @@ def test_calls_are_told_apart_by_their_arguments():
     assert sorted(call["query"].split("&")[0] for call in calls.values()) == ["?page=item", "?row=cast"]
     made = next(call for call in calls.values() if call["query"].startswith("?row="))
     assert made["path"] == "made" and made["detail"]["made_ms"] == 330
+
+
+def test_inicio_holds_every_button_texture_the_video_window_allocates():
+    """Includes.xml's PageTextures are what tools/skin_assets.py pagetextures writes today: a page button
+    added without them would be decoded again as each page opens from Inicio."""
+    import skin_assets
+    text = (ROOT / "addons" / "skin.kodyfin.tv" / "1080i" / "Includes.xml").read_text(encoding="utf-8")
+    begin = text.index(skin_assets.PAGE_TEXTURES_BEGIN)
+    end = text.index(skin_assets.PAGE_TEXTURES_END) + len(skin_assets.PAGE_TEXTURES_END)
+    assert text[begin:end] == skin_assets.page_textures_block()
+    assert "<include>PageTexturesHeld</include>" in (ROOT / "addons" / "skin.kodyfin.tv" / "1080i" / "Home.xml").read_text(
+        encoding="utf-8")
