@@ -2872,7 +2872,7 @@ FREE_ARCHIVES = (
 for _archive in FREE_ARCHIVES:
     if _archive.get("scummvm"):
         _archive["titles"] = {_archive["scummvm"] + ".scummvm": _archive["title"]}
-# The verdict's game: .nes has one core here (Nestopia), so PlayMedia asks nothing
+# The verdict's game, started through Juegos' own start with its core named (Nestopia)
 GAME_VERDICT = "NES/nova.nes"
 # One game per core that has a free one, for verify --with: (group, core, its path in Juegos or None for a
 # game that is its core, title)
@@ -3229,17 +3229,23 @@ def games_add(ctx):
 
 # ----- games verify: a game started for a few seconds per core ------------------------------------------------
 
-def start_game(ctx, core, path, title, platform):
-    """Start a game through Juegos' own start (its core named, so Kodi asks nothing); a game that is its
-    core with none. With an older plugin, PlayMedia, whose question (which emulator) is answered with Select.
-    True once Kodi plays a game."""
-    params = {"action": "playgame", "core": core, "title": title}
+def start_game(ctx, core, path, title, platform, keep=False, alive=None):
+    """Start a game through Juegos' own start (its core named, so Kodi asks nothing; afresh, past its saves);
+    a game that is its core with none. keep: the core's options as they are (the plugin's options=keep), else
+    the plugin sets those Kodyfin wants. Never PlayMedia: it names no core, and with cores still to install in
+    Kodi's repository Kodi asks which emulator (TV, 1 December 2026). alive: a check that Kodi is the same
+    process, else the wait ends (a core that took Kodi down). True once Kodi plays a game."""
+    params = {"action": "playgame", "core": core, "title": title, "from": "start"}
+    if keep:
+        params["options"] = "keep"
     if path:
         params.update({"file": path, "platform": platform})
     ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "RunPlugin(plugin://plugin.video.kodyfin/?{})".format(
         urllib.parse.urlencode(params)))
     for attempt in range(40):
         time.sleep(0.5)
+        if alive is not None and not alive():
+            return False
         try:
             has_game, asking = ctx.kodi.booleans(["Player.HasGame", "Window.IsActive(selectdialog)"])
         except Exception as error:  # Kodi busy opening the game
@@ -3249,9 +3255,6 @@ def start_game(ctx, core, path, title, platform):
             return True
         if asking:
             ctx.kodi.quietly(ctx.kodi.dev.rpc, "Input.Select")
-        elif attempt == 10 and path:
-            ctx.session.log("verify: no game from the plugin's start; PlayMedia")
-            ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(path))
     return False
 
 
@@ -3324,16 +3327,19 @@ N64_CORE = "game.libretro.mupen64plus-nx"
 N64_TRIED = ("mupen64plus-cpucore", "mupen64plus-rsp-plugin", "mupen64plus-rdp-plugin")
 N64_JAM = "Nintendo 64/gamejam2024.z64"
 N64_PADS = "Nintendo 64/n64_controller_test.z64"
-# (label, ROM in Juegos, how it starts, the core's options set first, seconds watched). juegos: Juegos' own
-# start, where Kodyfin sets the CPU core; forced: the options set through the bridge, then PlayMedia, past
-# Kodyfin's choice
+# (label, ROM in Juegos, the core's options set first, seconds watched, only with --crash). Every case starts
+# through Juegos' own start, the core named (PlayMedia names none: with N64 cores still to install in Kodi's
+# repository, Kodi asked which emulator and the game never started, TV, 1 December 2026). No options: Kodyfin's
+# rule picks the CPU core; options: set through the bridge and kept (the plugin's options=keep)
 N64_CASES = (
-    ("jam con la regla de Kodyfin (intérprete)", N64_JAM, "juegos", {}, 30),
-    ("test de mandos con el recompilador a la fuerza", N64_PADS, "forced", {"mupen64plus-cpucore": "dynamic_recompiler"}, 30),
-    ("test de mandos con la regla de Kodyfin (intérprete)", N64_PADS, "juegos", {}, 20),
-    ("jam con intérprete y RSP cxd4 (LLE)", N64_JAM, "forced",
-     {"mupen64plus-cpucore": "cached_interpreter", "mupen64plus-rsp-plugin": "cxd4"}, 45),
+    ("jam con la regla de Kodyfin (intérprete, RSP HLE)", N64_JAM, {}, 45, False),
+    ("test de mandos con la regla de Kodyfin (intérprete)", N64_PADS, {}, 30, False),
+    ("jam con intérprete y RSP cxd4 (LLE)", N64_JAM,
+     {"mupen64plus-cpucore": "cached_interpreter", "mupen64plus-rsp-plugin": "cxd4"}, 60, False),
+    ("jam con el recompilador a la fuerza (Kodi cae; Kodyfin debe recordarlo)", N64_JAM,
+     {"mupen64plus-cpucore": "dynamic_recompiler"}, 30, True),
 )
+SERVICE_DATA = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi/userdata/addon_data/service.kodyfin"
 N64_LOG = re.compile(r"R4300|dynarec|oops|Unknown CIC|RSP|GLideN64|angrylion|First (software|hardware) frame|"
                      r"Failed to play game|internal error|kodyfin games|GameClient", re.I)
 
@@ -3358,27 +3364,26 @@ def kodi_pid(ctx):
     return ctx.device.shell("pidof {} || true".format(KODI), quiet=True).out.strip()
 
 
-def n64_case(ctx, number, label, rom, start, options, seconds):
+def first_frame_after(lines):
+    """Seconds from Juegos' start to the core's first frame in Kodi's log lines, or None."""
+    def stamp(line):
+        found = re.search(r"(\d\d):(\d\d):(\d\d\.\d+)", line)
+        return int(found.group(1)) * 3600 + int(found.group(2)) * 60 + float(found.group(3)) if found else None
+    begun = next((stamp(line) for line in lines if "kodyfin games: playing" in line), None)
+    frame = next((stamp(line) for line in lines if re.search(r"First (software|hardware) frame", line)), None)
+    return round(frame - begun, 1) if begun is not None and frame is not None else None
+
+
+def n64_case(ctx, number, label, rom, options, seconds):
     """One case: (outcome, log lines). The capture is games-n64-<number>.png in the session."""
     mark = int((re.findall(r"\d+", ctx.device.shell("wc -l < {}".format(KODI_LOG), quiet=True).out) or ["0"])[0])
     pid = kodi_pid(ctx)
     if options and not n64_set(ctx, options):
         return "no se pudieron poner las opciones (ver tvnight.log)", []
     title = rom.rsplit("/", 1)[-1]
-    if start == "juegos":
-        playing = start_game(ctx, N64_CORE, rom, title, "Nintendo 64")
-    else:
-        ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(rom))
-        playing = False
-        for _ in range(30):
-            time.sleep(0.5)
-            try:
-                playing = ctx.kodi.booleans(["Player.HasGame"])[0]
-            except Exception as error:  # Kodi busy, or gone
-                ctx.session.log("n64: {}".format(error))
-            if playing or kodi_pid(ctx) != pid:
-                break
-    went_down = False
+    playing = start_game(ctx, N64_CORE, rom, title, "Nintendo 64", keep=bool(options),
+                         alive=lambda: kodi_pid(ctx) == pid)
+    went_down = kodi_pid(ctx) != pid
     started = time.time()
     while time.time() - started < seconds:
         time.sleep(2)
@@ -3401,13 +3406,19 @@ def n64_case(ctx, number, label, rom, start, options, seconds):
         if kodi_pid(ctx) == "":
             ctx.kodi.quietly(ctx.kodi.dev.TARGET.start)
             ctx.kodi.quietly(ctx.kodi.dev.wait_for_rpc, 120)
-        return "CERRÓ KODI (Kodi ha vuelto a arrancar)", lines
+        time.sleep(5)  # the service's start: a recompiler start's note left behind becomes an unsafe game
+        unsafe = ctx.device.shell("cat {}/{} 2>/dev/null || true".format(SERVICE_DATA, juegos.UNSAFE), quiet=True).out
+        remembered = title in unsafe
+        lines.append("-- {}: {}".format(juegos.UNSAFE, unsafe.strip() or "(none)"))
+        return "CERRÓ KODI (Kodi ha vuelto a arrancar; {})".format(
+            "Kodyfin lo recuerda: la próxima vez, intérprete" if remembered else "Kodyfin NO lo recuerda"), lines
     lines = [line for line in ctx.device.shell("tail -n +{} {}".format(mark + 1, KODI_LOG), quiet=True).out.splitlines()
              if N64_LOG.search(line)]
     mode = next((line.split("emulator:", 1)[1].strip() for line in lines if "Starting R4300 emulator:" in line), "?")
-    frame = any(re.search(r"First (software|hardware) frame", line) for line in lines)
-    return "Kodi sigue vivo; CPU: {}; {}{}".format(mode, "imagen del núcleo" if frame else "sin primera imagen en el log",
-                                                   "" if playing else "; no llegó a jugar"), lines
+    after = first_frame_after(lines)
+    return "Kodi sigue vivo; CPU: {}; {}{}".format(
+        mode, "primera imagen a los {} s".format(after) if after is not None else "sin primera imagen en el log",
+        "" if playing else "; no llegó a jugar"), lines
 
 
 def games_n64(ctx, installed):
@@ -3417,16 +3428,17 @@ def games_n64(ctx, installed):
         ctx.say("{} no está instalado: python tools/tvnight.py games apply --yes --with n64".format(N64_CORE))
         return 1
     present = games_state(ctx)["juegos"]
-    cases = [case for case in N64_CASES if juegos_path(*case[1].split("/")) in present]
+    crash = getattr(ctx.args, "crash", False)
+    cases = [case for case in N64_CASES if juegos_path(*case[1].split("/")) in present and (crash or not case[4])]
     for case in N64_CASES:
-        if case not in cases:
+        if juegos_path(*case[1].split("/")) not in present:
             ctx.say("  {}: falta {} en Juegos (games apply --yes --with n64)".format(case[0], case[1]))
+    if not crash:
+        ctx.say("  (sin --crash no se prueba el recompilador a la fuerza con el jam, que cierra Kodi)")
     if not ctx.writes:
-        for label, rom, start, options, seconds in cases:
-            ctx.say("  (prueba) {}: {} {} s{}".format(label, "desde Juegos" if start == "juegos" else "PlayMedia",
-                                                       seconds, "; antes " + ", ".join(
-                                                           "{}={}".format(key, value) for key, value in options.items())
-                                                       if options else ""))
+        for label, rom, options, seconds, _ in cases:
+            ctx.say("  (prueba) {}: desde Juegos, {} s{}".format(label, seconds, "; antes " + ", ".join(
+                "{}={}".format(key, value) for key, value in options.items()) if options else ""))
         return 0
     before = n64_settings(ctx)
     if before is None:
@@ -3443,9 +3455,9 @@ def games_n64(ctx, installed):
     restore_script(ctx.session, "games")
     ctx.session.journal.mark(ident, "applying")
     results, kept = [], []
-    for number, (label, rom, start, options, seconds) in enumerate(cases, 1):
+    for number, (label, rom, options, seconds, _) in enumerate(cases, 1):
         ctx.say("  {}. {}...".format(number, label))
-        outcome, lines = n64_case(ctx, number, label, juegos_path(*rom.split("/")), start, options, seconds)
+        outcome, lines = n64_case(ctx, number, label, juegos_path(*rom.split("/")), options, seconds)
         n64_set(ctx, before)  # each case from the same place
         results.append((number, label, outcome))
         kept.extend(["== {}. {}: {}".format(number, label, outcome)] + lines)
@@ -3522,6 +3534,8 @@ def build_parser():
     games.add_argument("folder", nargs="?", help="add: a folder of this computer with the household's own games")
     games.add_argument("--with", dest="with_", action="append", choices=WITH_GROUPS, default=[],
                        help="more cores and their free games: " + ", ".join(WITH_GROUPS))
+    games.add_argument("--crash", action="store_true",
+                       help="n64: also the jam on the recompiler, which takes Kodi down (Kodyfin must remember it)")
     return parser
 
 
