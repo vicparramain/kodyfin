@@ -40,8 +40,15 @@ Tonight, in this order (ask before each step: the household uses the TV):
                                      --launch presses and opens each, then Home back to Kodyfin
      quiet apply --yes --with screensaver [--with background] [--with extra [--extra dreamx]]
      quiet check | quiet measure --label before|after | quiet report
+ 10 games plan                      the games hour (docs/retro.md, path A): Kodi's storage access, the
+                                     cores, the free games and Kodi's game settings, from the TV
+     games apply --yes               the free games (pinned by SHA-256, each with its licence) to
+                                     /sdcard/kodyfin-dev/games, the cores through Kodi's own installer
+                                     (InstallAddon, Yes answered), Kodi's game settings
+     games verify --yes              starts one free NES game for a few seconds with PlayMedia, reads
+                                     Kodi's log, stops it: path A or path B (docs/retro.md)
 Restores: debloat restore --yes, settings restore --yes, kodi restore --yes, companion undo all --yes,
-quiet restore --yes [--with <group>].
+quiet restore --yes [--with <group>], games restore --yes.
 """
 
 import argparse
@@ -1360,6 +1367,46 @@ class KodiSide(object):
 
     def setting(self, key):
         return self.dev.get_kodi_setting(key)
+
+    def booleans(self, names):
+        found = self.dev.rpc("XBMC.GetInfoBooleans", {"booleans": list(names)}, timeout=10) or {}
+        return [bool(found.get(name)) for name in names]
+
+    def set_setting(self, key, value):
+        return self.quietly(self.dev.rpc, "Settings.SetSettingValue", {"setting": key, "value": value})[0]
+
+    def install_addon(self, addon_id, timeout=240):
+        """Install an add-on from Kodi's repositories as the setup wizard does: InstallAddon asks first
+        (21 and 22), Yes is answered with SendClick(10100,11), Kodi installs it and what it needs
+        (game.libretro, the game.controller.* profiles) and registers it as its progress closes.
+        False when Kodi offered nothing within 15 s or the add-on never came."""
+        present = "System.HasAddon({})".format(addon_id)
+        asking = "Window.IsActive(yesnodialog)"
+        busy = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
+        ok, _, _ = self.quietly(self.dev.bridge, "async", "InstallAddon({})".format(addon_id))
+        if not ok:
+            return False
+        started = time.time()
+        clicked = worked = False
+        while time.time() - started < timeout:
+            try:
+                has, asks, installs = self.booleans([present, asking, busy])
+            except Exception as error:  # Kodi busy installing: ask again
+                self.session.log("install {}: {}".format(addon_id, error))
+                time.sleep(1)
+                continue
+            if has:
+                return True
+            if asks and not clicked:
+                time.sleep(0.4)  # Kodi has the dialog's buttons ready
+                self.quietly(self.dev.bridge, "builtin", "SendClick(10100,11)")
+                clicked = True
+            worked = worked or installs
+            if not clicked and not worked and time.time() - started > 15:
+                self.session.log("install {}: Kodi offered nothing".format(addon_id))
+                return False
+            time.sleep(0.5)
+        return False
 
     def undo(self, action):
         dev = self.dev
@@ -2687,6 +2734,216 @@ def quiet_report(ctx):
 
 # ----- command line ---------------------------------------------------------------------------------------
 
+# ----- games: path A's test for the TV's games hour (docs/retro.md) ------------------------------------
+
+GAMES_FOLDER = "/sdcard/kodyfin-dev/games"
+KODI_LOG = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi/temp/kodi.log"
+# The core per system for this CPU (docs/retro.md's table); InstallAddon brings game.libretro and the
+# game.controller.* profiles each needs
+GAME_CORES = ("game.libretro.nestopia", "game.libretro.snes9x", "game.libretro.genplus",
+              "game.libretro.gambatte", "game.libretro.mgba")
+# Free games whose licence allows copying them, each with its licence: never a commercial game, never a
+# ROM site. Pinned by size and SHA-256 (downloaded 1 December 2026 from their authors' releases)
+FREE_GAMES = (
+    {"system": "nes", "file": "nova.nes", "title": "Nova the Squirrel", "author": "NovaSquirrel",
+     "licence": "GPL-3.0", "size": 262160,
+     "url": "https://github.com/NovaSquirrel/NovaTheSquirrel/releases/download/v1.0.6a/nova.nes",
+     "sha256": "e4780e90b9d1587489bfb797d2ca395be21371ea9262fa9f87f99324ec6960ab"},
+    {"system": "gb", "file": "ucity.gbc", "title": "µCity", "author": "Antonio Niño Díaz",
+     "licence": "GPL-3.0-or-later (code), CC BY-SA 4.0 (graphics and music)", "size": 131072,
+     "url": "https://github.com/AntonioND/ucity/releases/download/v1.3/ucity.gbc",
+     "sha256": "9422ee2ca7b7ea1d46b58b2a429fff3f354dfd3e732dee1e7ae6220f148ce6e0"},
+    {"system": "gb", "file": "libbet.gb", "title": "Libbet and the Magic Floor", "author": "Damian Yerrick",
+     "licence": "Zlib", "size": 32768,
+     "url": "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb",
+     "sha256": "3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9"},
+    {"system": "gba", "file": "240pee_mb.gba", "title": "240p Test Suite (GBA)", "author": "Damian Yerrick",
+     "licence": "GPL-2.0", "size": 61104,
+     "url": "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/240pee_mb.gba",
+     "sha256": "47844f7140738a06f8f3bc09780da3ab095539a250b870f614feed561d9d6f34"},
+    {"system": "nes", "file": "240pee.nes", "title": "240p Test Suite (NES)", "author": "Damian Yerrick",
+     "licence": "GPL-2.0", "size": 65552,
+     "url": "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/240pee.nes",
+     "sha256": "04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e"},
+)
+# The verdict's game: .nes has one core here (Nestopia), so PlayMedia asks nothing
+GAME_VERDICT = "nes/nova.nes"
+GAME_SETTINGS = (("gamesgeneral.enableautosave", True), ("gamesgeneral.enablerewind", False),
+                 ("input.enablejoystick", True))
+GAME_LOG = re.compile(r"GameClient|RetroPlayer|game\.libretro|ADDON: (caching|Could not)|Failed to play game|"
+                      r"CPeripheralBusAndroid|appearance|Savestate|dlopen|internal error", re.I)
+GAME_FAIL = re.compile(r"Failed to play game|had an internal error|Could not locate|dlopen failed|"
+                       r"can't be found|Failed to load", re.I)
+
+
+def game_path(game):
+    return "{}/{}/{}".format(GAMES_FOLDER, game["system"], game["file"])
+
+
+def game_lines(text):
+    """Kodi's log lines about a game starting, and whether they say it loaded and what failed."""
+    lines = [line for line in (text or "").splitlines() if GAME_LOG.search(line)]
+    loaded = any("GameClient: Loading" in line or ("RetroPlayer" in line and "Opening" in line) for line in lines)
+    failures = [line for line in lines if GAME_FAIL.search(line)]
+    return lines, loaded, failures
+
+
+def fetch_free_games(ctx):
+    """The free games in the session's cache, downloaded once and checked against their pins; their
+    licences beside them (LICENCES.txt). Returns [(game, local path)] of those that check."""
+    import urllib.request
+    cache = ctx.session.folder("games-cache")
+    good, notes = [], []
+    for game in FREE_GAMES:
+        local = cache / game["file"]
+        data = local.read_bytes() if local.exists() else b""
+        if hashlib.sha256(data).hexdigest() != game["sha256"]:
+            request = urllib.request.Request(game["url"], headers={"User-Agent": "kodyfin-tvnight"})
+            with urllib.request.urlopen(request, timeout=60) as response:
+                data = response.read()
+            if len(data) != game["size"] or hashlib.sha256(data).hexdigest() != game["sha256"]:
+                ctx.say("  {}: no coincide con su huella; no lo copio".format(game["file"]))
+                continue
+            local.write_bytes(data)
+        good.append((game, local))
+        notes.append("{} ({}): {} · {} · {}".format(game["title"], game["file"], game["licence"], game["author"],
+                                                     game["url"]))
+    (cache / "LICENCES.txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
+    return good
+
+
+def games_state(ctx):
+    storage = parse_appops_mode(ctx.device.shell("appops get {} MANAGE_EXTERNAL_STORAGE".format(KODI)).out,
+                                "MANAGE_EXTERNAL_STORAGE")
+    listing = ctx.device.shell("ls -d {} 2>/dev/null; ls {}/*/ 2>/dev/null || true".format(
+        GAMES_FOLDER, GAMES_FOLDER)).out
+    return {"storage": storage, "folder": GAMES_FOLDER in listing,
+            "files": sorted(set(re.findall(r"[\w.-]+\.(?:nes|gbc?|gba|sfc|smc|md|gen|z64|n64)\b", listing)))}
+
+
+def cmd_games(ctx):
+    action = ctx.args.action
+    if action == "restore":
+        return run_restore(ctx, "games")
+    state = games_state(ctx)
+    ctx.say("Acceso de Kodi a todos los archivos (MANAGE_EXTERNAL_STORAGE): {}".format(state["storage"] or "?"))
+    ctx.say("Carpeta de juegos {}: {}".format(GAMES_FOLDER, "{} archivo(s)".format(len(state["files"]))
+                                              if state["folder"] else "no existe todavía"))
+    try:
+        installed = ctx.kodi.versions()
+        settings = {key: ctx.kodi.setting(key) for key, _ in GAME_SETTINGS}
+    except (SystemExit, Exception) as error:  # dev.py exits when Kodi or the bridge do not answer
+        ctx.session.log("games: Kodi does not answer: {}".format(error))
+        ctx.say("Kodi no responde por JSON-RPC ({}). ¿Kodi delante? python tools/dev.py front".format(str(error)[:120]))
+        return 1
+    missing = [core for core in GAME_CORES if core not in installed]
+    ctx.say("Núcleos: {}".format(", ".join("{} {}".format(core.split(".")[-1], installed[core])
+                                            for core in GAME_CORES if core in installed) or "ninguno instalado"))
+    if missing:
+        ctx.say("  Faltan: {}".format(", ".join(missing)))
+    for key, value in GAME_SETTINGS:
+        ctx.say("  {:32} {} {}".format(key, json.dumps(settings.get(key)),
+                                       "" if settings.get(key) == value else "-> {}".format(json.dumps(value))))
+    if action == "plan":
+        for game in FREE_GAMES:
+            ctx.say("  Juego libre: {} ({}, {})".format(game["title"], game["file"], game["licence"]))
+        ctx.say("Siguiente: python tools/tvnight.py games apply --yes")
+        return 0
+    if action == "verify":
+        return games_verify(ctx)
+    ctx.dry_note()
+    if not ctx.writes:
+        for game in FREE_GAMES:
+            ctx.say("  (prueba) adb push {} {}".format(game["file"], game_path(game)))
+        for core in missing:
+            ctx.say("  (prueba) InstallAddon({}) y Sí con SendClick(10100,11)".format(core))
+        return 0
+    good = fetch_free_games(ctx)
+    ctx.say("Juegos libres listos en el ordenador: {} de {} (licencias en {})".format(
+        len(good), len(FREE_GAMES), ctx.session.path / "games-cache" / "LICENCES.txt"))
+    paths = [game_path(game) for game, _ in good]
+    undo = [{"shell": "rm -rf " + GAMES_FOLDER}] if not state["folder"] else \
+        [{"shell": "rm -f " + " ".join(shlex.quote(path) for path in paths)}]
+    ident = ctx.session.journal.plan(ctx.session.run, "games", "files", "juegos libres", paths, undo,
+                                     {"folder": state["folder"], "files": state["files"]})
+    restore_script(ctx.session, "games")
+    ctx.session.journal.mark(ident, "applying")
+    ok = True
+    for game, local in good:
+        ctx.device.shell("mkdir -p {}/{}".format(GAMES_FOLDER, game["system"]), write=True)
+        ok = ctx.device.call(["push", str(local), game_path(game)], write=True, timeout=120).ok and ok
+    ctx.session.journal.mark(ident, "done", ok)
+    ctx.say("Juegos copiados a la tele: {}".format("hecho" if ok else "FALLO (ver tvnight.log)"))
+    failed = 0
+    for core in missing:
+        ident = ctx.session.journal.plan(ctx.session.run, "games", "cores", core, ["InstallAddon({})".format(core)],
+                                         [{"kodi": "enabled", "addon": core, "value": False}], None)
+        restore_script(ctx.session, "games")
+        ctx.session.journal.mark(ident, "applying")
+        done = ctx.kodi.install_addon(core)
+        ctx.session.journal.mark(ident, "done", done)
+        ctx.say("  {}: {}".format(core, "instalado" if done else "NO (Kodi no lo ofreció o no terminó)"))
+        failed += 0 if done else 1
+    for key, value in GAME_SETTINGS:
+        now = settings.get(key)
+        if now is None or now == value:
+            continue
+        ident = ctx.session.journal.plan(ctx.session.run, "games", "settings", key, [key],
+                                         [{"kodi": "setting", "key": key, "value": now}], now)
+        restore_script(ctx.session, "games")
+        ctx.session.journal.mark(ident, "applying")
+        ctx.session.journal.mark(ident, "done", ctx.kodi.set_setting(key, value))
+    ctx.say("Siguiente: python tools/tvnight.py games verify --yes (arranca un juego unos segundos)")
+    return 0 if ok and not failed else 1
+
+
+def games_verify(ctx):
+    """Path A or B: one free game started with PlayMedia (its one core, so Kodi asks nothing), a few
+    seconds of play, Kodi's log read from before it started, then stopped. The lines kept in the
+    session's games-verify.log, a capture of the game in games-verify.png."""
+    path = "{}/{}".format(GAMES_FOLDER, GAME_VERDICT)
+    if not ctx.writes:
+        ctx.say("  (prueba) PlayMedia({}), 8 s de juego, Player.Stop; el log de Kodi desde antes".format(path))
+        return 0
+    if not ctx.device.shell("ls {} 2>/dev/null || true".format(path)).out.strip():
+        ctx.say("No está {}: antes, python tools/tvnight.py games apply --yes".format(path))
+        return 1
+    mark = int((re.findall(r"\d+", ctx.device.shell("wc -l < {}".format(KODI_LOG)).out) or ["0"])[0])
+    ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(path))
+    seen_game = False
+    for _ in range(30):
+        time.sleep(0.5)
+        try:
+            has_game, _ = ctx.kodi.booleans(["Player.HasGame", "Player.Playing"])
+        except Exception as error:  # Kodi busy opening the game
+            ctx.session.log("verify: {}".format(error))
+            continue
+        if has_game:
+            seen_game = True
+            break
+    if seen_game:
+        time.sleep(8)  # a few seconds of frames and sound, and the pad's map in the log
+        result = ctx.device.call(["exec-out", "screencap", "-p"], write=True, quiet=True)
+        if result.ok and result.data:
+            (ctx.session.path / "games-verify.png").write_bytes(result.data)
+    players = ctx.kodi.quietly(ctx.kodi.dev.rpc, "Player.GetActivePlayers")[1]
+    for player in players if isinstance(players, list) else []:
+        if isinstance(player, dict) and "playerid" in player:
+            ctx.kodi.quietly(ctx.kodi.dev.rpc, "Player.Stop", {"playerid": player["playerid"]})
+    lines, loaded, failures = game_lines(ctx.device.shell("tail -n +{} {}".format(mark + 1, KODI_LOG), quiet=True).out)
+    (ctx.session.path / "games-verify.log").write_text(ctx.session.mask("\n".join(lines)) + "\n", encoding="utf-8")
+    for line in (failures or lines)[-12:]:
+        ctx.say("  " + line[-200:])
+    if seen_game and loaded and not failures:
+        ctx.say("VEREDICTO: camino A. Kodi juega en la tele (Player.HasGame, el núcleo cargado). "
+                "Captura: {}".format(ctx.session.path / "games-verify.png"))
+        return 0
+    ctx.say("VEREDICTO: camino B (o C). Kodi {} el juego{}. Líneas en {}".format(
+        "abrió" if seen_game else "no abrió", ", con errores" if failures else "",
+        ctx.session.path / "games-verify.log"))
+    return 1
+
+
 def build_parser():
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--yes", action="store_true", help="make the changes (without it, only show them)")
@@ -2746,11 +3003,15 @@ def build_parser():
                        ", ".join(sorted(QUIET_EXTRA)) + " (default: " + ", ".join(QUIET_EXTRA_DEFAULT) + ")")
     quiet.add_argument("--launch", action="store_true", help="verify: press and open each, then Home")
     quiet.add_argument("--label", help="measure: before, after...")
+
+    games = sub.add_parser("games", parents=[common], help="the games hour: cores, free games, the verdict")
+    games.add_argument("action", choices=("plan", "apply", "verify", "restore"))
     return parser
 
 
 STEPS = {"backup": cmd_backup, "debloat": cmd_debloat, "settings": cmd_settings, "kodi": cmd_kodi,
-         "companion": cmd_companion, "measure": cmd_measure, "apps": cmd_apps, "quiet": cmd_quiet}
+         "companion": cmd_companion, "measure": cmd_measure, "apps": cmd_apps, "quiet": cmd_quiet,
+         "games": cmd_games}
 
 
 def main(argv=None, device_factory=None, kodi_factory=None, out=print):

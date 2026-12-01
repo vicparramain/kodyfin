@@ -1170,3 +1170,27 @@ def test_backup_diff_shows_the_background_limit(tmp_path):
     (tmp_path / "b" / "quiet.txt").write_text(probe_text(appops="RUN_ANY_IN_BACKGROUND: ignore"), encoding="utf-8")
     assert "~ {} RUN_ANY_IN_BACKGROUND: default -> ignore".format(LAUNCHERX) in tvnight.backup_diff(
         tmp_path / "a", tmp_path / "b")
+
+
+# ----- games (docs/retro.md: the games hour) ------------------------------------------------------------
+
+def test_free_games_are_pinned_and_licensed():
+    """Every free game copied to the TV says its licence and author and is pinned by size and SHA-256,
+    from its author's own release: never a commercial game, never a ROM site."""
+    for game in tvnight.FREE_GAMES:
+        assert game["licence"] and game["author"] and game["title"]
+        assert re.fullmatch(r"[0-9a-f]{64}", game["sha256"]) and game["size"] > 0
+        assert game["url"].startswith("https://github.com/") and "/releases/download/" in game["url"]
+        assert game["system"] in ("nes", "snes", "md", "gb", "gba", "n64")
+    assert "{}/{}".format(*tvnight.GAME_VERDICT.split("/")) in {
+        "{}/{}".format(game["system"], game["file"]) for game in tvnight.FREE_GAMES}
+
+
+def test_game_lines_tell_a_loaded_game_from_a_failed_one():
+    loaded = ("2026-12-01 17:05:01.123 T:123 debug <general>: GameClient: Loading /sdcard/kodyfin-dev/games/nes/nova.nes\n"
+              "2026-12-01 17:05:01.200 T:123 info <general>: some other line\n")
+    lines, ok, failures = tvnight.game_lines(loaded)
+    assert ok and not failures and len(lines) == 1
+    failed = "2026-12-01 17:05:01 T:1 error <general>: ADDON: Could not locate game.libretro.nestopia.so\n"
+    lines, ok, failures = tvnight.game_lines(failed)
+    assert not ok and failures
