@@ -1,0 +1,352 @@
+"""Juegos' intake, the service's side (kodyfin.games decides what a file is and where it goes).
+
+What arrives in Juegos' top level, in its folders that are no system's, or among Download's files (Send
+Files to TV's folder) is sorted into its system's folder with a rename, never a copy; a .cue moves with
+its tracks, a "(Disc N)" set gets its .m3u; what is not recognised stays where it is (said once for
+Juegos, never for Download), and so does a BIOS (noted in the log). Then the index the plugin lists
+(games.json in the service's profile) is made again, Juegos refreshes if it is on show, and a toast
+says what came, in the skin's look.
+
+A pass: one at a time in a thread of its own, a pause before each step (gap), never while a game or a
+video plays nor while the device sleeps. At start (after START), then every EVERY seconds once nobody has
+pressed a key for quiet_for seconds; at once when asked: NotifyAll(service.kodyfin,games.scan), which
+Juegos sends as it opens and the TV's page (Enviar juegos) after each file it receives. A file moves
+only once it has held still STABLE seconds (Send Files to TV writes a big .bin slowly), so a pass that
+leaves one waiting looks again AGAIN seconds later; a file the TV's page finished (it writes <name>.part
+and renames it whole: seen here as a .part, or named in the notification's data) needs no wait.
+
+A system with games and no core (a new device: the TV has all 38) gets it from Kodi's repository while
+Juegos is on show and nothing plays, a toast first so Kodi's question is no surprise, answered Yes."""
+
+import json
+import os
+import threading
+import time
+import traceback
+
+import xbmc
+import xbmcaddon
+import xbmcvfs
+
+from kodyfin import games, lockfree
+from resources.lib.nolock import each
+
+PROFILE = "special://profile/addon_data/service.kodyfin/"
+INDEX = "games.json"
+NOTIFY = "Other.games.scan"  # NotifyAll(service.kodyfin,games.scan): Juegos opened, or a file came in
+START = 45  # s after the service starts or the device wakes before the first pass
+EVERY = 300  # s between two passes while Kodi is idle
+AGAIN = games.STABLE + 2  # s: a pass that left files waiting looks again so soon
+TOAST = 6000  # ms a toast shows
+YES_NO = 10100  # Kodi's yes/no dialog: Yes is its button 11
+ASKING = "Window.IsActive(yesnodialog)"
+INSTALLING = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
+ON_SHOW = "Window.IsActive(videos)"
+# Strings (resources/language)
+HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE = range(32500, 32508)
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-service: games: " + message, level)
+
+
+def string(string_id):
+    return xbmcaddon.Addon().getLocalizedString(string_id)
+
+
+def installed(core):
+    return os.path.isdir(xbmcvfs.translatePath("special://home/addons/" + core))
+
+
+def juegos_on_show():
+    """Whether Juegos is the page on show (its plugin path in the video window), read without the lock."""
+    return "page=games" in xbmc.getInfoLabel("Container.FolderPath") and each(ON_SHOW)[0]
+
+
+class Games(object):
+    """quiet_for, busy and gap: service.py's QUIET_FOR, BUSY and INDEX_GAP; held: whether the frame-rate
+    diagnosis holds the intake (service.py's DIAG)."""
+
+    def __init__(self, quiet_for=120, busy=10, gap=0.2, held=lambda: False):
+        self.quiet_for, self.busy, self.gap, self.held = quiet_for, busy, gap, held
+        self.index_path = xbmcvfs.translatePath(PROFILE + INDEX)
+        self.asked = threading.Event()
+        self.lock = threading.Lock()
+        self.finished = set()  # paths the TV's page finished (no stability wait)
+        self.parts = set()  # Juegos' top-level <name>.part files seen, as the paths they will have
+        self.seen = {}  # kodyfin.games.plan's sizes and times between passes
+        self.reported = set()  # unknown files and BIOS already said
+        self.asleep = False
+        self.next_pass = time.monotonic() + START
+        self.again_at = None
+        self.index = None
+        self.toasts = []  # messages still to show, each after the one before
+        self.toast_at = 0.0
+        self.refused = set()  # cores Kodi did not install this run: not asked again
+
+    # ----- Kodi's notifications (service.py's Monitor) ---------------------------------------------------
+
+    def on_notification(self, sender, method, data):
+        if sender == "xbmc" and method == "System.OnSleep":
+            self.asleep = True
+        elif sender == "xbmc" and method == "System.OnWake":
+            self.asleep = False
+            self.next_pass = max(self.next_pass, time.monotonic() + START)
+        elif sender == "service.kodyfin" and method == NOTIFY:
+            self.note_finished(data)
+            self.asked.set()
+
+    def note_finished(self, data):
+        """A file the TV's page names as finished, should its notification carry one."""
+        try:
+            given = json.loads(data) if data else None
+        except ValueError:
+            return
+        names = []
+        if isinstance(given, dict):
+            for key in ("file", "path", "files", "paths"):
+                value = given.get(key)
+                names.extend(value if isinstance(value, list) else [value] if value else [])
+        with self.lock:
+            for name in names:
+                if isinstance(name, str) and name:
+                    self.finished.add(name)
+
+    # ----- the thread ---------------------------------------------------------------------------------
+
+    def run(self):
+        monitor = xbmc.Monitor()  # one per thread
+        while not monitor.abortRequested():
+            try:
+                self.show_toast()
+                if not self.held() and self.due():
+                    self.work(monitor)
+            except Exception:  # a bug here must not end the intake
+                log(traceback.format_exc(), xbmc.LOGERROR)
+            if monitor.waitForAbort(1.0):
+                break
+
+    def due(self):
+        if self.asleep:
+            return False
+        now = time.monotonic()
+        prompt = self.asked.is_set() or bool(self.again_at and now >= self.again_at)
+        if not prompt and (now < self.next_pass or xbmc.getGlobalIdleTime() < self.quiet_for):
+            return False
+        return not xbmc.Player().isPlaying()
+
+    def work(self, monitor):
+        asked = self.asked.is_set() or bool(self.again_at and time.monotonic() >= self.again_at)
+        self.asked.clear()
+        self.again_at = None
+        self.next_pass = time.monotonic() + EVERY
+
+        def pause():
+            """Before each step: Kodi closing stops the pass, and so does a game or a video starting;
+            a key too, in a pass nobody asked for."""
+            if monitor.waitForAbort(self.gap):
+                return True
+            return xbmc.Player().isPlaying() or (not asked and xbmc.getGlobalIdleTime() < self.busy)
+
+        root = games.library_root(xbmcvfs.translatePath)
+        if not os.path.isdir(root):
+            try:
+                os.makedirs(root, exist_ok=True)
+                log("made Juegos' folder")
+            except OSError as error:
+                log("no Juegos folder ({}): nothing to do".format(error), xbmc.LOGWARNING)
+                return
+        moved, failed, report = self.sort(root, pause)
+        if moved is None:
+            return  # stopped by a key or a game: the next pass takes it up
+        playlists = games.write_playlists(root)
+        for path in playlists:
+            log("wrote " + os.path.basename(path))
+        if pause():
+            self.again_at = time.monotonic() + AGAIN
+            return
+        changed = self.make_index(root, force=bool(moved or playlists))
+        if report.waiting:
+            self.again_at = time.monotonic() + AGAIN
+        self.tell(moved, failed, report)
+        if changed and juegos_on_show():
+            xbmc.executebuiltin("Container.Refresh")
+        if asked and self.index and juegos_on_show():
+            self.install_cores(monitor)
+
+    # ----- sorting ---------------------------------------------------------------------------------------
+
+    def ready(self, root):
+        """The files that need no wait: those the TV's page finished, named or seen as .part before."""
+        try:
+            names = os.listdir(root)
+        except OSError:
+            names = []
+        with self.lock:
+            done = {path for path in self.parts if os.path.isfile(path) and not os.path.exists(path + ".part")}
+            self.parts = {os.path.join(root, name[:-5]) for name in names if name.lower().endswith(".part")}
+            named = {name if os.path.isabs(name) else os.path.join(root, name) for name in self.finished}
+            self.finished = set()
+        return done | named
+
+    def sort(self, root, pause):
+        """(moved, failed, report) of one pass's moves, a game at a time; (None, ...) when it stopped."""
+        moves, report = games.plan(root, self.seen, now=time.time(), ready=self.ready(root))
+        moved, failed = [], []
+        for unit in games.units_of(moves):
+            if pause():
+                if moved:
+                    log("stopped after {} of {} games".format(len(moved), len(games.units_of(moves))))
+                return (moved or None), failed, report
+            done, errors = games.apply(unit, root)
+            if done:
+                moved.append(done)
+            for move, error in errors:
+                failed.append(move)
+                log("not moved: {} ({})".format(os.path.basename(move.source), error), xbmc.LOGWARNING)
+        for unit in moved:
+            log("sorted {} into {}".format(os.path.basename(unit[0].unit), games.BY_KEY[unit[0].system].name))
+        return moved, failed, report
+
+    # ----- the index ---------------------------------------------------------------------------------
+
+    def make_index(self, root, force=False):
+        """Make the index again when something moved, a folder of Juegos changed or there is none yet;
+        True when what Juegos lists changed."""
+        if self.index is None:
+            try:
+                with open(self.index_path, encoding="utf-8") as handle:
+                    self.index = json.load(handle)
+            except (OSError, ValueError):
+                self.index = {}
+        if not force and self.index.get("root") == root and self.index.get("folders") == games.folder_marks(root):
+            return False
+        index = games.make_index(root)
+        changed = not games.same_games(self.index, index)
+        self.index = index
+        try:
+            os.makedirs(os.path.dirname(self.index_path), exist_ok=True)
+            temporary = self.index_path + ".tmp"
+            with open(temporary, "w", encoding="utf-8") as handle:
+                json.dump(index, handle, ensure_ascii=False)
+            os.replace(temporary, self.index_path)
+        except OSError as error:
+            log("index not kept: {}".format(error), xbmc.LOGWARNING)
+        if changed:
+            log("{} games listed{}".format(len(index["games"]), "; sorted but not listed: " + ", ".join(
+                "{} {}".format(count, games.BY_KEY[key].name) for key, count in sorted(index["hidden"].items()))
+                if index["hidden"] else ""))
+        return changed
+
+    # ----- what the user is told --------------------------------------------------------------------------
+
+    def tell(self, moved, failed, report):
+        """One toast for the new games, one for those no listing shows, one for what Juegos could not
+        sort; each said once."""
+        new, kept_aside = [], {}
+        for unit in moved:
+            entry = games.BY_KEY[unit[0].system]
+            if entry.status == games.PLAYS:
+                new.append((games.title_for(unit[0].target if len(unit) == 1 else unit[0].unit, entry.key), entry.name))
+            else:
+                kept_aside.setdefault(entry.status, []).append(entry.name)
+        if len(new) == 1:
+            self.toast(string(ONE_NEW).format(title=new[0][0], system=new[0][1]))
+        elif new:
+            self.toast(string(SOME_NEW).format(count=len(new), systems=names_of(name for _, name in new)))
+        if kept_aside.get(games.CANNOT):
+            self.toast(string(CANNOT_PLAY).format(systems=names_of(kept_aside[games.CANNOT])))
+        if kept_aside.get(games.BIOS):
+            self.toast(string(NEEDS_BIOS).format(systems=names_of(kept_aside[games.BIOS])))
+        unknown = [path for path in report.unknown + report.conflicts if path not in self.reported]
+        if unknown:
+            self.reported.update(unknown)
+            log("left where they are: " + "; ".join(os.path.basename(path) for path in unknown))
+            self.toast(string(ONE_UNKNOWN) if len(unknown) == 1 else string(SOME_UNKNOWN).format(count=len(unknown)))
+        bios = [path for path in report.bios if path not in self.reported]
+        if bios:
+            self.reported.update(bios)
+            log("BIOS files left where they are (not handled yet): " + "; ".join(os.path.basename(path) for path in bios))
+
+    def toast(self, message):
+        self.toasts.append(message)
+        self.show_toast()
+
+    def show_toast(self):
+        """The next toast, once the one before has had its time (a second one would only change its text),
+        never over a game or a video."""
+        if not self.toasts or time.monotonic() < self.toast_at or xbmc.Player().isPlaying():
+            return
+        message = self.toasts.pop(0)
+        xbmc.executebuiltin("Notification({},{},{})".format(lockfree.quote(string(HEADING)), lockfree.quote(message),
+                                                             TOAST))
+        self.toast_at = time.monotonic() + TOAST / 1000.0 + 0.5
+
+    # ----- cores ---------------------------------------------------------------------------------------
+
+    def install_cores(self, monitor):
+        """The cores the listed games need and Kodi lacks, from Kodi's repository, one at a time."""
+        wanted = []
+        for game in self.index.get("games", []):
+            core = game.get("core")
+            if core and core not in wanted and core not in self.refused and not installed(core):
+                wanted.append(core)
+        for core in wanted:
+            if xbmc.Player().isPlaying() or not juegos_on_show():
+                return
+            system = next((games.BY_KEY[game["system"]].name for game in self.index["games"] if game.get("core") == core),
+                          core)
+            self.toasts.insert(0, string(INSTALLING_CORE).format(system=system))
+            self.toast_at = 0.0
+            self.show_toast()
+            if monitor.waitForAbort(2.0):
+                return
+            outcome = install(core, monitor)
+            log("{}: {}".format(core, outcome))
+            if outcome != "installed":
+                self.refused.add(core)
+            elif juegos_on_show():
+                xbmc.executebuiltin("Container.Refresh")
+
+
+def names_of(names):
+    """Systems' names once each, in order, three at most."""
+    seen = []
+    for name in names:
+        if name not in seen:
+            seen.append(name)
+    return ", ".join(seen[:3]) + ("…" if len(seen) > 3 else "")
+
+
+def install(core, monitor, timeout=300):
+    """Install a core as Kodi's InstallAddon does, Kodi's question answered Yes (as the setup wizard's
+    kodi.install): "installed", "refused" (No), "unavailable" (no repository offers it) or "failed"."""
+    xbmc.executebuiltin("InstallAddon({})".format(core))
+    started = time.monotonic()
+    asked = clicked = worked = False
+    quiet_since = None
+    for _ in range(int(timeout / 0.3)):  # a look every 0.3 s at most, timeout in all
+        if monitor.abortRequested():
+            break
+        present, asking, busy = each("System.HasAddon({})".format(core), ASKING, INSTALLING)
+        if present:
+            return "installed"
+        now = time.monotonic()
+        if asking:
+            asked, quiet_since = True, None
+            if not clicked:
+                monitor.waitForAbort(0.4)  # Kodi has the dialog's buttons ready
+                xbmc.executebuiltin("SendClick({},11)".format(YES_NO))
+                clicked = True
+        elif busy:
+            worked, quiet_since = True, None
+        else:
+            quiet_since = quiet_since or now
+            if not asked and now - started > 12:
+                return "unavailable"
+            if worked and now - quiet_since > 3:
+                return "failed"
+            if asked and not worked and now - quiet_since > 20:
+                return "refused"
+        monitor.waitForAbort(0.3)
+    return "installed" if installed(core) else "failed"
