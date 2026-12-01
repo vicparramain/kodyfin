@@ -1,6 +1,6 @@
 import pytest
 
-from kodyfin import rows
+from kodyfin import apps, rows
 
 
 @pytest.mark.parametrize("name, shown", [
@@ -284,6 +284,67 @@ def test_hiding_one_card_leaves_the_others():
     film, other = _movie("m1", 500), _movie("m2", 100)
     entries = rows.continue_watching([film, other], [], hidden=dict([rows.hide_key(film)]))
     assert [e.item["Id"] for e in entries] == ["m2"]
+
+
+def test_the_records_of_hidden_cards_keep_the_newest():
+    hidden = {"k{}".format(n): str(n) for n in range(rows.HIDDEN_KEPT)}
+    out = rows.hidden_with(hidden, "k0", "again")
+    assert len(out) == rows.HIDDEN_KEPT and list(out)[-1] == "k0" and out["k0"] == "again"
+    out = rows.hidden_with(out, "app:com.netflix.ninja:sombras de triana", "1764600000000")
+    assert len(out) == rows.HIDDEN_KEPT and "k1" not in out and "k0" in out
+
+
+# ----- Seguir viendo with the other services: one row by the last activity --------------------------
+
+def other(title, when, source="netflix"):
+    """Another service's card (kodyfin.apps.Card): its last activity in ms since the epoch."""
+    return apps.Card(source, "com.netflix.ninja", 1, "continue", title, "", "", None, "", rows.epoch_ms(when))
+
+
+def test_each_card_carries_the_activity_it_is_ordered_by():
+    resume = [film("talk", at(13, 47))]
+    next_up = [show("inst5", "inst", 5), show("new2", "new", 2)]
+    next_up[1]["DateCreated"] = at(23)  # arrived after its series' last play: a new arrival
+    played = [show("inst4", "inst", 4, at(21, 53), played=True), show("new1", "new", 1, at(9), played=True)]
+    entries = rows.continue_watching(resume, next_up, played=played)
+    assert [(e.item["Id"], e.when) for e in entries] == [
+        ("new2", rows.moment(at(23))), ("inst5", rows.moment(at(21, 53))), ("talk", rows.moment(at(13, 47)))]
+    assert rows.Entry({"Id": "x"}, False).when == ""
+
+
+def test_server_dates_become_the_services_milliseconds():
+    assert rows.epoch_ms("1970-01-01T00:00:01.5000000Z") == 1500
+    assert rows.epoch_ms(rows.moment("2026-11-29T21:53:00.1234567Z")) == 1795989180123
+    assert rows.epoch_ms("2026-11-29") == 1795910400000
+    assert rows.epoch_ms("") == 0 and rows.epoch_ms("soon") == 0
+
+
+def test_the_services_cards_go_among_kodyfins_by_their_last_activity():
+    entries = rows.continue_watching([film("talk", at(13, 47)), film("old", at(9, day=20))],
+                                     [show("inst5", "inst", 5, at(21, 53))])
+    cards = [other("Sombras de Triana", at(22, 10)), other("El último verano", at(18)),
+             other("Marea viva", at(8, day=10))]
+    merged = rows.by_activity(entries, cards)
+    assert [getattr(entry, "title", None) or entry.item["Id"] for entry in merged] == [
+        "Sombras de Triana", "inst5", "El último verano", "talk", "old", "Marea viva"]
+
+
+def test_kodyfins_order_holds_and_a_tie_is_jellyfins():
+    # Kodyfin's own rules order its cards (a new arrival first); a service's card never reorders them
+    entries = [rows.Entry({"Id": "a"}, True, rows.moment(at(20))), rows.Entry({"Id": "b"}, False, rows.moment(at(20))),
+               rows.Entry({"Id": "c"}, True, "")]
+    cards = [other("X", at(20)), other("Y", at(5)), other("Z", "")]
+    merged = rows.by_activity(entries, cards)
+    assert [getattr(entry, "title", None) or entry.item["Id"] for entry in merged] == ["a", "b", "X", "Y", "c", "Z"]
+
+
+def test_the_merged_row_holds_twenty_at_most():
+    entries = [rows.Entry({"Id": str(n)}, False, rows.moment(at(12, n))) for n in range(15)][::-1]
+    cards = [other("S{}".format(n), at(13, n)) for n in range(15)][::-1]
+    merged = rows.by_activity(entries, cards, limit=20)
+    assert len(merged) == 20 and [getattr(entry, "title", "") for entry in merged[:15]] == [
+        "S{}".format(n) for n in range(14, -1, -1)]
+    assert rows.by_activity(entries, [], limit=20) == entries and rows.by_activity([], cards[:2]) == cards[:2]
 
 
 def test_novedades_en_series_leaves_out_only_the_childrens_library():

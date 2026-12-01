@@ -14,18 +14,17 @@ Inicio, the apps row).
   every SYNC_GAP.
 - A tile opened (the skin's NotifyAll(service.kodyfin,app.<package>)): the last app opened, its new
   mark gone; on a computer nothing opens, and this says so.
+- Seguir viendo's cards of the other services (the plugin's servicecards.py, the companion's continue[]):
+  when a look finds them changed (the companion read Android's Watch Next again: the household watched
+  something in an app), Seguir viendo alone loads again (Window(Home)'s kodyfin.refresh), and no kept page
+  is forgotten, as none holds it. A card opened (NotifyAll(service.kodyfin,card.<package>)) is an app
+  opened from Inicio: coming back, the focus waits on that card, where Kodi keeps it.
 - Coming back from an app opened from its tile: the focus waits on that tile, as it was, or put
   back there when Kodi left none or the companion's Home brings Inicio up. After hours away
   kodyfin.freshstart starts Inicio from its top instead (fresh_due).
 - The companion's handshake (Window(Home)'s kodyfin.homeapp, 1 while the service answers its
   messages) and its messages, sender kodyfin.home: home (the remote's Home: Inicio), play (a card of
   its own Seguir viendo: our play route, the id checked) and updated (its files are new).
-- What the control centre reads (Custom_1160_Control.xml, boards L29 and L30), as Window(Home)
-  properties: how its rows open Android's Wi-Fi and sound pages (kodyfin.launch.*, through the
-  companion when there is one), the Wi-Fi network when the companion names it (kodyfin.wifi), the
-  date (kodyfin.today), and the companion's timer: its chips say sleep.<minutes> (0 cancels), the
-  companion switches the TV off then, and kodyfin.sleep.minutes and .at say which and when until it
-  is past. Without the companion the timer's chips hide (kodyfin.sleep.ok).
 """
 
 import json
@@ -49,7 +48,9 @@ OWN_SENDER = "service.kodyfin"
 HANDSHAKE = "kodyfin.homeapp"
 ROW_VERSION = "kodyfin.apps"
 APPS_LIST = 5020
-# Home's 5091: Inicio from its start (every row at its first title, the focus on the carousel)
+# Seguir viendo: its list on Home, and Window(Home)'s property in its path, which lists it again
+CONTINUE_LIST, CONTINUE_REFRESH = 5000, "kodyfin.refresh"
+# Home's 5091: Inicio from its start (every row at its first title, the focus on the apps' first tile)
 INICIO_FROM_START = 5091
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
 COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
@@ -60,9 +61,6 @@ FOCUS_FOR = 8.0  # s after coming back while the focus may still be put on the l
 # hour while Inicio sits idle (a minute without a key, before the screensaver), looked at every 30 s
 IDLE_LOOK, IDLE_CHECK, IDLE_FOR = 1800.0, 30.0, 60
 ITEM_ID = re.compile(r"^[0-9a-fA-F]{32}$")
-SLEEP_CHOICES = (0, 15, 30, 60)  # the control centre's chips, in minutes (0: no timer)
-# The skin's string for the date: "{weekday}, {day} de {month}"; Kodi's own names of days and months
-DATE_FORMAT, WEEKDAYS, MONTHS = 31482, 11, 21
 NOTHING_OVER = "!System.ScreenSaverActive + !System.HasActiveModalDialog"
 
 
@@ -76,6 +74,19 @@ def rpc(method, **params):
     if "error" in answer:
         raise RuntimeError("{}: {}".format(method, answer["error"]))
     return answer.get("result") or {}
+
+
+def continue_on():
+    """Ajustes' Otros servicios en Seguir viendo (the plugin's continue_services), read fresh."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSettingBool("continue_services")
+    except (RuntimeError, TypeError):
+        return True
+
+
+def continue_cards(listing):
+    """What Seguir viendo shows of a listing: its cards of Continue watching (kodyfin.apps), as they are."""
+    return tuple(card for card in (listing.cards if listing else ()) if card.kind in apps.CONTINUE_KINDS)
 
 
 def join_on():
@@ -106,19 +117,18 @@ class HomeApps(object):
         self.heard_at = 0.0  # monotonic: the companion said it looked
         self.asked_at = -SYNC_GAP  # monotonic: we asked it to
         self.launched = None  # (package, wall clock): the last tile opened
+        self.from_card = False  # that app was opened from a card of Seguir viendo, not from its tile
+        self.cards = None  # Seguir viendo's cards of the other services at the last look (continue_cards)
         self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
         self.returned_at = 0.0  # wall clock: when it came back
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
         self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
         self.idle_check_at = time.monotonic() + IDLE_LOOK  # when to see whether Inicio sits idle
-        self.today = None  # the date the control centre shows, as last published
-        self.sleep_until = None  # wall clock: the companion's timer switches the TV off then
 
     # ----- start ---------------------------------------------------------------------------
 
     def start(self):
         self.home.setProperty(HANDSHAKE, "1")
-        self.publish(None, apps.load(self.path)["companion"])
         threading.Thread(target=self.look, args=("start", True), name="kodyfin-apps", daemon=True).start()
 
     def stop(self):
@@ -157,22 +167,18 @@ class HomeApps(object):
                 apps.save(self.path, changed_state)
             if changed:
                 self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
-            self.publish(listing, changed_state["companion"])
-            log("{}: {} apps from {}, {} on the row{}, {:.0f} ms".format(
+            cards, before = continue_cards(listing), self.cards
+            self.cards = cards
+            moved = before is not None and cards != before and continue_on()
+            if moved:  # Seguir viendo alone loads again; the plugin keeps no page of it
+                self.home.setProperty(CONTINUE_REFRESH, "{:.3f}".format(time.time()))
+            log("{}: {} apps from {}, {} on the row{}, {} cards of other services{}, {:.0f} ms".format(
                 reason, len(listing.apps), listing.source, len(changed_state["order"]),
-                ", listed again" if changed else "", (time.perf_counter() - started) * 1000))
+                ", listed again" if changed else "", len(cards), ", Seguir viendo listed again" if moved else "",
+                (time.perf_counter() - started) * 1000))
         if ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE:
             self.ask_once_home = True  # not while Kodi starts: once Inicio shows, with nothing over it
         return listing
-
-    def publish(self, listing, companion):
-        """What the control centre reads: how its rows open Android's pages, the Wi-Fi network the
-        companion names, whether its timer is there."""
-        for page in ("wifi", "sound"):
-            self.home.setProperty("kodyfin.launch." + page, apps.settings_launch(companion, page))
-        self.home.setProperty("kodyfin.launch.settings", apps.settings_launch(companion))
-        self.home.setProperty("kodyfin.wifi", listing.system.get("wifi", "") if listing else "")
-        self.home.setProperty("kodyfin.sleep.ok", "1" if companion else "")
 
     def look_soon(self, reason):
         threading.Thread(target=self.look, args=(reason,), name="kodyfin-apps", daemon=True).start()
@@ -214,7 +220,6 @@ class HomeApps(object):
         if self.ask_once_home and holds("Window.IsActive(home) + " + NOTHING_OVER):
             self.ask_once_home = False
             self.ask_companion("its file was old as Kodi started")
-        self.publish_date()
         if now >= self.idle_check_at:
             self.idle_check_at = now + IDLE_CHECK
             if (now - self.asked_at >= IDLE_LOOK and self.companion_known()
@@ -222,46 +227,6 @@ class HomeApps(object):
                         IDLE_FOR, NOTHING_OVER))):
                 self.idle_check_at = now + IDLE_LOOK
                 self.ask_companion("Inicio sat idle")
-        if self.sleep_until and wall >= self.sleep_until:
-            self.sleep_until = None
-            self.home.clearProperty("kodyfin.sleep.minutes")
-            self.home.clearProperty("kodyfin.sleep.at")
-
-    def publish_date(self):
-        """The control centre's date, "lunes, 30 de noviembre", Kodi's own names of days and months
-        (lower case where the language writes them so), once a day."""
-        today = time.localtime()
-        key = (today.tm_year, today.tm_yday)
-        if key == self.today:
-            return
-        self.today = key
-        weekday = xbmc.getLocalizedString(WEEKDAYS + today.tm_wday)
-        month = xbmc.getLocalizedString(MONTHS + today.tm_mon - 1)
-        if xbmc.getLanguage(xbmc.ISO_639_1) == "es":
-            weekday, month = weekday.lower(), month.lower()
-        line = (xbmc.getLocalizedString(DATE_FORMAT) or "{weekday}, {day} {month}").format(
-            weekday=weekday, day=today.tm_mday, month=month)
-        self.home.setProperty("kodyfin.today", line)
-
-    def sleep_in(self, minutes):
-        """A chip of the control centre's Apagar en: the companion's timer (sleep&minutes, 0 cancels),
-        and when it switches the TV off, for the chips and the line under them."""
-        if minutes not in SLEEP_CHOICES:
-            return
-        if minutes:
-            self.sleep_until = time.time() + minutes * 60
-            self.home.setProperty("kodyfin.sleep.minutes", str(minutes))
-            self.home.setProperty("kodyfin.sleep.at", time.strftime("%H:%M", time.localtime(self.sleep_until)))
-        else:
-            self.sleep_until = None
-            self.home.clearProperty("kodyfin.sleep.minutes")
-            self.home.clearProperty("kodyfin.sleep.at")
-        if self.android and self.companion_known():
-            xbmc.executebuiltin("StartAndroidActivity({})".format(apps.companion_target("sleep", minutes=minutes)))
-            log("the TV switches off in {} min (the companion's timer)".format(minutes) if minutes
-                else "the companion's timer cancelled")
-        else:
-            log("timer of {} min: no companion here to switch the TV off".format(minutes))
 
     def came_back(self, reason):
         """Kodi is in front again after a while away: the row is looked at again soon (the companion
@@ -303,6 +268,13 @@ class HomeApps(object):
         self.focus_tile()
 
     def focus_tile(self):
+        if self.from_card:
+            # Back from a card of Seguir viendo: the focus stays on that card, where Kodi keeps it; on the
+            # row's card in focus when Kodi left no control focused
+            if xbmc.getInfoLabel("System.CurrentControlId") in ("", "0", "-1"):
+                xbmc.executebuiltin("SetFocus({})".format(CONTINUE_LIST))
+                log("the focus waits on Seguir viendo's card")
+            return True
         state = apps.load(self.path)
         index = apps.position(state, state["last"]) if state["last"] else None
         if index is None:
@@ -319,12 +291,10 @@ class HomeApps(object):
     def on_notification(self, sender, method, data):
         if sender == OWN_SENDER and method.startswith("Other.app."):
             self.opened(method[len("Other.app."):])
+        elif sender == OWN_SENDER and method.startswith("Other.card."):
+            self.card_opened(method[len("Other.card."):])
         elif sender == OWN_SENDER and method == "Other.android.settings":
             self.launched = None  # Ajustes de Android: on coming back Ajustes is where it was
-        elif sender == OWN_SENDER and method.startswith("Other.sleep."):
-            minutes = method[len("Other.sleep."):]
-            if minutes.isdigit():
-                self.sleep_in(int(minutes))
         elif sender == "xbmc" and method == "System.OnWake":
             self.came_back("the device woke")
         elif sender == COMPANION_SENDER:
@@ -340,13 +310,23 @@ class HomeApps(object):
         """A tile opened its app (or its menu's Abrir did): the last app, no longer new."""
         if not apps.is_package(package):
             return
-        self.launched, self.returning = (package, time.time()), False
+        self.launched, self.returning, self.from_card = (package, time.time()), False, False
         with self.lock:
             state = apps.load(self.path)
             if package in state["order"]:
                 apps.save(self.path, apps.opened(state, package, time.time()))
                 self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
         log("{} opened{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
+
+    def card_opened(self, package):
+        """A card of Seguir viendo opened its service's app (the skin, or its menu's Seguir en): an app opened
+        from Inicio, so coming back the focus waits on that card. Kodi keeps it there, the row loading again
+        with the app's news keeps it too (each card has its own path), and the companion names the app the
+        last one opened as it looks again."""
+        if not apps.is_package(package):
+            return
+        self.launched, self.returning, self.from_card = (package, time.time()), False, True
+        log("{} opened from Seguir viendo{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
 
     def home_pressed(self):
         """The remote's Home, through the companion (Kodyfin is the TV's home): Inicio. Back from an

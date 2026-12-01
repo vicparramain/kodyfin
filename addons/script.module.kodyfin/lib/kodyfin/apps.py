@@ -3,11 +3,12 @@ household's own order, opened with OK (spec: Inicio, the apps row).
 
 Where the apps come from:
 - Kodyfin Home, the companion APK (COMPANION), keeps COMPANION_FILE in its folder of shared storage
-  (COMPANION_FOLDER): version 1, apps[{package, label, image, kind}] (the apps with a TV entry),
-  last_app (the app in front last), written (ms), system (what it can open) and, for later steps,
-  continue[] (Netflix's Seguir viendo) and youtube; beside it banners/<package>.png, 352x198 (the
-  app's own TV banner, or its icon letterboxed: kind says which). Kodi reads it with its All files
-  access; unreadable, it counts as missing.
+  (COMPANION_FOLDER): version 2, apps[{package, label, image, kind}] (the apps with a TV entry),
+  last_app (the app in front last), written (ms), system (what it can open), continue[] (every app's
+  Continue watching, which Seguir viendo merges with Kodyfin's own: service_cards, below) and, for a
+  later step, youtube; beside it banners/<package>.png, 352x198 (the app's own TV banner, or its icon
+  letterboxed: kind says which). Kodi reads it with its All files access; unreadable, it counts as
+  missing.
 - Without it, Kodi's own listing of Android apps (androidapp://sources/apps/: a label and an icon
   per app with a launcher entry, phone or TV; CAndroidAppDirectory). from_kodi turns it into the
   same Listing.
@@ -65,8 +66,8 @@ PACKAGE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
 
 App = namedtuple("App", "package label image kind")
 # What a look at the apps found. source: "companion", "kodi" or "dev"; last_app and written (ms)
-# come from the companion; system: its targets; cards: its continue[] for Seguir viendo (a later
-# step), parsed so they are at hand
+# come from the companion; system: its targets; cards: its continue[] for Seguir viendo, parsed so the
+# service sees them change
 Listing = namedtuple("Listing", "apps source last_app written system cards")
 Tile = namedtuple("Tile", "package label image kind new last launch")
 
@@ -158,17 +159,50 @@ def parse_companion(data, folder):
 
 # ----- other services' cards for Seguir viendo (apps.json version 2's continue[]) ---------------------
 
-# What each app publishes to Android's Watch Next, as the companion reads it. source: a service's key
-# (netflix, primevideo, disneyplus, max, jellyfin, plex, youtube) or, for other apps, its package; kind:
-# continue, next, new or watchlist; progress 0 to 1; last: its last activity, epoch ms. The household's
-# own Jellyfin is Kodyfin's: its cards, and the companion's own, are left out.
+# What each app publishes to Android's Watch Next, as the companion reads it (its Timeline.fromWatchNext).
+# source: a service's key (netflix, primevideo, disneyplus, max, jellyfin, plex, youtube) or, for other
+# apps, its package; kind: continue, next, new or watchlist; episode and label in the TV's language
+# ("T1 E3 · La saeta", "Quedan 38 min", "Siguiente"); progress a whole percentage (0 to 1 here); image the
+# app's picture (thumbnailUri, else posterUri); last: its last activity, epoch ms. The household's own
+# Jellyfin is Kodyfin's: its apps' cards (the official app, Wholphin, Findroid: titles of the same server,
+# which Kodyfin's Seguir viendo already has) and the companion's own are left out.
 CARD_KINDS = ("continue", "next", "new", "watchlist")
+# Seguir viendo takes these; the watchlist is Mi lista's
+CONTINUE_KINDS = ("continue", "next")
 Card = namedtuple("Card", "source package row kind title episode label progress image last")
 URL = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
+JELLYFIN_APPS = re.compile(r"jellyfin|wholphin|findroid", re.I)
 
 
 def _number(value):
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _progress(value):
+    """0 to 1, or None: the companion writes a whole percentage (an Int); a fraction is taken as one."""
+    number = _number(value)
+    if number is None:
+        return None
+    if isinstance(number, int) or number > 1:
+        number = number / 100.0
+    return min(max(float(number), 0.0), 1.0)
+
+
+def _image(value, folder):
+    """A card's picture as Kodi can open it: an http(s) address, or a file (a path in the companion's
+    folder, or file://). Android's content:// and android.resource:// addresses, which apps publish to
+    Watch Next too, open only through Android's own resolver: none, and the card shows its tone."""
+    if not isinstance(value, str) or not value or ".." in value:
+        return ""
+    lowered = value.lower()
+    if lowered.startswith(("http://", "https://")):
+        return value
+    if lowered.startswith("file://"):
+        path = urllib.parse.unquote(value[len("file://"):])
+        return path if path.startswith("/") else ""
+    if URL.match(value):
+        return ""
+    return os.path.join(folder, *value.split("/"))
 
 
 def parse_cards(entries, folder):
@@ -178,21 +212,38 @@ def parse_cards(entries, folder):
             continue
         source = str(entry.get("source") or entry["package"])
         title = str(entry.get("title") or "").strip()
-        if source == "jellyfin" or not title:
+        if source == "jellyfin" or JELLYFIN_APPS.search(entry["package"]) or not title:
             continue
         row = _number(entry.get("row"))
-        progress = _number(entry.get("progress"))
-        if progress is not None and progress > 1:  # a percentage
-            progress /= 100
-        image = entry.get("image") if isinstance(entry.get("image"), str) else ""
-        if image and not URL.match(image):
-            image = os.path.join(folder, *image.split("/")) if ".." not in image else ""
         cards.append(Card(source, entry["package"], int(row) if row is not None else None,
                           entry.get("kind") if entry.get("kind") in CARD_KINDS else "continue", title,
                           str(entry.get("episode") or ""), str(entry.get("label") or ""),
-                          min(max(progress, 0.0), 1.0) if progress is not None else None, image,
+                          _progress(entry.get("progress")), _image(entry.get("image"), folder),
                           int(_number(entry.get("last")) or 0)))
     return cards
+
+
+def read_cards(folder):
+    """(cards, labels) of the companion's file for Seguir viendo, as light as it can be: its continue[]
+    (parse_cards) and each app's name ({package: label}, which finds a service's app by its name, as Mis
+    servicios does), without looking at the banners. ([], {}) without the file."""
+    try:
+        with open(os.path.join(folder, COMPANION_FILE), encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return [], {}
+    if not isinstance(data, dict) or data.get("version") not in COMPANION_VERSIONS or isinstance(data.get("version"),
+                                                                                                    bool):
+        return [], {}
+    labels = {entry["package"]: str(entry.get("label") or "") for entry in data.get("apps") or ()
+              if isinstance(entry, dict) and is_package(entry.get("package"))}
+    return parse_cards(data.get("continue"), folder), labels
+
+
+def cards_folder(profile):
+    """Where the companion's file is, for a call that must not ask Kodi (a listing: Kodi's conditions take
+    its GUI lock): its folder on the TV when it is there, else the dev stand-in in the plugin's profile."""
+    return COMPANION_FOLDER if os.path.isdir(COMPANION_FOLDER) else os.path.join(profile, DEV_FOLDER)
 
 
 def card_launch(card):
@@ -212,14 +263,146 @@ def title_key(title):
     return " ".join(re.sub(r"[^\w\s]", " ", text.casefold()).split())
 
 
-def service_cards(cards, services, shown_titles=()):
-    """The cards of the household's services (Mis servicios: a source key or a package), less the
-    titles Jellyfin's Seguir viendo already shows, the latest first: what the merge by last activity
-    puts among Kodyfin's own cards."""
+# The companion's keys for the services it names (its TvRows.provider), as Mis servicios keys them
+SOURCE_SERVICES = {"netflix": "netflix", "primevideo": "prime", "disneyplus": "disney", "max": "max"}
+
+
+def card_service(card, labels=None):
+    """The service of Mis servicios (kodyfin.providers.Service) whose app published a card: by its app's
+    package, else by the companion's key, else by the app's name on the TV (labels: {package: label}), as
+    Mis servicios finds a service's app (providers.package_on_tv). None for an app of no service there
+    (YouTube, Plex, another Jellyfin app)."""
+    from . import providers
+    for entry in providers.SERVICES:
+        if card.package in entry.packages:
+            return entry
+    if card.source in SOURCE_SERVICES:
+        return providers.service(SOURCE_SERVICES[card.source])
+    label = (labels or {}).get(card.package)
+    if label:
+        for entry in providers.SERVICES:
+            if providers.package_on_tv(entry, {card.package: label}) == card.package:
+                return entry
+    return None
+
+
+def in_services(card, services, labels=None):
+    """Whether a card's app is one of Mis servicios' that are on (services: their keys, or a source or
+    package named there)."""
+    entry = card_service(card, labels)
+    return (entry is not None and entry.key in services) or card.source in services or card.package in services
+
+
+def hide_key(card):
+    """What Ocultar de Seguir viendo keeps of another service's card, as rows.hide_key does of Kodyfin's:
+    (key, marker). The card comes back with new activity there: its app dates it anew (last)."""
+    return "app:{}:{}".format(card.package, title_key(card.title)), str(card.last)
+
+
+# ----- a title Jellyfin has never shows as a service's (the user's rule) ----------------------------
+
+_YEAR = re.compile(r"\((\d{4})\)\s*$")
+
+
+def card_type(card):
+    """The server index's type of a card's title: a series when the card names an episode or is a next one,
+    else a film (the companion gives no type: Watch Next's episodes carry their numbers)."""
+    return "Series" if card.kind == "next" or card.episode.strip() else "Movie"
+
+
+def card_year(card):
+    """The year a card's title ends with ("Dune (2021)"), or None: most give none."""
+    match = _YEAR.search(card.title or "")
+    return int(match.group(1)) if match else None
+
+
+def like_pattern(title):
+    """An SQLite LIKE pattern that finds every spelling of a title in the server index, more than it, which
+    title_key then narrows: ASCII letters and digits as they are (LIKE ignores their case), any other
+    letter one character of any kind (_: the card's "Último" finds "Último" and "Ultimo"; a card's
+    "Ultimo" finds no "Último", and the card stays), anything between them any run (%), open at both ends
+    (a leading "¿" or a trailing year). LIKE is SQLite's fastest scan of the titles (about 1.5 ms a
+    pattern for 19,000 copies on the PC). None for a title with fewer than three ASCII letters or digits,
+    which would match hundreds of titles ("Up" holds in 283): such a card is kept."""
+    text = _YEAR.sub("", title or "").strip()
+    parts, plain = ["%"], 0
+    for char in text:
+        if char.isascii() and char.isalnum():
+            parts.append(char)
+            plain += 1
+        elif char.isalnum():
+            parts.append("_")
+        elif parts[-1] != "%":
+            parts.append("%")
+    if parts[-1] != "%":
+        parts.append("%")
+    return "".join(parts) if plain >= 3 else None
+
+
+def server_has(card, copies, hidden_libraries=()):
+    """Whether the server has a card's title for certain, so Jellyfin's wins and the card goes: among the
+    index's copies ((title, type, year, group, library) rows, the like_pattern finds), those of the same
+    title (title_key), the same type (card_type) and, when the card gives one, the same year, outside the
+    libraries Kodyfin never shows, are all one title: one duplicate group (the copies of a title in several
+    libraries, whatever year each says), or one year (a copy the server could not identify, grouped apart
+    by its title and year). Several titles that could be it, of other groups and years (Matrix of 1999 and
+    of 2021 for a card that names no year), keep the card, as does none."""
+    name, kind, year = title_key(card.title), card_type(card), card_year(card)
+    hidden = set(hidden_libraries)
+    found = [(group, item_year) for title, item_type, item_year, group, library in copies
+             if item_type == kind and library not in hidden and (year is None or item_year == year)
+             and title_key(title) == name]
+    return bool(found) and (len({group for group, _ in found}) == 1 or len({item_year for _, item_year in found}) == 1)
+
+
+def service_cards(cards, services, shown_titles=(), labels=None, hidden=None):
+    """Seguir viendo's cards of the household's other services, the latest first: those of Mis servicios
+    (services: its keys, kodyfin.providers.chosen; a card counts by its service, card_service, or by its
+    source or package named there), continue and next only, one per title (its latest), less the titles
+    Jellyfin's cards show (Jellyfin wins: titles compared without case, accents, punctuation or a trailing
+    year) and those hidden here (hidden: {key: marker}, hide_key). What the merge by last activity puts
+    among Kodyfin's own cards (rows.by_activity)."""
     shown = {title_key(title) for title in shown_titles}
-    kept = [card for card in cards if (card.source in services or card.package in services)
-            and title_key(card.title) not in shown]
-    return sorted(kept, key=lambda card: -card.last)
+    hidden = hidden or {}
+    kept, seen = [], set()
+    for card in sorted(cards, key=lambda card: -card.last):
+        if card.kind not in CONTINUE_KINDS or not in_services(card, services, labels):
+            continue
+        name = title_key(card.title)
+        if name in shown or name in seen:
+            continue
+        key, marker = hide_key(card)
+        if hidden.get(key) == marker:
+            continue
+        seen.add(name)
+        kept.append(card)
+    return kept
+
+
+# What a card says, from the companion's words in the TV's language: its episode ("T1 E3 · La saeta",
+# "S1 E3 · The arrow", "E5") and the time left ("Quedan 1 h 5 min", "38 min left"). Its strings.xml's
+# episode_ref, episode_only, remaining_minutes and remaining_hours.
+_EPISODE = re.compile(r"^\s*(?:[^\W\d_]{1,2}\s*(\d+)\s*(?:·\s*)?)?[^\W\d_]{1,2}\s*(\d+)\s*(?:[·:\-–—]\s*(.*?))?\s*$")
+_LEFT = re.compile(r"(?:(\d+)\s*h\b)?\s*(?:(\d+)\s*min\b)?", re.I)
+
+
+def episode_parts(text):
+    """(season or None, number, its title) of the companion's episode, or None when it says none or
+    cannot be read."""
+    match = _EPISODE.match(text or "")
+    if not match:
+        return None
+    season, number, name = match.groups()
+    return int(season) if season else None, int(number), (name or "").strip()
+
+
+def minutes_left(text):
+    """The minutes the companion's label says are left ("Quedan 1 h 5 min": 65), or None."""
+    for match in _LEFT.finditer(text or ""):
+        hours, minutes = match.groups()
+        if hours or minutes:
+            return int(hours or 0) * 60 + int(minutes or 0)
+    return None
 
 
 def from_kodi(files):

@@ -195,3 +195,38 @@ def test_whole_hours_read_without_minutes(spanish):
     assert present.duration_text(2 * 3600 + 25, spanish) == "2 h"  # to the nearest minute
     assert present.duration_text(5340, spanish) == "1 h 29 min"
     assert present.duration_text(1500, spanish) == "25 min"
+
+
+# ----- another service's card in Seguir viendo (boards L17 and L18) ---------------------------------
+
+def service(title, episode="", label="", kind="continue", progress=None):
+    from kodyfin import apps
+    return apps.Card("netflix", "com.netflix.ninja", 1, kind, title, episode, label, progress, "", 1)
+
+
+def test_a_services_episode_in_progress_reads_as_kodyfins(spanish):
+    card = present.service_card(service("Sombras de Triana", "T1 E3 · La saeta", "Quedan 38 min", progress=0.24),
+                                spanish, "Netflix", plot="OK la abre en Netflix, donde la dejaste.")
+    assert (card.chip, card.remaining, card.percent) == ("T1 · E3", "quedan 38 min", 24)
+    assert card.meta == "Serie · T1 E3 «La saeta»"
+    assert card.plot == "OK la abre en Netflix, donde la dejaste."
+    assert card.title_size == "m"  # its service's line goes over the title (L18): never the largest
+    assert present.service_card(service("Cierzo"), spanish, "Netflix").title_size == "m"
+    assert present.title_size("Cierzo") == "l"
+
+
+def test_a_services_next_episode_and_a_title_without_one(spanish):
+    following = present.service_card(service("Código Atlas", "T2 E8 · Frecuencia", "Siguiente", kind="next"),
+                                     spanish, "atresplayer")
+    assert (following.chip, following.remaining, following.percent) == ("Siguiente · T2 E8", "", 0)
+    film = present.service_card(service("El último verano", "", "Quedan 1 h 5 min", progress=0.41), spanish, "Netflix")
+    assert (film.chip, film.remaining, film.meta, film.percent) == ("Netflix", "quedan 1 h 5 min", "", 41)
+    assert present.service_card(service("Corto", "", "38 min left"), spanish, "Netflix").remaining == "quedan 38 min"
+
+
+def test_what_cannot_be_read_shows_as_the_companion_wrote_it(spanish):
+    odd = present.service_card(service("Especial", "Especial de Navidad", "Casi al final"), spanish, "Netflix")
+    assert (odd.chip, odd.remaining, odd.meta) == ("Netflix", "casi al final", "Especial de Navidad")
+    bare = present.service_card(service("Algo", kind="next"), spanish, "Prime Video")
+    assert (bare.chip, bare.remaining, bare.meta) == ("Siguiente", "", "")
+    assert present.service_card(service("E", "E5", "Quedan 3 min"), spanish, "Netflix").chip == "E5"

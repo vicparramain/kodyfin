@@ -14,9 +14,9 @@
   </variable>
   <!-- The focus below the grid's first row, on a poster or on the letters reached from one: the top
        bar fades out and the grid rises into its room (MyVideoNav.xml) -->
-  <expression name="GridBarAway">[Control.HasFocus(52) | Control.HasFocus(9450)] + [[$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,6)] | [!$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,7)]]</expression>
+  <expression name="GridRisen">[Control.HasFocus(52) | Control.HasFocus(9450)] + [[$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,6)] | [!$EXP[GridHasLetters] + Integer.IsGreater(Container(52).CurrentItem,7)]]</expression>
   <!-- Sorted by title, the jump by letter shows at the right: the grid keeps six columns for it
-       (GridPosterLayouts), seven otherwise -->
+       (GridPosterLayouts), six farther apart otherwise -->
   <expression name="GridHasLetters">[String.IsEqual(Container.Property(kodyfin.sort),title) + String.IsEqual(Container.Property(kodyfin.letters),1)]</expression>
   <!-- A pill's text: dark on the white pill of a filter that is on, light on the others -->
   <variable name="GridUnwatchedText"><value condition="String.IsEqual(Container.Property(kodyfin.unwatched),1)">ink</value><value>body</value></variable>
@@ -80,20 +80,21 @@
     </definition>
   </include>
 
-  <!-- Up from the pills reaches the top bar, on Inicio (a grid is no place of the bar); Left from
-       the first pill does nothing, as at the grid's first column -->
+  <!-- Left from the first pill reaches the rail, as from the grid's first column, at the place the
+       grid was opened from (9009); Up goes nowhere -->
   <include name="GridPills">
     <definition>
       <control type="grouplist" id="8300">
-        <left>92</left>
+        <left>164</left>
         <top>112</top>
         <width>1600</width>
         <height>52</height>
         <orientation>horizontal</orientation>
         <itemgap>6</itemgap>
-        <onleft>noop</onleft>
+        <onleft>SetProperty(kodyfin.railfrom,8300,videos)</onleft>
+        <onleft>9009</onleft>
         <onright>noop</onright>
-        <onup>9003</onup>
+        <onup>noop</onup>
         <ondown condition="Integer.IsGreater(Container(52).NumItems,0)">52</ondown>
         <ondown condition="!Integer.IsGreater(Container(52).NumItems,0)">noop</ondown>
         <onback>9460</onback>
@@ -633,7 +634,7 @@
   <!-- A grid the filters leave empty -->
   <include name="GridEmpty">
     <control type="label">
-      <left>96</left>
+      <left>168</left>
       <top>240</top>
       <width>1500</width>
       <height>40</height>
