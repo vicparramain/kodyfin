@@ -124,6 +124,19 @@ def test_the_dialog_opening_starts_the_server_and_shows_where_and_the_code(kodi)
     assert kodi.root.is_dir()
 
 
+def test_the_phone_hint_shows_until_a_browser_pairs_while_the_dialog_shows(kodi):
+    # Chrome on Android 16 asks for the local network ("dispositivos cercanos") before it opens the page at all
+    kodi.service.handle("open")
+    assert shown(kodi, "hint") == "1"
+    assert pair(kodi, code_of(kodi)) == 200
+    assert not shown(kodi, "hint")  # whoever needed it is through
+    kodi.service.handle("close")
+    kodi.service.handle("open")
+    assert shown(kodi, "hint") == "1"  # the next phone may need it
+    kodi.service.handle("close")
+    assert not shown(kodi, "hint")
+
+
 def test_the_code_pairs_and_goes_as_the_dialog_closes(kodi):
     kodi.service.handle("open")
     code = code_of(kodi)

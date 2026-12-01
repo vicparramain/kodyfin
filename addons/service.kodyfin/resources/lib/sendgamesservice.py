@@ -51,7 +51,7 @@ QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server run
 STOP_JOIN = 3.0  # s the service waits for this thread as it stops
 PREFIX = "kodyfin.sendgames."
 SHOWN = ("address", "qr", "code1", "code2", "code3", "code4", "devices", "state", "line", "file", "bytes",
-         "range", "count")
+         "range", "count", "hint")
 # The page's strings (resources/language), keyed as page.html reads them
 PAGE_STRINGS = {
     "title": 32600, "eyebrow": 32601, "codeTitle": 32602, "codeLead": 32603, "codeDigit": 32604, "pair": 32605,
@@ -242,7 +242,7 @@ class SendGames(object):
             self.dialog = False
             self.pairing.close()
             with HOME.batch():
-                for name in ("code1", "code2", "code3", "code4"):
+                for name in ("code1", "code2", "code3", "code4", "hint"):
                     HOME.clearProperty(PREFIX + name)
                 if self.last.get("state") != "receiving":
                     self.last = {"state": "idle"}
@@ -265,6 +265,9 @@ class SendGames(object):
             HOME.setProperty(PREFIX + "devices", self.devices_label())
             if not receiving:  # no "no network" of an earlier opening while the address is looked up
                 HOME.clearProperty(PREFIX + "state")
+            # A phone's browser may first ask for the local network (Chrome on Android 16 and on iOS): the dialog
+            # says to allow it until a browser pairs while it shows (the page cannot say it: it never loads)
+            HOME.setProperty(PREFIX + "hint", "1")
         address = network_address(self.wait) if started else ""
         with HOME.batch():
             if not started:
@@ -290,7 +293,9 @@ class SendGames(object):
     def paired(self):
         """From the bridge's threads: a browser paired while the dialog shows its code, which counts it at once."""
         if self.dialog:
-            HOME.setProperty(PREFIX + "devices", self.devices_label())
+            with HOME.batch():
+                HOME.setProperty(PREFIX + "devices", self.devices_label())
+                HOME.clearProperty(PREFIX + "hint")  # whoever needed it is through
 
     def status(self, status):
         """From the bridge's threads: kept, and shown while the dialog is."""
