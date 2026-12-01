@@ -678,6 +678,10 @@ def settle_after(frames, anchor, quiet=SETTLE_S, limit=12.0):
 COMPANION_ANSWERED = re.compile(r"Kodi answered after (\d+) ms")
 COMPANION_SENT = re.compile(r"sent \[([^\]]*)\] after (\d+) ms")
 RESUMED = re.compile(r"wm_set_resumed_activity: \[\d+,([^,\]]+)")
+# The companion 0.8.0: Home taken inside Kodyfin (no cover, no Google TV), and a press's cover
+INSIDE_HOME = re.compile(r"HOME in Kodyfin \(held (\d+) ms\): (.+?) (\d+) ms after the release")
+INSIDE_HOME_FAILED = re.compile(r"HOME in Kodyfin \(held \d+ ms\): Kodi did not answer")
+PRESS_COVER = re.compile(r"cover drawn \+(\d+) ms.*?cover down \+(\d+) ms \(([^)]*)\), (to Kodyfin's own entry|fade (\d+) ms)")
 
 
 def pick_trigger(keys, kind):
@@ -706,6 +710,12 @@ def return_result(rec, kind):
     sent = [(at, m.group(1), int(m.group(2))) for at, line in rec.logcat for m in [COMPANION_SENT.search(line)] if m]
     result["companion_answered_ms"] = answered[-1] if answered else None
     result["companion_sent_ms"] = sent[-1][2] if sent else None
+    inside = [m for _, line in rec.logcat for m in [INSIDE_HOME.search(line)] if m]
+    result["inside_ms"] = int(inside[-1].group(3)) if inside else None
+    result["inside_failed"] = any(INSIDE_HOME_FAILED.search(line) for _, line in rec.logcat)
+    covers = [m for _, line in rec.logcat for m in [PRESS_COVER.search(line)] if m]
+    result["cover"] = ({"up_ms": int(covers[-1].group(1)), "down_ms": int(covers[-1].group(2)),
+                        "entry": covers[-1].group(4).startswith("to Kodyfin")} if covers else None)
     if trigger is None:
         result["error"] = "no key"
         return result
@@ -771,6 +781,16 @@ def describe_return(result, out):
     if result["companion_answered_ms"] is not None:
         out("  El companion: Kodi respondió a los {} ms; orden enviada a los {} ms (su propio log).".format(
             result["companion_answered_ms"], result["companion_sent_ms"]))
+    if result.get("inside_ms") is not None:
+        out("  Dentro de Kodyfin: el companion tomó Inicio y avisó a Kodyfin a los {} ms de soltarla; sin cortina "
+            "ni Google TV.".format(result["inside_ms"]))
+    if result.get("inside_failed"):
+        out("  Dentro de Kodyfin: Kodi no respondió a tiempo y el companion dejó pasar el Inicio de Google TV.")
+    if result.get("cover"):
+        cover = result["cover"]
+        out("  Cortina del companion (fondo de la página): de +{} ms a +{} ms, {}.".format(
+            cover["up_ms"], cover["down_ms"], "y luego Inicio sube desde su propio fondo" if cover["entry"]
+            else "con fundido"))
     if result.get("resumed"):
         out("  Ventanas: " + ", ".join("{} ({:+d} ms)".format(component.split("/")[0], at)
                                        for at, component in result["resumed"][:6]))
