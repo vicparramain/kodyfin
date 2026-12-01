@@ -23,11 +23,13 @@ def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     assert clicks[1] == ("System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])")
     # Five tiles in view: the focus walks a row of five, never onto the tile the edge cuts
     assert first.findtext("movement") == "4" and first.findtext("focusposition") == "0"
-    # Tiles of 320x180, Android TV's banner size, 24 px apart, 4 px all round for the ring
+    # Tiles of 320x180, Android TV's banner size, 24 px apart, 4 px all round for the ring; the list
+    # reaches past the banner's control of 640x360 drawn at half (HalfSize), as a list clips what it
+    # draws to its rect before its items' animations
     layouts = next(i for i in ET.parse(SKIN / "AppsIncludes.xml").getroot().iter("include")
                    if i.get("name") == "AppLayouts")
     item = layouts.find("definition/itemlayout")
-    assert (item.get("width"), item.get("height"), first.findtext("height")) == ("344", "188", "188")
+    assert (item.get("width"), item.get("height"), first.findtext("height")) == ("344", "188", "368")
     assert first.findtext("onup") == "5052"
 
 
@@ -102,3 +104,40 @@ def test_seguir_viendos_cards_say_where_they_are_at_the_watched_marks_place():
     lefts = {c.findtext("left"): c.findtext("visible") for c in titles}
     assert "!String.IsEqual(ListItem.Property(marked),true)" in lefts["18"]
     assert "String.IsEqual(ListItem.Property(marked),true)]" in lefts["56"]
+
+
+def test_the_focused_tiles_pictures_are_decoded_at_the_focus_size_and_never_cut():
+    # Kodi 22 decodes a background picture at its control's size, and the focus's 1.06 zoom stretched it
+    # (the TV, 1 December 2026): the focused layout's banner and icon are boxes 1.06 times their size,
+    # shrunk back by AppFocusDecode, so the zoom draws them 1:1; the tiles at rest keep boxes of their own
+    # size. Boxes of twice the size (HalfSize) overflowed the row's list on the right, and the fifth tile
+    # came out cut in half: a list clips what it draws to its rect before its items' animations.
+    root = ET.parse(SKIN / "AppsIncludes.xml").getroot()
+    includes = {i.get("name"): i for i in root.iter("include") if i.get("name")}
+    decode = includes["AppFocusDecode"].find("animation")
+    assert (decode.get("start"), decode.get("end"), decode.get("center")) == ("94.34", "94.34", "0,0")
+    for name, rest, focus in (("AppTile", (320, 180), (339, 191)), ("AjustesAppTile", (176, 99), (187, 105))):
+        params = {p.get("name"): p.get("default") for p in includes[name].findall("param")}
+        assert (int(params["banner_w"]), int(params["banner_h"])) == rest, name
+        assert params["focused"] == "false"
+        assert all(round(r * 1.06) == f for r, f in zip(rest, focus)), name
+        images = [c for c in includes[name].iter("control") if c.get("type") == "image"
+                  and "background" in ET.tostring(c, encoding="unicode")]
+        assert images, name
+        for image in images:
+            only = image.findall("include")
+            assert [(i.get("condition"), i.text) for i in only] == [("$PARAM[focused]", "AppFocusDecode")], name
+    # The focused copies pass the focus size; nothing uses HalfSize any more in the tiles
+    focused = [i for i in root.iter("include") if i.get("content") in ("AppTile", "AjustesAppTile")]
+    move = ET.parse(SKIN / "script-kodyfin-appmove.xml").getroot()
+    focused += [i for i in move.iter("include") if i.get("content") == "AppTile"]
+    assert len(focused) == 3
+    for use in focused:
+        values = {p.get("name"): p.get("value") for p in use.findall("param")}
+        assert values["focused"] == "true"
+    assert ">HalfSize<" not in (SKIN / "AppsIncludes.xml").read_text(encoding="utf-8")
+    # The furthest place the focus reaches (the fifth tile: movement 4 from 0) keeps its box inside the
+    # row's list, whose right edge is the screen's
+    row = next(c for c in ET.parse(SKIN / "Rows.xml").getroot().iter("control") if c.get("id") == "5020")
+    left, width = int(row.findtext("left")), int(row.findtext("width"))
+    assert left + 4 * 344 + 4 + 339 <= left + width

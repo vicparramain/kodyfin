@@ -290,6 +290,11 @@ STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16
 # voice mode draws it larger (MIC_LARGE).
 MIC = [("rect", 9, 3, 6, 11, 3), ("arc", 12, 11, 6.5, 0, 180), ("line", [(12, 17.5), (12, 21)])]
 MIC_LARGE = 72
+# Buscar's Borrar key, beside Borrar todo (28 px in a 64 px key): Lucide's delete, a key pointing left with
+# an x, "M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-7.7-7z; m12 9 6 6; m18 9-6 6"
+BACKSPACE = [("line", [(10, 5), (20, 5)]), ("arc", 20, 7, 2, 270, 360), ("line", [(22, 7), (22, 17)]),
+             ("arc", 20, 17, 2, 0, 90), ("line", [(20, 19), (10, 19), (2.6, 12), (10, 5)]),
+             ("line", [(12, 9), (18, 15)]), ("line", [(18, 9), (12, 15)])]
 
 
 def heart_outline(steps=24):
@@ -367,6 +372,10 @@ CORNER_DARK, CORNER_FROM = 0.85, 0.3
 CARD_SIZE, CARD_RADIUS, CARD_BAR = (352, 198), 14, 6
 # (160x90 since the player's panels grew, 1 December 2026), the fill's curved start STILL_CURVE wide
 STILL_ROW, STILL_ROW_RADIUS, STILL_BAR, STILL_CURVE = (160, 90), 12 * 160 / 288, 5, 7
+# The hero's fades into the page (Home.xml, Mi lista's hero): from the left over 860 px of its 1400, and
+# into the ground at its foot over its last 420 of 820
+HERO_LEFT = [(0, 1.0), (0.28, 0.8), (1, 0)]
+HERO_BOTTOM = [(0, 0), (0.55, 0.85), (1, 1.0)]
 
 
 def build_textures():
@@ -461,13 +470,13 @@ def build_textures():
     # Scrims and overlays (stretched strips).
     # The fades of artwork into the page are white with the fade in their alpha: the skin tints them
     # with the page's colour (colordiffuse="ground"), so they end on it in every mode
-    save(gradient_strip([(0, 1.0), (0.28, 0.8), (1, 0)], 256, vertical=False, color=FADE), "scrims/hero-left.png")
+    save(gradient_strip(HERO_LEFT, 256, vertical=False, color=FADE), "scrims/hero-left.png")
     # Item pages (mockup 33): a stronger left scrim, so the meta line and its age badge read over a
     # bright backdrop: #0A0B0E, .9 at 36 %, .55 at 62 %, clear at its end (the board draws it 1000 px
     # wide; the skin stretches it to 1300, see PageArt in Includes.xml)
     save(gradient_strip([(0, 1.0), (0.36, 0.9), (0.62, 0.55), (1, 0)], 256, vertical=False, color=FADE),
          "scrims/page-left.png")
-    save(gradient_strip([(0, 0), (0.55, 0.85), (1, 1.0)], 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
+    save(gradient_strip(HERO_BOTTOM, 256, vertical=True, color=FADE), "scrims/hero-bottom.png")
     save(gradient_strip([(0, 0), (0.40, 0), (1, 0.7)], 256, vertical=True, color=(0, 0, 0)), "scrims/card.png")
     save(gradient_strip([(0, 0), (0.45, 0), (1, 0.68)], 256, vertical=True, color=(0, 0, 0)), "scrims/poster.png")
     # Under the top bar on the item pages (mockup 48): the ground from .6 at the top to clear, 150 px
@@ -524,7 +533,9 @@ def build_textures():
     outer = np.asarray(rounded_mask(size, size, 88), np.int16)
     inner = np.asarray(rounded_mask(size, size, 84, inset=4), np.int16)
     save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r84.png")
-    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2)
+    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2). The tabs draw them 44 px tall,
+    # so they take the curve's 22 rows at the top and the bottom (border 24,22,24,22; their ring 28,26,28,26):
+    # borders taller than their control overlap, a line across the pill in a fade (lint_skin.py)
     save(white(rounded_mask(2 * 24 + 8, 2 * 24 + 8, 22)), "shapes/r22.png")
     save(icon(20, [("line", [(5, 12), (19, 12)]), ("line", [(13, 6), (19, 12), (13, 18)])], width=2),
          "icons/arrow-right.png")
@@ -573,8 +584,9 @@ SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "a
 
 
 def build_search():
-    """Buscar's mic icon, the keyboard dialog's large one and the glow."""
+    """Buscar's mic and Borrar icons, the keyboard dialog's large mic and the glow."""
     save(icon(28, MIC), "icons/mic.png")
+    save(icon(28, BACKSPACE), "icons/backspace.png")
     save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
     size = SEARCH_GLOW["size"]
     ys, xs = np.mgrid[0:size, 0:size] + 0.5
@@ -892,8 +904,10 @@ INICIO_KINDS = {
     # carousel the title at 506, Seguir viendo's at 770, its captions ending at 1060). Five show
     # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
     # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
-    # never on the tile the edge cuts
-    "apps": (50, 188, 264, 4, "AppLayouts"),
+    # never on the tile the edge cuts. The list is 368 tall, past the tiles: their banner is a control of
+    # 640x360 drawn at half (HalfSize), and a list clips what it draws to its rect in its items'
+    # coordinates before their animations, so at 188 it cut the banners in half
+    "apps": (50, 368, 264, 4, "AppLayouts"),
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
@@ -1472,7 +1486,7 @@ def build_rows():
 
     def row(list_id):
         item = "Container({}).ListItem.".format(list_id)
-        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
+        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
@@ -1509,7 +1523,6 @@ def build_rows():
 
     lines.append("  <!-- ===== Hero ===== -->")
     variable("HeroArt", "art")
-    variable("HeroTone", "tone", "$INFO[{},fallback/tone-,.jpg]")
     variable("HeroLogo", "logo")
     variable("HeroTitle", "title")
     variable("HeroRating", "rating")
@@ -2209,7 +2222,9 @@ SOURCE_DARK, SOURCE_DARK_EDGE = (10, 11, 14, 255), (244, 245, 247, 77)
 SOURCE_MARKS = (
     ("kodyfin", "K.", "archivo", 16, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
 )
-SOURCE_SIZES = ((32, "", 8),)
+# Drawn at twice the 32 px a card shows it (SourceMark: a 48x32 box, keep), so the GUI only ever halves it,
+# with the focus's 1.06 zoom too (the user on the TV, 1 December 2026: the marks "un poco borrosos")
+SOURCE_SIZES = ((64, "", 16),)
 SOURCE_PAD = 7
 LOGO_SIZES = (30, 32, 34, 44)
 LOGO_EDGE = 1.5  # px, at every size
@@ -2277,8 +2292,9 @@ def build_sources():
             save(chip, "sources/{}{}.png".format(key, suffix))
             if dot is not None:
                 save(dot, "sources/{}-dot{}.png".format(key, suffix))
-    # The mask Kodi scales to each logo: a rounded square, its corner a quarter of its side
-    save(white(rounded_mask(128, 128, 32)), "masks/logo.png")
+    # The mask Kodi scales to each logo (30 to 44 px): a rounded square, its corner a quarter of its side, at
+    # 64 px so the GUI's bilinear sampling (no mipmaps) about halves it, where 128 px skipped texels at the corners
+    save(white(rounded_mask(64, 64, 16)), "masks/logo.png")
     for size in LOGO_SIZES:
         radius = size / 4.0
         big = size * SS
@@ -2397,6 +2413,46 @@ def build_notifications():
 CAROUSEL_LEFT = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]
 CAROUSEL_TOP = [(0.0, 0.6), (1.0, 0.0)]
 CAROUSEL_BOTTOM = [(0.0, 0.0), (0.55, 0.85), (1.0, 1.0)]
+
+
+def scrim_profile(stops, length, start, span):
+    """A scrim's alpha at each pixel centre of a picture `length` long, the scrim stretched over its pixels
+    [start, start + span) as the skin draws it, nothing elsewhere."""
+    t = (np.arange(length) + 0.5 - start) / span
+    alpha = np.interp(t, [p for p, _ in stops], [a for _, a in stops])
+    alpha[(t < 0) | (t > 1)] = 0.0
+    return alpha
+
+
+def fade_mask(size, horizontal, vertical, scale=4):
+    """A diffuse mask of a picture `size` drawn (w, h) that fades it into the page as its scrims did: the
+    picture's alpha is what the scrims let through, (1 - a) for each, multiplied. horizontal and vertical:
+    [(stops, start, span)] along each axis. At a quarter of the size: Kodi stretches it smooth."""
+    w, h = size
+    across = np.ones(w)
+    for stops, start, span in horizontal:
+        across *= 1 - scrim_profile(stops, w, start, span)
+    down = np.ones(h)
+    for stops, start, span in vertical:
+        down *= 1 - scrim_profile(stops, h, start, span)
+    alpha = np.outer(down, across)
+    alpha = alpha.reshape(h // scale, scale, w // scale, scale).mean(axis=(1, 3))
+    return white(Image.fromarray((alpha * 255).round().astype(np.uint8), "L"))
+
+
+def build_inicio():
+    """Inicio's backdrops' fades into the page in the pictures' own alpha (diffuse masks, scalediffuse false):
+    the hero's from the left and at its foot (masks/hero.png, 1400x820 at 520,0), and the carousel's at its
+    foot (masks/carousel-foot.png, 1920x900: a strip, Kodi stretches it across). They were scrims of the
+    ground over the pictures, which faded with them as the carousel and the hero took turns (Kodi fades a
+    group control by control), and the pictures' straight edges showed through, a frame across Inicio (the
+    user, 1 December 2026: "dibuja un marco raro en toda la app, al fondo"). A picture that fades into the
+    page itself has no edge to show, and over the ground it looks as its scrims made it. The carousel keeps
+    its left and top scrims, which end on the screen's edges or at nothing: over its two pictures they make
+    the picks' crossfade exact, where two pictures each fading into the page add up in between."""
+    save(fade_mask((1400, 820), [(HERO_LEFT, 0, 860)], [(HERO_BOTTOM, 400, 420)]), "masks/hero.png")
+    save(fade_mask((32, 900), [], [(CAROUSEL_BOTTOM, 560, 340)]), "masks/carousel-foot.png")
+    print("Inicio's masks written to", MEDIA)
 
 
 def build_discovery():
@@ -3358,7 +3414,8 @@ def build_splash():
 
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
-                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "ai", "recap",
+                             "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "inicio", "ai",
+                             "recap",
                              "notifications", "apps", "weather", "themes", "splash", "light"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
@@ -3367,7 +3424,7 @@ def main():
          "mylist": build_mylist, "sources": build_sources, "rail": build_rail, "settings": build_settings,
          "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
-         "discovery": build_discovery, "ai": build_ai, "recap": build_recap,
+         "discovery": build_discovery, "inicio": build_inicio, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
          "splash": build_splash, "light": build_light, "apps": build_apps}[step]()
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Busy indicator (mockup 16): three dots that light up in turn, opacity only, 240 ms each.
      The cycle is 960 ms so it starts and ends with every dot dim. It shows after 300 ms,
-     on a small dark pill so it reads over any artwork. -->
+     on a small dark pill so it reads over any artwork (BusyPill, Includes.xml). -->
 <window>
   <coordinates>
     <left>904</left>
@@ -14,48 +14,12 @@
     <effect type="fade" start="100" end="0" time="160"/>
   </animation>
   <controls>
+    <!-- A rail switch's wait (kodyfin.rail.going: Mi lista's listing, a script starting) is the rail's
+         (RailWait in Includes.xml, the same pill at the same place): the dialog draws nothing then, so
+         one pill shows, never two out of step. Kodi still opens the dialog and waits as ever. -->
     <control type="group">
-      <control type="image">
-        <width>112</width>
-        <height>56</height>
-        <texture border="28" colordiffuse="chip">shapes/r28.png</texture>
-      </control>
-      <control type="image">
-        <left>24</left>
-        <top>20</top>
-        <width>16</width>
-        <height>16</height>
-        <texture colordiffuse="dark.text">masks/circle.png</texture>
-        <animation type="Conditional" condition="true" loop="true" reversible="false">
-          <effect type="fade" start="25" end="100" time="240" delay="0"/>
-          <effect type="fade" start="100" end="25" time="240" delay="240"/>
-          <effect type="fade" start="100" end="100" time="1" delay="959"/>
-        </animation>
-      </control>
-      <control type="image">
-        <left>56</left>
-        <top>20</top>
-        <width>16</width>
-        <height>16</height>
-        <texture colordiffuse="dark.text">masks/circle.png</texture>
-        <animation type="Conditional" condition="true" loop="true" reversible="false">
-          <effect type="fade" start="25" end="100" time="240" delay="240"/>
-          <effect type="fade" start="100" end="25" time="240" delay="480"/>
-          <effect type="fade" start="100" end="100" time="1" delay="959"/>
-        </animation>
-      </control>
-      <control type="image">
-        <left>88</left>
-        <top>20</top>
-        <width>16</width>
-        <height>16</height>
-        <texture colordiffuse="dark.text">masks/circle.png</texture>
-        <animation type="Conditional" condition="true" loop="true" reversible="false">
-          <effect type="fade" start="25" end="100" time="240" delay="480"/>
-          <effect type="fade" start="100" end="25" time="240" delay="720"/>
-          <effect type="fade" start="100" end="100" time="1" delay="959"/>
-        </animation>
-      </control>
+      <visible>String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</visible>
+      <include>BusyPill</include>
     </control>
   </controls>
 </window>

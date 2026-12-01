@@ -68,6 +68,7 @@ XML = "script-kodyfin-search.xml"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
 PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
+MARKS = PROFILE + "marks"  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
@@ -81,6 +82,7 @@ FIRST_KEY = 4100
 KEYS = tuple(range(FIRST_KEY, FIRST_KEY + search.COLUMNS * search.ROWS))
 MIC = 401
 SPACE, DELETE = (402, 412), (403, 413)
+CLEAR = (404, 414)  # Borrar todo, beside Borrar: with the mic (Android) and without
 MOVIES, SHOWS, PEOPLE, TOP = 810, 820, 830, 840
 # The AI's rows: the title it recognised (one wide card, or the available ones of a few), and its row
 # of titles before the library's rows or after them
@@ -88,7 +90,7 @@ FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER = 870, 871, 850, 851
 AI_ROWS = (FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER)
 TITLE_ROWS = (MOVIES, SHOWS, TOP) + AI_ROWS
 RESULT_ROWS = TITLE_ROWS + (PEOPLE,)
-KEYBOARD = KEYS + (MIC,) + SPACE + DELETE
+KEYBOARD = KEYS + (MIC,) + SPACE + DELETE + CLEAR
 READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
 RAIL_BUSCAR = 9001  # the rail's Buscar (Rail in the skin's Includes.xml), the place on show
 CONTENT = 9900  # the skin's way back from the rail: the key it was reached from (kodyfin.search.barfrom)
@@ -308,6 +310,8 @@ class SearchWindow(xbmcgui.WindowXML):
         on_rail = nolock.home_property("kodyfin.rail.stay") == "search"
         if on_rail:
             nolock.HOME.clearProperty("kodyfin.rail.stay")
+        if nolock.home_property("kodyfin.rail.going"):  # a rest's switch: the page fades in now
+            nolock.HOME.clearProperty("kodyfin.rail.going")
         if HOME.getProperty("kodyfin.search.again"):  # brought back by the rail: empty again
             HOME.clearProperty("kodyfin.search.again")
             self.fresh = True
@@ -343,10 +347,14 @@ class SearchWindow(xbmcgui.WindowXML):
                 self.typed(self.query.space())
             elif focus in DELETE:
                 self.typed(self.query.delete())
+            elif focus in CLEAR:
+                self.typed(self.query.erase())
             elif focus == MIC:
                 self.listen()
         elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
-            if focus in TITLE_ROWS:
+            if action_id == CONTEXT_MENU and focus in DELETE:  # a long press of Borrar: Borrar todo
+                self.typed(self.query.erase())
+            elif focus in TITLE_ROWS:
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
             elif action_id == CONTEXT_MENU and focus in KEYBOARD and nolock.holds("System.Platform.Android"):
                 self.listen()
@@ -699,7 +707,7 @@ class SearchWindow(xbmcgui.WindowXML):
             "id": key, "kind": "elsewhere", "type": found["kind"], "tmdb": found["tmdb"],
             "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
             "postertitle": "" if poster else "true", "tone": present.tone({"Id": key}),
-            "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+            "source": "service", "logo": providers.mark_url(found.get("logo") or "", xbmcvfs.translatePath(MARKS)),
             "caption": searchservices.caption(found.get("year"), self.service_texts, found.get("service") or ""),
         })
         if reason is not None:

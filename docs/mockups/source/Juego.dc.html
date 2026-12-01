@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La ficha de un juego: carátula, sistema, partidas y Continuar</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--ground); color:var(--text); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.fill{position:absolute; left:0; top:0; width:100%; height:100%}
+.pix{image-rendering:pixelated; object-fit:cover; display:block}
+.display{font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; text-transform:uppercase; letter-spacing:-0.01em; white-space:nowrap}
+.mono{font-family:'JetBrains Mono', monospace; font-weight:500}
+.rowtitle{position:absolute; height:48px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/48px 'Inter', sans-serif; color:var(--text)}
+.rowtitle i{font:500 21px/48px 'JetBrains Mono', monospace; font-style:normal; color:var(--quiet)}
+.card{position:absolute; width:352px; height:198px; border-radius:14px; overflow:hidden; background:var(--avatar)}
+.box{position:absolute; border-radius:12px; overflow:hidden; background:var(--avatar)}
+.focus{box-shadow:0 0 0 4px var(--text); transform:scale(1.06); z-index:3}
+.caption{position:absolute; margin:0; height:26px; font:500 19px/26px 'JetBrains Mono', monospace; color:var(--body); white-space:nowrap}
+.caption span{color:var(--meta)}
+.btn{display:flex; align-items:center; gap:14px; height:64px; box-sizing:border-box; padding:0 26px 0 22px; border-radius:14px; white-space:nowrap; font:600 24px/1 'Inter', sans-serif}
+.btn.rest{border:1.5px solid var(--line); color:var(--body); background:var(--veil)}
+.btn.focused{background:var(--text); color:var(--ink)}
+.btn i{font:500 21px/1 'JetBrains Mono', monospace; font-style:normal; color:var(--quiet)}
+.boxtitle{position:absolute; left:14px; right:14px; top:14px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; line-height:1.02; text-transform:uppercase; color:#FFFFFF; text-shadow:0 2px 0 rgba(0,0,0,0.55)}
+.boxpub{position:absolute; left:12px; bottom:12px; height:20px; padding:0 7px; border-radius:4px; background:rgba(10,11,14,0.7); font:600 11px/20px 'JetBrains Mono', monospace; letter-spacing:0.12em; color:rgba(255,255,255,0.86)}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- The game's picture as the page's backdrop (a shot of the game), with the item pages' stronger
+     left scrim (spec: Item pages), and its box over the right of it, in its system's shape -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden">
+<img class="pix" alt="" src="{{art}}" style="width:1400px; height:820px">
+</div>
+<div aria-hidden="true" class="abs" style="left:519px; top:0; width:1301px; height:820px; background:linear-gradient(90deg, var(--ground) 0%, {{fade.f90}} 36%, {{fade.f55}} 62%, {{fade.f20}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:380px; width:1920px; height:440px; background:linear-gradient(180deg, {{fade.f0}} 0%, {{fade.f85}} 55%, var(--ground) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:var(--ground)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:150px; background:linear-gradient(180deg, {{fade.f60}} 0%, {{fade.f0}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, {{fade.f85}} 0%, {{fade.f0}} 70%)"></div>
+
+<!-- The box: 1.25 times the row's size (518 x 375 for a Super Nintendo box), its edge a hairline -->
+<div class="box" style="left:{{cover.x}}px; top:150px; width:{{cover.w}}px; height:{{cover.h}}px; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.14)">
+<img class="pix fill" alt="" src="{{cover.art}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0) 48%)"></div>
+<span class="boxtitle" style="left:20px; right:20px; top:20px; font-size:38px">{{title}}</span>
+<span class="boxpub" style="left:16px; bottom:16px; height:24px; padding:0 9px; font-size:13px; line-height:24px">{{pub}}</span>
+</div>
+
+<p class="abs display" style="left:168px; top:132px; font-size:84px; line-height:0.95; color:var(--text)">{{title}}</p>
+<p class="abs mono" style="left:168px; top:231px; font-size:24px; line-height:30px; color:var(--body); white-space:nowrap">{{meta}}</p>
+<p class="abs mono" style="left:168px; top:274px; font-size:21px; line-height:28px; color:var(--meta); white-space:nowrap">{{credits}}</p>
+
+<!-- Where it was left: the newest save's picture and when; Continuar loads it -->
+<div class="card" style="left:168px; top:328px; width:192px; height:108px; border-radius:10px">
+<img class="pix fill" alt="" src="{{lastSave}}">
+</div>
+<p class="abs" style="left:384px; top:344px; font:600 24px/30px 'Inter', sans-serif; color:var(--text); white-space:nowrap">Sigues donde lo dejaste</p>
+<p class="abs mono" style="left:384px; top:382px; font-size:21px; line-height:28px; color:var(--meta); white-space:nowrap">Guardada al salir, hoy a las 21:40 · 6 h 12 min jugadas</p>
+
+<div class="abs" style="left:168px; top:476px; display:flex; gap:16px">
+<div class="btn focused"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M7 5v14l11-7z" fill="currentColor"></path></svg>Continuar</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>Desde el principio</div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="13" height="13" rx="2.5"></rect><path d="M8 4h9.5A2.5 2.5 0 0 1 20 6.5V16"></path></svg>Partidas guardadas<i>4</i></div>
+<div class="btn rest"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 6.5h9.6a4.2 4.2 0 0 1 4.1 3.4l1.1 5.6a2.6 2.6 0 0 1-4.6 2.1l-1.6-2.1H8.2l-1.6 2.1a2.6 2.6 0 0 1-4.6-2.1l1.1-5.6a4.2 4.2 0 0 1 4.1-3.4z"></path><path d="M7.6 9.4v3.8M5.7 11.3h3.8"></path></svg>Mando</div>
+</div>
+<p class="abs mono" style="left:168px; top:560px; font-size:17px; line-height:22px; color:var(--quiet); white-space:nowrap">{{hint}}</p>
+
+<!-- Its saves, the newest first: each the picture of where it was saved -->
+<div class="rowtitle" style="left:168px; top:612px"><b>Partidas guardadas</b><i>4</i></div>
+<sc-for list="{{saves}}" as="s">
+<div class="card" style="left:{{s.x}}px; top:662px">
+<img class="pix fill" alt="" src="{{lastSave}}" style="object-position:{{s.pos}}">
+</div>
+<p class="caption" style="left:{{s.x}}px; top:872px">{{s.name}}<span>{{s.when}}</span></p>
+</sc-for>
+<div class="rowtitle" style="left:168px; top:932px"><b>Más de Super Nintendo</b></div>
+<sc-for list="{{more}}" as="b">
+<div class="box" style="left:{{b.x}}px; top:982px; width:414px; height:300px">
+<img class="pix fill" alt="" src="{{b.art}}" style="filter:{{b.hue}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0) 48%)"></div>
+<span class="boxtitle" style="font-size:30px">{{b.title}}</span>
+</div>
+</sc-for>
+
+<!-- The weather and the clock -->
+<svg aria-hidden="true" class="abs" style="left:1609px; top:53px" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--body)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.2A5 5 0 0 0 9 4a5 5 0 0 0 0 10M7.5 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 7.5 20z"></path></svg>
+<p class="abs mono" style="left:1641px; top:48px; width:61px; height:40px; text-align:right; font-size:28px; line-height:40px; color:var(--body)">18°</p>
+<p class="abs mono" style="right:72px; top:42px; height:50px; font-size:42px; line-height:50px; color:var(--clock)">21:58</p>
+
+<!-- The rail, Juegos the place it was opened from -->
+<sc-for list="{{rail}}" as="it">
+<div role="img" aria-label="{{it.label}}" class="abs" style="left:18px; top:{{it.top}}px; width:76px; height:64px; border-radius:14px; background:{{it.bg}}; transform:{{it.zoom}}">
+<svg aria-hidden="true" class="abs" style="left:22px; top:16px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{it.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><sc-for list="{{it.icon}}" as="d"><path d="{{d}}"></path></sc-for></svg>
+</div>
+</sc-for>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const mode = this.props.mode ?? 'dark';
+    const V = J.vars(T, mode, this.props.accent ?? 'mint');
+    const P = V.P, f = V.fade;
+    const g = J.GAMES.faro, S = J.SYSTEMS[g.sys];
+    const k = 1.25, cw = Math.round(S.box[0] * k), ch = Math.round(S.box[1] * k);
+    const saves = [['Al salir', ' · hoy, 21:40', '50% 50%'], ['Partida 3', ' · ayer, 23:05', '0% 30%'],
+                   ['Partida 2', ' · 28 nov, 19:12', '100% 70%'], ['Partida 1', ' · 20 nov, 22:47', '20% 100%']]
+      .map((s, i) => ({ name: s[0], when: s[1], pos: s[2], x: 168 + i * 376 }));
+    const more = ['paramo', 'rally', 'pinguino', 'nimbo'].map((id, i) => ({ title: J.GAMES[id].title, art: J.boxArt(id), hue: J.hue(id), x: 168 + i * 438 }));
+    return {
+      vars: V.css + '; --veil:' + (mode === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(10,11,14,0.4)'),
+      fade: { f0: f(0), f20: f(0.2), f55: f(0.55), f60: f(0.6), f85: f(0.85), f90: f(0.9) },
+      art: J.wide('faro', 128, 72), lastSave: J.frame('faro'),
+      cover: { x: 1824 - cw, w: cw, h: ch, art: J.boxArt('faro') },
+      title: g.title, pub: g.pub,
+      meta: S.name + ' · ' + g.year + ' · ' + g.players + ' · ' + g.genre,
+      credits: 'Desarrollo ' + g.dev + ' · Edición Lince Digital',
+      hint: 'Mantén OK para más opciones',
+      saves: saves, more: more,
+      rail: J.rail(P, 'games', '')
+    };
+  }
+}
+</script>
+</body>
+</html>

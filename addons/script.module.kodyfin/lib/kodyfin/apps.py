@@ -6,9 +6,10 @@ Where the apps come from:
   (COMPANION_FOLDER): version 2, apps[{package, label, image, kind}] (the apps with a TV entry),
   last_app (the app in front last), written (ms), system (what it can open), continue[] (every app's
   Continue watching, which Seguir viendo merges with Kodyfin's own: service_cards, below) and, for a
-  later step, youtube; beside it banners/<package>.png, 352x198 (the app's own TV banner, or its icon
-  letterboxed: kind says which). Kodi reads it with its All files access; unreadable, it counts as
-  missing.
+  later step, youtube; beside it banners/<package>.png (the app's own TV banner, or its icon letterboxed:
+  kind says which), 640x360 from 0.6.0 for Inicio's 320x180 tiles (352x198 before), and from 0.6.1
+  banners/<package>-small.png, 352x198, for the tiles drawn at half that (small_banner). Kodi reads it
+  with its All files access; unreadable, it counts as missing.
 - Without it, Kodi's own listing of Android apps (androidapp://sources/apps/: a label and an icon
   per app with a launcher entry, phone or TV; CAndroidAppDirectory). from_kodi turns it into the
   same Listing.
@@ -299,69 +300,15 @@ def hide_key(card):
     return "app:{}:{}".format(card.package, title_key(card.title)), str(card.last)
 
 
-# ----- a title Jellyfin has never shows as a service's (the user's rule) ----------------------------
-
-_YEAR = re.compile(r"\((\d{4})\)\s*$")
-
-
-def card_type(card):
-    """The server index's type of a card's title: a series when the card names an episode or is a next one,
-    else a film (the companion gives no type: Watch Next's episodes carry their numbers)."""
-    return "Series" if card.kind == "next" or card.episode.strip() else "Movie"
-
-
-def card_year(card):
-    """The year a card's title ends with ("Dune (2021)"), or None: most give none."""
-    match = _YEAR.search(card.title or "")
-    return int(match.group(1)) if match else None
-
-
-def like_pattern(title):
-    """An SQLite LIKE pattern that finds every spelling of a title in the server index, more than it, which
-    title_key then narrows: ASCII letters and digits as they are (LIKE ignores their case), any other
-    letter one character of any kind (_: the card's "Último" finds "Último" and "Ultimo"; a card's
-    "Ultimo" finds no "Último", and the card stays), anything between them any run (%), open at both ends
-    (a leading "¿" or a trailing year). LIKE is SQLite's fastest scan of the titles (about 1.5 ms a
-    pattern for 19,000 copies on the PC). None for a title with fewer than three ASCII letters or digits,
-    which would match hundreds of titles ("Up" holds in 283): such a card is kept."""
-    text = _YEAR.sub("", title or "").strip()
-    parts, plain = ["%"], 0
-    for char in text:
-        if char.isascii() and char.isalnum():
-            parts.append(char)
-            plain += 1
-        elif char.isalnum():
-            parts.append("_")
-        elif parts[-1] != "%":
-            parts.append("%")
-    if parts[-1] != "%":
-        parts.append("%")
-    return "".join(parts) if plain >= 3 else None
-
-
-def server_has(card, copies, hidden_libraries=()):
-    """Whether the server has a card's title for certain, so Jellyfin's wins and the card goes: among the
-    index's copies ((title, type, year, group, library) rows, the like_pattern finds), those of the same
-    title (title_key), the same type (card_type) and, when the card gives one, the same year, outside the
-    libraries Kodyfin never shows, are all one title: one duplicate group (the copies of a title in several
-    libraries, whatever year each says), or one year (a copy the server could not identify, grouped apart
-    by its title and year). Several titles that could be it, of other groups and years (Matrix of 1999 and
-    of 2021 for a card that names no year), keep the card, as does none."""
-    name, kind, year = title_key(card.title), card_type(card), card_year(card)
-    hidden = set(hidden_libraries)
-    found = [(group, item_year) for title, item_type, item_year, group, library in copies
-             if item_type == kind and library not in hidden and (year is None or item_year == year)
-             and title_key(title) == name]
-    return bool(found) and (len({group for group, _ in found}) == 1 or len({item_year for _, item_year in found}) == 1)
-
-
 def service_cards(cards, services, shown_titles=(), labels=None, hidden=None):
     """Seguir viendo's cards of the household's other services, the latest first: those of Mis servicios
     (services: its keys, kodyfin.providers.chosen; a card counts by its service, card_service, or by its
     source or package named there), continue and next only, one per title (its latest), less the titles
-    Jellyfin's cards show (Jellyfin wins: titles compared without case, accents, punctuation or a trailing
-    year) and those hidden here (hidden: {key: marker}, hide_key). What the merge by last activity puts
-    among Kodyfin's own cards (rows.by_activity)."""
+    Kodyfin's own cards in the row show (one card a title, Kodyfin's: titles compared without case, accents,
+    punctuation or a trailing year) and those hidden here (hidden: {key: marker}, hide_key). A title the
+    server has but Kodyfin's row does not stays the service's: what is in progress there is that service's
+    (the user's choice, 1 December 2026). What the merge by last activity puts among Kodyfin's own cards
+    (rows.by_activity)."""
     shown = {title_key(title) for title in shown_titles}
     hidden = hidden or {}
     kept, seen = [], set()
@@ -580,6 +527,24 @@ def addable(state):
                    for package, info in state["apps"].items()
                    if package not in state["order"] and package not in EXCLUDED and package in state["known"]),
                   key=lambda app: (app.label.casefold(), app.package))
+
+
+# The companion's second copy of a banner (0.6.1 on), beside the first: 352x198, for Ajustes' 176x99 tiles and
+# Añadir app's 71x40. Kodi 22 resizes nothing as it caches a picture and its GUI has no mipmaps, so the
+# 640x360 banner drawn there skipped texels; drawn at half its size, a picture is only halved.
+SMALL = "-small"
+
+
+def small_banner(image, exists=os.path.isfile):
+    """The companion's small copy of a banner (banners/<package>-small.png) when it wrote one, else the
+    banner itself: an older companion's, or a picture that is not the companion's."""
+    if not image or "://" in image:
+        return image
+    root, extension = os.path.splitext(image)
+    if extension.lower() != ".png" or root.endswith(SMALL):
+        return image
+    small = root + SMALL + extension
+    return small if exists(small) else image
 
 
 def look(kind, image):

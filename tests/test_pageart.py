@@ -1,0 +1,142 @@
+"""The art at the top right as screens change (CLAUDE.md's skin notes: Kodi fades a group control by
+control, so scrims fading with the art under them let its straight edges through; a placeholder under
+a picture shows until the picture is ready)."""
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+SKIN = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i"
+GOING = "Window(Home).Property(kodyfin.rail.going)"
+
+
+def include(name, file="Includes.xml"):
+    root = ET.parse(SKIN / file).getroot()
+    found = [node for node in root.iter("include") if node.get("name") == name]
+    assert len(found) == 1, name
+    return found[0]
+
+
+def images(node):
+    return [control for control in node.iter("control") if control.get("type") == "image"]
+
+
+def texture(control):
+    found = control.find("texture")
+    return (found.text or "") if found is not None else ""
+
+
+def animations(control):
+    return [(anim.get("type") or (anim.text or "").strip(), anim) for anim in control.findall("animation")]
+
+
+def fades(anim):
+    effects = anim.findall("effect")
+    return anim.get("effect") == "fade" or any(effect.get("type") == "fade" for effect in effects)
+
+
+def test_inicio_never_fades_its_page_its_ground_comes_and_goes_over_it():
+    home = ET.parse(SKIN / "Home.xml").getroot()
+    content = next(group for group in home.find("controls").findall("control")
+                   if group.get("type") == "group" and group.find("include") is not None
+                   and any((inc.text or "") == "InicioRows" for inc in group.iter("include")))
+    assert all((inc.text or "") != "PageClose" for inc in content.findall("include"))
+    for kind, anim in animations(content):
+        assert kind != "WindowOpen" or not fades(anim), "the content only slides as Inicio opens"
+    # over the page, under the clock and the rail, which stay
+    names = [(child.text or "").strip() or child.get("content") or "" for child in home.find("controls")]
+    cover = names.index("ScreenCover")
+    assert names.index("Clock") > cover and names.index("Rail") > cover
+
+
+def test_the_screen_cover_comes_in_on_a_rest_and_a_close_and_goes_as_a_screen_arrives():
+    rest, window = images(include("ScreenCover"))
+    for control in (rest, window):
+        assert texture(control) == "white.png" and control.find("texture").get("colordiffuse") == "ground"
+    conditional = [anim for kind, anim in animations(rest) if kind == "Conditional"]
+    assert {(anim.get("start"), anim.get("end"), anim.get("condition")) for anim in conditional} == {
+        ("100", "0", "String.IsEmpty({})".format(GOING)), ("0", "100", "!String.IsEmpty({})".format(GOING))}
+    assert all(anim.get("reversible") == "false" for anim in conditional)
+    kinds = dict(animations(window))
+    opening, closing = kinds["WindowOpen"].find("effect"), kinds["WindowClose"].find("effect")
+    assert (opening.get("start"), opening.get("end")) == ("100", "0") and kinds["WindowOpen"].get("condition") is None
+    assert (closing.get("start"), closing.get("end")) == ("0", "100")
+    assert kinds["WindowClose"].get("condition") == "String.IsEmpty({})".format(GOING)
+
+
+def test_a_tone_shows_only_for_a_title_with_no_art():
+    pictures = images(include("PagePictures"))
+    tones = [control for control in pictures if "fallback/tone-" in texture(control)]
+    assert len(tones) == 2
+    for tone in tones:
+        assert "String.IsEmpty(Container.Property(kodyfin.fanart))" in tone.find("visible").text
+    mylist = images(include("MyListPictures", "MyListIncludes.xml"))
+    tone = next(control for control in mylist if texture(control) == "$VAR[ListHeroTone]")
+    assert "!$EXP[ListHeroHasArt]" in tone.find("visible").text
+
+
+
+def hero_group():
+    """Inicio's hero: the group shown while the carousel is not (Home.xml)."""
+    home = ET.parse(SKIN / "Home.xml").getroot()
+    return next(group for group in home.iter("control") if group.get("type") == "group"
+                and (group.findtext("visible") or "") == "!$EXP[CarouselOn]")
+
+
+def test_inicio_hero_has_no_tone_and_its_backdrop_fades_into_the_page_itself():
+    # The user on the TV, 1 December 2026: the hero's tone (a Netflix card of Seguir viendo) was a box of
+    # colour the next backdrop crossed as a rectangle, and the scrims faded with the art as the hero and
+    # the carousel took turns, its edges showing: a frame across Inicio
+    pictures = images(hero_group())
+    assert not [control for control in pictures if "Tone" in texture(control) or "tone-" in texture(control)]
+    assert not [control for control in pictures if texture(control).startswith("scrims/")]
+    art = next(control for control in pictures if texture(control) == "$VAR[HeroArt]")
+    found = art.find("texture")
+    assert found.get("diffuse") == "masks/hero.png" and found.get("scalediffuse") == "false"
+    assert found.get("background") == "true" and art.findtext("aspectratio") == "scale"
+
+
+def test_the_carousels_backdrops_fade_into_the_page_at_their_foot_and_the_one_left_goes_after_a_fade():
+    art = images(include("CarouselArt", "CarouselIncludes.xml"))
+    for control in art:
+        assert control.find("texture").get("diffuse") == "masks/carousel-foot.png", texture(control)
+    backdrop = next(control for control in art if "Art(fanart)" in texture(control))
+    assert backdrop.find("texture").get("scalediffuse") == "false"
+    carousel = include("Carousel", "CarouselIncludes.xml")
+    scrims = [texture(control) for control in images(carousel) if texture(control).startswith("scrims/")]
+    assert scrims == ["scrims/carousel-left.png", "scrims/carousel-top.png"]  # the foot is the pictures' own
+    shown = next(group for group in carousel.iter("control") if group.get("type") == "group"
+                 and any(inc.get("content") == "CarouselArt"
+                         and [param.get("value") for param in inc.findall("param")] == ["Container(5050).ListItem"]
+                         for inc in group.findall("include")))
+    goes = [anim for kind, anim in animations(shown) if kind == "Conditional"]
+    assert [(anim.get("start"), anim.get("end"), anim.get("delay"), anim.get("reversible")) for anim in goes] == [
+        ("100", "0", "600", "false")]
+
+
+def test_inicio_masks_are_the_scrims_they_replace():
+    import sys
+    sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
+    import numpy as np
+    from PIL import Image
+    import skin_assets
+    media = SKIN.parent / "media"
+    hero = np.asarray(Image.open(media / "masks" / "hero.png"))[..., 3]
+    built = np.asarray(skin_assets.fade_mask((1400, 820), [(skin_assets.HERO_LEFT, 0, 860)],
+                                             [(skin_assets.HERO_BOTTOM, 400, 420)]))[..., 3]
+    assert hero.shape == (205, 350) and np.abs(hero.astype(int) - built).max() <= 1
+    assert hero[:, 0].max() == 0 and hero[-1, :].max() == 0 and hero[0, -1] == 255  # no edge at 520 or 820
+    foot = np.asarray(Image.open(media / "masks" / "carousel-foot.png"))[..., 3]
+    assert foot[-1].max() == 0 and foot[:139].min() == 255  # whole above 560, nothing at 900
+
+
+def test_scrims_never_fade_with_the_art_under_them():
+    for name, file in (("PagePictures", "Includes.xml"), ("MyListPictures", "MyListIncludes.xml")):
+        pictures = images(include(name, file))
+        scrims = [control for control in pictures if texture(control).startswith("scrims/")]
+        assert scrims, name
+        for scrim in scrims:
+            assert not scrim.findall("animation") and not scrim.findall("include"), (name, texture(scrim))
+        art = [control for control in pictures if not texture(control).startswith("scrims/")]
+        for control in art:  # the pictures fade out as the window closes or a rest begins, as the page does
+            assert any((inc.text or "") == "PageClose" for inc in control.findall("include")), (name, texture(control))
+
