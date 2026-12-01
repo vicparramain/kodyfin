@@ -804,8 +804,8 @@ class Bridge(object):
                 return status, name
             if not room_for(self.free(), request.size, self.reserved()):
                 return "space", None
-            if self.state == "done":  # a new batch: the count starts again
-                self.received = 0
+            if self.state != "receiving":  # a new batch: the count starts again, and its end is still to come
+                self.received, self.ended = 0, False
             upload = Upload(request, name, self.clock())
             self.flight[fold(name)] = upload
             self.state = "receiving"
@@ -867,9 +867,10 @@ class Bridge(object):
         self.hooks.status(status)
 
     def batch_over(self):
-        """The page has sent the last file of its batch."""
+        """The page has sent the last file of its batch (one that sent nothing leaves no mark for the next)."""
         with self.lock:
-            self.ended = True
+            if self.state == "receiving":
+                self.ended = True
 
     def tick(self):
         """Once a second: a batch that has ended (the page said so, or SCAN_QUIET s with nothing arriving)

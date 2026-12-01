@@ -601,6 +601,21 @@ def test_a_batch_of_files_already_there_asks_no_scan(bridge):
     assert bridge.host_hooks.scans == 0
 
 
+def test_a_batch_that_sent_nothing_leaves_no_end_for_the_next(bridge):
+    cookie = pair(bridge)
+    bridge.root_path.mkdir(exist_ok=True)
+    (bridge.root_path / "a.gb").write_bytes(b"a")
+    assert upload(bridge, cookie, "a.gb", b"a")[1]["status"] == "exists"
+    ask(bridge, "POST", "/api/done", b"{}", cookie)  # its end: nothing came
+    assert upload(bridge, cookie, "b.gb", b"b")[0] == 201  # the next batch's first file
+    bridge.tick()  # between its files: not its end
+    assert bridge.host_hooks.scans == 0
+    assert upload(bridge, cookie, "c.gb", b"c")[0] == 201
+    ask(bridge, "POST", "/api/done", b"{}", cookie)
+    bridge.tick()
+    assert bridge.host_hooks.scans == 1 and bridge.host_hooks.statuses[-1] == {"state": "done", "count": 2}
+
+
 def test_writes_keep_a_pace_while_something_plays(bridge):
     cookie = pair(bridge)
     clock, slept = Clock(time.monotonic()), []
