@@ -438,6 +438,25 @@ def frame_marks(frames, times, pressed, ground):
     return marks
 
 
+def sheet(frames, times, pressed, marks, path, count=16, span=1.6):
+    """count frames from the key to span seconds after it, tiled with their times and the marks (--keep):
+    what the first frame and the page complete were."""
+    from PIL import Image, ImageDraw
+    height, width = frames.shape[1:3]
+    columns = 4
+    canvas = Image.new("RGB", (width * columns, (height + 14) * ((count + columns - 1) // columns)), "black")
+    draw = ImageDraw.Draw(canvas)
+    for slot in range(count):
+        moment = pressed + span * slot / (count - 1)
+        index = max(0, min(len(times) - 1, next((i for i, t in enumerate(times) if t >= moment), len(times) - 1)))
+        x, y = (slot % columns) * width, (slot // columns) * (height + 14)
+        canvas.paste(Image.fromarray(frames[index]), (x, y + 14))
+        shown = (times[index] - pressed) * 1000
+        near = [key for key, value in marks.items() if abs(value - shown) < 50]
+        draw.text((x + 2, y), "{:.0f} ms {}".format(shown, " ".join(near)), fill="white")
+    canvas.save(path)
+
+
 def ground_luma():
     """The page's ground (colours/<theme>: ground), as the frames' luma would see it: the content area of
     a frame with nothing on it is not to be had, so the theme's colour itself."""
@@ -521,6 +540,8 @@ def one_run(name, transition, args, folder, number, ground):
         else:
             captured, times = frames.stop(folder, pressed)
         marks = frame_marks(captured, times, pressed, ground)
+        if args.keep and captured is not None:
+            sheet(captured, times, pressed, marks, Path(folder) / "{}-{}.png".format(name, number))
     lines = []
     if args.log:
         time.sleep(0.6)  # Kodi writes its log a moment later
@@ -772,6 +793,7 @@ def main():
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--no-log", dest="log", action="store_false")
     parser.add_argument("--no-frames", dest="frames", action="store_false")
+    parser.add_argument("--keep", action="store_true", help="a sheet of each run's frames in the session folder")
     args = parser.parse_args()
     if args.command == "list":
         for name, transition in transitions().items():
