@@ -309,6 +309,8 @@ class SearchWindow(xbmcgui.WindowXML):
         on_rail = nolock.home_property("kodyfin.rail.stay") == "search"
         if on_rail:
             nolock.HOME.clearProperty("kodyfin.rail.stay")
+        if nolock.home_property("kodyfin.rail.going"):  # a rest's switch: the page fades in now
+            nolock.HOME.clearProperty("kodyfin.rail.going")
         if HOME.getProperty("kodyfin.search.again"):  # brought back by the rail: empty again
             HOME.clearProperty("kodyfin.search.again")
             self.fresh = True

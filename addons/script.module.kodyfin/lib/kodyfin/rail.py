@@ -2,15 +2,25 @@
 
 Each icon tells service.kodyfin as it takes the focus while its place is not on show (the skin's
 NotifyAll(service.kodyfin,rail.<place>), which the service hears as Other.rail.<place>). Should the focus
-still be on that icon REST seconds later, in the same window, the service names the place in Window(Home)'s
-kodyfin.rail.go and focuses the rail's relay (GO) with two builtins (opening), which opens it as OK on the
-icon does: the place opens under the rail and the focus stays on its icon, as on Google TV's tabs. Passing an icon with Up and Down
+still be on that icon REST seconds later, in the same window, the page fades out at once (fading: the skin's
+PageClose reads kodyfin.rail.going), and FADE seconds later, the focus still there, the service names the
+place in Window(Home)'s kodyfin.rail.go and focuses the rail's relay (GO) with two builtins (opening), which
+opens it as OK on the icon does: the place opens under the rail, fades in as soon as it can draw, and the
+focus stays on its icon, as on Google TV's tabs. A focus that moves on during the fade brings the page back. Passing an icon with Up and Down
 opens nothing: each newer focus takes the place of the one before it.
 
 No Kodi here: the service's resources/lib/railwatch.py does the waiting and the asking.
 """
 
-REST = 0.35  # s the focus rests on an icon before its place opens
+REST = 0.35  # s the focus rests on an icon before its place starts to open
+# s the page takes to fade out (PageClose in the skin's Includes.xml: 180 ms) before the switch, so the
+# window leaves with nothing left to fade and the next place can draw at once
+FADE = 0.2
+GOING_PROPERTY = "kodyfin.rail.going"
+# Places whose window a script opens (Buscar, Ajustes): it starts at once, its second or so of starting
+# hides behind the page's fade, and the old window stays on show until its own opens. The others (Inicio,
+# Mi lista) are Kodi's windows, which would cut the page as they open: they wait for the fade.
+SCRIPTS = ("search", "settings")
 ICONS = {"search": 9001, "home": 9003, "mylist": 9002, "settings": 9005}
 GO = 9010  # the rail's hidden relay: opens the place kodyfin.rail.go names, unless it is on show
 GO_PROPERTY = "kodyfin.rail.go"
@@ -23,6 +33,21 @@ def place_of(sender, method):
         return None
     place = method[len(MESSAGE):]
     return place if place in ICONS else None
+
+
+def fading(place):
+    """The builtin that starts a rest's switch: the page fades out at once, as one (the skin's PageClose)."""
+    return "SetProperty({},{},home)".format(GOING_PROPERTY, place)
+
+
+def unfading():
+    """The page back, the rest let go of (the focus moved on while the page faded)."""
+    return "ClearProperty({},home)".format(GOING_PROPERTY)
+
+
+def waits(place):
+    """Whether the switch waits for the page's fade (FADE) before it opens the place."""
+    return place not in SCRIPTS
 
 
 def opening(place):
