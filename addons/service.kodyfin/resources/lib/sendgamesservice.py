@@ -44,7 +44,7 @@ QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server run
 STOP_JOIN = 3.0  # s the service waits for this thread as it stops
 PREFIX = "kodyfin.sendgames."
 SHOWN = ("address", "qr", "code1", "code2", "code3", "code4", "devices", "state", "line", "file", "bytes",
-         "percent", "count")
+         "range", "count")
 # The page's strings (resources/language), keyed as page.html reads them
 PAGE_STRINGS = {
     "title": 32600, "eyebrow": 32601, "codeTitle": 32602, "codeLead": 32603, "codeDigit": 32604, "pair": 32605,
@@ -273,14 +273,18 @@ class SendGames(object):
                 HOME.setProperty(PREFIX + "file", status.get("name") or "")
                 HOME.setProperty(PREFIX + "bytes", self.host.line(BYTES).format(sendgames.size_label(done, decimal),
                                                                          sendgames.size_label(size, decimal), percent))
-                HOME.setProperty(PREFIX + "percent", str(percent))
+                # The bar: a ranges control's "start,end" percentages, plain numbers only (Kodi aborts on
+                # anything else), from 1 % on, as a fill narrower than its round ends cannot be round
+                HOME.setProperty(PREFIX + "range", "0,{}".format(percent) if percent >= 1 else "")
                 HOME.setProperty(PREFIX + "state", "receiving")
             elif state == "done":
                 count = status.get("count") or 0
                 HOME.setProperty(PREFIX + "count", self.host.line(RECEIVED_ONE) if count == 1
                                  else self.host.line(RECEIVED).format(count))
+                HOME.setProperty(PREFIX + "range", "")
                 HOME.setProperty(PREFIX + "state", "done")
             else:
+                HOME.setProperty(PREFIX + "range", "")
                 HOME.setProperty(PREFIX + "state", "ready")
 
 
