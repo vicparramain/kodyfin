@@ -285,7 +285,23 @@
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home)">SetFocus(9003)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist)">SetFocus(9002)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings)">SetFocus(9005)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search) + [$PARAM[search_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + [$PARAM[home_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + [$PARAM[mylist_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings) + [$PARAM[settings_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus>ClearProperty(kodyfin.rail.go,home)</onfocus>
+        </control>
+        <!-- While a rest's next place loads (kodyfin.rail.going: Mi lista's listing, Buscar's and Ajustes'
+             scripts starting), three quiet dots where the page was, after 400 ms: a short switch shows
+             none. The next window draws them from its first frame while the name holds, so they carry
+             over, and they fade as its page comes in. -->
+        <control type="group">
+          <left>1004</left>
+          <top>532</top>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</visible>
+          <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+          <include>BusyDots</include>
         </control>
         <!-- To the rail at the place on show: Left from the first card of a page's row, where the
              window has more than one place (the video window); Inicio where none is marked -->
@@ -1477,9 +1493,17 @@
        CloseWindowSync), so the page no longer vanishes in one frame before the next place fades in.
        Not as the page hides for another listing (a Hidden fade there lost the focus). -->
   <include name="PageClose">
-    <animation type="WindowClose" reversible="false">
+    <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="100" end="0" time="160"/>
     </animation>
+    <!-- A rest on the rail (kodyfin.rail.going, set by service.kodyfin's rail watch): the page fades out at
+         once, as one, while the rail and the clock stay; the window then leaves with no close animation
+         (the one above: the render loop it plays in held the next place back). The next place's window
+         opens with the name still set, so its page starts faded, and comes in as the window clears it
+         (Home's onload, the video window's 9900 once its listing is the page's, Buscar's and Ajustes'
+         onInit). One-way fades both ways, as Rise slides: a reversible fade played back ran late. -->
+    <animation effect="fade" start="100" end="0" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+    <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
   </include>
   <!-- An item page's row holds this page's items (the plugin's property for on each): a row keeps
        its last items while its new path loads, so opening a film after another showed the other's
