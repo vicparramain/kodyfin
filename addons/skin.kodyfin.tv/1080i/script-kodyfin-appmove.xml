@@ -69,11 +69,13 @@
       </control>
       <!-- The row: Inicio's layouts 8 px taller, the tiles at rest 8 px lower in them, so the one that
            moves rises inside its box (Kodi cuts an item at its box) -->
+      <!-- 376 tall, past the tiles (196): their banner is a control of 640x360 drawn at half (HalfSize), at
+           12 in the layout, and a list clips to its rect before its items' animations -->
       <control type="fixedlist" id="100">
         <left>164</left>
         <top>42</top>
         <width>1756</width>
-        <height>196</height>
+        <height>376</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>4</movement>

@@ -544,11 +544,13 @@
           <!-- The tiles from 700, 196 apart: five whole and the sixth peeking at the edge; the focus walks
                to the fifth and never onto the one the edge cuts, the row sliding under it after that
                (a fixedlist's movement of 4, Inicio's rows' way); the list 4 px out for the ring -->
+          <!-- 202 tall, past the tiles (107): their banner is a control of 352x198 drawn at half (HalfSize),
+               and a list clips to its rect before its items' animations -->
           <control type="fixedlist" id="2601">
             <left>696</left>
             <top>348</top>
             <width>1104</width>
-            <height>107</height>
+            <height>202</height>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>4</movement>
