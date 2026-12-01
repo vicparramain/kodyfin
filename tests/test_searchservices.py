@@ -236,3 +236,31 @@ def test_discover_cards_ask_for_a_requests_titles_on_the_users_services():
     assert query["page"] == "2" and "with_genres" not in query and "with_origin_country" not in query
     assert "vote_average.gte" not in query
 
+
+# ----- the window -----------------------------------------------------------------------------------
+
+def test_the_windows_rows_draw_the_captions_and_notes_python_sets():
+    """Películas (810) and Series (820) draw a caption under each poster (SearchPosterLayouts reads
+    ListItem.Property(caption)) and their note beside the title (searchwindow.py sets kodyfin.search.note810
+    and note820), and the strings the window localises the note with exist in both languages."""
+    import re
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent / "addons"
+    window = ET.parse(root / "skin.kodyfin.tv/1080i/script-kodyfin-search.xml")
+    lists = {control.get("id"): control for control in window.iter("control") if control.get("type") == "fixedlist"}
+    for list_id in ("810", "820"):
+        layouts = [include.get("content") for include in lists[list_id].iter("include")]
+        assert layouts == ["SearchPosterLayouts"], list_id
+    notes = {param.get("value") for include in window.iter("include") if include.get("content") == "SearchRowTitle"
+             for param in include.iter("param") if param.get("name") == "note"}
+    assert notes == {"kodyfin.search.note810", "kodyfin.search.note820"}
+    source = (root / "plugin.video.kodyfin/resources/lib/searchwindow.py").read_text(encoding="utf-8")
+    assert '"note{}".format(list_id)' in source and '"caption"' in source
+    ids = re.search(r"SERVICE_TEXT_IDS = \{([^}]*)\}", source).group(1)
+    for language in ("en_gb", "es_es"):
+        strings = (root / "plugin.video.kodyfin/resources/language/resource.language.{}/strings.po".format(language)
+                   ).read_text(encoding="utf-8")
+        for number in re.findall(r"\d{5}", ids):
+            assert 'msgctxt "#{}"'.format(number) in strings, (language, number)
