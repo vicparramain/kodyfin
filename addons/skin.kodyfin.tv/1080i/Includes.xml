@@ -1649,8 +1649,20 @@
   <!-- A page of the video window fades out as the window closes (Back to Inicio, the player, Buscar):
        Kodi plays a window's close animation before it opens the next (CGUIWindowManager's
        CloseWindowSync), so the page no longer vanishes in one frame before the next place fades in.
-       Not as the page hides for another listing (a Hidden fade there lost the focus). -->
+       Not as the page hides for another listing (a Hidden fade there lost the focus).
+       And in as the window opens on it (Inicio, Buscar or the player opening a page): the video window
+       lists its first page before its controls get their first visibility (CGUIMediaWindow::OnInitWindow
+       fetches it, then CGUIWindow::OnInitWindow sets each control's visibility with no Visible
+       animation), so the page's text, buttons and rows came whole in one frame while only its pictures
+       faded in, and a button sized to its label drew it cut to the last page's width for that first
+       frame (CGUIButtonControl::ProcessText sizes the label before it reads the new text). A page shown
+       by another listing in the window comes by its Visible fade. Not on a rest on the rail (its own
+       fades below). A control that lists WindowOpen animations of its own before this include
+       (SettingsOpen, Buscar's content) keeps them: Kodi runs the first listed whose condition holds. -->
   <include name="PageClose">
+    <animation type="WindowOpen" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
+      <effect type="fade" start="0" end="100" time="200"/>
+    </animation>
     <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="100" end="0" time="160"/>
     </animation>

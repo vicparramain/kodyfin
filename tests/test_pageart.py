@@ -142,6 +142,36 @@ def test_scrims_never_fade_with_the_art_under_them():
 
 
 
+def page_groups():
+    """The video window's pages: each group that fades in as a listing shows it (Visible) and out with
+    the window (PageClose), in MyVideoNav.xml and the pages' own includes."""
+    found = []
+    for file in ("MyVideoNav.xml", "PersonIncludes.xml", "MyListIncludes.xml"):
+        root = ET.parse(SKIN / file).getroot()
+        for group in root.iter("control"):
+            if group.get("type") == "group" and any(kind == "Visible" for kind, _ in animations(group)) \
+                    and any((inc.text or "") == "PageClose" for inc in group.findall("include")):
+                found.append((file, (group.findtext("visible") or "").strip()))
+    return found
+
+
+def test_a_page_fades_in_as_the_video_window_opens_on_it():
+    # The window lists its first page before its controls get their first visibility, with no Visible
+    # animation (CGUIMediaWindow::OnInitWindow, then CGUIWindow::OnInitWindow): a film's or a series'
+    # page opened from Inicio showed its text, buttons and rows whole in one frame, its pictures fading in
+    kinds = animations(include("PageClose"))
+    opening = [anim for kind, anim in kinds if kind == "WindowOpen"]
+    assert len(opening) == 1 and kinds[0][1] is opening[0]
+    effect = opening[0].find("effect")
+    assert (effect.get("type"), effect.get("start"), effect.get("end")) == ("fade", "0", "100")
+    assert 160 <= int(effect.get("time")) <= 300
+    assert opening[0].get("condition") == "String.IsEmpty({})".format(GOING)  # a rest's own fades
+    pages = {visible for _, visible in page_groups()}
+    for page in ("movie", "series", "library", "person", "mylist"):
+        assert any("kodyfin.page),{})".format(page) in visible or "{}PageOn".format(page.capitalize()) in visible
+                   for visible in pages), page
+
+
 def test_the_person_pages_rows_wait_for_their_own_person():
     # A row keeps its last items while its new path loads: the next person of a film's Reparto showed
     # the last one's posters under their name until their own came
