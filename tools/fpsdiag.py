@@ -625,7 +625,11 @@ def idle_summary(frames, start, end):
 # a row with none waiting. JellyCon asks every 100 ms, so frames over SLOW_MS leave it no four clean
 # passes: the count climbs, the sleeps grow, and Kodi settles at a frame every 100 ms (STUCK_MS on).
 SLOW_MS, STUCK_MS = 25.0, 80.0
-MOVING_MS = 500.0  # gaps up to this are frames of one movement; longer ones, stalls or stillness
+# Gaps up to this are frames of one movement (a door's sleep, a slow frame); longer ones are mostly the
+# screen standing still between two: on the TV, B's walks of 1 December drew a Down's move in 0.6 s, then
+# nothing until the hero's text faded in 0.4 to 1.1 s later (herosync, on Kodi's half-second timers),
+# which tvprobe's per-key gaps counted as stalls
+MOVING_MS = 250.0
 
 
 def interval_stats(intervals):

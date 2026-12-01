@@ -321,7 +321,7 @@ def test_thread_lines_go_and_come_back():
 # ----- compare ------------------------------------------------------------------------------------------
 
 def test_interval_stats_tell_the_door_state_from_smooth_frames():
-    smooth = fpsdiag.interval_stats([16.7] * 40 + [33.3] * 5 + [900.0])
+    smooth = fpsdiag.interval_stats([16.7] * 40 + [33.3] * 5 + [683.0])
     assert smooth["median_ms"] == 16.7 and not smooth["stuck"] and smooth["n"] == 45
     assert smooth["over25"] == round(5 / 45, 3) and smooth["door"] == 0
     stuck = fpsdiag.interval_stats([100.0] * 30 + [116.7] * 10 + [16.7] * 5)
