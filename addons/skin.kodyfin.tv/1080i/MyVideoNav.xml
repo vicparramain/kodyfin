@@ -719,16 +719,18 @@
            RestoreControlStates after its Refresh). The stay holds until that second time
            (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games)">SetFocus(9004)</onfocus>
       <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
     </control>
 
     <!-- Right or Back on the rail: back where Left left a page's row or buttons (kodyfin.railfrom),
@@ -1018,12 +1020,13 @@
 
     <include>Clock</include>
 
-    <!-- The rail: Mi lista is its place on show while it is the page, else the place the page was
-         opened from (RailMylist, RailSearch, RailHome) -->
+    <!-- The rail: Mi lista or Juegos is its place on show while it is the page, else the place the page
+         was opened from (RailMylist, RailGames, RailSearch, RailHome) -->
     <include content="Rail">
       <param name="search_here" value="$EXP[RailSearch]"/>
       <param name="home_here" value="$EXP[RailHome]"/>
       <param name="mylist_here" value="$EXP[RailMylist]"/>
+      <param name="games_here" value="$EXP[RailGames]"/>
       <param name="down" value="9901"/>
     </include>
     <!-- The grid's panels, over everything else on its page -->
