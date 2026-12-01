@@ -112,13 +112,7 @@
               <label>$INFO[Container.Property(kodyfin.initials)]</label>
               <visible>String.IsEmpty(Container.Property(kodyfin.photo))</visible>
             </control>
-            <control type="image">
-              <width>200</width>
-              <height>300</height>
-              <texture diffuse="masks/photo.png" background="true">$INFO[Container.Property(kodyfin.photo)]</texture>
-              <aspectratio scalediffuse="false">scale</aspectratio>
-              <fadetime>200</fadetime>
-            </control>
+            <!-- The photo: PersonPhoto, over the page -->
           </control>
           <control type="label">
             <left>344</left>
@@ -421,6 +415,36 @@
         <onright>8200</onright>
         <itemlayout width="10" height="10"/>
         <focusedlayout width="10" height="10"/>
+      </control>
+    </control>
+    <include>PersonPhoto</include>
+  </include>
+
+  <!-- The photo, in a layer of its own over the page, moving and fading as the page's header does.
+       Inside the page's group it hid with the page while an item page showed, and Kodi processes
+       nothing in a hidden group, so it never let the picture go: the next person's page (another of
+       the film's cast) faded in with the last person's photo until its own was ready, as Kodi 22's
+       image keeps its picture meanwhile. Hidden by its own visible, it lets the picture go (CGUIImage's
+       AllocateOnDemand), and each person's photo fades in by its fadetime once it is ready. No person
+       page follows another without an item page between them, so one photo is enough (an item page's
+       pictures take two sets, PagePictures). -->
+  <include name="PersonPhoto">
+    <control type="group">
+      <top>28</top>
+      <include content="Rise"><param name="offset" value="0,-360"/><param name="condition" value="Control.HasFocus(830) + $EXP[PersonRow1]"/></include>
+      <control type="group">
+        <left>96</left>
+        <top>96</top>
+        <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(830) + $EXP[PersonRow1]">Conditional</animation>
+        <control type="image">
+          <width>200</width>
+          <height>300</height>
+          <texture diffuse="masks/photo.png" background="true">$INFO[Container.Property(kodyfin.photo)]</texture>
+          <aspectratio scalediffuse="false">scale</aspectratio>
+          <fadetime>200</fadetime>
+          <visible>String.IsEqual(Container.Property(kodyfin.page),person) + $EXP[PageCurrent]</visible>
+          <include>PageClose</include>
+        </control>
       </control>
     </control>
   </include>
