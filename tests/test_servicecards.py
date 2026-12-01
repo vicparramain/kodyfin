@@ -1,10 +1,12 @@
 """The plugin's servicecards.py on the computer, with stand-ins for Kodi's modules: Seguir viendo's cards of
 the household's other services come from the companion's file and Mis servicios, look like Kodyfin's (the
 service's logo, the caption, the bar), open through the companion, and Ocultar keeps them out until the
-app shows new activity."""
+app shows new activity. The stand-ins offer no call that takes Kodi's GUI lock (getCondVisibility,
+xbmcgui.Window): Home's properties change only through builtins, as Kodi's main loop runs them."""
 
 import importlib
 import json
+import re
 import sys
 import time
 import types
@@ -19,11 +21,23 @@ NETFLIX, PRIME, ATRES = "com.netflix.ninja", "com.amazon.amazonvideo.livingroom"
 
 
 class Kodi(object):
-    """What the stand-ins were asked: builtins run, Home's properties, the settings."""
+    """What the stand-ins were asked: builtins run (Home's properties apart), Home's properties, the settings."""
 
     def __init__(self):
-        self.builtins, self.home, self.settings, self.android = [], {}, {}, False
-        self.labels, self.conditions, self.picked = {}, {}, None
+        self.builtins, self.home, self.settings = [], {}, {}
+        self.labels, self.picked = {}, None
+
+    def run(self, command):
+        """A builtin, as Kodi's main loop runs it: SetProperty and ClearProperty on Home change its properties."""
+        found = re.match(r'^SetProperty\(([^,]+),"?(.*?)"?,home\)$', command)
+        if found:
+            self.home[found.group(1)] = found.group(2)
+            return
+        found = re.match(r"^ClearProperty\(([^,]+),home\)$", command)
+        if found:
+            self.home.pop(found.group(1), None)
+            return
+        self.builtins.append(command)
 
 
 @pytest.fixture
@@ -38,19 +52,6 @@ def kodi(tmp_path, monkeypatch):
 
         def setProperty(self, key, value):
             self.props[key] = value
-
-    class Window(object):
-        def __init__(self, window_id=0):
-            pass
-
-        def setProperty(self, key, value):
-            seen.home[key] = value
-
-        def getProperty(self, key):
-            return seen.home.get(key, "")
-
-        def clearProperty(self, key):
-            seen.home.pop(key, None)
 
     class Dialog(object):
         def select(self, heading, entries, useDetails=False):
@@ -82,11 +83,11 @@ def kodi(tmp_path, monkeypatch):
         monkeypatch.setitem(sys.modules, name, made)
 
     module("xbmc", LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None,
-           executebuiltin=lambda command, wait=False: seen.builtins.append(command),
-           getCondVisibility=lambda condition: seen.android if condition == "System.Platform.Android"
-           else seen.conditions.get(condition, False),
+           executebuiltin=lambda command, wait=False: seen.run(command),
            getInfoLabel=lambda label: seen.labels.get(label, ""))
-    module("xbmcgui", ListItem=ListItem, Window=Window, Dialog=Dialog)
+    module("xbmcgui", ListItem=ListItem, Dialog=Dialog)
+    # Not the TV: the companion's folder is not there
+    monkeypatch.setattr(apps, "COMPANION_FOLDER", str(tmp_path / "no companion"))
     module("xbmcplugin")
     module("xbmcaddon", Addon=Addon)
     module("xbmcvfs", translatePath=lambda path: path)
@@ -162,7 +163,7 @@ def test_a_card_looks_like_kodyfins_with_its_services_logo(kodi, spanish):
     assert item.properties["continuein"] == "Seguir viendo en atresplayer"
 
 
-def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi):
+def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi, tmp_path, monkeypatch):
     servicecards, seen, profile = kodi
     card = apps.Card("netflix", NETFLIX, 7, "continue", "Sombras de Triana", "", "", 0.2, "", 1764600000000)
     key, marker = apps.hide_key(card)
@@ -177,10 +178,18 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi):
     assert options == [("Seguir en Netflix", "", "open"), ("Ocultar de Seguir viendo", "vuelve si sigues viéndola",
                                                             "remove")]
     assert seen.builtins == ["NotifyAll(service.kodyfin,card.{})".format(NETFLIX)]  # the computer: nothing opens
-    seen.android, seen.builtins = True, []
+    # The TV, with the companion's folder: it opens the app on the card
+    (tmp_path / "companion").mkdir()
+    monkeypatch.setattr(apps, "COMPANION_FOLDER", str(tmp_path / "companion"))
+    seen.builtins = []
     servicecards.menu(dict(focused))
-    assert seen.builtins[1] == "StartAndroidActivity({})".format(apps.card_launch(card))
-    assert "kodyfin.menu" not in seen.home
+    assert seen.builtins == ["NotifyAll(service.kodyfin,card.{})".format(NETFLIX),
+                             "StartAndroidActivity({})".format(apps.card_launch(card))]
+    assert not [name for name in seen.home if name.startswith("kodyfin.menu")]
+    # A title's commas and quotes stay in the property: quoted, its own quotes turned to typographic ones
+    seen.picked = None
+    servicecards.menu(dict(focused, meta='Serie · T1 E3 «Uno, dos" y tres»'))
+    assert seen.asked[2]["kodyfin.menu.eyebrow"] == "SERIE · T1 E3 «UNO, DOS\u201d Y TRES»"
     # Ocultar: kept with Quitar de Seguir viendo's records, and the row listed again
     (profile / "hidden.json").write_text(json.dumps({"series": "e1:0"}), encoding="utf-8")
     seen.picked = 1
@@ -189,3 +198,7 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi):
     assert json.loads((profile / "hidden.json").read_text(encoding="utf-8")) == {"series": "e1:0", key: marker}
     assert float(seen.home["kodyfin.refresh"]) >= before - 1
     assert not servicecards.menu()  # no service's card has the focus
+    seen.labels.update({"System.CurrentControlId": "5000", "Container(5000).ListItem.Property(kind)": "service",
+                        "Container(5000).ListItem.Label": "Sombras de Triana",
+                        "Container(5000).ListItem.Property(service)": "Netflix"})
+    assert servicecards.focused()["title"] == "Sombras de Triana"  # infolabels only: no GUI lock taken

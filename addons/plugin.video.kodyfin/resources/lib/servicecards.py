@@ -13,6 +13,9 @@ own cards by last activity in the router's ?row=continue (kodyfin.rows.by_activi
 - Its long press (default.py, without the router, as an app tile's): Seguir en Netflix, and Ocultar de
   Seguir viendo, kept on this device until the app shows new activity there (kodyfin.apps.hide_key), with
   Quitar de Seguir viendo's records (the router's hidden.json).
+- No call that takes Kodi's GUI lock (getCondVisibility, a window's properties through xbmcgui.Window):
+  Kodi's main loop waits for each, which held the TV at 10 frames a second when polled. Infolabels and
+  builtins (SetProperty, which Kodi's main loop runs in order) instead.
 """
 
 import json
@@ -123,10 +126,11 @@ def item(card, found_cards, localised, strings):
 # ----- opening and the long press ----------------------------------------------------------------
 
 def open_card(package, launch):
-    """Opens a card in its app as OK does (Rows.xml): the service hears of it first; on a computer nothing
-    opens (the service logs it)."""
+    """Opens a card in its app as OK does (Rows.xml): the service hears of it first; the companion opens it,
+    where it is (its folder on the TV: kodyfin.apps.COMPANION_FOLDER). On a computer nothing opens (the
+    service logs it)."""
     xbmc.executebuiltin("NotifyAll(service.kodyfin,card.{})".format(package))
-    if xbmc.getCondVisibility("System.Platform.Android"):
+    if os.path.isdir(apps.COMPANION_FOLDER):
         xbmc.executebuiltin("StartAndroidActivity({})".format(launch))
 
 
@@ -134,8 +138,9 @@ FIELDS = ("service", "package", "launch", "logo", "continuein", "meta", "chip", 
 
 
 def focused():
-    """The service's card with the focus on Inicio's Seguir viendo, its properties and title, or None."""
-    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus({})".format(CONTINUE_LIST)):
+    """The service's card with the focus on Inicio's Seguir viendo (Home's 5000, the one control of that id),
+    its properties and title, or None."""
+    if xbmc.getInfoLabel("System.CurrentControlId") != str(CONTINUE_LIST):
         return None
     source = "Container({}).ListItem.".format(CONTINUE_LIST)
     if xbmc.getInfoLabel(source + "Property(kind)") != "service":
@@ -145,15 +150,23 @@ def focused():
     return card
 
 
+def home_property(name, value=None):
+    """Window(Home)'s property set (or cleared, value None) by a builtin, which Kodi's main loop runs in turn
+    (before a dialog opened after it): quoted, so a title's commas stay in the value."""
+    if value is None:
+        xbmc.executebuiltin("ClearProperty({},home)".format(name))
+    else:
+        xbmc.executebuiltin('SetProperty({},"{}",home)'.format(name, value.replace('"', "\u201d").replace("\\", "/")))
+
+
 def ask(heading, options, eyebrow="", where="", mark=""):
     """Our item menu's dialog (DialogSelect.xml in its detailed form, as the router's ask): its eyebrow,
     the line of where it is after the service's logo, the options (label, icon, value). The index
     picked, or None."""
-    home = xbmcgui.Window(10000)
     header = {"eyebrow": eyebrow, "where": where, "mark": mark if where else ""}
     for name, value in header.items():
-        home.setProperty("kodyfin.menu." + name, value)
-    home.setProperty("kodyfin.menu", "true")
+        home_property("kodyfin.menu." + name, value)
+    home_property("kodyfin.menu", "true")
     entries = []
     for label, icon, value in options:
         entry = xbmcgui.ListItem(label, value, offscreen=True)
@@ -163,7 +176,7 @@ def ask(heading, options, eyebrow="", where="", mark=""):
         choice = xbmcgui.Dialog().select(heading, entries, useDetails=True)
     finally:
         for name in list(header) + [""]:
-            home.clearProperty("kodyfin.menu" + ("." + name if name else ""))
+            home_property("kodyfin.menu" + ("." + name if name else ""))
     return None if choice < 0 else choice
 
 
@@ -203,5 +216,5 @@ def hide(key, marker):
     with open(temporary, "w", encoding="utf-8") as stored:
         json.dump(hidden, stored)
     os.replace(temporary, path)
-    xbmcgui.Window(10000).setProperty(REFRESH, "{:.3f}".format(time.time()))
+    home_property(REFRESH, "{:.3f}".format(time.time()))
     log("{} hidden".format(key))
