@@ -100,10 +100,16 @@ def test_seguir_viendos_cards_say_where_they_are_at_the_watched_marks_place():
     includes = ET.parse(SKIN / "Includes.xml").getroot()
     body = next(i for i in includes.iter("include") if i.get("name") == "CardBody")
     assert "SourceMark" in [i.text for i in body.iter("include")]
-    titles = [c for c in body.iter("control") if c.findtext("label") == "$INFO[ListItem.Label]"]
-    lefts = {c.findtext("left"): c.findtext("visible") for c in titles}
-    assert "!String.IsEqual(ListItem.Property(marked),true)" in lefts["18"]
-    assert "String.IsEqual(ListItem.Property(marked),true)]" in lefts["56"]
+    # Each title shows by its own condition and its group's (the card's title is one group a place)
+    places = {}
+    for group in body.iter("control"):
+        for title in group.findall("control"):
+            if title.findtext("label") == "$INFO[ListItem.Label]":
+                places[title.findtext("left")] = (group.findtext("visible") or "") + " + " + title.findtext("visible")
+    assert set(places) == {"18", "56"}
+    assert "!String.IsEqual(ListItem.Property(marked),true)" in places["18"]
+    assert "| String.IsEqual(ListItem.Property(marked),true)" in places["56"]
+    assert "!String.IsEqual(ListItem.Property(marked),true)" not in places["56"]
 
 
 def test_the_focused_tiles_pictures_are_decoded_at_the_focus_size_and_never_cut():
