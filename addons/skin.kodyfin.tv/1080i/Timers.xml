@@ -34,6 +34,15 @@
     <onstart>ClearProperty(kodyfin.listfocus,videos)</onstart>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.listfocus))</stop>
   </timer>
+  <!-- Mi lista's rows (MyListIncludes.xml) keep their path while other pages show, the version of the
+       last Mi lista on show: this notes it once the window's listing is Mi lista's -->
+  <timer>
+    <name>listversion</name>
+    <description>Note the version of Mi lista on show, for its rows' paths</description>
+    <start>Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !String.IsEmpty(Container.Property(kodyfin.v)) + !String.IsEqual(Window(videos).Property(kodyfin.listv),Container.Property(kodyfin.v))</start>
+    <onstart>SetProperty(kodyfin.listv,$INFO[Container.Property(kodyfin.v)],videos)</onstart>
+    <stop>!Window.IsActive(videos) | !String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEmpty(Container.Property(kodyfin.v)) | String.IsEqual(Window(videos).Property(kodyfin.listv),Container.Property(kodyfin.v))</stop>
+  </timer>
   <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
        on show, then put away (kodyfin.noticeoff: the text stays while it fades out), so it never
        comes back. The plugin clears noticeoff with each new one. -->

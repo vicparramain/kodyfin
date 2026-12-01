@@ -7,11 +7,15 @@ Inicio, the apps row).
   read; else Kodi's own listing of Android apps through JSON-RPC (androidapp://sources/apps/, which
   Kodi reads again after each return to the front), in a thread. A change lists the row again
   (Window(Home)'s kodyfin.apps); nothing is reordered.
-- The companion asked to look again (its SyncActivity) when Kodi comes back and it said nothing
-  itself within COMPANION_WAIT, at start when its file is older than STALE, and every IDLE_LOOK
-  while Inicio sits idle (an app installed from the phone while Kodi stays in front): never while
-  a video plays, never over the screensaver (Kodi pauses as an activity starts over it), at most
-  every SYNC_GAP.
+- A companion that syncs by itself (0.7.0 on: its status.json, apps.syncs_itself) keeps its files fresh
+  as Android's Watch Next, the apps or the app in front change, and says Other.updated to a Kodi in
+  front: it is asked nothing, its files are read as Kodi comes back (at once), at start and every
+  IDLE_LOOK while Inicio sits idle. Starting an activity over Kodi pauses it, and a playing video.
+- An older companion, or one whose own sync is off or silent, is asked to look again (its SyncActivity)
+  when Kodi comes back and it said nothing itself within COMPANION_WAIT, at start when its file is older
+  than STALE, and every IDLE_LOOK while Inicio sits idle (an app installed from the phone while Kodi
+  stays in front): never while a video plays, never over the screensaver (Kodi pauses as an activity
+  starts over it), at most every SYNC_GAP.
 - A tile opened (the skin's NotifyAll(service.kodyfin,app.<package>)): the last app opened, its new
   mark gone; on a computer nothing opens, and this says so.
 - Seguir viendo's cards of the other services (the plugin's servicecards.py, the companion's continue[]):
@@ -124,6 +128,7 @@ class HomeApps(object):
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
         self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
         self.idle_check_at = time.monotonic() + IDLE_LOOK  # when to see whether Inicio sits idle
+        self.background = None  # whether the companion synced by itself when last asked (syncs_itself)
 
     # ----- start ---------------------------------------------------------------------------
 
@@ -176,7 +181,8 @@ class HomeApps(object):
                 reason, len(listing.apps), listing.source, len(changed_state["order"]),
                 ", listed again" if changed else "", len(cards), ", Seguir viendo listed again" if moved else "",
                 (time.perf_counter() - started) * 1000))
-        if ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE:
+        if (ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE
+                and not self.syncs_itself()):  # its own sync writes only what changed: old is not stale
             self.ask_once_home = True  # not while Kodi starts: once Inicio shows, with nothing over it
         return listing
 
@@ -187,10 +193,34 @@ class HomeApps(object):
         return self.android and (os.path.exists(os.path.join(self.folder, apps.COMPANION_FILE))
                                  or apps.load(self.path)["companion"])
 
+    def syncs_itself(self):
+        """Whether the companion keeps its files fresh by itself (its status.json, apps.syncs_itself), so it
+        is asked nothing and its files are only read. Logged when that changes."""
+        if not self.android:
+            return False
+        status = apps.read_status(self.folder)
+        background = apps.syncs_itself(status, time.time())
+        if background != self.background:
+            if background:
+                log("the companion {} syncs by itself: its files are read, SyncActivity is not started".format(
+                    status.app or "?"))
+            elif status is not None:
+                log("the companion {}'s own sync is {} (its last sign {:.0f} min ago): it is asked to look again"
+                    .format(status.app or "?", "on" if status.background else "off",
+                            (time.time() - status.alive / 1000.0) / 60.0))
+            self.background = background
+        return background
+
     def ask_companion(self, reason):
         """The companion's SyncActivity: it reads the apps again and says Other.updated when anything
-        changed. Starting it pauses Kodi for a moment (an invisible activity over it)."""
-        if not self.companion_known() or time.monotonic() - self.asked_at < SYNC_GAP:
+        changed. Starting it pauses Kodi for a moment (an invisible activity over it). A companion that
+        syncs by itself is asked nothing: its files are read."""
+        if not self.companion_known():
+            return
+        if self.syncs_itself():
+            self.look_soon(reason)
+            return
+        if time.monotonic() - self.asked_at < SYNC_GAP:
             return
         if xbmc.Player().isPlayingVideo() or holds("System.ScreenSaverActive"):
             return
@@ -234,7 +264,10 @@ class HomeApps(object):
         through the while away, so its screensaver would start the moment it is back: a noop input
         counts as the household's (Kodi's JSON-RPC input resets both), as they are here again."""
         log("Kodi came back ({})".format(reason))
-        self.back_at = time.monotonic()
+        if self.syncs_itself():
+            self.look_soon("Kodi came back")  # the companion kept its files fresh meanwhile
+        else:
+            self.back_at = time.monotonic()  # the companion's word awaited, else it is asked
         if self.from_app():
             self.returning, self.returned_at = True, time.time()
             self.focus_until = time.monotonic() + FOCUS_FOR
