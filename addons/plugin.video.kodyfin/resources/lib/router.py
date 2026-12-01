@@ -1850,8 +1850,13 @@ def mylist_page(handle, api, params):
     finally:
         if index:
             index.close()
-    dark = dark_logos(api, [item for part in shown.values() for item in part["items"] if "elsewhere" not in item])
-    version = mylist.version(shown)
+    server_items = [item for part in shown.values() for item in part["items"] if "elsewhere" not in item]
+    dark = dark_logos(api, server_items)
+    # The rows load again only when what they would list changed (v): the titles as kept, and what the
+    # rows add to them, the logos drawn dark and the series' Nuevo episodio and Próximamente (Marks: the
+    # service's ledger and today's date), each as the row's call will work it out
+    marks = Marks(api)
+    version = mylist.version(shown, extra=(sorted(dark), [[item["Id"], marks.of(item)] for item in server_items]))
     remember("mylist", {"rows": shown, "dark": sorted(dark), "v": version})
 
     localised = texts()
@@ -1871,11 +1876,16 @@ def mylist_page(handle, api, params):
 
 def mylist_row(api, params):
     """A row of Mi lista from what its page kept: kind movies or shows, posters that open their
-    page, or top10, this week's Top 10 while the list is empty. Each poster's path names the
-    opening of the page (t): a row that loads again for a new opening finds none of its old
-    posters, and Kodi keeps a poster it finds. from=mylist brings Back from a page to it."""
+    page, or top10, this week's Top 10 while the list is empty. A row loads again only when what it
+    lists changed, not at each opening of the page: its path carries the page's version of it (v;
+    Top 10, the household's watched stamp, w). Each poster's path names that version (as t, which
+    the item page takes as its opening): a row that loads again for a new version finds none of its
+    old posters, and Kodi keeps a poster it finds. from=mylist brings Back from a page to it. The
+    posters carry the version too (property version): Mi lista shows once its rows hold the page's
+    (the skin's ListRowsReady), never a row that will load again under the focus."""
     kind = params.get("kind")
-    suffix = "&from=mylist&t=" + urllib.parse.quote(params.get("t", ""), safe="")
+    made = params.get("v", "")
+    suffix = "&from=mylist&t=" + urllib.parse.quote(made or params.get("w", ""), safe="")
     if kind == "top10":
         return [(path + suffix, entry, folder) for path, entry, folder in daily_row(api, "top10")]
     state = recall("mylist") or {}
@@ -1886,7 +1896,9 @@ def mylist_row(api, params):
     listed = []
     for item in part.get("items") or ():
         if "elsewhere" in item:
-            listed.append(elsewhere_item(item["elsewhere"], suffix))
+            address, entry, folder = elsewhere_item(item["elsewhere"], suffix)
+            entry.setProperty("version", made)
+            listed.append((address, entry, folder))
             continue
         # A card 4K through another copy says so, badge and meta line alike
         card = present.card(item, localised, api.image_url, dark_logos=dark, is4k=item.get("Id") in badged)
@@ -1896,6 +1908,7 @@ def mylist_row(api, params):
         listed_item = card_item(card, menu.describe(saved, localised), marks.of(item))
         # Where it is (L31): Kodyfin's K., where the watched mark goes; a watched one keeps its mark
         listed_item.setProperty("source", "" if card.watched else "kodyfin")
+        listed_item.setProperty("version", made)
         listed.append((card_url(card) + suffix, listed_item, True))
     return listed
 

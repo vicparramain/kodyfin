@@ -223,8 +223,9 @@ def reason(source, item, texts, now, rank=None):
     """The line over the title that says why it shows, in capitals."""
     if source == "continue":
         parts = [texts.continue_watching]
-        if item.get("Type") == "Episode" and item.get("IndexNumber") is not None:
-            parts.append(texts.episode.format(season=item.get("ParentIndexNumber", 0), episode=item["IndexNumber"]))
+        reference = present.episode_reference(item, texts.episode) if item.get("Type") == "Episode" else ""
+        if reference:  # 'E3' without a season, nothing without a number
+            parts.append(reference)
         left = remaining(item, texts)
         if left:
             parts.append(texts.left.format(time=left))

@@ -26,7 +26,8 @@ Tonight, in this order (ask before each step: the household uses the TV):
                                      add-ons from main, a clean restart (Kodi saves its settings
                                      only as it quits), dev.py status
   6  companion install --yes         the companion APK (push, pm install -r)
-     companion sync --yes            READ_TV_LISTINGS, SyncActivity, logcat counts
+     companion sync --yes            READ_TV_LISTINGS, SyncActivity, logcat counts, whether it
+                                     syncs by itself (0.7.0 on: status.json)
      companion home1 --yes           Home, try 1: set-home-activity (then press Home)
      companion home2 --yes           Home, try 2: the redirect accessibility service
      companion check | companion undo <install|sync|home1|home2|all> --yes
@@ -699,11 +700,35 @@ def companion_counts(text):
         if not body:
             continue
         if re.match(r"listings (granted|not granted):", body) or re.match(r"(Kodi answered|sent \[)", body) \
-                or body.startswith("Kodi's JSON-RPC"):
+                or body.startswith(("Kodi's JSON-RPC", "background sync:")):
             keep.append(body)
         else:
             others += 1
     return keep, others
+
+
+def companion_status(text, now):
+    """The companion's status.json (0.7.0 on) as one line: whether it syncs by itself, so Kodyfin starts no
+    SyncActivity (kodyfin.apps.syncs_itself, as the service decides), its version, its last sign of life and
+    its last sync of its own. now: epoch s, the PC's clock."""
+    from kodyfin import apps
+    try:
+        status = apps.parse_status(json.loads(text)) if text.strip() else None
+    except ValueError:
+        status = None
+    if status is None:
+        return "Sincroniza sola: no (sin status.json: un companion anterior a 0.7.0); Kodyfin le pide SyncActivity."
+
+    def ago(ms):
+        if not ms:
+            return "nunca"
+        minutes = max(0, int(now - ms / 1000.0) // 60)
+        return "hace {} min".format(minutes) if minutes < 120 else "hace {} h".format(minutes // 60)
+    if apps.syncs_itself(status, now):
+        return ("Sincroniza sola: sí ({}; última señal {}, último sync propio {}); Kodyfin no le pide "
+                "SyncActivity.".format(status.app or "?", ago(status.alive), ago(status.synced)))
+    why = "sin señal desde {}".format(ago(status.alive)) if status.background else "su accesibilidad está apagada"
+    return "Sincroniza sola: no ({}; {}); Kodyfin le pide SyncActivity.".format(status.app or "?", why)
 
 
 def apps_json_counts(text):
@@ -1592,6 +1617,8 @@ def companion_check(ctx):
     ctx.say("Companion: {}.".format("instalado, versión " + str(companion_version(ctx)) if installed else "no instalado"))
     if installed:
         ctx.say("READ_TV_LISTINGS: {}.".format("concedido" if listings_granted(ctx) else "no concedido"))
+        ctx.say(companion_status(ctx.device.shell("cat {}/status.json 2>/dev/null".format(COMPANION_FOLDER)).out,
+                                 time.time()))
     ctx.say("Inicio (HOME): {}; rol HOME: {}.".format(home[-1] if home else "?", ", ".join(roles) or "nadie"))
     ctx.say("Accesibilidad activa: {}.".format(", ".join(parse_accessibility(services)) or "ninguna"))
     ctx.say("En pantalla: {}.".format(front.group(1) if front else "?"))
@@ -1669,6 +1696,8 @@ def companion_sync(ctx):
             counts["apps"], cards or "0", counts["youtube"], "concedidos" if counts["listings"] else "no"))
     else:
         ctx.say("apps.json: todavía no está o no se puede leer.")
+    ctx.say(companion_status(ctx.device.shell("cat {}/status.json 2>/dev/null".format(COMPANION_FOLDER)).out,
+                             time.time()))
     return 0
 
 
