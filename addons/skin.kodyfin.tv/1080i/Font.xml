@@ -117,5 +117,9 @@
     <font><name>mono16</name><filename>JetBrainsMono-Medium.ttf</filename><size>16</size></font>
     <font><name>mono15</name><filename>JetBrainsMono-Medium.ttf</filename><size>15</size></font>
     <font><name>mono13strong</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>13</size></font>
+    <!-- Enviar juegos (board 147): the TV's address (http://192.168.100.200:8099 in 702 of its 728 px)
+         and the code's four digits -->
+    <font><name>mono44</name><filename>JetBrainsMono-Medium.ttf</filename><size>44</size></font>
+    <font><name>mono88</name><filename>JetBrainsMono-Medium.ttf</filename><size>88</size></font>
   </fontset>
 </fonts>

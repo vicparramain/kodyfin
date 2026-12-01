@@ -78,7 +78,9 @@
   </variable>
   <variable name="PlayerSubtitle">
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.np.title))">$INFO[Window(Home).Property(kodyfin.np.line)]</value>
-    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$LOCALIZE[31020]$INFO[VideoPlayer.Season] · $LOCALIZE[31021]$INFO[VideoPlayer.Episode] · $INFO[VideoPlayer.Title]</value>
+    <!-- What Kodi numbered of an episode Kodyfin does not describe: each number with its letter only
+         when Kodi has it (an extra in no season said "T · E · …") -->
+    <value condition="!String.IsEmpty(VideoPlayer.TVShowTitle)">$INFO[VideoPlayer.Season,$LOCALIZE[31020], · ]$INFO[VideoPlayer.Episode,$LOCALIZE[31021], · ]$INFO[VideoPlayer.Title]</value>
     <value>$INFO[VideoPlayer.Year]</value>
   </variable>
 
