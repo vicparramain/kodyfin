@@ -40,6 +40,7 @@ PAGE = os.path.join("resources", "sendgames", "page.html")
 DIALOG = 1135  # Custom_1135_SendGames.xml
 PLUGIN, DECIMAL = "plugin.video.kodyfin", 30010  # the plugin's decimal mark ("," in Spanish)
 PORTS, LISTEN = sendgames.PORTS, ""  # 8090 or the next free, on every interface (the page's address is the TV's)
+ADDRESS_WAIT, ADDRESS_STEP = 5.0, 0.25  # s Kodi may answer "Busy" for its network labels, and between two reads
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
 # The intake looks at Juegos now (resources/lib/gamesservice.py), the files named in its data moved at once
 SCAN = "NotifyAll(service.kodyfin,games.scan,{})"
@@ -139,6 +140,7 @@ class SendGames(object):
         self.last = {"state": "idle"}  # what the bridge said last
         self.next_look = 0.0
         self.thread = None
+        self.monitor = None  # the thread's own
 
     # ----- Kodi's notifications (service.py's Monitor) -------------------------------------------------
 
@@ -156,8 +158,15 @@ class SendGames(object):
         if self.thread:
             self.thread.join(STOP_JOIN)
 
+    def wait(self, seconds):
+        """A pause in this thread; True when Kodi is stopping."""
+        if self.monitor is None:
+            time.sleep(seconds)
+            return False
+        return self.monitor.waitForAbort(seconds)
+
     def run(self):
-        monitor = xbmc.Monitor()  # one per thread
+        monitor = self.monitor = xbmc.Monitor()  # one per thread
         try:
             # The service started again (an update) with the dialog on show: as if it had just opened
             if holds("Window.IsVisible({})".format(DIALOG)):
@@ -243,14 +252,16 @@ class SendGames(object):
         self.host.refresh()
         started = self.start_server()
         code = self.pairing.open()
-        address = network_address()
         with HOME.batch():
             for position, digit in enumerate(code, 1):
                 HOME.setProperty("{}code{}".format(PREFIX, position), digit)
             HOME.setProperty(PREFIX + "devices", self.devices_label())
+        address = network_address(self.wait) if started else ""
+        with HOME.batch():
             if not started:
                 HOME.setProperty(PREFIX + "state", "failed")
             elif not address:
+                HOME.clearProperty(PREFIX + "address")
                 HOME.setProperty(PREFIX + "state", "nonet")
             else:
                 url = "http://{}:{}".format(address, self.bridge.port)
@@ -300,12 +311,35 @@ class SendGames(object):
                 HOME.setProperty(PREFIX + "state", "ready")
 
 
-def network_address():
-    """The TV's address on the home network, as Kodi knows it (an infolabel: no lock), or ""."""
-    address = (xbmc.getInfoLabel("Network.IPAddress") or "").strip()
+def network_address(wait=lambda seconds: time.sleep(seconds) or False):
+    """The TV's address on the home network, as Kodi knows it (an infolabel: no lock), or "". Kodi works its
+    network labels out in a job of its own and answers "Busy" (Ocupado) until that has run (CInfoLoader: on
+    the PC, the first read after a start), so it looks again every ADDRESS_STEP s for ADDRESS_WAIT s, then asks
+    the system which address leaves for the home network. wait(seconds): True when Kodi is stopping."""
+    address, end = "", time.monotonic() + ADDRESS_WAIT
+    while True:
+        address = (xbmc.getInfoLabel("Network.IPAddress") or "").strip()
+        if sendgames.home_client(address) or time.monotonic() >= end:
+            break
+        if wait(ADDRESS_STEP):
+            return ""
+    if not sendgames.home_client(address):
+        address = outbound_address()
     if not address or address in ("0.0.0.0", "127.0.0.1") or not sendgames.home_client(address):
         return ""
     return address
+
+
+def outbound_address():
+    """The address this device leaves by for a home network's address (a UDP socket connected sends
+    nothing: only the route is chosen), or ""."""
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect(("192.168.0.1", 9))
+            return probe.getsockname()[0]
+    except OSError:
+        return ""
 
 
 def qr_picture(url):

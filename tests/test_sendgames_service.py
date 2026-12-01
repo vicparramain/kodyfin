@@ -144,10 +144,31 @@ def test_each_address_its_own_picture(kodi):
     assert first != second and Path(second).exists() and not Path(first).exists()
 
 
-def test_without_the_home_network_it_says_so(kodi):
+def test_without_the_home_network_it_says_so(kodi, monkeypatch):
+    kodi.module.ADDRESS_WAIT, kodi.module.ADDRESS_STEP = 0.05, 0.01
+    monkeypatch.setattr(kodi.module, "outbound_address", lambda: "8.8.8.8")  # no home network's address
     kodi.labels["Network.IPAddress"] = ""
     kodi.service.handle("open")
     assert shown(kodi, "state") == "nonet" and not shown(kodi, "address")
+
+
+def test_kodi_busy_working_out_its_address_is_waited_for(kodi, monkeypatch):
+    # The first read after Kodi starts answers "Busy" (CInfoLoader's job has not run yet): the PC showed "nonet"
+    kodi.module.ADDRESS_STEP = 0.01
+    answers = iter(["Ocupado", "Ocupado", ADDRESS])
+    plain = kodi.module.xbmc.getInfoLabel
+    monkeypatch.setattr(kodi.module.xbmc, "getInfoLabel",
+                        lambda label: next(answers) if label == "Network.IPAddress" else plain(label))
+    kodi.service.handle("open")
+    assert shown(kodi, "address").startswith(ADDRESS + ":") and shown(kodi, "state") == "ready"
+
+
+def test_kodi_busy_for_long_asks_the_system(kodi, monkeypatch):
+    kodi.module.ADDRESS_WAIT, kodi.module.ADDRESS_STEP = 0.05, 0.01
+    kodi.labels["Network.IPAddress"] = "Ocupado"
+    monkeypatch.setattr(kodi.module, "outbound_address", lambda: "192.168.1.77")
+    kodi.service.handle("open")
+    assert shown(kodi, "address").startswith("192.168.1.77:")
 
 
 def test_what_arrives_as_the_tv_reads_it(kodi):
