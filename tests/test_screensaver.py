@@ -78,6 +78,11 @@ def test_lines_of_the_mockups(texts):
 def test_continue_lines(texts):
     # The next episode, not begun: no time left to tell
     assert screensaver.reason("continue", episode(position=0, IndexNumber=6), texts, NOW) == "SEGUIR VIENDO · T2 E6"
+    # What the server numbered, never 'TNONE'
+    no_season = episode("extra-8", position=0, ParentIndexNumber=None, IndexNumber=6)
+    assert screensaver.reason("continue", no_season, texts, NOW) == "SEGUIR VIENDO · E6"
+    unnumbered = episode("extra-9", position=0, ParentIndexNumber=None, IndexNumber=None)
+    assert screensaver.reason("continue", unnumbered, texts, NOW) == "SEGUIR VIENDO"
     started = movie("m", UserData={"PlaybackPositionTicks": 53 * MINUTE})
     assert screensaver.reason("continue", started, texts, NOW) == "SEGUIR VIENDO · QUEDAN 1 H 5 MIN"
 
