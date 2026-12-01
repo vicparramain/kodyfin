@@ -272,3 +272,16 @@ def test_a_recompiler_start_s_note_goes_once_its_game_ends(kodi):
     kodi.playing = False
     kodi.service.watch_start()
     assert not mark.exists()
+
+
+def test_the_rail_shows_juegos_while_it_has_something_to_list(kodi):
+    import shutil
+    for game in games.STANDALONE:  # no game that is a core of its own
+        shutil.rmtree(kodi.addons / game.core, ignore_errors=True)
+    kodi.service.make_index(str(kodi.root), force=True)
+    assert "Skin.Reset(kodyfin.games)" in kodi.builtins and "Skin.SetBool(kodyfin.games)" not in kodi.builtins
+    write(kodi.root / "NES" / "Nova (Europe).nes")
+    kodi.service.make_index(str(kodi.root), force=True)
+    assert kodi.builtins.count("Skin.SetBool(kodyfin.games)") == 1
+    kodi.service.make_index(str(kodi.root), force=True)
+    assert kodi.builtins.count("Skin.SetBool(kodyfin.games)") == 1  # said once

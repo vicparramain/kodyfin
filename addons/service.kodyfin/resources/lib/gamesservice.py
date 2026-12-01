@@ -90,6 +90,7 @@ class Games(object):
         self.toasts = []  # messages still to show, each after the one before
         self.toast_at = 0.0
         self.refused = set()  # cores Kodi did not install this run: not asked again
+        self.shown = None  # whether the rail shows Juegos (the skin setting kodyfin.games), once known
 
     # ----- Kodi's notifications (service.py's Monitor) ---------------------------------------------------
 
@@ -125,6 +126,7 @@ class Games(object):
         monitor = xbmc.Monitor()  # one per thread
         try:
             self.after_crash()
+            self.make_index(games.library_root(xbmcvfs.translatePath))  # the rail's place, as Kodi starts
         except Exception:  # a bug here must not end the intake
             log(traceback.format_exc(), xbmc.LOGERROR)
         while not monitor.abortRequested():
@@ -277,6 +279,7 @@ class Games(object):
             except (OSError, ValueError):
                 self.index = {}
         if not force and self.index.get("root") == root and self.index.get("folders") == games.folder_marks(root):
+            self.show_place()
             return False
         index = games.make_index(root)
         changed = not games.same_games(self.index, index)
@@ -289,11 +292,21 @@ class Games(object):
             os.replace(temporary, self.index_path)
         except OSError as error:
             log("index not kept: {}".format(error), xbmc.LOGWARNING)
+        self.show_place()
         if changed:
             log("{} games listed{}".format(len(index["games"]), "; sorted but not listed: " + ", ".join(
                 "{} {}".format(count, games.BY_KEY[key].name) for key, count in sorted(index["hidden"].items()))
                 if index["hidden"] else ""))
         return changed
+
+    def show_place(self):
+        """Juegos on the rail while it has something to list: a game whose core is in, or a game that is a
+        core of its own. A skin setting (kodyfin.games), so the rail is drawn the same from Kodi's start."""
+        listed = any(installed(game.get("core", "")) for game in (self.index or {}).get("games", []) if game.get("core"))
+        shown = listed or any(installed(game.core) for game in games.STANDALONE)
+        if shown != self.shown:
+            xbmc.executebuiltin("Skin.SetBool(kodyfin.games)" if shown else "Skin.Reset(kodyfin.games)")
+            self.shown = shown
 
     # ----- what the user is told --------------------------------------------------------------------------
 
