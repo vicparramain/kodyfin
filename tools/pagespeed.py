@@ -228,19 +228,23 @@ class Refused(Exception):
 
 def pick_card(kind, context):
     """The focus on a card of an Inicio row whose OK opens a page of this kind (a film or a series), walking
-    Down from the carousel; never Seguir viendo. Notes the row and the title."""
+    Down from the carousel; never Seguir viendo. Notes the row and the title. context's skip: how many such
+    cards to pass along the row first (--spread: another title each run, opened for the first time)."""
     rows = PAGE_ROWS[kind or "movie"]
     dev.bridge("builtin", "SetFocus(5091)")
     time.sleep(0.9)
+    skip = context.get("skip", 0)
     for _ in range(12):
         focused = label("System.CurrentControlId")
         if focused.isdigit() and int(focused) in rows:
-            for _ in range(8):  # along the row to a card of the kind (not another service's title)
+            for _ in range(8 + 2 * skip):  # along the row to a card of the kind (not another service's title)
                 found = label("Container({}).ListItem.Property(kind)".format(focused))
                 if found == (kind or found) and found in ("movie", "series"):
-                    context.update(row=focused, first=label("Container({}).ListItem.Property(id)".format(focused)),
-                                   kind=found)
-                    return
+                    if skip <= 0:
+                        context.update(row=focused, kind=found,
+                                       first=label("Container({}).ListItem.Property(id)".format(focused)))
+                        return
+                    skip -= 1
                 press("right")
                 time.sleep(0.6)
         press("down")
@@ -320,9 +324,6 @@ def forget_page(item_id, kind):
 
 # ----- one run -------------------------------------------------------------------------------------
 
-PAGE_CURRENT = "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
-
-
 class FocusLog(threading.Thread):
     """The focus and whether the video window's listing is its page's own (PageCurrent): Kodi focuses the
     last listing's buttons as the window opens, hidden until the new listing comes."""
@@ -332,15 +333,15 @@ class FocusLog(threading.Thread):
         self.period, self.log, self.stopping = period, [], threading.Event()
 
     def run(self):
-        names = ["System.CurrentControlId", "System.CurrentWindow"]
-        flags = [PAGE_CURRENT]
+        # One call a look (the TV's Kodi answers each): PageCurrent's two sides as labels
+        names = ["System.CurrentControlId", "System.CurrentWindow", "Container.Property(kodyfin.path)",
+                 "Container.FolderPath"]
         while not self.stopping.is_set():
             started = time.time()
             try:
                 found = dev.rpc("XBMC.GetInfoLabels", {"labels": names}, timeout=5)
-                current = dev.rpc("XBMC.GetInfoBooleans", {"booleans": flags}, timeout=5)
-                self.log.append((started, found["System.CurrentControlId"], found["System.CurrentWindow"],
-                                 bool(current.get(PAGE_CURRENT))))
+                current = bool(found["Container.FolderPath"]) and                     found["Container.Property(kodyfin.path)"] == found["Container.FolderPath"]
+                self.log.append((started, found["System.CurrentControlId"], found["System.CurrentWindow"], current))
             except Exception as error:  # Kodi busy: note it and go on
                 self.log.append((started, "?", str(error)[:30], False))
             self.stopping.wait(max(0.0, self.period - (time.time() - started)))
@@ -476,7 +477,7 @@ def log_size():
 
 def one_run(name, transition, args, folder, number, ground):
     import motion_probe
-    context = {"want": args.kind}
+    context = {"want": args.kind, "skip": args.offset + (number - 1 if args.spread else 0)}
     try:
         run_setup(transition.setup, context)
     except motion_probe.Stop as error:
@@ -766,6 +767,8 @@ def main():
     parser.add_argument("--kind", choices=["movie", "series"])
     parser.add_argument("--cold", action="store_true")
     parser.add_argument("--rest", type=int, default=0, help="ms the focus rests on the card before the key")
+    parser.add_argument("--spread", action="store_true", help="another card each run: titles opened for the first time")
+    parser.add_argument("--offset", type=int, default=0, help="cards to pass first (another session's titles)")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--no-log", dest="log", action="store_false")
     parser.add_argument("--no-frames", dest="frames", action="store_false")
