@@ -110,6 +110,7 @@ def kodi(tmp_path, monkeypatch):
     onservices = importlib.import_module("resources.lib.onservices")
     index = FakeIndex(set())
     monkeypatch.setattr(onservices.serverindex, "open_ready", lambda path, client=None: index)
+    monkeypatch.setattr(onservices, "SETTLE", 0.0)  # the test of the settling sets its own
     return types.SimpleNamespace(module=onservices, profile=profile, trakt=trakt, settings=settings, index=index)
 
 
@@ -170,6 +171,24 @@ def test_where_to_watch_waits_for_the_librarys_rows(kodi):
     shown.set()
     worker.join(5)
     assert client.asked("where") == [("Movie", "900001")] and result[0][0]["tmdb"] == "900001"
+
+
+def test_where_to_watch_waits_for_the_term_to_settle_and_a_term_typed_past_asks_nothing(kodi, monkeypatch):
+    monkeypatch.setattr(kodi.module, "SETTLE", 0.3)
+    client = FakeTmdb(searches={"ver": [card(900001, "Ver")], "verano": [card(900002, "Verano")]},
+                      where={("Movie", "900001"): NETFLIX, ("Movie", "900002"): NETFLIX})
+    services, shown = made(kodi, client), threading.Event()
+    shown.set()  # the library's rows are on show at once
+    started = time.monotonic()
+    assert services.find("verano", shown=shown)[0]["tmdb"] == "900002"
+    assert time.monotonic() - started >= 0.3
+    typed_past = {"on": True}
+    worker = threading.Thread(target=lambda: services.find("ver", current=lambda: typed_past["on"], shown=shown))
+    worker.start()
+    time.sleep(0.1)
+    typed_past["on"] = False  # the next letter's search went out
+    worker.join(5)
+    assert client.asked("where") == [("Movie", "900002")]
 
 
 def test_a_search_no_longer_on_show_asks_nothing_more(kodi):

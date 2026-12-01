@@ -12,8 +12,9 @@ outside card's menu (No me interesa, Ya la he visto: kodyfin.dismissed).
   LOOKUPS films and series that the server lacks in any library, out by today, with a poster, not adult
   and known to a few voters, that nobody put aside or watched (candidates), are checked against where to
   watch them in Spain (kodyfin.providers: a week in its cache, else a request each, once the library's
-  rows show); those one of the user's services offers (checked) follow the library's titles in their
-  row, in TMDb's order, a title the library's answer has by TMDb id or by name and year left out (rest).
+  rows show and the term has settled); those one of the user's services offers (checked) follow the
+  library's titles in their row, in TMDb's order, a title the library's answer has by TMDb id or by name
+  and year left out (rest).
 - A row's note counts both: "3 aquí · 2 en tus servicios" (note); a row of the library's alone has none,
   the count line over the rows saying it. Under each poster, its caption: the year and, for a title of
   the user's services, its service: "2024 · Netflix" (caption).
