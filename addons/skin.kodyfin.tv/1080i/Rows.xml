@@ -946,7 +946,7 @@
           <left>164</left>
           <top>504</top>
           <width>1756</width>
-          <height>188</height>
+          <height>368</height>
           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5020)</visible>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
