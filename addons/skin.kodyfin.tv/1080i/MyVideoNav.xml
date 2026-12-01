@@ -706,9 +706,13 @@
       <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
       <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's icon, and the
-           window's way back from the rail starts afresh (kodyfin.railfrom, 9901) -->
+           window's way back from the rail starts afresh (kodyfin.railfrom, 9901). For a plugin path
+           Kodi focuses this button twice: as the window opens, the last listing still on show, and
+           again once the page's listing came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs
+           RestoreControlStates after its Refresh). The stay holds until that second time
+           (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
-      <onfocus>ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
@@ -732,6 +736,8 @@
       <onright>9900</onright>
       <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.railfrom))">SetFocus($INFO[Window(videos).Property(kodyfin.railfrom)])</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
+      <!-- Into the page: Mi lista's opening from the rail is over, should its listing never have come -->
+      <onfocus>ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>
