@@ -8,6 +8,8 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
+from . import nolock  # Kodi's conditions without the GUI lock: the install's wait looks three times a second
+
 LOG = "kodyfin-setup: "
 YES_NO = 10100  # Kodi's yes/no dialog (DialogConfirm.xml): 11 is Yes
 
@@ -60,7 +62,7 @@ def options(name, section, category):
 
 
 def installed(addon_id):
-    return xbmc.getCondVisibility("System.HasAddon({})".format(addon_id))
+    return nolock.holds("System.HasAddon({})".format(addon_id))
 
 
 def addon(addon_id):
@@ -92,7 +94,7 @@ def path(special):
 
 
 def is_android():
-    return xbmc.getCondVisibility("System.Platform.Android")
+    return nolock.holds("System.Platform.Android")
 
 
 def ip_address():
@@ -141,16 +143,17 @@ def install(addon_id, monitor, confirm=True, timeout=300):
     asked = clicked = worked = False
     quiet_since = None
     while time.monotonic() < deadline and not monitor.abortRequested():
-        if installed(addon_id):
+        present, asking, installing = nolock.each("System.HasAddon({})".format(addon_id), ASKING, INSTALLING)
+        if present:
             return INSTALLED
         now = time.monotonic()
-        if xbmc.getCondVisibility(ASKING):
+        if asking:
             asked, quiet_since = True, None
             if confirm and not clicked:
                 monitor.waitForAbort(0.4)  # Kodi has the dialog's buttons ready
                 xbmc.executebuiltin("SendClick({},11)".format(YES_NO))
                 clicked = True
-        elif xbmc.getCondVisibility(INSTALLING):
+        elif installing:
             worked, quiet_since = True, None
         else:
             quiet_since = quiet_since or now
