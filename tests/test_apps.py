@@ -356,60 +356,12 @@ def test_reconcile_says_nothing_changed_when_the_row_would_list_the_same():
     assert not changed
 
 
-# ----- a title Jellyfin has never shows as a service's -------------------------------------------------
+# ----- what is in progress on a service is that service's (the user's choice, 1 December 2026) -------------
 
-def copy(title, item_type="Movie", year=2024, group=None, library="pelis"):
-    """A copy in the server index as titles_like gives it: (title, type, year, group, library)."""
-    return title, item_type, year, group or "{}:title:{}:{}".format(item_type, apps.title_key(title), year), library
-
-
-def test_a_cards_type_and_year_as_the_server_index_has_them():
-    assert apps.card_type(card("Sombras de Triana", 1, episode="T1 E3 · La saeta")) == "Series"
-    assert apps.card_type(card("Código Atlas", 1, kind="next")) == "Series"
-    assert apps.card_type(card("El último verano", 1)) == "Movie"
-    assert apps.card_year(card("Dune (2021)", 1)) == 2021 and apps.card_year(card("1917", 1)) is None
-
-
-def test_the_index_is_searched_with_a_pattern_wider_than_the_title():
-    assert apps.like_pattern("El último verano") == "%El%_ltimo%verano%"
-    assert apps.like_pattern("¡Él, el Último Verano! (2023)") == "%_l%el%_ltimo%Verano%"
-    assert apps.like_pattern("Dune") == "%Dune%"
-    # Too few letters LIKE could hold on to: hundreds of titles would match, so the card is kept
-    assert apps.like_pattern("七人の侍") is None and apps.like_pattern("Up") is None
-
-
-def test_an_exact_match_in_the_server_index_drops_the_card():
-    found = card("El Último Verano", 5)
-    assert apps.server_has(found, [copy("El último verano"), copy("El último verano", library="k4")])
-    # Its punctuation, accents and a trailing year aside, as the merge compares titles
-    assert apps.server_has(card("¡El último verano!", 5), [copy("El Último Verano (2024)")])
-    assert apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Series")])
-
-
-def test_the_same_title_of_another_type_or_year_keeps_the_card():
-    assert not apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Movie")])
-    assert not apps.server_has(card("El último verano", 5), [copy("El último verano", "Series")])
-    assert not apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984)])
-    assert apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
-    # A longer title the pattern also found is another title
-    assert not apps.server_has(card("Dune", 5), [copy("Dune: Parte dos", year=2024)])
-
-
-def test_several_titles_with_none_certain_keep_the_card_and_so_does_a_hidden_librarys():
-    assert not apps.server_has(card("Dune", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
-    assert not apps.server_has(card("Estreno", 5), [copy("Estreno", library="estrenos")], hidden_libraries={"estrenos"})
-    assert not apps.server_has(card("Nada", 5), [])
-
-
-def test_one_title_is_one_group_or_one_year_and_a_card_year_needs_the_copys():
-    # A copy the server could not identify is grouped apart by its title and year: the same year, one title
-    found = card("Cierzo", 5)
-    assert apps.server_has(found, [copy("Cierzo", group="Movie:tmdb:1"), copy("Cierzo", group="Movie:title:cierzo:2024")])
-    # One title whose copies disagree on its year (TMDb's id groups them): still one title
-    assert apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
-                                   copy("Cierzo", year=2024, group="Movie:tmdb:1")])
-    # Other groups and other years: two titles, none certain
-    assert not apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
-                                       copy("Cierzo", year=2024, group="Movie:tmdb:2")])
-    # A card that names its year needs a copy of that year: one without any is no match
-    assert not apps.server_has(card("Cierzo (2024)", 5), [copy("Cierzo", year=None)])
+def test_a_title_in_kodyfins_own_row_is_kodyfins_and_any_other_stays_the_services():
+    # Kodyfin's row has Sombras de Triana in progress: one card a title, Kodyfin's. Cierzo, which the server
+    # has too but Kodyfin's row does not, stays Netflix's card: nothing here looks for it on the server
+    cards = [card("Sombras de Triana", 9, episode="T1 E3"), card("Cierzo", 8, episode="T9 E9")]
+    kept = apps.service_cards(cards, {"netflix"}, shown_titles=["Sombras de Triana"])
+    assert [found.title for found in kept] == ["Cierzo"]
+    assert not hasattr(apps, "server_has")
