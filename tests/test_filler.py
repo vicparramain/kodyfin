@@ -235,6 +235,9 @@ def test_what_the_skip_says():
     assert filler.skipped_text({"first": [3, 47], "last": [3, 47], "recap": True}, texts) == "Resumen saltado: E47"
     assert filler.skipped_text({"first": [3, 64], "last": [4, 2], "recap": False}, texts) == \
         "Relleno saltado: T3 E64–T4 E2"
+    # A run without its numbers says nothing rather than 'ENone' (runs are built from numbered episodes)
+    assert filler.skipped_text({"first": [None, 45], "last": [3, 47], "recap": False}, texts) == ""
+    assert filler.skipped_text({"recap": True}, texts) == ""
     assert filler.label("filler", texts) == "FILLER" and filler.label("", texts) == ""
     assert filler.source_text("recap", texts) == "recap, according to MyAnimeList"
 
