@@ -10,6 +10,8 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
+import types
 import zipfile
 from pathlib import Path
 
@@ -1357,3 +1359,154 @@ def test_games_add_sends_the_households_games_to_juegos(root, tmp_path):
     assert code == 0, text
     finds = [call[1] for call in tv.calls if call[0] == "shell" and call[1].startswith("find /sdcard/Juegos -type f")]
     assert len(finds) == 1 and "-name 'Plumber Quest (Europe).sfc' -size 4c" in finds[0] and finds[0].endswith("-delete")
+
+
+class FakeClock(object):
+    """time for tvnight: sleep only moves the clock on."""
+
+    def __init__(self):
+        self.now = 1796140000.0
+
+    def time(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+
+class N64Kodi(object):
+    """Kodi for games n64: Mupen64Plus-Next's options through the bridge, a game that plays once started; the
+    TV's Kodi goes down when a ROM starts on the recompiler (N64TV.crash_on)."""
+    tv = None
+    options = None
+    log = []
+
+    def __init__(self, session):
+        self.session = session
+        kodi = self
+
+        class Dev(object):
+            TARGET = types.SimpleNamespace(start=lambda: None)
+
+            @staticmethod
+            def bridge(command, *args):
+                N64Kodi.log.append((command,) + args)
+                if command == "getsetting":
+                    return "value " + json.dumps(N64Kodi.options[args[1]])
+                if command == "setting":
+                    journal = (kodi.session.path / "journal.jsonl").read_text(encoding="utf-8")
+                    assert '"addon": "game.libretro.mupen64plus-nx"' in journal  # the way back written first
+                    N64Kodi.options[args[1]] = args[2]
+                    return "set"
+                if command == "async" and ("RunPlugin(" in args[0] or "PlayMedia(" in args[0]):
+                    N64Kodi.tv.start_game(N64Kodi.options["mupen64plus-cpucore"]
+                                          if "PlayMedia(" in args[0] else "cached_interpreter", args[0])
+                return "ok"
+
+            @staticmethod
+            def bridge_value(result):
+                return json.loads(result.split("value ", 1)[1])
+
+            @staticmethod
+            def rpc(method, params=None):
+                if method == "Player.Stop":
+                    N64Kodi.tv.playing = False
+                return [{"playerid": 1, "type": "game"}] if method == "Player.GetActivePlayers" else "OK"
+
+            @staticmethod
+            def wait_for_rpc(seconds=60):
+                return None
+        self.dev = Dev
+
+    def quietly(self, function, *args):
+        return True, function(*args), ""
+
+    def versions(self):
+        return {"game.libretro.mupen64plus-nx": "3.0.0.70", "game.libretro.nestopia": "2.0.0.70"}
+
+    def setting(self, key):
+        return {"gamesgeneral.enableautosave": True, "gamesgeneral.enablerewind": False,
+                "input.enablejoystick": True}[key]
+
+    def booleans(self, names):
+        return [N64Kodi.tv.playing if name == "Player.HasGame" else False for name in names]
+
+    def push(self, addon_ids):
+        return True, None, ""
+
+    def undo(self, action):
+        N64Kodi.options[action["key"]] = action["value"]
+        return True, "ok"
+
+    def clean_restart(self):
+        return True
+
+
+class N64TV(GamesTV):
+    """The TV for games n64: Kodi's pid, its log, a capture; a start on the recompiler with crash_on in the
+    ROM's path takes Kodi down (a new pid), as new_dynarec's exit did."""
+
+    def __init__(self, files, session_root, crash_on):
+        super().__init__(files, session_root)
+        self.pid, self.playing, self.crash_on, self.log_lines = 4242, False, crash_on, []
+
+    def start_game(self, mode, command):
+        if mode == "dynamic_recompiler" and self.crash_on in command:
+            self.pid, self.playing = 5353, False  # Android started Kodi again
+            return
+        self.playing = True
+        self.log_lines.append("info <general>: mupen64plus: Starting R4300 emulator: {}".format(
+            "Cached Interpreter" if mode == "cached_interpreter" else "Dynamic Recompiler"))
+        self.log_lines.append("info <game.libretro.mupen64plus-nx>: First hardware frame from the core")
+
+    def __call__(self, argv, timeout):
+        if argv[3:6] == ["exec-out", "screencap", "-p"]:
+            return 0, b"\x89PNG fake", b""
+        return super().__call__(argv, timeout)
+
+    def shell(self, command):
+        if command == "pidof org.xbmc.kodi || true":
+            return "{}\n".format(self.pid)
+        if command.startswith("wc -l < "):
+            return "{}\n".format(len(self.log_lines))
+        if command.startswith("tail -n +"):
+            start = int(command.split()[2][1:]) - 1
+            return "\n".join(self.log_lines[start:]) + "\n"
+        if command.startswith("tail -n 60 ") and command.endswith("kodi.old.log"):
+            return "info <general>: mupen64plus: Starting R4300 emulator: Dynamic Recompiler\n" \
+                   "error <general>: mupen64plus: oops, branch at end of block with no delay slot\n"
+        if command.startswith("logcat -b crash"):
+            return "F libc: FORTIFY: pthread_mutex_lock called on a destroyed mutex\n"
+        return super().shell(command)
+
+
+def test_games_n64_tries_each_case_and_survives_kodi_going_down(root, monkeypatch):
+    """games n64: shown without --yes; with it, each case started and watched, the recompiler's case that takes
+    Kodi down told apart (the log of the run before, the crash buffer), the core's options put back after each
+    case and restorable."""
+    files = {"/sdcard/Juegos/Nintendo 64/gamejam2024.z64", "/sdcard/Juegos/Nintendo 64/n64_controller_test.z64"}
+    tv = N64TV(files, root, crash_on="n64_controller_test")
+    N64Kodi.tv, N64Kodi.log = tv, []
+    N64Kodi.options = {"mupen64plus-cpucore": "dynamic_recompiler", "mupen64plus-rsp-plugin": "hle",
+                       "mupen64plus-rdp-plugin": "gliden64"}
+    monkeypatch.setattr(tvnight, "time", FakeClock())
+    code, text = run(["games", "n64"], tv=tv, kodi=N64Kodi)
+    assert code == 0 and "(prueba) test de mandos con el recompilador a la fuerza: PlayMedia 30 s; antes " \
+        "mupen64plus-cpucore=dynamic_recompiler" in text
+    assert not N64Kodi.log
+    code, text = run(["games", "n64", "--yes"], tv=tv, kodi=N64Kodi)
+    assert code == 1, text  # one case took Kodi down
+    assert "1. jam con la regla de Kodyfin (intérprete)" in text and "CPU: Cached Interpreter" in text
+    assert "CERRÓ KODI" in text
+    assert N64Kodi.options == {"mupen64plus-cpucore": "dynamic_recompiler", "mupen64plus-rsp-plugin": "hle",
+                               "mupen64plus-rdp-plugin": "gliden64"}  # as they were
+    session = only_session(root)
+    saved = (session / "games-n64.log").read_text(encoding="utf-8")
+    assert "oops, branch at end of block" in saved and "destroyed mutex" in saved
+    assert (session / "games-n64-1.png").exists()
+    N64Kodi.options["mupen64plus-cpucore"] = "pure_interpreter"
+    code, text = run(["games", "restore", "--yes"], tv=tv, kodi=N64Kodi)
+    assert code == 0 and N64Kodi.options["mupen64plus-cpucore"] == "dynamic_recompiler"
