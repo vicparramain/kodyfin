@@ -58,11 +58,9 @@ KEEP = 600  # titles the cache keeps, the newest: Mi lista and a person page rea
 KINDS = ("flatrate", "free", "ads", "rent", "buy")
 STORE = ("rent", "buy")
 IMAGES = "https://image.tmdb.org/t/p/"
-# The services' logos (TMDb's): a mark (30 to 34 px at 1080p, 1.06 with the focus's zoom) from TMDb's w92,
-# which Kodi resizes once to MARK px as it caches it (kodyfin.kodiimage), twice the mark: the GUI only ever
-# halves it, where w45 drawn at 32 was resampled to blur (the user on the TV, 1 December 2026); Ajustes' rows
-# (44 px) take w92 as it is
-LOGO_SIZE, LOGO_SIZE_LARGE, MARK = "w92", "w92", 64
+# TMDb's logo sizes that cover a mark (32 to 36 px at 1080p, 1.06 with the focus's zoom) and Ajustes'
+# rows (44 px)
+LOGO_SIZE, LOGO_SIZE_LARGE = "w45", "w92"
 
 # A title's offer: its kind, TMDb's provider, the service's name, TMDb's logo of the provider
 Offer = namedtuple("Offer", "kind provider name logo")
@@ -288,14 +286,9 @@ def service_logo(entry, logos):
     return next((logos[provider] for provider in entry.providers if (logos or {}).get(provider)), "")
 
 
-def logo_url(path, size=None):
-    """A logo by its TMDb path: a mark's (MARK px, resized once by Kodi's cache), or at one of TMDb's sizes."""
-    if not path:
-        return ""
-    if size:
-        return IMAGES + size + path
-    from kodyfin import kodiimage  # only for the marks
-    return kodiimage.wrap(IMAGES + LOGO_SIZE + path, MARK, MARK)
+def logo_url(path, size=LOGO_SIZE):
+    """A logo by its TMDb path, at one of TMDb's logo sizes."""
+    return IMAGES + size + path if path else ""
 
 
 # ----- the lines ---------------------------------------------------------------------------
