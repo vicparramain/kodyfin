@@ -22,6 +22,11 @@
        titles: aitop and aititle; "con Gemini" beside the first (ainote).
      - Rows of 240x360 posters, as everywhere else. They slide under the fixed count line as on
        Inicio: the row in focus rises to the top, and a row with nothing folds away.
+     - With the user's services (board L39, kodyfin.searchservices): Películas and Series show the library's
+       titles first, then those one of the user's services offers, each with its service's logo
+       (SourceMark); under every poster its year, and the service's name after it for theirs ("2024 ·
+       Netflix", SearchPosterLayouts), and the row's note beside its title counts both ("3 aquí · 2 en tus
+       servicios": note810, note820). The AI rows mix the same way, each title with its reason.
      - Python-filled lists run no onclick (Kodi runs it only for lists with a provider): OK on a
        result reaches Python, which opens its page. Back is Python's too, by where the focus is.
      - The top bar marks Buscar as the place on show, so the window's own BUSCAR over the query went
@@ -140,12 +145,12 @@
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas870] + [Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
         <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas871] + [Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
         <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[SearchTakes850] + [Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
-        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas810] + [Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
-        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas820] + [Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas810] + [Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
+        <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas820] + [Control.HasFocus(830) | Control.HasFocus(851)]">Conditional</animation>
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas830] + [Control.HasFocus(851)]">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas870]]">Conditional</animation>
-          <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
           <control type="grouplist">
             <left>688</left>
             <top>160</top>
@@ -216,7 +221,7 @@
           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas870]]">Conditional</animation>
           <control type="group">
             <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas871]]">Conditional</animation>
-            <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+            <include content="FadeAway"><param name="condition" value="Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
             <control type="grouplist">
               <left>688</left>
               <top>620</top>
@@ -288,7 +293,7 @@
             <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas871]]">Conditional</animation>
             <control type="group">
               <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchTakes850]]">Conditional</animation>
-              <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+              <include content="FadeAway"><param name="condition" value="Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
               <control type="grouplist">
                 <left>688</left>
                 <top>1144</top>
@@ -368,23 +373,18 @@
               <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchTakes850]]">Conditional</animation>
               <control type="group">
                 <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas810]]">Conditional</animation>
-                <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
-                <control type="label">
-                  <left>688</left>
-                  <top>1668</top>
-                  <width>1100</width>
-                  <height>40</height>
-                  <aligny>center</aligny>
-                  <font>row</font>
-                  <textcolor>text</textcolor>
-                  <label>$LOCALIZE[31152]</label>
-                </control>
+                <include content="FadeAway"><param name="condition" value="Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
+                <include content="SearchRowTitle">
+                  <param name="top" value="1668"/>
+                  <param name="label" value="$LOCALIZE[31152]"/>
+                  <param name="note" value="kodyfin.search.note810"/>
+                </include>
                 <include content="SearchRowCatcher"><param name="id" value="810"/></include>
                 <control type="fixedlist" id="810">
                   <left>684</left>
                   <top>1728</top>
                   <width>1236</width>
-                  <height>368</height>
+                  <height>412</height>
                   <orientation>horizontal</orientation>
                   <focusposition>0</focusposition>
                   <movement>3</movement>
@@ -404,30 +404,25 @@
                   <ondown condition="$EXP[SearchHas851]">851</ondown>
                   <ondown>noop</ondown>
                   <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas810]">Conditional</animation>
-                  <include content="PosterLayouts"><param name="list" value="810"/></include>
+                  <include content="SearchPosterLayouts"><param name="list" value="810"/></include>
                 </control>
               </control>
               <control type="group">
-                <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas810]]">Conditional</animation>
+                <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas810]]">Conditional</animation>
                 <control type="group">
                   <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas820]]">Conditional</animation>
-                  <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
-                  <control type="label">
-                    <left>688</left>
-                    <top>2128</top>
-                    <width>1100</width>
-                    <height>40</height>
-                    <aligny>center</aligny>
-                    <font>row</font>
-                    <textcolor>text</textcolor>
-                    <label>$LOCALIZE[31153]</label>
-                  </control>
+                  <include content="FadeAway"><param name="condition" value="Control.HasFocus(830) | Control.HasFocus(851)"/></include>
+                  <include content="SearchRowTitle">
+                    <param name="top" value="2172"/>
+                    <param name="label" value="$LOCALIZE[31153]"/>
+                    <param name="note" value="kodyfin.search.note820"/>
+                  </include>
                   <include content="SearchRowCatcher"><param name="id" value="820"/></include>
                   <control type="fixedlist" id="820">
                     <left>684</left>
-                    <top>2188</top>
+                    <top>2232</top>
                     <width>1236</width>
-                    <height>368</height>
+                    <height>412</height>
                     <orientation>horizontal</orientation>
                     <focusposition>0</focusposition>
                     <movement>3</movement>
@@ -447,17 +442,17 @@
                     <ondown condition="$EXP[SearchHas851]">851</ondown>
                     <ondown>noop</ondown>
                     <animation effect="fade" start="0" end="100" time="200" condition="$EXP[SearchHas820]">Conditional</animation>
-                    <include content="PosterLayouts"><param name="list" value="820"/></include>
+                    <include content="SearchPosterLayouts"><param name="list" value="820"/></include>
                   </control>
                 </control>
                 <control type="group">
-                  <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas820]]">Conditional</animation>
+                  <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas820]]">Conditional</animation>
                   <control type="group">
                     <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas830]]">Conditional</animation>
-                    <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(851)">Conditional</animation>
+                    <include content="FadeAway"><param name="condition" value="Control.HasFocus(851)"/></include>
                     <control type="label">
                       <left>688</left>
-                      <top>2588</top>
+                      <top>2676</top>
                       <width>1100</width>
                       <height>40</height>
                       <aligny>center</aligny>
@@ -468,7 +463,7 @@
                     <include content="SearchRowCatcher"><param name="id" value="830"/></include>
                     <control type="fixedlist" id="830">
                       <left>666</left>
-                      <top>2636</top>
+                      <top>2724</top>
                       <width>1254</width>
                       <height>264</height>
                       <orientation>horizontal</orientation>
@@ -499,7 +494,7 @@
                       <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchTakes851]]">Conditional</animation>
                       <control type="grouplist">
                         <left>688</left>
-                        <top>3048</top>
+                        <top>3136</top>
                         <width>1232</width>
                         <height>40</height>
                         <orientation>horizontal</orientation>
@@ -540,14 +535,14 @@
                       <!-- While Gemini is asked: placeholder cards in the row's place (mockup 16) -->
                       <control type="group">
                         <left>688</left>
-                        <top>3112</top>
+                        <top>3200</top>
                         <visible>String.IsEqual(Window.Property(kodyfin.search.aibusy),after)</visible>
                         <animation effect="fade" start="0" end="100" time="200">Visible</animation>
                         <include>SearchPlaceholders</include>
                       </control>
                       <control type="fixedlist" id="851">
                         <left>684</left>
-                        <top>3108</top>
+                        <top>3196</top>
                         <width>1236</width>
                         <height>444</height>
                         <orientation>horizontal</orientation>

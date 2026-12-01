@@ -192,12 +192,35 @@ class Tv:
     def running(self):
         return bool(self.shell(f"pidof {self.package} || true").strip())
 
+    def save_settings(self):
+        """Kodi writes guisettings.xml as a settings screen closes. On the TV, Application.Quit
+        alone did not save (1 Dec: E-AC3 passthrough set over JSON-RPC was lost across two
+        restarts, then kept by this), so Kodi's settings screen opens and closes first, about two
+        seconds on screen. Back is sent only once that screen is the active window."""
+        shown = "Window.IsActive(systemsettings)"
+        try:
+            rpc("GUI.ActivateWindow", {"window": "systemsettings"}, timeout=10)
+            for _ in range(10):
+                time.sleep(0.3)
+                if rpc("XBMC.GetInfoBooleans", {"booleans": [shown]}, timeout=10).get(shown):
+                    break
+            else:
+                print("Kodi's settings screen did not open: its settings may not be saved")
+                return False
+            rpc("Input.Back", timeout=10)
+            time.sleep(1.0)
+            return True
+        except (RuntimeError, OSError) as error:
+            print("Kodi's settings were not saved through its settings screen:", error)
+            return False
+
     def quit(self, seconds=30):
-        """Kodi quits by itself, then whatever is left is force-stopped. Kodi writes its settings to
-        guisettings.xml only as it quits (or as its settings screens close): Settings.SetSettingValue
-        over JSON-RPC changes them in memory only, so a forced stop alone loses what kodisettings
-        set. On Android the process ends with Kodi's activity."""
+        """Kodi saves its settings (save_settings), quits by itself, then whatever is left is
+        force-stopped. Settings.SetSettingValue over JSON-RPC changes them in memory only, so a
+        forced stop alone loses what kodisettings set. On Android the process ends with Kodi's
+        activity."""
         wait = seconds
+        self.save_settings()
         try:
             rpc("Application.Quit", timeout=10)
         except RuntimeError as error:  # in the background Kodi takes nothing; it has nothing new to save

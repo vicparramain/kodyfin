@@ -40,7 +40,7 @@
             <width>248</width>
             <height>368</height>
             <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -54,6 +54,7 @@
           <textcolor>text</textcolor>
           <label>$INFO[ListItem.Property(reason)]</label>
           <animation effect="slide" start="0,0" end="0,12" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <animation effect="slide" start="0,12" end="0,0" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
         <control type="textbox">
@@ -99,7 +100,7 @@
             <width>248</width>
             <height>368</height>
             <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>

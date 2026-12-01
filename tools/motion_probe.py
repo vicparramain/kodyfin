@@ -22,7 +22,15 @@ alongside, and reports, frame by frame:
            100 ms before the busy dialog) and whatever moved then jumped
 Each finding keeps a strip of the frames around it, the area outlined in red, and every run a
 timeline, in captures/motion/<time>-<name>/ (git ignores captures/). Areas are % of the screen,
-places in the TV's 1920x1080 pixels, times in ms from the step marked as the action.
+places in the TV's 1920x1080 pixels, times in ms from the step marked as the action, or from the
+press after it: down#2 is the second key sent after mark:down.
+
+And for each press, its glide: how far the screen moved in each frame (the shift that explains a
+frame's change, by phase correlation), so a move's curve shows. Easing out (Motion's slides) moves
+most in its first frames and lands softly; easing in moves most in its last and stops dead, which is
+how Kodi plays a reversible ease-out slide back (CAnimation runs the same tween on the time
+reversed). Marks named down and up (or right and left) are compared press by press, the last down
+with the first up: a move back should mirror the move there (glides.png draws them all).
 
 Steps, separated by ";":
   key:<button>        a key through Kodi's keymaps (Input.ButtonEvent, keymap KB): up, down, left,
@@ -92,6 +100,12 @@ BACK = 4.0         # ...that comes back to within this...
 FLASH_FRAMES = 30  # ...within this many frames (a second) is a flash
 MIN_AREA = 1.5     # % of the screen a finding covers to count; smaller ones are minor
 STALL = 0.06       # s a frame comes later than usual to count as Kodi's drawing thread held up
+GLIDE_AREA = 3.0   # % of the screen that changes in a frame for a press's glide to count it
+GLIDE_FIT = 0.35   # a frame moved when one shift explains this share of its changed cells...
+GLIDE_CELLS = 20   # ...and at least this many of them (1.4 % of the screen)
+TEXTURE = 6.0      # a cell's luma spread from which it shows where it moved (text, pictures; not a scrim)
+GLIDE_SPAN = 1.2   # s after a press that its glide is looked for (less when the next press comes first)
+INPUT_STEPS = ("key", "action", "ok", "okbutton", "text", "rpc")  # steps that press something: a glide each
 PLAY_ICONS = ("play", "restart", "recap")  # never pressed by okbutton: they play or ask Gemini
 
 PAGE_ROWS = {"movie": 8000, "series": 8100}
@@ -369,6 +383,24 @@ SERIES = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=ite
           "return); until:String.IsEqual(Container.Property(kodyfin.page),series)@20000; still:1500")
 
 
+GRID = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&id={library}&t={t},return); "
+        "until:String.IsEqual(Container.Property(kodyfin.page),library)@20000; still:1500")
+MYLIST = ("builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
+          "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500")
+SEARCH = ("builtin:RunScript(plugin.video.kodyfin,search); until:Window.IsActive(script-kodyfin-search.xml)@20000; "
+          "still:1500")
+SETTINGS = ("builtin:RunScript(plugin.video.kodyfin,settings); "
+            "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500")
+
+
+def updown(count, still=700):
+    """Down count times and back up as many, each key once the window stood still: the glides of the
+    last down and the first up compared, and so on."""
+    there = "; ".join("key:down; still:{}".format(still) for _ in range(count))
+    back = "; ".join("key:up; still:{}".format(still) for _ in range(count))
+    return "mark:down; {}; mark:up; {}; still:300".format(there, back)
+
+
 class Scenario:
     def __init__(self, about, steps, setup="", after="", needs=()):
         self.about, self.steps, self.setup, self.after, self.needs = about, steps, setup, after, needs
@@ -422,9 +454,8 @@ def scenarios():
         "movie-buttons": s("Right along a film's buttons and back", "mark:walk; key:right; wait:350; key:right; "
                            "wait:350; key:right; wait:350; key:left; wait:350; key:left; wait:350; key:left; still:800",
                            setup=HOME + "; " + MOVIE, needs=("movie",)),
-        "movie-down": s("Down to Reparto, the saga and Más como esta, and back up",
-                        "mark:down; key:down; still:700; key:down; still:700; key:down; still:700; mark:up; key:up; "
-                        "still:700; key:up; still:700; key:up; still:900", setup=HOME + "; " + MOVIE, needs=("movie",)),
+        "movie-down": s("Down to Reparto, the saga and Más como esta, and back up", updown(3),
+                        setup=HOME + "; " + MOVIE, needs=("movie",)),
         "movie-person": s("A person's page from Reparto, and Back",
                           "mark:open; ok@800; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
                           "still:1500; mark:back; action:back; still:1500",
@@ -451,6 +482,8 @@ def scenarios():
                          "mark:left; key:left; still:1500; mark:episodes; key:down; still:900; key:right; still:600; "
                          "mark:up; key:up; still:900; key:up; still:900", setup=HOME + "; " + SERIES,
                          needs=("series",)),
+        "series-down": s("Down a series' page (the season tabs, the episodes, Reparto, Más como esta) and back up",
+                         updown(4, still=900), setup=HOME + "; " + SERIES, needs=("series",)),
         "series-marks": s("a series page's rows loading again after a mark (kodyfin.marks), the focus on an "
                           "episode", "mark:marks; property:kodyfin.marks={now}; still:2500",
                           setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900; key:right; "
@@ -463,10 +496,8 @@ def scenarios():
                          setup=HOME + "; " + SERIES + "; key:down; still:700; key:down; still:900",
                          needs=("series",)),
         # Inicio: from the carousel, the apps one Down and Seguir viendo two (boards L27 and L28)
-        "inicio-down": s("Down Inicio's rows from its start and back up",
-                         "mark:down; key:down; still:700; key:down; still:700; key:down; still:700; key:down; "
-                         "still:700; mark:up; key:up; still:700; key:up; still:700; key:up; still:700; key:up; "
-                         "still:900", setup=HOME + "; focus:5091; still:1500"),
+        "inicio-down": s("Down Inicio's rows from the carousel (the apps, Seguir viendo, three more) and back up",
+                         updown(5), setup=HOME + "; focus:5091; still:1500"),
         "inicio-right": s("Right along Seguir viendo and back (the hero follows)",
                           "mark:right; key:right; wait:400; key:right; wait:400; key:right; still:900; mark:left; "
                           "key:left; wait:400; key:left; wait:400; key:left; still:900",
@@ -484,6 +515,8 @@ def scenarios():
                   "still:1500; mark:down; key:down; still:700; key:down; still:700; mark:page; ok@52; "
                   "until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; still:1500; mark:pageback; "
                   "action:back; still:1500; mark:back; action:back; still:1200", setup=HOME, needs=("library",)),
+        "grid-down": s("Down a library's grid three rows and back up", updown(3),
+                       setup=HOME + "; " + GRID, needs=("library",)),
         "grid-sort": s("the grid's sort panel opens, a sort, and the grid loads again",
                        "mark:panel; key:up; still:700; ok@8310; still:1000; mark:sort; key:down; still:400; "
                        "ok@9411; still:2500",
@@ -495,6 +528,20 @@ def scenarios():
                     "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
                     "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500; "
                     "mark:back; action:back; still:1200", setup=HOME),
+        "mylist-down": s("Down Mi lista from Películas to Series and back up", updown(1),
+                         setup=HOME + "; " + MYLIST),
+        "person-down": s("Down a person's page from the filters through its two rows and back up", updown(2),
+                         setup=HOME + "; " + MOVIE + "; key:down; still:800; ok@800; "
+                         "until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; still:1500; "
+                         "until:Control.HasFocus(820)@5000; key:up; still:900", needs=("movie",)),
+        "search-down": s("Down Buscar's result rows (for \"ma\") and back up", updown(2),
+                         setup=HOME + "; " + SEARCH + "; text:ma; still:3000; focus:810; still:900",
+                         after="action:back; still:800; action:back; still:1200"),
+        "settings-down": s("Down Ajustes' sections and back up", updown(4, still=600),
+                           setup=HOME + "; " + SETTINGS, after="action:back; still:1200"),
+        "settings-rows": s("Down the rows of Ajustes' first section and back up", updown(5, still=600),
+                           setup=HOME + "; " + SETTINGS + "; key:right; still:800", after="action:back; still:800; "
+                           "action:back; still:1200"),
         "search": s("Buscar opens and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
                     "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:bar; action:back; "
                     "still:800; mark:leave; action:back; still:1500", setup=HOME),
@@ -514,6 +561,10 @@ def scenarios():
                         "wait:400; mark:panel; ok@9201; still:1200; "
                         "mark:panelback; action:back; still:900; mark:close; rpc:Input.ShowOSD; still:900",
                         setup=PLAY, after="action:stop; still:1000"),
+        "player-toast": s("a toast in the player as the OSD opens (it moves aside, down) and closes (back up)",
+                          "rpc:GUI.ShowNotification:{\"title\":\"Kodyfin\",\"message\":\"Prueba de movimiento\","
+                          "\"displaytime\":9000}; still:700; mark:down; rpc:Input.ShowOSD; still:900; mark:up; "
+                          "rpc:Input.ShowOSD; still:900", setup=PLAY, after="action:stop; still:1000"),
         "player-pause": s("the video paused (the pause screen) and played again",
                           "mark:pause; rpc:Player.PlayPause:{\"playerid\":1}; wait:2500; still:900; mark:play; "
                           "key:space; still:1200", setup=PLAY, after="action:stop; still:1000"),
@@ -623,18 +674,89 @@ def shift_of(before, after, box):
     return (int(dy), int(dx)) if raw > 0 and moved < (1 - SHIFT_GAIN) * raw else None
 
 
+def motion_of(before, after, box):
+    """(dy, dx, fit): the shift, in kept pixels, that best turns before's box into after's, and the
+    share of the box's changed cells it explains (0 when no shift explains any). Phase correlation
+    (windowed, so the box's edges weigh little) proposes its highest peaks but (0, 0); each is tried
+    on every changed cell. A layer that moves while others fade or stand (Inicio's rows under its
+    hero) still counts: the static part's peak sits at (0, 0), and the cells the move explains are
+    what is weighed."""
+    r0, c0, r1, c1 = box
+    a, b = before[r0 * CELL:r1 * CELL, c0 * CELL:c1 * CELL], after[r0 * CELL:r1 * CELL, c0 * CELL:c1 * CELL]
+    if a.shape[0] < 16 or a.shape[1] < 16:
+        return 0, 0, 0.0
+    window = np.outer(np.hanning(a.shape[0]), np.hanning(a.shape[1]))
+    fa, fb = np.fft.fft2((a - a.mean()) * window), np.fft.fft2((b - b.mean()) * window)
+    cross = fb * np.conj(fa)
+    peak = np.fft.ifft2(cross / (np.abs(cross) + 1e-6)).real
+    # Only cells with some texture weigh: a fading scrim or ground (a smooth gradient) changes as if
+    # it had moved, any shift along it explaining it as well as a fade
+    textured = np.sqrt(np.maximum(cell_mean(a * a) - cell_mean(a) ** 2, 0)) >= TEXTURE
+    changed = (cell_mean(np.abs(b - a)) >= STILL) & textured
+    if changed.sum() < GLIDE_CELLS:
+        return 0, 0, 0.0
+    best = (0, 0, 0.0)
+    for index in np.argsort(peak.ravel())[::-1][:12]:
+        dy, dx = (int(value) for value in np.unravel_index(index, peak.shape))
+        dy = dy - a.shape[0] if dy > a.shape[0] // 2 else dy
+        dx = dx - a.shape[1] if dx > a.shape[1] // 2 else dx
+        if (dy, dx) == (0, 0) or 2 * abs(dy) >= a.shape[0] - 4 or 2 * abs(dx) >= a.shape[1] - 4:
+            continue
+        moved = cell_mean(np.abs(b - np.roll(a, (dy, dx), axis=(0, 1))))
+        raw = cell_mean(np.abs(b - a))
+        # the cells the roll wrapped round are no evidence either way
+        valid = np.ones_like(changed)
+        cy, cx = -(-abs(dy) // CELL), -(-abs(dx) // CELL)
+        if cy:
+            valid[:cy] = valid[-cy:] = False
+        if cx:
+            valid[:, :cx] = valid[:, -cx:] = False
+        counted = changed & valid
+        explained = counted & (moved < 0.5 * raw)
+        if explained.sum() < GLIDE_CELLS:
+            continue
+        share = float(explained.sum()) / counted.sum()
+        if share > best[2]:
+            best = (dy, dx, share)
+    return best
+
+
+def curve_of(times, steps):
+    """A move's curve from the frames that made it: times[0] the frame before it, times[k] the frame
+    that moved steps[k - 1]. Where in the move's time its travel happened, the centre of its speed
+    (each frame's distance at the middle of its time), as a share of the time from the frame before
+    the move to its last moving one: cubic ease-out puts it at a quarter, ease-in at three quarters,
+    linear and in-and-out at half. A capture of 20 to 30 frames a second gets five to seven frames of
+    a 240 ms move, each stamped within a Kodi frame or so of when it was drawn: too few, and too
+    unsure, to read the curve off the fastest frame or fit a tween, but the centre stays put.
+    Returns (name, centre)."""
+    if len(steps) < 2:
+        return "in one frame: a jump", 0.0
+    total = sum(abs(step) for step in steps)
+    span = times[-1] - times[0]
+    if not total or span <= 0:
+        return "still", 0.0
+    centre = sum(abs(step) * ((times[k] + times[k + 1]) / 2 - times[0]) for k, step in enumerate(steps)) / total / span
+    if centre < 0.375:
+        return "eases out", centre
+    if centre > 0.625:
+        return "eases in: stops dead", centre
+    return "even (in and out)", centre
+
+
 class Run:
     """A recording and what it found."""
 
-    def __init__(self, name, frames, times, focus, marks, expectations, size):
+    def __init__(self, name, frames, times, focus, marks, expectations, size, presses=()):
         self.name, self.frames, self.times = name, frames, times
         self.focus, self.marks, self.expectations, self.size = focus, marks, expectations, size
-        self.findings = []
+        self.presses = list(presses)  # (time, "mark#n"): the n-th press after mark
+        self.findings, self.glides = [], []
 
     def ms(self, frame_or_time, is_time=False):
-        """Time from the last mark before it, as "label +123 ms"."""
+        """Time from the last mark or press before it, as "label +123 ms"."""
         moment = frame_or_time if is_time else self.times[frame_or_time]
-        before = [mark for mark in self.marks if mark[0] <= moment]
+        before = sorted(mark for mark in self.marks + self.presses if mark[0] <= moment)
         if not before:
             return "{:+.0f} ms".format((moment - self.times[0]) * 1000)
         mark = before[-1]
@@ -718,7 +840,106 @@ class Run:
         self._focus_findings()
         self._stall_findings()
         self.findings.sort(key=lambda found: found["time"] if "time" in found else self.times[found["frame"]])
+        self.glides = [self._glide(k, light, step) for k in range(len(self.presses))]
         return minor
+
+    # ----- glides: how each press moved the screen -----
+
+    def _glide(self, k, light, step):
+        """Press k's frames, from the press to GLIDE_SPAN later or the next press: in each, the share
+        of the screen that changed and the shift that explains it; then the move's travel along its
+        axis (TV pixels), its time, its speed frame by frame and its curve."""
+        when, label = self.presses[k]
+        end = when + GLIDE_SPAN
+        if k + 1 < len(self.presses):
+            end = min(end, self.presses[k + 1][0])
+        frames = []
+        for i in range(1, len(self.times)):
+            if self.times[i] <= when:
+                continue
+            if self.times[i] > end:
+                break
+            changed = step[i] >= STILL
+            area = 100.0 * changed.mean()
+            entry = {"frame": i, "dy": 0, "dx": 0, "fit": 0.0, "area": area}
+            if area >= GLIDE_AREA:
+                rows, cols = np.nonzero(changed.any(axis=1))[0], np.nonzero(changed.any(axis=0))[0]
+                box = (int(rows[0]), int(cols[0]), int(rows[-1]) + 1, int(cols[-1]) + 1)
+                entry["dy"], entry["dx"], entry["fit"] = motion_of(light[i - 1], light[i], box)
+            frames.append(entry)
+        # What jumped meanwhile (the findings above): a cut on the way back that the way there lacks
+        # is an asymmetry as much as a curve is (a card's zoom snapping back as the focus leaves)
+        jumps = sorted(found["kind"] for found in self.findings if found["kind"] in ("cut", "shift", "flash")
+                       and when <= self.times[found["frame"]] <= end
+                       and self.times[found.get("back", found["frame"])] <= end)  # a flash back within it
+        glide = {"label": label, "time": when, "frames": frames, "jumps": jumps}
+        changing = [entry for entry in frames if entry["area"] >= GLIDE_AREA]
+        if not changing:
+            glide["about"] = "nothing changed" + ("" if not jumps else " but " + ", ".join(jumps))
+            return glide
+        glide["latency"] = self.times[changing[0]["frame"]] - when
+        moving = [entry for entry in changing if entry["fit"] >= GLIDE_FIT and (entry["dy"] or entry["dx"])]
+        span = self.times[changing[-1]["frame"]] - self.times[changing[0]["frame"] - 1]
+        glide["changing_ms"] = span * 1000
+        if not moving:
+            glide["about"] = "changed for {:.0f} ms without moving (fades, pictures){}".format(
+                span * 1000, "" if not jumps else "; " + ", ".join(jumps))
+            return glide
+        vertical = sum(abs(entry["dy"]) for entry in moving) >= sum(abs(entry["dx"]) for entry in moving)
+        axis, scale = ("dy", SCALE * 1080.0 / self.size[1]) if vertical else ("dx", SCALE * 1920.0 / self.size[0])
+        across = "dx" if vertical else "dy"
+        # A shift well off the move's axis is no part of it (a frame where a fade and a cut happened
+        # to match some diagonal shift)
+        moving = [entry for entry in moving if abs(entry[across]) * 4 <= abs(entry[axis])]
+        if not moving:
+            glide["about"] = "changed for {:.0f} ms without moving along one axis{}".format(
+                span * 1000, "" if not jumps else "; " + ", ".join(jumps))
+            return glide
+        sign = 1 if sum(entry[axis] for entry in moving) > 0 else -1
+        # The move: its frames from the first to the last that moved its way (a still or faded frame
+        # inside it counts as speed 0, a jolt the other way as what it is)
+        ways = [index for index, entry in enumerate(frames) if entry in moving and entry[axis] * sign > 0]
+        # The press's first frame often mixes what changes at once (the hero's text cut, a row fading
+        # in, the focus ring) with the move's start, and some shift half matches it: a first step that
+        # explains little of its frame and is three times the next one's is that (a true one explains
+        # most of it: a slide's first frame, however long, 0.9)
+        if (len(ways) >= 2 and ways[1] == ways[0] + 1 and frames[ways[0]]["fit"] < 0.6
+                and abs(frames[ways[0]][axis]) > 3 * abs(frames[ways[1]][axis])):
+            moving = [entry for entry in moving if entry is not frames[ways[0]]]
+            ways = ways[1:]
+        first, last = ways[0], ways[-1]
+        steps = [entry[axis] * scale if entry in moving else 0.0 for entry in frames[first:last + 1]]
+        travel = sum(steps)
+        moments = [self.times[frames[first]["frame"] - 1]] + [self.times[entry["frame"]] for entry in frames[first:last + 1]]
+        glide["curve"], glide["centre"] = curve_of(moments, steps)
+        glide.update({"axis": "vertical" if vertical else "horizontal", "travel": travel, "steps": steps,
+                      "move_ms": (moments[-1] - moments[0]) * 1000, "start_ms": (moments[0] - when) * 1000})
+        glide["about"] = "{} {:+.0f} px in {:.0f} ms, {} (centre {:.2f}): {}{}".format(
+            glide["axis"], travel, glide["move_ms"], glide["curve"], glide["centre"],
+            " ".join("{:+.0f}".format(distance) for distance in steps), "" if not jumps else "; " + ", ".join(jumps))
+        return glide
+
+    def mirrors(self):
+        """Each press after mark:up against the press after mark:down it undoes (the last down with
+        the first up), and the same for left against right."""
+        lines = []
+        for there, back in (("down", "up"), ("right", "left")):
+            # A press that changed nothing (the last row reached) has nothing to mirror
+            going = [glide for glide in self.glides if glide["label"].split("#")[0] == there
+                     and glide["about"] != "nothing changed"]
+            coming = [glide for glide in self.glides if glide["label"].split("#")[0] == back
+                      and glide["about"] != "nothing changed"]
+            for out, home in zip(reversed(going), coming):
+                # The same curve the other way (their centres within the capture's unsureness, a
+                # fifth: Kodi's playback of an ease-out puts it half the move later), as far, and
+                # with the same cuts and shifts (flashes come and go with what a slide passes over)
+                same = abs(out.get("centre", 0) - home.get("centre", 0)) <= 0.2 and abs(
+                    out.get("travel", 0) + home.get("travel", 0)) <= 0.1 * max(1.0, abs(out.get("travel", 0))) and (
+                    [kind for kind in out["jumps"] if kind != "flash"] == [kind for kind in home["jumps"] if kind != "flash"])
+                lines.append("{:<8} {:<8} {}  |  {:<8} {}{}".format(
+                    "mirrors" if same else "differs", out["label"], out.get("about", ""), home["label"],
+                    home.get("about", ""), "" if same else "  <-"))
+        return lines
 
     def _stall_findings(self):
         """Frames that came late: PrintWindow waits for Kodi's window, so a gap between two frames is
@@ -795,6 +1016,14 @@ class Run:
                 lines.append("{:<12} {:<28} {}".format(found["kind"], found["at"], found["detail"]))
         if not self.findings:
             lines.append("nothing jumped")
+        if self.glides:
+            lines.append("")
+            for glide in self.glides:
+                lines.append("glide    {:<10} {}{}".format(glide["label"], glide["about"], "  (from +{:.0f} ms)".format(
+                    glide["start_ms"]) if "start_ms" in glide else ""))
+            lines.extend(self.mirrors())
+            self._glide_chart(folder / "glides.png")
+            (folder / "glides.json").write_text(json.dumps(self.glides, indent=1), encoding="utf-8")
         lines.append("")
         lines.append("focus: " + " | ".join(self._focus_story()))
         self._timeline(folder / "timeline.png")
@@ -840,6 +1069,40 @@ class Run:
             draw.text((column * width + 6, height + 4), "#{} {}".format(index, self.ms(index)), fill=(230, 230, 230))
         sheet.save(path)
 
+    def _glide_chart(self, path, span_ms=700, height=70):
+        """A row per press: each frame's speed along the move's axis as a bar at its time after the
+        press (blue for content going up or left, orange for down or right), grey where the screen
+        changed without moving; a down and the up that mirrors it should draw the same bars."""
+        speeds = [abs(entry[glide.get("axis") == "horizontal" and "dx" or "dy"]) / max(
+            0.001, self.times[entry["frame"]] - self.times[entry["frame"] - 1])
+            for glide in self.glides for entry in glide["frames"] if entry["fit"] >= GLIDE_FIT]
+        top = max(speeds) if speeds else 1.0
+        left, width = 150, span_ms
+        sheet = Image.new("RGB", (left + width + 10, height * len(self.glides) + 20), (20, 20, 20))
+        draw = ImageDraw.Draw(sheet)
+        for row, glide in enumerate(self.glides):
+            base = row * height + height - 6
+            draw.text((6, base - height + 14), glide["label"], fill=(230, 230, 230))
+            draw.text((6, base - height + 30), glide.get("curve", ""), fill=(160, 160, 160))
+            draw.line([(left, base), (left + width, base)], fill=(70, 70, 70))
+            axis = "dx" if glide.get("axis") == "horizontal" else "dy"
+            for entry in glide["frames"]:
+                at = (self.times[entry["frame"] - 1] - glide["time"]) * 1000
+                to = (self.times[entry["frame"]] - glide["time"]) * 1000
+                if at >= span_ms:
+                    break
+                x0, x1 = left + int(at), left + max(int(at) + 1, int(min(to, span_ms)) - 1)
+                if entry["fit"] >= GLIDE_FIT and entry[axis]:
+                    speed = abs(entry[axis]) / max(0.001, self.times[entry["frame"]] - self.times[entry["frame"] - 1])
+                    tall = int((height - 16) * speed / top)
+                    colour = (90, 150, 255) if entry[axis] < 0 else (255, 160, 60)
+                    draw.rectangle([x0, base - tall, x1, base], fill=colour)
+                elif entry["area"] >= GLIDE_AREA:
+                    draw.rectangle([x0, base - 6, x1, base], fill=(130, 130, 130))
+        for tick in range(0, span_ms + 1, 100):
+            draw.text((left + tick, height * len(self.glides) + 4), str(tick), fill=(160, 160, 160))
+        sheet.save(path)
+
     def _timeline(self, path, columns=8, most=48):
         start = 0
         if self.marks:
@@ -867,7 +1130,7 @@ def record(name, setup, steps, values, keep=False, verbose=False, after=""):
     for step in parse(setup):
         run_step(step, grabber, context)
     recorder, poller = Recorder(grabber), FocusPoller()
-    marks = []
+    marks, presses, counts = [], [], {}
     poller.start()
     recorder.start()
     grabber.recorder = recorder
@@ -876,6 +1139,11 @@ def record(name, setup, steps, values, keep=False, verbose=False, after=""):
         for step in parse(steps):
             if step.startswith("mark:"):
                 marks.append((time.perf_counter(), step[5:]))
+            kind = step.split(":", 1)[0].split("@", 1)[0]
+            if kind in INPUT_STEPS:
+                mark = marks[-1][1] if marks else "start"
+                counts[mark] = counts.get(mark, 0) + 1
+                presses.append((time.perf_counter(), "{}#{}".format(mark, counts[mark])))
             run_step(step, grabber, context)
         time.sleep(0.3)
     finally:
@@ -886,14 +1154,14 @@ def record(name, setup, steps, values, keep=False, verbose=False, after=""):
             run_step(step, grabber, context)
     frames = np.stack(recorder.frames)
     run = Run(name, frames, recorder.times, poller.log, marks, context["expectations"],
-              (grabber.width, grabber.height))
+              (grabber.width, grabber.height), presses)
     run.analyse(verbose)
     folder = OUT / "{}-{}".format(datetime.now().strftime("%Y%m%d-%H%M%S"), name)
     lines = run.save(folder, verbose)
     if keep:
         np.savez_compressed(folder / "frames.npz", frames=frames, times=np.array(recorder.times))
         (folder / "run.json").write_text(json.dumps({"name": name, "focus": poller.log, "marks": marks,
-                                                     "expectations": context["expectations"],
+                                                     "presses": presses, "expectations": context["expectations"],
                                                      "size": [grabber.width, grabber.height]}), encoding="utf-8")
     return folder, lines
 
@@ -904,7 +1172,7 @@ def analyse_again(folder, verbose=False):
     meta = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     run = Run(meta["name"], kept["frames"], list(kept["times"]), [tuple(entry) for entry in meta["focus"]],
               [tuple(mark) for mark in meta["marks"]], [tuple(entry) for entry in meta["expectations"]],
-              tuple(meta["size"]))
+              tuple(meta["size"]), [tuple(press) for press in meta.get("presses", [])])
     run.analyse(verbose)
     return run.save(folder, verbose)
 

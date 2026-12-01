@@ -890,7 +890,10 @@
         <control type="group">
           <left>576</left>
           <top>26</top>
-          <animation effect="slide" end="28,0" time="160" tween="cubic" easing="out" condition="$PARAM[on]">Conditional</animation>
+          <!-- The knob eases out both ways (Includes.xml's Rise, written out: a reversible slide came
+               back easing in) -->
+          <animation effect="slide" end="28,0" time="160" tween="cubic" easing="out" reversible="false" condition="$PARAM[on]">Conditional</animation>
+          <animation effect="slide" start="28,0" end="0,0" time="160" tween="cubic" easing="out" reversible="false" condition="![$PARAM[on]]">Conditional</animation>
           <control type="image">
             <width>28</width>
             <height>28</height>
