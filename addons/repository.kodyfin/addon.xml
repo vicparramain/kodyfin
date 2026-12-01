@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Two sources in one repository, so installing Kodyfin pulls in everything it needs:
-     ours (GitHub Pages) and Jellyfin's official one (JellyCon).
+<!-- Two sources in one repository, so installing Kodyfin pulls in everything it needs: ours
+     (GitHub Pages), and JellyCon pinned at its official 1.0.2 (CLAUDE.md). The second is an index
+     of ours with one entry, Jellyfin's own for that release (pinned/jellycon.xml), over Jellyfin's
+     server as its datadir, so Kodi downloads Jellyfin's own zip. Kodi installs the highest version
+     any enabled repository offers and updates an add-on only from the repository it came from, so
+     JellyCon stays at that release until the index names another; Jellyfin's full index, with
+     every release up to 1.1.0, is no source here any more.
      Jellyfin's server answers only to Kodi's User-Agent: test its URLs as Kodi. -->
 <addon id="repository.kodyfin" name="Kodyfin repository" version="0.1.3" provider-name="Kodyfin">
   <requires>
@@ -13,14 +18,14 @@
       <datadir zip="true">https://vicparramain.github.io/kodyfin/</datadir>
     </dir>
     <dir>
-      <info compressed="false">https://repo.jellyfin.org/releases/client/kodi/addons.xml</info>
-      <checksum>https://repo.jellyfin.org/releases/client/kodi/addons.xml.md5</checksum>
+      <info compressed="false">https://vicparramain.github.io/kodyfin/jellycon/addons.xml</info>
+      <checksum>https://vicparramain.github.io/kodyfin/jellycon/addons.xml.md5</checksum>
       <datadir zip="true">https://repo.jellyfin.org/releases/client/kodi</datadir>
     </dir>
   </extension>
   <extension point="xbmc.addon.metadata">
     <summary lang="en_GB">Kodyfin add-ons, with JellyCon</summary>
-    <description lang="en_GB">Installs and updates Kodyfin, and through it JellyCon (from Jellyfin's repository).</description>
+    <description lang="en_GB">Installs and updates Kodyfin, and through it JellyCon: Jellyfin's official release Kodyfin is made for.</description>
     <platform>all</platform>
     <assets>
       <icon>resources/icon.png</icon>
