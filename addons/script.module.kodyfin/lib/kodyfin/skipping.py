@@ -97,8 +97,9 @@ def next_of(episode, current, texts, image_url, skipped=""):
         return None
     user = episode.get("UserData") or {}
     ticks = user.get("PlaybackPositionTicks") or 0
-    season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
-    parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
+    season = episode.get("ParentIndexNumber")
+    reference = present.episode_reference(episode, texts.season_episode, texts)  # what the server numbered
+    parts = [reference] if reference else []
     runtime = (episode.get("RunTimeTicks") or 0) / float(segments.TICKS_PER_SECOND)
     if runtime:
         parts.append(present.duration_text(runtime, texts))

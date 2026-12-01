@@ -425,6 +425,8 @@ def source_text(kind, texts):
 def skipped_text(run, texts):
     """'Filler skipped: E45–E47', 'Recap skipped: E47', or across seasons 'S3 E64–S4 E2'."""
     first, last = run.get("first") or [None, None], run.get("last") or [None, None]
+    if not all(isinstance(number, int) for number in (first[0], first[1], last[0], last[1])):
+        return ""  # never 'ENone': the runs are built from numbered episodes only
     if first == last:
         episodes = texts.episode.format(episode=first[1])
     elif first[0] == last[0]:
