@@ -1170,5 +1170,5 @@ msgid "Hide from Continue watching"
 msgstr "Ocultar de Seguir viendo"
 
 msgctxt "#30944"
-msgid "back when you watch more"
-msgstr "vuelve si sigues viéndola"
+msgid "back when you watch"
+msgstr "vuelve si la sigues"

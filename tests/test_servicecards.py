@@ -71,7 +71,7 @@ def kodi(tmp_path, monkeypatch):
         def getLocalizedString(self, string_id):
             return {30940: "Seguir viendo en {name}", 30941: "OK la abre en {name}, donde la dejaste.",
                     30942: "Seguir en {name}", 30943: "Ocultar de Seguir viendo",
-                    30944: "vuelve si sigues viéndola"}.get(string_id, "")
+                    30944: "vuelve si la sigues"}.get(string_id, "")
 
         def getAddonInfo(self, key):
             return str(profile) if key == "profile" else ""
@@ -176,7 +176,7 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi, tmp_path, 
     heading, options, header = seen.asked
     assert heading == "Sombras de Triana" and header["kodyfin.menu.eyebrow"] == "NETFLIX"
     assert header["kodyfin.menu.where"] == "Seguir viendo en Netflix" and header["kodyfin.menu.mark"] == "l.png"
-    assert options == [("Seguir en Netflix", "", "open"), ("Ocultar de Seguir viendo", "vuelve si sigues viéndola",
+    assert options == [("Seguir en Netflix", "", "open"), ("Ocultar de Seguir viendo", "vuelve si la sigues",
                                                             "remove")]
     assert seen.builtins == ["NotifyAll(service.kodyfin,card.{})".format(NETFLIX)]  # the computer: nothing opens
     # The TV, with the companion's folder: it opens the app on the card
