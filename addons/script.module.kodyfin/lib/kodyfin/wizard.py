@@ -11,7 +11,8 @@ its own session file, as JellyCon would after a login. JellyCon's service checks
 starts and, without one, searches the network for a server and asks in English, so on a device
 without JellyCon the wizard writes them first and installs JellyCon after: it then starts signed
 in. Its session is its own (its client name and device id), approved with kodyfin's token, so the
-user approves one code for both.
+user approves one code for both. The JellyCon it installs is the official release Kodyfin pins
+(JELLYCON_VERSION), the only one Kodyfin's repository offers.
 
 Pure: no Kodi. The wizard passes the paths and the clock.
 """
@@ -171,9 +172,21 @@ def position(steps, step):
 # ----- JellyCon ----------------------------------------------------------------------------------
 
 JELLYCON = "plugin.video.jellycon"
-JELLYCON_CLIENT = "Kodi JellyCon"  # the client name JellyCon 1.1.0 sends (jellyfin.py)
+JELLYCON_CLIENT = "Kodi JellyCon"  # the client name JellyCon sends (jellyfin.py, 1.0.2 and 1.1.0)
 JELLYCON_DEVICE = "JellyCon"  # its deviceName setting's default
-JELLYCON_VERSION = "1.1.0"  # until JellyCon itself says: the server takes its own on its next request
+# The official release Kodyfin pins (CLAUDE.md: 1.1.0's InfoDialogMonitor polls Kodi every 100 ms),
+# the one entry of repository.kodyfin's JellyCon index (pinned/jellycon.xml), which the wizard
+# installs; and the version the wizard sends as JellyCon's until JellyCon itself says (it sends
+# its add-on version): the server takes JellyCon's own on its next request
+JELLYCON_VERSION = "1.0.2+py3"
+# Jellyfin's own repository, which offers every JellyCon release: Kodi installs the highest version
+# any enabled repository offers and updates an add-on from the repository it came from, so the
+# wizard turns it off before JellyCon installs, or where the JellyCon installed came from it
+# (jellycon.py)
+JELLYFIN_REPOSITORY = "repository.jellyfin.kodi"
+# Kodi's databases: its add-on database (Addons33.db in Kodi 21 and 22) keeps the repository each
+# add-on came from, which no JSON-RPC method or Python call tells
+KODI_DATABASES = "special://database/"
 JELLYCON_GUID = "special://temp/jellycon_guid"  # its client id, which it makes on its first run
 JELLYCON_AUTH = "auth.json"  # in its profile: {user name: {user_id, token}} (utils.save_user_details)
 # The settings of a login, besides kodisettings.JELLYCON_SETTINGS: the address, the user, keeping
@@ -243,6 +256,35 @@ def auth_file(existing, user_name, user_id, token):
         data = {}
     data[user_name] = {"user_id": user_id, "token": token}
     return json.dumps(data, sort_keys=True, indent=4, ensure_ascii=False)
+
+
+def addons_database(names):
+    """Kodi's add-on database among a folder's file names: Addons<N>.db with the highest N, or None."""
+    found = []
+    for name in names:
+        number = name[len("Addons"):-len(".db")] if name.startswith("Addons") and name.endswith(".db") else ""
+        if number.isdigit():
+            found.append((int(number), name))
+    return max(found)[1] if found else None
+
+
+def addon_origin(path, addon_id):
+    """The repository an installed add-on came from, as Kodi's add-on database keeps it (its
+    installed table's origin: a repository's id; empty for files copied in), read only. None when
+    the database does not say: missing, busy, not the schema Kodi 21 and 22 write, or no such add-on."""
+    import pathlib
+    import sqlite3
+    try:
+        connection = sqlite3.connect(pathlib.Path(path).as_uri() + "?mode=ro", uri=True, timeout=2)
+    except (sqlite3.Error, ValueError):
+        return None
+    try:
+        row = connection.execute("SELECT origin FROM installed WHERE addonID = ?", (addon_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    finally:
+        connection.close()
+    return row[0] if row else None
 
 
 def jellycon_session(settings, existing_auth, address, user_name):
