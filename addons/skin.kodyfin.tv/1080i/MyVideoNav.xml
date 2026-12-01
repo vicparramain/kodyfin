@@ -418,8 +418,8 @@
             <onleft>9009</onleft>
             <onright>noop</onright>
             <onup>noop</onup>
-            <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
-            <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
+            <ondown condition="String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window(videos).Property(kodyfin.seasonindex)],absolute)</ondown>
+            <ondown condition="!String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
             <include content="PageFirstPlace"><param name="id" value="8110"/></include>
             <include content="PageButtonPlace"><param name="id" value="8120"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
             <include content="PageButtonPlace"><param name="id" value="8130"/><param name="n" value="3"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
@@ -446,18 +446,18 @@
             <onleft>9009</onleft>
             <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
-            <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
-            <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onup>
-            <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onup>
+            <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)],videos)</onup>
+            <onup>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)],videos)</onup>
+            <onup>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)],videos)</onup>
             <onup>SetFocus(8100)</onup>
-            <ondown>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</ondown>
-            <ondown>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</ondown>
-            <ondown>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</ondown>
+            <ondown>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)],videos)</ondown>
+            <ondown>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)],videos)</ondown>
+            <ondown>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)],videos)</ondown>
             <ondown condition="String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,$INFO[Container.Property(kodyfin.episodeindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Container(601).ListItem.Property(id),Container.Property(kodyfin.season))">SetFocus(700,0,absolute)</ondown>
-            <onclick>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onclick>
-            <onclick>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)])</onclick>
-            <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)])</onclick>
+            <onclick>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)],videos)</onclick>
+            <onclick>SetProperty(kodyfin.seasonfor,$INFO[Container.Property(kodyfin.seriesid)],videos)</onclick>
+            <onclick>SetProperty(kodyfin.seasonindex,$INFO[Container(601).ListItem.Property(index)],videos)</onclick>
             <onclick>SetFocus(700,0,absolute)</onclick>
             <!-- Another series' tabs (the page left) stay while this one's load: unseen meanwhile -->
             <include content="RowFresh"><param name="fresh" value="$EXP[SeriesTabsFresh]"/></include>
@@ -486,8 +486,8 @@
             <movement>2</movement>
             <aligny>top</aligny>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
-            <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
+            <onup condition="String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window(videos).Property(kodyfin.seasonindex)],absolute)</onup>
+            <onup condition="!String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
             <ondown>801</ondown>
             <onleft>SetProperty(kodyfin.railfrom,700,videos)</onleft>
             <onleft>9009</onleft>
@@ -720,6 +720,7 @@
            (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
       <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
@@ -745,6 +746,7 @@
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
       <!-- Into the page: Mi lista's opening from the rail is over, should its listing never have come -->
       <onfocus>ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus>ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>

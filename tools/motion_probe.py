@@ -611,10 +611,28 @@ def scenarios():
                        "Inicio again", "mark:title; action:back; still:900; mark:carousel; action:back; still:900; "
                        "mark:rail; action:back; still:900; mark:again; action:back; still:900",
                        setup=HOME + "; key:right; still:600; key:right; still:600"),
-        "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio, Buscar and Ajustes; passing icons opens "
-                       "nothing", "mark:mylist; key:down; still:2500; mark:home; key:up; still:2500; mark:search; "
-                       "key:up; still:2500; mark:pass; key:down; wait:150; key:down; wait:150; key:down; still:2500; "
-                       "mark:in; key:right; still:900", setup=HOME + "; key:left; still:800",
+        "rail-pass": s("Up and Down along the rail's icons quickly: only the rail changes, no place opens",
+                       "mark:pass; key:down; wait:150; key:down; wait:150; key:down; wait:150; key:up; wait:150; "
+                       "key:up; wait:150; key:up; still:1500", setup=HOME + "; key:left; still:800"),
+        # Inicio's hero (a row in focus, Seguir viendo: keys only, never OK, which plays there) as Inicio leaves
+        # and comes back, and Mi lista's as it goes to Ajustes and back (the art's edges: the item pages' frame)
+        "hero-page": s("Inicio's hero (Seguir viendo in focus): a film's page opens, and Back to the hero",
+                       "mark:open; " + MOVIE + "; mark:back; action:back; still:1500",
+                       setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200",
+                       needs=("movie",)),
+        "rail-hero": s("Inicio's hero (Seguir viendo in focus) to Mi lista on the rail and back to Inicio",
+                       "mark:mylist; key:down; still:2500; mark:home; key:up; still:2500; mark:in; key:right; still:900",
+                       setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200; key:left; "
+                       "still:800", after="builtin:ActivateWindow(Home); still:1500"),
+        "rail-settings": s("Mi lista to Ajustes on the rail and back to Mi lista (Ajustes' first section shows the "
+                           "account: keep its frames out of reports)",
+                           "mark:settings; key:down; still:2500; mark:mylist; key:up; still:2500",
+                           setup=HOME + "; key:left; still:800; key:down; still:2500",
+                           after="builtin:ActivateWindow(Home); still:1500"),
+        "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio and Buscar; passing icons opens nothing",
+                       "mark:mylist; key:down; still:2500; mark:home; key:up; still:2500; mark:search; "
+                       "key:up; still:2500; mark:pass; key:down; wait:150; key:down; wait:150; key:up; wait:150; "
+                       "key:up; still:2000; mark:in; key:right; still:900", setup=HOME + "; key:left; still:800",
                        after="builtin:ActivateWindow(Home); still:1500"),
         # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never
         # the server's files, which would write the household's history. The OSD's Siguiente episodio
