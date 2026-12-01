@@ -351,6 +351,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         on_rail = nolock.home_property("kodyfin.rail.stay") == "settings"
         if on_rail:
             nolock.HOME.clearProperty("kodyfin.rail.stay")
+        if nolock.home_property("kodyfin.rail.going"):  # a rest's switch: the page fades in now
+            nolock.HOME.clearProperty("kodyfin.rail.going")
         sections = self.getControl(SECTIONS)
         if sections.size() == 0:
             items = []
