@@ -21,7 +21,7 @@
      Open-Meteo's licence (CC BY 4.0) also asks for its name beside its data: where the details show
      (the control centre), $LOCALIZE[31965] says "Datos de Open-Meteo.com". -->
 <includes>
-  <!-- Board L35's box grown with the top bar, 99 x 60 (the bar's pills): the temperature right-aligned in
+  <!-- Board L35's box grown with the clock, 99 x 60: the temperature right-aligned in
        its end (JetBrains Mono 32, 19 px a character), 21 px before the clock, which never moves; the 30 px
        icon 6 px before the temperature, wherever it starts (badge.wide: three characters or two; the
        user found the gap after the icon odd with "6°"). colour: body at rest (L35's #C9CCD3, Claro's

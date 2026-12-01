@@ -5,7 +5,7 @@
      focus (SearchKeyLook). -->
 
 <includes>
-  <!-- Where Down from the top bar has nothing to go back to (script-kodyfin-search.xml's 9900): no
+  <!-- Where Right from the rail has nothing to go back to (script-kodyfin-search.xml's 9900): no
        key or row named, or a row that has lost its titles since -->
   <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),870) + Integer.IsEqual(Container(870).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),871) + Integer.IsEqual(Container(871).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),851) + Integer.IsEqual(Container(851).NumItems,0)]</expression>
 
@@ -142,6 +142,8 @@
         <animation effect="zoom" start="100" end="108" center="auto" time="160" tween="cubic" easing="out" condition="Control.HasFocus($PARAM[id]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <control type="edit" id="$PARAM[id]">
           <include content="SearchKeyLook"><param name="id" value="$PARAM[id]"/></include>
+          <!-- Left names the key for the way back from the rail, which the first column reaches -->
+          <onleft>SetProperty(kodyfin.search.barfrom,$PARAM[id])</onleft>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
@@ -177,8 +179,7 @@
   <!-- A key above the keyboard (mic, Espacio, Borrar): the same readonly edit with the key's look.
        onleft, onright: the keys beside it; results: Right reaches the first row with something
        instead. Down goes back to the key Up came from (kodyfin.search.column) when it lies under
-       this one, from first to last (key ids), else to first. Up reaches the top bar on Buscar,
-       naming the key for the way back (kodyfin.search.barfrom). -->
+       this one, from first to last (key ids), else to first. Up goes nowhere. -->
   <include name="SearchKey">
     <param name="id"/>
     <param name="left"/>
@@ -205,6 +206,8 @@
             <param name="width" value="$PARAM[width]"/>
             <param name="visible" value="$PARAM[visible]"/>
           </include>
+          <!-- Left names the key for the way back from the rail, which the first column reaches -->
+          <onleft>SetProperty(kodyfin.search.barfrom,$PARAM[id])</onleft>
           <onleft>$PARAM[onleft]</onleft>
           <onright condition="![$PARAM[results]]">$PARAM[onright]</onright>
           <onright condition="$PARAM[results] + Integer.IsGreater(Container(840).NumItems,0)">840</onright>
@@ -215,8 +218,7 @@
           <onright condition="$PARAM[results] + $EXP[SearchHas820]">820</onright>
           <onright condition="$PARAM[results] + $EXP[SearchHas830]">830</onright>
           <onright condition="$PARAM[results]">851</onright>
-          <onup>SetProperty(kodyfin.search.barfrom,$PARAM[id])</onup>
-          <onup>9001</onup>
+          <onup>noop</onup>
           <ondown condition="Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])">SetFocus($INFO[Window.Property(kodyfin.search.column)])</ondown>
           <ondown condition="![Integer.IsGreaterOrEqual(Window.Property(kodyfin.search.column),$PARAM[first]) + Integer.IsLessOrEqual(Window.Property(kodyfin.search.column),$PARAM[last])]">SetFocus($PARAM[first])</ondown>
         </control>

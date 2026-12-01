@@ -28,7 +28,8 @@
   <!-- A screen's way in: content fades in rising 24 px, 200 ms (Motion: section change); and out,
        160 ms, as it leaves (Kodi plays it before it opens the next window), where it went in one frame -->
   <include name="SettingsOpen">
-    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+    <!-- From the rail (kodyfin.rail.stay), the content only fades: the place changes beside it -->
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay))">
       <effect type="fade" start="0" end="100" time="200"/>
       <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
     </animation>
@@ -62,7 +63,7 @@
 
   <!-- ===== Ajustes (mockups 50 and 51, script-kodyfin-settings.xml) ===== -->
 
-  <!-- What opens Ajustes: the top bar's Ajustes (TopBar in Includes.xml). The plugin's script
+  <!-- What opens Ajustes: the rail's Ajustes (Rail in Includes.xml). The plugin's script
        shows it, or brings back the one still open. -->
   <variable name="AjustesAction">
     <value>RunScript(plugin.video.kodyfin,settings)</value>
@@ -779,16 +780,16 @@
       <control type="group">
         <left>$PARAM[left]</left>
         <top>$PARAM[top]</top>
-        <width>326</width>
+        <width>312</width>
         <height>200</height>
         <animation effect="zoom" start="100" end="106" center="auto" time="160" tween="cubic" easing="out" reversible="true" condition="Control.HasFocus($PARAM[id]) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <control type="image">
-          <width>326</width>
+          <width>312</width>
           <height>200</height>
           <texture border="16" colordiffuse="surface">shapes/r14.png</texture>
         </control>
         <control type="image">
-          <width>326</width>
+          <width>312</width>
           <height>200</height>
           <texture border="16" colordiffuse="keyline">shapes/outline-r14.png</texture>
         </control>
@@ -802,7 +803,7 @@
         <control type="label">
           <left>24</left>
           <top>82</top>
-          <width>286</width>
+          <width>272</width>
           <height>34</height>
           <aligny>center</aligny>
           <font>button</font>
@@ -812,7 +813,7 @@
         <control type="textbox">
           <left>24</left>
           <top>122</top>
-          <width>282</width>
+          <width>268</width>
           <height>56</height>
           <font>note19wrap</font>
           <textcolor>meta</textcolor>
@@ -821,14 +822,14 @@
         <control type="image">
           <left>-4</left>
           <top>-4</top>
-          <width>334</width>
+          <width>320</width>
           <height>208</height>
           <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
           <visible>Control.HasFocus($PARAM[id])</visible>
           <animation effect="fade" start="0" end="100" time="160">Visible</animation>
         </control>
         <control type="button" id="$PARAM[id]">
-          <width>326</width>
+          <width>312</width>
           <height>200</height>
           <label/>
           <texturefocus/>
@@ -1292,7 +1293,7 @@
     <param name="visible" default="true"/>
     <definition>
       <control type="button" id="$PARAM[id]">
-        <width>440</width>
+        <width>368</width>
         <height>64</height>
         <textoffsetx>22</textoffsetx>
         <aligny>center</aligny>
@@ -1315,7 +1316,7 @@
     <param name="label" default=""/>
     <definition>
       <control type="radiobutton" id="$PARAM[id]">
-        <width>440</width>
+        <width>368</width>
         <height>64</height>
         <textoffsetx>22</textoffsetx>
         <aligny>center</aligny>
@@ -1691,11 +1692,13 @@
     <param name="other"/>
     <param name="bar"/>
     <param name="bar_left"/>
+    <param name="onleft"/>
+    <param name="onright"/>
     <definition>
       <control type="label" id="$PARAM[path]">
         <left>$PARAM[left]</left>
         <top>206</top>
-        <width>848</width>
+        <width>808</width>
         <height>32</height>
         <aligny>center</aligny>
         <haspath>true</haspath>
@@ -1705,18 +1708,18 @@
       <control type="list" id="$PARAM[list]">
         <left>$PARAM[left]</left>
         <top>252</top>
-        <width>848</width>
+        <width>808</width>
         <height>712</height>
         <orientation>vertical</orientation>
         <pagecontrol>$PARAM[bar]</pagecontrol>
         <scrolltime tween="cubic" easing="out">200</scrolltime>
-        <onleft>$PARAM[other]</onleft>
-        <onright>$PARAM[other]</onright>
-        <onup>9005</onup>
-        <itemlayout width="848" height="72">
+        <onleft>$PARAM[onleft]</onleft>
+        <onright>$PARAM[onright]</onright>
+        <onup>noop</onup>
+        <itemlayout width="808" height="72">
           <include content="FileManagerRow"><param name="list" value="$PARAM[list]"/><param name="focused" value="false"/></include>
         </itemlayout>
-        <focusedlayout width="848" height="72">
+        <focusedlayout width="808" height="72">
           <include content="FileManagerRow"><param name="list" value="$PARAM[list]"/><param name="focused" value="true"/></include>
         </focusedlayout>
       </control>
@@ -1737,7 +1740,7 @@
       <control type="label">
         <left>$PARAM[left]</left>
         <top>972</top>
-        <width>848</width>
+        <width>808</width>
         <height>28</height>
         <align>right</align>
         <aligny>center</aligny>
@@ -1753,19 +1756,19 @@
     <param name="focused"/>
     <definition>
       <control type="image">
-        <width>848</width>
+        <width>808</width>
         <height>64</height>
         <texture border="20,16,20,16" colordiffuse="panelrow">settings/row.png</texture>
         <visible>![$PARAM[focused] + Control.HasFocus($PARAM[list])]</visible>
       </control>
       <control type="image">
-        <width>848</width>
+        <width>808</width>
         <height>64</height>
         <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus($PARAM[list])</visible>
       </control>
       <control type="image">
-        <width>848</width>
+        <width>808</width>
         <height>64</height>
         <texture border="20,16,20,16" colordiffuse="accent">settings/row-outline.png</texture>
         <visible>ListItem.IsSelected</visible>
