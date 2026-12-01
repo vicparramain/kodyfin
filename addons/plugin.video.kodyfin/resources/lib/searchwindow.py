@@ -2,7 +2,7 @@
 and the window's end.
 
 The window is an xbmcgui.WindowXML whose XML is the skin's script-kodyfin-search.xml, so our
-includes, fonts and colours apply, and Python fills its lists. The top bar's Buscar runs
+includes, fonts and colours apply, and Python fills its lists. The rail's Buscar runs
 RunScript(plugin.video.kodyfin,search) (default.py), and run() keeps the window for as long as
 it lives: it shows it and then sleeps TICK ms at a time. Kodi hands a window's callbacks (keys,
 clicks) to the thread that made it, in those sleeps, and between them run() sends the searches
@@ -16,7 +16,7 @@ minutes in two tries). A script stops only when Kodi quits.
 Not doModal: its close() always makes Kodi go back a window, whichever is on show, so a window
 left behind could not be closed safely. Once Home is active (the history then holds Home alone)
 run() ends and drops the window, which Kodi deletes without touching what is on screen. A window
-still open (under an item page opened from it) is brought back by the top bar instead of a second
+still open (under an item page opened from it) is brought back by the rail instead of a second
 one (kodyfin.search.window), and it starts empty as any new one.
 
 What the keys and rows do is kodyfin.search's; this module is the window around it.
@@ -90,11 +90,10 @@ TITLE_ROWS = (MOVIES, SHOWS, TOP) + AI_ROWS
 RESULT_ROWS = TITLE_ROWS + (PEOPLE,)
 KEYBOARD = KEYS + (MIC,) + SPACE + DELETE
 READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
-BAR_BUSCAR = 9001  # the top bar's Buscar (TopBar in the skin's Includes.xml), the place on show
+RAIL_BUSCAR = 9001  # the rail's Buscar (Rail in the skin's Includes.xml), the place on show
+CONTENT = 9900  # the skin's way back from the rail: the key it was reached from (kodyfin.search.barfrom)
 HOME_ID = 10000
 KEYBOARD_DIALOG = 10103  # Kodi's keyboard dialog (DialogKeyboard.xml)
-# Home.xml: Inicio from its start, the focus on its first row. Back on the top bar goes there.
-INICIO_FROM_START = "5091"
 
 # Kodi's action ids
 SELECT, MOUSE_CLICK, PREVIOUS_MENU, NAV_BACK, CONTEXT_MENU, SHOW_INFO = 7, 100, 10, 92, 117, 11
@@ -273,7 +272,7 @@ class SearchWindow(xbmcgui.WindowXML):
         self.sent_at = 0.0
         self.window_id = None
         self.seen = False  # the window has been on show: from then on Home ends it
-        self.fresh = True  # onInit starts empty: the first time, and when the top bar brings it back
+        self.fresh = True  # onInit starts empty: the first time, and when the rail brings it back
         self.opened = self.created = time.monotonic()
         self.listening = False  # the keyboard dialog is open for the mic
         self.heard = None  # what it handed over, for tick to search
@@ -302,7 +301,14 @@ class SearchWindow(xbmcgui.WindowXML):
         self.window_id = xbmcgui.getCurrentWindowId()
         self.readonly()
         HOME.setProperty("kodyfin.search.window", str(self.window_id))
-        if HOME.getProperty("kodyfin.search.again"):  # brought back by the top bar: empty again
+        # Buscar is the place on show: the rail marks it on the pages opened from here. Opened from the
+        # rail, the focus stays on its icon (the skin's onload put it there): the keyboard is a Right away
+        # (through resources/lib/nolock.py: no GUI lock, as Kodi draws the window opening)
+        nolock.HOME.setProperty("kodyfin.rail.place", "search")
+        on_rail = nolock.home_property("kodyfin.rail.stay") == "search"
+        if on_rail:
+            nolock.HOME.clearProperty("kodyfin.rail.stay")
+        if HOME.getProperty("kodyfin.search.again"):  # brought back by the rail: empty again
             HOME.clearProperty("kodyfin.search.again")
             self.fresh = True
         if self.fresh:
@@ -312,6 +318,8 @@ class SearchWindow(xbmcgui.WindowXML):
             if first:
                 log("open in {:.0f} ms".format((time.monotonic() - self.opened) * 1000))
                 self.opened = None
+        if on_rail:
+            self.setFocusId(RAIL_BUSCAR)
         # Otherwise Back from a page: Kodi has put the focus and the rows back where they were
 
     def focus(self):
@@ -344,7 +352,7 @@ class SearchWindow(xbmcgui.WindowXML):
                 self.listen()
 
     def onFocus(self, control_id):
-        """The key the keyboard left, which the rows' Left and the top bar's Down go back to (the
+        """The key the keyboard left, which the rows' Left and the rail's Right go back to (the
         skin's kodyfin.search.key): Kodi runs no <onfocus> of an edit control."""
         if control_id in KEYBOARD:
             self.set("key", str(control_id))
@@ -613,7 +621,7 @@ class SearchWindow(xbmcgui.WindowXML):
             control.addItems(items)
 
     def reset(self):
-        """Empty, as Buscar opens from the top bar: the keyboard on "a", this week's Top 10."""
+        """Empty, as Buscar opens from the rail: the keyboard on "a", this week's Top 10."""
         self.query.clear()
         self.pacer.reset()
         self.run = None
@@ -912,18 +920,17 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def back(self, focus):
         """Back, as on Netflix: a row goes to the keyboard (at its first title again), the
-        keyboard to the top bar on Buscar (Down there comes back to the same key, the skin's 9900
-        reading kodyfin.search.barfrom), and the bar to Inicio from its start, closing Buscar: its
-        one way out by Back."""
+        keyboard to the rail on Buscar (Right or Back there come back to the same key, the skin's
+        9900 reading kodyfin.search.barfrom), and the rail back to that key: Buscar is left from the
+        rail, for another place."""
         if focus in RESULT_ROWS:
             self.getControl(focus).selectItem(0)
             self.setFocusId(self.last_key())
         elif focus in KEYBOARD:
             self.set("barfrom", str(focus))
-            self.setFocusId(BAR_BUSCAR)
+            self.setFocusId(RAIL_BUSCAR)
         else:
-            HOME.setProperty("kodyfin.homefocus", INICIO_FROM_START)
-            xbmc.executebuiltin("ActivateWindow(home)")
+            self.setFocusId(CONTENT)
 
 
 def client(addon):
@@ -947,7 +954,7 @@ def still_open():
 
 
 def run():
-    """Buscar from the top bar: the window still open comes back empty, else a new one opens and
+    """Buscar from the rail: the window still open comes back empty, else a new one opens and
     lives here until Home is active."""
     started = time.monotonic()
     existing = still_open()

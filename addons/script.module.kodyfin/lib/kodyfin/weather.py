@@ -59,7 +59,7 @@ HOURS = 6  # the next hours the control centre lists
 # Window(Home)'s properties, all published at once: "" where there is no data, so nothing shows
 PREFIX = "kodyfin.weather."
 HOUR = PREFIX + "hour.{}."
-NAMES = tuple(PREFIX + name for name in ("temp", "badge", "icon", "icon.large", "condition", "min", "max", "city",
+NAMES = tuple(PREFIX + name for name in ("temp", "badge", "badge.wide", "icon", "icon.large", "condition", "min", "max", "city",
                                          "hours", "stamp")) + \
     tuple(HOUR.format(n) + part for n in range(1, HOURS + 1) for part in ("time", "icon", "temp"))
 
@@ -528,6 +528,8 @@ def present(state, now, conditions=None, clock24=True, meridiem=("AM", "PM"), lo
     day = is_day(days, now, localtime)
     values[PREFIX + "temp"] = degrees(temperature)
     values[PREFIX + "badge"] = badge(temperature)
+    # Three characters ("18°", "−3°", "−12") or two ("9°"): the skin puts the icon 6 px before them
+    values[PREFIX + "badge.wide"] = "true" if len(values[PREFIX + "badge"]) >= BADGE_WIDTH else ""
     values[PREFIX + "icon"] = BAR + icon_name(code, day) + ".png"
     values[PREFIX + "icon.large"] = LARGE + icon_name(code, day) + ".png"
     values[PREFIX + "condition"] = words.get(kind_of(code)[1], "")

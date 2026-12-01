@@ -25,10 +25,10 @@ from resources.lib.nolock import HOME, holds
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-appmove.xml"
 BAND, ARROWS, HOLDER, ROW = 10, 20, 50, 100
-# Inicio's geometry (Rows.xml, AppsIncludes.xml): the row's title at 514 under the carousel, 454 without;
+# Inicio's geometry (Rows.xml, AppsIncludes.xml): the row's title at 506 under the carousel, 454 without;
 # tiles 344 apart from 96, five in view; the focus walks a row of five (movement 4)
-TOP_CAROUSEL, TOP_HERO = 514, 454
-LEFT, STEP, IN_VIEW, MOVEMENT = 96, 344, 5, 4
+TOP_CAROUSEL, TOP_HERO = 506, 454
+LEFT, STEP, IN_VIEW, MOVEMENT = 168, 344, 5, 4
 ARROW_OFFSET, ARROW_TOP = 38, 110  # the discs' group, from the tile's left and the row's title
 # Kodi's action ids
 LEFT_ACTION, RIGHT_ACTION, SELECT, PREVIOUS_MENU, NAV_BACK = 1, 2, 7, 10, 92

@@ -123,36 +123,81 @@
     </definition>
   </include>
 
-  <!-- Ajustes' Aplicaciones (board L23): the row as it stands, tiles of 146x82 12 px apart (Inicio's
-       drawn at 146/320, their corners 7 px round, as the ring here), Añadir app last; layouts of 158x96, the tile at 4,4 for the ring. Python
-       fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
+  <!-- Ajustes' Aplicaciones (board L23): the row as it stands, its own tiles of 176x99 (half the
+       companion's 352x198 banners, so they show at their exact scale) 20 px apart, Añadir app last;
+       layouts of 196x107, the tile at 4,4 for the 4 px ring, the zoom 1.06 about its centre (a list's
+       item is clipped to its layout box, zoomed with it). Drawn at their size, not Inicio's zoomed
+       down: a list clips its items before their zoom, which cut tiles in half and hid the last one.
+       Python fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
        moves (kodyfin.set.moving), the list never has the focus and its selected tile keeps the ring. -->
+  <include name="AjustesAppTile">
+    <control type="image">
+      <width>176</width>
+      <height>99</height>
+      <texture>$INFO[ListItem.Art(surface)]</texture>
+    </control>
+    <control type="image">
+      <left>44</left>
+      <top>9</top>
+      <width>88</width>
+      <height>44</height>
+      <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+      <aspectratio>keep</aspectratio>
+    </control>
+    <control type="label">
+      <left>8</left>
+      <top>56</top>
+      <width>160</width>
+      <height>30</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>name</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(name)]</label>
+    </control>
+    <control type="label">
+      <left>8</left>
+      <top>0</top>
+      <width>160</width>
+      <height>99</height>
+      <align>center</align>
+      <aligny>center</aligny>
+      <scroll>false</scroll>
+      <font>button22</font>
+      <textcolor>dark.text</textcolor>
+      <label>$INFO[ListItem.Property(title)]</label>
+    </control>
+    <control type="image">
+      <width>176</width>
+      <height>99</height>
+      <texture diffuse="masks/app-small.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+  </include>
   <include name="AjustesAppLayouts">
     <param name="list"/>
     <definition>
-      <itemlayout width="158" height="96">
+      <itemlayout width="196" height="107">
         <control type="group">
           <left>4</left>
           <top>4</top>
-          <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
-          <include>AppTile</include>
+          <include>AjustesAppTile</include>
         </control>
       </itemlayout>
-      <focusedlayout width="158" height="96">
+      <focusedlayout width="196" height="107">
         <control type="group">
-          <include content="FocusZoom"><param name="center" value="77,45"/></include>
+          <include content="FocusZoom"><param name="center" value="92,53"/></include>
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <animation effect="zoom" start="45.625" end="45.625" center="0,0" time="0" condition="true">Conditional</animation>
-            <include>AppTile</include>
+            <include>AjustesAppTile</include>
           </control>
           <control type="image">
-            <left>0</left>
-            <top>0</top>
-            <width>154</width>
-            <height>90</height>
-            <texture border="13" colordiffuse="text">shapes/ring-r7.png</texture>
+            <width>184</width>
+            <height>107</height>
+            <texture border="15" colordiffuse="text">shapes/ring-r9.png</texture>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list]) | String.IsEqual(Window.Property(kodyfin.set.moving),true)</visible>
           </control>
         </control>

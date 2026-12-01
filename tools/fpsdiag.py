@@ -166,13 +166,6 @@ def weather_badge_off(text):
                        "<visible>false</visible>", text, 1, "WeatherBadge's visibility")
 
 
-def control_weather_off(text):
-    """ControlIncludes.xml: the control centre's weather never shows."""
-    return patch_include(text, "ControlWeather", lambda body: sub_exactly(
-        r"<visible>!String\.IsEmpty\(Window\(Home\)\.Property\(kodyfin\.weather\.temp\)\)</visible>",
-        "<visible>false</visible>", body, 1, "ControlWeather's visibility"))
-
-
 def poster_source_off(text):
     """Includes.xml: a poster's SourceMark (Mi lista's and the services' logos, new since midday)."""
     return patch_include(text, "PosterBody", lambda body: sub_exactly(
@@ -214,7 +207,7 @@ def card_layers_one(text):
 def carousel_pill_off(text):
     """CarouselIncludes.xml: the carousel's gliding pill (15 Conditional slides) goes; the dots stay."""
     return patch_include(text, "CarouselDots", lambda body: sub_exactly(
-        r'\s*<control type="group">\s*<left>332</left>\s*<top>447</top>\s*<animation .*?'
+        r'\s*<control type="group">\s*<left>\d+</left>\s*<top>\d+</top>\s*<animation .*?'
         r'shapes/dot-right\.png</texture>\s*</control>\s*</control>', "", body, 1, "the carousel's pill"))
 
 
@@ -243,10 +236,9 @@ VARIANTS = collections.OrderedDict((variant.letter, variant) for variant in (
             preload=False),
     Variant("C", "sin la fila de Aplicaciones (su lista sin contenido, como en una tele sin apps)",
             [("1080i/Rows.xml", apps_row_off)]),
-    Variant("D", "sin el tiempo: ni la insignia junto al reloj ni el del centro de control, y el hilo del tiempo "
-                 "del servicio quieto (diag_quiet=weather)",
-            [("1080i/WeatherIncludes.xml", weather_badge_off), ("1080i/ControlIncludes.xml", control_weather_off)],
-            quiet="weather"),
+    Variant("D", "sin el tiempo: ni la insignia junto al reloj (el centro de control ya no existe), y el hilo del "
+                 "tiempo del servicio quieto (diag_quiet=weather)",
+            [("1080i/WeatherIncludes.xml", weather_badge_off)], quiet="weather"),
     Variant("F", "carrusel sin avance automático (el temporizador carousel apagado)",
             [("1080i/Timers.xml", timers_off("carousel"))]),
     Variant("G", "sin los extras por control añadidos desde el mediodía (38e8804): SourceMark de los pósters, "
@@ -1666,7 +1658,7 @@ SAVER_HIDES = ("<visible>!System.ScreenSaverActive | !Skin.TimerIsRunning(fpsdia
 
 def home_hidden_under_saver(text):
     """Home.xml: its content (the hero, the carousel, the rows) hidden under the screensaver."""
-    return sub_exactly(r'(<control type="group">)(\s*<animation type="WindowOpen")',
+    return sub_exactly(r'(<control type="group">)(\s*(?:<!--(?:(?!-->).)*-->\s*)?<animation type="WindowOpen")',
                        lambda m: m.group(1) + SAVER_HIDES + m.group(2), text, 1, "Home's content group")
 
 

@@ -1,10 +1,10 @@
 """Ajustes (mockups 50 and 51): our settings screen, a window of the plugin's script.
 
-RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction], the top bar's Ajustes) runs default.py's
+RunScript(plugin.video.kodyfin,settings) ($VAR[AjustesAction], the rail's Ajustes) runs default.py's
 settings branch. run() shows the window, as Buscar's does, and
 sleeps TICK ms at a time while Kodi hands it the window's callbacks; searchwindow.py says why not
-doModal, and why a script rather than the service. The window lives until Back leaves it or Home
-is active again. A new look (Modo, Color de acento: one Kodi colour theme) reloads the skin, controls
+doModal, and why a script rather than the service. The window lives until Home is active again (the
+rail's Inicio), or it leaves for a new look. A new look (Modo, Color de acento: one Kodi colour theme) reloads the skin, controls
 and all: Ajustes raises a cover in the page's colour (the skin's Custom_1150_Cover.xml), leaves under
 it, run() sets the theme, waits for the reloaded skin to open the cover again and opens Ajustes on the
 same choice, and the cover fades onto the new look (mockup 132).
@@ -57,6 +57,9 @@ COVER_IN, COVER_OUT = 0.22, 0.3
 
 # script-kodyfin-settings.xml
 SECTIONS = 100
+OPENING = 99  # the hidden button that takes the window's first focus, before onInit fills the sections
+RAIL_AJUSTES = 9005  # the rail's Ajustes (Rail in the skin's Includes.xml), the place on show
+RAIL = (9001, 9002, 9003, 9005)  # the rail's icons
 PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601}
 # Aplicaciones (board L23): Inicio's apps row as it stands (Añadir app last), Mover and Quitar de
 # Inicio for the tile in focus, the caption under it, the switch for new apps, and the hidden button
@@ -65,9 +68,10 @@ APPS_ROW, APP_MOVE, APP_REMOVE, APPS_JOIN, APP_CAPTION, APP_HOLDER = 2601, 2602,
 # Otros servicios en Seguir viendo (board L23's Netflix en Seguir viendo, for every service of Mis servicios):
 # the plugin's continue_services (resources/lib/servicecards.py)
 CONTINUE_SERVICES = 2605
-# The row's geometry in the window: tiles 158 apart from 640 (their layouts from 636), the caption
-# 300 wide centred under the tile in focus
-APP_LEFT, APP_STEP, APP_TILE, CAPTION_WIDTH, CAPTION_TOP = 640, 158, 146, 300, 432
+# The row's geometry in the window: tiles of 176 196 apart from 700 (their layouts from 696), the
+# caption 300 wide centred under the tile in focus; the tiles' own surface, drawn at their size
+APP_LEFT, APP_STEP, APP_TILE, CAPTION_WIDTH, CAPTION_TOP = 700, 196, 176, 300, 463
+SMALL_SURFACE = "apps/surface-small.png"
 APPS_COUNT, APP_CAPTION_TEXT = 30913, 30914
 ADD_APP = "add"
 USER, SIGN_OUT, TMDB_KEY = 2111, 2112, 2114
@@ -340,6 +344,13 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.next_check = time.monotonic() + 1
         self.window_id = xbmcgui.getCurrentWindowId()
         HOME.setProperty("kodyfin.settings.window", str(self.window_id))
+        # Ajustes is the place on show. Opened from the rail, the focus stays on its icon (the skin's
+        # onload put it there): the sections are a Right away
+        # (through resources/lib/nolock.py: no GUI lock, as Kodi draws the window opening)
+        nolock.HOME.setProperty("kodyfin.rail.place", "settings")
+        on_rail = nolock.home_property("kodyfin.rail.stay") == "settings"
+        if on_rail:
+            nolock.HOME.clearProperty("kodyfin.rail.stay")
         sections = self.getControl(SECTIONS)
         if sections.size() == 0:
             items = []
@@ -354,8 +365,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         if wanted:
             self.show_section(wanted, row, self.position)
             self.section = self.row = self.position = None
-        elif self.focus() == 0:
-            # Kodi focuses the default control before onInit fills it, so nothing has the focus
+        elif on_rail:
+            self.setFocusId(RAIL_AJUSTES)
+        elif self.focus() in (0, OPENING):
+            # Kodi focused the opening's button (OPENING) before onInit filled the sections
             self.setFocusId(SECTIONS)
         self.refresh()
 
@@ -385,8 +398,10 @@ class SettingsWindow(xbmcgui.WindowXML):
                 self.drop_moving(keep=False)
             return
         if action_id in (PREVIOUS_MENU, NAV_BACK):
-            if self.focus() in (SECTIONS, 0):
-                self.leave()
+            # Back from the sections reaches the rail, on Ajustes, and Back on the rail returns to the
+            # sections, as Right does; from a pane, to the sections. Ajustes is left from the rail.
+            if self.focus() == SECTIONS:
+                self.setFocusId(RAIL_AJUSTES)
             else:
                 self.setFocusId(SECTIONS)
         elif action_id in (LEFT_ACTION, RIGHT_ACTION) and self.focus() == APPS_ROW:
@@ -503,7 +518,7 @@ class SettingsWindow(xbmcgui.WindowXML):
                 self.focus_at = (row, time.monotonic() + 0.15)
 
     def leave(self):
-        """Back on the sections: the window before Ajustes, as Back does anywhere."""
+        """The window before Ajustes, for a new look (the reload happens under the cover)."""
         self.leaving = True
         self.close()
 
@@ -688,7 +703,10 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def app_item(self, tile):
         item = xbmcgui.ListItem(tile.label, offscreen=True)
-        item.setArt(appsrow.tile_art(tile))
+        art = appsrow.tile_art(tile)
+        if art.get("surface") == appsrow.SURFACE:
+            art["surface"] = SMALL_SURFACE
+        item.setArt(art)
         item.setProperties(appsrow.tile_labels(tile))
         item.setProperties({"package": tile.package,
                             "new": "true" if tile.new else "", "last": "true" if tile.last else ""})
@@ -1230,7 +1248,7 @@ def wait_for_skin(monitor):
 
 
 def run(section=None):
-    """Ajustes from the top bar: the window still open comes back, else a new one
+    """Ajustes from the rail: the window still open comes back, else a new one
     opens and lives here until it is left."""
     existing = still_open()
     if existing:

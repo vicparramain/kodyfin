@@ -31,9 +31,19 @@ def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     assert first.findtext("onup") == "5052"
 
 
-def test_the_carousel_stays_on_show_over_the_apps_but_takes_the_focus_as_before():
+def test_inicio_opens_on_the_first_app_under_a_carousel_that_stays_on_show():
     assert "String.IsEqual(Window.Property(lastrow),{})".format(APPS) in EXPRESSIONS["CarouselOn"]
-    assert str(APPS) not in EXPRESSIONS["CarouselTakes"]
+    # Kodi's start (no place yet): the apps' first tile, loaded or loading; Ver ficha only without apps
+    apps_there = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format(APPS)
+    assert "[String.IsEmpty(Window.Property(lastrow)) + !{}]".format(apps_there) in EXPRESSIONS["CarouselTakes"]
+    focus = [(c.get("condition"), c.text) for c in INCLUDES["InicioFocus"].findall("onfocus")]
+    assert any(text == "SetFocus({},0,absolute)".format(APPS) and apps_there in condition for condition, text in focus)
+    # Inicio from its start (Home's 5091: the remote's Home, the bar's Inicio, the reset after hours)
+    reset = [(c.get("condition") or "", c.text) for c in INCLUDES["InicioReset"].findall("onfocus")]
+    assert ("$EXP[CarouselShown] + !" + apps_there, "SetProperty(lastrow,5050)") in reset
+    # The carousel moves on while the apps have the focus too
+    timers = (SKIN / "Timers.xml").read_text(encoding="utf-8")
+    assert "[Control.HasFocus(5052) | Control.HasFocus({})]".format(APPS) in timers
 
 
 def test_the_hero_waits_with_one_comparison_for_the_row_in_focus():
@@ -77,7 +87,7 @@ def test_the_hero_says_where_a_services_card_continues_over_its_title():
                 and "Property(kind),service" in (c.findtext("visible") or ""))
     assert line.findtext("visible") == ("String.IsEqual(Window.Property(lastrow),5000) + "
                                         "String.IsEqual(Container(5000).ListItem.Property(kind),service)")
-    assert (line.findtext("left"), line.findtext("top")) == ("96", "96")
+    assert (line.findtext("left"), line.findtext("top")) == ("168", "96")  # beside the rail
     texts = [c.findtext("label") for c in line.iter("control") if c.get("type") == "label"]
     assert texts == ["$INFO[Container(5000).ListItem.Property(continuein)]"]
 

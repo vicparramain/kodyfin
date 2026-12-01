@@ -80,9 +80,9 @@ def test_c_takes_the_apps_rows_content_away_and_nothing_else():
     assert '<control type="fixedlist" id="5020">' in after
 
 
-def test_d_hides_the_weather_in_the_bar_and_the_control_centre():
+def test_d_hides_the_weather_beside_the_clock():
     texts = fpsdiag.variant_texts(fpsdiag.VARIANTS["D"], SKIN_DIR)
-    for path in ("1080i/WeatherIncludes.xml", "1080i/ControlIncludes.xml"):
+    for path in ("1080i/WeatherIncludes.xml",):
         gone, added = changed_lines(fpsdiag.read_text(SKIN_DIR / path), texts[path])
         assert len(gone) == len(added) == 1 and "<visible>false</visible>" in added.pop()
 
