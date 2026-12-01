@@ -1019,6 +1019,9 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
+        <!-- An empty Juegos still lists Kodi's "..", whose card would draw its scrim: nothing shows then,
+             the panel kept for Kodi (it takes the focus as soon as games come) -->
+        <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container(58).NumItems,0)">Conditional</animation>
         <onleft>SetProperty(kodyfin.railfrom,58,videos)</onleft>
         <onleft>9009</onleft>
         <onup>8350</onup>
