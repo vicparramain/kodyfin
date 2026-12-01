@@ -1544,9 +1544,14 @@
 
   <!-- The video window's place on the rail (Rail): Mi lista while it is the page, else the place
        the page was opened from (kodyfin.rail.place: Home's onload, Buscar's and Ajustes' Python, Mi
-       lista's opening), Inicio when none -->
-  <expression name="RailMylist">String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
-  <expression name="RailSearch">!String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
+       lista's opening), Inicio when none. Mi lista is the page only while its listing is the window's
+       (PageCurrent, as Mi lista's own page reads it): the window opens again with its last listing's
+       properties until the next page's come, so a page opened from Inicio or Buscar right after Mi
+       lista marked Mi lista for that moment (170 ms on the TV: the user's "el botón de inicio salta
+       visualmente a mi lista y luego vuelve a inicio", 1 December 2026). -->
+  <expression name="MylistPageOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</expression>
+  <expression name="RailMylist">$EXP[MylistPageOn] | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
+  <expression name="RailSearch">!$EXP[MylistPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <expression name="RailHome">!$EXP[RailMylist] + !String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <!-- A page of ours is drawn only while its listing is the window's: the video window keeps the
        last listing's properties when it closes, and opened for another page it drew the last one
@@ -2490,7 +2495,12 @@
   <!-- ===== Season tab (mockups 14 and 29): a pill, white for the season on show. While the tabs
        have focus that is the focused one, with a ring; otherwise SeasonTabShown. A watched season
        starts with the 22 px watched mark (then it is never fresh), a fresh one with the accent dot;
-       the label follows them. The pill sits 4 px in, so the ring is not clipped by the layout box. ===== -->
+       the label follows them. The pill sits 4 px in, so the ring is not clipped by the layout box.
+       Its 9-slices are 44 and 52 px tall: their top and bottom borders take 22 and 26 (the curve's
+       rows), meeting at the middle. With the textures' 24 and 28 they overlapped by 4 px, and Kodi
+       drew the middle slice at a negative height over the same band: opaque, nothing showed, but as
+       the page faded in or out the band added up three times, a light line through the pill and its
+       ring (the user's "línea fina", 1 December 2026). lint_skin.py checks that borders fit. ===== -->
 
   <!-- The season on show while the tabs do not have focus: the one they left in the window for
        this series, else the series' current season (marked by the plugin) -->
@@ -2506,7 +2516,7 @@
         <top>4</top>
         <width>$PARAM[w]</width>
         <height>44</height>
-        <texture border="24" colordiffuse="line">shapes/outline-r22.png</texture>
+        <texture border="24,22,24,22" colordiffuse="line">shapes/outline-r22.png</texture>
         <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
@@ -2514,7 +2524,7 @@
         <top>4</top>
         <width>$PARAM[w]</width>
         <height>44</height>
-        <texture border="24" colordiffuse="text">shapes/r22.png</texture>
+        <texture border="24,22,24,22" colordiffuse="text">shapes/r22.png</texture>
         <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
@@ -2522,7 +2532,7 @@
         <top>0</top>
         <width>$PARAM[w]</width>
         <height>52</height>
-        <texture border="28" colordiffuse="text">shapes/ring-r22.png</texture>
+        <texture border="28,26,28,26" colordiffuse="text">shapes/ring-r22.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus(601)</visible>
       </control>
       <control type="image">
