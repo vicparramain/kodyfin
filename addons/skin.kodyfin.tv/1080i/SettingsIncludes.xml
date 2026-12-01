@@ -70,6 +70,8 @@
   </variable>
 
   <variable name="AjustesHint">
+    <!-- On the rail, no hint: its keys are the rail's (Right and Back go to the sections) -->
+    <value condition="ControlGroup(9000).HasFocus"></value>
     <value condition="String.IsEqual(Container(100).ListItem.Property(id),android)">$LOCALIZE[31463]</value>
     <value condition="Control.HasFocus(2601)">$LOCALIZE[31448]</value>
     <value condition="String.IsEqual(Window.Property(kodyfin.set.moving),true)">$LOCALIZE[31464]</value>
@@ -804,7 +806,8 @@
         <control type="label">
           <left>24</left>
           <top>82</top>
-          <width>272</width>
+          <!-- To 4 px from the tile's edge: Información del sistema takes 279 px -->
+          <width>284</width>
           <height>34</height>
           <aligny>center</aligny>
           <font>button</font>
