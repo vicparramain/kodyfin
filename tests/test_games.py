@@ -383,3 +383,52 @@ def test_a_zipped_game_reaches_its_core_as_the_core_can_read_it(tmp_path):
     assert games.launch_path(str(arcade), "game.libretro.fbneo", str(tmp_path / "temp")) == str(arcade)
     assert games.launch_path(str(tmp_path / "plain.nes"), "game.libretro.nestopia", "unused") == \
         str(tmp_path / "plain.nes")
+
+
+# ----- Nintendo 64's CPU core -------------------------------------------------------------------------------------
+
+def n64_rom(ipl3_sum=0xD057C85244, region=b"P", size=0x2000):
+    """An invented ROM in .z64 order: the first word, a region letter, an IPL3 whose words add up to
+    ipl3_sum (Nintendo's CIC 6102 by default), nothing else."""
+    words = [0xFFFFFFFF] * (ipl3_sum // 0xFFFFFFFF) + [ipl3_sum % 0xFFFFFFFF]
+    words += [0] * (1008 - len(words))
+    data = bytearray(size)
+    data[0:4] = b"\x80\x37\x12\x40"
+    data[0x20:0x2C] = b"INVENTED 64 "
+    data[0x3B:0x3F] = b"NZZ" + region
+    data[0x40:0x1000] = struct.pack(">1008I", *words)
+    return bytes(data)
+
+
+def swapped(data, order):
+    if order == "v64":
+        out = bytearray(data)
+        out[0::2], out[1::2] = data[1::2], data[0::2]
+        return bytes(out)
+    return b"".join(data[at:at + 4][::-1] for at in range(0, len(data), 4))
+
+
+def test_a_licensed_n64_cartridge_keeps_the_recompiler_and_homebrew_gets_the_interpreter(tmp_path):
+    core = "game.libretro.mupen64plus-nx"
+    licensed = write(tmp_path / "Nintendo 64" / "Invented Kart (Europe).z64", n64_rom())
+    assert games.licensed_n64(str(licensed))
+    assert games.core_options(core, str(licensed)) == {"mupen64plus-cpucore": "dynamic_recompiler"}
+    assert games.recompiles(core, games.core_options(core, str(licensed)))
+    for order in ("v64", "n64"):  # the same cartridge in the other byte orders
+        other = write(tmp_path / "Nintendo 64" / ("Invented Kart (Europe)." + order), swapped(n64_rom(), order))
+        assert games.licensed_n64(str(other)), order
+    packed = zipped(tmp_path / "Nintendo 64" / "Invented Kart (Europe).zip", {"Invented Kart (Europe).z64": n64_rom()})
+    assert games.licensed_n64(str(packed))
+    # Homebrew: its own boot code (libdragon's IPL3 since 2023), or Nintendo's with no region
+    homebrew = write(tmp_path / "Nintendo 64" / "Jam (World).z64", n64_rom(ipl3_sum=0x861B1D6BA5, region=b"\x00"))
+    assert games.core_options(core, str(homebrew)) == {"mupen64plus-cpucore": "cached_interpreter"}
+    assert not games.recompiles(core, games.core_options(core, str(homebrew)))
+    copied_boot = write(tmp_path / "Nintendo 64" / "Old Demo.z64", n64_rom(region=b"\x00"))
+    assert not games.licensed_n64(str(copied_boot))
+    # A game that once took Kodi down, and what is no ROM at all
+    assert games.core_options(core, str(licensed), unsafe={str(licensed): "Invented Kart"}) == {
+        "mupen64plus-cpucore": "cached_interpreter"}
+    assert not games.licensed_n64(str(write(tmp_path / "notes.z64", b"# not a rom")))
+    assert games.core_options("game.libretro.parallel_n64", str(licensed)) == {
+        "parallel-n64-cpucore": "dynamic_recompiler_ari64"}
+    assert games.core_options("game.libretro.nestopia", str(licensed)) == {}
