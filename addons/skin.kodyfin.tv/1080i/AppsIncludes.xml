@@ -9,23 +9,36 @@
      its ring and zoom are the rows'. NUEVA (a new install not yet opened) and ÚLTIMA (the app opened
      last, where the focus waits on coming back) sit bottom left, where Kodyfin puts its chips. -->
 <includes>
+  <!-- Kodi decodes a background picture at its control's size, and the focus's 1.06 zoom then stretched
+       the focused tile's 320 decode (the user, 1 December 2026: the apps' logos "se siguen viendo
+       borrosos"). The focused layout's copy (focused true) draws its banner and icon in boxes 1.06 times
+       their size, shrunk back by AppFocusDecode, so Kodi decodes them at the size the zoom shows: 1:1
+       with the focus, and the tiles at rest decode at their own size, 1:1 too. Boxes of twice the size
+       (HalfSize) overflowed the row's list at the right: a list cuts what it draws at its rect before the
+       animations, so the fifth tile, whole on screen, was cut in half on the TV ("la fila de apps está
+       rota"). A box 1.06 times the size stays inside it at every place the focus reaches. -->
   <include name="AppTile">
+    <param name="focused" default="false"/>
+    <param name="banner_w" default="320"/>
+    <param name="banner_h" default="180"/>
+    <param name="icon_w" default="160"/>
+    <param name="icon_h" default="76"/>
+    <definition>
     <control type="image">
       <width>320</width>
       <height>180</height>
       <texture>$INFO[ListItem.Art(surface)]</texture>
     </control>
-    <!-- An icon above its name, both clear of the chips' corner (from 134); twice its size, drawn at half
-         (HalfSize) -->
+    <!-- An icon above its name, both clear of the chips' corner (from 134) -->
     <control type="group">
       <left>80</left>
       <top>18</top>
       <control type="image">
-        <width>320</width>
-        <height>152</height>
+        <width>$PARAM[icon_w]</width>
+        <height>$PARAM[icon_h]</height>
         <texture background="true">$INFO[ListItem.Art(icon)]</texture>
         <aspectratio>keep</aspectratio>
-        <include>HalfSize</include>
+        <include condition="$PARAM[focused]">AppFocusDecode</include>
       </control>
     </control>
     <control type="label">
@@ -53,16 +66,24 @@
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
-    <!-- The banner, 640x360 drawn at half (HalfSize): the companion's own size, which the GPU halves at
-         rest and draws at 0.53 with the focus's zoom -->
+    <!-- The banner (the companion's 640x360), decoded at the size it shows: 320x180 at rest, 339x191
+         with the focus's zoom -->
     <control type="image">
-      <width>640</width>
-      <height>360</height>
+      <width>$PARAM[banner_w]</width>
+      <height>$PARAM[banner_h]</height>
       <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
-      <include>HalfSize</include>
+      <include condition="$PARAM[focused]">AppFocusDecode</include>
     </control>
     <include>AppMarks</include>
+    </definition>
+  </include>
+
+  <!-- A focused tile's picture box, 1.06 times its size, shrunk back about its own corner (put it at 0,0
+       in a group of its place): the focus's zoom (FocusZoom, 1.06) then draws it at the size Kodi
+       decoded it -->
+  <include name="AppFocusDecode">
+    <animation effect="zoom" start="94.34" end="94.34" center="0,0" time="0" condition="true">Conditional</animation>
   </include>
 
   <!-- NUEVA in the accent after its dot, ÚLTIMA in white after the way back, on the chip's dark fill:
@@ -137,7 +158,14 @@
        down: a list clips its items before their zoom, which cut tiles in half and hid the last one.
        Python fills them (settingswindow.py) and puts the focused tile's caption under it. While a tile
        moves (kodyfin.set.moving), the list never has the focus and its selected tile keeps the ring. -->
+  <!-- Ajustes' tile: AppTile's at 176x99, its focused copy decoded at the focus's size the same way -->
   <include name="AjustesAppTile">
+    <param name="focused" default="false"/>
+    <param name="banner_w" default="176"/>
+    <param name="banner_h" default="99"/>
+    <param name="icon_w" default="88"/>
+    <param name="icon_h" default="44"/>
+    <definition>
     <control type="image">
       <width>176</width>
       <height>99</height>
@@ -147,11 +175,11 @@
       <left>44</left>
       <top>9</top>
       <control type="image">
-        <width>176</width>
-        <height>88</height>
+        <width>$PARAM[icon_w]</width>
+        <height>$PARAM[icon_h]</height>
         <texture background="true">$INFO[ListItem.Art(icon)]</texture>
         <aspectratio>keep</aspectratio>
-        <include>HalfSize</include>
+        <include condition="$PARAM[focused]">AppFocusDecode</include>
       </control>
     </control>
     <control type="label">
@@ -179,12 +207,13 @@
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
     <control type="image">
-      <width>352</width>
-      <height>198</height>
+      <width>$PARAM[banner_w]</width>
+      <height>$PARAM[banner_h]</height>
       <texture diffuse="masks/app-small.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
-      <include>HalfSize</include>
+      <include condition="$PARAM[focused]">AppFocusDecode</include>
     </control>
+    </definition>
   </include>
   <include name="AjustesAppLayouts">
     <param name="list"/>
@@ -202,7 +231,13 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>AjustesAppTile</include>
+            <include content="AjustesAppTile">
+              <param name="focused" value="true"/>
+              <param name="banner_w" value="187"/>
+              <param name="banner_h" value="105"/>
+              <param name="icon_w" value="93"/>
+              <param name="icon_h" value="47"/>
+            </include>
           </control>
           <control type="image">
             <width>184</width>
@@ -234,7 +269,13 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>AppTile</include>
+            <include content="AppTile">
+              <param name="focused" value="true"/>
+              <param name="banner_w" value="339"/>
+              <param name="banner_h" value="191"/>
+              <param name="icon_w" value="170"/>
+              <param name="icon_h" value="81"/>
+            </include>
           </control>
           <control type="image">
             <left>0</left>

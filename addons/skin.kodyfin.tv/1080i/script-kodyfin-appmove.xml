@@ -93,7 +93,13 @@
             <control type="group">
               <left>4</left>
               <top>4</top>
-              <include>AppTile</include>
+              <include content="AppTile">
+                <param name="focused" value="true"/>
+                <param name="banner_w" value="339"/>
+                <param name="banner_h" value="191"/>
+                <param name="icon_w" value="170"/>
+                <param name="icon_h" value="81"/>
+              </include>
             </control>
             <control type="image">
               <left>0</left>
