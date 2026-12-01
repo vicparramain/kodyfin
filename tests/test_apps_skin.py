@@ -31,9 +31,19 @@ def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     assert first.findtext("onup") == "5052"
 
 
-def test_the_carousel_stays_on_show_over_the_apps_but_takes_the_focus_as_before():
+def test_inicio_opens_on_the_first_app_under_a_carousel_that_stays_on_show():
     assert "String.IsEqual(Window.Property(lastrow),{})".format(APPS) in EXPRESSIONS["CarouselOn"]
-    assert str(APPS) not in EXPRESSIONS["CarouselTakes"]
+    # Kodi's start (no place yet): the apps' first tile, loaded or loading; Ver ficha only without apps
+    apps_there = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format(APPS)
+    assert "[String.IsEmpty(Window.Property(lastrow)) + !{}]".format(apps_there) in EXPRESSIONS["CarouselTakes"]
+    focus = [(c.get("condition"), c.text) for c in INCLUDES["InicioFocus"].findall("onfocus")]
+    assert any(text == "SetFocus({},0,absolute)".format(APPS) and apps_there in condition for condition, text in focus)
+    # Inicio from its start (Home's 5091: the remote's Home, the bar's Inicio, the reset after hours)
+    reset = [(c.get("condition") or "", c.text) for c in INCLUDES["InicioReset"].findall("onfocus")]
+    assert ("$EXP[CarouselShown] + !" + apps_there, "SetProperty(lastrow,5050)") in reset
+    # The carousel moves on while the apps have the focus too
+    timers = (SKIN / "Timers.xml").read_text(encoding="utf-8")
+    assert "[Control.HasFocus(5052) | Control.HasFocus({})]".format(APPS) in timers
 
 
 def test_the_hero_waits_with_one_comparison_for_the_row_in_focus():
@@ -56,3 +66,39 @@ def test_movers_row_rises_inside_taller_boxes():
     resting = row.find("itemlayout").find("control")
     lifted = row.find("focusedlayout").find("control").findall("control")[0]
     assert int(resting.findtext("top")) - int(lifted.findtext("top")) == 8
+
+
+def test_seguir_viendo_opens_another_services_card_in_its_app_and_plays_kodyfins():
+    # A card of Netflix's (the plugin's servicecards.py): OK opens its app on it through the companion,
+    # with no Python in between, the service told first; Kodyfin's cards play at once, as before
+    second = LISTS[1]
+    service = "String.IsEqual(ListItem.Property(kind),service)"
+    clicks = [(c.get("condition"), c.text) for c in second.findall("onclick")]
+    assert clicks == [(service, "NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])"),
+                      (service + " + System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])"),
+                      ("!" + service, "RunPlugin($INFO[ListItem.FileNameAndPath])")]
+
+
+def test_the_hero_says_where_a_services_card_continues_over_its_title():
+    # Board L18: "Seguir viendo en Netflix" after the service's logo, over the title, for Seguir viendo's
+    # cards of other services only
+    home = ET.parse(SKIN / "Home.xml").getroot()
+    line = next(c for c in home.iter("control") if c.get("type") == "grouplist"
+                and "Property(kind),service" in (c.findtext("visible") or ""))
+    assert line.findtext("visible") == ("String.IsEqual(Window.Property(lastrow),5000) + "
+                                        "String.IsEqual(Container(5000).ListItem.Property(kind),service)")
+    assert (line.findtext("left"), line.findtext("top")) == ("168", "96")  # beside the rail
+    texts = [c.findtext("label") for c in line.iter("control") if c.get("type") == "label"]
+    assert texts == ["$INFO[Container(5000).ListItem.Property(continuein)]"]
+
+
+def test_seguir_viendos_cards_say_where_they_are_at_the_watched_marks_place():
+    # Boards L17 and L25: Kodyfin's K. or the service's logo at the top left (the plugin's source and logo),
+    # the card's title moving right of it, as it does of the watched mark (marked)
+    includes = ET.parse(SKIN / "Includes.xml").getroot()
+    body = next(i for i in includes.iter("include") if i.get("name") == "CardBody")
+    assert "SourceMark" in [i.text for i in body.iter("include")]
+    titles = [c for c in body.iter("control") if c.findtext("label") == "$INFO[ListItem.Label]"]
+    lefts = {c.findtext("left"): c.findtext("visible") for c in titles}
+    assert "!String.IsEqual(ListItem.Property(marked),true)" in lefts["18"]
+    assert "String.IsEqual(ListItem.Property(marked),true)]" in lefts["56"]

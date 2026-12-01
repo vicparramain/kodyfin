@@ -12,20 +12,23 @@ from .present import clean_title, duration_text, rating_text
 TICKS_PER_SECOND = 10000000
 
 # Every line of the Info panel (PlayerIncludes.xml's OsdInfoPanel, mockup 17) stays whole in its
-# 544 px, a few px spare for Kodi's rendering: a line too long drops its least telling parts, and
+# 656 px, a few px spare for Kodi's rendering: a line too long drops its least telling parts, and
 # only when nothing else is left ends in whole words and an ellipsis (never a word or an icon cut).
-PANEL = 540
-EYEBROW = ("jetbrainsmono-medium", 19)  # caption, as every side panel's eyebrow
-HEADING = ("inter-semibold", 36)  # heading: one line, else two, the rest of the panel a line lower
+# The sizes are the player's type scale (Font.xml's osd*, since 1 December 2026).
+PANEL = 652
+EYEBROW = ("jetbrainsmono-medium", 21)  # osdhint, as every player panel's eyebrow
+HEADING = ("inter-semibold", 44)  # osdheading: one line, else two, the rest of the panel a line lower
 HEADING_LINES = 2
-META = ("jetbrainsmono-medium", 21)  # metasmall
-FACTS = ("jetbrainsmono-medium", 17)  # hint
-RATING = ("inter-semibold", 24)  # rating24
-SOURCE = ("jetbrainsmono-medium", 17)  # hint: "TMDb" after the rating
-AGE = ("jetbrainsmono-medium", 17)  # hint, in the age badge
-# The row round the meta line: the star (22) and 8 px, the rating, 8, TMDb, 16, a rule of 1 and 16;
-# 16 before the age badge, which is 18 px wider than its text (pages.age_width)
-STAR_ROOM, RULE_ROOM, AGE_GAP, AGE_PADDING = 22 + 8 + 8, 16 + 1 + 16, 16, 18
+META = ("jetbrainsmono-medium", 24)  # osdmeta
+FACTS = ("jetbrainsmono-medium", 21)  # osdhint
+RATING = ("inter-semibold", 28)  # osdrating
+SOURCE = ("jetbrainsmono-medium", 21)  # osdhint: "TMDb" after the rating
+AGE = ("jetbrainsmono-medium", 21)  # osdhint, in the age badge
+# The row round the meta line: the star (28) and 10 px, the rating, 10, TMDb, 20, a rule of 1 and 20;
+# 20 before the age badge, which is 22 px wider than its text (age_width)
+STAR_ROOM, RULE_ROOM, AGE_GAP, AGE_PADDING = 28 + 10 + 10, 20 + 1 + 20, 20, 22
+# The widths the skin draws the Info panel's age badge at (Kodi sizes no image to its text)
+AGE_WIDTHS = (48, 56, 64, 72, 80, 88)
 # The episode line under the title on the OSD (1300 px) and the pause screen (900 px): meta, 24 px
 LINE = ("jetbrainsmono-medium", 24, 900)
 
@@ -83,9 +86,9 @@ def describe(item, texts, series=None):
         age = pages.age_text(item.get("OfficialRating"))
 
     rating = rating_text(rating, texts)
-    if age and fit.width(age, *AGE) + AGE_PADDING > pages.AGE_WIDTHS[-1]:
+    if age and fit.width(age, *AGE) + AGE_PADDING > AGE_WIDTHS[-1]:
         age = ""  # no badge holds it ("Från 15 år"): it goes rather than spill out of its frame
-    meta = info_meta(meta, rating, pages.age_width(age) if age else 0, texts)
+    meta = info_meta(meta, rating, age_width(age) if age else 0, texts)
     headings = heading_lines(heading)
     # A heading on two lines takes one of the plot's
     plot_box = fit.INFO[:3] + (fit.INFO[3] - (len(headings) - 1),)
@@ -105,7 +108,7 @@ def describe(item, texts, series=None):
         "rating": rating,
         "meta": meta,
         "age": age,
-        "agew": str(pages.age_width(age)) if age else "",
+        "agew": str(age_width(age)) if age else "",
         "facts": facts,
         "plot": plot,
         "plotlines": str(len(fit.wrap(plot, *plot_box[:3]))) if plot else "",
@@ -114,11 +117,17 @@ def describe(item, texts, series=None):
     }
 
 
-def info_meta(parts, rating, age_width, texts):
+def age_width(age):
+    """The Info panel's age badge that holds the rating (JetBrains Mono 21 px with 11 px a side)."""
+    needed = fit.width(age, *AGE) + AGE_PADDING
+    return next((width for width in AGE_WIDTHS if width >= needed), AGE_WIDTHS[-1])
+
+
+def info_meta(parts, rating, badge, texts):
     """The meta line as the Info panel's row holds it beside the rating ('8,1', '' for none) and
     the age badge (its width, 0 for none): the genre goes first, then the runtime; the year
     always fits."""
-    room = PANEL - (AGE_GAP + age_width if age_width else 0)
+    room = PANEL - (AGE_GAP + badge if badge else 0)
     if rating:
         room -= STAR_ROOM + fit.width(rating, *RATING) + fit.width("TMDb", *SOURCE) + RULE_ROOM
     return fit.first_fitting([texts.separator.join(parts[:count]) for count in range(len(parts), 0, -1)],
@@ -193,20 +202,40 @@ def other_versions(item, copies=0):
 
 
 CAST_ROWS = 20  # the Reparto panel's places
+# A Reparto row's text beside its 84 px photo (PlayerIncludes.xml's OsdCastRow): 508 px, less 4 for
+# Kodi's rendering; the name in Inter SemiBold 30 on two lines at most, the role in JetBrains Mono 24
+CAST_NAME = ("inter-semibold", 30, 504)
+CAST_ROLE = ("jetbrainsmono-medium", 24, 504)
+CAST_NAME_LINES = 2
 PLUGIN_URL = "plugin://plugin.video.kodyfin/"
 
 
+def cast_name_lines(name):
+    """A Reparto row's name as the lines it takes: one, else two (the second ends in whole words and
+    an ellipsis when even two are not enough), so no name is cut at the row's edge."""
+    font, size, width = CAST_NAME
+    name = " ".join((name or "").split())
+    if fit.width(name, font, size) <= width:
+        return [name]
+    text, _ = fit.clamp(name, font, size, width, CAST_NAME_LINES)
+    return fit.wrap(text, font, size, width)[:CAST_NAME_LINES]
+
+
 def cast_rows(item, texts, image_url, series=None, person_tmdb=None):
-    """{key: text} for the Reparto panel (mockup 08): p1 to p20, each with .role ('como Inés'),
-    .photo (resized by the server), .initials and .tone for one without a photo, and .path, their
-    person page (person_path; person_tmdb: {server id: TMDb id} of the people); and pcount."""
+    """{key: text} for the Reparto panel (mockup 08): p1 to p20, each the name's first line with
+    .name2 its second ('' for a name that takes one: cast_name_lines), .role ('como Inés', on its
+    one line, whole words and an ellipsis when it must), .photo (resized by the server), .initials
+    and .tone for one without a photo, and .path, their person page (person_path; person_tmdb:
+    {server id: TMDb id} of the people); and pcount."""
     people = pages.cast(item, texts, image_url, limit=CAST_ROWS)
     rows = {"pcount": str(len(people)) if people else ""}
     for place in range(1, CAST_ROWS + 1):
         person = people[place - 1] if place <= len(people) else None
         key = "p{}".format(place)
-        rows[key] = person.name if person else ""
-        rows[key + ".role"] = person.role if person else ""
+        lines = cast_name_lines(person.name) if person else [""]
+        rows[key] = lines[0]
+        rows[key + ".name2"] = lines[1] if len(lines) > 1 else ""
+        rows[key + ".role"] = fit.first_fitting([person.role], *CAST_ROLE) if person and person.role else ""
         rows[key + ".photo"] = person.photo if person else ""
         rows[key + ".initials"] = person.initials if person else ""
         rows[key + ".tone"] = person.tone if person else ""
@@ -246,8 +275,9 @@ def person_path(person, place, item, texts, series=None, tmdb_id=None):
 # ----- the Episodios panel (mockup 125) ---------------------------------------------------------
 
 EPISODE_ROWS = 60  # its places (PlayerIncludes.xml)
-# A row's title, beside the 128 px still and before the playing mark: Inter SemiBold 24 in 352 px
-EPISODE_TITLE = ("inter-semibold", 24, 544 - 152 - 40)
+# A row's title, beside the 160 px still and before the playing mark: Inter SemiBold 30 (osdname) in
+# its 409 px, less 4 for Kodi's rendering
+EPISODE_TITLE = ("inter-semibold", 30, 656 - 191 - 56 - 4)
 
 
 def season_row(seasons, shown, texts):

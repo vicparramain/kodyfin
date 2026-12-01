@@ -4,8 +4,7 @@ Usage: python tools/lint_skin.py [skin_id]   (default skin.kodyfin.tv)
 
 Checks that every XML file parses, and that every include, font, colour,
 texture and $LOCALIZE string a window uses is defined, that no grouplist cuts the
-descenders of a label it holds, and that each pill of the top bar is as wide as its label
-in each language. Exits 1 on problems.
+descenders of a label it holds. Exits 1 on problems.
 """
 
 import re
@@ -14,8 +13,6 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import fit  # noqa: E402 (Kodi's text widths, from the fonts' advances: fit.kodi_width)
 
 TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midtexture", "lefttexture",
                 "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
@@ -29,14 +26,6 @@ KODI_STRINGS = set(range(0, 30000)) | set(range(33000, 40000))
 # Per font file (by its family's prefix), in em: Kodi's ascent (the bounding box's top), the
 # bounding box's depth, and the deepest common glyph under the baseline (g, p, q, y, ¿, the comma)
 FONT_DEPTHS = {"Inter": (1.111, 0.331, 0.216), "Archivo": (1.104, 0.414, 0.205), "JetBrainsMono": (1.02, 0.3, 0.18)}
-# The top bar's pills (TopBar in Includes.xml) keep one width in every look, so the bar never
-# moves: 66 px for the round end and the icon, the label in Inter SemiBold at 26 px as Kodi
-# measures it, and 25 px after it, for each language the skin speaks (its param es or en). Kodi
-# counts the last glyph's ink where it reaches past the advance, which advances do not tell: a
-# pill may be a pixel wider than this.
-BAR_PILLS = ("TopBarRest", "TopBarLooks")
-BAR_FONT, BAR_SIZE, BAR_BEFORE, BAR_AFTER = "inter-semibold", 26, 66, 25
-BAR_LANGUAGES = {"es": "resource.language.es_es", "en": "resource.language.en_gb"}
 
 
 def descender_bottom(label, fonts):
@@ -57,18 +46,6 @@ def descender_bottom(label, fonts):
     if (label.findtext("aligny") or "").strip() == "center":
         return (height - (ascent + depth) * size) / 2 + (ascent + deepest) * size
     return (ascent + deepest) * size
-
-
-def po_texts(path):
-    """{string id: the text Kodi shows} of a strings.po: its msgstr, else its msgid."""
-    texts = {}
-    for block in re.split(r"\n[ \t]*\n", path.read_text(encoding="utf-8").replace("\r\n", "\n")):
-        number = re.search(r'^msgctxt "#(\d+)"', block, re.M)
-        msgid = re.search(r'^msgid "(.*)"', block, re.M)
-        msgstr = re.search(r'^msgstr "(.*)"', block, re.M)
-        if number and msgid:
-            texts[int(number.group(1))] = (msgstr.group(1) if msgstr else "") or msgid.group(1)
-    return texts
 
 
 def main():
@@ -136,23 +113,6 @@ def main():
     def color_ok(value):
         return not value or value in colors or re.fullmatch(r"(0x)?[0-9A-Fa-f]{8}", value) or "$" in value
 
-    bar_texts = {key: po_texts(skin / "language" / folder / "strings.po") for key, folder in BAR_LANGUAGES.items()
-                 if (skin / "language" / folder / "strings.po").exists()}
-
-    def check_pill(path, call):
-        """A top bar pill's widths (BAR_*): its label in each language fits them exactly."""
-        params = {param.get("name"): (param.get("value") or "").strip() for param in call.findall("param")}
-        number = re.fullmatch(r"\$LOCALIZE\[(\d+)\]", params.get("label", ""))
-        if not number:
-            return
-        for language, texts in bar_texts.items():
-            label = texts.get(int(number.group(1)), "")
-            need = BAR_BEFORE + fit.kodi_width(label, BAR_FONT, BAR_SIZE) + BAR_AFTER
-            width = params.get(language, "")
-            if not (width.isdigit() and need <= int(width) <= need + 1):
-                problem(path, f"top bar pill {params.get('id')} ({label}): width {language}={width or 'none'}, "
-                              f"its label needs {need}")
-
     for path, tree in trees.items():
         if path.parent != res_dir:
             continue
@@ -162,8 +122,6 @@ def main():
                 name = element.get("content") or (element.text or "").strip()
                 if name and element.get("name") is None and name not in includes:
                     problem(path, f"unknown include {name}")
-                if name in BAR_PILLS and element.get("name") is None:
-                    check_pill(path, element)
             elif element.tag == "font" and path.name != "Font.xml":
                 if element.text and "$" not in element.text and element.text not in fonts:
                     problem(path, f"unknown font {element.text}")

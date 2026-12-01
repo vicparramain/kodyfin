@@ -13,9 +13,9 @@
     <include>Clock</include>
     <control type="group">
       <include>SettingsOpen</include>
-      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/></include>
+      <include content="SettingsEyebrow"><param name="label" value="$LOCALIZE[31281]"/><param name="left" value="168"/></include>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>140</top>
         <width>1300</width>
         <height>52</height>
@@ -26,13 +26,14 @@
       </control>
 
       <control type="grouplist" id="9100">
-        <left>96</left>
+        <left>168</left>
         <top>212</top>
-        <width>440</width>
+        <width>368</width>
         <height>700</height>
         <itemgap>8</itemgap>
         <orientation>vertical</orientation>
-        <onup>9005</onup>
+        <onup>noop</onup>
+        <onleft>9005</onleft>
         <include content="MenuButton"><param name="id" value="95"/><param name="label" value="$LOCALIZE[20037]"/></include>
         <include content="MenuButton"><param name="id" value="94"/><param name="label" value="$LOCALIZE[13277]"/></include>
         <include content="MenuButton"><param name="id" value="96"/><param name="label" value="$LOCALIZE[13279]"/></include>
@@ -43,18 +44,18 @@
         <include content="MenuButton"><param name="id" value="101"/><param name="label" value="$LOCALIZE[12396]"/><param name="visible" value="false"/></include>
       </control>
       <control type="label" id="52">
-        <left>96</left>
+        <left>168</left>
         <top>924</top>
-        <width>440</width>
+        <width>368</width>
         <height>30</height>
         <aligny>center</aligny>
         <font>metasmall</font>
         <textcolor>body</textcolor>
       </control>
       <control type="label" id="53">
-        <left>96</left>
+        <left>168</left>
         <top>956</top>
-        <width>440</width>
+        <width>368</width>
         <height>28</height>
         <aligny>center</aligny>
         <font>caption</font>
@@ -123,9 +124,9 @@
         <visible>false</visible>
       </control>
     </control>
-    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
-         Ajustes; Down and Back return to 95 -->
-    <include content="TopBar">
+    <!-- The rail, Ajustes its place on show (Kodi's settings are part of it): Left from the first
+         column reaches its Ajustes; Right and Back return to 95 -->
+    <include content="Rail">
         <param name="settings_here" value="true"/>
         <param name="down" value="95"/>
     </include>

@@ -6,8 +6,10 @@
      - Its texts and art come as container properties (kodyfin.*), set by the plugin.
      - Its rows (cast, similar, seasons, episodes) are lists the plugin fills. Kodi loads hidden
        lists too, so movie rows read kodyfin.movieid and series rows kodyfin.seriesid.
-     The top bar is over every page (TopBar in Includes.xml), Mi lista its place on show while it is
-     the page; everything starts at 96, 5 % of the width (mockups 47 and 48).
+     The rail is beside every page (Rail in Includes.xml), Mi lista its place on show while it is the
+     page, else the place the page was opened from; everything starts at 168 (boards L41 to L43).
+     Left from a page's first card or button goes to the rail (kodyfin.railfrom notes where from);
+     Back leaves an item, person or grid page as before, and on Mi lista reaches the rail.
      The library grid (?page=library, and the genre grids) is the window's own view, 52: Kodi
      keeps its place when Back comes from an item page. Its sort, filters and letters are in
      GridIncludes.xml. The person page (?page=person) lists one item, the person, in view 53,
@@ -67,7 +69,7 @@
           <param name="top" value="231"/>
         </include>
         <control type="textbox">
-          <left>96</left>
+          <left>168</left>
           <top>278</top>
           <width>860</width>
           <height>120</height>
@@ -76,7 +78,7 @@
           <label>$INFO[Container.Property(kodyfin.plot)]</label>
         </control>
         <control type="label">
-          <left>96</left>
+          <left>168</left>
           <top>414</top>
           <width>1100</width>
           <height>21</height>
@@ -86,7 +88,7 @@
           <label>$INFO[Container.Property(kodyfin.credits)]</label>
         </control>
         <control type="group">
-          <left>96</left>
+          <left>168</left>
           <top>452</top>
           <!-- Kodi reads no number from a property: the page's listed item carries the resume point.
                Marcar como vista or no vista on this page fades it: the server has no resume point
@@ -136,7 +138,7 @@
       </control>
       <!-- The page's buttons, each as wide as its label -->
       <control type="grouplist" id="8000">
-        <left>96</left>
+        <left>168</left>
         <top>516</top>
         <width>1700</width>
         <height>64</height>
@@ -144,9 +146,10 @@
         <itemgap>16</itemgap>
         <!-- Valorar's three take the row's place while open (RateTray) -->
         <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8600).HasFocus">Conditional</animation>
-        <onleft>noop</onleft>
+        <onleft>SetProperty(kodyfin.railfrom,8000,videos)</onleft>
+        <onleft>9009</onleft>
         <onright>noop</onright>
-        <onup>9003</onup>
+        <onup>noop</onup>
         <ondown>800</ondown>
         <include content="PageFirstPlace"><param name="id" value="8010"/></include>
         <include content="PageButtonPlace"><param name="id" value="8020"/><param name="n" value="2"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
@@ -158,7 +161,7 @@
         <include content="PageButtonPlace"><param name="id" value="8080"/><param name="n" value="8"/><param name="round" value="String.IsEqual(Container.Property(kodyfin.round),true)"/></include>
       </control>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>600</top>
         <width>800</width>
         <height>22</height>
@@ -175,7 +178,7 @@
       <!-- Reparto: it fades as the page rises for Más como esta under the saga, so no line is left cut
            at the top (as everything above Reparto does on the series page) -->
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>652</top>
         <width>1600</width>
         <height>40</height>
@@ -202,9 +205,9 @@
         </control>
       </control>
       <control type="list" id="800">
-        <left>74</left>
+        <left>146</left>
         <top>700</top>
-        <width>1846</width>
+        <width>1774</width>
         <height>264</height>
         <orientation>horizontal</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
@@ -217,7 +220,8 @@
         <onup>8000</onup>
         <ondown condition="Integer.IsGreater(Container(805).NumItems,0) | Integer.IsGreater(Container(810).NumItems,0)">SetFocus(800,0,absolute)</ondown>
         <ondown>805</ondown>
-        <onleft>noop</onleft>
+        <onleft>SetProperty(kodyfin.railfrom,800,videos)</onleft>
+        <onleft>9009</onleft>
         <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
@@ -236,7 +240,7 @@
            its first item. An empty list follows its own Up and Down, so Reparto and Más como esta
            pass over it. -->
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>986</top>
         <width>1600</width>
         <height>40</height>
@@ -262,9 +266,9 @@
         </control>
       </control>
       <control type="fixedlist" id="805">
-        <left>92</left>
+        <left>164</left>
         <top>1048</top>
-        <width>1828</width>
+        <width>1756</width>
         <height>368</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
@@ -274,7 +278,8 @@
         <onup>800</onup>
         <ondown condition="Integer.IsGreater(Container(810).NumItems,0)">SetFocus(805,0,absolute)</ondown>
         <ondown>810</ondown>
-        <onleft>noop</onleft>
+        <onleft>SetProperty(kodyfin.railfrom,805,videos)</onleft>
+        <onleft>9009</onleft>
         <onright>noop</onright>
         <onback condition="$EXP[PageBackRelay]">9902</onback>
         <onclick>SetFocus(8000)</onclick>
@@ -288,7 +293,7 @@
       <control type="group">
         <animation effect="slide" end="0,-460" time="0" condition="!$EXP[PageHasSaga]">Conditional</animation>
         <control type="label">
-          <left>96</left>
+          <left>168</left>
           <top>1446</top>
           <width>1000</width>
           <height>40</height>
@@ -300,9 +305,9 @@
           <include content="RowFresh"><param name="fresh" value="$EXP[MovieSimilarFresh]"/></include>
         </control>
         <control type="fixedlist" id="810">
-          <left>92</left>
+          <left>164</left>
           <top>1508</top>
-          <width>1828</width>
+          <width>1756</width>
           <height>368</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
@@ -310,7 +315,8 @@
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <onup>SetFocus(810,0,absolute)</onup>
           <onup>805</onup>
-          <onleft>noop</onleft>
+          <onleft>SetProperty(kodyfin.railfrom,810,videos)</onleft>
+          <onleft>9009</onleft>
           <onright>noop</onright>
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8000)</onclick>
@@ -371,7 +377,7 @@
             <param name="visible" value="!String.IsEmpty(Container.Property(kodyfin.upcoming))"/>
           </include>
           <control type="textbox">
-            <left>96</left>
+            <left>168</left>
             <top>258</top>
             <width>860</width>
             <height>80</height>
@@ -401,16 +407,17 @@
             <focusedlayout width="10" height="10"/>
           </control>
           <control type="grouplist" id="8100">
-            <left>96</left>
+            <left>168</left>
             <top>366</top>
             <width>1700</width>
             <height>64</height>
             <orientation>horizontal</orientation>
             <itemgap>16</itemgap>
             <animation effect="fade" start="100" end="0" time="160" condition="ControlGroup(8700).HasFocus">Conditional</animation>
-            <onleft>noop</onleft>
+            <onleft>SetProperty(kodyfin.railfrom,8100,videos)</onleft>
+            <onleft>9009</onleft>
             <onright>noop</onright>
-            <onup>9003</onup>
+            <onup>noop</onup>
             <ondown condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</ondown>
             <ondown condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</ondown>
             <include content="PageFirstPlace"><param name="id" value="8110"/></include>
@@ -429,13 +436,14 @@
           <!-- Season tabs. The season on show starts as the series' current one; leaving the tabs
                keeps the one that had focus, in the window, tagged with its series. -->
           <control type="list" id="601">
-            <left>92</left>
+            <left>164</left>
             <top>466</top>
             <width>1700</width>
             <height>52</height>
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
-            <onleft>noop</onleft>
+            <onleft>SetProperty(kodyfin.railfrom,601,videos)</onleft>
+            <onleft>9009</onleft>
             <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onup>SetProperty(kodyfin.season,$INFO[Container(601).ListItem.Property(id)])</onup>
@@ -463,9 +471,9 @@
                1 and 2 keep it between the first and the fourth: the first and last episodes
                always show whole, with the one before the episode on show beside it. -->
           <control type="fixedlist" id="700">
-            <left>92</left>
+            <left>164</left>
             <top>542</top>
-            <width>1828</width>
+            <width>1756</width>
             <height>284</height>
             <orientation>horizontal</orientation>
             <focusposition>1</focusposition>
@@ -474,7 +482,8 @@
             <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
             <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
             <ondown>801</ondown>
-            <onleft>noop</onleft>
+            <onleft>SetProperty(kodyfin.railfrom,700,videos)</onleft>
+            <onleft>9009</onleft>
             <onright>noop</onright>
             <onback condition="$EXP[PageBackRelay]">9902</onback>
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
@@ -502,7 +511,7 @@
 
           <!-- The episode on show: its plot and air date -->
           <control type="textbox">
-            <left>96</left>
+            <left>168</left>
             <top>838</top>
             <width>1100</width>
             <height>74</height>
@@ -512,7 +521,7 @@
             <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>918</top>
             <width>1100</width>
             <height>24</height>
@@ -525,7 +534,7 @@
 
         <!-- Reparto, below the fold: the page rises while it has focus -->
         <control type="grouplist">
-          <left>96</left>
+          <left>168</left>
           <top>986</top>
           <width>1600</width>
           <height>40</height>
@@ -551,9 +560,9 @@
           </control>
         </control>
         <control type="list" id="801">
-          <left>74</left>
+          <left>146</left>
           <top>1028</top>
-          <width>1846</width>
+          <width>1774</width>
           <height>264</height>
           <orientation>horizontal</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
@@ -561,7 +570,8 @@
           <onup>700</onup>
           <ondown condition="Integer.IsGreater(Container(811).NumItems,0)">SetFocus(801,0,absolute)</ondown>
           <ondown>811</ondown>
-          <onleft>noop</onleft>
+          <onleft>SetProperty(kodyfin.railfrom,801,videos)</onleft>
+          <onleft>9009</onleft>
           <onright>noop</onright>
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <!-- A person opens their page (PersonIncludes.xml), each time anew (t). Leaving through the
@@ -578,7 +588,7 @@
 
         <!-- Más como esta, under Reparto as on the movie page (mockup 33) -->
         <control type="label">
-          <left>96</left>
+          <left>168</left>
           <top>1314</top>
           <width>1000</width>
           <height>40</height>
@@ -589,9 +599,9 @@
           <include content="RowFresh"><param name="fresh" value="$EXP[SeriesSimilarFresh]"/></include>
         </control>
         <control type="fixedlist" id="811">
-          <left>92</left>
+          <left>164</left>
           <top>1376</top>
-          <width>1828</width>
+          <width>1756</width>
           <height>368</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
@@ -599,7 +609,8 @@
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <onup>SetFocus(811,0,absolute)</onup>
           <onup>801</onup>
-          <onleft>noop</onleft>
+          <onleft>SetProperty(kodyfin.railfrom,811,videos)</onleft>
+          <onleft>9009</onleft>
           <onright>noop</onright>
           <onback condition="$EXP[PageBackRelay]">9902</onback>
           <onclick>SetFocus(8100)</onclick>
@@ -619,11 +630,11 @@
 
     <!-- ===================== Anything else: a plain list ===================== -->
     <!-- Never for our own paths: while one of our pages loads (or if it fails) the window shows
-         only its background, the top bar and the busy dots, not the plugin's name over a ".." row. -->
+         only its background, the rail and the busy dots, not the plugin's name over a ".." row. -->
     <control type="group">
       <visible>String.IsEmpty(Container.Property(kodyfin.page)) + !String.StartsWith(Container.FolderPath,plugin://plugin.video.kodyfin)</visible>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>108</top>
         <width>1300</width>
         <height>46</height>
@@ -632,7 +643,7 @@
         <label>$INFO[Container.FolderName]</label>
       </control>
       <control type="list" id="500">
-        <left>96</left>
+        <left>168</left>
         <top>176</top>
         <width>1100</width>
         <height>880</height>
@@ -640,8 +651,9 @@
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEmpty(Container.Property(kodyfin.page))</visible>
-        <onleft>noop</onleft>
-        <onup>9003</onup>
+        <onleft>SetProperty(kodyfin.railfrom,500,videos)</onleft>
+        <onleft>9009</onleft>
+        <onup>noop</onup>
         <itemlayout height="72" width="1100">
           <control type="label">
             <left>24</left>
@@ -693,32 +705,54 @@
       <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
-      <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's icon, and the
+           window's way back from the rail starts afresh (kodyfin.railfrom, 9901). For a plugin path
+           Kodi focuses this button twice: as the window opens, the last listing still on show, and
+           again once the page's listing came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs
+           RestoreControlStates after its Refresh). The stay holds until that second time
+           (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
+      <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
     </control>
 
-    <!-- Down or Back on the top bar: back to the row it was reached from, Up from the page's first
-         row: the buttons of an item page, the pills of a grid or a person page, Mi lista's first row
-         with titles, the plain list. Each keeps the place it had. -->
+    <!-- Right or Back on the rail: back where Left left a page's row or buttons (kodyfin.railfrom),
+         at the title it had; else, the window opened or Mi lista changed under the rail, the page's
+         first place: the buttons of an item page, the pills of a grid or a person page, Mi lista's
+         first row with titles (back at its first title for a new opening, as view 57 does), the plain
+         list. -->
     <control type="button" id="9901">
       <visible allowhiddenfocus="true">false</visible>
       <!-- Should the page have nothing to take the focus yet, the keys still lead somewhere -->
-      <onup>9003</onup>
+      <onup>9009</onup>
       <ondown>9900</ondown>
-      <onleft>9900</onleft>
+      <onleft>9009</onleft>
       <onright>9900</onright>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(8200)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListHasMovies]">SetFocus(7100)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListHasMovies] + $EXP[ListHasShows]">SetFocus(7200)</onfocus>
-      <onfocus condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListEmpty]">SetFocus(7300)</onfocus>
-      <onfocus condition="String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
+      <onfocus condition="!String.IsEmpty(Window(videos).Property(kodyfin.railfrom))">SetFocus($INFO[Window(videos).Property(kodyfin.railfrom)])</onfocus>
+      <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
+      <!-- Into the page: Mi lista's opening from the rail is over, should its listing never have come -->
+      <onfocus>ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(8200)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,-$INFO[Container(7100).CurrentItem])</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,1)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7200).CurrentItem,1)">Control.Move(7200,-$INFO[Container(7200).CurrentItem])</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7200).CurrentItem,1)">Control.Move(7200,1)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7300).CurrentItem,1)">Control.Move(7300,-$INFO[Container(7300).CurrentItem])</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7300).CurrentItem,1)">Control.Move(7300,1)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListOnShows]">SetFocus(7200)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListHasMovies] + !$EXP[ListOnShows]">SetFocus(7100)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListHasMovies] + $EXP[ListHasShows]">SetFocus(7200)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListEmpty]">SetFocus(7300)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
     </control>
 
     <!-- Back from an item page opened in the grid (its path says from=grid). Kodi keeps focus on
@@ -791,13 +825,12 @@
       <visible>String.IsEqual(Container.Property(kodyfin.page),library) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <include>PageClose</include>
-      <!-- Under the top bar while it shows, the focus on the pills or the first row; once it goes
-           lower the bar fades out and the grid rises into its room, as Inicio's rows do. The
-           letters stay: from 226 they would not fit lower. -->
+      <!-- 52 px lower while the focus is on the pills or the first row; once it goes lower the grid
+           rises, as Inicio's rows do. The letters stay: from 226 they would not fit lower. -->
       <control type="group">
-        <animation effect="slide" end="0,52" time="240" tween="cubic" easing="inout" condition="!$EXP[GridBarAway]">Conditional</animation>
+        <animation effect="slide" end="0,52" time="240" tween="cubic" easing="inout" condition="!$EXP[GridRisen]">Conditional</animation>
         <control type="grouplist">
-          <left>96</left>
+          <left>168</left>
           <top>52</top>
           <width>1300</width>
           <height>48</height>
@@ -825,7 +858,7 @@
         <include>GridPills</include>
         <!-- The poster in focus: its title and meta line -->
         <control type="grouplist">
-          <left>96</left>
+          <left>168</left>
           <top>177</top>
           <width>1600</width>
           <height>36</height>
@@ -849,23 +882,23 @@
             <label>$INFO[Container(52).ListItem.Property(meta)]</label>
           </control>
         </control>
-        <!-- Seven posters a row from 96 to 1824, a row's margins (8 px apart); sorted by title, six,
-             24 px apart, and the letters in the seventh's place (GridPosterLayouts). Two rows fit
-             whole and the edge cuts the third. The panel runs to 1836, so the last column's zoom
-             and ring are drawn whole. Up from the first row reaches the pills, Up from the pills
-             the top bar, Right from the last column the letters. Where an action has nothing to
-             go to, a noop stands in: with no action meeting its condition Kodi would wrap around
-             the grid. -->
+        <!-- Six posters a row beside the rail, from 168 to 1820 (36 px apart); sorted by title, 24 px
+             apart, and the letters after them (GridPosterLayouts). Two rows fit whole and the edge
+             cuts the third. The panel runs to 1836, so the last column's zoom and ring are drawn
+             whole. Up from the first row reaches the pills, Left from the first column the rail,
+             Right from the last column the letters. Where an action has nothing to go to, a noop
+             stands in: with no action meeting its condition Kodi would wrap around the grid. -->
         <control type="panel" id="52">
-          <left>92</left>
+          <left>164</left>
           <top>222</top>
-          <width>1744</width>
+          <width>1672</width>
           <height>858</height>
           <orientation>vertical</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <viewtype label="31030">icon</viewtype>
           <visible>String.IsEqual(Container.Property(kodyfin.page),library)</visible>
-          <onleft>noop</onleft>
+          <onleft>SetProperty(kodyfin.railfrom,52,videos)</onleft>
+          <onleft>9009</onleft>
           <onup>8300</onup>
           <onright condition="$EXP[GridHasLetters]">SetFocus(9450,$INFO[Container(52).ListItem.Property(letterindex)],absolute)</onright>
           <onright condition="!$EXP[GridHasLetters]">noop</onright>
@@ -881,12 +914,13 @@
 
     <include>Clock</include>
 
-    <!-- The top bar: Mi lista is its place on show while it is the page. It fades out once the focus
-         leaves the page's first row (VideoBarAway). -->
-    <include content="TopBar">
-      <param name="mylist_here" value="String.IsEqual(Container.Property(kodyfin.page),mylist)"/>
+    <!-- The rail: Mi lista is its place on show while it is the page, else the place the page was
+         opened from (RailMylist, RailSearch, RailHome) -->
+    <include content="Rail">
+      <param name="search_here" value="$EXP[RailSearch]"/>
+      <param name="home_here" value="$EXP[RailHome]"/>
+      <param name="mylist_here" value="$EXP[RailMylist]"/>
       <param name="down" value="9901"/>
-      <param name="away" value="$EXP[VideoBarAway]"/>
     </include>
     <!-- The grid's panels, over everything else on its page -->
     <include>GridSortPanel</include>

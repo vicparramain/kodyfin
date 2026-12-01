@@ -79,11 +79,11 @@
       </control>
       <control type="label">
         <left>340</left>
-        <top>24</top>
+        <top>22</top>
         <width>436</width>
-        <height>26</height>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>caption</font>
+        <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[NextEyebrow]</label>
       </control>
@@ -99,11 +99,11 @@
       </control>
       <control type="label">
         <left>340</left>
-        <top>94</top>
+        <top>93</top>
         <width>436</width>
-        <height>28</height>
+        <height>30</height>
         <aligny>center</aligny>
-        <font>metasmall</font>
+        <font>osdmeta</font>
         <textcolor>dark.body</textcolor>
         <label>$VAR[NextLine]</label>
       </control>
@@ -113,18 +113,18 @@
         <control type="image">
           <left>340</left>
           <top>129</top>
-          <width>18</width>
-          <height>18</height>
+          <width>20</width>
+          <height>20</height>
           <texture colordiffuse="dark.quiet">osd/icons/skip.png</texture>
         </control>
         <control type="label">
-          <left>366</left>
-          <top>126</top>
-          <width>410</width>
-          <height>24</height>
+          <left>368</left>
+          <top>125</top>
+          <width>408</width>
+          <height>28</height>
           <aligny>center</aligny>
           <scroll>false</scroll>
-          <font>caption</font>
+          <font>osdhint</font>
           <textcolor>dark.quiet</textcolor>
           <label>$INFO[Window(Home).Property(kodyfin.next.skipped)]</label>
         </control>

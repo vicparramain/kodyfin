@@ -46,48 +46,18 @@
     </definition>
   </include>
 
-  <!-- A pick's text: the AI's reason after the accent sparkle (or how it was picked), the clear logo
-       or the name in the display font at the hero's sizes, the hero's line and the plot in two lines
-       (board L27: shorter than mockup 108's three, so the apps and the whole of Seguir viendo fit
-       under it) -->
+  <!-- A pick's text: the clear logo or the name in the display font at the hero's sizes, the hero's
+       line and the plot in two lines (board L27: shorter than mockup 108's three, so the apps and the
+       whole of Seguir viendo fit under it). No line of the AI's reason over the title: the user found it
+       crowded the carousel and only echoed the plot (1 December 2026); the reasons stay where Elegidas
+       para ti shows them. Its room went to the air between the bar, the title, the line, the plot and
+       Ver ficha. -->
   <include name="CarouselText">
     <param name="item"/>
     <definition>
       <control type="image">
-        <left>96</left>
-        <top>126</top>
-        <width>22</width>
-        <height>22</height>
-        <texture colordiffuse="accent">icons/spark.png</texture>
-        <visible>!String.IsEmpty($PARAM[item].Property(reason))</visible>
-      </control>
-      <control type="label">
-        <left>130</left>
-        <top>120</top>
-        <width>1100</width>
-        <height>34</height>
-        <aligny>center</aligny>
-        <scroll>false</scroll>
-        <font>label</font>
-        <textcolor>text</textcolor>
-        <label>$INFO[$PARAM[item].Property(reason)]</label>
-        <visible>!String.IsEmpty($PARAM[item].Property(reason))</visible>
-      </control>
-      <control type="label">
-        <left>96</left>
-        <top>120</top>
-        <width>1100</width>
-        <height>34</height>
-        <aligny>center</aligny>
-        <scroll>false</scroll>
-        <font>label</font>
-        <textcolor>body</textcolor>
-        <label>$LOCALIZE[31712]</label>
-        <visible>String.IsEmpty($PARAM[item].Property(reason))</visible>
-      </control>
-      <control type="image">
-        <left>96</left>
-        <top>166</top>
+        <left>168</left>
+        <top>146</top>
         <width>900</width>
         <height>96</height>
         <texture background="true">$INFO[$PARAM[item].Art(clearlogo)]</texture>
@@ -95,8 +65,8 @@
         <visible>!String.IsEmpty($PARAM[item].Art(clearlogo))</visible>
       </control>
       <control type="label">
-        <left>96</left>
-        <top>156</top>
+        <left>168</left>
+        <top>136</top>
         <width>1100</width>
         <height>96</height>
         <font>display84</font>
@@ -105,8 +75,8 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),l)</visible>
       </control>
       <control type="label">
-        <left>96</left>
-        <top>184</top>
+        <left>168</left>
+        <top>164</top>
         <width>1100</width>
         <height>70</height>
         <font>display60</font>
@@ -115,8 +85,8 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),m)</visible>
       </control>
       <control type="label">
-        <left>96</left>
-        <top>202</top>
+        <left>168</left>
+        <top>182</top>
         <width>1100</width>
         <height>52</height>
         <font>display44</font>
@@ -125,8 +95,8 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),s)</visible>
       </control>
       <control type="grouplist">
-        <left>96</left>
-        <top>267</top>
+        <left>168</left>
+        <top>252</top>
         <width>1500</width>
         <height>34</height>
         <orientation>horizontal</orientation>
@@ -193,8 +163,8 @@
         </control>
       </control>
       <control type="textbox">
-        <left>96</left>
-        <top>314</top>
+        <left>168</left>
+        <top>304</top>
         <width>860</width>
         <height>80</height>
         <font>body</font>
@@ -345,8 +315,8 @@
     <control type="group">
       <visible>Integer.IsGreater(Container(5050).NumItems,1)</visible>
       <control type="grouplist">
-        <left>332</left>
-        <top>447</top>
+        <left>404</left>
+        <top>439</top>
         <width>400</width>
         <height>10</height>
         <orientation>horizontal</orientation>
@@ -361,8 +331,8 @@
         <include content="CarouselDot"><param name="n" value="8"/></include>
       </control>
       <control type="group">
-        <left>332</left>
-        <top>447</top>
+        <left>404</left>
+        <top>439</top>
         <animation effect="slide" end="20,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,2)">Conditional</animation>
         <animation effect="slide" end="40,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,3)">Conditional</animation>
         <animation effect="slide" end="60,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,4)">Conditional</animation>

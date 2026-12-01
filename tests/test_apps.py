@@ -240,6 +240,90 @@ def test_the_household_sees_its_services_cards_less_what_jellyfin_shows_latest_f
     assert apps.title_key("¡Él, el Último Verano! (2023)") == apps.title_key("el el ultimo verano")
 
 
+# ----- Seguir viendo with the other services (spec: Seguir viendo, Other services) -----------------
+
+WHOLPHIN = "com.github.damontecres.wholphin"
+
+
+def card(title, last, source="netflix", package=NETFLIX, kind="continue", episode="", label="", progress=None):
+    return apps.Card(source, package, 1, kind, title, episode, label, progress, "", last)
+
+
+def test_the_companions_cards_as_it_writes_them_on_the_tv(tmp_path):
+    # Its Timeline.fromWatchNext: a whole percentage, the app's picture as Watch Next gives it (an https
+    # address, or Android's own content:// that only its resolver opens), Jellyfin's apps' titles left out
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 2, "apps": [
+        {"package": NETFLIX, "label": "Netflix"}, {"package": ATRES, "label": "atresplayer"}], "continue": [
+        {"source": "netflix", "package": NETFLIX, "row": 41, "kind": "continue", "title": "Sombras de Triana",
+         "episode": "T1 E3 · La saeta", "label": "Quedan 38 min", "progress": 24,
+         "image": "https://occ.example/art.jpg", "last": 1764600000000},
+        {"source": ATRES, "package": ATRES, "row": 7, "kind": "next", "title": "Código Atlas",
+         "episode": "T2 E8", "label": "Siguiente", "progress": 1, "image": "content://com.a3/art/7", "last": 9},
+        {"source": NETFLIX, "package": NETFLIX, "kind": "continue", "title": "Local", "progress": 0.5,
+         "image": "file:///storage/emulated/0/x.png", "last": 8},
+        {"source": WHOLPHIN, "package": WHOLPHIN, "kind": "continue", "title": "De Jellyfin", "last": 7},
+        {"source": "dev.jdtech.jellyfin", "package": "dev.jdtech.jellyfin", "title": "Findroid", "last": 6},
+        {"source": "netflix", "package": NETFLIX, "kind": "watchlist", "title": "Doce lunas", "last": 5}]}),
+        encoding="utf-8")
+    cards, labels = apps.read_cards(str(tmp_path))
+    assert [found.title for found in cards] == ["Sombras de Triana", "Código Atlas", "Local", "Doce lunas"]
+    triana, atlas, local, _ = cards
+    assert (triana.progress, triana.image, triana.row) == (0.24, "https://occ.example/art.jpg", 41)
+    assert (atlas.progress, atlas.image) == (0.01, "")  # 1 %, not all of it; no picture Kodi can open
+    assert (local.progress, local.image) == (0.5, "/storage/emulated/0/x.png")
+    assert labels == {NETFLIX: "Netflix", ATRES: "atresplayer"}
+    assert apps.read_cards(str(tmp_path / "none")) == ([], {})
+
+
+def test_each_card_goes_to_its_service_of_mis_servicios():
+    assert apps.card_service(card("A", 1)).key == "netflix"
+    # The companion's own keys for Prime Video and Disney+, and an app known by its package
+    assert apps.card_service(card("A", 1, "primevideo", "com.amazon.other")).key == "prime"
+    assert apps.card_service(card("A", 1, "disneyplus", "com.disney.other")).key == "disney"
+    assert apps.card_service(card("A", 1, "x", "com.wbd.stream")).key == "max"
+    # An app the companion names by its package: by its name on the TV, as Mis servicios finds it
+    assert apps.card_service(card("A", 1, ATRES, ATRES), {ATRES: "atresplayer"}).key == "atresplayer"
+    assert apps.card_service(card("A", 1, ATRES, ATRES)) is None
+    assert apps.card_service(card("A", 1, "youtube", YOUTUBE), {YOUTUBE: "YouTube"}) is None
+
+
+def test_seguir_viendo_takes_continue_and_next_of_mis_servicios_one_card_a_title():
+    cards = [card("Sombras de Triana", 50), card("Doce lunas", 90, kind="watchlist"),
+             card("Marea viva", 40, "primevideo", PRIME, kind="next"),
+             card("Los años dorados", 80, "disneyplus", DISNEY),
+             card("Código Atlas", 30, ATRES, ATRES),
+             card("sombras de triana", 20, "primevideo", PRIME),
+             card("Pan de masa madre", 70, "youtube", YOUTUBE)]
+    kept = apps.service_cards(cards, {"netflix", "prime", "atresplayer"}, labels={ATRES: "atresplayer"})
+    assert [(found.title, found.source) for found in kept] == [("Sombras de Triana", "netflix"),
+                                                               ("Marea viva", "primevideo"),
+                                                               ("Código Atlas", ATRES)]
+    assert apps.service_cards(cards, frozenset()) == []
+
+
+def test_jellyfin_wins_a_title_in_both_and_a_hidden_card_comes_back_with_new_activity():
+    cards = [card("Sombras de Triana", 50), card("El Último Verano (2024)", 40)]
+    kept = apps.service_cards(cards, {"netflix"}, shown_titles=["El último verano"])
+    assert [found.title for found in kept] == ["Sombras de Triana"]
+    key, marker = apps.hide_key(cards[0])
+    assert apps.service_cards(cards, {"netflix"}, hidden={key: marker}) == [cards[1]]
+    # Watched more in Netflix: its app dates it anew, and the card is back
+    again = cards[0]._replace(last=60, progress=0.5)
+    assert apps.hide_key(again)[0] == key
+    assert apps.service_cards([again], {"netflix"}, hidden={key: marker}) == [again]
+
+
+def test_the_companions_words_are_read_in_spanish_and_in_english():
+    assert apps.episode_parts("T1 E3 · La saeta") == (1, 3, "La saeta")
+    assert apps.episode_parts("S1 E3 · The arrow") == (1, 3, "The arrow")
+    assert apps.episode_parts("T2 · E5") == (2, 5, "")
+    assert apps.episode_parts("E5") == (None, 5, "")
+    assert apps.episode_parts("") is None and apps.episode_parts("Especial de Navidad") is None
+    assert apps.minutes_left("Quedan 38 min") == 38 and apps.minutes_left("38 min left") == 38
+    assert apps.minutes_left("Quedan 1 h 5 min") == 65 and apps.minutes_left("1 h 0 min left") == 60
+    assert apps.minutes_left("Siguiente") is None and apps.minutes_left("") is None
+
+
 def test_kodis_own_listing_gives_each_app_its_icon():
     found = apps.from_kodi([
         {"file": "androidapp://sources/apps/com.netflix.ninja", "label": "Netflix", "filetype": "file"},
@@ -270,3 +354,62 @@ def test_reconcile_says_nothing_changed_when_the_row_would_list_the_same():
     state = seeded(NETFLIX, YOUTUBE, STORE)
     _, changed = apps.reconcile(state, listing(YOUTUBE, NETFLIX, STORE), 2000)
     assert not changed
+
+
+# ----- a title Jellyfin has never shows as a service's -------------------------------------------------
+
+def copy(title, item_type="Movie", year=2024, group=None, library="pelis"):
+    """A copy in the server index as titles_like gives it: (title, type, year, group, library)."""
+    return title, item_type, year, group or "{}:title:{}:{}".format(item_type, apps.title_key(title), year), library
+
+
+def test_a_cards_type_and_year_as_the_server_index_has_them():
+    assert apps.card_type(card("Sombras de Triana", 1, episode="T1 E3 · La saeta")) == "Series"
+    assert apps.card_type(card("Código Atlas", 1, kind="next")) == "Series"
+    assert apps.card_type(card("El último verano", 1)) == "Movie"
+    assert apps.card_year(card("Dune (2021)", 1)) == 2021 and apps.card_year(card("1917", 1)) is None
+
+
+def test_the_index_is_searched_with_a_pattern_wider_than_the_title():
+    assert apps.like_pattern("El último verano") == "%El%_ltimo%verano%"
+    assert apps.like_pattern("¡Él, el Último Verano! (2023)") == "%_l%el%_ltimo%Verano%"
+    assert apps.like_pattern("Dune") == "%Dune%"
+    # Too few letters LIKE could hold on to: hundreds of titles would match, so the card is kept
+    assert apps.like_pattern("七人の侍") is None and apps.like_pattern("Up") is None
+
+
+def test_an_exact_match_in_the_server_index_drops_the_card():
+    found = card("El Último Verano", 5)
+    assert apps.server_has(found, [copy("El último verano"), copy("El último verano", library="k4")])
+    # Its punctuation, accents and a trailing year aside, as the merge compares titles
+    assert apps.server_has(card("¡El último verano!", 5), [copy("El Último Verano (2024)")])
+    assert apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Series")])
+
+
+def test_the_same_title_of_another_type_or_year_keeps_the_card():
+    assert not apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Movie")])
+    assert not apps.server_has(card("El último verano", 5), [copy("El último verano", "Series")])
+    assert not apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984)])
+    assert apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
+    # A longer title the pattern also found is another title
+    assert not apps.server_has(card("Dune", 5), [copy("Dune: Parte dos", year=2024)])
+
+
+def test_several_titles_with_none_certain_keep_the_card_and_so_does_a_hidden_librarys():
+    assert not apps.server_has(card("Dune", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
+    assert not apps.server_has(card("Estreno", 5), [copy("Estreno", library="estrenos")], hidden_libraries={"estrenos"})
+    assert not apps.server_has(card("Nada", 5), [])
+
+
+def test_one_title_is_one_group_or_one_year_and_a_card_year_needs_the_copys():
+    # A copy the server could not identify is grouped apart by its title and year: the same year, one title
+    found = card("Cierzo", 5)
+    assert apps.server_has(found, [copy("Cierzo", group="Movie:tmdb:1"), copy("Cierzo", group="Movie:title:cierzo:2024")])
+    # One title whose copies disagree on its year (TMDb's id groups them): still one title
+    assert apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
+                                   copy("Cierzo", year=2024, group="Movie:tmdb:1")])
+    # Other groups and other years: two titles, none certain
+    assert not apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
+                                       copy("Cierzo", year=2024, group="Movie:tmdb:2")])
+    # A card that names its year needs a copy of that year: one without any is no match
+    assert not apps.server_has(card("Cierzo (2024)", 5), [copy("Cierzo", year=None)])

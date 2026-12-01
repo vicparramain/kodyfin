@@ -49,13 +49,18 @@ Two targets: the TV over adb (default), or the desktop Kodi on this computer (--
   gemini [model]          give plugin.video.kodyfin the Gemini key (GEMINI_API_KEY in .env), never
                           printed, as Ajustes' Clave de Gemini would keep it, and the model when
                           named ("default" empties it); the service asks Gemini within a minute
-  apps [fake [--banners <folder>]|install|uninstall <package>|last <package>|clear|show]
+  apps [fake [--banners <folder>] [--nocards] [--dup]|install|uninstall <package>|last <package>|clear|show]
                           --pc only: a stand-in for the companion APK's files (apps.json and its
                           banners, drawn here) in the plugin's profile, so Inicio's Aplicaciones can
                           be built and tested on the computer; fake: the household's usual apps
                           (one listed with a banner that is not there: its tile is its name), with
                           --banners the <package>.png pictures of a folder outside the repo instead
-                          of the drawn ones (never commit apps' logos: the TV's come from the apps);
+                          of the drawn ones (never commit apps' logos: the TV's come from the apps),
+                          and the other services' Continue watching for Seguir viendo (invented
+                          titles, dated from now: DEV_CARDS; --nocards: none; --dup: one more on
+                          Netflix with the title of Seguir viendo's first Kodyfin card, read from
+                          Inicio, which Jellyfin's card must win; Netflix, Prime Video and
+                          atresplayer must be on in Mis servicios, as the computer has no apps);
                           install: RTVE Play arrives (a new install); uninstall and last change the
                           file as the companion would; each tells the service (Other.updated). clear
                           takes the stand-in and the row's file away; show prints the row
@@ -873,6 +878,33 @@ DEV_APPS = [
 ]
 DEV_FOLDER_NAME = "devapps"  # kodyfin.apps.DEV_FOLDER
 DEV_NEW_APP = ("com.rtve.androidtv", "RTVE Play", "banner", ("#f2662b", "#4a1408"), "RTVE Play")
+# Seguir viendo's cards of the other services, as the companion writes its continue[] (version 2: its words in
+# the TV's language, a whole percentage, the last activity in ms): invented titles, each dated so many minutes
+# ago, its picture drawn here with its title on it as an app's carries it (colours), or None for an address
+# Kodi cannot open (Android's content://: the card shows its tone and title). The last five never show: Mi
+# lista's watchlist, Jellyfin's own apps (the official one, Wholphin), YouTube (no service of Mis servicios)
+# and Disney+ (switched off there).
+DEV_CARDS = [
+    # (source, package, kind, title, episode, label, progress, minutes ago, colours)
+    ("netflix", "com.netflix.ninja", "continue", "Sombras de Triana", "T1 E3 · La saeta", "Quedan 38 min", 24, 25,
+     ("#2b1636", "#c4573f")),
+    ("netflix", "com.netflix.ninja", "continue", "El último verano", "", "Quedan 1 h 5 min", 41, 60 * 26,
+     ("#f2a65e", "#1d5f7a")),
+    ("com.atresmedia.atresplayertv", "com.atresmedia.atresplayertv", "next", "Código Atlas", "T2 E8 · Frecuencia",
+     "Siguiente", 0, 60 * 24 * 3, None),
+    ("primevideo", "com.amazon.amazonvideo.livingroom", "continue", "Marea viva", "T1 E2", "Quedan 21 min", 55,
+     60 * 24 * 9, ("#1b7fc9", "#0a2238")),
+    ("netflix", "com.netflix.ninja", "watchlist", "Doce lunas", "", "", 0, 5, ("#4b2a7a", "#120a24")),
+    ("jellyfin", "org.jellyfin.androidtv", "continue", "Orilla norte", "T2 E5", "Quedan 17 min", 60, 10,
+     ("#203a4c", "#0b1520")),
+    ("com.github.damontecres.wholphin", "com.github.damontecres.wholphin", "continue", "Cierzo", "", "Quedan 20 min",
+     70, 15, ("#405a40", "#101810")),
+    ("youtube", "com.google.android.youtube.tv", "continue", "Pan de masa madre en casa", "", "Quedan 8 min", 50, 30,
+     ("#6a4a2a", "#1a120a")),
+    ("disneyplus", "com.disney.disneyplus", "continue", "Los años dorados", "T1 E1", "Quedan 30 min", 30, 40,
+     ("#13246b", "#070d2a")),
+]
+DEV_DUP_MINUTES = 5  # the --dup card: the most recent of all, so it would lead the row if Jellyfin's did not win
 
 
 def dev_apps_folder():
@@ -916,10 +948,64 @@ def draw_banner(path, kind, colours, text):
     image.save(path)
 
 
-def write_dev_apps(folder, entries, last_app=None, banners=None, fresh=False):
+def draw_card(path, colours, title):
+    """A service's picture for a card of Seguir viendo, 480x270 (the row's card size, as Kodyfin asks the
+    server for its own): a gradient with a glow, and the title at the bottom left in the display font, as
+    the boards draw the apps' pictures (L17)."""
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+    w, h = 480, 270
+    top, bottom = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in colours]
+    image = Image.new("RGB", (w, h))
+    draw = ImageDraw.Draw(image)
+    for y in range(h):
+        mix = y / (h - 1)
+        draw.line([(0, y), (w, y)], fill=tuple(round(top[k] + (bottom[k] - top[k]) * mix) for k in range(3)))
+    glow = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(glow).ellipse([w * 0.55, h * 0.12, w * 0.85, h * 0.62], fill=120)
+    image = Image.composite(Image.new("RGB", (w, h), (255, 236, 200)), image, glow.filter(ImageFilter.GaussianBlur(28)))
+    font = ImageFont.truetype(str(REPO / "addons" / "skin.kodyfin.tv" / "fonts" / "Archivo-ExpandedExtraBold.ttf"), 30)
+    draw = ImageDraw.Draw(image)
+    lines = [""]
+    for word in title.upper().split():
+        trial = (lines[-1] + " " + word).strip()
+        if lines[-1] and draw.textlength(trial, font=font) > w - 48:
+            lines.append(word)
+        else:
+            lines[-1] = trial
+    for n, line in enumerate(reversed(lines)):
+        draw.text((24, h - 30 - n * 34), line, font=font, fill=(255, 255, 255), anchor="ls")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path)
+
+
+def dev_cards(folder, dup_title=None):
+    """The companion's continue[] for the stand-in (DEV_CARDS), dated from now, their pictures drawn in
+    folder/cards; dup_title: one more on Netflix with this title (--dup)."""
+    import unicodedata
+    now = int(time.time() * 1000)
+    entries = list(DEV_CARDS)
+    if dup_title:
+        entries.append(("netflix", "com.netflix.ninja", "continue", dup_title, "", "Quedan 12 min", 80, DEV_DUP_MINUTES,
+                        ("#3a3a3a", "#101010")))
+    cards = []
+    for row, (source, package, kind, title, episode, label, progress, ago, colours) in enumerate(entries):
+        plain = unicodedata.normalize("NFKD", title.lower()).encode("ascii", "ignore").decode("ascii")
+        slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "card"
+        image = "content://{}.provider/art/{}".format(package, row)
+        if colours:
+            image = "cards/{}-{}.png".format(row, slug)
+            draw_card(folder / image, colours, title)
+        cards.append({"source": source, "package": package, "row": 100 + row, "kind": kind, "title": title,
+                      "episode": episode, "label": label, "progress": progress, "image": image,
+                      "last": now - ago * 60 * 1000})
+    return cards
+
+
+def write_dev_apps(folder, entries, last_app=None, banners=None, fresh=False, cards=None):
     """apps.json and its pictures as the companion writes them. banners: a folder of <package>.png
     pictures to use instead of the drawn ones (real-looking ones for captures, kept outside the repo:
-    the TV's come from the apps themselves); fresh: draw or copy every picture again."""
+    the TV's come from the apps themselves); fresh: draw or copy every picture again; cards: its
+    continue[] (dev_cards), else the file's own, kept."""
     apps = []
     for package, label, kind, colours, text in entries:
         image = "banners/{}.png".format(package)
@@ -935,9 +1021,26 @@ def write_dev_apps(folder, entries, last_app=None, banners=None, fresh=False):
         elif fresh or not target.exists():
             draw_banner(target, kind, colours, text)
         apps.append({"package": package, "label": label, "image": image, "kind": kind})
-    data = {"version": 1, "written": int(time.time() * 1000), "listings": False, "apps": apps, "continue": [],
+    if cards is None:  # the cards the file has: an install, an uninstall or the last app changes none
+        try:
+            cards = json.loads((folder / "apps.json").read_text(encoding="utf-8")).get("continue") or []
+        except (OSError, ValueError):
+            cards = []
+    data = {"version": 2, "written": int(time.time() * 1000), "listings": True, "apps": apps, "continue": cards,
             "youtube": None, "system": {}, "last_app": last_app}
-    (folder / "apps.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    (folder / "apps.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def continue_first_title():
+    """The title of Seguir viendo's first card of Kodyfin's own on Inicio (--dup), or None."""
+    labels = ["Container(5000).ListItemAbsolute({}).{}".format(n, field) for n in range(8)
+              for field in ("Label", "Property(kind)")]
+    values = rpc("XBMC.GetInfoLabels", {"labels": labels})
+    for n in range(8):
+        title = values.get("Container(5000).ListItemAbsolute({}).Label".format(n)) or ""
+        if title and values.get("Container(5000).ListItemAbsolute({}).Property(kind)".format(n)) != "service":
+            return title
+    return None
 
 
 def read_dev_apps(folder):
@@ -958,6 +1061,8 @@ def cmd_apps(action="fake", *args):
     the apps), else draws stand-ins."""
     args = list(args)
     banners = None
+    nocards, dup = "--nocards" in args, "--dup" in args
+    args = [arg for arg in args if arg not in ("--nocards", "--dup")]
     if "--banners" in args:
         at = args.index("--banners")
         banners = args[at + 1] if at + 1 < len(args) else sys.exit("--banners needs a folder")
@@ -966,7 +1071,12 @@ def cmd_apps(action="fake", *args):
     folder = dev_apps_folder()
     entries, last_app = read_dev_apps(folder)
     if action == "fake":
-        write_dev_apps(folder, DEV_APPS, banners=banners, fresh=True)
+        dup_title = continue_first_title() if dup else None
+        if dup and not dup_title:
+            sys.exit("--dup: Seguir viendo shows no card of Kodyfin's on Inicio (open Inicio first)")
+        shutil.rmtree(folder / "cards", ignore_errors=True)
+        write_dev_apps(folder, DEV_APPS, banners=banners, fresh=True,
+                       cards=[] if nocards else dev_cards(folder, dup_title))
     elif action == "install":
         write_dev_apps(folder, [e for e in entries if e[0] != DEV_NEW_APP[0]] + [DEV_NEW_APP], last_app, banners)
     elif action == "uninstall":
@@ -1002,6 +1112,13 @@ def cmd_apps(action="fake", *args):
     print("row:", " ".join("{}{}{}".format(p.rsplit(".", 1)[-1], "*" if p in state["new"] else "",
                                         "<" if p == state["last"] else "") for p in state["order"]))
     print("(* new, < last opened); source:", state["source"], "; companion:", state["companion"])
+    try:
+        cards = json.loads((folder / "apps.json").read_text(encoding="utf-8")).get("continue") or []
+    except (OSError, ValueError):
+        cards = []
+    if cards:
+        print("{} cards of other services for Seguir viendo: they show with Netflix, Prime Video and atresplayer "
+              "on in Mis servicios".format(len(cards)))
 
 
 def cmd_weather(*city):

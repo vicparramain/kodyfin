@@ -51,6 +51,11 @@ import xbmcvfs
 
 STAGING = "/sdcard/kodyfin-dev/addons"
 SAFE_ID = re.compile(r"^[a-z0-9._-]*kodyfin[a-z0-9._-]*$")
+# Another add-on the bridge may install and register, only as an official release copied
+# unmodified: JellyCon pinned to 1.0.2 by the user's choice (1 December 2026). Its 1.1.0 asks
+# getCondVisibility every 100 ms for ever (InfoDialogMonitor), which keeps Kodi's main loop
+# asleep at its door on the TV (CLAUDE.md, Performance).
+PINNED = {"plugin.video.jellycon"}
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -62,13 +67,13 @@ def rpc(method, **params):
     return json.loads(xbmc.executeJSONRPC(json.dumps(request)))
 
 
-def check_id(addon_id):
-    if not SAFE_ID.match(addon_id):
+def check_id(addon_id, pinned=False):
+    if not SAFE_ID.match(addon_id) and not (pinned and addon_id in PINNED):
         raise ValueError(f"refusing {addon_id!r}: only kodyfin add-ons")
 
 
 def install(addon_id):
-    check_id(addon_id)
+    check_id(addon_id, pinned=True)
     source = os.path.join(STAGING, addon_id)
     if not os.path.isfile(os.path.join(source, "addon.xml")):
         raise ValueError(f"nothing staged at {source}")
@@ -79,7 +84,7 @@ def install(addon_id):
 
 
 def register(addon_id):
-    check_id(addon_id)
+    check_id(addon_id, pinned=True)
     xbmc.executebuiltin("UpdateLocalAddons", True)
     result = rpc("Addons.SetAddonEnabled", addonid=addon_id, enabled=True)
     return f"registered {addon_id} (enable: {result.get('result', result.get('error'))})"

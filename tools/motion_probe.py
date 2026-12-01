@@ -530,7 +530,7 @@ def scenarios():
                        "id={library}&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)"
                        "@20000; still:1500", needs=("library",)),
         # Places
-        "mylist": s("Mi lista from Inicio's top bar, and Back",
+        "mylist": s("Mi lista from Inicio, and Back (to the rail)",
                     "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
                     "until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500; "
                     "mark:back; action:back; still:1200", setup=HOME),
@@ -548,17 +548,32 @@ def scenarios():
         "settings-rows": s("Down the rows of Ajustes' first section and back up", updown(5, still=600),
                            setup=HOME + "; " + SETTINGS + "; key:right; still:800", after="action:back; still:800; "
                            "action:back; still:1200"),
-        "search": s("Buscar opens and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
-                    "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:bar; action:back; "
-                    "still:800; mark:leave; action:back; still:1500", setup=HOME),
+        "search": s("Buscar opens, Back to the rail and Back into the keyboard again",
+                    "mark:open; builtin:RunScript(plugin.video.kodyfin,search); "
+                    "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500; mark:rail; action:back; "
+                    "still:800; mark:keys; action:back; still:1500", setup=HOME),
         "search-type": s("letters typed in Buscar: its rows come and change",
                          "mark:type; text:ma; still:2500; mark:more; text:r; still:2500",
                          setup=HOME + "; builtin:RunScript(plugin.video.kodyfin,search); "
                          "until:Window.IsActive(script-kodyfin-search.xml)@20000; still:1500",
                          after="action:back; still:800"),
-        "settings": s("Ajustes opens, a section, and closes", "mark:open; builtin:RunScript(plugin.video.kodyfin,settings); "
+        "settings": s("Ajustes opens, a section, and Back to the rail", "mark:open; builtin:RunScript(plugin.video.kodyfin,settings); "
                       "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500; mark:down; key:down; "
                       "still:800; key:down; still:800; mark:back; action:back; still:1200", setup=HOME),
+        # The rail (boards L41 to L43): Left from a row's first title and Back at the end of Inicio's way
+        # back reach it; resting on an icon opens its place, the focus staying on the rail, while passing
+        # icons with Up and Down opens nothing. The rail must not move between windows.
+        "rail-left": s("Left from the apps' first tile to the rail, and Right back",
+                       "mark:left; key:left; still:900; mark:right; key:right; still:900", setup=HOME),
+        "rail-back": s("Back along Inicio's way back (a title, the row's first, Ver ficha) to the rail, and Back into "
+                       "Inicio again", "mark:title; action:back; still:900; mark:carousel; action:back; still:900; "
+                       "mark:rail; action:back; still:900; mark:again; action:back; still:900",
+                       setup=HOME + "; key:right; still:600; key:right; still:600"),
+        "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio, Buscar and Ajustes; passing icons opens "
+                       "nothing", "mark:mylist; key:down; still:2500; mark:home; key:up; still:2500; mark:search; "
+                       "key:up; still:2500; mark:pass; key:down; wait:150; key:down; wait:150; key:down; still:2500; "
+                       "mark:in; key:right; still:900", setup=HOME + "; key:left; still:800",
+                       after="builtin:ActivateWindow(Home); still:1500"),
         # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never
         # the server's files, which would write the household's history. The OSD's Siguiente episodio
         # (9205) plays from the server: no OK there.
