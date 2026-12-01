@@ -79,3 +79,15 @@ def test_the_hero_says_where_a_services_card_continues_over_its_title():
     assert (line.findtext("left"), line.findtext("top")) == ("96", "96")
     texts = [c.findtext("label") for c in line.iter("control") if c.get("type") == "label"]
     assert texts == ["$INFO[Container(5000).ListItem.Property(continuein)]"]
+
+
+def test_seguir_viendos_cards_say_where_they_are_at_the_watched_marks_place():
+    # Boards L17 and L25: Kodyfin's K. or the service's logo at the top left (the plugin's source and logo),
+    # the card's title moving right of it, as it does of the watched mark (marked)
+    includes = ET.parse(SKIN / "Includes.xml").getroot()
+    body = next(i for i in includes.iter("include") if i.get("name") == "CardBody")
+    assert "SourceMark" in [i.text for i in body.iter("include")]
+    titles = [c for c in body.iter("control") if c.findtext("label") == "$INFO[ListItem.Label]"]
+    lefts = {c.findtext("left"): c.findtext("visible") for c in titles}
+    assert "!String.IsEqual(ListItem.Property(marked),true)" in lefts["18"]
+    assert "String.IsEqual(ListItem.Property(marked),true)]" in lefts["56"]
