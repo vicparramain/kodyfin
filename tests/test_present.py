@@ -84,6 +84,12 @@ def test_an_episode_the_server_never_numbered_never_says_none(spanish):
     assert present.episode_reference({}, spanish.episode_ref, spanish) == ""
 
 
+def test_a_season_the_server_never_numbered_goes_by_its_own_name(spanish):
+    assert present.season_name(2, spanish) == "Temporada 2" and present.season_name(0, spanish) == "Especiales"
+    assert present.season_name(None, spanish, "Temporada desconocida") == "Temporada desconocida"
+    assert present.season_name(None, spanish) == ""
+
+
 def test_movie_texts(spanish):
     item = {"Id": "m", "Type": "Movie", "Name": "Hielo Fino", "ProductionYear": 2024, "RunTimeTicks": 118 * MINUTE,
             "MediaStreams": video(3840, 1600, "SDR"), "UserData": {}, "ImageTags": {"Primary": "p"}}
