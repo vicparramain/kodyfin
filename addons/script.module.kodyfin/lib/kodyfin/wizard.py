@@ -180,8 +180,13 @@ JELLYCON_DEVICE = "JellyCon"  # its deviceName setting's default
 # its add-on version): the server takes JellyCon's own on its next request
 JELLYCON_VERSION = "1.0.2+py3"
 # Jellyfin's own repository, which offers every JellyCon release: Kodi installs the highest version
-# any enabled repository offers, so the wizard turns it off before JellyCon installs (jellycon.py)
+# any enabled repository offers and updates an add-on from the repository it came from, so the
+# wizard turns it off before JellyCon installs, or where the JellyCon installed came from it
+# (jellycon.py)
 JELLYFIN_REPOSITORY = "repository.jellyfin.kodi"
+# Kodi's databases: its add-on database (Addons33.db in Kodi 21 and 22) keeps the repository each
+# add-on came from, which no JSON-RPC method or Python call tells
+KODI_DATABASES = "special://database/"
 JELLYCON_GUID = "special://temp/jellycon_guid"  # its client id, which it makes on its first run
 JELLYCON_AUTH = "auth.json"  # in its profile: {user name: {user_id, token}} (utils.save_user_details)
 # The settings of a login, besides kodisettings.JELLYCON_SETTINGS: the address, the user, keeping
@@ -251,6 +256,35 @@ def auth_file(existing, user_name, user_id, token):
         data = {}
     data[user_name] = {"user_id": user_id, "token": token}
     return json.dumps(data, sort_keys=True, indent=4, ensure_ascii=False)
+
+
+def addons_database(names):
+    """Kodi's add-on database among a folder's file names: Addons<N>.db with the highest N, or None."""
+    found = []
+    for name in names:
+        number = name[len("Addons"):-len(".db")] if name.startswith("Addons") and name.endswith(".db") else ""
+        if number.isdigit():
+            found.append((int(number), name))
+    return max(found)[1] if found else None
+
+
+def addon_origin(path, addon_id):
+    """The repository an installed add-on came from, as Kodi's add-on database keeps it (its
+    installed table's origin: a repository's id; empty for files copied in), read only. None when
+    the database does not say: missing, busy, not the schema Kodi 21 and 22 write, or no such add-on."""
+    import pathlib
+    import sqlite3
+    try:
+        connection = sqlite3.connect(pathlib.Path(path).as_uri() + "?mode=ro", uri=True, timeout=2)
+    except (sqlite3.Error, ValueError):
+        return None
+    try:
+        row = connection.execute("SELECT origin FROM installed WHERE addonID = ?", (addon_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    finally:
+        connection.close()
+    return row[0] if row else None
 
 
 def jellycon_session(settings, existing_auth, address, user_name):
