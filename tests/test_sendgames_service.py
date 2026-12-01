@@ -210,6 +210,16 @@ def test_nothing_shows_while_the_dialog_is_closed(kodi):
     assert shown(kodi, "line") == "Recibiendo 1 de 1"  # what goes on, as it opens
 
 
+def test_a_batch_that_ended_with_the_dialog_closed_is_not_its_news(kodi):
+    kodi.service.handle("open")
+    kodi.service.handle("close")
+    kodi.service.status({"state": "done", "count": 3})  # the intake's toast says it
+    kodi.service.handle("open")
+    assert shown(kodi, "state") == "ready"
+    kodi.service.status({"state": "done", "count": 2})  # one that ends while it shows
+    assert shown(kodi, "state") == "done" and shown(kodi, "count") == "2 juegos recibidos"
+
+
 def test_the_server_starts_by_itself_only_quiet_and_with_a_browser_paired(kodi):
     kodi.idle = 1000
     kodi.service.maybe_start()
