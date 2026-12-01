@@ -46,46 +46,24 @@
         <visible>!$EXP[CarouselOn]</visible>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
         <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
-        <!-- Hero artwork with its scrims. The tone only for a title with no art: under every backdrop it
-             was a box of colour until the picture came, each time Inicio came back (Kodi frees its
-             pictures as it leaves). Whether the hero has art is the art's own request (Control.GetLabel
-             of 5094, the file it asks for, set at once on Kodi 21 and 22): one comparison, where the
-             hero's row is one of thirty (Rows.xml). The backdrop fades in by its fadetime once it is
-             ready, over the ground. -->
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>1400</width>
-          <height>820</height>
-          <texture background="true">$VAR[HeroTone]</texture>
-          <aspectratio>stretch</aspectratio>
-          <fadetime>300</fadetime>
-          <visible>String.IsEmpty(Control.GetLabel(5094))</visible>
-          <animation effect="fade" start="0" end="100" time="300">Visible</animation>
-          <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
-        </control>
+        <!-- Hero artwork: the backdrop, fading in by its fadetime once it is ready, over the ground. It
+             fades into the page through its own alpha (masks/hero.png, tools/skin_assets.py inicio: from
+             the left over 860 px, into the ground over the last 420 at the foot), as two scrims of the
+             ground over it did: those faded with the picture as the hero and the carousel took turns (Kodi
+             fades a group control by control), so its edges at 520 and 820 showed through, a frame across
+             Inicio (the user on the TV, 1 December 2026: "dibuja un marco raro en toda la app, al fondo").
+             A picture with no edge shows none.
+             No tone behind it any more, not even for a title with no art (a card of another service in
+             Seguir viendo, as Friends on Netflix): a box of colour as large as the hero, which the next
+             backdrop crossed as a rectangle. The page's ground is the hero's then. -->
         <control type="image" id="5094">
           <left>520</left>
           <top>0</top>
           <width>1400</width>
           <height>820</height>
-          <texture background="true">$VAR[HeroArt]</texture>
+          <texture background="true" diffuse="masks/hero.png" scalediffuse="false">$VAR[HeroArt]</texture>
           <aspectratio>scale</aspectratio>
           <fadetime>300</fadetime>
-        </control>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>860</width>
-          <height>820</height>
-          <texture colordiffuse="ground">scrims/hero-left.png</texture>
-        </control>
-        <control type="image">
-          <left>0</left>
-          <top>400</top>
-          <width>1920</width>
-          <height>420</height>
-          <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
 
         <!-- The hero's text: hidden the frame the title in focus changes, in again (300 ms, rising
