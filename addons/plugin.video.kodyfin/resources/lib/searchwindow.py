@@ -81,6 +81,7 @@ FIRST_KEY = 4100
 KEYS = tuple(range(FIRST_KEY, FIRST_KEY + search.COLUMNS * search.ROWS))
 MIC = 401
 SPACE, DELETE = (402, 412), (403, 413)
+CLEAR = (404, 414)  # Borrar todo, beside Borrar: with the mic (Android) and without
 MOVIES, SHOWS, PEOPLE, TOP = 810, 820, 830, 840
 # The AI's rows: the title it recognised (one wide card, or the available ones of a few), and its row
 # of titles before the library's rows or after them
@@ -88,7 +89,7 @@ FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER = 870, 871, 850, 851
 AI_ROWS = (FOUND_ROW, WHICH_ROW, AI_FIRST, AI_AFTER)
 TITLE_ROWS = (MOVIES, SHOWS, TOP) + AI_ROWS
 RESULT_ROWS = TITLE_ROWS + (PEOPLE,)
-KEYBOARD = KEYS + (MIC,) + SPACE + DELETE
+KEYBOARD = KEYS + (MIC,) + SPACE + DELETE + CLEAR
 READONLY = -1  # Kodi's CGUIEditControl::INPUT_TYPE_READONLY, which xbmcgui does not name
 RAIL_BUSCAR = 9001  # the rail's Buscar (Rail in the skin's Includes.xml), the place on show
 CONTENT = 9900  # the skin's way back from the rail: the key it was reached from (kodyfin.search.barfrom)
@@ -345,10 +346,14 @@ class SearchWindow(xbmcgui.WindowXML):
                 self.typed(self.query.space())
             elif focus in DELETE:
                 self.typed(self.query.delete())
+            elif focus in CLEAR:
+                self.typed(self.query.erase())
             elif focus == MIC:
                 self.listen()
         elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
-            if focus in TITLE_ROWS:
+            if action_id == CONTEXT_MENU and focus in DELETE:  # a long press of Borrar: Borrar todo
+                self.typed(self.query.erase())
+            elif focus in TITLE_ROWS:
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
             elif action_id == CONTEXT_MENU and focus in KEYBOARD and nolock.holds("System.Platform.Android"):
                 self.listen()
