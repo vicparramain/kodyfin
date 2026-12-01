@@ -237,6 +237,12 @@ def test_season_list(spanish):
         ("s3", "Temporada 3", 6, True, False),
         ("s0", "Especiales", 2, False, False),
     ]
+    # The server's season for what it could not number: its own name, after the numbered ones
+    unknown = {"Id": "s-unknown", "IndexNumber": None, "Name": "Temporada desconocida", "ChildCount": 2,
+               "UserData": {"UnplayedItemCount": 2}}
+    tabs = pages.season_list(seasons + [unknown], spanish, now)
+    assert [(t.id, t.label, t.number) for t in tabs][-2:] == [("s-unknown", "Temporada desconocida", None),
+                                                              ("s0", "Especiales", 0)]
 
 
 def test_episodes(fixture, spanish):

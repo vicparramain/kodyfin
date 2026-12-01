@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Enviar juegos: la tele muestra su dirección, el código y el QR</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* Ajustes beside the rail as board 145 draws it, Juegos on show with its one row, and the dialog over it
+   (Custom_1135_SendGames.xml): 1200x772 from 360,154, the dialogs' plate, line and radius */
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--ground); color:var(--text); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.sec{position:absolute; left:168px; width:440px; height:76px; box-sizing:border-box; padding:0 24px; display:flex; align-items:center; gap:22px; border-radius:14px; white-space:nowrap; font:500 28px/1 'Inter', sans-serif}
+.row{position:absolute; left:678px; width:1116px; box-sizing:border-box; border-radius:14px}
+.row .label{position:absolute; left:24px; top:11px; font:600 28px/34px 'Inter', sans-serif; white-space:nowrap}
+.row .help{position:absolute; left:24px; top:46px; font:400 22px/28px 'Inter', sans-serif; white-space:nowrap}
+.eyebrow{position:absolute; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; letter-spacing:0.14em; text-transform:uppercase; color:var(--quiet); white-space:nowrap}
+.digit{position:absolute; width:96px; height:120px; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); display:flex; align-items:center; justify-content:center; font:500 88px/1 'JetBrains Mono', monospace; color:var(--text)}
+.btn{position:absolute; height:72px; box-sizing:border-box; padding:0 28px; display:flex; align-items:center; gap:14px; border-radius:14px; font:600 22px/1 'Inter', sans-serif; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- Under the dialog: Ajustes › Juegos, as the user left it -->
+<p class="abs" style="left:168px; top:118px; font:600 42px/60px 'Inter', sans-serif">Ajustes</p>
+<sc-for list="{{sections}}" as="x">
+<div class="sec" style="top:{{x.y}}px; background:{{x.bg}}; color:{{x.fg}}; font-weight:{{x.weight}}">
+<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.icon}}"></path></svg>
+<span style="flex:1 1 auto">{{x.label}}</span>
+<sc-if value="{{x.external}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg></sc-if>
+</div>
+</sc-for>
+<div class="abs" style="left:636px; top:200px; width:1px; height:790px; background:var(--panelline)"></div>
+<p class="abs" style="left:700px; top:196px; font:600 38px/52px 'Inter', sans-serif; white-space:nowrap">Juegos</p>
+<p class="abs" style="left:700px; top:254px; font:400 26px/36px 'Inter', sans-serif; color:var(--meta); white-space:nowrap">Tus juegos llegan a la carpeta Juegos de la tele, y Kodyfin los coloca.</p>
+<div class="row" style="top:320px; height:84px; background:var(--panelrow)">
+<span class="label" style="color:var(--text)">Enviar juegos desde el ordenador</span>
+<span class="help" style="color:var(--meta)">Desde el navegador, sin instalar nada · {{devicesShort}}</span>
+<svg aria-hidden="true" class="abs" style="left:1072px; top:30px" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--body)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</div>
+<p class="abs" style="right:72px; top:42px; height:50px; font:500 42px/50px 'JetBrains Mono', monospace; color:var(--clock)">22:15</p>
+<sc-for list="{{rail}}" as="it">
+<div role="img" aria-label="{{it.label}}" class="abs" style="left:18px; top:{{it.top}}px; width:76px; height:64px; border-radius:14px; background:{{it.bg}}">
+<svg aria-hidden="true" class="abs" style="left:22px; top:16px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{it.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><sc-for list="{{it.icon}}" as="d"><path d="{{d}}"></path></sc-for></svg>
+</div>
+</sc-for>
+
+<div class="abs" style="left:0; top:0; width:1920px; height:1080px; background:var(--dialogdim)"></div>
+
+<!-- The dialog -->
+<div class="abs" style="left:360px; top:154px; width:1200px; height:772px; border-radius:20px; background:var(--dialog); box-shadow:inset 0 0 0 1px var(--dialogline)">
+<p class="eyebrow" style="left:48px; top:44px">Enviar juegos</p>
+<p class="abs" style="left:48px; top:72px; font:600 36px/46px 'Inter', sans-serif; white-space:nowrap">Envía juegos desde el ordenador</p>
+
+<!-- The QR code of the address, for the phone: whole pixels a module, on white as phones read it best -->
+<div class="abs" style="left:48px; top:152px; width:328px; height:328px; border-radius:20px; background:var(--white)">
+<svg aria-hidden="true" style="position:absolute; left:16px; top:16px" width="296" height="296" viewBox="-4 -4 33 33" shape-rendering="crispEdges"><path fill="var(--dground)" d="{{qr}}"></path></svg>
+</div>
+<p class="abs" style="left:48px; top:496px; width:328px; text-align:center; font:500 19px/24px 'JetBrains Mono', monospace; color:var(--quiet)">o apunta la cámara del móvil</p>
+
+<!-- The address and the code -->
+<p class="abs" style="left:424px; top:150px; width:728px; font:400 24px/30px 'Inter', sans-serif; color:var(--body)">En el navegador de cualquier ordenador o móvil de casa, abre</p>
+<!-- 44 px: the longest address of the home network with its port (http://192.168.100.200:8099) takes 702 px of the 728 -->
+<p class="abs" style="left:424px; top:188px; font:500 44px/60px 'JetBrains Mono', monospace; white-space:nowrap"><span style="color:var(--quiet)">http://</span>192.168.1.50:8090</p>
+<p class="abs" style="left:424px; top:282px; width:728px; font:400 24px/30px 'Inter', sans-serif; color:var(--body)">y, la primera vez, escribe este código:</p>
+<sc-for list="{{digits}}" as="d">
+<div class="digit" style="left:{{d.x}}px; top:330px">{{d.n}}</div>
+</sc-for>
+<p class="abs" style="left:892px; top:376px; width:260px; font:400 19px/26px 'Inter', sans-serif; color:var(--quiet)">Solo vale mientras ves esta pantalla</p>
+<!-- For a phone (Chrome on Android 16 asks for "dispositivos cercanos" before it opens the page): under the code,
+     quiet, until a browser pairs while the dialog shows -->
+<sc-if value="{{view === 'ready'}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:424px; top:474px; width:728px; font:400 22px/33px 'Inter', sans-serif; color:var(--quiet)">En el móvil, si el navegador pide acceso a la red local o a dispositivos cercanos, acéptalo.</p>
+</sc-if>
+
+<!-- What arrives: what the page sends now, or what the last batch left -->
+<sc-if value="{{view === 'ready'}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:48px; top:556px; width:1104px; font:400 24px/32px 'Inter', sans-serif; color:var(--meta)">Lo que envíes llega a la carpeta Juegos de la tele, y Kodyfin lo coloca por consola. Deja la tele encendida mientras tanto.</p>
+</sc-if>
+<sc-if value="{{view === 'receiving'}}" hint-placeholder-val="{{true}}">
+<p class="eyebrow" style="left:48px; top:552px; color:var(--text)">Recibiendo 3 de 15</p>
+<p class="abs" style="right:48px; top:552px; font:500 19px/24px 'JetBrains Mono', monospace; color:var(--meta)">286 MB de 512 MB · 56 %</p>
+<p class="abs" style="left:48px; top:584px; width:1104px; font:500 24px/30px 'Inter', sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">Final Fantasy VII (Spain) (Disc 1).chd</p>
+<div class="abs" style="left:48px; top:626px; width:1104px; height:6px; border-radius:3px; overflow:hidden; background:var(--dialogtrack)"><div style="width:56%; height:6px; border-radius:3px; background:var(--accent)"></div></div>
+</sc-if>
+<sc-if value="{{view === 'done'}}" hint-placeholder-val="{{false}}">
+<div class="abs" style="left:48px; top:560px; display:flex; align-items:center; gap:16px">
+<span style="width:32px; height:32px; border-radius:16px; background:var(--accent); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="font:500 24px/30px 'Inter', sans-serif">15 juegos recibidos</span>
+<span style="font:400 22px/30px 'Inter', sans-serif; color:var(--meta)">Kodyfin los está colocando en Juegos</span>
+</div>
+</sc-if>
+
+<!-- The buttons: Hecho in focus; the devices paired with this TV beside them -->
+<div class="btn" style="left:48px; top:660px; width:220px; justify-content:center; background:var(--text); color:var(--ink)">Hecho</div>
+<div class="btn" style="left:288px; top:660px; background:transparent; box-shadow:inset 0 0 0 1.5px var(--line); color:var(--body); font-weight:500">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg>
+Olvidar dispositivos</div>
+<p class="abs" style="right:48px; top:684px; font:500 19px/24px 'JetBrains Mono', monospace; color:var(--quiet)">{{devices}}</p>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["ready","receiving","done"],"default":"receiving","section":"Estado"},"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const V = J.vars(T, this.props.mode ?? 'dark', this.props.accent ?? 'mint');
+    const P = V.P;
+    const view = this.props.view ?? 'receiving';
+    const icons = {
+      account: 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z', play: 'M6 4l14 8-14 8z',
+      home: 'M3.5 10.5L12 4l8.5 6.5M5.5 9.5V20h13V9.5', services: 'M4 9h16v11H4zM6 6h12M8 3h8M10.5 12v5l4-2.5z',
+      apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+      games: 'M7.2 6.5h9.6a4.2 4.2 0 0 1 4.1 3.4l1.1 5.6a2.6 2.6 0 0 1-4.6 2.1l-1.6-2.1H8.2l-1.6 2.1a2.6 2.6 0 0 1-4.6-2.1l1.1-5.6a4.2 4.2 0 0 1 4.1-3.4zM7.6 9.4v3.8M5.7 11.3h3.8',
+      screen: 'M3 5h18v12H3zM8 21h8M12 17v4', kodi: 'M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1',
+      android: 'M7 10a5 5 0 0 1 10 0v7H7zM9.5 6.5L8 4.5M14.5 6.5L16 4.5M4 11v5M20 11v5M10 17v3M14 17v3',
+      about: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-5M12 8h.01'
+    };
+    const here = 5;
+    const sections = [['Cuentas', 'account'], ['Reproducción', 'play'], ['Inicio', 'home'], ['Mis servicios', 'services'],
+      ['Aplicaciones', 'apps'], ['Juegos', 'games'], ['Pantalla', 'screen'], ['Ajustes de Kodi', 'kodi', true],
+      ['Ajustes de Android', 'android', true], ['Acerca de', 'about']].map((x, i) => ({
+        label: x[0], icon: icons[x[1]], external: !!x[2], y: 200 + i * 84,
+        bg: i === here ? P.selected : 'transparent', fg: i === here ? P.text : P.meta, weight: i === here ? 600 : 500 }));
+    // The code: four boxes 96 wide, 16 apart, from the address' left edge
+    const digits = '4821'.split('').map((n, i) => ({ n: n, x: 424 + i * 112 }));
+    // The QR code of http://192.168.1.50:8090 (kodyfin.qr, level M, version 2: 25 modules)
+    const qr = 'M0 0h7v1h-7zM9 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM14 1h2v1h-2zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h4v1h-4zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h4v1h-4zM14 4h1v1h-1zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h5v1h-5zM15 5h2v1h-2zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h5v1h-5zM15 7h1v1h-1zM0 8h1v1h-1zM2 8h5v1h-5zM11 8h1v1h-1zM13 8h1v1h-1zM15 8h2v1h-2zM18 8h5v1h-5zM0 9h2v1h-2zM3 9h1v1h-1zM10 9h5v1h-5zM17 9h1v1h-1zM23 9h1v1h-1zM0 10h1v1h-1zM2 10h2v1h-2zM6 10h3v1h-3zM11 10h3v1h-3zM15 10h1v1h-1zM18 10h2v1h-2zM21 10h1v1h-1zM23 10h2v1h-2zM0 11h1v1h-1zM4 11h2v1h-2zM7 11h6v1h-6zM16 11h1v1h-1zM20 11h1v1h-1zM24 11h1v1h-1zM1 12h3v1h-3zM6 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM13 12h1v1h-1zM18 12h3v1h-3zM22 12h3v1h-3zM0 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h3v1h-3zM12 13h3v1h-3zM21 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM3 14h1v1h-1zM5 14h4v1h-4zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM23 14h2v1h-2zM0 15h1v1h-1zM2 15h3v1h-3zM8 15h1v1h-1zM12 15h1v1h-1zM15 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM0 16h1v1h-1zM3 16h1v1h-1zM5 16h3v1h-3zM12 16h2v1h-2zM16 16h5v1h-5zM22 16h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM20 17h3v1h-3zM0 18h7v1h-7zM9 18h1v1h-1zM11 18h2v1h-2zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h5v1h-5zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h2v1h-2zM11 19h1v1h-1zM15 19h2v1h-2zM20 19h2v1h-2zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h3v1h-3zM15 20h8v1h-8zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM8 21h1v1h-1zM12 21h5v1h-5zM18 21h3v1h-3zM22 21h3v1h-3zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM8 22h1v1h-1zM12 22h1v1h-1zM17 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h2v1h-2zM12 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM18 23h4v1h-4zM24 23h1v1h-1zM0 24h7v1h-7zM8 24h2v1h-2zM13 24h1v1h-1zM15 24h1v1h-1zM17 24h8v1h-8z';
+    return { vars: V.css, view: view, sections: sections, rail: J.rail(P, 'settings', ''), digits: digits, qr: qr,
+      devices: '2 dispositivos emparejados', devicesShort: '2 dispositivos emparejados' };
+  }
+}
+</script>
+</body>
+</html>

@@ -60,7 +60,10 @@ SECTIONS = 100
 OPENING = 99  # the hidden button that takes the window's first focus, before onInit fills the sections
 RAIL_AJUSTES = 9005  # the rail's Ajustes (Rail in the skin's Includes.xml), the place on show
 RAIL = (9001, 9002, 9003, 9005)  # the rail's icons
-PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601}
+PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "services": 250, "apps": 2601, "games": 270}
+# Juegos (board 145): Enviar juegos desde el ordenador opens the dialog with the TV's address and code
+# (the skin's Custom_1135_SendGames.xml; service.kodyfin's sendgamesservice.py)
+SEND_GAMES, SEND_GAMES_DIALOG = 2701, 1135
 # Aplicaciones (board L23): Inicio's apps row as it stands (Añadir app last), Mover and Quitar de
 # Inicio for the tile in focus, the caption under it, the switch for new apps, and the hidden button
 # that keeps the focus while a tile moves, so Left and Right reach onAction and move no control
@@ -118,8 +121,9 @@ RENT_BUY = 2520
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
-                ("services", 31953, "services"), ("apps", 31431, "apps"), ("display", 31296, "screen"),
-                ("kodi", 31281, "kodi"), ("android", 31450, "android"), ("about", 31297, "about"))
+                ("services", 31953, "services"), ("apps", 31431, "apps"), ("games", 31870, "games"),
+                ("display", 31296, "screen"), ("kodi", 31281, "kodi"), ("android", 31450, "android"),
+                ("about", 31297, "about"))
 # Sections that leave Kodyfin for other screens: their arrow (Ajustes de Kodi, Ajustes de Android)
 EXTERNAL = ("kodi", "android")
 
@@ -488,6 +492,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             reload_continue()
         elif control_id == APP_HOLDER:
             self.drop_moving(keep=True)
+        elif control_id == SEND_GAMES:
+            xbmc.executebuiltin("ActivateWindow({})".format(SEND_GAMES_DIALOG))  # over Ajustes, back to it
         if not self.leaving:
             self.refresh()
 

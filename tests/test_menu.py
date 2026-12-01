@@ -203,6 +203,10 @@ def test_season_tabs(fixture, texts):
     specials = dict(season, IndexNumber=0, Name="Specials", UserData={"Played": True})
     assert lines(round_trip(specials, texts), texts) == [
         ("unseen", "Marcar los especiales como no vistos", "seen", "")]
+    unknown = dict(season, Id="s-unknown", IndexNumber=None, Name="Temporada desconocida", UserData={})
+    data = round_trip(unknown, texts)
+    assert data["e"] == "TEMPORADA DESCONOCIDA" and "k" not in data
+    assert lines(data, texts) == [("seen", "Marcar como vista", "seen", "")]  # never 'la temporada None'
 
 
 def test_quitar_de_seguir_viendo_remembers_the_same_card(fixture, texts):
