@@ -1471,3 +1471,73 @@ msgstr ""
 msgctxt "#31976"
 msgid "To pause: PS or hold Options · on the TV remote, Back"
 msgstr ""
+
+# Enviar juegos (Custom_1135_SendGames.xml): the dialog with the TV's address, its QR code and the code
+msgctxt "#31860"
+msgid "Send games"
+msgstr ""
+
+msgctxt "#31861"
+msgid "Send games from your computer"
+msgstr ""
+
+msgctxt "#31862"
+msgid "In the browser of any computer or phone at home, open"
+msgstr ""
+
+msgctxt "#31863"
+msgid "and, the first time, type this code:"
+msgstr ""
+
+msgctxt "#31864"
+msgid "Only works while this screen shows"
+msgstr ""
+
+msgctxt "#31865"
+msgid "or scan it with your phone"
+msgstr ""
+
+msgctxt "#31866"
+msgid "What you send arrives in the TV's Games folder, and Kodyfin sorts it by console. Keep the TV on meanwhile."
+msgstr ""
+
+msgctxt "#31867"
+msgid "Done"
+msgstr ""
+
+msgctxt "#31868"
+msgid "Forget devices"
+msgstr ""
+
+msgctxt "#31869"
+msgid "Kodyfin is putting them in Games"
+msgstr ""
+
+msgctxt "#31874"
+msgid "Getting ready…"
+msgstr ""
+
+msgctxt "#31875"
+msgid "The TV isn't connected to the network."
+msgstr ""
+
+msgctxt "#31876"
+msgid "It couldn't start. Close this screen and open it again."
+msgstr ""
+
+# Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
+msgctxt "#31870"
+msgid "Games"
+msgstr ""
+
+msgctxt "#31871"
+msgid "Your games arrive in the TV's Games folder, and Kodyfin sorts them."
+msgstr ""
+
+msgctxt "#31872"
+msgid "Send games from your computer"
+msgstr ""
+
+msgctxt "#31873"
+msgid "From the browser, with nothing to install"
+msgstr ""
