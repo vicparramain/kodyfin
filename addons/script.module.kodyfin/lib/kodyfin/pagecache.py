@@ -110,6 +110,58 @@ def stamp(plugin_code, module_code, language, settings_time, theme):
     return (LAYOUT, plugin_code, module_code, language, settings_time, theme)
 
 
+def stamp_of(settings_file, plugin_code_folder, module_code_folder, language, theme):
+    """stamp() from the files' times: the plugin's settings file and its folders of code (the plugin's
+    resources/lib and this module's folder), as the plugin's fastpage.stamp and service.kodyfin's prefetch
+    read them alike."""
+    times = []
+    for path in (settings_file, plugin_code_folder, module_code_folder):
+        try:
+            times.append(int(os.stat(path).st_mtime))
+        except OSError:
+            times.append(0)
+    settings, plugin, module = times
+    return stamp(plugin, module, language, settings, theme)
+
+
+# ----- a page being made (kodyfin.prefetch) ---------------------------------------------------------
+
+MAKING = "making-"  # its marker's name before the page's id: a prefetch is making that page now
+# s a marker holds, the longest an opening waits for it: a prefetch that left one behind (Kodi stopped it)
+# is passed over then. The prefetch writes it again once the router has loaded, before its requests.
+MAKING_FOR = 6.0
+
+
+def making(folder, item_id):
+    """A prefetch starts making this page: an opening meanwhile waits for it (made_by_now) rather than
+    asking the server the same again."""
+    if not _is_id(item_id):
+        return
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, MAKING + item_id), "w", encoding="utf-8") as stored:
+        stored.write("{:.3f}".format(time.time()))
+
+
+def made(folder, item_id):
+    """The prefetch is done with this page, kept or not."""
+    try:
+        os.remove(os.path.join(folder, MAKING + item_id))
+    except OSError:
+        pass
+
+
+def being_made(folder, item_id, now=None):
+    """Seconds a prefetch has been making this page, or None when none is (or its marker is too old)."""
+    if not _is_id(item_id):
+        return None
+    try:
+        since = os.stat(os.path.join(folder, MAKING + item_id)).st_mtime
+    except OSError:
+        return None
+    age = (time.time() if now is None else now) - since
+    return age if -1.0 <= age < MAKING_FOR else None
+
+
 # ----- entries ---------------------------------------------------------------------------------
 
 def entry(found, query, made, stamp_now, properties, category, items):
@@ -208,7 +260,7 @@ def clear(folder):
     except OSError:
         return
     for name in names:
-        if name.endswith(".bin") or name.endswith(".tmp"):
+        if name.endswith(".bin") or name.endswith(".tmp") or name.startswith(MAKING):
             try:
                 os.remove(os.path.join(folder, name))
             except OSError:

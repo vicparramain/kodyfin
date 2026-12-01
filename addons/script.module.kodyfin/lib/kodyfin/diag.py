@@ -12,7 +12,7 @@ Off by default: with the setting empty (or "off") the service runs as always.
 
 SETTING = "diag_quiet"
 # What diag_quiet can hold, by name; "all" holds every one
-PARTS = ("daily", "trakt", "where", "apps", "splash", "weather", "games")
+PARTS = ("daily", "trakt", "where", "apps", "splash", "weather", "games", "prefetch")
 ALL = "all"
 # Values that hold nothing: the dev bridge cannot pass an empty argument, so the tool sends "off"
 OFF = ("", "off", "none", "no", "false", "0")
