@@ -234,6 +234,117 @@
     </definition>
   </include>
 
+  <!-- Películas and Series (board L39): PosterLayouts with a caption under each poster, its year and, for a
+       title of the user's services, its service ("2024 · Netflix": ListItem.Property(caption),
+       kodyfin.searchservices.caption), one line of JetBrains Mono 17 in the meta colour, white on the focused
+       poster. Layouts of 264x412: the poster at 4,4, the caption 12 px under it; the focused poster grows by
+       11 px downwards, so its caption slides down 12 px with the zoom (not with Menos animaciones, which has
+       no zoom), and back with it as the focus leaves, as ReasonLayouts' reasons do. Param list: the
+       list's id. -->
+  <include name="SearchPosterLayouts">
+    <param name="list"/>
+    <definition>
+      <itemlayout width="264" height="412">
+        <control type="group">
+          <left>4</left>
+          <top>4</top>
+          <include>PosterBody</include>
+        </control>
+        <control type="label">
+          <left>4</left>
+          <top>376</top>
+          <width>240</width>
+          <height>22</height>
+          <scroll>false</scroll>
+          <font>mono17</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[ListItem.Property(caption)]</label>
+        </control>
+      </itemlayout>
+      <focusedlayout width="264" height="412">
+        <control type="group">
+          <include content="FocusZoom"><param name="center" value="124,184"/></include>
+          <control type="group">
+            <left>4</left>
+            <top>4</top>
+            <include>PosterBody</include>
+          </control>
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>248</width>
+            <height>368</height>
+            <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
+            <include>RingFade</include>
+            <visible>Control.HasFocus($PARAM[list])</visible>
+          </control>
+        </control>
+        <!-- Kodi draws an unfocused list's current item with this layout too: white only with the focus -->
+        <control type="label">
+          <left>4</left>
+          <top>376</top>
+          <width>240</width>
+          <height>22</height>
+          <scroll>false</scroll>
+          <font>mono17</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[ListItem.Property(caption)]</label>
+          <animation effect="slide" start="0,0" end="0,12" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <animation effect="slide" start="0,12" end="0,0" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
+          <visible>Control.HasFocus($PARAM[list])</visible>
+        </control>
+        <control type="label">
+          <left>4</left>
+          <top>376</top>
+          <width>240</width>
+          <height>22</height>
+          <scroll>false</scroll>
+          <font>mono17</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[ListItem.Property(caption)]</label>
+          <visible>!Control.HasFocus($PARAM[list])</visible>
+        </control>
+      </focusedlayout>
+    </definition>
+  </include>
+
+  <!-- A row's title with its note after it (board L39: "Películas  3 aquí · 2 en tus servicios", the note
+       kodyfin.searchservices.note's, set while the row shows titles of the user's services), the note's
+       baseline on the title's. Params top, label (the title) and note (the window property). -->
+  <include name="SearchRowTitle">
+    <param name="top"/>
+    <param name="label"/>
+    <param name="note"/>
+    <definition>
+      <control type="grouplist">
+        <left>688</left>
+        <top>$PARAM[top]</top>
+        <width>1232</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>14</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="label">
+          <width>auto</width>
+          <height>40</height>
+          <aligny>center</aligny>
+          <font>row</font>
+          <textcolor>text</textcolor>
+          <label>$PARAM[label]</label>
+        </control>
+        <control type="label">
+          <top>11</top>
+          <width>auto</width>
+          <height>28</height>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Window.Property($PARAM[note])]</label>
+          <visible>!String.IsEmpty(Window.Property($PARAM[note]))</visible>
+        </control>
+      </control>
+    </definition>
+  </include>
+
   <!-- Five placeholder cards where an AI row's posters will be, while Gemini is asked (mockup 16) -->
   <include name="SearchPlaceholders">
     <control type="image"><left>0</left><width>240</width><height>360</height><texture border="14" colordiffuse="surface">shapes/r12.png</texture></control>
