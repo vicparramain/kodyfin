@@ -264,6 +264,7 @@ class SearchWindow(xbmcgui.WindowXML):
         # the Event their search waits on for the library's rows, the titles put aside while the window is
         # open, and the Home properties that tell one was (the plugin's put_aside)
         self.extra = {}
+        self.props = {}  # what set() last wrote: read back with no GUI lock (aibusy, every tick while Gemini is asked)
         self.notes = {}  # the notes on show, by row: a window property set takes Kodi's GUI lock, so only a change
         self.titles_shown = None
         self.put_aside = set()
@@ -599,6 +600,7 @@ class SearchWindow(xbmcgui.WindowXML):
     # ----- what the window shows ------------------------------------------------------------
 
     def set(self, key, value):
+        self.props[key] = value or ""
         if value:
             self.setProperty("kodyfin.search." + key, value)
         else:
@@ -782,7 +784,7 @@ class SearchWindow(xbmcgui.WindowXML):
         if answer is not None:
             waiting, self.ai_waiting = self.ai_waiting, None
             self.show_ai(waiting, answer)  # the placeholders and their title go first
-        elif stage == askai.ASKING and not self.getProperty("kodyfin.search.aibusy"):
+        elif stage == askai.ASKING and not self.props.get("aibusy"):
             self.set("aititle", self.fit_text("row", self.ai_texts.for_request, request=self.ai_waiting))
             self.set("ainote", "row")
             self.set("aibusy", "after" if self.strong else "first")
@@ -798,7 +800,7 @@ class SearchWindow(xbmcgui.WindowXML):
         when a title is typed."""
         had_error, self.ai_error = self.ai_error, None
         self.ai_shown = None
-        if self.ai_on_show or self.getProperty("kodyfin.search.aibusy"):
+        if self.ai_on_show or self.props.get("aibusy"):
             for list_id in AI_ROWS:
                 self.fill(list_id, [])
             for key in ("aitop", "aititle", "ainote", "aibusy"):
@@ -848,7 +850,7 @@ class SearchWindow(xbmcgui.WindowXML):
     def place_ai(self):
         """The AI row in its place: after the library's rows when they match the query strongly, else
         before them. The placeholders move with it."""
-        if self.getProperty("kodyfin.search.aibusy"):
+        if self.props.get("aibusy"):
             self.set("aibusy", "after" if self.strong else "first")
         if not self.ai_shown:
             return
