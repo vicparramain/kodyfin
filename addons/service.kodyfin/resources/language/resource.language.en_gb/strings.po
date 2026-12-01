@@ -610,7 +610,7 @@ msgid "about {0} minutes left"
 msgstr ""
 
 msgctxt "#32623"
-msgid "almost done"
+msgid "less than a minute left"
 msgstr ""
 
 msgctxt "#32624"
