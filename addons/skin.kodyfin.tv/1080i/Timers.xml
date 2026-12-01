@@ -61,13 +61,14 @@
   <timer>
     <name>pagefocus</name>
     <description>Give a page the focus its window's default kept while the page loaded</description>
-    <start>Window.IsActive(videos) + Control.HasFocus(9900) + !System.HasActiveModalDialog + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath) + String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)</start>
+    <start>Window.IsActive(videos) + Control.HasFocus(9900) + !System.HasActiveModalDialog + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath) + String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games)</start>
     <onstart condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onstart>
     <onstart condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onstart>
     <onstart condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onstart>
     <onstart condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onstart>
     <onstart condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onstart>
-    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onstart>
     <stop>!Control.HasFocus(9900) | !Window.IsActive(videos)</stop>
   </timer>
   <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
