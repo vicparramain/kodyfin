@@ -898,8 +898,10 @@ INICIO_KINDS = {
     # carousel the title at 506, Seguir viendo's at 770, its captions ending at 1060). Five show
     # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
     # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
-    # never on the tile the edge cuts
-    "apps": (50, 188, 264, 4, "AppLayouts"),
+    # never on the tile the edge cuts. The list is 368 tall, past the tiles: their banner is a control of
+    # 640x360 drawn at half (HalfSize), and a list clips what it draws to its rect in its items'
+    # coordinates before their animations, so at 188 it cut the banners in half
+    "apps": (50, 368, 264, 4, "AppLayouts"),
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),

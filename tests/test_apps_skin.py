@@ -23,11 +23,13 @@ def test_the_apps_are_the_first_row_and_open_from_the_skin_itself():
     assert clicks[1] == ("System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])")
     # Five tiles in view: the focus walks a row of five, never onto the tile the edge cuts
     assert first.findtext("movement") == "4" and first.findtext("focusposition") == "0"
-    # Tiles of 320x180, Android TV's banner size, 24 px apart, 4 px all round for the ring
+    # Tiles of 320x180, Android TV's banner size, 24 px apart, 4 px all round for the ring; the list
+    # reaches past the banner's control of 640x360 drawn at half (HalfSize), as a list clips what it
+    # draws to its rect before its items' animations
     layouts = next(i for i in ET.parse(SKIN / "AppsIncludes.xml").getroot().iter("include")
                    if i.get("name") == "AppLayouts")
     item = layouts.find("definition/itemlayout")
-    assert (item.get("width"), item.get("height"), first.findtext("height")) == ("344", "188", "188")
+    assert (item.get("width"), item.get("height"), first.findtext("height")) == ("344", "188", "368")
     assert first.findtext("onup") == "5052"
 
 
@@ -102,3 +104,23 @@ def test_seguir_viendos_cards_say_where_they_are_at_the_watched_marks_place():
     lefts = {c.findtext("left"): c.findtext("visible") for c in titles}
     assert "!String.IsEqual(ListItem.Property(marked),true)" in lefts["18"]
     assert "String.IsEqual(ListItem.Property(marked),true)]" in lefts["56"]
+
+
+def test_the_tiles_pictures_are_decoded_at_twice_their_size_and_never_cut():
+    # Kodi 22 decodes a background picture at its control's size, and the focus's 1.06 zoom stretched it
+    # (the TV, 1 December 2026): each tile's banner and icon is a control of twice the size drawn at half
+    # (HalfSize), inside a list that reaches past it (a list clips before its items' animations)
+    includes = {i.get("name"): i for i in ET.parse(SKIN / "AppsIncludes.xml").getroot().iter("include")}
+    for name, banner in (("AppTile", ("640", "360")), ("AjustesAppTile", ("352", "198"))):
+        images = [c for c in includes[name].iter("control") if c.get("type") == "image"
+                  and "background" in ET.tostring(c, encoding="unicode")]
+        assert images, name
+        for image in images:
+            assert [i.text for i in image.findall("include")] == ["HalfSize"], name
+        thumb = next(c for c in images if "Art(thumb)" in (c.findtext("texture") or ""))
+        assert (thumb.findtext("width"), thumb.findtext("height")) == banner
+    lists = {"Rows.xml": ("5020", 4 + 360), "script-kodyfin-settings.xml": ("2601", 4 + 198),
+             "script-kodyfin-appmove.xml": ("100", 12 + 360)}
+    for file, (list_id, reach) in lists.items():
+        found = next(c for c in ET.parse(SKIN / file).getroot().iter("control") if c.get("id") == list_id)
+        assert int(found.findtext("height")) >= reach, file
