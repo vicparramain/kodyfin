@@ -29,7 +29,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import palette, qr, sendgames
+from kodyfin import games, lockfree, palette, qr, sendgames
 from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 PROFILE = "special://profile/addon_data/service.kodyfin/"
@@ -40,7 +40,8 @@ PAGE = os.path.join("resources", "sendgames", "page.html")
 DIALOG = 1135  # Custom_1135_SendGames.xml
 PORTS, LISTEN = sendgames.PORTS, ""  # 8090 or the next free, on every interface (the page's address is the TV's)
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
-SCAN = "NotifyAll(service.kodyfin,games.scan)"  # the intake looks at Juegos now
+# The intake looks at Juegos now (resources/lib/gamesservice.py), the files named in its data moved at once
+SCAN = "NotifyAll(service.kodyfin,games.scan,{})"
 QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server runs
 STOP_JOIN = 3.0  # s the service waits for this thread as it stops
 PREFIX = "kodyfin.sendgames."
@@ -108,8 +109,11 @@ class Host(sendgames.Hooks):
     def status(self, status):
         self.owner.status(status)
 
-    def scan(self):
-        xbmc.executebuiltin(SCAN)
+    def scan(self, names=()):
+        """NotifyAll's data as JSON, quoted whole as Kodi's own split takes it back (names hold commas,
+        parentheses and quotes); the intake reads its files and needs no wait for them to hold still."""
+        import json  # json brings re: only as a batch ends
+        xbmc.executebuiltin(SCAN.format(lockfree.quote(json.dumps({"files": list(names)}, ensure_ascii=False))))
 
     def log(self, message):
         log(message)
@@ -184,7 +188,7 @@ class SendGames(object):
     def start_server(self):
         if self.bridge is not None:
             return True
-        root = sendgames.games_root(xbmcvfs.translatePath)
+        root = games.library_root(xbmcvfs.translatePath)
         fonts = xbmcvfs.translatePath(SKIN_FONTS)
         try:
             with open(os.path.join(xbmcaddon.Addon().getAddonInfo("path"), PAGE), encoding="utf-8") as stored:
