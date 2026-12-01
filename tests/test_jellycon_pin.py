@@ -6,6 +6,7 @@ off before it installs JellyCon, run with stand-ins for Kodi."""
 import hashlib
 import importlib.util
 import json
+import sqlite3
 import sys
 import types
 import xml.etree.ElementTree as ET
@@ -32,7 +33,8 @@ def dirs():
 
 def test_the_pin_is_the_wizards_release():
     entries = list(ET.parse(PINNED).getroot().iter("addon"))
-    assert [(entry.get("id"), entry.get("version")) for entry in entries] == [(wizard.JELLYCON, wizard.JELLYCON_VERSION)]
+    found = [(entry.get("id"), entry.get("version")) for entry in entries]
+    assert found == [(wizard.JELLYCON, wizard.JELLYCON_VERSION)]
     # check_repo knows the zip of that release, to check it against Jellyfin's
     assert set(check_repo.PINNED_ZIPS[wizard.JELLYCON_VERSION]) == {"size", "md5", "sha256"}
 
@@ -87,6 +89,37 @@ def test_xml_compares_but_for_whitespace():
                                                       '</requires></addon>'))
 
 
+def addons_database(folder, rows):
+    """Kodi's add-on database as Kodi 21 and 22 write it (AddonDatabase.cpp's installed table), with
+    these (add-on id, origin) rows."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "Addons33.db"
+    connection = sqlite3.connect(str(path))
+    connection.execute("CREATE TABLE installed (id INTEGER PRIMARY KEY, addonID TEXT UNIQUE, enabled BOOLEAN, "
+                       "installDate TEXT, lastUpdated TEXT, lastUsed TEXT, origin TEXT NOT NULL DEFAULT '', "
+                       "disabledReason INTEGER NOT NULL DEFAULT 0)")
+    connection.executemany("INSERT INTO installed (addonID, enabled, origin) VALUES (?, 1, ?)", rows)
+    connection.commit()
+    connection.close()
+    return path
+
+
+def test_an_addons_origin_is_read_from_kodis_addon_database(tmp_path):
+    names = ["MyVideos131.db", "Addons27.db", "Addons33.db", "Addons.db", "Textures13.db"]
+    assert wizard.addons_database(names) == "Addons33.db"
+    assert wizard.addons_database(["MyVideos131.db"]) is None
+    path = addons_database(tmp_path / "Database", [(wizard.JELLYCON, wizard.JELLYFIN_REPOSITORY),
+                                                   ("plugin.video.other", "")])
+    assert wizard.addon_origin(str(path), wizard.JELLYCON) == wizard.JELLYFIN_REPOSITORY
+    assert wizard.addon_origin(str(path), "plugin.video.other") == ""  # files copied in
+    assert wizard.addon_origin(str(path), "plugin.video.missing") is None
+    assert wizard.addon_origin(str(tmp_path / "none.db"), wizard.JELLYCON) is None
+    other = tmp_path / "other.db"
+    sqlite3.connect(str(other)).close()
+    assert wizard.addon_origin(str(other), wizard.JELLYCON) is None  # not Kodi's schema
+    path.unlink()  # read only, and closed: nothing holds the file
+
+
 # ----- the wizard (script.kodyfin.setup's resources/lib/jellycon.py) ------------------------------------
 
 class FakeKodi(object):
@@ -109,8 +142,8 @@ class FakeKodi(object):
         if method == "Addons.GetAddonDetails":
             if params["addonid"] not in self.addons:
                 return json.dumps({"id": 1, "jsonrpc": "2.0", "error": {"code": -32602, "message": "Invalid params."}})
-            return json.dumps({"id": 1, "jsonrpc": "2.0",
-                               "result": {"addon": {"addonid": params["addonid"], "enabled": self.addons[params["addonid"]]}}})
+            addon = {"addonid": params["addonid"], "enabled": self.addons[params["addonid"]]}
+            return json.dumps({"id": 1, "jsonrpc": "2.0", "result": {"addon": addon}})
         if method == "Addons.SetAddonEnabled":
             if self.refuse:
                 return json.dumps({"id": 1, "jsonrpc": "2.0", "error": {"code": -32602, "message": "Invalid params."}})
@@ -152,6 +185,7 @@ def kodi(monkeypatch, tmp_path):
         spec.loader.exec_module(module)
         setattr(lib, name, module)
     fake.jellycon = sys.modules["resources.lib.jellycon"]
+    fake.databases = tmp_path / "database"  # special://database/, as translatePath above gives it
     return fake
 
 
@@ -187,3 +221,32 @@ def test_a_jellycon_other_than_the_pin_is_logged_and_left(kodi):
     kodi.versions[wizard.JELLYCON] = wizard.JELLYCON_VERSION
     assert kodi.jellycon.check_version() == wizard.JELLYCON_VERSION
     assert kodi.logged == []
+
+
+def test_a_jellycon_from_jellyfins_repository_stops_updating_from_it(kodi):
+    """A device that had JellyCon from Jellyfin's own repository before Kodyfin: Kodi would update it
+    from there, so the wizard turns that repository off too, with the same line."""
+    kodi.addons[wizard.JELLYCON] = True
+    kodi.versions[wizard.JELLYCON] = "1.1.0+py3"
+    addons_database(kodi.databases, [(wizard.JELLYCON, wizard.JELLYFIN_REPOSITORY)])
+    assert kodi.jellycon.hold_jellyfin_repository()
+    assert kodi.sets == [(wizard.JELLYFIN_REPOSITORY, False)]
+    assert any("no longer updates" in message and "1.1.0+py3" in message for _, message in kodi.logged)
+
+
+def test_a_jellycon_from_kodyfins_repository_leaves_jellyfins_alone(kodi):
+    kodi.addons[wizard.JELLYCON] = True
+    kodi.versions[wizard.JELLYCON] = wizard.JELLYCON_VERSION
+    addons_database(kodi.databases, [(wizard.JELLYCON, "repository.kodyfin")])
+    assert not kodi.jellycon.hold_jellyfin_repository()
+    assert kodi.sets == [] and kodi.addons[wizard.JELLYFIN_REPOSITORY] is True
+
+
+def test_a_jellycon_whose_origin_cannot_be_read_changes_nothing(kodi):
+    kodi.addons[wizard.JELLYCON] = True
+    kodi.versions[wizard.JELLYCON] = "1.1.0+py3"
+    assert not kodi.jellycon.hold_jellyfin_repository()  # no database folder at all
+    kodi.databases.mkdir()
+    sqlite3.connect(str(kodi.databases / "Addons33.db")).close()
+    assert not kodi.jellycon.hold_jellyfin_repository()  # a database without Kodi's tables
+    assert kodi.sets == []
