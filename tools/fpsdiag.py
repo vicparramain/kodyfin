@@ -23,10 +23,11 @@ front (Android freezes it in the background): the tool stops and puts things bac
   python tools/fpsdiag.py report [<run>]    a run's summary again (the newest by default)
   python tools/fpsdiag.py pc --yes --lock <dir>   the PC's Kodi: each variant's skin loads and the
                                             service's switches answer (the PC lock: CLAUDE.md)
-  python tools/fpsdiag.py compare [--yes]   main's skin (A) against this checkout's (B), runs A B B A A B:
-                                            each reloads its skin, settles, then 20 s idle, three walks
-                                            and a walk the moment the screensaver is woken; how often
-                                            a walk sits in Kodi's 100 ms door state (see compare below)
+  python tools/fpsdiag.py compare [--yes]   main's skin (A), main's without the preload (B, the
+                                            reference) and this checkout's (C), runs A B C C B A: each
+                                            reloads its skin, settles, then 20 s idle, three walks and
+                                            a walk the moment the screensaver is woken; how often a
+                                            walk sits in Kodi's 100 ms door state (see compare below)
   python tools/fpsdiag.py compare-restore --yes   the skin a compare copied off the TV, back on it
   options: --rounds N (2), --only B,F,D (A always; default A,E,B,C,F,G), --idle S (20), --gap S (1.3),
            --settle-max S (120), --no-naming, --any-branch
@@ -1591,16 +1592,18 @@ def cmd_restore(args, out=print):
 
 # ----- compare: main's skin against the candidate ---------------------------------------------------
 #
-# python tools/fpsdiag.py compare [--yes] [--against REF] [--order ABBAAB] [--walks 3] [--screensaver 30]
-#                                 [--awake N]
+# python tools/fpsdiag.py compare [--yes] [--against REF] [--order ABCCBA] [--walks 3] [--screensaver 30]
+#                                 [--awake N] [--saver-hide]
 # Each run installs one skin (only its files that differ, else the whole skin), reloads it (Kodi's door
 # starts from nothing), lets Inicio settle with its rows preloaded, then measures 20 s idle, `walks`
 # walks from the carousel, and a walk the moment Kodyfin's screensaver is woken after `screensaver`
-# seconds (Home's heaviest return). A: main's skin (git archive of REF); B: this checkout's; C, with
-# --awake, this checkout's with rows awake N under the focus. At the end the TV gets back the skin it
-# had, copied off it first. The other add-ons stay as they are: the skins are what differs.
+# seconds (Home's heaviest return). A: main's skin (git archive of REF); B: main's without the preload
+# (iniciopreload and inicionear off: the reference the user felt "súper fluido", 1 December); C: this
+# checkout's, the candidate; then, asked for, this checkout's with rows awake N under the focus and with
+# Home hidden under the screensaver. At the end the TV gets back the skin it had, copied off it first.
+# The other add-ons stay as they are: the skins are what differs.
 
-COMPARE_ORDER = "ABBAAB"
+COMPARE_ORDER = "ABCCBA"
 COMPARE_WALKS = 3
 SCREENSAVER_S = 30.0
 SCREENSAVER = "screensaver.kodyfin"
@@ -1673,15 +1676,21 @@ def saver_timer(text):
 
 
 def compare_skins(root, against, awake=None, saver=False):
-    """{letter: (name, skin folder)}: A main's (against), B this checkout's, then with --awake the
-    checkout's with rows awake `awake` under the focus, and with --saver-hide the checkout's with Home
-    hidden under the screensaver."""
+    """{letter: (name, skin folder)}: A main's (against), B main's without the preload (the reference),
+    C this checkout's, then with --awake the checkout's with rows awake `awake` under the focus, and with
+    --saver-hide the checkout's with Home hidden under the screensaver."""
     root = Path(root)
     skins = collections.OrderedDict()
-    skins["A"] = ("{} ({})".format(against, git("rev-parse", "--short", against)), git_skin(against, root / "against"))
+    main_skin = git_skin(against, root / "against")
+    skins["A"] = ("{} ({})".format(against, git("rev-parse", "--short", against)), main_skin)
+    reference = root / "nopreload" / SKIN
+    copy_addon(main_skin, reference)
+    write_text(reference / "1080i" / "Timers.xml",
+               timers_off("iniciopreload", "inicionear")(read_text(reference / "1080i" / "Timers.xml")))
+    skins["B"] = ("{} sin precarga (la referencia «súper fluida»)".format(against), reference)
     copy_addon(REPO / "addons" / SKIN, root / "candidate" / SKIN)
-    skins["B"] = ("esta rama ({})".format(git("rev-parse", "--short", "HEAD")), root / "candidate" / SKIN)
-    letters = iter("CD")
+    skins["C"] = ("esta rama, el candidato ({})".format(git("rev-parse", "--short", "HEAD")), root / "candidate" / SKIN)
+    letters = iter("DE")
     if awake is not None:
         folder = root / "awake" / SKIN
         copy_addon(REPO / "addons" / SKIN, folder)
@@ -1868,8 +1877,8 @@ def compare(args, out=print):
         out("El candidato sale de esta rama sin cambios sin confirmar: confírmalos o usa --any-branch.")
         return 1
     skins = compare_skins(root / "compare", args.against, args.awake, args.saver_hide)
-    if not args.order and len(skins) > 2:
-        order = "".join(skins) + "".join(reversed(skins))  # ABC CBA: the evening's drift on each alike
+    if not args.order and len(skins) > 3:
+        order = "".join(skins) + "".join(reversed(skins))  # ABCD DCBA: the evening's drift on each alike
     order = "".join(letter for letter in order if letter in skins)
     for letter, (name, folder) in skins.items():
         lint = lint_skin(folder)
