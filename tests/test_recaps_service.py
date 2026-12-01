@@ -252,6 +252,15 @@ def test_an_episode_seen_whole_is_told_by_its_summary_without_an_extraction(kodi
     assert kodi.asked[-1]["summary"].startswith("Tomás confiesa")  # seen whole: its summary may go
 
 
+def test_the_point_says_what_the_server_numbered(kodi):
+    label = kodi.recaps.point_label
+    assert label({"kind": "series", "ref_season": None, "ref_episode": 6, "until": 35}) == "Hasta E6, minuto 35"
+    assert label({"kind": "series", "ref_season": None, "ref_episode": None, "until": 35}) == "Hasta el minuto 35"
+    assert label({"kind": "series", "ref_season": None, "ref_episode": None, "until": None}) == ""
+    assert recap._ref({"ParentIndexNumber": 2, "IndexNumber": 6}) == "T2 · E6"
+    assert recap._ref({"ParentIndexNumber": None, "IndexNumber": None}) == ""
+
+
 def test_nothing_seen_says_so(kodi):
     for episode in kodi.sample["episodes"]:
         episode["UserData"] = {"Played": False, "PlaybackPositionTicks": 0}
