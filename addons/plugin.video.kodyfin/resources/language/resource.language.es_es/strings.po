@@ -1219,3 +1219,141 @@ msgstr "Mundial"
 msgctxt "#30955"
 msgid "Internal storage › Juegos"
 msgstr "Almacenamiento interno › Juegos"
+
+# Juegos: its orders, Favoritos and a game's menu
+# Juegos' order: the games started last first
+msgctxt "#30956"
+msgid "Played recently"
+msgstr "Jugados hace poco"
+
+msgctxt "#30957"
+msgid "Title"
+msgstr "Título"
+
+msgctxt "#30958"
+msgid "System"
+msgstr "Sistema"
+
+msgctxt "#30959"
+msgid "Added recently"
+msgstr "Añadidos hace poco"
+
+# the order's detail
+msgctxt "#30960"
+msgid "The games you started last first"
+msgstr "Los que jugaste por última vez, primero"
+
+msgctxt "#30961"
+msgid "From A to Z"
+msgstr "De la A a la Z"
+
+msgctxt "#30962"
+msgid "By console, then by title"
+msgstr "Por consola, y luego por título"
+
+msgctxt "#30963"
+msgid "The games that arrived last first"
+msgstr "Los que llegaron por último, primero"
+
+# Juegos' pill: only the favourites
+msgctxt "#30964"
+msgid "Favourites"
+msgstr "Favoritos"
+
+# a game's line: it is a favourite
+msgctxt "#30965"
+msgid "Favourite"
+msgstr "Favorito"
+
+# when a game was last started
+msgctxt "#30966"
+msgid "today"
+msgstr "hoy"
+
+msgctxt "#30967"
+msgid "yesterday"
+msgstr "ayer"
+
+msgctxt "#30968"
+msgid "{days} days ago"
+msgstr "hace {days} días"
+
+msgctxt "#30969"
+msgid "on {day} {month}"
+msgstr "el {day} de {month}"
+
+# a game's menu: from its newest save
+msgctxt "#30970"
+msgid "Continue"
+msgstr "Seguir jugando"
+
+# a game's menu: afresh, past its saves
+msgctxt "#30971"
+msgid "Start over"
+msgstr "Empezar de nuevo"
+
+msgctxt "#30972"
+msgid "Add to favourites"
+msgstr "Añadir a favoritos"
+
+msgctxt "#30973"
+msgid "Remove from favourites"
+msgstr "Quitar de favoritos"
+
+msgctxt "#30974"
+msgid "No favourites yet: mark one from a game's menu"
+msgstr "Aún no hay favoritos: márcalos desde el menú de un juego"
+
+# a game's menu: another version
+msgctxt "#30975"
+msgid "Play the {version} version"
+msgstr "Jugar la versión {version}"
+
+# a month, in a date
+msgctxt "#30976"
+msgid "January"
+msgstr "enero"
+
+msgctxt "#30977"
+msgid "February"
+msgstr "febrero"
+
+msgctxt "#30978"
+msgid "March"
+msgstr "marzo"
+
+msgctxt "#30979"
+msgid "April"
+msgstr "abril"
+
+msgctxt "#30980"
+msgid "May"
+msgstr "mayo"
+
+msgctxt "#30981"
+msgid "June"
+msgstr "junio"
+
+msgctxt "#30982"
+msgid "July"
+msgstr "julio"
+
+msgctxt "#30983"
+msgid "August"
+msgstr "agosto"
+
+msgctxt "#30984"
+msgid "September"
+msgstr "septiembre"
+
+msgctxt "#30985"
+msgid "October"
+msgstr "octubre"
+
+msgctxt "#30986"
+msgid "November"
+msgstr "noviembre"
+
+msgctxt "#30987"
+msgid "December"
+msgstr "diciembre"

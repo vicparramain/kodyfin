@@ -7,10 +7,15 @@
      for a multiple choice (5, 8). Kodi does not size this dialog to its items, so there is a
      panel for every count up to 8, with and without the eyebrow and the buttons, centred;
      a longer list scrolls in 8 rows with a scrollbar.
+     Kodi asks which save as a game with saves starts with no core named (window 10830, the newest
+     first): while Juegos resumes (Home's kodyfin.games.resume, the plugin's gamespage.py) it is answered
+     with the newest and drawn hidden; three seconds on the flag goes, so a question left open shows.
      Written by tools/skin_select_dialog.py: edit the sizes there and run it again. -->
 <window>
   <defaultcontrol always="true">3</defaultcontrol>
   <include>DialogMotion</include>
+  <onload condition="Window.IsActive(10830) + String.IsEqual(Window(Home).Property(kodyfin.games.resume),1)">Action(Select)</onload>
+  <onload condition="Window.IsActive(10830) + String.IsEqual(Window(Home).Property(kodyfin.games.resume),1)">AlarmClock(kodyfinresume,ClearProperty(kodyfin.games.resume,home),00:03,silent)</onload>
   <controls>
     <control type="image">
       <left>0</left>
@@ -18,10 +23,12 @@
       <width>1920</width>
       <height>1080</height>
       <texture colordiffuse="dialogdim">white.png</texture>
+      <animation effect="fade" start="100" end="0" time="0" condition="Window.IsActive(10830) + String.IsEqual(Window(Home).Property(kodyfin.games.resume),1)">Conditional</animation>
     </control>
     <control type="group">
       <left>580</left>
       <top>0</top>
+      <animation effect="fade" start="100" end="0" time="0" condition="Window.IsActive(10830) + String.IsEqual(Window(Home).Property(kodyfin.games.resume),1)">Conditional</animation>
       <control type="image">
         <top>393</top>
         <width>760</width>
