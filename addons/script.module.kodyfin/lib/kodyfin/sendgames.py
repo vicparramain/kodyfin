@@ -62,7 +62,8 @@ SLOT_WAIT = 30.0
 MAX_CONNECTIONS = 16  # handler threads at once; more are closed unanswered
 HEAD_TIMEOUT = 10.0  # a connection that sends no request this long goes (a browser's spare one)
 SOCKET_TIMEOUT = 30.0  # an upload whose body stops this long goes, and its .part
-READ_POLL = 1.0  # a body's reads wait this long at most, then look whether the bridge is stopping
+READ_POLL = 0.25  # a body's reads wait this long at most, then look whether the bridge is stopping (Windows:
+# a socket shut down from another thread does not wake a read; Android's does)
 NAME_BYTES = 200  # a name's UTF-8 bytes, room left for " (99)" and ".part" under Android's 255
 MAX_NUMBER = 99  # " (2)" to " (99)": past it the name is refused
 PART = ".part"
@@ -671,6 +672,15 @@ class _Server(socketserver.ThreadingMixIn, HTTPServer):
             self.bridge.leave()
 
 
+def wake(server):
+    """A connection to the server's own port, so its loop looks at once whether to stop."""
+    host, port = server.server_address[:2]
+    try:
+        socket.create_connection(("127.0.0.1" if host in ("", "0.0.0.0") else host, port), timeout=0.5).close()
+    except OSError:
+        pass
+
+
 class Bridge(object):
     """The server: root is Juegos; page the page's template (text); fonts the skin's fonts folder, or None."""
 
@@ -744,7 +754,11 @@ class Bridge(object):
             except OSError:
                 pass
         server, self.server = self.server, None
-        server.shutdown()  # serve_forever ends within its poll interval
+        # serve_forever ends at its next look, which a connection of our own brings at once (refused: stopping)
+        closing = threading.Thread(target=server.shutdown, name="kodyfin-sendgames-stop", daemon=True)
+        closing.start()
+        wake(server)
+        closing.join(timeout)
         server.server_close()
         end = time.monotonic() + timeout
         for thread in self.threads:

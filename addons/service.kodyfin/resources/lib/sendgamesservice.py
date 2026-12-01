@@ -40,6 +40,9 @@ PAGE = os.path.join("resources", "sendgames", "page.html")
 DIALOG = 1135  # Custom_1135_SendGames.xml
 PLUGIN, DECIMAL = "plugin.video.kodyfin", 30010  # the plugin's decimal mark ("," in Spanish)
 PORTS, LISTEN = sendgames.PORTS, ""  # 8090 or the next free, on every interface (the page's address is the TV's)
+# s the thread waits for the dialog's word before it looks whether Kodi stops: Kodi's GUI waits for a service
+# it stops (an update), so this one ends within a quarter second (the PC: about 1 s for the whole service)
+EVENT_WAIT = 0.25
 ADDRESS_WAIT, ADDRESS_STEP = 5.0, 0.25  # s Kodi may answer "Busy" for its network labels, and between two reads
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
 # The intake looks at Juegos now (resources/lib/gamesservice.py), the files named in its data moved at once
@@ -178,7 +181,7 @@ class SendGames(object):
             pass
         while not monitor.abortRequested():
             try:
-                event = self.events.get(timeout=1.0)
+                event = self.events.get(timeout=EVENT_WAIT)
             except queue.Empty:
                 event = None
             if monitor.abortRequested():
