@@ -67,7 +67,8 @@ body{margin:0}
 
 <!-- The address and the code -->
 <p class="abs" style="left:424px; top:150px; width:728px; font:400 24px/30px 'Inter', sans-serif; color:var(--body)">En el navegador de cualquier ordenador o móvil de casa, abre</p>
-<p class="abs" style="left:424px; top:190px; font:500 48px/60px 'JetBrains Mono', monospace; white-space:nowrap"><span style="color:var(--quiet)">http://</span>192.168.1.50:8090</p>
+<!-- 44 px: the longest address of the home network with its port (http://192.168.100.200:8099) takes 702 px of the 728 -->
+<p class="abs" style="left:424px; top:188px; font:500 44px/60px 'JetBrains Mono', monospace; white-space:nowrap"><span style="color:var(--quiet)">http://</span>192.168.1.50:8090</p>
 <p class="abs" style="left:424px; top:282px; width:728px; font:400 24px/30px 'Inter', sans-serif; color:var(--body)">y, la primera vez, escribe este código:</p>
 <sc-for list="{{digits}}" as="d">
 <div class="digit" style="left:{{d.x}}px; top:330px">{{d.n}}</div>
@@ -86,7 +87,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{view === 'done'}}" hint-placeholder-val="{{false}}">
 <div class="abs" style="left:48px; top:560px; display:flex; align-items:center; gap:16px">
-<span style="width:36px; height:36px; border-radius:18px; background:var(--accent); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="width:32px; height:32px; border-radius:16px; background:var(--accent); display:flex; align-items:center; justify-content:center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
 <span style="font:500 24px/30px 'Inter', sans-serif">15 juegos recibidos</span>
 <span style="font:400 22px/30px 'Inter', sans-serif; color:var(--meta)">Kodyfin los está colocando en Juegos</span>
 </div>
