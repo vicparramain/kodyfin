@@ -126,7 +126,7 @@ import xbmcaddon
 import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, homeapps, railwatch, recaps, traktservice, weatherservice
+from resources.lib import aipass, homeapps, marksservice, railwatch, recaps, traktservice, weatherservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -1102,6 +1102,7 @@ class Monitor(xbmc.Monitor):
         self.apps = None  # Inicio's Aplicaciones and the companion APK (resources/lib/homeapps.py)
         self.rail = railwatch.RailWatch()  # resting on a rail icon opens its place (railwatch.py)
         self.weather = weather
+        self.marks = None  # the services' marks (resources/lib/marksservice.py)
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
 
@@ -1130,6 +1131,8 @@ class Monitor(xbmc.Monitor):
             self.rail.on_notification(sender, method, data)
             if self.weather:
                 self.weather.on_notification(sender, method, data)
+            if self.marks:
+                self.marks.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
@@ -1225,6 +1228,8 @@ def main():
     indexer.start()
     skies = threading.Thread(target=weather.run, name="kodyfin-weather")
     skies.start()
+    # The services' marks: each logo made once at 64 px, by the daily work's rules
+    monitor.marks = marksservice.start(QUIET_FOR, BUSY, INDEX_GAP, held=lambda: DIAG.holds("marks"))
     # The service lives as long as Kodi: what it loaded to start (some 25,000 objects) never goes,
     # so the collector need not walk it again at each full collection (holding the GIL the
     # plugin's calls share)
