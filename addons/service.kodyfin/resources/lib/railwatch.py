@@ -62,12 +62,13 @@ class RailWatch:
                 return  # its window is on its way (OK on the icon): a second script would open a second one
             # The page fades out at once, as one; the switch once it is out
             xbmc.executebuiltin(rail.fading(place))
-            time.sleep(rail.FADE)
-            with self.lock:
-                still = turn == self.rest.turn
-            if not still or xbmc.getInfoLabel(WINDOW) != window or                     xbmc.getInfoLabel("System.CurrentControlId") != str(rail.ICONS[place]):
-                xbmc.executebuiltin(rail.unfading())  # the focus moved on: the page comes back
-                return
+            if rail.waits(place):  # Kodi's own windows open once the page is out; a script starts at once
+                time.sleep(rail.FADE)
+                with self.lock:
+                    still = turn == self.rest.turn
+                if not still or xbmc.getInfoLabel(WINDOW) != window or                         xbmc.getInfoLabel("System.CurrentControlId") != str(rail.ICONS[place]):
+                    xbmc.executebuiltin(rail.unfading())  # the focus moved on: the page comes back
+                    return
             for builtin in rail.opening(place):
                 xbmc.executebuiltin(builtin)
             log("{} after a rest".format(place), xbmc.LOGDEBUG)
