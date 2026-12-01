@@ -220,4 +220,6 @@ def test_eyebrow(fixture, texts):
     # Capitals, but a duration reads as everywhere else (r23)
     assert menu.eyebrow(fixture("resume")[0], texts) == "PELÍCULA · 2004 · 1 h 34 min"
     assert menu.eyebrow(fixture("next_up")[0], texts) == "SERIES 6 · T1 E5"
+    unnumbered = dict(fixture("next_up")[0], Id="extra-7", ParentIndexNumber=None, IndexNumber=None)
+    assert menu.eyebrow(unnumbered, texts) == "SERIES 6"
     assert menu.eyebrow(fixture("series"), texts) == "SERIE · 2022"
