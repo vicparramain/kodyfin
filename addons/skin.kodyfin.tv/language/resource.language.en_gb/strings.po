@@ -1425,3 +1425,44 @@ msgstr ""
 msgctxt "#31761"
 msgid "What you have half-watched on your services, beside Kodyfin's"
 msgstr ""
+
+# The game OSD (GameOSD.xml, docs/retro.md board 140)
+msgctxt "#31966"
+msgid "Pause"
+msgstr ""
+
+msgctxt "#31967"
+msgid "Keep playing"
+msgstr ""
+
+msgctxt "#31968"
+msgid "Save and load"
+msgstr ""
+
+msgctxt "#31969"
+msgid "Restart"
+msgstr ""
+
+msgctxt "#31970"
+msgid "Quit the game"
+msgstr ""
+
+msgctxt "#31971"
+msgid "Your saves, each with its picture"
+msgstr ""
+
+msgctxt "#31972"
+msgid "Like switching the console off and on"
+msgstr ""
+
+msgctxt "#31973"
+msgid "It saves itself where you are"
+msgstr ""
+
+msgctxt "#31974"
+msgid "Back to go on · Hold Back to quit"
+msgstr ""
+
+msgctxt "#31975"
+msgid "Back or Circle also take you back to the game"
+msgstr ""

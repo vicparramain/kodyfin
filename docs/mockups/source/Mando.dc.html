@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>El mando: conectar el DualSense y qué hace cada botón</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.fill{position:absolute; left:0; top:0; width:100%; height:100%}
+.pix{image-rendering:pixelated; display:block}
+.btn{display:flex; align-items:center; gap:14px; height:64px; box-sizing:border-box; padding:0 26px 0 22px; border-radius:14px; white-space:nowrap; font:600 24px/1 'Inter', sans-serif}
+.step{position:absolute; left:168px; width:600px; display:flex; gap:22px}
+.num{flex:0 0 48px; width:48px; height:48px; box-sizing:border-box; border-radius:24px; display:flex; align-items:center; justify-content:center; font:600 22px/1 'JetBrains Mono', monospace}
+.tag{position:absolute; height:40px; padding:0 14px; box-sizing:border-box; border-radius:10px; display:flex; align-items:center; gap:10px; white-space:nowrap; font:600 24px/1 'JetBrains Mono', monospace; background:rgba(10,11,14,0.88); border:1.5px solid var(--dpanelline); color:var(--dtext)}
+.tag i{font:500 21px/1 'Inter', sans-serif; font-style:normal; color:var(--dmeta)}
+.key{position:absolute; left:96px; width:640px; display:flex; gap:18px; align-items:flex-start}
+</style>
+</helmet>
+<!-- (A style that starts and ends with an expression is read as one: the variables go last) -->
+<div class="screen" style="background:{{bg}}; color:{{fg}}; {{vars}}">
+
+<!-- ======================= Conectar un mando: the page's colours (it follows the mode) ======================= -->
+<sc-if value="{{view === 'conectar'}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" class="fill" style="background:radial-gradient(circle at 10% 0%, rgba(110,128,170,0.14) 0%, rgba(110,128,170,0) 40%)"></div>
+<p class="abs" style="left:168px; top:118px; font:600 42px/60px 'Inter', sans-serif; white-space:nowrap">Conecta tu mando</p>
+<p class="abs" style="left:168px; top:184px; width:620px; font:400 26px/36px 'Inter', sans-serif; color:var(--meta)">Una vez y ya se queda: Google TV lo recuerda y se conecta solo al pulsar PS.</p>
+
+<!-- The three steps: the done one checked, the one to do now marked, the next numbered -->
+<sc-for list="{{steps}}" as="s">
+<div class="step" style="top:{{s.y}}px">
+<span class="num" style="background:{{s.numBg}}; color:{{s.numFg}}; border:{{s.numLine}}">
+<sc-if value="{{s.done}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{!s.done}}" hint-placeholder-val="{{true}}">{{s.n}}</sc-if>
+</span>
+<span style="display:flex; flex-direction:column; gap:8px; padding-top:6px">
+<span style="font:600 28px/34px 'Inter', sans-serif; color:{{s.titleFg}}">{{s.title}}</span>
+<span style="font:400 22px/30px 'Inter', sans-serif; color:var(--meta)">{{s.help}}</span>
+</span>
+</div>
+</sc-for>
+
+<div class="abs" style="left:168px; top:744px; display:flex; gap:16px">
+<div class="btn" style="background:var(--text); color:var(--ink)"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"></path></svg>Abrir los mandos de Google TV</div>
+<div class="btn" style="border:1.5px solid var(--line); color:var(--body)">Ya está conectado</div>
+</div>
+<p class="abs" style="left:168px; top:836px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--meta); white-space:nowrap">Cuando la luz se quede fija, pulsa la cruz para probarlo</p>
+<p class="abs" style="left:168px; top:1012px; font:500 17px/24px 'JetBrains Mono', monospace; color:var(--quiet); white-space:nowrap">Atrás para volver · Kodyfin no puede vincular por Bluetooth: lo hace Google TV</p>
+</sc-if>
+
+<!-- ======================= El mando, from the pause menu: dark in every mode ======================= -->
+<sc-if value="{{view === 'ayuda'}}" hint-placeholder-val="{{false}}">
+<img class="pix abs" alt="" src="{{frame}}" style="left:240px; top:0; width:1440px; height:1080px">
+<div aria-hidden="true" class="fill" style="background:var(--drecapdim)"></div>
+<p class="abs" style="left:96px; top:96px; font:500 21px/30px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">FARO DE ESTAÑO · SUPER NINTENDO</p>
+<p class="abs" style="left:96px; top:130px; font:600 44px/56px 'Inter', sans-serif; white-space:nowrap">El mando</p>
+<p class="abs" style="left:96px; top:198px; width:560px; font:400 26px/36px 'Inter', sans-serif; color:var(--dbody)">Cada botón de la Super Nintendo, en el mismo sitio del DualSense.</p>
+<sc-for list="{{keys}}" as="k">
+<div class="key" style="top:{{k.y}}px">
+<span style="flex:0 0 196px; width:196px; height:44px; padding:0 14px; box-sizing:border-box; border-radius:22px; display:flex; align-items:center; justify-content:center; background:var(--dosdbuttonstrong); font:600 22px/1 'Inter', sans-serif; white-space:nowrap">{{k.key}}</span>
+<span style="padding-top:7px; font:400 24px/30px 'Inter', sans-serif; color:var(--dbody)">{{k.does}}</span>
+</div>
+</sc-for>
+<p class="abs" style="left:96px; top:1004px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">Atrás para volver a la pausa</p>
+</sc-if>
+
+<!-- The DualSense, a line drawing of our own: shoulders, the touchpad and its light, the D-pad, the four
+     face buttons, the sticks, PS, Create and Options -->
+<svg aria-hidden="true" class="abs" style="left:{{pad.x}}px; top:{{pad.y}}px; overflow:visible" width="{{pad.w}}" height="{{pad.h}}" viewBox="0 0 600 380" fill="none" stroke="{{pad.line}}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+<defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"></feGaussianBlur></filter></defs>
+<path d="M120 50 Q124 28 152 24 L176 24 Q196 26 198 46" opacity="0.6"></path>
+<path d="M480 50 Q476 28 448 24 L424 24 Q404 26 402 46" opacity="0.6"></path>
+<path d="M102 76 Q114 52 150 47 L184 47 Q198 49 199 62"></path>
+<path d="M498 76 Q486 52 450 47 L416 47 Q402 49 401 62"></path>
+<path d="M180 60 L420 60 C470 60 505 72 525 100 C548 135 565 195 577 255 C588 312 580 352 545 358 C510 364 490 340 472 310 C456 284 440 274 412 272 L188 272 C160 274 144 284 128 310 C110 340 90 364 55 358 C20 352 12 312 23 255 C35 195 52 135 75 100 C95 72 130 60 180 60 Z" fill="{{pad.body}}"></path>
+<rect x="222" y="66" width="156" height="96" rx="16" fill="{{pad.touch}}"></rect>
+<sc-if value="{{pad.glow}}" hint-placeholder-val="{{false}}">
+<path d="M212 72 L212 150 Q212 170 232 172 M388 72 L388 150 Q388 170 368 172" stroke="{{pad.hi}}" stroke-width="10" opacity="0.75" filter="url(#glow)"></path>
+</sc-if>
+<path d="M212 72 L212 150 Q212 170 232 172 M388 72 L388 150 Q388 170 368 172" stroke="{{pad.glow ? pad.hi : pad.line}}" stroke-width="{{pad.glow ? 4 : 2.6}}"></path>
+<rect x="183" y="64" width="13" height="26" rx="6.5" fill="{{pad.create}}" stroke="{{pad.createLine}}"></rect>
+<rect x="404" y="64" width="13" height="26" rx="6.5" fill="{{pad.options}}" stroke="{{pad.optionsLine}}"></rect>
+<rect x="137" y="109" width="26" height="30" rx="5"></rect>
+<rect x="137" y="161" width="26" height="30" rx="5"></rect>
+<rect x="106" y="137" width="30" height="26" rx="5"></rect>
+<rect x="164" y="137" width="30" height="26" rx="5"></rect>
+<circle cx="450" cy="111" r="17"></circle>
+<path d="M450 103 L457 116 L443 116 Z" stroke-width="2.2"></path>
+<circle cx="489" cy="150" r="17"></circle>
+<circle cx="489" cy="150" r="7" stroke-width="2.2"></circle>
+<circle cx="450" cy="189" r="17" fill="{{pad.cross}}" stroke="{{pad.crossLine}}"></circle>
+<path d="M444 183 L456 195 M456 183 L444 195" stroke="{{pad.crossMark}}" stroke-width="2.2"></path>
+<circle cx="411" cy="150" r="17"></circle>
+<rect x="404" y="143" width="14" height="14" rx="1.5" stroke-width="2.2"></rect>
+<circle cx="230" cy="224" r="31"></circle>
+<circle cx="230" cy="224" r="19" opacity="0.7"></circle>
+<circle cx="370" cy="224" r="31"></circle>
+<circle cx="370" cy="224" r="19" opacity="0.7"></circle>
+<sc-if value="{{pad.psRing}}" hint-placeholder-val="{{false}}"><circle cx="300" cy="214" r="22" stroke="{{pad.hi}}" stroke-width="3" opacity="0.45"></circle></sc-if>
+<circle cx="300" cy="214" r="12" fill="{{pad.ps}}" stroke="{{pad.psLine}}"></circle>
+<rect x="290" y="240" width="20" height="8" rx="4" opacity="0.7"></rect>
+<sc-if value="{{pad.createRing}}" hint-placeholder-val="{{false}}"><rect x="173" y="54" width="33" height="46" rx="16.5" stroke="{{pad.hi}}" stroke-width="3" opacity="0.45"></rect></sc-if>
+</svg>
+
+<!-- In the help, what each button is in this game, beside it -->
+<sc-for list="{{tags}}" as="t">
+<div class="tag" style="left:{{t.x}}px; top:{{t.y}}px">{{t.key}}<sc-if value="{{t.note}}" hint-placeholder-val="{{false}}"><i>{{t.note}}</i></sc-if></div>
+</sc-for>
+
+<!-- The rail, Ajustes the place it was opened from (Ajustes › Juegos › Conectar un mando) -->
+<sc-if value="{{view === 'conectar'}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{rail}}" as="it">
+<div role="img" aria-label="{{it.label}}" class="abs" style="left:18px; top:{{it.top}}px; width:76px; height:64px; border-radius:14px; background:{{it.bg}}; transform:{{it.zoom}}">
+<svg aria-hidden="true" class="abs" style="left:22px; top:16px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{it.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><sc-for list="{{it.icon}}" as="d"><path d="{{d}}"></path></sc-for></svg>
+</div>
+</sc-for>
+<p class="abs" style="right:72px; top:42px; height:50px; font:500 42px/50px 'JetBrains Mono', monospace; color:var(--clock)">21:58</p>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["conectar","ayuda"],"default":"conectar","section":"Estado"},"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const view = this.props.view ?? 'conectar';
+    const help = view === 'ayuda';
+    // The help stays dark (it opens over the game); pairing follows the mode
+    const V = J.vars(T, help ? 'dark' : (this.props.mode ?? 'dark'), this.props.accent ?? 'mint');
+    const P = V.P;
+    let pad, steps = [], keys = [], tags = [];
+    if (!help) {
+      // Steps 1 done, 2 now (Create and PS lit, the light bar glowing as it blinks), 3 next
+      steps = [
+        { n: '1', title: 'Apágalo', help: 'Si tiene la luz encendida, mantén PS diez segundos.', y: 300, done: true },
+        { n: '2', title: 'Mantén Create y PS a la vez', help: 'Unos tres segundos, hasta que la luz parpadee.', y: 440, now: true },
+        { n: '3', title: 'Elígelo en la tele', help: 'En los mandos de Google TV: DualSense Wireless Controller.', y: 580 }
+      ].map((s) => Object.assign(s, {
+        numBg: s.done ? 'var(--selected)' : (s.now ? 'var(--text)' : 'transparent'),
+        numFg: s.now ? 'var(--ink)' : 'var(--text)',
+        numLine: s.now || s.done ? '0' : '1.5px solid var(--line)',
+        titleFg: s.now || s.done ? 'var(--text)' : 'var(--body)' }));
+      pad = { x: 930, y: 300, w: 888, h: 562, line: P.body, body: 'transparent', touch: 'transparent', hi: P.text, glow: true,
+              create: P.text, createLine: P.text, options: 'transparent', optionsLine: P.body,
+              ps: P.text, psLine: P.text, psRing: true, createRing: true,
+              cross: 'transparent', crossLine: P.body, crossMark: P.body };
+    } else {
+      const D = V.D;
+      pad = { x: 760, y: 260, w: 1020, h: 646, line: D.body, body: 'rgba(10,11,14,0.55)', touch: 'rgba(244,245,247,0.04)', hi: D.text, glow: false,
+              create: 'transparent', createLine: D.body, options: 'transparent', optionsLine: D.body,
+              ps: 'transparent', psLine: D.body, psRing: false, createRing: false,
+              cross: 'transparent', crossLine: D.body, crossMark: D.body };
+      // Each button's name in the game, beside it (the drawing's 600x380 at 1.7 from 760,260)
+      const at = (sx, sy) => ({ x: Math.round(760 + sx * 1.7), y: Math.round(260 + sy * 1.7) });
+      const tag = (key, note, sx, sy, dx, dy) => { const p = at(sx, sy); return { key: key, note: note, x: p.x + dx, y: p.y + dy }; };
+      tags = [
+        tag('L', '', 150, 24, -18, -58),
+        tag('R', '', 450, 24, -18, -58),
+        tag('Select', '', 189, 77, -150, -20),
+        tag('Start', '', 410, 77, 40, -20),
+        tag('X', '', 450, 111, 40, -20),
+        tag('A', '', 489, 150, 44, -20),
+        tag('B', '', 450, 189, 40, -20),
+        tag('Y', '', 411, 150, -30, 36),
+        tag('Cruceta', '', 150, 150, -232, -20),
+        tag('Pausa', '', 300, 214, -44, 40)
+      ];
+      keys = [
+        { key: 'PS', does: 'La pausa: guardar, cargar, salir.', y: 300 },
+        { key: 'Options', does: 'Mantenido un segundo, también la pausa.', y: 380 },
+        { key: 'Create + stick', does: 'Create y el stick derecho: el volumen.', y: 460 },
+        { key: 'Atrás', does: 'En el mando de la tele, la pausa; mantenido, salir.', y: 540 }
+      ];
+    }
+    return {
+      view: view, vars: V.css, bg: help ? '#000000' : 'var(--ground)', fg: help ? 'var(--dtext)' : 'var(--text)',
+      frame: J.frame('faro'), steps: steps, keys: keys, tags: tags, pad: pad,
+      rail: J.rail(P, 'settings', '')
+    };
+  }
+}
+</script>
+</body>
+</html>
