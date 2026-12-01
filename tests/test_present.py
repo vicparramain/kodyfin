@@ -62,12 +62,12 @@ def test_next_up_chip_and_no_progress(spanish):
 
 
 def test_an_episode_the_server_never_numbered_never_says_none(spanish):
-    # The server leaves an extra it could not number (a file named '... - x - El trastero ...') in
+    # The server leaves an extra it could not number (a file named "... - x - ...") in
     # Temporada desconocida with neither number: Seguir viendo said 'Siguiente · TNone ENone'
-    extra = series_episode(Id="extra-1", Name="El trastero", ParentIndexNumber=None, IndexNumber=None, UserData={})
+    extra = series_episode(Id="extra-1", Name="El desván", ParentIndexNumber=None, IndexNumber=None, UserData={})
     card = present.card(extra, spanish, fake_image_url, next_up=True)
     assert card.chip == "Siguiente"
-    assert card.meta == "Serie · 2025 · «El trastero» · 52 min · 4K HDR"
+    assert card.meta == "Serie · 2025 · «El desván» · 52 min · 4K HDR"
     # In progress: what it is before its time left ('Serie · quedan 17 min'), never ' · quedan…'
     unnumbered = series_episode(Id="extra-2", ParentIndexNumber=None, IndexNumber=None)
     begun = present.card(unnumbered, spanish, fake_image_url)
