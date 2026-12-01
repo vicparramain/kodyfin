@@ -958,6 +958,7 @@ def draw_card(path, colours, title):
 def dev_cards(folder, dup_title=None):
     """The companion's continue[] for the stand-in (DEV_CARDS), dated from now, their pictures drawn in
     folder/cards; dup_title: one more on Netflix with this title (--dup)."""
+    import unicodedata
     now = int(time.time() * 1000)
     entries = list(DEV_CARDS)
     if dup_title:
@@ -965,7 +966,8 @@ def dev_cards(folder, dup_title=None):
                         ("#3a3a3a", "#101010")))
     cards = []
     for row, (source, package, kind, title, episode, label, progress, ago, colours) in enumerate(entries):
-        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "card"
+        plain = unicodedata.normalize("NFKD", title.lower()).encode("ascii", "ignore").decode("ascii")
+        slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-") or "card"
         image = "content://{}.provider/art/{}".format(package, row)
         if colours:
             image = "cards/{}-{}.png".format(row, slug)
