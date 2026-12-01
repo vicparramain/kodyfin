@@ -36,9 +36,7 @@ import xbmcvfs
 
 from kodyfin import ai, apps, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, weather, wizard
 from resources.lib import appsrow, traktlogin
-# What the window's loops ask of Kodi, with no GUI lock (kodyfin.lockfree): conditions and Home's properties
-from kodyfin import lockfree
-from resources.lib import nolock
+from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 SERVICE = "service.kodyfin"  # its switches, and its strings name the languages (tracks.LANGUAGES)
@@ -1183,19 +1181,12 @@ class SettingsWindow(xbmcgui.WindowXML):
         log("signed in")
 
 
-def window_exists(window_id):
-    """Whether Kodi still holds a window of this id. Every window keeps its file's name in its xmlfile
-    property from when it is made, so the infolabel reads nothing once Kodi has dropped it; it takes no
-    GUI lock, where xbmcgui.Window(id), which raised then, waited for the frame being drawn."""
-    return bool(xbmc.getInfoLabel("Window({}).Property(xmlfile)".format(int(window_id))))
-
-
 def still_open():
     """The id of an Ajustes window still open (under Kodi's settings opened from it), or None."""
     window_id = HOME.getProperty("kodyfin.settings.window")
     if not window_id.isdigit():
         return None
-    if not window_exists(window_id):
+    if not nolock.window_exists(window_id):
         HOME.clearProperty("kodyfin.settings.window")
         return None
     return int(window_id)
@@ -1215,7 +1206,7 @@ def wait_for_skin(monitor):
     deadline = time.monotonic() + SKIN_BACK
     while time.monotonic() < deadline and not monitor.abortRequested():
         # An infolabel and GetInfoBooleans: no GUI lock while it looks twenty times a second
-        if (xbmc.getInfoLabel(lockfree.property_label(COVER_LOADED))
+        if (nolock.home_property(COVER_LOADED)
                 and not nolock.holds("System.HasActiveModalDialog")):
             monitor.waitForAbort(0.1)
             return True
@@ -1261,7 +1252,7 @@ def run(section=None):
         gone_by = time.monotonic() + 3
         while window_id and time.monotonic() < gone_by and not monitor.abortRequested():
             gc.collect()
-            if not window_exists(window_id):  # Kodi has no window of that id any more
+            if not nolock.window_exists(window_id):  # Kodi has no window of that id any more
                 break
             monitor.waitForAbort(0.1)
         covered = bool(theme)

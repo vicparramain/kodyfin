@@ -18,3 +18,16 @@ def each(*conditions):
 
 def holds(condition):
     return each(condition)[0]
+
+
+def home_property(name):
+    """Window(Home)'s property as Kodi holds it now, whoever wrote it (HOME gives back what this call wrote):
+    what a loop waits for the skin or another script to change."""
+    return xbmc.getInfoLabel(lockfree.property_label(name))
+
+
+def window_exists(window_id):
+    """Whether Kodi still holds a window of this id. Every window keeps its file's name in its xmlfile
+    property from when it is made, so the infolabel reads nothing once Kodi has dropped it; xbmcgui.Window(id),
+    which raised then, waited for the frame being drawn."""
+    return bool(xbmc.getInfoLabel("Window({}).Property(xmlfile)".format(int(window_id))))
