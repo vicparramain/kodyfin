@@ -8,7 +8,10 @@ from collections import namedtuple
 _PREFIX = re.compile(r"^\s*\d+\s*(?:[.)\]:_]+\s*[-–—]?|[-–—])\s*")
 
 Library = namedtuple("Library", "id name kind")
-Entry = namedtuple("Entry", "item next_up")
+# A card of Seguir viendo: the item, whether it is its series' next episode, and when: the activity it
+# is ordered by (moment(): its last play, or a next episode's arrival), which the merge with the other
+# services' cards compares (by_activity)
+Entry = namedtuple("Entry", "item next_up when", defaults=("",))
 
 _KINDS = {"movies": "movies", "tvshows": "shows"}
 
@@ -171,6 +174,17 @@ def hide_key(item):
     return item.get("Id"), "{}:{}".format(item.get("Id"), position)
 
 
+HIDDEN_KEPT = 200  # Quitar de Seguir viendo's records kept, the newest: plenty
+
+
+def hidden_with(hidden, key, marker):
+    """The cards taken out of Seguir viendo ({key: marker}: hide_key's, or kodyfin.apps.hide_key's for
+    another service's card) with one more, the newest HIDDEN_KEPT."""
+    out = {name: value for name, value in (hidden or {}).items() if name != key}
+    out[key] = marker
+    return dict(list(out.items())[-HIDDEN_KEPT:])
+
+
 def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits=None, since="",
                       window=PLAYED_WINDOW):
     """Seguir viendo, as Netflix's Continue Watching: one card per title, the most recent activity
@@ -243,7 +257,7 @@ def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits
         key, marker = hide_key(item)
         if hidden.get(key) != marker:
             when = latest(series) if series else last_played(item)
-            cards.append((when, when, Entry(item, False)))
+            cards.append((when, when, Entry(item, False, when)))
     for item, when in zip(next_up, active):
         series = item.get("SeriesId")
         if series in claimed:
@@ -251,11 +265,46 @@ def continue_watching(resume, next_up, limit=20, hidden=None, played=(), credits
         claimed.add(series)
         key, marker = hide_key(item)
         if hidden.get(key) != marker:
-            cards.append((arrival(item) or when, when, Entry(item, True)))
+            ordered = arrival(item) or when
+            cards.append((ordered, when, Entry(item, True, ordered)))
     if since:  # by the last activity: an arrival brings back no series abandoned that long
         cards = [card for card in cards if not card[1] or card[1] >= since]
     cards.sort(key=lambda card: card[0], reverse=True)  # stable: ties keep the order above
     return [entry for _, _, entry in cards][:limit]
+
+
+def epoch_ms(value):
+    """A server date (or a moment()) as milliseconds since the epoch, 0 for none: what the other
+    services' cards are dated in."""
+    import datetime  # strptime would load _strptime and its locale: plain numbers instead
+    match = _MOMENT.match(value or "")
+    if not match:
+        return 0
+    day, clock, fraction = match.groups()
+    try:
+        stamp = datetime.datetime(*[int(part) for part in day.split("-") + (clock or "00:00:00").split(":")])
+    except ValueError:
+        return 0
+    seconds = (stamp - datetime.datetime(1970, 1, 1)) // datetime.timedelta(seconds=1)
+    return seconds * 1000 + int((fraction or "").ljust(3, "0")[:3])
+
+
+def by_activity(entries, cards, limit=20):
+    """Seguir viendo with the household's other services (spec: Seguir viendo, Other services): Kodyfin's
+    entries (continue_watching's, each dated by its when) and the services' cards (kodyfin.apps.Card, each
+    by its last, ms), one row by the most recent activity, as the companion's own merge does. Each keeps
+    its own order, latest first: at each step the more recent of the two heads, Kodyfin's on a tie
+    (Jellyfin first). So Kodyfin's rules hold among its own cards, and an undated one of either side
+    comes after every dated one of the other."""
+    merged, mine, theirs = [], 0, 0
+    while len(merged) < limit and (mine < len(entries) or theirs < len(cards)):
+        if theirs >= len(cards) or (mine < len(entries) and epoch_ms(entries[mine].when) >= cards[theirs].last):
+            merged.append(entries[mine])
+            mine += 1
+        else:
+            merged.append(cards[theirs])
+            theirs += 1
+    return merged
 
 
 # Novedades en series takes every series library but this one (the user's choice, spec: Open

@@ -9,6 +9,15 @@ def on_app_tile():
     return bool(appsrow.focused_tile())
 
 
+def on_service_card():
+    """The focus on another service's card in Seguir viendo (Home's 5000, the one control of that id): its
+    menu needs neither the router nor a login. Infolabels only, which take no GUI lock."""
+    import xbmc
+
+    return xbmc.getInfoLabel("System.CurrentControlId") == "5000" and \
+        xbmc.getInfoLabel("Container(5000).ListItem.Property(kind)") == "service"
+
+
 if sys.argv[1:2] == ["search"]:
     # Buscar: RunScript(plugin.video.kodyfin,search) from the top bar (resources/lib/searchwindow.py)
     from resources.lib import searchwindow
@@ -36,6 +45,12 @@ elif QUERY.startswith("?action=menu") and on_app_tile():
     from resources.lib import appsrow
 
     appsrow.menu()
+elif QUERY.startswith("?action=menu") and on_service_card():
+    # The long press of OK on another service's card in Seguir viendo: Seguir en Netflix, Ocultar
+    # (resources/lib/servicecards.py), without the router
+    from resources.lib import servicecards
+
+    servicecards.menu()
 else:
     # A page or a page row kept from its last opening lists at once, without the router
     # (resources/lib/fastpage.py, kodyfin.pagecache); anything else, or one no longer good, goes on
