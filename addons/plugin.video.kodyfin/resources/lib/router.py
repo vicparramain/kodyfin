@@ -606,16 +606,13 @@ def without_disliked(index, items):
 def continue_row(api, localised):
     """Seguir viendo (spec: Seguir viendo): Kodyfin's cards by Netflix's rules, and with Ajustes' Otros
     servicios en Seguir viendo the cards of the household's other services (resources/lib/servicecards.py),
-    one row by the last activity (rows.by_activity), a title the server has never as a service's (the
-    server index, else the titles of Kodyfin's cards). In a row that mixes them each card says where it is:
+    one row by the last activity (rows.by_activity). A service's card shows even when the server has its
+    title (the user's choice, 1 December 2026: what is in progress there is that service's), unless Kodyfin's
+    own cards in the row have it: one card a title. In a row that mixes them each card says where it is:
     Kodyfin's K., or its service's official logo (L17)."""
     hidden = load_hidden()
-    entries, others, index = continue_entries(api, hidden)
-    try:
-        entries = one_copy_each(api, entries, index)
-    finally:
-        if index is not None:
-            index.close()
+    entries, others = continue_entries(api, hidden)
+    entries = one_copy_each(api, entries)
     keep_for_screensaver("continue", [entry.item for entry in entries])  # Kodyfin's alone: a slide asks the server
     shown, mixed = entries, False
     if others is not None:
@@ -651,13 +648,11 @@ def continue_row(api, localised):
 
 
 def continue_entries(api, hidden):
-    """(entries, others, index): Seguir viendo's cards, the most recent activity first
-    (rows.continue_watching): what is in progress, the next episode of each series, and the episodes watched
-    last, which date the next ones, asked for together. Titles untouched for a year are let go, and those
-    taken out of the row (hidden: load_hidden). others: the other services' cards that could show
-    (servicecards.Found, or None), read from files while the server answers, less the titles the server has
-    (the server index, opened for them then: index, for the caller to use and close; None without them or
-    before the service built it, when only the titles of Kodyfin's cards keep theirs out)."""
+    """(entries, others): Seguir viendo's cards, the most recent activity first (rows.continue_watching):
+    what is in progress, the next episode of each series, and the episodes watched last, which date the next
+    ones, asked for together. Titles untouched for a year are let go, and those taken out of the row (hidden:
+    load_hidden). others: the other services' cards that could show (servicecards.Found, or None), read from
+    files while the server answers."""
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=rows.CUTOFF_DAYS)).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT, since)
@@ -668,25 +663,7 @@ def continue_entries(api, hidden):
     except Exception as error:  # the companion's file must never keep Kodyfin's own cards from showing
         log("Seguir viendo: the other services: {!r}".format(error), xbmc.LOGWARNING)
         others = None
-    index = None
-    if others is not None:
-        # A title the server has never shows as a service's: the index says which, meanwhile too
-        from kodyfin import serverindex
-        index = serverindex.open_ready(SERVER_INDEX, api)
-        if index is not None:
-            try:
-                gone = others.without_server_titles(index)
-                if gone:
-                    log("Seguir viendo: {} cards of other services left out: the server has their titles".format(gone),
-                        xbmc.LOGDEBUG)
-            except Exception as error:  # sqlite3.Error: Kodyfin's cards' titles still keep theirs out
-                log("server index: {}".format(error), xbmc.LOGWARNING)
-    try:
-        return continue_after(api, hidden, since, resume, next_up, played), others, index
-    except Exception:
-        if index is not None:
-            index.close()
-        raise
+    return continue_after(api, hidden, since, resume, next_up, played), others
 
 
 def continue_after(api, hidden, since, resume, next_up, played):
@@ -733,16 +710,11 @@ def credit_marks(items):
     return found
 
 
-def one_copy_each(api, entries, index=None):
-    """Seguir viendo: a film started in two libraries' copies shows once, its latest play. index: the server
-    index the row opened already (its caller closes it), else opened here when two films could be one."""
+def one_copy_each(api, entries):
+    """Seguir viendo: a film started in two libraries' copies shows once, its latest play."""
+    from kodyfin import serverindex
     films = [entry.item.get("Id") for entry in entries if entry.item.get("Type") == "Movie"]
-    if len(films) < 2:
-        return entries
-    own = index is None
-    if own:
-        from kodyfin import serverindex
-        index = serverindex.open_ready(SERVER_INDEX, api)
+    index = serverindex.open_ready(SERVER_INDEX, api) if len(films) > 1 else None
     if not index:
         return entries
     try:
@@ -751,8 +723,7 @@ def one_copy_each(api, entries, index=None):
         log("server index: {}".format(error), xbmc.LOGWARNING)
         return entries
     finally:
-        if own:
-            index.close()
+        index.close()
     seen, kept = set(), []
     for entry in entries:  # latest first
         key = keys.get(entry.item.get("Id")) if entry.item.get("Type") == "Movie" else None
