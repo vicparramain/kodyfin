@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Enviar juegos: la página de la tele, en el ordenador y en el móvil</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* The page the TV serves (service.kodyfin's resources/sendgames/page.html), drawn twice in frames of its
+   own: a computer's browser 1240 px wide and a phone 390 px wide, so its own media queries pick the layout */
+.board{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--panel); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.caption{position:absolute; margin:0; font:500 17px/24px 'JetBrains Mono', monospace; letter-spacing:0.14em; text-transform:uppercase; color:var(--quiet); white-space:nowrap}
+.window{position:absolute; left:56px; top:104px; width:1240px; height:920px; border-radius:14px; overflow:hidden; background:var(--ground); box-shadow:0 0 0 1px var(--dialogline)}
+.chrome{position:absolute; left:0; top:0; width:1240px; height:52px; background:var(--surface)}
+.address{position:absolute; left:120px; top:10px; width:1000px; height:32px; border-radius:16px; background:var(--ground); display:flex; align-items:center; padding:0 18px; box-sizing:border-box; font:400 15px/1 'Inter', sans-serif; color:var(--meta)}
+.phone{position:absolute; left:1424px; top:92px; width:414px; height:868px; border-radius:56px; background:var(--surface); box-shadow:0 0 0 1px var(--dialogline)}
+.screen{position:absolute; left:12px; top:12px; width:390px; height:844px; border-radius:44px; overflow:hidden; background:var(--ground)}
+iframe{border:0; display:block; background:var(--ground)}
+</style>
+</helmet>
+<div class="board" style="{{vars}}">
+<p class="caption" style="left:56px; top:64px">En el ordenador · {{title}}</p>
+<div class="window">
+<div class="chrome">
+<span class="abs" style="left:24px; top:20px; width:12px; height:12px; border-radius:6px; background:var(--line)"></span>
+<span class="abs" style="left:44px; top:20px; width:12px; height:12px; border-radius:6px; background:var(--line)"></span>
+<span class="abs" style="left:64px; top:20px; width:12px; height:12px; border-radius:6px; background:var(--line)"></span>
+<div class="address">192.168.1.50:8090</div>
+</div>
+<iframe class="abs" style="left:0; top:52px" width="1240" height="868" srcdoc="{{desktop}}"></iframe>
+</div>
+<p class="caption" style="left:1424px; top:52px">En el móvil{{phoneTitle}}</p>
+<div class="phone"><div class="screen">
+<div class="abs" style="left:0; top:0; width:390px; height:48px; background:var(--ground)"></div>
+<p class="abs" style="left:32px; top:14px; font:600 15px/20px 'Inter', sans-serif; color:var(--text)">22:15</p>
+<div class="abs" style="left:16px; top:48px; width:358px; height:36px; border-radius:18px; background:var(--surface); display:flex; align-items:center; justify-content:center; font:400 14px/1 'Inter', sans-serif; color:var(--meta)">192.168.1.50:8090</div>
+<iframe class="abs" style="left:0; top:92px" width="390" height="752" srcdoc="{{phone}}"></iframe>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["code","drop","sending","done"],"default":"code","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = window.KODYFIN_THEMES;
+    const accent = this.props.accent ?? 'mint';
+    const view = this.props.view ?? 'code';
+    // The page is drawn in the dark mode, the accent the TV's (kodyfin.palette, as the server writes it)
+    const P = Object.assign({}, T.modes.dark, { accent: T.accents[accent].dark });
+    const vars = Object.entries(P).map(([k, v]) => '--' + k + ':' + v).join('; ');
+
+    // ----- the page's style, as page.html carries it ------------------------------------------------
+    const css = `
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0; background:var(--ground); color:var(--text)}
+body{font:400 17px/1.5 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%}
+.page{max-width:760px; margin:0 auto; padding:40px 32px 64px}
+.brand{margin:0 0 56px; font:800 24px/1 'Archivo', 'Inter', sans-serif; font-stretch:125%; letter-spacing:-0.01em}
+.brand b{color:var(--accent)}
+.eyebrow{margin:0 0 12px; font:500 13px/1.3 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--quiet)}
+h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01em}
+.lead{margin:0 0 32px; max-width:620px; font-size:19px; line-height:1.5; color:var(--body)}
+.digits{display:flex; gap:12px; margin:0 0 28px}
+.digits input{width:72px; height:88px; padding:0; border:0; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); color:var(--text); font:500 48px/1 'JetBrains Mono', monospace; text-align:center; caret-color:var(--accent)}
+.digits input:focus, .digits input.focus{outline:none; box-shadow:inset 0 0 0 2px var(--text)}
+.error{min-height:26px; margin:0 0 20px; color:var(--text); font-weight:500}
+.error[hidden]{display:block; visibility:hidden}
+.error::before{content:''; display:inline-block; width:8px; height:8px; margin:0 10px 2px 2px; border-radius:4px; background:var(--accent)}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; height:52px; padding:0 24px; border:0; border-radius:14px; font:600 17px/1 'Inter', sans-serif; cursor:pointer; text-decoration:none}
+.btn svg{flex:none}
+.primary{background:var(--text); color:var(--ink)}
+.secondary{background:transparent; color:var(--body); box-shadow:inset 0 0 0 1.5px var(--line); font-weight:500}
+.secondary:hover{background:var(--selected)}
+.drop{display:flex; flex-direction:column; align-items:center; padding:56px 32px 48px; border-radius:20px; background:var(--surface); outline:2px dashed var(--line); outline-offset:-2px; text-align:center}
+.drop.over{background:var(--avatar); outline-color:var(--accent)}
+.drop h2{margin:22px 0 8px; font:600 24px/1.25 'Inter', sans-serif}
+.drop p{margin:0 0 28px; max-width:470px; color:var(--meta); font-size:16px}
+.drop .icon{width:64px; height:64px; border-radius:32px; background:var(--selected); display:flex; align-items:center; justify-content:center; color:var(--text)}
+.drop.over .icon{background:var(--accent); color:var(--ink)}
+.choose{display:flex; gap:12px; flex-wrap:wrap; justify-content:center}
+.tap{display:none}
+.notes{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:20px 4px 0; color:var(--meta); font-size:15px}
+.notes span{display:inline-flex; align-items:center; gap:10px}
+.total{margin:4px 0 10px}
+.bar{height:6px; border-radius:3px; background:var(--herotrack); overflow:hidden}
+.bar i{display:block; height:100%; border-radius:3px; background:var(--accent)}
+.meta{margin:0; font:500 14px/1.4 'JetBrains Mono', monospace; color:var(--meta)}
+.keep{display:flex; align-items:center; gap:12px; margin:22px 0 26px; padding:14px 18px; border-radius:14px; background:var(--surface); color:var(--body); font-size:15px}
+.files{list-style:none; margin:0 0 28px; padding:0; border-radius:14px; background:var(--surface)}
+.files li{display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:4px 14px; min-height:56px; padding:9px 18px; border-top:1px solid var(--dialogline)}
+.files li:first-child{border-top:0}
+.files .name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500}
+.files .side{font:500 13px/1.3 'JetBrains Mono', monospace; color:var(--meta); text-align:right; white-space:nowrap}
+.files .mark{width:24px; height:24px; border-radius:12px; display:flex; align-items:center; justify-content:center}
+.files .sent .mark{background:var(--accent); color:var(--ink)}
+.files .sending .mark{box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent)}
+.files .queued .mark{box-shadow:inset 0 0 0 1.5px var(--line)}
+.files .queued .name{color:var(--meta); font-weight:400}
+.files .refused .mark{box-shadow:inset 0 0 0 1.5px var(--meta); color:var(--text); font:700 14px/1 'Inter', sans-serif}
+.files .bar{grid-column:2 / 4; height:4px}
+.files .why{grid-column:2 / 4; margin-top:-2px; color:var(--meta); font-size:15px}
+.more{margin:-16px 0 28px 4px; color:var(--quiet); font-size:15px}
+.check{width:64px; height:64px; margin:0 0 24px; border-radius:32px; background:var(--accent); color:var(--ink); display:flex; align-items:center; justify-content:center}
+.quiet{margin:0 0 10px; color:var(--meta); font-size:16px}
+.actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:28px}
+@media (max-width:560px){
+  .page{padding:22px 20px 40px}
+  .brand{margin-bottom:36px; font-size:21px}
+  h1{font-size:30px}
+  .lead{font-size:17px; margin-bottom:26px}
+  .digits{gap:10px}
+  .digits input{width:64px; height:80px; font-size:42px}
+  .btn{height:52px; width:100%}
+  .drop{padding:36px 20px 28px}
+  .drop h2{font-size:21px}
+  .choose{width:100%}
+  .notes{flex-direction:column; gap:10px}
+  .files li{grid-template-columns:24px minmax(0,1fr); padding:10px 14px; gap:2px 12px}
+  .files .side{grid-column:2; text-align:left}
+  .files .bar, .files .why{grid-column:2}
+  .actions{flex-direction:column}
+}
+@media (max-width:560px), (pointer:coarse){
+  .drag, .folder{display:none}
+  .tap{display:inline}
+}`;
+    const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">';
+
+    // ----- its icons (24-unit paths, Lucide's style) -----------------------------------------------------
+    const svg = (d, size, width) => '<svg aria-hidden="true" width="' + (size || 20) + '" height="' + (size || 20) +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (width || 2) +
+      '" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"></path></svg>';
+    const I = {
+      upload: 'M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+      files: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5',
+      folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      tv: 'M3 5h18v12H3zM8 21h8M12 17v4',
+      disk: 'M4 15h16M4 15l2.5-9h11L20 15v4H4zM16.5 17.5h.01',
+      check: 'M5 12.5l4.5 4.5L19 7.5',
+      arrow: 'M12 19V6M6.5 11.5L12 6l5.5 5.5',
+      plus: 'M12 5v14M5 12h14'
+    };
+    const head = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      fonts + '<style>:root{' + vars + '}' + css + '</style></head><body><main class="page">' +
+      '<p class="brand">Kodyfin<b>.</b></p>';
+    const tail = '</main></body></html>';
+    const row = (state, name, side, extra) => '<li class="' + state + '"><span class="mark">' +
+      (state === 'sent' ? svg(I.check, 14, 3) : state === 'sending' ? svg(I.arrow, 14, 2.6) : state === 'refused' ? '!' : '') +
+      '</span><span class="name">' + name + '</span><span class="side">' + side + '</span>' + (extra || '') + '</li>';
+
+    const views = {
+      code: (phone) => '<p class="eyebrow">Enviar juegos a la tele</p><h1>Escribe el código de la tele</h1>' +
+        '<p class="lead">Lo ves en la tele, en Ajustes › Juegos › Enviar juegos desde el ordenador. Solo hace falta la primera vez en este navegador.</p>' +
+        '<div class="digits"><input value="4" inputmode="numeric"><input value="8" inputmode="numeric"><input value="2" inputmode="numeric">' +
+        (phone ? '<input value="7" inputmode="numeric"></div><p class="error">Ese no es el código. Mira la tele y prueba otra vez.</p>'
+               : '<input class="focus" value="" inputmode="numeric"></div><p class="error" hidden></p>') +
+        '<button class="btn primary">Emparejar</button>',
+      drop: (phone) => '<p class="eyebrow">Enviar juegos a la tele</p><h1>Envía tus juegos</h1>' +
+        '<p class="lead">Llegan a la carpeta Juegos de la tele, y Kodyfin los coloca por consola.</p>' +
+        '<div class="drop' + (phone ? '' : ' over') + '"><span class="icon">' + svg(I.upload, 30, 1.8) + '</span>' +
+        '<h2><span class="drag">Arrastra aquí tus juegos o carpetas enteras</span><span class="tap">Elige tus juegos</span></h2>' +
+        '<p>Solo se envían los juegos: lo demás que haya en las carpetas, como textos e imágenes, se queda fuera.</p>' +
+        '<div class="choose"><button class="btn primary">' + svg(I.files, 20, 2) + 'Elegir archivos</button><button class="btn secondary folder">' + svg(I.folder, 20, 2) + 'Elegir carpeta</button></div></div>' +
+        '<div class="notes"><span>' + svg(I.tv, 20, 1.8) + 'Deja la tele encendida mientras se envían.</span><span>' + svg(I.disk, 20, 1.8) + 'Quedan 23,4 GB libres en la tele</span></div>',
+      sending: () => '<p class="eyebrow">Enviar juegos a la tele</p><h1>Enviando 3 de 15</h1>' +
+        '<div class="total"><div class="bar"><i style="width:38%"></i></div></div><p class="meta">1,2 GB de 3,4 GB · quedan unos 2 minutos</p>' +
+        '<p class="keep">' + svg(I.tv, 20, 1.8) + 'Deja la tele encendida y esta página abierta hasta que termine.</p>' +
+        '<ul class="files">' +
+        row('sent', 'Chrono Trigger (USA).sfc', '4 MB') +
+        row('sent', 'Super Metroid (Japan, USA).sfc', '3 MB') +
+        row('sending', 'Final Fantasy VII (Spain) (Disc 1).chd', '56 % · 512 MB', '<div class="bar"><i style="width:56%"></i></div>') +
+        row('sending', 'Final Fantasy VII (Spain) (Disc 2).chd', '12 % · 498 MB', '<div class="bar"><i style="width:12%"></i></div>') +
+        row('queued', 'Final Fantasy VII (Spain) (Disc 3).chd', '501 MB') +
+        row('queued', 'Final Fantasy VII (Spain).m3u', '1 KB') +
+        row('queued', 'Castlevania - Symphony of the Night (Spain).chd', '610 MB') +
+        '</ul><p class="more">y 8 más · 12 archivos se quedan fuera porque no son juegos (.txt, .nfo, .jpg)</p>' +
+        '<button class="btn secondary">Cancelar</button>',
+      done: () => '<span class="check">' + svg(I.check, 34, 2.6) + '</span><h1>15 juegos enviados</h1>' +
+        '<p class="lead">Kodyfin los está colocando en Juegos. En un momento los tienes en la tele.</p>' +
+        '<p class="eyebrow">No se han enviado · 2</p><ul class="files">' +
+        row('refused', 'Grandia (Spain) (Disc 1).iso', '4,4 GB', '<span class="why">Es demasiado grande: la tele acepta hasta 4 GB por archivo.</span>') +
+        row('refused', 'Metal Gear Solid (Spain) (Disc 2).chd', '612 MB', '<span class="why">Se cortó la conexión. Vuelve a enviarlo.</span>') +
+        '</ul><p class="quiet">3 ya estaban en la tele, y no se han vuelto a enviar.</p>' +
+        '<p class="quiet">12 archivos se quedaron fuera porque no son juegos (.txt, .nfo, .jpg).</p>' +
+        '<div class="actions"><button class="btn primary">' + svg(I.plus, 20, 2.2) + 'Enviar más juegos</button></div>'
+    };
+    const titles = { code: 'el código, la primera vez', drop: 'arrastrando una carpeta', sending: 'enviando', done: 'terminado' };
+    const phoneTitles = { code: ' · un código que no es', drop: '', sending: '', done: '' };
+    return { vars: vars, desktop: head + views[view](false) + tail, phone: head + views[view](true) + tail,
+      title: titles[view], phoneTitle: phoneTitles[view] };
+  }
+}
+</script>
+</body>
+</html>

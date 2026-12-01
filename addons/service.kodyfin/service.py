@@ -108,6 +108,11 @@ publishes Window(Home)'s kodyfin.weather.* from what it keeps, at once at start,
 every half hour while Kodi is in use and idle (the place from the network once a day at most, or the
 city typed in Ajustes), never while the device sleeps nor on Inicio's load.
 
+Enviar juegos (resources/lib/sendgamesservice.py, kodyfin.sendgames): a page on the home network where a
+computer or a phone sends game files to Juegos, paired once with a code the dialog Enviar juegos shows
+(ActivateWindow(1135)); the server runs from the first quiet moment once a browser is paired, or from the
+dialog's opening, and asks the intake to look (games.scan) as each batch ends.
+
 The frame-rate diagnosis (tools/fpsdiag.py, kodyfin.diag): the hidden setting diag_quiet holds the
 background work it names (the daily work, Trakt, where to watch, the apps' looks, the start-up
 picture's watch, the weather) while the tool measures Inicio, and NotifyAll(service.kodyfin,
@@ -130,6 +135,7 @@ import xbmcvfs
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
                            weatherservice)
+from resources.lib import sendgamesservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -1107,6 +1113,7 @@ class Monitor(xbmc.Monitor):
         self.weather = weather
         self.marks = None  # the services' marks (resources/lib/marksservice.py)
         self.games = None  # Juegos' intake (resources/lib/gamesservice.py)
+        self.sendgames = None  # Enviar juegos: the dialog's open, close and forget (resources/lib/sendgamesservice.py)
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
 
@@ -1139,6 +1146,8 @@ class Monitor(xbmc.Monitor):
                 self.marks.on_notification(sender, method, data)
             if self.games:
                 self.games.on_notification(sender, method, data)
+            if self.sendgames:
+                self.sendgames.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
@@ -1241,6 +1250,9 @@ def main():
     monitor.games = intake
     sorter = threading.Thread(target=intake.run, name="kodyfin-games")
     sorter.start()
+    # Enviar juegos: the page for the household's games, from the first quiet moment or the dialog's opening
+    monitor.sendgames = sendgamesservice.SendGames(quiet_for=QUIET_FOR)
+    monitor.sendgames.start()
     # The service lives as long as Kodi: what it loaded to start (some 25,000 objects) never goes,
     # so the collector need not walk it again at each full collection (holding the GIL the
     # plugin's calls share)
@@ -1315,6 +1327,7 @@ def main():
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
     home_apps.stop()
     monitor.rail.stop()
+    monitor.sendgames.join()  # its server stops within a second or two, an upload under way cut
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most
