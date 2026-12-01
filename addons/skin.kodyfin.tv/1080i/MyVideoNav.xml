@@ -712,14 +712,17 @@
       <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
-      <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's icon, and the
-           window's way back from the rail starts afresh (kodyfin.railfrom, 9901). For a plugin path
-           Kodi focuses this button twice: as the window opens, the last listing still on show, and
-           again once the page's listing came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs
-           RestoreControlStates after its Refresh). The stay holds until that second time
-           (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
-      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
-      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games)">SetFocus(9004)</onfocus>
+      <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's or Juegos' icon while
+           the page loads, and goes into it once its listing is the page's: view 57, its first title;
+           Juegos' first game, or Enviar juegos while it has none (Rail in Includes.xml). For a plugin path Kodi focuses this button twice: as the window opens, the
+           last listing still on show, whose page must not take it, and again once the page's listing
+           came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs RestoreControlStates after its Refresh,
+           PageCurrent). The window's way back from the rail starts afresh (kodyfin.railfrom, 9901). -->
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !$EXP[PageCurrent]">SetFocus(9002)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + $EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + !$EXP[PageCurrent]">SetFocus(9004)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
       <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
