@@ -1149,3 +1149,24 @@ msgstr ""
 msgctxt "#30918"
 msgid "Add app"
 msgstr ""
+
+# Seguir viendo with the other services (boards L17 and L18): the hero's line over the title, what OK does, and the long press's menu
+msgctxt "#30940"
+msgid "Continue watching on {name}"
+msgstr ""
+
+msgctxt "#30941"
+msgid "OK opens it in {name}, where you left it."
+msgstr ""
+
+msgctxt "#30942"
+msgid "Continue on {name}"
+msgstr ""
+
+msgctxt "#30943"
+msgid "Hide from Continue watching"
+msgstr ""
+
+msgctxt "#30944"
+msgid "back when you watch more"
+msgstr ""
