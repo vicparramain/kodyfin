@@ -2105,7 +2105,8 @@ def build_parser():
     parser.add_argument("--any-branch", action="store_true")
     parser.add_argument("--lock", help="pc: the PC Kodi's lock folder")
     parser.add_argument("--against", default="main", help="compare: the commit whose skin is A (main)")
-    parser.add_argument("--order", help="compare: the runs, A main's skin, B this one's, C --awake's (ABBAAB)")
+    parser.add_argument("--order", help="compare: the runs, A --against's skin, B it without the preload, C this "
+                                         "checkout's, D --awake's, E --saver-hide's (ABCCBA)")
     parser.add_argument("--walks", type=int, default=COMPARE_WALKS, help="compare: walks a run")
     parser.add_argument("--screensaver", type=float, default=SCREENSAVER_S,
                         help="compare: seconds of Kodyfin's screensaver before the walk that wakes it (0: none)")
