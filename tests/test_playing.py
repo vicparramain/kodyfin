@@ -22,7 +22,7 @@ def test_an_episode_as_in_mockups_07_and_17(spanish):
     assert found["heading"] == "La niebla"
     assert found["rating"] == "8,1"
     assert found["meta"] == "2025 · 52 min · Drama"
-    assert found["age"] == "12" and found["agew"] == "40"
+    assert found["age"] == "12" and found["agew"] == "48"
     assert found["facts"] == "Emitido el 14 mar 2025 · Dirección Ana Rubio"
     assert found["plot"] == "La niebla deja el pueblo incomunicado durante tres días."
     assert found["plotlines"] == "2"
@@ -71,7 +71,7 @@ def apparition():
 def test_the_info_panels_row_drops_the_genre_before_the_badge_is_cut(spanish):
     found = playing.describe(apparition(), spanish)
     assert found["meta"] == "2012 · 1 h 22 min"  # "· Suspense" no longer pushes the badge out
-    assert found["age"] == "16" and found["agew"] == "40"
+    assert found["age"] == "16" and found["agew"] == "48"
     assert row_width(found) <= playing.PANEL
     # The line under the OSD's title still says what the item page says
     assert found["line"] == "2012 · 1 h 22 min"
@@ -90,7 +90,7 @@ def test_long_values_fit_every_line_of_the_info_panel(spanish):
                 People=[{"Type": "Director", "Name": "Joel Coen"}, {"Type": "Director", "Name": "Ethan Coen"},
                         {"Type": "Writer", "Name": "Joel Coen"}, {"Type": "Writer", "Name": "Ethan Coen"}])
     found = playing.describe(film, spanish)
-    assert found["age"] == "TV-MA" and found["agew"] == "72"
+    assert found["age"] == "TV-MA" and found["agew"] == "88"
     assert found["meta"] == "2012 · 2 h 39 min"  # the genre went, the badge stayed whole
     assert row_width(found) <= playing.PANEL
     # The second writer goes first
@@ -195,8 +195,30 @@ def test_cast_rows_as_in_mockup_08(spanish):
         "Marta Solís", "como Inés", "img://p1", "MS")
     assert (rows["p2"], rows["p2.role"], rows["p2.photo"], rows["p2.initials"]) == ("Iker Domínguez", "", "", "ID")
     assert rows["p2.tone"] and rows["p3"] == "" and rows["p20.photo"] == "" and rows["p3.path"] == ""
-    assert len(rows) == 1 + 6 * playing.CAST_ROWS
+    assert rows["p1.name2"] == rows["p2.name2"] == ""  # each name takes one line
+    assert len(rows) == 1 + 7 * playing.CAST_ROWS
     assert playing.cast_rows({"People": []}, spanish, None)["pcount"] == ""
+
+
+def test_long_names_take_two_lines_and_long_roles_end_in_whole_words(spanish):
+    """The Reparto's rows in the player's type scale (the user, 1 December 2026: "el reparto se ve
+    muy pequeño"): nothing is cut at the row's edge."""
+    episode = la_niebla()
+    episode["People"][2:] = [
+        {"Type": "Actor", "Name": "María de los Ángeles Fernández de la Fuente Villaverde", "Role": "Inés"},
+        {"Type": "Actor", "Name": "Lin Wu", "Role": "Mary Margaret Blanchard / Snow White / the Queen's Spy"}]
+    rows = playing.cast_rows(episode, spanish, lambda *args, **size: "")
+    font, size, width = playing.CAST_NAME
+    assert rows["p1"] and rows["p1.name2"]
+    assert all(fit.width(line, font, size) <= width for line in (rows["p1"], rows["p1.name2"]))
+    assert " ".join([rows["p1"], rows["p1.name2"]]) == episode["People"][2]["Name"]
+    assert rows["p2"] == "Lin Wu" and rows["p2.name2"] == ""
+    role = rows["p2.role"]
+    assert role.endswith(fit.ELLIPSIS) and fit.width(role, *playing.CAST_ROLE[:2]) <= playing.CAST_ROLE[2]
+    assert ("como Mary Margaret Blanchard / Snow White / the Queen's Spy").startswith(role[:-1])
+    # Even two lines are not enough: the second ends in whole words and an ellipsis
+    lines = playing.cast_name_lines("Ana " * 40)
+    assert len(lines) == 2 and lines[1].endswith(fit.ELLIPSIS)
 
 
 def query(path):
@@ -345,7 +367,8 @@ def test_a_finished_episode_starts_over_and_long_titles_fit(spanish):
     rows = playing.episode_rows(items, spanish, lambda *args, **size: "", "elsewhere")
     assert rows["e3.ticks"] == "0" and rows["e3.percent"] == "20"  # the bar, but OK starts it over
     assert rows["eat"] == ""  # this season does not hold the one playing
-    assert rows["e4"].endswith(fit.ELLIPSIS) and fit.width(rows["e4"], *playing.EPISODE_TITLE[:2]) <= 352
+    assert rows["e4"].endswith(fit.ELLIPSIS)
+    assert fit.width(rows["e4"], *playing.EPISODE_TITLE[:2]) <= playing.EPISODE_TITLE[2]
 
 
 def test_a_season_longer_than_the_panel_shows_the_one_playing(spanish):
