@@ -399,3 +399,17 @@ def test_several_titles_with_none_certain_keep_the_card_and_so_does_a_hidden_lib
     assert not apps.server_has(card("Dune", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
     assert not apps.server_has(card("Estreno", 5), [copy("Estreno", library="estrenos")], hidden_libraries={"estrenos"})
     assert not apps.server_has(card("Nada", 5), [])
+
+
+def test_one_title_is_one_group_or_one_year_and_a_card_year_needs_the_copys():
+    # A copy the server could not identify is grouped apart by its title and year: the same year, one title
+    found = card("Cierzo", 5)
+    assert apps.server_has(found, [copy("Cierzo", group="Movie:tmdb:1"), copy("Cierzo", group="Movie:title:cierzo:2024")])
+    # One title whose copies disagree on its year (TMDb's id groups them): still one title
+    assert apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
+                                   copy("Cierzo", year=2024, group="Movie:tmdb:1")])
+    # Other groups and other years: two titles, none certain
+    assert not apps.server_has(found, [copy("Cierzo", year=2023, group="Movie:tmdb:1"),
+                                       copy("Cierzo", year=2024, group="Movie:tmdb:2")])
+    # A card that names its year needs a copy of that year: one without any is no match
+    assert not apps.server_has(card("Cierzo (2024)", 5), [copy("Cierzo", year=None)])
