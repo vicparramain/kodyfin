@@ -247,7 +247,9 @@ class Games(object):
         for unit in moved:
             entry = games.BY_KEY[unit[0].system]
             if entry.status == games.PLAYS:
-                new.append((games.title_for(unit[0].target if len(unit) == 1 else unit[0].unit, entry.key), entry.name))
+                game = (games.title_for(unit[0].target if len(unit) == 1 else unit[0].unit, entry.key), entry.name)
+                if game not in new:  # a game's versions are one game, as Juegos lists them
+                    new.append(game)
             else:
                 kept_aside.setdefault(entry.status, []).append(entry.name)
         if len(new) == 1:
