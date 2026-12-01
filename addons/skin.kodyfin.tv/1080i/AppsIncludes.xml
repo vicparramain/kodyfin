@@ -15,14 +15,18 @@
       <height>180</height>
       <texture>$INFO[ListItem.Art(surface)]</texture>
     </control>
-    <!-- An icon above its name, both clear of the chips' corner (from 134) -->
-    <control type="image">
+    <!-- An icon above its name, both clear of the chips' corner (from 134); twice its size, drawn at half
+         (HalfSize) -->
+    <control type="group">
       <left>80</left>
       <top>18</top>
-      <width>160</width>
-      <height>76</height>
-      <texture background="true">$INFO[ListItem.Art(icon)]</texture>
-      <aspectratio>keep</aspectratio>
+      <control type="image">
+        <width>320</width>
+        <height>152</height>
+        <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+        <aspectratio>keep</aspectratio>
+        <include>HalfSize</include>
+      </control>
     </control>
     <control type="label">
       <left>16</left>
@@ -49,11 +53,14 @@
       <textcolor>dark.text</textcolor>
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
+    <!-- The banner, 640x360 drawn at half (HalfSize): the companion's own size, which the GPU halves at
+         rest and draws at 0.53 with the focus's zoom -->
     <control type="image">
-      <width>320</width>
-      <height>180</height>
+      <width>640</width>
+      <height>360</height>
       <texture diffuse="masks/app.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <include>HalfSize</include>
     </control>
     <include>AppMarks</include>
   </include>
@@ -136,13 +143,16 @@
       <height>99</height>
       <texture>$INFO[ListItem.Art(surface)]</texture>
     </control>
-    <control type="image">
+    <control type="group">
       <left>44</left>
       <top>9</top>
-      <width>88</width>
-      <height>44</height>
-      <texture background="true">$INFO[ListItem.Art(icon)]</texture>
-      <aspectratio>keep</aspectratio>
+      <control type="image">
+        <width>176</width>
+        <height>88</height>
+        <texture background="true">$INFO[ListItem.Art(icon)]</texture>
+        <aspectratio>keep</aspectratio>
+        <include>HalfSize</include>
+      </control>
     </control>
     <control type="label">
       <left>8</left>
@@ -169,10 +179,11 @@
       <label>$INFO[ListItem.Property(title)]</label>
     </control>
     <control type="image">
-      <width>176</width>
-      <height>99</height>
+      <width>352</width>
+      <height>198</height>
       <texture diffuse="masks/app-small.png" background="true">$INFO[ListItem.Art(thumb)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <include>HalfSize</include>
     </control>
   </include>
   <include name="AjustesAppLayouts">

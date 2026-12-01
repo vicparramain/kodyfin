@@ -294,18 +294,22 @@
           <onfocus>ClearProperty(kodyfin.rail.go,home)</onfocus>
         </control>
         <!-- While a rest's next place loads (kodyfin.rail.going: Mi lista's listing, Buscar's and Ajustes'
-             scripts starting), three quiet dots where the page was, after 400 ms: a short switch shows
-             none. The next window draws them from its first frame while the name holds, so they carry
-             over, and they fade as its page comes in. -->
+             scripts starting) and while Mi lista's rows fill, the busy dialog's pill (BusyPill) at the busy
+             dialog's place, after 400 ms: a short switch shows none. The busy dialog draws nothing while
+             the switch's name holds (DialogBusy.xml), so one pill shows per wait: two out of step, the
+             dialog's in the middle and these 76 px right of it, read as doubled, misaligned dots (the
+             user, 1 December 2026). A window opening with the name set waits its 400 ms too (WindowOpen:
+             Kodi gives a control that is visible as its window opens no Visible animation). -->
         <control type="group">
-          <left>1004</left>
-          <top>532</top>
+          <left>904</left>
+          <top>512</top>
           <!-- Hidden by <visible>, not by a fade as the rail's looks (RailFade): the dots loop, and a group
                drawn at nothing would keep them animating, and Kodi drawing, on every frame -->
           <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListRowsReady]]</visible>
+          <animation type="WindowOpen" reversible="false"><effect type="fade" start="0" end="100" time="300" delay="400"/></animation>
           <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
           <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
-          <include>BusyDots</include>
+          <include>BusyPill</include>
         </control>
         <!-- To the rail at the place on show: Left from the first card of a page's row, where the
              window has more than one place (the video window); Inicio where none is marked -->
@@ -771,6 +775,20 @@
     <include content="NewTag"><param name="top" value="319"/></include>
   </include>
 
+  <!-- A picture Kodi loads in the background (background="true") is decoded at its control's size: Kodi 22's
+       CGUITexture asks the large texture manager for its width and height, and CImageLoader has swscale
+       shrink the picture to them (bicubic). So the 1.06 focus zoom stretched a picture decoded at its
+       drawn size, and the GPU's bilinear upscale softened it: on the TV the focused Netflix tile's edges
+       rose over 2.8 px of 4K where a decode of twice the size gives 2.25 (the user, 1 December 2026: the
+       apps' logos "se siguen viendo borrosos"). A control twice the size, drawn at half by this zoom about
+       its own corner (put it at 0,0 in a group of its place), makes Kodi keep a decode of twice the size,
+       which the GPU only ever reduces: 2:1 at rest, 1.89:1 with the focus. A list clips what it draws to
+       its rect in its items' coordinates before their animations, so the list must reach past the whole
+       control (Inicio's apps row 368 tall, Ajustes' 202, Mover's 376; a poster's mark at 12 fits). -->
+  <include name="HalfSize">
+    <animation effect="zoom" start="50" end="50" center="0,0" time="0" condition="true">Conditional</animation>
+  </include>
+
   <!-- Where a title is (L31, Mi lista para todo), at the watched mark's place: in Mi lista, Kodyfin's K.
        on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
        sources), its dot the accent, and on the titles from elsewhere their service's official logo
@@ -801,13 +819,16 @@
           <aspectratio align="left" aligny="top">keep</aspectratio>
         </control>
       </control>
-      <control type="image">
+      <control type="group">
         <left>12</left>
         <top>12</top>
-        <width>32</width>
-        <height>32</height>
-        <texture diffuse="masks/logo.png" background="true">$INFO[ListItem.Property(logo)]</texture>
-        <aspectratio>stretch</aspectratio>
+        <control type="image">
+          <width>64</width>
+          <height>64</height>
+          <texture diffuse="masks/logo.png" background="true">$INFO[ListItem.Property(logo)]</texture>
+          <aspectratio>stretch</aspectratio>
+          <include>HalfSize</include>
+        </control>
       </control>
       <control type="image">
         <left>12</left>
@@ -1215,6 +1236,21 @@
 
   <!-- Busy indicator (mockup 16): three 16 px dots that light up in turn, opacity only,
        240 ms each; the cycle is 960 ms, so it starts and ends with every dot dim -->
+  <!-- The busy indicator on its plate (mockup 16), at its origin: a pill of 112x56 and three dots in it.
+       The busy dialog draws it at 904,512, and the rail's wait at the same place (RailWait), one at a
+       time -->
+  <include name="BusyPill">
+    <control type="image">
+      <width>112</width>
+      <height>56</height>
+      <texture border="28" colordiffuse="chip">shapes/r28.png</texture>
+    </control>
+    <control type="group">
+      <left>24</left>
+      <top>20</top>
+      <include content="BusyDots"><param name="colour" value="dark.text"/></include>
+    </control>
+  </include>
   <include name="BusyDots">
     <!-- colour: the dots' (the player's cover passes dark.text) -->
     <param name="colour" default="text"/>
