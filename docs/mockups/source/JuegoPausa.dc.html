@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pausa en un juego: el menú y Cargar partida, oscuros en todos los modos</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* Kodi's game OSD (GameOSD.xml) in the player's look: dark in every mode, so it draws the dark twins
+   of the page's colours (--d*, kodyfin.palette's dark.<name>) */
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:#000000; color:var(--dtext); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.fill{position:absolute; left:0; top:0; width:100%; height:100%}
+.pix{image-rendering:pixelated; display:block}
+.row{position:absolute; left:1208px; width:656px; box-sizing:border-box; padding:0 20px; display:flex; align-items:center; gap:18px; border-radius:12px}
+.row .name{font:600 30px/34px 'Inter', sans-serif}
+.row .help{font:500 21px/26px 'JetBrains Mono', monospace}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- The game, paused: Kodi shows the console's 4:3 picture whole, 1440x1080 in the middle, black at
+     its sides (the stretch mode Normal), and the OSD pauses it while it shows -->
+<img class="pix abs" alt="" src="{{frame}}" style="left:240px; top:0; width:1440px; height:1080px">
+<div aria-hidden="true" class="fill" style="background:var(--dpaneldim)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:0; width:1920px; height:280px; background:linear-gradient(180deg, rgba(5,6,8,0.78) 0%, rgba(5,6,8,0) 100%)"></div>
+<p class="abs" style="left:96px; top:66px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:52px; text-transform:uppercase; white-space:nowrap">Faro de Estaño</p>
+<p class="abs" style="left:96px; top:120px; font:500 24px/32px 'JetBrains Mono', monospace; color:var(--dbody); white-space:nowrap">Super Nintendo · 42 min jugando</p>
+
+<!-- The side panel, the player's: 768 px from 1152, rows of 656 from 1208 -->
+<aside class="abs" style="left:1152px; top:0; width:768px; height:1080px; background:var(--dpanel); border-left:1px solid var(--dpanelline); box-shadow:-30px 0 80px rgba(0,0,0,0.5)"></aside>
+<p class="abs" style="left:1208px; top:56px; font:500 21px/30px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">{{eyebrow}}</p>
+<p class="abs" style="left:1208px; top:90px; font:600 44px/56px 'Inter', sans-serif; white-space:nowrap">{{heading}}</p>
+
+<!-- The menu: one list; OK on Seguir jugando, Back or Circle closes it and the game goes on -->
+<sc-if value="{{view === 'pausa'}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{items}}" as="r">
+<div class="row" style="top:{{r.y}}px; height:80px; background:{{r.focus ? 'var(--dtext)' : 'var(--dpanelrow)'}}; color:{{r.focus ? 'var(--dink)' : 'var(--dtext)'}}">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 28px"><path d="{{r.icon}}"></path></svg>
+<span style="display:flex; flex-direction:column; gap:2px; white-space:nowrap"><span class="name">{{r.name}}</span><span class="help" style="color:{{r.focus ? 'var(--dinksub)' : 'var(--dmeta)'}}">{{r.help}}</span></span>
+</div>
+</sc-for>
+</sc-if>
+
+<!-- Cargar partida: Kodi's in-game saves (DialogInGameSaves through DialogSelect.xml), each save with
+     the picture Kodi took of it, the newest first -->
+<sc-if value="{{view === 'partidas'}}" hint-placeholder-val="{{false}}">
+<sc-for list="{{saves}}" as="s">
+<div class="row" style="top:{{s.y}}px; height:112px; padding:0 20px 0 16px; background:{{s.focus ? 'var(--dtext)' : 'var(--dpanelrow)'}}; color:{{s.focus ? 'var(--dink)' : 'var(--dtext)'}}">
+<span style="position:relative; flex:0 0 160px; width:160px; height:90px; border-radius:8px; overflow:hidden; background:var(--davatar)"><img class="pix fill" alt="" src="{{frame}}" style="object-fit:cover; object-position:{{s.pos}}"></span>
+<span style="display:flex; flex-direction:column; gap:6px; white-space:nowrap"><span class="name">{{s.name}}</span><span class="help" style="font-size:24px; line-height:28px; color:{{s.focus ? 'var(--dinksub)' : 'var(--dmeta)'}}">{{s.when}}</span></span>
+</div>
+</sc-for>
+</sc-if>
+
+<p class="abs" style="left:1208px; top:1004px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">{{hint}}</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["pausa","partidas"],"default":"pausa","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const view = this.props.view ?? 'pausa';
+    // Dark in every mode: the mode does not matter here, only the accent
+    const V = J.vars(T, 'dark', this.props.accent ?? 'mint');
+    const icons = {
+      play: 'M7 5v14l11-7z',
+      save: 'M12 4v10M8 10.5l4 4 4-4M5 19.5h14',
+      load: 'M4 7h13v13H4zM8 4h9.5A2.5 2.5 0 0 1 20 6.5V16',
+      pad: 'M7.2 6.5h9.6a4.2 4.2 0 0 1 4.1 3.4l1.1 5.6a2.6 2.6 0 0 1-4.6 2.1l-1.6-2.1H8.2l-1.6 2.1a2.6 2.6 0 0 1-4.6-2.1l1.1-5.6a4.2 4.2 0 0 1 4.1-3.4zM7.6 9.4v3.8M5.7 11.3h3.8',
+      reset: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+      exit: 'M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9'
+    };
+    const items = [
+      ['play', 'Seguir jugando', 'Atrás o el círculo también vuelven al juego'],
+      ['save', 'Guardar partida', 'Una partida nueva con lo que ves ahora'],
+      ['load', 'Cargar partida', '4 partidas · la última hoy, 21:40'],
+      ['pad', 'Mando', 'Qué hace cada botón en este juego'],
+      ['reset', 'Reiniciar', 'Como apagar y encender la consola'],
+      ['exit', 'Salir del juego', 'Se guarda donde estás, para seguir luego']
+    ].map((r, i) => ({ icon: icons[r[0]], name: r[1], help: r[2], y: 176 + i * 88, focus: i === 0 }));
+    const saves = [['Guardada al salir', 'hoy, 21:40 · la última', '50% 50%'], ['Partida 3', 'ayer, 23:05', '0% 30%'],
+                   ['Partida 2', '28 nov, 19:12', '100% 70%'], ['Partida 1', '20 nov, 22:47', '20% 100%']]
+      .map((s, i) => ({ name: s[0], when: s[1], pos: s[2], y: 176 + i * 120, focus: i === 0 }));
+    const pausa = view === 'pausa';
+    return {
+      view: view, vars: V.css, frame: J.frame('faro'), items: items, saves: saves,
+      eyebrow: pausa ? 'SUPER NINTENDO · EN PAUSA' : 'FARO DE ESTAÑO · 4 PARTIDAS',
+      heading: pausa ? 'Pausa' : 'Cargar partida',
+      hint: pausa ? 'Mantén Atrás para salir del juego' : 'Mantén OK para cambiarle el nombre o borrarla'
+    };
+  }
+}
+</script>
+</body>
+</html>

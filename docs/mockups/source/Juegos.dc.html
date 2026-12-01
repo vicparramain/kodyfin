@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Juegos: el sitio del riel, Seguir jugando y una fila por sistema</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* Colours from TemaPaleta.js (kodyfin.palette): the page follows the mode; what lies on artwork keeps
+   its dark scrim and light text in every mode */
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--ground); color:var(--text); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.fill{position:absolute; left:0; top:0; width:100%; height:100%}
+.pix{image-rendering:pixelated; object-fit:cover; display:block}
+.display{font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; text-transform:uppercase; letter-spacing:-0.01em; white-space:nowrap}
+.mono{font-family:'JetBrains Mono', monospace; font-weight:500}
+.rowtitle{position:absolute; height:48px; display:flex; align-items:baseline; gap:14px; white-space:nowrap}
+.rowtitle b{font:600 32px/48px 'Inter', sans-serif; color:var(--text)}
+.rowtitle i{font:500 21px/48px 'JetBrains Mono', monospace; font-style:normal; color:var(--quiet)}
+.card{position:absolute; width:352px; height:198px; border-radius:14px; overflow:hidden; background:var(--avatar)}
+.box{position:absolute; border-radius:12px; overflow:hidden; background:var(--avatar)}
+.focus{box-shadow:0 0 0 4px var(--text); transform:scale(1.06); z-index:3}
+.ctitle{position:absolute; left:18px; right:18px; bottom:20px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:22px; line-height:1.04; text-transform:uppercase; color:#FFFFFF}
+.caption{position:absolute; margin:0; height:26px; font:500 19px/26px 'JetBrains Mono', monospace; color:var(--body); white-space:nowrap}
+.caption span{color:var(--meta)}
+/* A box: its picture, a shade for the title at the top, the title and the publisher's mark */
+.boxtitle{position:absolute; left:14px; right:14px; top:14px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; line-height:1.02; text-transform:uppercase; color:#FFFFFF; text-shadow:0 2px 0 rgba(0,0,0,0.55)}
+.boxpub{position:absolute; left:12px; bottom:12px; height:20px; padding:0 7px; border-radius:4px; background:rgba(10,11,14,0.7); font:600 11px/20px 'JetBrains Mono', monospace; letter-spacing:0.12em; color:rgba(255,255,255,0.86)}
+.label{position:absolute; margin:0; font:500 15px/20px 'JetBrains Mono', monospace; letter-spacing:0.14em; color:var(--quiet); white-space:nowrap}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- ======================= Juegos, the place: hero, Seguir jugando, a row per system ======================= -->
+<sc-if value="{{view !== 'formas'}}" hint-placeholder-val="{{true}}">
+<!-- The hero's art: the picture of the game in focus (a save's frame, or a shot of the game), from 520,
+     fading into the page at its left, its foot and behind the clock, as Inicio's hero -->
+<div aria-hidden="true" class="abs" style="left:520px; top:0; width:1400px; height:820px; overflow:hidden">
+<img class="pix" alt="" src="{{hero.art}}" style="width:1400px; height:820px; filter:{{hero.hue}}">
+</div>
+<div aria-hidden="true" class="abs" style="left:519px; top:0; width:861px; height:820px; background:linear-gradient(90deg, var(--ground) 0%, {{fade.f82}} 30%, {{fade.f0}} 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:400px; width:1920px; height:420px; background:linear-gradient(180deg, {{fade.f0}} 0%, {{fade.f86}} 55%, var(--ground) 100%)"></div>
+<div aria-hidden="true" class="abs" style="left:0; top:820px; width:1920px; height:260px; background:var(--ground)"></div>
+<div aria-hidden="true" class="abs" style="right:0; top:0; width:720px; height:250px; background:radial-gradient(ellipse 100% 100% at 100% 0%, {{fade.f85}} 0%, {{fade.f0}} 70%)"></div>
+
+<p class="abs display" style="left:168px; top:108px; font-size:84px; line-height:0.95; color:var(--text)">{{hero.title}}</p>
+<p class="abs mono" style="left:168px; top:217px; font-size:24px; line-height:30px; color:var(--body); white-space:nowrap">{{hero.meta}}</p>
+<p class="abs mono" style="left:168px; top:258px; font-size:21px; line-height:28px; color:var(--meta); white-space:nowrap">{{hero.credits}}</p>
+<!-- Where it was left: the newest save (the automatic one as the game closed) and the time played,
+     which the service keeps; a game never begun says so -->
+<div class="abs" style="left:168px; top:316px; height:72px; display:flex; align-items:center; gap:16px">
+<span aria-hidden="true" style="width:52px; height:52px; border-radius:26px; display:flex; align-items:center; justify-content:center; background:var(--selected)">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{hero.icon}}"></path></svg>
+</span>
+<span style="display:flex; flex-direction:column; gap:6px; white-space:nowrap">
+<span style="font:600 24px/28px 'Inter', sans-serif; color:var(--text)">{{hero.state}}</span>
+<span class="mono" style="font-size:21px; line-height:24px; color:var(--meta)">{{hero.stateLine}}</span>
+</span>
+</div>
+<p class="abs mono" style="left:168px; top:410px; font-size:17px; line-height:22px; color:var(--quiet); white-space:nowrap">{{hero.hint}}</p>
+
+<!-- Seguir jugando: each card the picture of the last save, the name over it as Seguir viendo's
+     cards have it; the caption says the system and when -->
+<sc-if value="{{view === 'inicio'}}" hint-placeholder-val="{{true}}">
+<div class="rowtitle" style="left:168px; top:514px"><b>Seguir jugando</b></div>
+<sc-for list="{{cont}}" as="c">
+<div class="card {{c.focus ? 'focus' : ''}}" style="left:{{c.x}}px; top:564px">
+<img class="pix fill" alt="" src="{{c.art}}" style="filter:{{c.hue}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.66) 100%)"></div>
+<span class="ctitle">{{c.title}}</span>
+</div>
+<p class="caption" style="left:{{c.x}}px; top:{{c.focus ? 781 : 774}}px">{{c.sys}}<span>{{c.when}}</span></p>
+</sc-for>
+</sc-if>
+
+<!-- A row per system, each box in the shape of its system's box, 300 high -->
+<sc-for list="{{rows}}" as="r">
+<div class="rowtitle" style="left:168px; top:{{r.top}}px"><b>{{r.name}}</b><i>{{r.count}}</i></div>
+<sc-for list="{{r.boxes}}" as="b">
+<div class="box {{b.focus ? 'focus' : ''}}" style="left:{{b.x}}px; top:{{r.top + 50}}px; width:{{b.w}}px; height:{{b.h}}px">
+<img class="pix fill" alt="" src="{{b.art}}" style="filter:{{b.hue}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0) 48%)"></div>
+<span class="boxtitle" style="font-size:{{b.fs}}px">{{b.title}}</span>
+<span class="boxpub">{{b.pub}}</span>
+</div>
+</sc-for>
+</sc-for>
+
+<!-- The weather and the clock, top right, shown only (Clock and WeatherBadge in the skin) -->
+<svg aria-hidden="true" class="abs" style="left:1609px; top:53px" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--body)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5.2A5 5 0 0 0 9 4a5 5 0 0 0 0 10M7.5 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 7.5 20z"></path></svg>
+<p class="abs mono" style="left:1641px; top:48px; width:61px; height:40px; text-align:right; font-size:28px; line-height:40px; color:var(--body)">18°</p>
+<p class="abs mono" style="right:72px; top:42px; height:50px; font-size:42px; line-height:50px; color:var(--clock)">21:58</p>
+</sc-if>
+
+<!-- ======================= The boxes' shapes, one per system ======================= -->
+<sc-if value="{{view === 'formas'}}" hint-placeholder-val="{{false}}">
+<p class="label" style="left:96px; top:44px">JUEGOS · LAS CARÁTULAS</p>
+<p class="abs" style="left:96px; top:70px; font:600 36px/44px 'Inter', sans-serif; white-space:nowrap">Cada fila con la forma de la caja de su consola</p>
+<p class="abs" style="left:96px; top:122px; width:1700px; font:400 22px/30px 'Inter', sans-serif; color:var(--meta)">Las filas miden 300 de alto, como una carátula a su tamaño; el ancho sigue la caja de cada sistema. Aquí a 3/4. Sin carátula, el nombre en la letra de los títulos sobre su tono, como los pósters.</p>
+<sc-for list="{{shapes}}" as="s">
+<p class="label" style="left:{{s.x}}px; top:{{s.y - 34}}px">{{s.label}}</p>
+<div class="box" style="left:{{s.x}}px; top:{{s.y}}px; width:{{s.w}}px; height:{{s.h}}px; background:{{s.tone}}">
+<sc-if value="{{s.art}}" hint-placeholder-val="{{true}}">
+<img class="pix fill" alt="" src="{{s.art}}" style="filter:{{s.hue}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0) 48%)"></div>
+<span class="boxtitle" style="left:10px; right:10px; top:10px; font-size:{{s.fs}}px">{{s.title}}</span>
+<span class="boxpub" style="left:9px; bottom:9px; height:16px; padding:0 5px; font-size:9px; line-height:16px">{{s.pub}}</span>
+</sc-if>
+<sc-if value="{{!s.art}}" hint-placeholder-val="{{false}}">
+<div class="fill" style="display:flex; align-items:center; justify-content:center; padding:0 14px; box-sizing:border-box; text-align:center"><span class="display" style="white-space:normal; font-size:{{s.fs}}px; line-height:1.05; color:#FFFFFF">{{s.title}}</span></div>
+</sc-if>
+</div>
+<p class="abs mono" style="left:{{s.x}}px; top:{{s.y + s.h + 12}}px; font-size:17px; line-height:22px; color:var(--quiet); white-space:nowrap">{{s.size}}</p>
+</sc-for>
+</sc-if>
+
+<!-- The rail: Buscar, Inicio and Mi lista where they are, Juegos one step under Mi lista, Ajustes at
+     the foot; Juegos the place on show -->
+<sc-if value="{{view !== 'formas'}}" hint-placeholder-val="{{true}}">
+<sc-for list="{{rail}}" as="it">
+<div role="img" aria-label="{{it.label}}" class="abs" style="left:18px; top:{{it.top}}px; width:76px; height:64px; border-radius:14px; background:{{it.bg}}; transform:{{it.zoom}}">
+<svg aria-hidden="true" class="abs" style="left:22px; top:16px" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="{{it.fg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><sc-for list="{{it.icon}}" as="d"><path d="{{d}}"></path></sc-for></svg>
+</div>
+</sc-for>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["inicio","filas","formas"],"default":"inicio","section":"Estado"},"mode":{"editor":"enum","options":["dark","black","light"],"default":"dark","section":"Estado"},"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const view = this.props.view ?? 'inicio';
+    const V = J.vars(T, this.props.mode ?? 'dark', this.props.accent ?? 'mint');
+    const P = V.P, f = V.fade;
+    const fade = { f0: f(0), f82: f(0.82), f85: f(0.85), f86: f(0.86) };
+    const G = J.GAMES, S = J.SYSTEMS;
+    const icons = {
+      save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+      fresh: 'M12 5v14M5 12h14'
+    };
+    // A box in its system's shape, at the row's 300 (or scaled for the sheet)
+    const box = (id, x, focus, k) => {
+      const g = G[id], b = J.box(id), s = k || 1;
+      const w = Math.round(b[0] * s), h = Math.round(b[1] * s);
+      return { id: id, x: x, w: w, h: h, art: J.boxArt(id), hue: J.hue(id), title: g.title, pub: g.pub, focus: !!focus,
+               fs: Math.round((w >= 380 ? 30 : (w >= 290 ? 27 : 22)) * s) };
+    };
+    const row = (sys, ids, top, focusFirst) => {
+      const b = S[sys].box;
+      let x = 168;
+      const boxes = ids.map((id, i) => {
+        const item = box(id, x, focusFirst && i === 0);
+        x += b[0] + 24;
+        return item;
+      });
+      return { name: S[sys].name, count: String(S[sys].count), top: top, boxes: boxes };
+    };
+    const heroOf = (id, state, stateLine, hint, icon) => {
+      const g = G[id];
+      return { title: g.title, art: J.wide(id, 128, 72), hue: J.hue(id),
+               meta: S[g.sys].name + ' · ' + g.year + ' · ' + g.players + ' · ' + g.genre,
+               credits: 'Desarrollo ' + g.dev, state: state, stateLine: stateLine, hint: hint, icon: icon };
+    };
+    let hero = null, cont = [], rows = [], shapes = [];
+    if (view === 'inicio') {
+      // As it opens: Seguir jugando in focus, its first game in the hero, Super Nintendo under it
+      hero = heroOf('isla', 'Guardada al salir, hoy a las 21:40', '6 h 12 min jugadas en total', 'OK para seguir donde lo dejaste', icons.save);
+      const when = { isla: ' · hoy', paramo: ' · ayer', lumen: ' · hace 3 días', meteoro: ' · hace 5 días', vertigo: ' · hace una semana' };
+      cont = ['isla', 'paramo', 'lumen', 'meteoro', 'vertigo'].map((id, i) => ({
+        title: G[id].title, art: J.frame(id), hue: J.hue(id), sys: S[G[id].sys].name, when: when[id],
+        x: 168 + i * 376, focus: i === 0 }));
+      rows = [row('snes', ['faro', 'paramo', 'rally', 'pinguino', 'nimbo'], 834, false)];
+    } else if (view === 'filas') {
+      // Further down: Super Nintendo in focus under the hero, Game Boy Advance peeking; Seguir jugando
+      // has faded as the rows rose
+      hero = heroOf('faro', 'Sin empezar', 'Con dos mandos, para dos', 'OK para ver el juego', icons.fresh);
+      hero.credits = 'Desarrollo Estudio Marea · Edición Lince Digital';
+      rows = [row('snes', ['faro', 'paramo', 'rally', 'pinguino', 'nimbo'], 514, true),
+              row('gba', ['lumen', 'golemgba', 'caravana', 'cartero', 'ola', 'trenes'], 914, false)];
+    } else {
+      // The sheet: one box per system at 3/4, and the fallback with no box
+      const k = 0.75;
+      const put = (id, label, x, y) => {
+        const b = box(id, x, false, k), sys = G[id].sys;
+        return Object.assign(b, { y: y, label: label, tone: 'var(--avatar)',
+          size: S[sys].box[0] + ' × ' + S[sys].box[1] + (sys === 'arcade' ? ' · su pantalla, 4:3' : '') });
+      };
+      const r1 = 268, r2 = 650;
+      const list1 = [['avispa', 'MEGA DRIVE', ' · y Master System'], ['pirata', 'NES', ''], ['cueva', 'GAME BOY', ''], ['lumen', 'GAME BOY ADVANCE', ''], ['vertigo', 'PLAYSTATION', '']];
+      let x = 96;
+      list1.forEach((e) => {
+        const item = put(e[0], e[1], x, r1);
+        item.size += e[2];
+        shapes.push(item);
+        x += Math.max(item.w, e[1].length * 13.5, item.size.length * 10.3) + 80;
+      });
+      x = 96;
+      [['faro', 'SUPER NINTENDO · NINTENDO 64'], ['meteoro', 'RECREATIVAS']].forEach((e) => {
+        const item = put(e[0], e[1], x, r2);
+        shapes.push(item);
+        x += item.w + 72;
+      });
+      // No box: the name on its tone (one of the twelve), in the shape of its system
+      const tone = 'linear-gradient(160deg, #4a5878 0%, #1c2028 100%)';
+      shapes.push({ x: x, y: r2, w: Math.round(210 * k), h: Math.round(300 * k), art: '', title: 'Hoja Veloz', fs: 20, label: 'SIN CARÁTULA', tone: tone, size: 'su tono y su nombre' });
+      x += Math.round(210 * k) + 40;
+      shapes.push({ x: x, y: r2, w: Math.round(414 * k), h: Math.round(300 * k), art: '', title: 'Rally Cumbre', fs: 24, label: '', tone: 'linear-gradient(160deg, #3f5f50 0%, #1c2028 100%)', size: '' });
+    }
+    return { view: view, vars: V.css, fade: fade, hero: hero || {}, cont: cont, rows: rows, shapes: shapes,
+             rail: J.rail(P, 'games', '') };
+  }
+}
+</script>
+</body>
+</html>

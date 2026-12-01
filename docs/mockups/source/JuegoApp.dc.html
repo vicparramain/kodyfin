@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Si Kodi no puede jugar: el juego se abre en su emulador, y cómo volver</title>
+<script src="./support.js"></script>
+<script src="./TemaPaleta.js"></script>
+<script src="./JuegosComun.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+/* Path B only (docs/retro.md): Kodi hands the game to an emulator app. This is Kodyfin's last frame
+   before the app opens, dark in every mode as what plays is: Kodi cannot draw over another app */
+.screen{position:relative; width:1920px; height:1080px; overflow:hidden; background:var(--dground); color:var(--dtext); font-family:'Inter', system-ui, sans-serif}
+.abs{position:absolute; margin:0}
+.fill{position:absolute; left:0; top:0; width:100%; height:100%}
+.pix{image-rendering:pixelated; object-fit:cover; display:block}
+.dot{width:12px; height:12px; border-radius:6px; background:var(--dtext)}
+.way{position:absolute; left:560px; display:flex; gap:20px; align-items:flex-start}
+.pill{flex:0 0 auto; min-width:104px; height:46px; padding:0 16px; box-sizing:border-box; border-radius:23px; display:flex; align-items:center; justify-content:center; gap:10px; background:var(--dosdbuttonstrong); font:600 22px/1 'Inter', sans-serif; white-space:nowrap}
+</style>
+</helmet>
+<div class="screen" style="{{vars}}">
+
+<!-- The game's picture, very dim, behind: the page it was opened from fades into it -->
+<img class="pix abs" alt="" src="{{art}}" style="left:0; top:0; width:1920px; height:1080px; filter:{{hue}}; opacity:0.22">
+<div aria-hidden="true" class="fill" style="background:linear-gradient(90deg, var(--dground) 0%, rgba(10,11,14,0.86) 55%, rgba(10,11,14,0.6) 100%)"></div>
+
+<!-- The box, in its shape (a NES box, 1.4 times the row's) -->
+<div class="abs" style="left:168px; top:250px; width:{{box.w}}px; height:{{box.h}}px; border-radius:12px; overflow:hidden; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.14)">
+<img class="pix fill" alt="" src="{{box.art}}" style="filter:{{hue}}">
+<div class="fill" style="background:linear-gradient(180deg, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0) 48%)"></div>
+<span class="abs" style="left:18px; right:18px; top:18px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:31px; line-height:1.02; text-transform:uppercase; color:#FFFFFF; text-shadow:0 2px 0 rgba(0,0,0,0.55)">{{title}}</span>
+</div>
+
+<p class="abs" style="left:560px; top:262px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">NES · SE ABRE EN {{app}}</p>
+<p class="abs" style="left:560px; top:298px; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:84px; line-height:0.95; text-transform:uppercase; white-space:nowrap">{{title}}</p>
+<div class="abs" style="left:560px; top:414px; height:40px; display:flex; align-items:center; gap:22px">
+<span style="display:flex; gap:12px"><span class="dot" style="opacity:1"></span><span class="dot" style="opacity:0.45"></span><span class="dot" style="opacity:0.2"></span></span>
+<span style="font:400 26px/36px 'Inter', sans-serif; color:var(--dbody)">Abriendo el juego…</span>
+</div>
+
+<!-- How to come back: said now, as the emulator draws its own screens -->
+<p class="abs" style="left:560px; top:520px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">PARA VOLVER A KODYFIN</p>
+<sc-for list="{{ways}}" as="w">
+<div class="way" style="top:{{w.y}}px">
+<span class="pill">{{w.key}}</span>
+<span style="display:flex; flex-direction:column; gap:4px; padding-top:4px"><span style="font:600 26px/32px 'Inter', sans-serif">{{w.title}}</span><span style="font:400 22px/30px 'Inter', sans-serif; color:var(--dmeta)">{{w.line}}</span></span>
+</div>
+</sc-for>
+<p class="abs" style="left:560px; top:1004px; font:500 21px/28px 'JetBrains Mono', monospace; color:var(--dquiet); white-space:nowrap">Kodyfin te espera en la ficha del juego</p>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"enum","options":["mint","blue","lavender","amber","coral","pink","lime","neutral"],"default":"mint","section":"Estado"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const J = window.JUEGOS, T = window.KODYFIN_THEMES;
+    const V = J.vars(T, 'dark', this.props.accent ?? 'mint');
+    const id = 'pirata', b = J.box(id);
+    return {
+      vars: V.css, art: J.wide(id, 128, 72), hue: J.hue(id), title: J.GAMES[id].title, app: 'NES.EMU',
+      box: { w: Math.round(b[0] * 1.4), h: Math.round(b[1] * 1.4), art: J.boxArt(id) },
+      ways: [
+        { key: 'Atrás', title: 'Atrás abre el menú del emulador', line: 'Allí, Salir: vuelves aquí, a la ficha.', y: 566 },
+        { key: 'Inicio', title: 'O Inicio, en el mando de la tele', line: 'Con Kodyfin como inicio de la tele, también te trae.', y: 676 },
+        { key: 'PS', title: 'O el botón PS del mando', line: 'Si el emulador no lo usa, Google TV lo toma como Inicio.', y: 786 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
