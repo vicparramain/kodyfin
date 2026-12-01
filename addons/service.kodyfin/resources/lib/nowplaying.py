@@ -54,11 +54,11 @@ from kodyfin import (aisubs, chapters, filler, jellyfin, jobs, logo, pages, play
 from resources.lib.aisubs import AiSubtitles
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 from resources.lib.passthrough import Passthrough
 from resources.lib.skips import Skips
 from resources.lib.traktservice import from_server
 
-HOME = xbmcgui.Window(10000)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
 # JellyCon's JSON about what it plays, written before playback starts: item_id, playback_type...
 JELLYCON_NOW = "plugin.video.jellycon-now_playing"
@@ -73,7 +73,7 @@ DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "he
               "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
               "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
-                     for part in ("", ".role", ".photo", ".initials", ".tone", ".path")))
+                     for part in ("", ".name2", ".role", ".photo", ".initials", ".tone", ".path")))
 # The Episodios panel (mockup 125): the season row and its episodes (kodyfin.playing.episode_rows)
 EPISODES = (("season", "seasonsub", "sprev", "snext", "ecount", "eat")
             + tuple("e{}{}".format(place, part) for place in range(1, playing.EPISODE_ROWS + 1)
@@ -322,8 +322,7 @@ class NowPlaying(object):
             position, total = player.getTime(), player.getTotalTime()
         except RuntimeError:
             return
-        self.scrobbler.tick(key, self.trakt_ref if key else None, xbmc.getCondVisibility("Player.Paused"),
-                            position, total)
+        self.scrobbler.tick(key, self.trakt_ref if key else None, holds("Player.Paused"), position, total)
 
     def watch_resume(self, player):
         """Clear the plugin's resume flag once playback runs near its target, or after a while."""
@@ -335,7 +334,7 @@ class NowPlaying(object):
         if self.resume_seen is None:
             self.resume_seen = now
         done = now - self.resume_seen > RESUME_WAIT
-        if not done and player.isPlayingVideo() and not xbmc.getCondVisibility("Player.Paused"):
+        if not done and player.isPlayingVideo() and not holds("Player.Paused"):
             try:
                 done = player.getTime() >= float(target) - RESUME_NEAR
             except (RuntimeError, ValueError):
@@ -640,7 +639,7 @@ class NowPlaying(object):
             player.seekTime(float(start) + 0.5)
         except (ValueError, RuntimeError):
             return
-        if xbmc.getCondVisibility("Player.Paused"):
+        if holds("Player.Paused"):
             player.pause()  # a toggle
 
     # ----- the Episodios panel -------------------------------------------------------------------
@@ -730,7 +729,7 @@ class NowPlaying(object):
     def show_tracks(self):
         seen = (xbmc.getInfoLabel("VideoPlayer.AudioLanguage"), xbmc.getInfoLabel("VideoPlayer.AudioChannels"),
                 xbmc.getInfoLabel("VideoPlayer.AudioCodec"), xbmc.getInfoLabel("VideoPlayer.SubtitlesLanguage"),
-                xbmc.getCondVisibility("VideoPlayer.SubtitlesEnabled"))
+                holds("VideoPlayer.SubtitlesEnabled"))
         now = time.monotonic()
         due = self.recheck_at and now >= self.recheck_at
         if (seen == self.tracks_seen and now - self.tracks_checked < RECHECK_TRACKS and not due
@@ -930,7 +929,8 @@ class NowPlaying(object):
 
     def set(self, key, value):
         """A property, written only when it changes: the loop sets some of them twice a second.
-        It compares with the property itself, so whatever else wrote there is put right."""
+        It compares with the property itself, so whatever else wrote there is put right (HOME reads
+        back what was written until Kodi has run it)."""
         if HOME.getProperty(PREFIX + key) == value:
             return
         if value:
@@ -941,8 +941,7 @@ class NowPlaying(object):
     def forget_item(self):
         """What was said of the last item (its description, chapters and end panel), as another one
         starts."""
-        for key in DESCRIBED + MARKS + EPISODES:
-            HOME.clearProperty(PREFIX + key)
+        HOME.clear(PREFIX + key for key in DESCRIBED + MARKS + EPISODES)
         self.seasons, self.season_items = [], {}
         self.season_shown = self.season_playing = -1
         self.filler_marks = {}
@@ -962,8 +961,7 @@ class NowPlaying(object):
         self.ai.stop()
         Skips.clear_properties()
         self.forget_item()
-        for key in TRACKS + SESSION:
-            HOME.clearProperty(PREFIX + key)
+        HOME.clear(PREFIX + key for key in TRACKS + SESSION)
         self.tracks_seen = None
         self.state = {}
         self.file = None

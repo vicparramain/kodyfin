@@ -41,7 +41,7 @@ def marks(label, bar=BAR, tick=TICK, segments=()):
 
 
 ROWS = 50  # the Capítulos panel's places (PlayerIncludes.xml)
-NAME = ("inter-semibold", 24, 316)  # a row's name, between its start and Ahora
+NAME = ("inter-semibold", 30, 380)  # a row's name (osdname), between its start and Ahora, less 4
 # A name that says nothing a number would not: "Chapter 01", "Capítulo 3", "Kapitel 12", "Ch. 2",
 # or a time ("00:05:12.000"), as files often name their chapters
 _UNNAMED = re.compile(r"^\s*(?:(?:chapter|chapitre|cap[ií]tulo|capitolo|kapitel|hoofdstuk|chap|cap|ch)\.?\s*\d+"

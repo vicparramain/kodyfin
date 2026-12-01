@@ -123,14 +123,16 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
+from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
-HOME_WINDOW = 10000
+# Window(Home) and Kodi's conditions take no GUI lock here (resources/lib/nolock.py, kodyfin.lockfree): the
+# service looks twice a second for as long as Kodi runs, and each getCondVisibility made Kodi's main loop
+# sleep a frame's moment, each xbmcgui.Window call wait for the frame being drawn
 REFRESH_DELAY = 3.0
 # What of kodyfin's paused the video, so that coming back to it plays it again (the skin's
 # Window(Home).Property: cast, Reparto's person page; missed, ¿Qué me he perdido?; recap, Ponme al
@@ -395,7 +397,7 @@ class Player(xbmc.Player):
     def forget_pause():
         """The video plays again, stopped or gave way to another file: whatever of ours paused it
         no longer does (PAUSED_BY), so the way back from it leaves the video as it is."""
-        xbmcgui.Window(HOME_WINDOW).clearProperty(PAUSED_BY)
+        HOME.clearProperty(PAUSED_BY)
 
     def onPlayBackStopped(self):
         self.forget_pause()
@@ -604,9 +606,9 @@ def trakt_work(monitor, session, state):
         return False
     if marked:
         forget_kept()
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
-        if xbmc.getCondVisibility("Window.IsActive(videos)"):
+        HOME.setProperty("kodyfin.watched", str(int(time.time())))
+        HOME.setProperty("kodyfin.refresh", str(int(time.time())))  # Seguir viendo
+        if holds("Window.IsActive(videos)"):
             xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
         log("trakt: {} items marked played, rows reloaded".format(marked))
     return done
@@ -787,7 +789,7 @@ def fetch_where(monitor):
     due = [other for other in others
            if providers.known(cache, elsewhere.key_of(other), now=now, fresh=providers.DAY) is None
            or not (cache["titles"].get(elsewhere.key_of(other)) or {}).get("about")]
-    apps_due = (xbmc.getCondVisibility("System.Platform.Android")
+    apps_due = (holds("System.Platform.Android")
                 and not 0 <= now - (cache["apps"].get("at") or 0) < providers.DAY)
     key = tmdb_key()
     logos_due = bool(key) and providers.logos_of(cache, now=now, fresh=providers.MONTH) is None
@@ -846,7 +848,7 @@ def after_playback(item_id, credits=False):
     api = plugin_client()
     if not api:
         return
-    if xbmcgui.Window(HOME_WINDOW).getProperty("kodyfin.dryrun") == "1":
+    if HOME.getProperty("kodyfin.dryrun") == "1":
         log("watched: dry run, {} not marked{}".format(item_id, " (stopped at its credits)" if credits else ""))
         return
     try:
@@ -885,7 +887,7 @@ def after_playback(item_id, credits=False):
         log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
         return
     reloaded = reload_rows_showing(shown_as + others)
-    if xbmc.getCondVisibility("Window.IsActive(videos)"):  # a grid or a page: its marks too
+    if holds("Window.IsActive(videos)"):  # a grid or a page: its marks too
         xbmc.executebuiltin("Container.Refresh")  # never waited for: it runs the plugin
     log("watched: {} of Inicio's rows reloaded{}".format(
         reloaded, ", {} other copies marked".format(len(others)) if others else ""))
@@ -912,8 +914,9 @@ def reload_rows_showing(item_ids):
     from kodyfin import shown
     rows = shown.showing(xbmcvfs.translatePath(PAGES_PATH + shown.FOLDER), item_ids)
     stamp = str(int(time.time()))
-    for list_id in rows:
-        xbmcgui.Window(HOME_WINDOW).setProperty(shown.PROPERTY.format(list_id), stamp)
+    with HOME.batch():
+        for list_id in rows:
+            HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
     return len(rows)
 
 
@@ -931,18 +934,19 @@ def rows_after_playback(item_id, credits, stopped):
         except Exception:  # a bug there must not keep the row from reloading
             log("watched: " + traceback.format_exc(), xbmc.LOGERROR)
     started = time.monotonic()
-    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
+    HOME.setProperty("kodyfin.refresh", str(int(time.time())))
     log("rows refreshed after playback")
-    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000)"):
+    if not holds("Window.IsActive(home) + Control.HasFocus(5000)"):
         return
     if row_reloaded(monitor, started) is None:
         return
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - stopped
-    if (untouched and not xbmc.Player().isPlaying()
-            and xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000) + " + NOTHING_OVER)
-            and not xbmc.getCondVisibility("Integer.IsEqual(Container(5000).CurrentItem,1)")):
-        xbmc.executebuiltin("SetFocus(5000,0,absolute)")
-        log("after playback: the focus on Seguir viendo's first card")
+    if untouched and not xbmc.Player().isPlaying():
+        on_row, at_first = each("Window.IsActive(home) + Control.HasFocus(5000) + " + NOTHING_OVER,
+                                "Integer.IsEqual(Container(5000).CurrentItem,1)")
+        if on_row and not at_first:
+            xbmc.executebuiltin("SetFocus(5000,0,absolute)")
+            log("after playback: the focus on Seguir viendo's first card")
 
 
 def row_reloaded(monitor, started):
@@ -953,7 +957,7 @@ def row_reloaded(monitor, started):
     while loading and time.monotonic() - started < FRESH_RELOAD:
         if monitor.waitForAbort(0.2):
             return None
-        updating = xbmc.getCondVisibility("Window.IsActive(home) + Container(5000).IsUpdating")
+        updating = holds("Window.IsActive(home) + Container(5000).IsUpdating")
         seen = seen or updating
         loading = updating or (not seen and time.monotonic() - started < 3)
     return seen
@@ -1016,7 +1020,7 @@ def mark_copies(monitor):
         marked += 1
     if marked:
         forget_kept()
-        xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.watched", str(int(time.time())))
+        HOME.setProperty("kodyfin.watched", str(int(time.time())))
         log("watched copies: {} marked like the copy watched".format(marked))
 
 
@@ -1030,7 +1034,7 @@ def focus_after_wake(monitor):
     if since > WAKE_FOCUS[1] or xbmc.getInfoLabel("System.CurrentControlId") not in ("", "0", "-1"):
         monitor.woke_at = None
         return
-    if xbmc.getCondVisibility("Window.IsActive(home) + !System.HasActiveModalDialog"):
+    if holds("Window.IsActive(home) + !System.HasActiveModalDialog"):
         monitor.woke_at = None
         xbmc.executebuiltin("SetFocus(9900)")
         log("woke up: the focus is back on Inicio")
@@ -1044,8 +1048,8 @@ def fresh_inicio():
     it has, the focus is set again, unless someone pressed a key meanwhile. Its own thread."""
     monitor = xbmc.Monitor()  # one per thread
     started = time.monotonic()
-    xbmcgui.Window(HOME_WINDOW).setProperty("kodyfin.refresh", str(int(time.time())))
-    if xbmc.getCondVisibility("Window.IsActive(home)"):
+    HOME.setProperty("kodyfin.refresh", str(int(time.time())))
+    if holds("Window.IsActive(home)"):
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
     else:
         xbmc.executebuiltin("SetProperty(kodyfin.homefocus,{},home)".format(INICIO_FROM_START))
@@ -1054,7 +1058,7 @@ def fresh_inicio():
     if seen is None:
         return
     untouched = xbmc.getGlobalIdleTime() + 1 >= time.monotonic() - started
-    if untouched and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
+    if untouched and holds("Window.IsActive(home) + " + NOTHING_OVER) and not xbmc.Player().isPlaying():
         xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
     log("fresh Inicio after hours asleep: Seguir viendo {}, the focus at Inicio's start{}".format(
         "reloaded" if seen else "asked again", "" if untouched else " (a key came first: left as it is)"))
@@ -1065,7 +1069,7 @@ def check_fresh(monitor):
     go), never over the screensaver (it comes as it ends) or a dialog (it waits a minute at most)."""
     fresh = monitor.fresh
     wall = time.time()
-    if xbmc.getCondVisibility("System.ScreenSaverActive"):
+    if holds("System.ScreenSaverActive"):
         fresh.hold(wall)
         return
     if wall - fresh.due_since < FRESH_AFTER:
@@ -1074,7 +1078,7 @@ def check_fresh(monitor):
         fresh.done()
         log("fresh Inicio: something plays, Inicio stays as it is")
         return
-    if not xbmc.getCondVisibility(NOTHING_OVER):
+    if not holds(NOTHING_OVER):
         if fresh.expired(wall):
             fresh.done()
             log("fresh Inicio: a dialog stayed over it, Inicio stays as it is")
@@ -1137,14 +1141,13 @@ class CoverWatch:
         if now < self.next:
             return
         self.next = now + COVER_EVERY
-        home = xbmcgui.Window(HOME_WINDOW)
-        if not home.getProperty(COVER):
+        if not HOME.getProperty(COVER):
             self.since = None
         elif self.since is None:
             self.since = now
         elif now - self.since > COVER_LIMIT:
             for name in (COVER, COVER + ".back", COVER + ".loaded"):
-                home.clearProperty(name)
+                HOME.clearProperty(name)
             self.since = None
             log("Ajustes' cover was still up: lifted", xbmc.LOGWARNING)
 

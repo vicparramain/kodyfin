@@ -21,70 +21,70 @@
       <!-- A player side panel: it slides in with or without Menos animaciones (Motion) -->
       <animation type="WindowOpen" reversible="false">
         <effect type="fade" start="0" end="100" time="200"/>
-        <effect type="slide" start="640,0" end="0,0" time="260" tween="cubic" easing="out"/>
+        <effect type="slide" start="768,0" end="0,0" time="260" tween="cubic" easing="out"/>
       </animation>
       <animation type="WindowClose" reversible="false">
         <effect type="fade" start="100" end="0" time="200"/>
       </animation>
-      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31639]"/></include>
+      <include content="PlayerPanelFrame"><param name="heading" value="$LOCALIZE[31639]"/></include>
 
-      <include content="OsdPanelSection"><param name="top" value="158"/><param name="label" value="$LOCALIZE[31640]"/></include>
+      <include content="PlayerPanelSection"><param name="top" value="176"/><param name="label" value="$LOCALIZE[31640]"/></include>
       <include content="ProcessFact">
-        <param name="top" value="192"/>
+        <param name="top" value="212"/>
         <param name="label" value="$LOCALIZE[31641]"/>
         <param name="value" value="$INFO[Player.Process(videowidth)]$INFO[Player.Process(videoheight), × ]$INFO[Player.Process(videofps),[COLOR dark.meta] · , fps[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="240"/>
+        <param name="top" value="268"/>
         <param name="label" value="$LOCALIZE[31642]"/>
         <param name="value" value="$INFO[Player.Process(videodecoder)][COLOR dark.meta] · $VAR[ProcessDecoding][/COLOR]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="288"/>
+        <param name="top" value="324"/>
         <param name="label" value="$LOCALIZE[31643]"/>
         <param name="value" value="$VAR[ProcessHdr]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="336"/>
+        <param name="top" value="380"/>
         <param name="label" value="$LOCALIZE[31644]"/>
         <param name="value" value="$INFO[Player.Process(pixformat)]$VAR[ProcessScan,[COLOR dark.meta] · ,[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="384"/>
+        <param name="top" value="436"/>
         <param name="label" value="$LOCALIZE[31645]"/>
         <param name="value" value="$INFO[System.ScreenResolution]"/>
       </include>
 
-      <include content="OsdPanelSection"><param name="top" value="454"/><param name="label" value="$LOCALIZE[31111]"/></include>
+      <include content="PlayerPanelSection"><param name="top" value="520"/><param name="label" value="$LOCALIZE[31111]"/></include>
       <include content="ProcessFact">
-        <param name="top" value="488"/>
+        <param name="top" value="556"/>
         <param name="label" value="$LOCALIZE[31642]"/>
         <param name="value" value="$INFO[VideoPlayer.AudioCodec]$VAR[ProcessChannels,[COLOR dark.meta] · ,[/COLOR]]$INFO[Player.Process(audiosamplerate),[COLOR dark.meta] · , Hz[/COLOR]]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="536"/>
+        <param name="top" value="612"/>
         <param name="label" value="$LOCALIZE[31646]"/>
         <param name="value" value="$VAR[ProcessOutput]"/>
       </include>
 
-      <include content="OsdPanelSection"><param name="top" value="606"/><param name="label" value="$LOCALIZE[31383]"/></include>
+      <include content="PlayerPanelSection"><param name="top" value="696"/><param name="label" value="$LOCALIZE[31383]"/></include>
       <include content="ProcessFact">
-        <param name="top" value="640"/>
+        <param name="top" value="732"/>
         <param name="label" value="$LOCALIZE[31647]"/>
         <param name="value" value="$VAR[ProcessMethod]"/>
       </include>
       <include content="ProcessFact">
-        <param name="top" value="688"/>
+        <param name="top" value="788"/>
         <param name="label" value="$LOCALIZE[31648]"/>
         <param name="value" value="$INFO[Player.CacheLevel,, %]"/>
       </include>
       <control type="label">
-        <left>1328</left>
-        <top>756</top>
-        <width>544</width>
-        <height>24</height>
+        <left>1208</left>
+        <top>864</top>
+        <width>656</width>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>hint</font>
+        <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31033]</label>
       </control>

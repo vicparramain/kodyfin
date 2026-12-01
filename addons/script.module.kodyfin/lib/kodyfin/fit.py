@@ -21,7 +21,7 @@ HERO_SHORT = ("inter-regular", 26, 860, 2)
 SERIES_SHORT = ("inter-regular", 26, 860, 1)
 EPISODE = ("inter-regular", 24, 1100, 2)  # the episode on show, on the series page
 PERSON = ("inter-regular", 26, 1060, 2)   # the bio on the person page
-INFO = ("inter-regular", 24, 544, 14)    # the player's Info panel (mockup 17)
+INFO = ("inter-regular", 26, 656, 11)    # the player's Info panel (mockup 17), in its type scale
 PAUSE = ("inter-regular", 26, 860, 4)    # the pause screen (mockup 58)
 # Inicio's hero for a library or genre tile: "Lo último: …", in its plot's box (two lines at most)
 LATEST = ("inter-regular", 26, 860)
