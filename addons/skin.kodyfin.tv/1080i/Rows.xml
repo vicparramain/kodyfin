@@ -930,7 +930,7 @@
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),28) + !$EXP[InicioEmpty6013]">Conditional</animation>
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),29) + !$EXP[InicioEmpty6014]">Conditional</animation>
       <control type="group">
-        <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5020]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(5020).NumItems,0)">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),0)"/></include>
         <control type="label">
           <left>168</left>
@@ -969,7 +969,6 @@
           <onback condition="!Integer.IsEqual(Container(5020).CurrentItem,1)">SetFocus(5020,0,absolute)</onback>
           <onclick>NotifyAll(service.kodyfin,app.$INFO[ListItem.Property(package)])</onclick>
           <onclick condition="System.Platform.Android">StartAndroidActivity($INFO[ListItem.Property(launch)])</onclick>
-          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5020).NumItems,0)">Conditional</animation>
           <include content="AppLayouts"><param name="list" value="5020"/></include>
           <content target="videos">plugin://plugin.video.kodyfin/?row=apps&amp;v=$INFO[Window(Home).Property(kodyfin.apps)]</content>
         </control>
@@ -977,7 +976,7 @@
       <control type="group">
         <animation effect="slide" end="0,-264" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5020]">Conditional</animation>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5000]">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(5000).NumItems,0)">Conditional</animation>
           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),1)"/></include>
           <control type="label">
             <left>168</left>
@@ -1021,7 +1020,6 @@
             <onclick condition="String.IsEqual(ListItem.Property(kind),service)">NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])</onclick>
             <onclick condition="String.IsEqual(ListItem.Property(kind),service) + System.Platform.Android">StartAndroidActivity($INFO[ListItem.Property(launch)])</onclick>
             <onclick condition="!String.IsEqual(ListItem.Property(kind),service)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
-            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5000).NumItems,0)">Conditional</animation>
             <include content="CardLayouts"><param name="list" value="5000"/></include>
             <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>
           </control>
@@ -1029,7 +1027,7 @@
         <control type="group">
           <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5000]">Conditional</animation>
           <control type="group">
-            <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5300]">Conditional</animation>
+            <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5300).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.top10)]">Conditional</animation>
             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),2)"/></include>
             <control type="grouplist">
               <left>168</left>
@@ -1087,7 +1085,6 @@
               <onback condition="!$EXP[InicioFirst5300]">SetFocus(5092)</onback>
               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5300).NumItems,0)">Conditional</animation>
               <include content="Top10Layouts"><param name="list" value="5300"/></include>
               <content target="videos">$VAR[InicioRow5300]</content>
             </control>
@@ -1095,7 +1092,7 @@
           <control type="group">
             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5300]">Conditional</animation>
             <control type="group">
-              <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5350]">Conditional</animation>
+              <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5350).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.chosen)]">Conditional</animation>
               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),3)"/></include>
               <control type="grouplist">
                 <left>168</left>
@@ -1159,7 +1156,6 @@
                 <onback condition="!$EXP[InicioFirst5350]">SetFocus(5092)</onback>
                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5350).NumItems,0)">Conditional</animation>
                 <include content="ReasonLayouts"><param name="list" value="5350"/></include>
                 <content target="videos">$VAR[InicioRow5350]</content>
               </control>
@@ -1167,7 +1163,7 @@
             <control type="group">
               <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5350]">Conditional</animation>
               <control type="group">
-                <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5400]">Conditional</animation>
+                <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5400).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.because)]">Conditional</animation>
                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),4)"/></include>
                 <control type="label">
                   <left>168</left>
@@ -1211,7 +1207,6 @@
                   <onback condition="!$EXP[InicioFirst5400]">SetFocus(5092)</onback>
                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                  <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5400).NumItems,0)">Conditional</animation>
                   <include content="PosterLayouts"><param name="list" value="5400"/></include>
                   <content target="videos">$VAR[InicioRow5400]</content>
                 </control>
@@ -1219,7 +1214,7 @@
               <control type="group">
                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5400]">Conditional</animation>
                 <control type="group">
-                  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5360]">Conditional</animation>
+                  <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5360).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.themes)]">Conditional</animation>
                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),5)"/></include>
                   <control type="grouplist">
                     <left>168</left>
@@ -1284,7 +1279,6 @@
                     <onback condition="!$EXP[InicioFirst5360]">SetFocus(5092)</onback>
                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5360).NumItems,0)">Conditional</animation>
                     <include content="PosterLayouts"><param name="list" value="5360"/></include>
                     <content target="videos">$VAR[InicioRow5360]</content>
                   </control>
@@ -1292,7 +1286,7 @@
                 <control type="group">
                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5360]">Conditional</animation>
                   <control type="group">
-                    <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5500]">Conditional</animation>
+                    <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5500).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.recommended)]">Conditional</animation>
                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),6)"/></include>
                     <control type="label">
                       <left>168</left>
@@ -1333,7 +1327,6 @@
                       <onback condition="!$EXP[InicioFirst5500]">SetFocus(5092)</onback>
                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                      <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5500).NumItems,0)">Conditional</animation>
                       <include content="PosterLayouts"><param name="list" value="5500"/></include>
                       <content target="videos">$VAR[InicioRow5500]</content>
                     </control>
@@ -1341,7 +1334,7 @@
                   <control type="group">
                     <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5500]">Conditional</animation>
                     <control type="group">
-                      <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5100]">Conditional</animation>
+                      <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5100).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.latest_movies)]">Conditional</animation>
                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),7)"/></include>
                       <control type="label">
                         <left>168</left>
@@ -1385,7 +1378,6 @@
                         <onback condition="!$EXP[InicioFirst5100]">SetFocus(5092)</onback>
                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5100).NumItems,0)">Conditional</animation>
                         <include content="PosterLayouts"><param name="list" value="5100"/></include>
                         <content target="videos">$VAR[InicioRow5100]</content>
                       </control>
@@ -1393,7 +1385,7 @@
                     <control type="group">
                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5100]">Conditional</animation>
                       <control type="group">
-                        <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5200]">Conditional</animation>
+                        <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5200).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.latest_shows)]">Conditional</animation>
                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),8)"/></include>
                         <control type="label">
                           <left>168</left>
@@ -1437,7 +1429,6 @@
                           <onback condition="!$EXP[InicioFirst5200]">SetFocus(5092)</onback>
                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5200).NumItems,0)">Conditional</animation>
                           <include content="PosterLayouts"><param name="list" value="5200"/></include>
                           <content target="videos">$VAR[InicioRow5200]</content>
                         </control>
@@ -1445,7 +1436,7 @@
                       <control type="group">
                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5200]">Conditional</animation>
                         <control type="group">
-                          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5370]">Conditional</animation>
+                          <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5370).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.themes)]">Conditional</animation>
                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),9)"/></include>
                           <control type="grouplist">
                             <left>168</left>
@@ -1509,7 +1500,6 @@
                             <onback condition="!$EXP[InicioFirst5370]">SetFocus(5092)</onback>
                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5370).NumItems,0)">Conditional</animation>
                             <include content="PosterLayouts"><param name="list" value="5370"/></include>
                             <content target="videos">$VAR[InicioRow5370]</content>
                           </control>
@@ -1517,7 +1507,7 @@
                         <control type="group">
                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5370]">Conditional</animation>
                           <control type="group">
-                            <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5600]">Conditional</animation>
+                            <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5600).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.genres)]">Conditional</animation>
                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),10)"/></include>
                             <control type="label">
                               <left>168</left>
@@ -1557,7 +1547,6 @@
                               <onback condition="!Integer.IsEqual(Container(5600).CurrentItem,1)">SetFocus(5600,0,absolute)</onback>
                               <onback condition="!$EXP[InicioFirst5600]">SetFocus(5092)</onback>
                               <onclick condition="!String.IsEmpty(ListItem.Property(path))">ActivateWindow(Videos,$INFO[ListItem.Property(path)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5600).NumItems,0)">Conditional</animation>
                               <include content="GenreLayouts"><param name="list" value="5600"/></include>
                               <content target="videos">$VAR[InicioRow5600]</content>
                             </control>
@@ -1565,7 +1554,7 @@
                           <control type="group">
                             <animation effect="slide" end="0,-266" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5600]">Conditional</animation>
                             <control type="group">
-                              <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5700]">Conditional</animation>
+                              <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5700).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.unwatched)]">Conditional</animation>
                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),11)"/></include>
                               <control type="label">
                                 <left>168</left>
@@ -1608,7 +1597,6 @@
                                 <onback condition="!$EXP[InicioFirst5700]">SetFocus(5092)</onback>
                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5700).NumItems,0)">Conditional</animation>
                                 <include content="PosterLayouts"><param name="list" value="5700"/></include>
                                 <content target="videos">$VAR[InicioRow5700]</content>
                               </control>
@@ -1616,7 +1604,7 @@
                             <control type="group">
                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5700]">Conditional</animation>
                               <control type="group">
-                                <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5380]">Conditional</animation>
+                                <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5380).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.themes)]">Conditional</animation>
                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),12)"/></include>
                                 <control type="grouplist">
                                   <left>168</left>
@@ -1682,7 +1670,6 @@
                                   <onback condition="!$EXP[InicioFirst5380]">SetFocus(5092)</onback>
                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                  <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5380).NumItems,0)">Conditional</animation>
                                   <include content="PosterLayouts"><param name="list" value="5380"/></include>
                                   <content target="videos">$VAR[InicioRow5380]</content>
                                 </control>
@@ -1690,7 +1677,7 @@
                               <control type="group">
                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5380]">Conditional</animation>
                                 <control type="group">
-                                  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5800]">Conditional</animation>
+                                  <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5800).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.saga)]">Conditional</animation>
                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),13)"/></include>
                                   <control type="label">
                                     <left>168</left>
@@ -1733,7 +1720,6 @@
                                     <onback condition="!$EXP[InicioFirst5800]">SetFocus(5092)</onback>
                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5800).NumItems,0)">Conditional</animation>
                                     <include content="PosterLayouts"><param name="list" value="5800"/></include>
                                     <content target="videos">$VAR[InicioRow5800]</content>
                                   </control>
@@ -1741,7 +1727,7 @@
                                 <control type="group">
                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5800]">Conditional</animation>
                                   <control type="group">
-                                    <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5900]">Conditional</animation>
+                                    <animation effect="fade" start="100" end="0" time="200" condition="[Integer.IsEqual(Container(5900).NumItems,0) | Skin.HasSetting(kodyfin.hiderow.libraries)]">Conditional</animation>
                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),14)"/></include>
                                     <control type="label">
                                       <left>168</left>
@@ -1783,7 +1769,6 @@
                                       <onback condition="!Integer.IsEqual(Container(5900).CurrentItem,1)">SetFocus(5900,0,absolute)</onback>
                                       <onback condition="!$EXP[InicioFirst5900]">SetFocus(5092)</onback>
                                       <onclick condition="!String.IsEmpty(ListItem.Property(path))">ActivateWindow(Videos,$INFO[ListItem.Property(path)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                      <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5900).NumItems,0)">Conditional</animation>
                                       <include content="LibraryLayouts"><param name="list" value="5900"/></include>
                                       <content target="videos">$VAR[InicioRow5900]</content>
                                     </control>
@@ -1791,7 +1776,7 @@
                                   <control type="group">
                                     <animation effect="slide" end="0,-266" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5900]">Conditional</animation>
                                     <control type="group">
-                                      <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6000]">Conditional</animation>
+                                      <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6000).NumItems,0)">Conditional</animation>
                                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),15)"/></include>
                                       <control type="label">
                                         <left>168</left>
@@ -1833,7 +1818,6 @@
                                         <onback condition="!$EXP[InicioFirst6000]">SetFocus(5092)</onback>
                                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6000).NumItems,0)">Conditional</animation>
                                         <include content="PosterLayouts"><param name="list" value="6000"/></include>
                                         <content target="videos">$VAR[InicioRow6000]</content>
                                       </control>
@@ -1841,7 +1825,7 @@
                                     <control type="group">
                                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6000]">Conditional</animation>
                                       <control type="group">
-                                        <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6001]">Conditional</animation>
+                                        <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6001).NumItems,0)">Conditional</animation>
                                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),16)"/></include>
                                         <control type="label">
                                           <left>168</left>
@@ -1883,7 +1867,6 @@
                                           <onback condition="!$EXP[InicioFirst6001]">SetFocus(5092)</onback>
                                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6001).NumItems,0)">Conditional</animation>
                                           <include content="PosterLayouts"><param name="list" value="6001"/></include>
                                           <content target="videos">$VAR[InicioRow6001]</content>
                                         </control>
@@ -1891,7 +1874,7 @@
                                       <control type="group">
                                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6001]">Conditional</animation>
                                         <control type="group">
-                                          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6002]">Conditional</animation>
+                                          <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6002).NumItems,0)">Conditional</animation>
                                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),17)"/></include>
                                           <control type="label">
                                             <left>168</left>
@@ -1933,7 +1916,6 @@
                                             <onback condition="!$EXP[InicioFirst6002]">SetFocus(5092)</onback>
                                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6002).NumItems,0)">Conditional</animation>
                                             <include content="PosterLayouts"><param name="list" value="6002"/></include>
                                             <content target="videos">$VAR[InicioRow6002]</content>
                                           </control>
@@ -1941,7 +1923,7 @@
                                         <control type="group">
                                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6002]">Conditional</animation>
                                           <control type="group">
-                                            <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6003]">Conditional</animation>
+                                            <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6003).NumItems,0)">Conditional</animation>
                                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),18)"/></include>
                                             <control type="label">
                                               <left>168</left>
@@ -1983,7 +1965,6 @@
                                               <onback condition="!$EXP[InicioFirst6003]">SetFocus(5092)</onback>
                                               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6003).NumItems,0)">Conditional</animation>
                                               <include content="PosterLayouts"><param name="list" value="6003"/></include>
                                               <content target="videos">$VAR[InicioRow6003]</content>
                                             </control>
@@ -1991,7 +1972,7 @@
                                           <control type="group">
                                             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6003]">Conditional</animation>
                                             <control type="group">
-                                              <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6004]">Conditional</animation>
+                                              <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6004).NumItems,0)">Conditional</animation>
                                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),19)"/></include>
                                               <control type="label">
                                                 <left>168</left>
@@ -2033,7 +2014,6 @@
                                                 <onback condition="!$EXP[InicioFirst6004]">SetFocus(5092)</onback>
                                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6004).NumItems,0)">Conditional</animation>
                                                 <include content="PosterLayouts"><param name="list" value="6004"/></include>
                                                 <content target="videos">$VAR[InicioRow6004]</content>
                                               </control>
@@ -2041,7 +2021,7 @@
                                             <control type="group">
                                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6004]">Conditional</animation>
                                               <control type="group">
-                                                <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6005]">Conditional</animation>
+                                                <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6005).NumItems,0)">Conditional</animation>
                                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),20)"/></include>
                                                 <control type="label">
                                                   <left>168</left>
@@ -2083,7 +2063,6 @@
                                                   <onback condition="!$EXP[InicioFirst6005]">SetFocus(5092)</onback>
                                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                  <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6005).NumItems,0)">Conditional</animation>
                                                   <include content="PosterLayouts"><param name="list" value="6005"/></include>
                                                   <content target="videos">$VAR[InicioRow6005]</content>
                                                 </control>
@@ -2091,7 +2070,7 @@
                                               <control type="group">
                                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6005]">Conditional</animation>
                                                 <control type="group">
-                                                  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6006]">Conditional</animation>
+                                                  <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6006).NumItems,0)">Conditional</animation>
                                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),21)"/></include>
                                                   <control type="label">
                                                     <left>168</left>
@@ -2133,7 +2112,6 @@
                                                     <onback condition="!$EXP[InicioFirst6006]">SetFocus(5092)</onback>
                                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6006).NumItems,0)">Conditional</animation>
                                                     <include content="PosterLayouts"><param name="list" value="6006"/></include>
                                                     <content target="videos">$VAR[InicioRow6006]</content>
                                                   </control>
@@ -2141,7 +2119,7 @@
                                                 <control type="group">
                                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6006]">Conditional</animation>
                                                   <control type="group">
-                                                    <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6007]">Conditional</animation>
+                                                    <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6007).NumItems,0)">Conditional</animation>
                                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),22)"/></include>
                                                     <control type="label">
                                                       <left>168</left>
@@ -2183,7 +2161,6 @@
                                                       <onback condition="!$EXP[InicioFirst6007]">SetFocus(5092)</onback>
                                                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                      <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6007).NumItems,0)">Conditional</animation>
                                                       <include content="PosterLayouts"><param name="list" value="6007"/></include>
                                                       <content target="videos">$VAR[InicioRow6007]</content>
                                                     </control>
@@ -2191,7 +2168,7 @@
                                                   <control type="group">
                                                     <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6007]">Conditional</animation>
                                                     <control type="group">
-                                                      <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6008]">Conditional</animation>
+                                                      <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6008).NumItems,0)">Conditional</animation>
                                                       <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),23)"/></include>
                                                       <control type="label">
                                                         <left>168</left>
@@ -2233,7 +2210,6 @@
                                                         <onback condition="!$EXP[InicioFirst6008]">SetFocus(5092)</onback>
                                                         <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                         <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                        <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6008).NumItems,0)">Conditional</animation>
                                                         <include content="PosterLayouts"><param name="list" value="6008"/></include>
                                                         <content target="videos">$VAR[InicioRow6008]</content>
                                                       </control>
@@ -2241,7 +2217,7 @@
                                                     <control type="group">
                                                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6008]">Conditional</animation>
                                                       <control type="group">
-                                                        <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6009]">Conditional</animation>
+                                                        <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6009).NumItems,0)">Conditional</animation>
                                                         <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),24)"/></include>
                                                         <control type="label">
                                                           <left>168</left>
@@ -2283,7 +2259,6 @@
                                                           <onback condition="!$EXP[InicioFirst6009]">SetFocus(5092)</onback>
                                                           <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                           <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                          <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6009).NumItems,0)">Conditional</animation>
                                                           <include content="PosterLayouts"><param name="list" value="6009"/></include>
                                                           <content target="videos">$VAR[InicioRow6009]</content>
                                                         </control>
@@ -2291,7 +2266,7 @@
                                                       <control type="group">
                                                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6009]">Conditional</animation>
                                                         <control type="group">
-                                                          <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6010]">Conditional</animation>
+                                                          <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6010).NumItems,0)">Conditional</animation>
                                                           <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),25)"/></include>
                                                           <control type="label">
                                                             <left>168</left>
@@ -2333,7 +2308,6 @@
                                                             <onback condition="!$EXP[InicioFirst6010]">SetFocus(5092)</onback>
                                                             <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                             <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                            <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6010).NumItems,0)">Conditional</animation>
                                                             <include content="PosterLayouts"><param name="list" value="6010"/></include>
                                                             <content target="videos">$VAR[InicioRow6010]</content>
                                                           </control>
@@ -2341,7 +2315,7 @@
                                                         <control type="group">
                                                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6010]">Conditional</animation>
                                                           <control type="group">
-                                                            <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6011]">Conditional</animation>
+                                                            <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6011).NumItems,0)">Conditional</animation>
                                                             <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),26)"/></include>
                                                             <control type="label">
                                                               <left>168</left>
@@ -2381,7 +2355,6 @@
                                                               <onback condition="!$EXP[InicioFirst6011]">SetFocus(5092)</onback>
                                                               <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                               <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                              <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6011).NumItems,0)">Conditional</animation>
                                                               <include content="PosterLayouts"><param name="list" value="6011"/></include>
                                                               <content target="videos">$VAR[InicioRow6011]</content>
                                                             </control>
@@ -2389,7 +2362,7 @@
                                                           <control type="group">
                                                             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6011]">Conditional</animation>
                                                             <control type="group">
-                                                              <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6012]">Conditional</animation>
+                                                              <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6012).NumItems,0)">Conditional</animation>
                                                               <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),27)"/></include>
                                                               <control type="label">
                                                                 <left>168</left>
@@ -2427,7 +2400,6 @@
                                                                 <onback condition="!$EXP[InicioFirst6012]">SetFocus(5092)</onback>
                                                                 <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                                 <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                                <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6012).NumItems,0)">Conditional</animation>
                                                                 <include content="PosterLayouts"><param name="list" value="6012"/></include>
                                                                 <content target="videos">$VAR[InicioRow6012]</content>
                                                               </control>
@@ -2435,7 +2407,7 @@
                                                             <control type="group">
                                                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6012]">Conditional</animation>
                                                               <control type="group">
-                                                                <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6013]">Conditional</animation>
+                                                                <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6013).NumItems,0)">Conditional</animation>
                                                                 <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),28)"/></include>
                                                                 <control type="label">
                                                                   <left>168</left>
@@ -2473,7 +2445,6 @@
                                                                   <onback condition="!$EXP[InicioFirst6013]">SetFocus(5092)</onback>
                                                                   <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                                   <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                                  <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6013).NumItems,0)">Conditional</animation>
                                                                   <include content="PosterLayouts"><param name="list" value="6013"/></include>
                                                                   <content target="videos">$VAR[InicioRow6013]</content>
                                                                 </control>
@@ -2481,7 +2452,7 @@
                                                               <control type="group">
                                                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6013]">Conditional</animation>
                                                                 <control type="group">
-                                                                  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6014]">Conditional</animation>
+                                                                  <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6014).NumItems,0)">Conditional</animation>
                                                                   <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),29)"/></include>
                                                                   <control type="label">
                                                                     <left>168</left>
@@ -2519,7 +2490,6 @@
                                                                     <onback condition="!$EXP[InicioFirst6014]">SetFocus(5092)</onback>
                                                                     <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                                     <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                                    <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6014).NumItems,0)">Conditional</animation>
                                                                     <include content="PosterLayouts"><param name="list" value="6014"/></include>
                                                                     <content target="videos">$VAR[InicioRow6014]</content>
                                                                   </control>
@@ -2527,7 +2497,7 @@
                                                                 <control type="group">
                                                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6014]">Conditional</animation>
                                                                   <control type="group">
-                                                                    <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6015]">Conditional</animation>
+                                                                    <animation effect="fade" start="100" end="0" time="200" condition="Integer.IsEqual(Container(6015).NumItems,0)">Conditional</animation>
                                                                     <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),30)"/></include>
                                                                     <control type="label">
                                                                       <left>168</left>
@@ -2562,7 +2532,6 @@
                                                                       <onback condition="!$EXP[InicioFirst6015]">SetFocus(5092)</onback>
                                                                       <onclick condition="String.IsEqual(ListItem.Property(kind),elsewhere)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
                                                                       <onclick condition="!String.IsEqual(ListItem.Property(kind),elsewhere)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&amp;id=$INFO[ListItem.Property(id)]&amp;kind=$INFO[ListItem.Property(kind)]&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onclick>
-                                                                      <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(6015).NumItems,0)">Conditional</animation>
                                                                       <include content="PosterLayouts"><param name="list" value="6015"/></include>
                                                                       <content target="videos">$VAR[InicioRow6015]</content>
                                                                     </control>

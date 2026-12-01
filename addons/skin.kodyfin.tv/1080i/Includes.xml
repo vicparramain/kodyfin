@@ -464,16 +464,51 @@
     </definition>
   </include>
 
+  <!-- A card's plate while its picture loads (the server's pictures decode a moment after the card
+       shows): a calm plate in avatar, the palette's colour for a picture still to come, instead of
+       nothing, and the picture comes over it. The mask itself is the plate's texture, white and tinted.
+       2 px inside the picture on every side: the masks are opaque to their straight edges and round only
+       at the corners, whose anti-aliased pixels would add up with a layer of the same mask drawn the same
+       size (a light rim); 2 px in, the plate's corner lies under the picture's opaque part (0.3 % of it
+       shows there at most, against 25 % at the same size). A card without a picture keeps its tone,
+       full size. Its picture is in by then, mostly: 1.5 s after the card is made (its layout: as it
+       comes into view, or its row loads) the plate fades away under it, and Kodi draws nothing of a
+       control at no opacity (CGUIControl::DoProcess culls it), so a card on show costs no layer more. -->
+  <include name="PicturePlate">
+    <param name="left" default="2"/>
+    <param name="top" default="2"/>
+    <param name="width"/>
+    <param name="height"/>
+    <param name="mask"/>
+    <param name="visible"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>$PARAM[width]</width>
+        <height>$PARAM[height]</height>
+        <texture colordiffuse="avatar">$PARAM[mask]</texture>
+        <aspectratio>stretch</aspectratio>
+        <animation effect="fade" start="100" end="0" delay="1500" time="200" condition="$PARAM[visible]">Conditional</animation>
+        <visible>$PARAM[visible]</visible>
+      </control>
+    </definition>
+  </include>
+
   <!-- A landscape card's picture (352x198): the server's art, else its tone (two masked layers would
        add up at the anti-aliased corners and show a light rim), cut by mask, by its progress bar
        (CardBar): the card's whole shape; from 4 %, without the bar's left corner, which the bar's
-       fill covers and draws alone (masks/card-cut.png); whole, down to the bar (masks/card-top.png) -->
+       fill covers and draws alone (masks/card-cut.png); whole, down to the bar (masks/card-top.png).
+       under_left and under_top: the plate under the picture while it loads (PicturePlate), 2 px
+       inside its left and top -->
   <include name="CardPicture">
     <param name="left"/>
     <param name="top"/>
     <param name="art"/>
     <param name="mask"/>
     <param name="shown"/>
+    <param name="under_left" default="2"/>
+    <param name="under_top" default="2"/>
     <definition>
       <control type="image">
         <left>$PARAM[left]</left>
@@ -484,6 +519,11 @@
         <aspectratio>stretch</aspectratio>
         <visible>String.IsEmpty($PARAM[art]) + $PARAM[shown]</visible>
       </control>
+      <include content="PicturePlate">
+        <param name="left" value="$PARAM[under_left]"/><param name="top" value="$PARAM[under_top]"/>
+        <param name="width" value="348"/><param name="height" value="194"/><param name="mask" value="$PARAM[mask]"/>
+        <param name="visible" value="!String.IsEmpty($PARAM[art]) + $PARAM[shown]"/>
+      </include>
       <control type="image">
         <left>$PARAM[left]</left>
         <top>$PARAM[top]</top>
@@ -639,6 +679,10 @@
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(poster))</visible>
     </control>
+    <include content="PicturePlate">
+      <param name="width" value="236"/><param name="height" value="356"/><param name="mask" value="masks/poster.png"/>
+      <param name="visible" value="!String.IsEmpty(ListItem.Art(poster))"/>
+    </include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -956,6 +1000,10 @@
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
     </control>
+    <include content="PicturePlate">
+      <param name="width" value="348"/><param name="height" value="172"/><param name="mask" value="masks/genre.png"/>
+      <param name="visible" value="!String.IsEmpty(ListItem.Art(landscape))"/>
+    </include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -1032,6 +1080,10 @@
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Art(landscape))</visible>
     </control>
+    <include content="PicturePlate">
+      <param name="width" value="348"/><param name="height" value="172"/><param name="mask" value="masks/genre.png"/>
+      <param name="visible" value="!String.IsEmpty(ListItem.Art(landscape))"/>
+    </include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -2545,9 +2597,9 @@
        and the caption under it. Layout 376x284 with the card at 4,4 for the focus ring. ===== -->
 
   <include name="EpisodeBody">
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
     <!-- The card sits at 4,4 in its layout: the mark at 12,12 on it -->
     <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
     <!-- RELLENO or RESUMEN, MyAnimeList's flags (kodyfin.filler, mockup 122): the chips' look in their
