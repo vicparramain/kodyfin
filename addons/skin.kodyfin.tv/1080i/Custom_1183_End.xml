@@ -11,7 +11,8 @@
      - Right, for a film: Más como esta, its cards from the service's static items, the focus on the
        first. OK on a card stops playback and opens its page.
      - Back hides the panel and the credits run on; Up and Down open the controls, which the panel
-       makes way for. Everything from 96, as since the top bar; Más como esta from 628.
+       makes way for. Everything from 96, as since the top bar; Más como esta from 628. The
+       eyebrow, the note and the hint in the player's type scale (JetBrains Mono 21).
      Not over the OSD, another dialog, the pause screen or JellyCon's resume. -->
 <window type="dialog" id="1183" modality="modal">
   <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + [!System.HasActiveModalDialog | Window.IsVisible(1183)] + !String.IsEmpty(Window(Home).Property(kodyfin.end.id)) + $EXP[EndOpens]</visible>
@@ -48,23 +49,23 @@
       <animation effect="slide" end="0,70" time="0" condition="$EXP[EndSeries]">Conditional</animation>
       <!-- A film's ends before its cards (a long title cut with an ellipsis); a series has none -->
       <control type="label">
-        <top>620</top>
+        <top>616</top>
         <width>500</width>
-        <height>20</height>
+        <height>28</height>
         <aligny>center</aligny>
         <scroll>false</scroll>
-        <font>eyebrow</font>
+        <font>osdcaps</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndEyebrow]</label>
         <visible>!$EXP[EndSeries]</visible>
       </control>
       <control type="label">
-        <top>620</top>
+        <top>616</top>
         <width>1000</width>
-        <height>20</height>
+        <height>28</height>
         <aligny>center</aligny>
         <scroll>false</scroll>
-        <font>eyebrow</font>
+        <font>osdcaps</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndEyebrow]</label>
         <visible>$EXP[EndSeries]</visible>
@@ -101,12 +102,12 @@
       <include content="EndRateButton"><param name="id" value="32"/><param name="colour" value="$VAR[EndRateColour32]"/><param name="kind" value="up"/><param name="left" value="128"/><param name="labelleft" value="98"/><param name="label" value="$LOCALIZE[31503]"/><param name="rated" value="$EXP[EndRatedUp]"/><param name="onleft" value="31"/><param name="onright" value="33"/></include>
       <include content="EndRateButton"><param name="id" value="33"/><param name="colour" value="$VAR[EndRateColour33]"/><param name="kind" value="love"/><param name="left" value="256"/><param name="labelleft" value="226"/><param name="label" value="$LOCALIZE[31504]"/><param name="rated" value="$EXP[EndRatedLove]"/><param name="onleft" value="32"/><param name="onright" value="40"/></include>
       <control type="label">
-        <top>140</top>
+        <top>138</top>
         <width>900</width>
-        <height>24</height>
+        <height>28</height>
         <aligny>center</aligny>
         <scroll>false</scroll>
-        <font>hint</font>
+        <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[EndNote]</label>
       </control>
@@ -157,11 +158,11 @@
 
     <control type="label">
       <left>96</left>
-      <top>1012</top>
+      <top>1010</top>
       <width>1000</width>
-      <height>24</height>
+      <height>28</height>
       <aligny>center</aligny>
-      <font>hint</font>
+      <font>osdhint</font>
       <textcolor>dark.quiet</textcolor>
       <label>$LOCALIZE[31507]</label>
     </control>

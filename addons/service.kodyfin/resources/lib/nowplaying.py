@@ -73,7 +73,7 @@ DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "he
               "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
               "pcount")
              + tuple("p{}{}".format(place, part) for place in range(1, playing.CAST_ROWS + 1)
-                     for part in ("", ".role", ".photo", ".initials", ".tone", ".path")))
+                     for part in ("", ".name2", ".role", ".photo", ".initials", ".tone", ".path")))
 # The Episodios panel (mockup 125): the season row and its episodes (kodyfin.playing.episode_rows)
 EPISODES = (("season", "seasonsub", "sprev", "snext", "ecount", "eat")
             + tuple("e{}{}".format(place, part) for place in range(1, playing.EPISODE_ROWS + 1)
