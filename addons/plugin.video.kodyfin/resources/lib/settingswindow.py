@@ -273,9 +273,9 @@ def reload_rows():
 
 
 def reload_continue():
-    """Seguir viendo loads again (kodyfin.refresh in its path): its other services' cards came or went. A
-    builtin, which takes no GUI lock here."""
-    xbmc.executebuiltin("SetProperty(kodyfin.refresh,{:.3f},home)".format(time.time()))
+    """Seguir viendo loads again (kodyfin.refresh in its path): its other services' cards came or went
+    (nolock: no GUI lock)."""
+    nolock.HOME.setProperty("kodyfin.refresh", "{:.3f}".format(time.time()))
 
 
 def tv_apps(addon):
