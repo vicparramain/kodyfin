@@ -179,8 +179,8 @@ class HomeApps(object):
             cards, before = continue_cards(listing), self.cards
             self.cards = cards
             moved = before is not None and cards != before and continue_on()
-            if moved:  # Seguir viendo alone loads again; the plugin keeps no page of it
-                self.home.setProperty(CONTINUE_REFRESH, "{:.3f}".format(time.time()))
+            if moved:  # Seguir viendo alone loads again; the plugin keeps no page of it (a builtin: no GUI lock)
+                xbmc.executebuiltin("SetProperty({},{:.3f},home)".format(CONTINUE_REFRESH, time.time()))
             log("{}: {} apps from {}, {} on the row{}, {} cards of other services{}, {:.0f} ms".format(
                 reason, len(listing.apps), listing.source, len(changed_state["order"]),
                 ", listed again" if changed else "", len(cards), ", Seguir viendo listed again" if moved else "",
