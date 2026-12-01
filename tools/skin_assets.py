@@ -2442,17 +2442,16 @@ def fade_mask(size, horizontal, vertical, scale=4):
 
 
 def build_inicio():
-    """Inicio's backdrops' fades into the page in the pictures' own alpha (diffuse masks, scalediffuse false):
-    the hero's from the left and at its foot (masks/hero.png, 1400x820 at 520,0), and the carousel's at its
-    foot (masks/carousel-foot.png, 1920x900: a strip, Kodi stretches it across). They were scrims of the
-    ground over the pictures, which faded with them as the carousel and the hero took turns (Kodi fades a
-    group control by control), and the pictures' straight edges showed through, a frame across Inicio (the
-    user, 1 December 2026: "dibuja un marco raro en toda la app, al fondo"). A picture that fades into the
-    page itself has no edge to show, and over the ground it looks as its scrims made it. The carousel keeps
-    its left and top scrims, which end on the screen's edges or at nothing: over its two pictures they make
-    the picks' crossfade exact, where two pictures each fading into the page add up in between."""
+    """Inicio's hero fades into the page in its picture's own alpha (a diffuse mask, scalediffuse false):
+    from the left and at its foot (masks/hero.png, 1400x820 at 520,0). Those were scrims of the ground
+    over the picture, which faded with it as the carousel and the hero took turns (Kodi fades a group
+    control by control), and the picture's straight edges showed through, a frame across Inicio (the
+    user, 1 December 2026: "dibuja un marco raro en toda la app, al fondo"). A picture that fades into
+    the page itself has no edge to show, and over the ground it looks as its scrims made it. The
+    carousel keeps its scrims (CarouselIncludes.xml): they stay whole while its pictures fade under them,
+    which also keeps the picks' crossfade exact, where two pictures each fading into the page add up in
+    between (masks/carousel-foot.png, the carousel's foot in its pictures, did so for a day)."""
     save(fade_mask((1400, 820), [(HERO_LEFT, 0, 860)], [(HERO_BOTTOM, 400, 420)]), "masks/hero.png")
-    save(fade_mask((32, 900), [], [(CAROUSEL_BOTTOM, 560, 340)]), "masks/carousel-foot.png")
     print("Inicio's masks written to", MEDIA)
 
 
@@ -2662,7 +2661,12 @@ SECTION_ICONS = {
     # Aplicaciones (board L23) and Ajustes de Android (L33)
     "apps": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
     "android": "M7 10a5 5 0 0 1 10 0v7H7zM9.5 6.5L8 4.5M14.5 6.5L16 4.5M10 9.5h.01M14 9.5h.01M4 11v5M20 11v5M10 17v3M14 17v3",
+    # Juegos (board 145): a game pad
+    "games": "M7.2 6.5h9.6a4.2 4.2 0 0 1 4.1 3.4l1.1 5.6a2.6 2.6 0 0 1-4.6 2.1l-1.6-2.1H8.2l-1.6 2.1a2.6 2.6 0 0 1"
+             "-4.6-2.1l1.1-5.6a4.2 4.2 0 0 1 4.1-3.4zM7.6 9.4v3.8M5.7 11.3h3.8",
 }
+# Enviar juegos' Olvidar dispositivos (board 147): a bin, 24 px with a 2 line
+FORGET = "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
 # Kodi's settings hub (mockup 52): its tiles' icons, 34 px with a 1.7 line
 TILE_ICONS = {
     "player": "M6 4l14 8-14 8z",
@@ -2790,6 +2794,7 @@ def build_settings():
     for name, d in KODI_ICONS.items():
         save(path_icon(34, d, 1.7), "settings/kodi-{}.png".format(name))
     save(path_icon(28, TILE_ICONS["files"], 1.8), "settings/folder.png")
+    save(path_icon(24, FORGET, 2), "settings/forget.png")
     save(path_icon(20, EXTERNAL, 2), "settings/external.png")
     save(path_icon(20, CHEVRON, 2.2), "settings/chevron.png")
     save(path_icon(24, CHEVRON_LEFT, 2.2), "settings/spin-left.png")

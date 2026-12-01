@@ -41,13 +41,14 @@
       </control>
 
       <!-- ===== Sections: 440x76 from 168 beside the rail (board L43), 8 apart; the focused one white, the one on show at 10 % while
-           its settings have the focus. Nine, each layout's 84 within the list's height: Kodi counts
-           the items that fit by their layouts, and would scroll one away to show one cut short ===== -->
+           its settings have the focus. Ten on Android (Juegos after Aplicaciones, board 145), each layout's 84
+           within the list's height: Kodi counts the items that fit by their layouts, and would scroll one away
+           to show one cut short ===== -->
       <control type="list" id="100">
         <left>168</left>
         <top>200</top>
         <width>440</width>
-        <height>756</height>
+        <height>840</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
         <onup>noop</onup>
@@ -58,6 +59,7 @@
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),display)">240</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),apps)">2601</onright>
+        <onright condition="String.IsEqual(Container(100).ListItem.Property(id),games)">270</onright>
         <itemlayout width="440" height="84">
           <control type="image">
             <left>24</left>
@@ -623,6 +625,24 @@
           </control>
         </control>
 
+        <!-- Juegos (board 145, its first row): Enviar juegos desde el ordenador opens the dialog with the
+             TV's address and code (Custom_1135_SendGames.xml, kodyfin.sendgames); the games' own
+             settings (folders, systems, the pad) come later -->
+        <control type="group">
+          <visible>String.IsEqual(Container(100).ListItem.Property(id),games)</visible>
+          <include>AjustesPaneMotion</include>
+          <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31870]"/><param name="line" value="$LOCALIZE[31871]"/></include>
+          <control type="grouplist" id="270">
+            <include>AjustesRows</include>
+            <include content="AjustesValueRow">
+              <param name="id" value="2701"/>
+              <param name="label" value="$LOCALIZE[31872]"/>
+              <param name="help" value="$LOCALIZE[31873]"/>
+              <param name="value" value=""/>
+            </include>
+          </control>
+        </control>
+
         <!-- Ajustes de Android (board L33): one entry, as Ajustes de Kodi: OK opens Google TV's own
              settings (through the companion when there is one), Back or the Home button come back.
              The pane only says what is there; Wi-Fi and sound pages open from the control centre. -->
@@ -705,10 +725,12 @@
         </control>
       </control>
 
+      <!-- The keys' hint, under the pane: the tenth section (Acerca de, with Juegos and Ajustes de Android)
+           reaches 1032 in the sections' column -->
       <control type="label">
-        <left>168</left>
+        <left>700</left>
         <top>1002</top>
-        <width>1700</width>
+        <width>1168</width>
         <height>30</height>
         <aligny>center</aligny>
         <font>ajhint</font>
