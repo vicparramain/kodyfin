@@ -150,7 +150,7 @@
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[SearchHas830] + [Control.HasFocus(851)]">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas870]]">Conditional</animation>
-          <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Control.HasFocus(871) | Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
           <control type="grouplist">
             <left>688</left>
             <top>160</top>
@@ -221,7 +221,7 @@
           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas870]]">Conditional</animation>
           <control type="group">
             <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas871]]">Conditional</animation>
-            <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+            <include content="FadeAway"><param name="condition" value="Control.HasFocus(850) | Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
             <control type="grouplist">
               <left>688</left>
               <top>620</top>
@@ -293,7 +293,7 @@
             <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas871]]">Conditional</animation>
             <control type="group">
               <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchTakes850]]">Conditional</animation>
-              <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+              <include content="FadeAway"><param name="condition" value="Control.HasFocus(810) | Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
               <control type="grouplist">
                 <left>688</left>
                 <top>1144</top>
@@ -373,7 +373,7 @@
               <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchTakes850]]">Conditional</animation>
               <control type="group">
                 <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas810]]">Conditional</animation>
-                <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+                <include content="FadeAway"><param name="condition" value="Control.HasFocus(820) | Control.HasFocus(830) | Control.HasFocus(851)"/></include>
                 <include content="SearchRowTitle">
                   <param name="top" value="1668"/>
                   <param name="label" value="$LOCALIZE[31152]"/>
@@ -411,7 +411,7 @@
                 <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas810]]">Conditional</animation>
                 <control type="group">
                   <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas820]]">Conditional</animation>
-                  <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(830) | Control.HasFocus(851)">Conditional</animation>
+                  <include content="FadeAway"><param name="condition" value="Control.HasFocus(830) | Control.HasFocus(851)"/></include>
                   <include content="SearchRowTitle">
                     <param name="top" value="2172"/>
                     <param name="label" value="$LOCALIZE[31153]"/>
@@ -449,7 +449,7 @@
                   <animation effect="slide" end="0,-504" time="240" tween="cubic" easing="inout" condition="![$EXP[SearchHas820]]">Conditional</animation>
                   <control type="group">
                     <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[SearchHas830]]">Conditional</animation>
-                    <animation effect="fade" start="100" end="0" time="160" condition="Control.HasFocus(851)">Conditional</animation>
+                    <include content="FadeAway"><param name="condition" value="Control.HasFocus(851)"/></include>
                     <control type="label">
                       <left>688</left>
                       <top>2676</top>

@@ -28,7 +28,7 @@
     <control type="group">
       <left>1024</left>
       <top>776</top>
-      <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar) | Window.IsActive(videoosd)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-124"/><param name="condition" value="Window.IsVisible(seekbar) | Window.IsActive(videoosd)"/><param name="time" value="200"/></include>
       <animation effect="slide" end="0,-32" time="0" condition="!String.IsEmpty(Window(Home).Property(kodyfin.next.skipped))">Conditional</animation>
       <!-- Not over the OSD's side panels -->
       <visible>String.IsEmpty(Window(Home).Property(kodyfin.osdpanel))</visible>
