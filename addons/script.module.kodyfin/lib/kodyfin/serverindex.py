@@ -447,6 +447,25 @@ class ServerIndex(object):
                                values)
         return [row[0] for row in rows]
 
+    def titles_like(self, patterns):
+        """The copies whose title matches one of these SQLite LIKE patterns (kodyfin.apps.like_pattern:
+        more than a title's spellings, which the caller narrows): rows of (title, type, year, group,
+        library). One scan of the items in one query, as no index holds titles (Seguir viendo's other
+        services: a title the server has is Jellyfin's)."""
+        patterns = [pattern for pattern in patterns if pattern]
+        if not patterns:
+            return []
+        return self.db.execute("SELECT title, type, year, grp, library FROM items WHERE {}".format(
+            " OR ".join(["title LIKE ?"] * len(patterns))), patterns).fetchall()
+
+    def library_ids(self, names):
+        """The ids of the libraries of these names, as rows.libraries names them ("Estrenos cine")."""
+        names = sorted(set(names))
+        if not names:
+            return set()
+        return {row[0] for row in self.db.execute("SELECT id FROM libraries WHERE name IN ({})".format(
+            ",".join("?" * len(names))), names)}
+
     def imdb_keys(self):
         """{(type, IMDb id): duplicate group} of every copy with an IMDb id: Buscar's AI row finds a title
         it recognised by IMDb id when its copies have no TMDb id (kodyfin.aisearch.resolve)."""

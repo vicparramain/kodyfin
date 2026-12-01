@@ -65,6 +65,9 @@ PANES = {"accounts": 210, "home": 220, "playback": 230, "display": 240, "service
 # Inicio for the tile in focus, the caption under it, the switch for new apps, and the hidden button
 # that keeps the focus while a tile moves, so Left and Right reach onAction and move no control
 APPS_ROW, APP_MOVE, APP_REMOVE, APPS_JOIN, APP_CAPTION, APP_HOLDER = 2601, 2602, 2603, 2604, 2608, 2609
+# Otros servicios en Seguir viendo (board L23's Netflix en Seguir viendo, for every service of Mis servicios):
+# the plugin's continue_services (resources/lib/servicecards.py)
+CONTINUE_SERVICES = 2605
 # The row's geometry in the window: tiles of 176 196 apart from 700 (their layouts from 696), the
 # caption 300 wide centred under the tile in focus; the tiles' own surface, drawn at their size
 APP_LEFT, APP_STEP, APP_TILE, CAPTION_WIDTH, CAPTION_TOP = 700, 196, 176, 300, 463
@@ -267,8 +270,16 @@ def forget_user(addon):
 def reload_rows():
     """Inicio's rows load again (kodyfin.watched) after Mis servicios changed: the titles of a service
     switched off, or rentals once they no longer count, leave them at once (kodyfin.outside.kept); one
-    switched on brings its titles with the service's next pass of the daily rows, within the hour."""
+    switched on brings its titles with the service's next pass of the daily rows, within the hour. Seguir
+    viendo too (kodyfin.refresh), whose other services' cards follow Mis servicios at once."""
     HOME.setProperty("kodyfin.watched", str(int(time.time())))
+    reload_continue()
+
+
+def reload_continue():
+    """Seguir viendo loads again (kodyfin.refresh in its path): its other services' cards came or went
+    (nolock: no GUI lock)."""
+    nolock.HOME.setProperty("kodyfin.refresh", "{:.3f}".format(time.time()))
 
 
 def tv_apps(addon):
@@ -470,6 +481,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.remove_app()
         elif control_id == APPS_JOIN:
             self.flip("apps_join")  # the service reads it at its next look at the apps
+        elif control_id == CONTINUE_SERVICES:
+            self.flip("continue_services")
+            reload_continue()
         elif control_id == APP_HOLDER:
             self.drop_moving(keep=True)
         if not self.leaving:
@@ -643,8 +657,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
         self.set("weather", addon.getSetting("weather_city").strip() or string(WEATHER_NETWORK))
         self.mark_pickers()
-        # Aplicaciones: the row as it stands (not while a tile moves), and its switch
+        # Aplicaciones: the row as it stands (not while a tile moves), and its switches
         self.set("appsjoin", "true" if addon.getSettingBool("apps_join") else "")
+        self.set("continueservices", "true" if addon.getSettingBool("continue_services") else "")
         if not getattr(self, "moving", None):
             self.fill_apps()
 
