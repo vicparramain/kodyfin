@@ -14,6 +14,11 @@ Inicio, the apps row).
   every SYNC_GAP.
 - A tile opened (the skin's NotifyAll(service.kodyfin,app.<package>)): the last app opened, its new
   mark gone; on a computer nothing opens, and this says so.
+- Seguir viendo's cards of the other services (the plugin's servicecards.py, the companion's continue[]):
+  when a look finds them changed (the companion read Android's Watch Next again: the household watched
+  something in an app), Seguir viendo alone loads again (Window(Home)'s kodyfin.refresh), and no kept page
+  is forgotten, as none holds it. A card opened (NotifyAll(service.kodyfin,card.<package>)) is an app
+  opened from Inicio: coming back, the focus waits on that card, where Kodi keeps it.
 - Coming back from an app opened from its tile: the focus waits on that tile, as it was, or put
   back there when Kodi left none or the companion's Home brings Inicio up. After hours away
   kodyfin.freshstart starts Inicio from its top instead (fresh_due).
@@ -49,6 +54,8 @@ OWN_SENDER = "service.kodyfin"
 HANDSHAKE = "kodyfin.homeapp"
 ROW_VERSION = "kodyfin.apps"
 APPS_LIST = 5020
+# Seguir viendo: its list on Home, and Window(Home)'s property in its path, which lists it again
+CONTINUE_LIST, CONTINUE_REFRESH = 5000, "kodyfin.refresh"
 # Home's 5091: Inicio from its start (every row at its first title, the focus on the carousel)
 INICIO_FROM_START = 5091
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
@@ -78,6 +85,19 @@ def rpc(method, **params):
     return answer.get("result") or {}
 
 
+def continue_on():
+    """Ajustes' Otros servicios en Seguir viendo (the plugin's continue_services), read fresh."""
+    try:
+        return xbmcaddon.Addon(PLUGIN).getSettingBool("continue_services")
+    except (RuntimeError, TypeError):
+        return True
+
+
+def continue_cards(listing):
+    """What Seguir viendo shows of a listing: its cards of Continue watching (kodyfin.apps), as they are."""
+    return tuple(card for card in (listing.cards if listing else ()) if card.kind in apps.CONTINUE_KINDS)
+
+
 def join_on():
     """Ajustes' Apps nuevas a la fila (the plugin's apps_join), read fresh: Ajustes changes it."""
     try:
@@ -104,6 +124,8 @@ class HomeApps(object):
         self.heard_at = 0.0  # monotonic: the companion said it looked
         self.asked_at = -SYNC_GAP  # monotonic: we asked it to
         self.launched = None  # (package, wall clock): the last tile opened
+        self.from_card = False  # that app was opened from a card of Seguir viendo, not from its tile
+        self.cards = None  # Seguir viendo's cards of the other services at the last look (continue_cards)
         self.returning = False  # Kodi came back from that app, with no key in Kodi since it opened
         self.returned_at = 0.0  # wall clock: when it came back
         self.focus_until = 0.0  # monotonic: the focus may be put on the last app's tile until then
@@ -154,9 +176,15 @@ class HomeApps(object):
             if changed:
                 self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
             self.publish(listing, changed_state["companion"])
-            log("{}: {} apps from {}, {} on the row{}, {:.0f} ms".format(
+            cards, before = continue_cards(listing), self.cards
+            self.cards = cards
+            moved = before is not None and cards != before and continue_on()
+            if moved:  # Seguir viendo alone loads again; the plugin keeps no page of it
+                self.home.setProperty(CONTINUE_REFRESH, "{:.3f}".format(time.time()))
+            log("{}: {} apps from {}, {} on the row{}, {} cards of other services{}, {:.0f} ms".format(
                 reason, len(listing.apps), listing.source, len(changed_state["order"]),
-                ", listed again" if changed else "", (time.perf_counter() - started) * 1000))
+                ", listed again" if changed else "", len(cards), ", Seguir viendo listed again" if moved else "",
+                (time.perf_counter() - started) * 1000))
         if ask_if_stale and listing.source == "companion" and time.time() - listing.written / 1000.0 > STALE:
             self.ask_once_home = True  # not while Kodi starts: once Inicio shows, with nothing over it
         return listing
@@ -296,6 +324,13 @@ class HomeApps(object):
         self.focus_tile()
 
     def focus_tile(self):
+        if self.from_card:
+            # Back from a card of Seguir viendo: the focus stays on that card, where Kodi keeps it; on the
+            # row's card in focus when Kodi left no control focused
+            if xbmc.getInfoLabel("System.CurrentControlId") in ("", "0", "-1"):
+                xbmc.executebuiltin("SetFocus({})".format(CONTINUE_LIST))
+                log("the focus waits on Seguir viendo's card")
+            return True
         state = apps.load(self.path)
         index = apps.position(state, state["last"]) if state["last"] else None
         if index is None:
@@ -312,6 +347,8 @@ class HomeApps(object):
     def on_notification(self, sender, method, data):
         if sender == OWN_SENDER and method.startswith("Other.app."):
             self.opened(method[len("Other.app."):])
+        elif sender == OWN_SENDER and method.startswith("Other.card."):
+            self.card_opened(method[len("Other.card."):])
         elif sender == OWN_SENDER and method == "Other.android.settings":
             self.launched = None  # Ajustes de Android: on coming back Ajustes is where it was
         elif sender == OWN_SENDER and method.startswith("Other.sleep."):
@@ -333,13 +370,23 @@ class HomeApps(object):
         """A tile opened its app (or its menu's Abrir did): the last app, no longer new."""
         if not apps.is_package(package):
             return
-        self.launched, self.returning = (package, time.time()), False
+        self.launched, self.returning, self.from_card = (package, time.time()), False, False
         with self.lock:
             state = apps.load(self.path)
             if package in state["order"]:
                 apps.save(self.path, apps.opened(state, package, time.time()))
                 self.home.setProperty(ROW_VERSION, "{:.3f}".format(time.time()))
         log("{} opened{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
+
+    def card_opened(self, package):
+        """A card of Seguir viendo opened its service's app (the skin, or its menu's Seguir en): an app opened
+        from Inicio, so coming back the focus waits on that card. Kodi keeps it there, the row loading again
+        with the app's news keeps it too (each card has its own path), and the companion names the app the
+        last one opened as it looks again."""
+        if not apps.is_package(package):
+            return
+        self.launched, self.returning, self.from_card = (package, time.time()), False, True
+        log("{} opened from Seguir viendo{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
 
     def home_pressed(self):
         """The remote's Home, through the companion (Kodyfin is the TV's home): Inicio. Back from an
