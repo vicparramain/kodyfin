@@ -48,5 +48,23 @@
         </setting>
       </group>
     </category>
+    <!-- The frame-rate diagnosis (tools/fpsdiag.py, kodyfin.diag): the background work it holds while
+         it measures, by name (daily, trakt, where, apps, splash, weather, or all), set and cleared
+         through the dev bridge. Never shown; empty, as by default, it holds nothing. -->
+    <category id="diagnosis" label="32490" help="">
+      <group id="1">
+        <setting id="diag_quiet" type="string" label="32490" help="">
+          <level>3</level>
+          <default/>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>32490</heading>
+          </control>
+        </setting>
+      </group>
+    </category>
   </section>
 </settings>
