@@ -4,6 +4,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from kodyfin import rail
+from skinconditions import holds
 
 SKIN = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i"
 
@@ -68,30 +69,6 @@ def test_buscar_starts_at_once_and_every_other_place_waits_for_the_fade():
     assert not rail.waits("search")
     # Ajustes' script, started during the fade, made it step: it waits as Kodi's windows do
     assert rail.waits("settings") and rail.waits("home") and rail.waits("mylist")
-
-
-def holds(condition, expressions, labels):
-    """A condition of the skin's made only of String.IsEqual, on these infolabels ({infolabel: value}; a
-    second argument that names none is text), read as Kodi reads it: ! before + before |, [ ] grouping."""
-    while "$EXP[" in condition:
-        condition = re.sub(r"\$EXP\[(\w+)\]", lambda found: "[" + expressions[found.group(1)] + "]", condition)
-    python, at = "", 0
-    while at < len(condition):
-        if condition.startswith("String.IsEqual(", at):
-            depth, end, comma = 0, at + len("String.IsEqual"), None
-            for end in range(at + len("String.IsEqual"), len(condition)):
-                depth += {"(": 1, ")": -1}.get(condition[end], 0)
-                if condition[end] == "," and depth == 1:
-                    comma = end
-                if depth == 0:
-                    break
-            first, second = condition[at + len("String.IsEqual("):comma], condition[comma + 1:end]
-            python += repr(labels[first] == labels.get(second, second))
-            at = end + 1
-        else:
-            python += {"!": " not ", "+": " and ", "|": " or ", "[": "(", "]": ")"}.get(condition[at], condition[at])
-            at += 1
-    return eval(python)
 
 
 def test_the_video_window_marks_one_place_and_mi_lista_only_while_it_is_the_page():
