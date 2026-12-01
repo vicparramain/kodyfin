@@ -2,7 +2,7 @@
 <!-- Two sources in one repository, so installing Kodyfin pulls in everything it needs:
      ours (GitHub Pages) and Jellyfin's official one (JellyCon).
      Jellyfin's server answers only to Kodi's User-Agent: test its URLs as Kodi. -->
-<addon id="repository.kodyfin" name="Kodyfin repository" version="0.1.2" provider-name="Kodyfin">
+<addon id="repository.kodyfin" name="Kodyfin repository" version="0.1.3" provider-name="Kodyfin">
   <requires>
     <import addon="xbmc.addon" version="12.0.0"/>
   </requires>
