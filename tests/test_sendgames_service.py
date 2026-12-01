@@ -128,7 +128,8 @@ def test_the_code_pairs_and_goes_as_the_dialog_closes(kodi):
     kodi.service.handle("open")
     code = code_of(kodi)
     assert pair(kodi, code) == 200
-    kodi.service.handle("open")  # the next opening: a new code, the browser counted
+    assert shown(kodi, "devices") == "1 dispositivo emparejado"  # counted at once, the dialog still open
+    kodi.service.handle("open")  # the next opening: a new code
     assert shown(kodi, "devices") == "1 dispositivo emparejado"
     port_address = shown(kodi, "address")
     kodi.service.handle("close")
