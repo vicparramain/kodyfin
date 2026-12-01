@@ -51,7 +51,6 @@ import json
 import sqlite3
 import threading
 import time
-import traceback
 import urllib.parse
 
 import xbmc
@@ -122,6 +121,14 @@ ROW_FONT = ("inter-semibold", 32)  # a row's title
 TITLE_WIDTH = 1040  # an AI row's title, beside its sparkle and "con Gemini"
 
 HOME = xbmcgui.Window(HOME_ID)
+
+
+def failure():
+    """The traceback of the error being handled. traceback is imported only then: with _colorize it
+    cost the window's opening 25 to 47 ms on the PC (several times that on the TV)."""
+    import traceback
+
+    return traceback.format_exc()
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -459,7 +466,7 @@ class SearchWindow(xbmcgui.WindowXML):
             if keyboard.isConfirmed():
                 self.heard = keyboard.getText()
         except Exception:
-            log(traceback.format_exc(), xbmc.LOGERROR)
+            log(failure(), xbmc.LOGERROR)
         finally:
             for name in ("kodyfin.keyboard.voice", "kodyfin.keyboard.ai", "kodyfin.keyboard.heard",
                          "kodyfin.keyboard.again"):
@@ -993,7 +1000,7 @@ def run():
             if not window.tick():
                 break
     except Exception:
-        log(traceback.format_exc(), xbmc.LOGERROR)
+        log(failure(), xbmc.LOGERROR)
     finally:
         finder.close()
         del window  # Kodi deletes a window that is not on show without touching the screen

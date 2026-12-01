@@ -26,7 +26,6 @@ import json
 import os
 import threading
 import time
-import traceback
 import uuid
 
 import xbmc
@@ -161,6 +160,14 @@ ACCENT_NAMES = {"mint": MINT, "blue": BLUE, "lavender": LAVENDER, "amber": AMBER
 SCREENSAVER_NAMES = {"screensaver.kodyfin": COVERS, "screensaver.xbmc.builtin.dim": DIM,
                      "screensaver.xbmc.builtin.black": BLACK}
 QUICK_CONNECT_POLL = 2  # s
+
+
+def failure():
+    """The traceback of the error being handled. traceback is imported only then: with _colorize it
+    cost the window's opening 25 to 47 ms on the PC (several times that on the TV)."""
+    import traceback
+
+    return traceback.format_exc()
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -417,7 +424,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         try:
             self.click(control_id)
         except Exception:
-            log(traceback.format_exc(), xbmc.LOGERROR)
+            log(failure(), xbmc.LOGERROR)
 
     def click(self, control_id):
         if control_id == SECTIONS:
@@ -1281,7 +1288,7 @@ def run(section=None):
                     break
             reload_at, theme, window_id = window.reload_at, window.theme, window.window_id
         except Exception:
-            log(traceback.format_exc(), xbmc.LOGERROR)
+            log(failure(), xbmc.LOGERROR)
         finally:
             del window  # Kodi deletes a window that is not on show without touching the screen
             HOME.clearProperty("kodyfin.settings.window")
