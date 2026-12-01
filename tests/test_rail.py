@@ -63,6 +63,7 @@ def test_the_skins_rail_has_the_icons_and_the_relay_the_service_names():
     assert '<control type="button" id="{}">'.format(rail.GO) in block
 
 
-def test_a_script_place_starts_at_once_and_kodis_windows_wait_for_the_fade():
-    assert not rail.waits("search") and not rail.waits("settings")
-    assert rail.waits("home") and rail.waits("mylist")
+def test_buscar_starts_at_once_and_every_other_place_waits_for_the_fade():
+    assert not rail.waits("search")
+    # Ajustes' script, started during the fade, made it step: it waits as Kodi's windows do
+    assert rail.waits("settings") and rail.waits("home") and rail.waits("mylist")

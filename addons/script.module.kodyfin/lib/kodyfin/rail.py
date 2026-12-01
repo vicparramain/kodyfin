@@ -17,10 +17,12 @@ REST = 0.35  # s the focus rests on an icon before its place starts to open
 # window leaves with nothing left to fade and the next place can draw at once
 FADE = 0.2
 GOING_PROPERTY = "kodyfin.rail.going"
-# Places whose window a script opens (Buscar, Ajustes): it starts at once, its second or so of starting
-# hides behind the page's fade, and the old window stays on show until its own opens. The others (Inicio,
-# Mi lista) are Kodi's windows, which would cut the page as they open: they wait for the fade.
-SCRIPTS = ("search", "settings")
+# Places that start at once, their start hidden behind the page's fade: Buscar, whose script takes a
+# second or so before its window opens, the old window on show meanwhile. Every other place waits for the
+# fade: Inicio and Mi lista are Kodi's windows, which would cut the page as they open, and Ajustes' script,
+# started during the fade, made it step as Kodi made the script's interpreter (the lead's choice: a smooth
+# fade is worth its 200 ms there).
+SCRIPTS = ("search",)
 ICONS = {"search": 9001, "home": 9003, "mylist": 9002, "settings": 9005}
 GO = 9010  # the rail's hidden relay: opens the place kodyfin.rail.go names, unless it is on show
 GO_PROPERTY = "kodyfin.rail.go"
