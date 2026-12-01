@@ -2,6 +2,7 @@
 
 Usage: python tools/motion_probe.py list
        python tools/motion_probe.py run <scenario>... [--movie ID] [--series ID] [--keep] [--verbose] [--zoom x,y,w,h]
+                                    [--watch <infolabel>]...
        python tools/motion_probe.py steps "<steps>" [--setup "<steps>"] [--name NAME] [--keep] [--verbose] [--zoom ...]
        python tools/motion_probe.py analyse <run folder> [--verbose]   (again, from a run kept with --keep)
        python tools/motion_probe.py cpu [--setup "<steps>"] [--walk "<steps>"] [--idle S] [--rounds N]
@@ -23,7 +24,9 @@ alongside, and reports, frame by frame:
 Each finding keeps a strip of the frames around it, the area outlined in red, and every run a
 timeline, in captures/motion/<time>-<name>/ (git ignores captures/). What is too small for the
 findings (a line through a pill, the rail's marked place) shows in zoom.png: an area kept at the
-window's own size frame by frame, the scenario's (TABS, RAIL) or --zoom's, in TV px. Areas are % of the screen,
+window's own size frame by frame, the scenario's (TABS, RAIL) or --zoom's, in TV px. What Kodi says
+meanwhile (a row's items, whether it loads, a property) the report tells as it changes: the scenario's
+watch and --watch's infolabels, polled with the focus (a ? before a condition). Areas are % of the screen,
 places in the TV's 1920x1080 pixels, times in ms from the step marked as the action, or from the
 press after it: down#2 is the second key sent after mark:down.
 
@@ -245,24 +248,32 @@ class Recorder(threading.Thread):
 
 
 class FocusPoller(threading.Thread):
-    """System.CurrentControlId, the window and the busy dialog, ten times a second."""
+    """System.CurrentControlId, the window and the busy dialog, ten times a second, and in the same two
+    calls what the run watches (watch: infolabels, a condition with a ? before it)."""
 
     LABELS = ["System.CurrentWindow", "System.CurrentControlId", "System.CurrentControl"]
     BOOLEANS = ["Window.IsVisible(busydialog)", "Window.IsVisible(busydialognocancel)"]
 
-    def __init__(self):
+    def __init__(self, watch=()):
         super().__init__(daemon=True)
-        self.log = []
+        self.log, self.watched = [], []
+        self.watch_labels = [name for name in watch if not name.startswith("?")]
+        self.watch_booleans = [name[1:] for name in watch if name.startswith("?")]
         self.stopping = threading.Event()
 
     def run(self):
         while not self.stopping.is_set():
             started = time.perf_counter()
             try:
-                labels = dev.rpc("XBMC.GetInfoLabels", {"labels": self.LABELS}, timeout=5)
-                flags = dev.rpc("XBMC.GetInfoBooleans", {"booleans": self.BOOLEANS}, timeout=5)
+                labels = dev.rpc("XBMC.GetInfoLabels", {"labels": self.LABELS + self.watch_labels}, timeout=5)
+                flags = dev.rpc("XBMC.GetInfoBooleans", {"booleans": self.BOOLEANS + self.watch_booleans},
+                                timeout=5)
                 self.log.append((started, labels["System.CurrentWindow"], labels["System.CurrentControlId"],
-                                 labels["System.CurrentControl"], any(flags.values())))
+                                 labels["System.CurrentControl"], any(flags[name] for name in self.BOOLEANS)))
+                if self.watch_labels or self.watch_booleans:
+                    values = {name: labels.get(name, "") for name in self.watch_labels}
+                    values.update({"?" + name: bool(flags.get(name)) for name in self.watch_booleans})
+                    self.watched.append((started, values))
             except Exception as error:  # Kodi busy: note it and go on
                 self.log.append((started, "?", "?", str(error)[:40], False))
             self.stopping.wait(max(0.0, 0.1 - (time.perf_counter() - started)))
@@ -428,16 +439,32 @@ def updown(count, still=700):
 
 
 class Scenario:
-    def __init__(self, about, steps, setup="", after="", needs=(), zoom=None):
+    def __init__(self, about, steps, setup="", after="", needs=(), zoom=None, watch=()):
         self.about, self.steps, self.setup, self.after, self.needs = about, steps, setup, after, needs
         self.zoom = zoom  # an area kept at full size frame by frame (zoom.png), unless --zoom names another
+        self.watch = watch  # infolabels (a ? before a condition) polled with the focus, their changes reported
 
 
 # Areas for zoom.png (x, y, w, h in TV px): a series page's season tabs (from Temporada 1 to the fifth),
-# and the rail's Inicio and Mi lista (RAIL_ALL: from Buscar)
+# the rail's Inicio and Mi lista (RAIL_ALL: from Buscar), and Mi lista's first poster (Películas', its
+# focus ring and zoom included, with the second's edge and the row's title)
 TABS = (150, 455, 1100, 75)
 RAIL = (0, 450, 130, 180)
 RAIL_ALL = (10, 30, 100, 590)  # Buscar too
+MYLIST_FIRST = (140, 440, 330, 470)
+# What Mi lista's first row and its focus do meanwhile: its titles and whether it loads, its place, the
+# listing on show (PageCurrent) and the row the page names for its timer (Timers.xml's listfocus)
+MYLIST_WATCH = ("Container.Property(kodyfin.page)", "Container.Property(kodyfin.t)", "Container.Property(kodyfin.v)",
+                "?String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)",
+                "Container(7100).NumItems", "?Container(7100).IsUpdating", "?Container(7200).IsUpdating",
+                "Container(7100).CurrentItem", "Container(7100).ListItem.Property(version)",
+                "Window(videos).Property(kodyfin.listv)", "Window(videos).Property(kodyfin.listfocus)",
+                "?Control.HasFocus(7100)")
+# Mi lista's rows emptied first: a skin reload gives every window its lists back empty, as Kodi's start does
+FRESH = "builtin:ReloadSkin(); wait:4000; " + "builtin:ActivateWindow(Home); until:Window.IsActive(home)@20000; still:1500"
+# A server title first in Películas (OK on one from elsewhere opens its service's app)
+MYLIST_ON_FIRST = ("until:Control.HasFocus(7100)@5000; until:!String.IsEqual(Container(7100).ListItem.Property(kind),"
+                   "elsewhere)@2000; still:800")
 
 
 def scenarios():
@@ -624,6 +651,52 @@ def scenarios():
                     "mark:back; action:back; still:1200", setup=HOME),
         "mylist-down": s("Down Mi lista from Películas to Series and back up", updown(1),
                          setup=HOME + "; " + MYLIST),
+        # Mi lista's first poster as the page comes, its focus ring and zoom (zoom.png), by each way it opens.
+        # The video window keeps its rows' titles from the last opening until a new one's come; FRESH empties
+        # them first, as Kodi's start does
+        "mylist-rest": s("Mi lista opened by resting on the rail's icon from Inicio (the user's way), its rows holding "
+                         "the last opening's titles, then Right into its first row",
+                         "mark:rest; key:down; until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; "
+                         "still:1500; mark:right; key:right; still:1200",
+                         setup=HOME + "; " + MYLIST + "; " + HOME + "; key:left; still:800",
+                         after="builtin:ActivateWindow(Home); still:1500", zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-rest-right": s("Mi lista opened by resting on the rail's icon from Inicio, then Right into its first row "
+                               "300 ms after its page comes (before its rows could load again)",
+                               "mark:rest; key:down; until:String.IsEqual(Container.Property(kodyfin.page),mylist)"
+                               "@20000; until:String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
+                               "@5000; wait:300; mark:right; key:right; still:1500",
+                               setup=HOME + "; " + MYLIST + "; " + HOME + "; key:left; still:800",
+                               after="builtin:ActivateWindow(Home); still:1500", zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        # The video window's last listing a film's page (Inicio, a film, Back): Kodi works out every list's
+        # path as the window opens with that listing's properties
+        "mylist-rest-film": s("Mi lista opened by resting on the rail's icon from Inicio after a film's page, then "
+                              "Right into its first row 300 ms after its page comes",
+                              "mark:rest; key:down; until:String.IsEqual(Container.Property(kodyfin.page),mylist)"
+                              "@20000; until:String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
+                              "@5000; wait:300; mark:right; key:right; still:1500",
+                              setup=HOME + "; " + MYLIST + "; " + HOME + "; " + MOVIE + "; " + HOME + "; key:left; "
+                              "still:800", after="builtin:ActivateWindow(Home); still:1500", needs=("movie",),
+                              zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-open-film": s("Mi lista opened from Inicio by ActivateWindow after a film's page, its rows holding the "
+                              "last opening's titles", "mark:open; " + MYLIST,
+                              setup=HOME + "; " + MYLIST + "; " + HOME + "; " + MOVIE + "; " + HOME, needs=("movie",),
+                              zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-rest-first": s("Mi lista opened by resting on the rail's icon, its rows empty (after a skin reload), "
+                               "then Right into its first row",
+                               "mark:rest; key:down; until:String.IsEqual(Container.Property(kodyfin.page),mylist)"
+                               "@20000; still:1500; mark:right; key:right; still:1200",
+                               setup=FRESH + "; key:left; still:800", after="builtin:ActivateWindow(Home); still:1500",
+                               zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-open": s("Mi lista opened from Inicio by ActivateWindow (the focus to its first row), its rows holding "
+                         "the last opening's titles", "mark:open; " + MYLIST, setup=HOME + "; " + MYLIST + "; " + HOME,
+                         zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-open-first": s("Mi lista opened from Inicio by ActivateWindow, its rows empty (after a skin reload)",
+                               "mark:open; " + MYLIST, setup=FRESH, zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
+        "mylist-back": s("Mi lista's first title's page (OK on its poster), and Back to Mi lista",
+                         "mark:open; ok@7100; until:[String.IsEqual(Container.Property(kodyfin.page),movie) | "
+                         "String.IsEqual(Container.Property(kodyfin.page),series)]@20000; still:1500; mark:back; "
+                         "action:back; until:String.IsEqual(Container.Property(kodyfin.page),mylist)@20000; still:1500",
+                         setup=HOME + "; " + MYLIST + "; " + MYLIST_ON_FIRST, zoom=MYLIST_FIRST, watch=MYLIST_WATCH),
         "person-down": s("Down a person's page from the filters through its two rows and back up", updown(2),
                          setup=HOME + "; " + MOVIE + "; key:down; still:800; ok@800; "
                          "until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; still:1500; "
@@ -1301,26 +1374,43 @@ def zoom_sheet(folder, zooms, times, marks):
     rows = (len(chosen) + columns - 1) // columns
     sheet = Image.new("RGB", (columns * cell_width, rows * cell_height), (255, 0, 255))
     draw = ImageDraw.Draw(sheet)
+    cells = []
     for place, index in enumerate(chosen):
         x, y = (place % columns) * cell_width, (place // columns) * cell_height
         sheet.paste(Image.fromarray(zooms[index]), (x, y + 14))
         moment, mark = next(((t, m) for t, m in reversed(marks) if t <= times[index]), marks[0] if marks else (start, ""))
         draw.text((x + 2, y + 1), "{} {:+.0f} ms".format(mark, (times[index] - moment) * 1000), fill=(255, 255, 0))
+        cells.append({"mark": mark, "ms": round((times[index] - moment) * 1000), "box": [x, y + 14, width, height]})
     path = folder / "zoom.png"
     sheet.save(path)
+    # Each frame's place in the sheet and its time, for measuring them
+    (folder / "zoom.json").write_text(json.dumps(cells), encoding="utf-8")
     return path
 
 
-def record(name, setup, steps, values, keep=False, verbose=False, after="", zoom=None):
+def watch_story(run, watched):
+    """What the watched infolabels said, as they changed: each sample that changed one, with its time from
+    the last mark or press, the first one whole."""
+    lines, last = [], {}
+    for when, values in watched:
+        changed = ["{}={}".format(name, value) for name, value in values.items() if last.get(name) != value]
+        if changed:
+            lines.append("watch {}: {}".format(run.ms(when, is_time=True), "  ".join(changed)))
+        last = values
+    return lines
+
+
+def record(name, setup, steps, values, keep=False, verbose=False, after="", zoom=None, watch=()):
     """Run the setup, then the steps while recording, then after (not recorded: putting back what the
     setup changed); analyse; save the evidence. Returns the folder and the report's lines. zoom: an area
-    (x, y, w, h in TV px) also kept at full size, frame by frame (zoom.png)."""
+    (x, y, w, h in TV px) also kept at full size, frame by frame (zoom.png); watch: infolabels (a ? before
+    a condition) polled with the focus, their changes in the report."""
     grabber = Grabber()
     grabber.zoom = zoom
     context = {"values": values, "buttons": {}, "expectations": []}
     for step in parse(setup):
         run_step(step, grabber, context)
-    recorder, poller = Recorder(grabber), FocusPoller()
+    recorder, poller = Recorder(grabber), FocusPoller(watch)
     marks, presses, counts = [], [], {}
     poller.start()
     recorder.start()
@@ -1349,6 +1439,11 @@ def record(name, setup, steps, values, keep=False, verbose=False, after="", zoom
     run.analyse(verbose)
     folder = OUT / "{}-{}".format(datetime.now().strftime("%Y%m%d-%H%M%S"), name)
     lines = run.save(folder, verbose)
+    if poller.watched:
+        story = watch_story(run, poller.watched)
+        lines.extend(story)
+        with open(folder / "report.txt", "a", encoding="utf-8") as report:
+            report.write("\n".join(story) + "\n")
     if recorder.zooms:
         lines.append("zoom: {}".format(zoom_sheet(folder, recorder.zooms, recorder.times, marks)))
     if keep:
@@ -1356,7 +1451,8 @@ def record(name, setup, steps, values, keep=False, verbose=False, after="", zoom
         np.savez_compressed(folder / "frames.npz", frames=frames, times=np.array(recorder.times), **extra)
         (folder / "run.json").write_text(json.dumps({"name": name, "focus": poller.log, "marks": marks,
                                                      "presses": presses, "expectations": context["expectations"],
-                                                     "size": [grabber.width, grabber.height]}), encoding="utf-8")
+                                                     "size": [grabber.width, grabber.height],
+                                                     "watch": poller.watched}), encoding="utf-8")
     return folder, lines
 
 
@@ -1477,6 +1573,9 @@ def main():
     parser.add_argument("--skins", default="")
     parser.add_argument("--label", default="")
     parser.add_argument("--zoom", default="", help="x,y,w,h in TV px: an area kept at full size (zoom.png)")
+    parser.add_argument("--watch", action="append", default=[],
+                        help="an infolabel to poll with the focus (a ? before a condition), its changes reported; "
+                             "again for more, after the scenario's own")
     args = parser.parse_args()
     zoom = tuple(int(value) for value in args.zoom.split(",")) if args.zoom else None
     dev.TARGET = dev.Pc()
@@ -1512,15 +1611,15 @@ def main():
             missing = [need for need in needs if not values.get(need)]
             if missing:
                 sys.exit("no {} to open: pass --{}".format(missing[0], missing[0]))
-        todo = [(name, known[name].setup, known[name].steps, known[name].after, zoom or known[name].zoom)
-                for name in args.names]
+        todo = [(name, known[name].setup, known[name].steps, known[name].after, zoom or known[name].zoom,
+                 tuple(known[name].watch) + tuple(args.watch)) for name in args.names]
     else:
-        todo = [(args.name, args.setup, " ; ".join(args.names), "", zoom)]
-    for name, setup, steps, after, area in todo:
+        todo = [(args.name, args.setup, " ; ".join(args.names), "", zoom, tuple(args.watch))]
+    for name, setup, steps, after, area, watch in todo:
         print("== " + name)
         try:
             folder, lines = record(name, setup, steps, values, keep=args.keep, verbose=args.verbose, after=after,
-                                   zoom=area)
+                                   zoom=area, watch=watch)
         except Stop as stop:
             print("stopped:", stop)
             continue

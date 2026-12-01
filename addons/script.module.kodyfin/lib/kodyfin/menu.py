@@ -35,7 +35,7 @@ from collections import namedtuple
 
 from . import pages
 from .present import Texts as _CardTexts
-from .present import clean_title, duration_text, quality
+from .present import clean_title, duration_text, episode_reference, quality, season_name
 
 Option = namedtuple("Option", "kind label icon value")
 
@@ -65,9 +65,8 @@ def eyebrow(item, texts):
     """'ORILLA NORTE · T2 E5' or 'PELÍCULA · 2024 · 1 h 58 min': the line above a dialog's title,
     in capitals but for the duration, which reads as everywhere else."""
     if item.get("Type") == "Episode":
-        parts = [(item.get("SeriesName") or "").upper(),
-                 texts.episode_ref.format(season=item.get("ParentIndexNumber"),
-                                          episode=item.get("IndexNumber")).upper()]
+        reference = episode_reference(item, texts.episode_ref, texts)  # none for an extra never numbered
+        parts = [(item.get("SeriesName") or "").upper()] + ([reference.upper()] if reference else [])
     else:
         _, year = clean_title(item.get("Name"), item.get("ProductionYear"))
         runtime = pages.seconds(item.get("RunTimeTicks"))
@@ -117,11 +116,10 @@ def facts(item, texts, in_continue=False, page=None):
     if kind == "Season":
         number = item.get("IndexNumber")
         data["n"], _ = clean_title(item.get("SeriesName"), None)
-        # The tab's own label, not the server's name for it (season_list)
-        if number is None:
-            data["e"] = (item.get("Name") or "").upper()
-        else:
-            data["e"] = (texts.specials if number == 0 else texts.season.format(number=number)).upper()
+        # The tab's own label, not the server's name for it (season_list), which one it could not
+        # number keeps (Temporada desconocida)
+        data["e"] = season_name(number, texts, item.get("Name")).upper()
+        if isinstance(number, int):
             data["k"] = number
         return data
 
@@ -209,8 +207,10 @@ def options(data, texts, series_on_show="", listed=None):
         number = data.get("k")
         if number == 0:
             label = texts.specials_unseen if played else texts.specials_seen
-        else:
+        elif isinstance(number, int):
             label = (texts.season_unseen if played else texts.season_seen).format(number=number)
+        else:  # a season the server could not number: the season on show, never 'temporada None'
+            label = texts.mark_unseen if played else texts.mark_seen
         return [Option("unseen" if played else "seen", label, "seen", "")]
 
     out = []
