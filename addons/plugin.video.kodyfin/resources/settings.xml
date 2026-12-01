@@ -241,6 +241,15 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- Otros servicios en Seguir viendo (Aplicaciones, board L23): Seguir viendo shows what the
+             household left half-watched in Mis servicios' apps too, merged by last activity
+             (resources/lib/servicecards.py, from the companion's file) -->
+        <setting id="continue_services" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <!-- Mis servicios (kodyfin.providers): the services' switches the user flipped ("netflix:1,max:0"; a
              service without one is on where its app is on the TV), and Mostrar alquiler y compra -->
         <setting id="services" type="string" label="30260" help="">

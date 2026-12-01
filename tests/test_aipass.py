@@ -9,6 +9,7 @@ import sys
 import types
 from pathlib import Path
 
+import kodicalls
 import pytest
 
 from kodyfin import ai, themes
@@ -44,18 +45,13 @@ class Kodi(object):
             def getSettingBool(self, name):
                 return bool(kodi.settings.get(name))
         xbmcaddon.Addon = Addon
+        # Window(Home) as the service writes it, with no GUI lock (resources/lib/nolock.py)
+        kodicalls.install(xbmc, kodi.properties, {})
         xbmcgui = types.ModuleType("xbmcgui")
-
-        class Window(object):
-            def __init__(self, window_id):
-                pass
-
-            def setProperty(self, name, value):
-                kodi.properties[name] = value
-        xbmcgui.Window = Window
         xbmcvfs = types.ModuleType("xbmcvfs")
         xbmcvfs.translatePath = lambda path: str(Path(kodi.folder) / Path(path).name)
-        return {"xbmc": xbmc, "xbmcaddon": xbmcaddon, "xbmcgui": xbmcgui, "xbmcvfs": xbmcvfs}
+        return {"xbmc": xbmc, "xbmcaddon": xbmcaddon, "xbmcgui": xbmcgui, "xbmcvfs": xbmcvfs,
+                "resources": types.ModuleType("resources"), "resources.lib": types.ModuleType("resources.lib")}
 
 
 @pytest.fixture
@@ -63,6 +59,7 @@ def service(tmp_path, monkeypatch):
     kodi = Kodi(tmp_path)
     for name, module in kodi.modules().items():
         monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", sys.modules["resources.lib"])
     spec = importlib.util.spec_from_file_location("aipass_under_test", AIPASS)
     aipass = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(aipass)

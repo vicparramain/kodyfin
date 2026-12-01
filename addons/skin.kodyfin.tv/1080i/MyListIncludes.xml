@@ -3,18 +3,20 @@
      page is (PersonIncludes.xml). It lists one item, the page's own, in view 57 out of sight; its
      texts come as container properties (kodyfin.*), and its rows are lists the plugin fills from
      what the page call kept (?row=mylist): 7100 Películas and 7200 Series, under a hero as on Inicio,
-     or 7300, this week's Top 10, while nothing is saved. It opens from the top bar's Mi lista (TopBar
-     in Includes.xml), which marks it as the place on show while it is the page.
+     or 7300, this week's Top 10, while nothing is saved. It opens from the rail's Mi lista (Rail in
+     Includes.xml), which marks it as the place on show while it is the page and on the pages
+     opened from it.
 
      Focus:
      - The page opens on the first title of its first row with titles: view 57 takes the focus from
        the page before and names that row in kodyfin.listfocus, and a skin timer (Timers.xml) gives it
        the focus as soon as it can take it. Kodi keeps a page's lists while other pages show, so a new
        opening (another t) first puts the rows back at their first titles.
-     - Up and Down move between the rows, entering each at its first title; Up from the first row
-       reaches the top bar, on Mi lista, and Down or Back there return to the same title (the bar's
-       9901). Back on a row goes to the first title of the first row, and Back there leaves (9907), to
-       where Mi lista was opened from. Left at a first title does nothing.
+     - Up and Down move between the rows, entering each at its first title. Left at a first title
+       reaches the rail, on Mi lista, and Right or Back there return to the same title (9901, by
+       kodyfin.railfrom). Back on a row goes to the first title of the first row, and Back there to
+       the rail too. Opened from the rail, the page keeps the focus on the rail's Mi lista, and Right
+       goes to the first title of the first row with titles (9901).
      - A poster opens its item page (from=mylist), through view 57 so that the item page's view gets
        the focus; Back there comes through the relay 9902, and view 57 gives the focus back to the
        row it was on (kodyfin.listrow), at the same title.
@@ -158,10 +160,10 @@
           <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
         <!-- The clear logo, or the name in the display font. Kodi sets text lower in its box than CSS
-             does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of the top bar,
+             does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of the clock's line,
              as Inicio's does. -->
         <control type="image">
-          <left>96</left>
+          <left>168</left>
           <top>104</top>
           <width>900</width>
           <height>96</height>
@@ -173,7 +175,7 @@
         <!-- A title from elsewhere: where to watch it, after its service's logo (the plugin's where and
              logo), where the board puts the AI's reasons on Inicio -->
         <control type="grouplist">
-          <left>96</left>
+          <left>168</left>
           <top>112</top>
           <width>1100</width>
           <height>34</height>
@@ -209,7 +211,7 @@
         <control type="group">
           <animation effect="slide" end="0,10" time="0" condition="$EXP[ListHeroElsewhere]">Conditional</animation>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>94</top>
             <width>1100</width>
             <height>96</height>
@@ -219,7 +221,7 @@
             <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleLarge]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>122</top>
             <width>1100</width>
             <height>70</height>
@@ -229,7 +231,7 @@
             <visible>!$EXP[ListHeroHasLogo] + $EXP[ListHeroTitleMedium]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>140</top>
             <width>1100</width>
             <height>52</height>
@@ -240,7 +242,7 @@
           </control>
         </control>
         <control type="grouplist">
-          <left>96</left>
+          <left>168</left>
           <top>217</top>
           <width>1500</width>
           <height>34</height>
@@ -315,7 +317,7 @@
           <param name="visible" value="$EXP[ListHeroHasUpcoming]"/>
         </include>
         <control type="textbox">
-          <left>96</left>
+          <left>168</left>
           <top>268</top>
           <width>860</width>
           <height>120</height>
@@ -327,7 +329,7 @@
         </control>
         <!-- Under the plot's last line: the next offer, what OK does, JustWatch's credit -->
         <control type="label">
-          <left>96</left>
+          <left>168</left>
           <top>410</top>
           <width>1300</width>
           <height>22</height>
@@ -354,14 +356,14 @@
           <texture>backgrounds/mylist.png</texture>
         </control>
         <control type="image">
-          <left>94</left>
+          <left>166</left>
           <top>112</top>
           <width>72</width>
           <height>72</height>
           <texture colordiffuse="emptyheart">icons/heart-large.png</texture>
         </control>
         <control type="label">
-          <left>96</left>
+          <left>168</left>
           <top>206</top>
           <width>1300</width>
           <height>46</height>
@@ -372,7 +374,7 @@
         </control>
         <!-- The mockup's 900 px and Kodi's text, about 1 % wider, wrap alike -->
         <control type="textbox">
-          <left>96</left>
+          <left>168</left>
           <top>264</top>
           <width>910</width>
           <height>160</height>
@@ -399,12 +401,13 @@
           <control type="fixedlist" id="7100">
             <top>514</top>
             <include content="ListRow"><param name="id" value="7100"/></include>
-            <onup>9002</onup>
+            <onup>noop</onup>
             <ondown condition="$EXP[ListHasShows]">SetFocus(7100,0,absolute)</ondown>
             <ondown condition="$EXP[ListHasShows]">SetFocus(7200,0,absolute)</ondown>
             <ondown condition="!$EXP[ListHasShows]">noop</ondown>
             <onback condition="Integer.IsGreater(Container(7100).CurrentItem,1)">9906</onback>
-            <onback condition="!Integer.IsGreater(Container(7100).CurrentItem,1)">9907</onback>
+            <onback condition="!Integer.IsGreater(Container(7100).CurrentItem,1)">SetProperty(kodyfin.railfrom,7100,videos)</onback>
+            <onback condition="!Integer.IsGreater(Container(7100).CurrentItem,1)">9002</onback>
             <content target="videos">$VAR[ListMoviesPath]</content>
           </control>
         </control>
@@ -422,12 +425,13 @@
             <include content="ListRow"><param name="id" value="7200"/></include>
             <onup condition="$EXP[ListHasMovies]">SetFocus(7200,0,absolute)</onup>
             <onup condition="$EXP[ListHasMovies]">SetFocus(7100,0,absolute)</onup>
-            <onup condition="!$EXP[ListHasMovies]">9002</onup>
+            <onup condition="!$EXP[ListHasMovies]">noop</onup>
             <ondown>noop</ondown>
             <onback condition="$EXP[ListHasMovies]">SetFocus(7200,0,absolute)</onback>
             <onback condition="$EXP[ListHasMovies]">9906</onback>
             <onback condition="!$EXP[ListHasMovies] + Integer.IsGreater(Container(7200).CurrentItem,1)">9908</onback>
-            <onback condition="!$EXP[ListHasMovies] + !Integer.IsGreater(Container(7200).CurrentItem,1)">9907</onback>
+            <onback condition="!$EXP[ListHasMovies] + !Integer.IsGreater(Container(7200).CurrentItem,1)">SetProperty(kodyfin.railfrom,7200,videos)</onback>
+            <onback condition="!$EXP[ListHasMovies] + !Integer.IsGreater(Container(7200).CurrentItem,1)">9002</onback>
             <content target="videos">$VAR[ListShowsPath]</content>
           </control>
         </control>
@@ -442,10 +446,11 @@
           <control type="fixedlist" id="7300">
             <top>514</top>
             <include content="ListRow"><param name="id" value="7300"/></include>
-            <onup>9002</onup>
+            <onup>noop</onup>
             <ondown>noop</ondown>
             <onback condition="Integer.IsGreater(Container(7300).CurrentItem,1)">9909</onback>
-            <onback condition="!Integer.IsGreater(Container(7300).CurrentItem,1)">9907</onback>
+            <onback condition="!Integer.IsGreater(Container(7300).CurrentItem,1)">SetProperty(kodyfin.railfrom,7300,videos)</onback>
+            <onback condition="!Integer.IsGreater(Container(7300).CurrentItem,1)">9002</onback>
             <content target="videos">$VAR[ListTopPath]</content>
           </control>
         </control>
@@ -466,23 +471,13 @@
         <visible allowhiddenfocus="true">false</visible>
         <onfocus>SetFocus(7300,0,absolute)</onfocus>
       </control>
-      <!-- Back on the first title of the first row: back to where Mi lista was opened from, through
-           view 57, so that a page of this window gets its view's focus back (kodyfin.listleaving
-           keeps view 57 from naming a row meanwhile). Kodi handles the Back after the rest. -->
-      <control type="button" id="9907">
-        <visible allowhiddenfocus="true">false</visible>
-        <onfocus>SetProperty(kodyfin.listleaving,1,videos)</onfocus>
-        <onfocus>SetFocus(57)</onfocus>
-        <onfocus>ClearProperty(kodyfin.listleaving,videos)</onfocus>
-        <onfocus>Action(back)</onfocus>
-      </control>
 
       <!-- The view Kodi needs: one listed item, the page's own. Out of sight. When it takes the focus
            (the page opens, Back from an item page) it names the row to
            focus, which a timer focuses as soon as it can (Timers.xml): the row this opening had,
            else the first with titles. A new opening first puts the rows back at their first titles:
            Control.Move wraps around a list, so back by its position reaches its last item and one
-           more forward its first. Should no row ever load, any key reaches the top bar. -->
+           more forward its first. Should no row ever load, any key reaches the rail. -->
       <control type="list" id="57">
         <left>-2000</left>
         <top>0</top>
@@ -517,7 +512,7 @@
     <param name="count"/>
     <definition>
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>$PARAM[top]</top>
         <width>1600</width>
         <height>48</height>
@@ -546,13 +541,14 @@
   <!-- What the rows share: a row of posters as on Inicio (PosterLayouts), the focused title at the
        left and the row sliding under it. Each row adds its keys: Up and Down enter the other row at
        its first title and put this one back at its own, and Back goes to the first title of the
-       first row, then leaves. OK opens the title's page (from=mylist in its path brings Back to
-       it). Left at a first title and Right at a last one do nothing: no row wraps, as on every page. -->
+       first row, then to the rail. OK opens the title's page (from=mylist in its path brings Back
+       to it). Left at a first title goes to the rail (noting the row for the way back), Right at a
+       last one does nothing: no row wraps, as on every page. -->
   <include name="ListRow">
     <param name="id"/>
     <definition>
-      <left>92</left>
-      <width>1828</width>
+      <left>164</left>
+      <width>1756</width>
       <height>368</height>
       <orientation>horizontal</orientation>
       <focusposition>0</focusposition>
@@ -561,7 +557,8 @@
       <onfocus>SetProperty(kodyfin.listrow,$PARAM[id],videos)</onfocus>
       <onfocus>SetProperty(kodyfin.listfor,$INFO[Container.Property(kodyfin.t)],videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.listfocus,videos)</onfocus>
-      <onleft>noop</onleft>
+      <onleft>SetProperty(kodyfin.railfrom,$PARAM[id],videos)</onleft>
+      <onleft>9009</onleft>
       <onright>noop</onright>
       <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">SetProperty(kodyfin.listleaving,1,videos)</onclick>
       <onclick condition="!String.IsEqual(Container($PARAM[id]).ListItem.Property(kind),elsewhere)">SetFocus(57)</onclick>
