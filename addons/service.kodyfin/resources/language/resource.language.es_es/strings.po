@@ -510,3 +510,8 @@ msgstr "Tormenta con granizo"
 msgctxt "#32486"
 msgid "Thunderstorm with heavy hail"
 msgstr "Tormenta con granizo fuerte"
+
+# The frame-rate diagnosis (tools/fpsdiag.py): its hidden setting, never shown
+msgctxt "#32490"
+msgid "Diagnosis: background work held"
+msgstr "Diagnóstico: trabajo en segundo plano en pausa"
