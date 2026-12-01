@@ -41,10 +41,10 @@ import time
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import apps
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -111,12 +111,14 @@ class HomeApps(object):
     compared, nothing more), on_notification() with the service's Monitor; the looks at the apps run in
     threads of their own."""
 
-    def __init__(self, fresh_due=lambda: False):
-        self.android = xbmc.getCondVisibility("System.Platform.Android")
+    def __init__(self, fresh_due=lambda: False, held=lambda: False):
+        """held: whether the frame-rate diagnosis holds the apps (service.py's DIAG): no tick, no look."""
+        self.held = held
+        self.android = holds("System.Platform.Android")
         profile = xbmcvfs.translatePath(PROFILE)
         self.path = os.path.join(profile, apps.FILENAME)
         self.folder = apps.companion_folder(self.android, profile)
-        self.home = xbmcgui.Window(HOME_ID)
+        self.home = HOME
         self.fresh_due = fresh_due
         self.lock = threading.Lock()  # one look at a time, and the file's writes in order
         self.last_tick = time.time()
@@ -161,6 +163,8 @@ class HomeApps(object):
     def look(self, reason, ask_if_stale=False):
         """One look at the apps: the row's file reconciled with them, the row listed again if anything
         on it changed. Returns the listing (None when there is nothing to look at)."""
+        if self.held():
+            return None
         with self.lock:
             started = time.perf_counter()
             listing = self.listing()
@@ -210,7 +214,7 @@ class HomeApps(object):
         changed. Starting it pauses Kodi for a moment (an invisible activity over it)."""
         if not self.companion_known() or time.monotonic() - self.asked_at < SYNC_GAP:
             return
-        if xbmc.Player().isPlayingVideo() or xbmc.getCondVisibility("System.ScreenSaverActive"):
+        if xbmc.Player().isPlayingVideo() or holds("System.ScreenSaverActive"):
             return
         self.asked_at = time.monotonic()
         xbmc.executebuiltin("StartAndroidActivity({})".format(apps.SYNC))
@@ -219,6 +223,9 @@ class HomeApps(object):
     # ----- the service's loop ---------------------------------------------------------------
 
     def tick(self):
+        if self.held():
+            self.last_tick = time.time()  # held, not frozen: no "came back" as the hold ends
+            return
         wall, now = time.time(), time.monotonic()
         gap, self.last_tick = wall - self.last_tick, wall
         if gap >= AWAY:
@@ -232,14 +239,14 @@ class HomeApps(object):
                     self.look_soon("Kodi came back")
         if self.focus_until:
             self.focus_last_tile(now)
-        if self.ask_once_home and xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER):
+        if self.ask_once_home and holds("Window.IsActive(home) + " + NOTHING_OVER):
             self.ask_once_home = False
             self.ask_companion("its file was old as Kodi started")
         self.publish_date()
         if now >= self.idle_check_at:
             self.idle_check_at = now + IDLE_CHECK
             if (now - self.asked_at >= IDLE_LOOK and self.companion_known()
-                    and xbmc.getCondVisibility("Window.IsActive(home) + System.IdleTime({}) + !Player.HasMedia + {}".format(
+                    and holds("Window.IsActive(home) + System.IdleTime({}) + !Player.HasMedia + {}".format(
                         IDLE_FOR, NOTHING_OVER))):
                 self.idle_check_at = now + IDLE_LOOK
                 self.ask_companion("Inicio sat idle")
@@ -315,7 +322,7 @@ class HomeApps(object):
         if now > self.focus_until or self.fresh_due() or not self.returning:
             self.focus_until = 0.0
             return
-        if not xbmc.getCondVisibility("Window.IsActive(home) + " + NOTHING_OVER):
+        if not holds("Window.IsActive(home) + " + NOTHING_OVER):
             return
         if xbmc.getGlobalIdleTime() + 1 < FOCUS_FOR - (self.focus_until - now):
             self.focus_until = 0.0  # a key came since Kodi came back: the household moved on
@@ -335,7 +342,7 @@ class HomeApps(object):
         index = apps.position(state, state["last"]) if state["last"] else None
         if index is None:
             return False
-        if (xbmc.getCondVisibility("Control.HasFocus({})".format(APPS_LIST))
+        if (holds("Control.HasFocus({})".format(APPS_LIST))
                 and xbmc.getInfoLabel("Container({}).CurrentItem".format(APPS_LIST)) == str(index + 1)):
             return True
         xbmc.executebuiltin("SetFocus({},{},absolute)".format(APPS_LIST, index))
@@ -398,9 +405,9 @@ class HomeApps(object):
             log("Home: playback stopped")
         from_app = self.from_app() and not self.fresh_due()
         self.returning = False
-        if xbmc.getCondVisibility("System.HasActiveModalDialog"):
+        if holds("System.HasActiveModalDialog"):
             xbmc.executebuiltin("Dialog.Close(all,true)")
-        if not xbmc.getCondVisibility("Window.IsActive(home)"):
+        if not holds("Window.IsActive(home)"):
             # Home's 9900 puts the focus back on the row and title left (the apps, on the app's tile);
             # 5091 starts Inicio from its top
             if not from_app:

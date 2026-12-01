@@ -87,6 +87,7 @@ from kodyfin import fit, following, jellyfin, jobs, menu, pages, pagecache, pres
 
 from resources.lib import fastpage
 from resources.lib.fastpage import Item
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
@@ -111,20 +112,9 @@ SIMILAR = 12
 SPARE = 6  # rows that merge duplicates ask for a few more, so they stay full
 
 
-class _Home(object):
-    """Window(Home), made when an action first uses it. xbmcgui.Window takes Kodi's GUI lock, which
-    the video window holds while it waits for a page's listing: made as the router loaded, it held
-    every page until the busy dialog showed, 100 ms on, whatever the page did. Listings never use it."""
-
-    window = None
-
-    def __getattr__(self, name):
-        if _Home.window is None:
-            _Home.window = xbmcgui.Window(10000)
-        return getattr(_Home.window, name)
-
-
-HOME = _Home()
+# HOME (resources/lib/nolock.py) has xbmcgui.Window(10000)'s calls but takes no GUI lock: the video window
+# holds that lock while it waits for a page's listing, and an xbmcgui.Window made as the router loaded held
+# every page until the busy dialog showed, 100 ms on. Listings never use it all the same.
 # What a call does once Kodi has its listing (run): the page never waits for it
 AFTER_LISTING = []
 # What this call lists: the container's properties and category as data (fastpage.Listing), so that a
@@ -1658,7 +1648,7 @@ def tv_apps(cache):
     after it comes back from another app, as one may have been installed), noted in the cache for the
     pages' lines; the service's last note when Kodi cannot list them; None on the computer."""
     from kodyfin import providers
-    if not xbmc.getCondVisibility("System.Platform.Android"):
+    if not holds("System.Platform.Android"):
         return None
     answer = json.loads(xbmc.executeJSONRPC(json.dumps({
         "jsonrpc": "2.0", "id": 1, "method": "Files.GetDirectory",
@@ -1679,7 +1669,7 @@ def open_in(app, title):
     home). On the computer, where no Android app is, it is only logged."""
     from kodyfin import providers
     command = providers.launch(app, title)
-    if not xbmc.getCondVisibility("System.Platform.Android"):
+    if not holds("System.Platform.Android"):
         log("not on Android: would run " + command)
         return
     log("opening {} in {}".format(title, app.package))
@@ -1735,7 +1725,7 @@ def list_changed(text_id):
     """A toast that says it (the dialog has gone), and Mi lista loads again when it is on show."""
     xbmcgui.Dialog().notification("Kodyfin", string(text_id), xbmcgui.NOTIFICATION_INFO, 3000)
     outside_changed()
-    if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+    if holds("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
         xbmc.executebuiltin("Container.Refresh")
 
 
@@ -2025,7 +2015,7 @@ def set_in_list(api, params):
         HOME.setProperty("kodyfin.mylist." + changed_id, "1" if on else "0")
     HOME.setProperty("kodyfin.favfor", item_id)
     HOME.setProperty("kodyfin.fav", "1" if on else "0")
-    if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+    if holds("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
         xbmc.executebuiltin("Container.Refresh")
 
 
@@ -2096,7 +2086,7 @@ def rate_title(api, params):
         HOME.setProperty("kodyfin.mylist." + item_id, on)
         HOME.setProperty("kodyfin.favfor", item_id)
         HOME.setProperty("kodyfin.fav", on)
-        if xbmc.getCondVisibility("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
+        if holds("Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist)"):
             xbmc.executebuiltin("Container.Refresh")
 
 
@@ -2125,7 +2115,7 @@ def end_open(params):
     Kodi has left the player the title's page opens over where the film was started from (a page of
     the video window, or Inicio), so Back returns there."""
     waited = 0.0
-    while waited < END_STOP_WAIT and xbmc.getCondVisibility("Player.HasMedia | Window.IsActive(fullscreenvideo)"):
+    while waited < END_STOP_WAIT and holds("Player.HasMedia | Window.IsActive(fullscreenvideo)"):
         xbmc.sleep(100)
         waited += 0.1
     xbmc.sleep(300)  # the window under the player is back: a page opened sooner goes under it
@@ -2839,7 +2829,7 @@ def ask(heading, options, eyebrow="", resume=None, progress="", where="", mark="
 
 
 def play(params):
-    if not xbmc.getCondVisibility("System.HasAddon({})".format(JELLYCON)):
+    if not holds("System.HasAddon({})".format(JELLYCON)):
         HOME.clearProperty("kodyfin.switching")  # the service's cover for the next episode: none comes
         xbmcgui.Dialog().notification("Kodyfin", string(NO_JELLYCON), xbmcgui.NOTIFICATION_WARNING)
         return
@@ -2876,7 +2866,7 @@ def play(params):
 
 
 def trailer(params):
-    if not xbmc.getCondVisibility("System.HasAddon({})".format(YOUTUBE)):
+    if not holds("System.HasAddon({})".format(YOUTUBE)):
         xbmcgui.Dialog().notification("Kodyfin", string(NO_YOUTUBE), xbmcgui.NOTIFICATION_WARNING)
         return
     xbmc.executebuiltin("PlayMedia(plugin://{}/play/?video_id={})".format(YOUTUBE, params["video"]))
@@ -2888,7 +2878,7 @@ def open_page(item_id, kind=""):
     Opening the window, the time makes the path new: with a path it has seen, Kodi's
     "return" keeps the window wherever it was left (see Home.xml).
     """
-    if xbmc.getCondVisibility("Window.IsActive(videos)"):
+    if holds("Window.IsActive(videos)"):
         xbmc.executebuiltin("Container.Update({})".format(page_url(item_id, kind)))
     else:
         address = url(page="item", id=item_id, kind=kind, t=xbmc.getInfoLabel("System.Time(hh:mm:ss)"))
@@ -3004,7 +2994,7 @@ def refresh_after_change(item_ids=None, api=None):
         from kodyfin import shown
         for list_id in shown.showing(os.path.join(PAGE_CACHE, shown.FOLDER), item_ids):
             HOME.setProperty(shown.PROPERTY.format(list_id), stamp)
-    if not xbmc.getCondVisibility("Window.IsActive(videos)"):
+    if not holds("Window.IsActive(videos)"):
         return
     page = xbmc.getInfoLabel("Container.Property(kodyfin.page)")
     if page in ("movie", "series"):

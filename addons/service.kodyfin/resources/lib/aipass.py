@@ -23,10 +23,10 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import ai, serverindex, themes
+from resources.lib.nolock import HOME  # Window(Home) without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, ai.FILENAME)
@@ -62,7 +62,7 @@ def moment():
 
 
 def changed():
-    xbmcgui.Window(10000).setProperty(CHANGED, str(int(time.time())))
+    HOME.setProperty(CHANGED, str(int(time.time())))
 
 
 def new_input(source, data):
