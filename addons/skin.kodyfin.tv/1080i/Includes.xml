@@ -1714,13 +1714,43 @@
        frame later and fades in. A page listed by Container.Update inside the window finds it empty.
        Timers.xml's pageopening clears it should nothing else (a window opened on another add-on). -->
   <expression name="PageCurrent">$EXP[PageListed] + String.IsEmpty(Window(videos).Property(kodyfin.opening))</expression>
+  <!-- The page's skeleton (spec: Performance, Page speed): a card's OK names the page it opens and what it
+       already has of it in Window(Home)'s kodyfin.open.* (tools/skin_assets.py's ITEM_OPENING), so the
+       window draws the page's backdrop, logo or title and a film's plot from the moment it opens, while
+       Kodi waits for the listing: its first frame, fading in by the window's opening. PageOpening holds
+       while the window's path is the one the card opened; the skeleton until the page is current, and the
+       listing then fills the rest in place: the title and plot are the same text in the same controls (the
+       card's plot is fitted to the hero's box, a film page's alike: kodyfin.fit's HERO and MOVIE), and the
+       card's pictures stay under the page's own, the same pictures. -->
+  <expression name="PageOpening">String.IsEqual(Window(Home).Property(kodyfin.open.path),Container.FolderPath)</expression>
+  <expression name="MovieSkeleton">$EXP[PageOpening] + String.IsEqual(Window(Home).Property(kodyfin.open.kind),movie) + !$EXP[PageCurrent]</expression>
+  <expression name="SeriesSkeleton">$EXP[PageOpening] + String.IsEqual(Window(Home).Property(kodyfin.open.kind),series) + !$EXP[PageCurrent]</expression>
+  <variable name="PageTitleText">
+    <value condition="$EXP[PageCurrent]">$INFO[Container.Property(kodyfin.title)]</value>
+    <value>$INFO[Window(Home).Property(kodyfin.open.title)]</value>
+  </variable>
+  <expression name="PageTitleIsText">[$EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.titlemode),text)] | [!$EXP[PageCurrent] + String.IsEmpty(Window(Home).Property(kodyfin.open.logo))]</expression>
+  <expression name="PageTitleSizeL">[$EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.titlesize),l)] | [!$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.open.titlesize),l)]</expression>
+  <expression name="PageTitleSizeM">[$EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.titlesize),m)] | [!$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.open.titlesize),m)]</expression>
+  <expression name="PageTitleSizeS">[$EXP[PageCurrent] + String.IsEqual(Container.Property(kodyfin.titlesize),s)] | [!$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.open.titlesize),s)]</expression>
+  <variable name="MoviePlotText">
+    <value condition="$EXP[PageCurrent]">$INFO[Container.Property(kodyfin.plot)]</value>
+    <value>$INFO[Window(Home).Property(kodyfin.open.plot)]</value>
+  </variable>
+  <!-- The skeleton's group: its first frame fades in by the window's opening (it is shown as the window
+       opens), or by its Visible fade when the path comes back to it (Back to the page); the listing never
+       fades it again, as it stays shown -->
+  <include name="SkeletonIn">
+    <animation type="WindowOpen" reversible="false"><effect type="fade" start="0" end="100" time="150"/></animation>
+    <animation effect="fade" start="0" end="100" time="150">Visible</animation>
+  </include>
   <!-- A page of the video window fades out as the window closes (Back to Inicio, the player, Buscar):
        Kodi plays a window's close animation before it opens the next (CGUIWindowManager's
        CloseWindowSync), so the page no longer vanishes in one frame before the next place fades in.
        Not as the page hides for another listing (a Hidden fade there lost the focus). -->
   <include name="PageClose">
     <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
-      <effect type="fade" start="100" end="0" time="160"/>
+      <effect type="fade" start="100" end="0" time="120"/>
     </animation>
     <!-- A rest on the rail (kodyfin.rail.going, set by service.kodyfin's rail watch): the page fades out at
          once, as one, while the rail and the clock stay; the window then leaves with no close animation
@@ -1767,7 +1797,7 @@
         <effect type="fade" start="100" end="0" time="200"/>
       </animation>
       <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
-        <effect type="fade" start="0" end="100" time="160"/>
+        <effect type="fade" start="0" end="100" time="120"/>
       </animation>
     </control>
   </include>
@@ -1826,7 +1856,33 @@
     <param name="logo_top" default="104"/>
     <param name="logo_height"/>
     <param name="title_away"/>
+    <param name="skeleton" default="false"/>
     <definition>
+      <!-- The skeleton's backdrop and logo (PageOpening): the card's, under the page's own set, which are
+           the same pictures, so nothing changes as the listing comes; they go with the window's path. -->
+      <control type="image">
+        <left>520</left>
+        <top>0</top>
+        <width>1400</width>
+        <height>$PARAM[height]</height>
+        <texture background="true">$INFO[Window(Home).Property(kodyfin.open.fanart)]</texture>
+        <aspectratio>scale</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>[$PARAM[skeleton]] | [$PARAM[shown] + $EXP[PageOpening] + !String.IsEmpty(Container.Property(kodyfin.fanart))]</visible>
+        <include>PageClose</include>
+      </control>
+      <control type="image">
+        <left>168</left>
+        <top>$PARAM[logo_top]</top>
+        <width>900</width>
+        <height>$PARAM[logo_height]</height>
+        <texture background="true">$INFO[Window(Home).Property(kodyfin.open.logo)]</texture>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <fadetime>300</fadetime>
+        <visible>!String.IsEmpty(Window(Home).Property(kodyfin.open.logo)) + [[$PARAM[skeleton]] | [$PARAM[shown] + $EXP[PageOpening] + String.IsEqual(Container.Property(kodyfin.titlemode),logo)]]</visible>
+        <include>PageClose</include>
+        <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
+      </control>
       <!-- The tone, for a title with no backdrop -->
       <control type="image">
         <left>520</left>
@@ -1882,7 +1938,7 @@
         <width>1300</width>
         <height>$PARAM[height]</height>
         <texture colordiffuse="ground">scrims/page-left.png</texture>
-        <visible>$PARAM[shown]</visible>
+        <visible>[$PARAM[shown]] | [$PARAM[skeleton]]</visible>
       </control>
       <control type="image">
         <left>0</left>
@@ -1890,7 +1946,7 @@
         <width>1920</width>
         <height>$PARAM[scrim_height]</height>
         <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
-        <visible>$PARAM[shown]</visible>
+        <visible>[$PARAM[shown]] | [$PARAM[skeleton]]</visible>
       </control>
       <!-- Under the clock (mockup 48): the ground from .6 to clear in 150 px, so the clock reads
            over a bright backdrop -->
@@ -1900,7 +1956,7 @@
         <width>1920</width>
         <height>150</height>
         <texture colordiffuse="ground">scrims/bar-top.png</texture>
-        <visible>$PARAM[shown]</visible>
+        <visible>[$PARAM[shown]] | [$PARAM[skeleton]]</visible>
       </control>
       <!-- The clear logo, in place of the title's name (PageTitle). Kodi sets text lower than CSS:
            the logo keeps clear of the clock's line (it ends at 94), its box starts at 104. It fades with
@@ -1936,7 +1992,7 @@
   <!-- The tone and the logo fade in with their page (the page's group fades so); the backdrop fades
        in by its fadetime, from the moment it is ready -->
   <include name="PagePictureIn">
-    <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+    <animation effect="fade" start="0" end="100" time="150">Visible</animation>
   </include>
 
   <!-- Title: the name in the display font at the size the plugin picked, when there is no clear
@@ -1954,8 +2010,8 @@
         <height>96</height>
         <font>display84</font>
         <textcolor>text</textcolor>
-        <label>$INFO[Container.Property(kodyfin.title)]</label>
-        <visible>String.IsEqual(Container.Property(kodyfin.titlemode),text) + String.IsEqual(Container.Property(kodyfin.titlesize),l)</visible>
+        <label>$VAR[PageTitleText]</label>
+        <visible>$EXP[PageTitleIsText] + $EXP[PageTitleSizeL]</visible>
       </control>
       <control type="label">
         <left>168</left>
@@ -1964,8 +2020,8 @@
         <height>70</height>
         <font>display60</font>
         <textcolor>text</textcolor>
-        <label>$INFO[Container.Property(kodyfin.title)]</label>
-        <visible>String.IsEqual(Container.Property(kodyfin.titlemode),text) + String.IsEqual(Container.Property(kodyfin.titlesize),m)</visible>
+        <label>$VAR[PageTitleText]</label>
+        <visible>$EXP[PageTitleIsText] + $EXP[PageTitleSizeM]</visible>
       </control>
       <control type="label">
         <left>168</left>
@@ -1974,8 +2030,8 @@
         <height>52</height>
         <font>display44</font>
         <textcolor>text</textcolor>
-        <label>$INFO[Container.Property(kodyfin.title)]</label>
-        <visible>String.IsEqual(Container.Property(kodyfin.titlemode),text) + String.IsEqual(Container.Property(kodyfin.titlesize),s)</visible>
+        <label>$VAR[PageTitleText]</label>
+        <visible>$EXP[PageTitleIsText] + $EXP[PageTitleSizeS]</visible>
       </control>
     </definition>
   </include>
@@ -2960,5 +3016,116 @@
       <effect type="fade" start="100" end="0" time="180"/>
     </animation>
   </include>
+
+  <!-- Inicio's hidden buttons holding the video window's button textures (Home.xml): allocated with
+       Inicio, never worked out a frame. The textures, for the look in use, below. -->
+  <include name="PageTexturesHeld">
+    <control type="group">
+      <visible>false</visible>
+      <include condition="!String.EndsWith(Skin.CurrentColourTheme,white)">PageTexturesDark</include>
+      <include condition="String.EndsWith(Skin.CurrentColourTheme,white)">PageTexturesLight</include>
+    </control>
+  </include>
+  <!-- ===== The video window's button textures: written by tools/skin_assets.py pagetextures ===== -->
+  <include name="PageTexturesDark">
+    <definition>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/heart-focus.png</texturefocus><texturenofocus>buttons/heart-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/heartfull-focus.png</texturefocus><texturenofocus>buttons/heartfull-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/more-focus.png</texturefocus><texturenofocus>buttons/more-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/play-focus.png</texturefocus><texturenofocus>buttons/play-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/rate-focus.png</texturefocus><texturenofocus>buttons/rate-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/ratedown-focus.png</texturefocus><texturenofocus>buttons/ratedown-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/ratelove-focus.png</texturefocus><texturenofocus>buttons/ratelove-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/rateup-focus.png</texturefocus><texturenofocus>buttons/rateup-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/recap-focus.png</texturefocus><texturenofocus>buttons/recap-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/restart-focus.png</texturefocus><texturenofocus>buttons/restart-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-down-focus.png</texturefocus><texturenofocus>buttons/round-down-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-downpicked-focus.png</texturefocus><texturenofocus>buttons/round-downpicked-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-heart-focus.png</texturefocus><texturenofocus>buttons/round-heart-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-heartfull-focus.png</texturefocus><texturenofocus>buttons/round-heartfull-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-love-focus.png</texturefocus><texturenofocus>buttons/round-love-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-lovepicked-focus.png</texturefocus><texturenofocus>buttons/round-lovepicked-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-more-focus.png</texturefocus><texturenofocus>buttons/round-more-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-play-focus.png</texturefocus><texturenofocus>buttons/round-play-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-rate-focus.png</texturefocus><texturenofocus>buttons/round-rate-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-ratedown-focus.png</texturefocus><texturenofocus>buttons/round-ratedown-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-ratelove-focus.png</texturefocus><texturenofocus>buttons/round-ratelove-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-rateup-focus.png</texturefocus><texturenofocus>buttons/round-rateup-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-recap-focus.png</texturefocus><texturenofocus>buttons/round-recap-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-restart-focus.png</texturefocus><texturenofocus>buttons/round-restart-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-seen-focus.png</texturefocus><texturenofocus>buttons/round-seen-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-series-focus.png</texturefocus><texturenofocus>buttons/round-series-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-trailer-focus.png</texturefocus><texturenofocus>buttons/round-trailer-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-up-focus.png</texturefocus><texturenofocus>buttons/round-up-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-uppicked-focus.png</texturefocus><texturenofocus>buttons/round-uppicked-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-versions-focus.png</texturefocus><texturenofocus>buttons/round-versions-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/seen-focus.png</texturefocus><texturenofocus>buttons/seen-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/series-focus.png</texturefocus><texturenofocus>buttons/series-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/trailer-focus.png</texturefocus><texturenofocus>buttons/trailer-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/versions-focus.png</texturefocus><texturenofocus>buttons/versions-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/bar.png</texturefocus><texturenofocus>grid/check-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/check-on.png</texturefocus><texturenofocus>grid/clear-quiet-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/clear-quiet.png</texturefocus><texturenofocus>grid/genre-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/genre-off.png</texturefocus><texturenofocus>grid/genre-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/genre-on.png</texturefocus><texturenofocus>grid/plain-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/plain-off.png</texturefocus><texturenofocus>grid/plain-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/plain-on.png</texturefocus><texturenofocus>grid/sort-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/sort-off.png</texturefocus><texturenofocus>pills/more-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>pills/more.png</texturefocus><texturenofocus>pills/plain-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>pills/plain-on-focus.png</texturefocus><texturenofocus>pills/plain-on.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>pills/plain.png</texturefocus><texturenofocus>pills/plain.png</texturenofocus></control>
+    </definition>
+  </include>
+  <include name="PageTexturesLight">
+    <definition>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/play-focus.png</texturefocus><texturenofocus>buttons/play-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-seen-focus.png</texturefocus><texturenofocus>buttons/round-seen-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/seen-focus.png</texturefocus><texturenofocus>buttons/seen-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>grid/bar.png</texturefocus><texturenofocus>light/buttons/heart-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/heart-nofocus.png</texturefocus><texturenofocus>light/buttons/heartfull-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/heartfull-nofocus.png</texturefocus><texturenofocus>light/buttons/more-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/more-nofocus.png</texturefocus><texturenofocus>light/buttons/play-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/play-nofocus.png</texturefocus><texturenofocus>light/buttons/rate-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rate-nofocus.png</texturefocus><texturenofocus>light/buttons/ratedown-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/ratedown-nofocus.png</texturefocus><texturenofocus>light/buttons/ratelove-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/ratelove-nofocus.png</texturefocus><texturenofocus>light/buttons/rateup-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rateup-nofocus.png</texturefocus><texturenofocus>light/buttons/recap-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/recap-nofocus.png</texturefocus><texturenofocus>light/buttons/restart-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/restart-nofocus.png</texturefocus><texturenofocus>light/buttons/round-down-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-down-nofocus.png</texturefocus><texturenofocus>light/buttons/round-downpicked-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-downpicked-nofocus.png</texturefocus><texturenofocus>light/buttons/round-heart-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-heart-nofocus.png</texturefocus><texturenofocus>light/buttons/round-heartfull-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-heartfull-nofocus.png</texturefocus><texturenofocus>light/buttons/round-love-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-love-nofocus.png</texturefocus><texturenofocus>light/buttons/round-lovepicked-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-lovepicked-nofocus.png</texturefocus><texturenofocus>light/buttons/round-more-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-more-nofocus.png</texturefocus><texturenofocus>light/buttons/round-play-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-play-nofocus.png</texturefocus><texturenofocus>light/buttons/round-rate-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-rate-nofocus.png</texturefocus><texturenofocus>light/buttons/round-ratedown-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-ratedown-nofocus.png</texturefocus><texturenofocus>light/buttons/round-ratelove-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-ratelove-nofocus.png</texturefocus><texturenofocus>light/buttons/round-rateup-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-rateup-nofocus.png</texturefocus><texturenofocus>light/buttons/round-recap-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-recap-nofocus.png</texturefocus><texturenofocus>light/buttons/round-restart-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-restart-nofocus.png</texturefocus><texturenofocus>light/buttons/round-series-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-series-nofocus.png</texturefocus><texturenofocus>light/buttons/round-trailer-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-trailer-nofocus.png</texturefocus><texturenofocus>light/buttons/round-up-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-up-nofocus.png</texturefocus><texturenofocus>light/buttons/round-uppicked-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-uppicked-nofocus.png</texturefocus><texturenofocus>light/buttons/round-versions-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-versions-nofocus.png</texturefocus><texturenofocus>light/buttons/series-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/series-nofocus.png</texturefocus><texturenofocus>light/buttons/trailer-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/trailer-nofocus.png</texturefocus><texturenofocus>light/buttons/versions-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/versions-nofocus.png</texturefocus><texturenofocus>light/grid/check-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/check-on.png</texturefocus><texturenofocus>light/grid/clear-quiet-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/clear-quiet.png</texturefocus><texturenofocus>light/grid/genre-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/genre-off.png</texturefocus><texturenofocus>light/grid/genre-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/genre-on.png</texturefocus><texturenofocus>light/grid/plain-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/plain-off.png</texturefocus><texturenofocus>light/grid/plain-on-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/plain-on.png</texturefocus><texturenofocus>light/grid/sort-off-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/grid/sort-off.png</texturefocus><texturenofocus>light/pills/more-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/pills/more.png</texturefocus><texturenofocus>light/pills/plain-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/pills/plain-on-focus.png</texturefocus><texturenofocus>light/pills/plain-on.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/pills/plain.png</texturefocus><texturenofocus>light/pills/plain.png</texturenofocus></control>
+    </definition>
+  </include>
+  <!-- ===== end of the video window's button textures ===== -->
 
 </includes>
