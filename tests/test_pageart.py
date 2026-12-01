@@ -156,16 +156,28 @@ def page_groups():
 
 
 def test_a_page_fades_in_as_the_video_window_opens_on_it():
-    # The window lists its first page before its controls get their first visibility, with no Visible
-    # animation (CGUIMediaWindow::OnInitWindow, then CGUIWindow::OnInitWindow): a film's or a series'
-    # page opened from Inicio showed its text, buttons and rows whole in one frame, its pictures fading in
-    kinds = animations(include("PageClose"))
-    opening = [anim for kind, anim in kinds if kind == "WindowOpen"]
-    assert len(opening) == 1 and kinds[0][1] is opening[0]
-    effect = opening[0].find("effect")
-    assert (effect.get("type"), effect.get("start"), effect.get("end")) == ("fade", "0", "100")
-    assert 160 <= int(effect.get("time")) <= 300
-    assert opening[0].get("condition") == "String.IsEmpty({})".format(GOING)  # a rest's own fades
+    # For a plugin path the window lists its page after it opened and sets every control's visibility
+    # there with no Visible animation (CGUIMediaWindow's PLUGIN_REFRESH_DELAY, SetInitialVisibility),
+    # and Kodi refuses a WindowOpen animation on a control hidden as the window opened: a film's or a
+    # series' page opened from Inicio came whole in one frame, its pictures alone fading in. The page
+    # waits for the window to have done opening (kodyfin.opening), which 9900 clears once the listing
+    # is the page's, in its onfocus (thread messages, run after that visibility): it fades in then.
+    root = ET.parse(SKIN / "Includes.xml").getroot()
+    expressions = {node.get("name"): node.text for node in root.iter("expression")}
+    opening = "Window(videos).Property(kodyfin.opening)"
+    assert expressions["PageCurrent"] == "$EXP[PageListed] + String.IsEmpty({})".format(opening)
+    assert expressions["PageListed"] == "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
+    assert not [anim for kind, anim in animations(include("PageClose")) if kind == "WindowOpen"]
+    window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
+    assert [node.text for node in window.findall("onunload")] == ["SetProperty(kodyfin.opening,1,videos)"]
+    startup = ET.parse(SKIN / "Startup.xml").getroot()
+    assert "SetProperty(kodyfin.opening,1,videos)" in [node.text for node in startup.findall("onload")]
+    default = next(control for control in window.iter("control") if control.get("id") == "9900")
+    clears = [node for node in default.findall("onfocus") if node.text == "ClearProperty(kodyfin.opening,videos)"]
+    assert [node.get("condition") for node in clears] == ["$EXP[PageListed]"]  # PageCurrent would wait for itself
+    assert all("PageCurrent" not in (node.get("condition") or "") for node in default.findall("onfocus"))
+    timers = {timer.findtext("name"): timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")}
+    assert "ClearProperty(kodyfin.opening,videos)" in [node.text for node in timers["pageopening"].findall("onstop")]
     pages = {visible for _, visible in page_groups()}
     for page in ("movie", "series", "library", "person", "mylist"):
         assert any("kodyfin.page),{})".format(page) in visible or "{}PageOn".format(page.capitalize()) in visible

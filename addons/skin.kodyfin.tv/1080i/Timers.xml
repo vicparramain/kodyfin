@@ -43,6 +43,17 @@
     <onstart>SetProperty(kodyfin.listv,$INFO[Container.Property(kodyfin.v)],videos)</onstart>
     <stop>!Window.IsActive(videos) | !String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEmpty(Container.Property(kodyfin.v)) | String.IsEqual(Window(videos).Property(kodyfin.listv),Container.Property(kodyfin.v))</stop>
   </timer>
+  <!-- A page shows once the video window has done opening on it (Includes.xml's PageCurrent): 9900
+       clears kodyfin.opening as Kodi focuses it after the page's listing. Should a page be listed with
+       nothing to clear it (the window opened on another add-on's listing, then ours came by
+       Container.Update), this clears it a second later. -->
+  <timer>
+    <name>pageopening</name>
+    <description>Show a page the video window never finished opening on</description>
+    <start>Window.IsActive(videos) + !String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <onstop condition="Window.IsActive(videos) + !String.IsEmpty(Window(videos).Property(kodyfin.opening))">ClearProperty(kodyfin.opening,videos)</onstop>
+    <stop>String.IsEmpty(Window(videos).Property(kodyfin.opening)) | !Window.IsActive(videos) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(pageopening),1)</stop>
+  </timer>
   <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
        on show, then put away (kodyfin.noticeoff: the text stays while it fades out), so it never
        comes back. The plugin clears noticeoff with each new one. -->
