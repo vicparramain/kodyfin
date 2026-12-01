@@ -204,6 +204,14 @@ def test_series_not_started_and_in_progress(fixture, spanish):
     page = pages.series_page(series, fixture("seasons"), started, spanish, fake_image_url, skipped="relleno saltado")
     assert page.buttons[0].value == "quedan 17 min"
 
+    # An extra the server never numbered (Temporada desconocida): Reproducir, never 'Ver TNone ENone'
+    extra = dict(first, Id="extra-5", ParentIndexNumber=None, IndexNumber=None)
+    page = pages.series_page(series, fixture("seasons"), extra, spanish, fake_image_url)
+    assert page.buttons[0].label == "Reproducir"
+    season_only = dict(first, Id="extra-6", ParentIndexNumber=13, IndexNumber=None)
+    assert (pages.series_page(series, fixture("seasons"), season_only, spanish, fake_image_url).buttons[0].label
+            == "Ver Temporada 13")
+
 
 def test_series_years():
     assert pages.series_years({"ProductionYear": 2023, "Status": "Continuing", "EndDate": "2025-01-01"}) == "2023"
