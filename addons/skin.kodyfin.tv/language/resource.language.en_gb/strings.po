@@ -1467,6 +1467,11 @@ msgctxt "#31975"
 msgid "Back or Circle also take you back to the game"
 msgstr ""
 
+# A game's start (VideoFullScreen.xml): how to pause, instead of Kodi's first-time help
+msgctxt "#31976"
+msgid "To pause: PS or hold Options · on the TV remote, Back"
+msgstr ""
+
 # Enviar juegos (Custom_1135_SendGames.xml): the dialog with the TV's address, its QR code and the code
 msgctxt "#31860"
 msgid "Send games"
@@ -1519,7 +1524,6 @@ msgstr ""
 msgctxt "#31876"
 msgid "It couldn't start. Close this screen and open it again."
 msgstr ""
-
 
 # Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
 msgctxt "#31870"

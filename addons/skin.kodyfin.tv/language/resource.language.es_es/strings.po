@@ -1466,6 +1466,11 @@ msgctxt "#31975"
 msgid "Back or Circle also take you back to the game"
 msgstr "Atrás o el círculo también vuelven al juego"
 
+# A game's start (VideoFullScreen.xml): how to pause, instead of Kodi's first-time help
+msgctxt "#31976"
+msgid "To pause: PS or hold Options · on the TV remote, Back"
+msgstr "Para la pausa: PS o mantén Options · en el mando de la tele, Atrás"
+
 # Enviar juegos (Custom_1135_SendGames.xml): the dialog with the TV's address, its QR code and the code
 msgctxt "#31860"
 msgid "Send games"
@@ -1518,7 +1523,6 @@ msgstr "La tele no está conectada a la red."
 msgctxt "#31876"
 msgid "It couldn't start. Close this screen and open it again."
 msgstr "No se pudo poner en marcha. Cierra esta pantalla y vuelve a abrirla."
-
 
 # Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
 msgctxt "#31870"
