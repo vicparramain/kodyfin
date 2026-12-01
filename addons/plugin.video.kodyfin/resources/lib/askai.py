@@ -14,12 +14,18 @@ window's tick (searchwindow.py):
   candidates read locally from the request (as Dime qué te apetece did);
 - for a title it recognised, TMDb and the server index say whether it is available
   (aisearch.resolve), while the posters of what it chose come from the server in one request.
+- with the user's services (Mis servicios, onservices.py: boards L39 and L39b), TMDb's discover on their
+  plans by what the request was read as gives up to twenty titles the server lacks, asked while the
+  candidates are worked out and sent after the library's (kodyfin.searchservices.ai_candidates, as
+  kodyfin.ai.outside_entry sends them); those Gemini picks are checked against where to watch them, as
+  Buscar's rows check theirs, and follow the server's picks in the row, each with its reason.
 One request is in flight at most: a newer one waits for it, and the older answer is kept for when
 the same query comes back (answers are cached by plain query) but not shown.
 
 Nothing but the request, the titles' title, year, genres and type and their cards (the runtime,
-seasons and episodes, the rating, the country and the premise: aisearch.cards) goes to Google; TMDb
-gets the query (as for Personas) and the title Gemini named. The log says counts and times, never a query or a
+seasons and episodes, the rating, the country and the premise: aisearch.cards; of the user's services'
+titles only their TMDb rating) goes to Google; TMDb gets the query (as for Personas), the title Gemini
+named and what discover is asked (genres, years, countries and the user's services). The log says counts and times, never a query or a
 title.
 """
 
@@ -31,7 +37,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import ai, aisearch, discovery, jobs, rows, searchpool, serverindex, tmdb
+from kodyfin import ai, aisearch, discovery, jobs, rows, searchpool, searchservices, serverindex, tmdb
 
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
@@ -50,10 +56,11 @@ LASTING = (ai.KEY, ai.QUOTA, ai.REGION, ai.MODEL)
 TMDB_TIMEOUT = 4
 
 # state: FOUND, NONE, LOCAL or an error's kind; items: the server's items Gemini chose (the mood's,
-# or those like the title recognised), in its order; reasons: {item id: reason}; outcome:
-# aisearch.Outcome; found: [(title key, the server's item)] of the titles recognised and available, in
-# order
-Answer = namedtuple("Answer", "state items reasons outcome found")
+# or those like the title recognised), in its order; reasons: {item id, or a title of the user's services'
+# key: reason}; outcome: aisearch.Outcome; found: [(title key, the server's item)] of the titles recognised
+# and available, in order; outside: the titles of the user's services it chose that one of them offers
+# (kodyfin.searchservices.checked's entries), after the server's items
+Answer = namedtuple("Answer", "state items reasons outcome found outside", defaults=((),))
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -80,10 +87,11 @@ class Asker(object):
     """The AI row's work for one Buscar window: prepare() once a query has two words, ask(text, key,
     model) when it has settled, state(text) between callbacks. Holds no reference to the window."""
 
-    def __init__(self, api, hidden_of, tmdb_key=""):
+    def __init__(self, api, hidden_of, tmdb_key="", services=None):
         self.api = api
         self.hidden_of = hidden_of  # () -> the ids of the libraries kodyfin never shows
         self.tmdb_key = (tmdb_key or "").strip()
+        self.services = services  # onservices.Services of the window, or None
         self.pool, self.history, self.names, self.imdb_keys = None, [], [], {}
         self.hidden, self.skipped = set(), set()
         self.cache = aisearch.Cache()
@@ -198,7 +206,11 @@ class Asker(object):
 
     def _famous(self, text):
         """Whether text is a title TMDb knows well: then it stays local. Without an answer from TMDb,
-        only a query that opens as a request goes on."""
+        only a query that opens as a request goes on. The window's search for the user's services asked
+        TMDb the same already, most often: its answer serves."""
+        searched = self.services.searched(text) if self.services is not None else None
+        if searched is not None:
+            return aisearch.famous_title(searched, text)
         client = self._tmdb()
         if client is None:
             return False
@@ -231,6 +243,23 @@ class Asker(object):
         finally:
             client.close()
 
+    def _outside(self, wish, pool):
+        """The user's services' titles for the request, for Gemini's candidates after the library's
+        (onservices.Services.ai_candidates); [] without them or when TMDb cannot say."""
+        try:
+            return self.services.ai_candidates(wish, pool.catalog)
+        except Exception as error:  # the library's candidates go alone
+            log("my services' titles: {!r}".format(error), xbmc.LOGWARNING)
+            return []
+
+    def _checked(self, found):
+        """The user's services' titles Gemini picked that one of them offers (onservices.Services.checked)."""
+        try:
+            return self.services.checked(found)
+        except Exception as error:  # the server's picks show alone
+            log("where to watch: {!r}".format(error), xbmc.LOGWARNING)
+            return []
+
     def _work(self, text, key, model):
         started = time.monotonic()
         self._pool_ready.wait(30)
@@ -244,6 +273,9 @@ class Asker(object):
             return
         famous = jobs.Job(self._famous, text)  # TMDb answers while the candidates are worked out
         wish = aisearch.wish(pool, text)
+        # ...and so does its discover on the user's services, for the candidates after the library's
+        outside_job = (jobs.Job(self._outside, wish, pool) if self.services is not None and self.services.active()
+                       else None)
         keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
         try:
             if wish.short:
@@ -256,6 +288,9 @@ class Asker(object):
             log("a title: kept local ({:.2f} s)".format(time.monotonic() - started))
             self._settle(text, answer_of(LOCAL))
             return
+        # The user's services' titles after the library's: their title, year, type, genres and rating only
+        outside = [ai.outside_entry(found) for found in (outside_job.result() if outside_job else [])]
+        candidates = candidates + outside
         with self._lock:
             self._stage = ASKING
         picked = time.monotonic()
@@ -269,8 +304,13 @@ class Asker(object):
         finally:
             client.close()
         asked = time.monotonic()
-        ids = [pick["id"] for pick in reply.picks]
+        # The server's picks come from the server; those of the user's services are checked against where
+        # to watch them meanwhile (a title of theirs carries its card, never sent: kodyfin.ai.outside_entry)
+        server_picks = [pick for pick in reply.picks if "card" not in pick["entry"]]
+        outside_picks = [pick["entry"]["card"] for pick in reply.picks if "card" in pick["entry"]]
+        ids = [pick["id"] for pick in server_picks]
         posters = jobs.Job(self.api.items, ids) if ids else None
+        checking = jobs.Job(self._checked, outside_picks) if outside_picks else None
         matches = aisearch.resolve(reply.guesses, pool.catalog, self.imdb_keys,
                                    self._tmdb if self.tmdb_key else None) if reply.guesses else []
         result = aisearch.outcome(matches, reply.sure)
@@ -292,10 +332,11 @@ class Asker(object):
             log("posters: {}".format(error), xbmc.LOGWARNING)
             self._settle(text, answer_of(ai.NETWORK), lasting=False)
             return
-        keep = {pick["id"] for pick in reply.picks if pick["entry"].get("key") not in recognised}
+        keep = {pick["id"] for pick in server_picks if pick["entry"].get("key") not in recognised}
         items = [item for item in items if item.get("Id") in keep]
+        others = checking.result()[:searchservices.AI_SHOWN] if checking is not None else []  # never raises
         if result.kind == aisearch.UNSURE and result.found:
-            items = []
+            items, others = [], []
         elif alike_job is not None:
             alike = alike_job.result()  # never raises: no recommendations is []
             taken = {item.get("Id") for item in alike} | {pool.catalog.shown_copy(title_key, False, self.hidden,
@@ -304,12 +345,14 @@ class Asker(object):
             same = {pool.catalog.group_of.get(item.get("Id")) for item in alike}
             items = (alike + [item for item in items if item.get("Id") not in taken
                               and pool.catalog.group_of.get(item.get("Id")) not in same])[:aisearch.ALIKE]
-        state = FOUND if items or found or result.kind in (aisearch.MISSING, aisearch.UNSURE) else NONE
+        state = FOUND if items or found or others or result.kind in (aisearch.MISSING, aisearch.UNSURE) else NONE
         # The row's titles (Gemini's choice among the candidates, or TMDb's titles like the one recognised
-        # first) and the titles recognised that are available, shown above it
-        log("{}: {} in the row ({} chosen of {} candidates), {} recognised and available; {:.1f} s ({:.1f} s before "
-            "Gemini, Gemini {:.1f} s, then {:.1f} s; {} tokens in, {} out)".format(
-                result.kind, len(items), len(reply.picks), len(candidates), len(found), time.monotonic() - started,
-                picked - started, reply.answer.seconds, time.monotonic() - asked, reply.answer.usage.get("prompt"),
-                reply.answer.usage.get("output")))
-        self._settle(text, Answer(state, items, {pick["id"]: pick["reason"] for pick in reply.picks}, result, found))
+        # first, then the user's services' it chose) and the titles recognised that are available, above it
+        log("{}: {} in the row and {} of the user's services ({} chosen of {} candidates, {} of theirs), {} "
+            "recognised and available; {:.1f} s ({:.1f} s before Gemini, Gemini {:.1f} s, then {:.1f} s; {} tokens "
+            "in, {} out)".format(
+                result.kind, len(items), len(others), len(reply.picks), len(candidates), len(outside), len(found),
+                time.monotonic() - started, picked - started, reply.answer.seconds, time.monotonic() - asked,
+                reply.answer.usage.get("prompt"), reply.answer.usage.get("output")))
+        self._settle(text, Answer(state, items, {pick["id"]: pick["reason"] for pick in reply.picks}, result, found,
+                                  others))

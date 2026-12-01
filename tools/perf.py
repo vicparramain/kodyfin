@@ -10,6 +10,10 @@ Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [rout
                                                  Mis servicios' as the desktop Kodi has them, or these)
        python tools/perf.py aipool [--runs N]   (Buscar's AI row: its pool built from the server
                                                  index, or read from the file daily prepares)
+       python tools/perf.py search [--runs N] [--cold] [--services netflix,prime] [query ...]   (Buscar's
+                                                 search: its library rows alone, as before, and with the user's
+                                                 services' titles after them; --cold: where to watch them asked
+                                                 of TMDb each time)
 
 Kodi starts a new Python interpreter for every plugin call (reuselanguageinvoker is off: see
 plugin.video.kodyfin's addon.xml), so each row of Inicio pays its imports again. This runs
@@ -696,6 +700,142 @@ def aipool(argv):
           "cards (net: the server's part)".format(len(AIPOOL_QUERIES)))
 
 
+SEARCH_QUERIES = ("verano", "la casa", "noche")
+
+
+def search_one(profile, mode, query):
+    """Child: one of Buscar's searches in a fresh interpreter, as the window runs it (kodyfin.search.Run,
+    looked at every 20 ms as its tick does): the library's rows (films and series, the server index merging
+    copies) and, in mode "services", the user's services' titles of the term after them
+    (resources/lib/onservices.py, its requests of where to watch waiting for the library's rows, as in the
+    window). key=value lines: when the library's rows and the services' came, the CPU, the requests."""
+    import threading
+    started = time.perf_counter()
+    settings = {key[len(ENV_PREFIX):].lower(): value for key, value in os.environ.items()
+                if key.startswith(ENV_PREFIX) and key != ENV_PREFIX + "CODE"}
+    install_stubs(profile, settings)
+    # The window names its files under the profile one by one (special://profile/addon_data/...), where the
+    # router joins its own to the profile's folder
+    prefix = "special://profile/addon_data/plugin.video.kodyfin/"
+    sys.modules["xbmcvfs"].translatePath = lambda path: (os.path.join(profile, path[len(prefix):])
+                                                         if path.startswith(prefix) else path)
+    sys.path[:0] = [PLUGIN, MODULE]
+    network = []
+    watch_requests(network)
+    import json
+    from kodyfin import jellyfin, rows, search, serverindex, tmdb
+    api = jellyfin.Client(settings["server_url"], settings["token"], settings["user_id"],
+                          settings["device_id"] or "kodyfin", device="Kodi")
+    with open(os.path.join(profile, "pages", "views.json"), encoding="utf-8") as stored:
+        hidden = rows.hidden_ids(json.load(stored))
+    index_path = os.path.join(profile, serverindex.FILENAME)
+
+    def titles(kind):
+        index = serverindex.open_ready(index_path, api)
+        try:
+            return search.find_titles(api, query, kind, index, hidden)
+        finally:
+            if index:
+                index.close()
+    clients = search.Pool(lambda: tmdb.Client(settings["tmdb_key"]), keep=5) if settings.get("tmdb_key") else None
+    tasks = {"movies": lambda: titles("movies"), "shows": lambda: titles("shows")}
+    shown = threading.Event()
+    services = None
+    if mode == "services" and clients:
+        from resources.lib import onservices
+        services = onservices.Services(api, clients)
+        if not services.load():
+            sys.exit("no services: switch some on in Mis servicios, or pass --services")
+        tasks["services"] = lambda: services.find(query, shown=shown)
+    imported = time.perf_counter()
+    run = search.Run(search.Search(1, query), tasks)
+    got, library_at, services_at = {}, None, None
+    while not run.done():
+        time.sleep(0.02)  # the window's tick
+        for name, (value, error) in run.ready().items():
+            if error is not None:
+                sys.exit("{}: {}".format(name, error))
+            got[name] = value or []
+        if library_at is None and "movies" in got and "shows" in got:
+            library_at = time.perf_counter()
+            shown.set()
+        if services_at is None and "services" in got:
+            services_at = time.perf_counter()
+    if clients:
+        clients.close()
+    print("imports={}\nlibrary={}\nservices={}\nfilms={}\nseries={}\ntheirs={}\ncpu={}\nrequests={}".format(
+        imported - started, library_at - imported, (services_at - imported) if services_at else 0,
+        len(got.get("movies") or ()), len(got.get("shows") or ()), len(got.get("services") or ()),
+        time.process_time(), len(network)))
+
+
+def search_times(argv):
+    """Buscar's search before (the library's rows alone) and now (with the user's services' titles after
+    them), each search in a fresh interpreter, the two in turns so the machine's load weighs on both. The
+    library's rows should come as soon as before: the services' requests of where to watch wait for them.
+    The best of the runs."""
+    import json
+    import shutil
+    import subprocess
+    runs = int(argv[argv.index("--runs") + 1]) if "--runs" in argv else 5
+    cold = "--cold" in argv
+    skip = {"--runs", "--services"}
+    queries = [word for place, word in enumerate(argv) if not word.startswith("--")
+               and (place == 0 or argv[place - 1] not in skip)] or list(SEARCH_QUERIES)
+    profile = copy_profile()
+    settings = read_settings(profile)
+    if "--services" in argv:
+        settings["services"] = ",".join("{}:1".format(name) for name in argv[argv.index("--services") + 1].split(","))
+    env = dict(os.environ)
+    env.update({ENV_PREFIX + key.upper(): value for key, value in settings.items()})
+    watch = os.path.join(profile, "watch.json")
+    kept = watch + ".perf"
+    if os.path.exists(watch):
+        shutil.copyfile(watch, kept)
+
+    def forget_titles():
+        """--cold: the cache of where to watch without its titles (its apps and logos stay)."""
+        try:
+            with open(kept, encoding="utf-8") as stored:
+                data = json.load(stored)
+        except (OSError, ValueError):
+            data = {}
+        data["titles"] = {}
+        with open(watch, "w", encoding="utf-8") as stored:
+            json.dump(data, stored)
+    print("{:<16} {:<9} {:>8} {:>9} {:>9} {:>6} {:>7} {:>7} {:>9}  (best of {}, ms{})".format(
+        "query", "mode", "imports", "library", "services", "films", "series", "theirs", "requests", runs,
+        "; where to watch asked each time" if cold else ""))
+    try:
+        for query in queries:
+            measured = {"before": [], "services": []}
+            for _ in range(runs + 1):  # the first run of each warms the disk's cache, the .pyc files and TMDb's
+                for mode in measured:
+                    if cold:
+                        forget_titles()
+                    done = subprocess.run([sys.executable, os.path.abspath(__file__), "search-one", profile, mode,
+                                           query], capture_output=True, text=True, env=env, cwd=REPO,
+                                          encoding="utf-8", errors="replace")
+                    if done.returncode != 0:
+                        sys.exit(done.stderr.strip().splitlines()[-1] if done.stderr.strip() else "search-one failed")
+                    measured[mode].append({key: float(value) for key, _, value in
+                                           (line.partition("=") for line in done.stdout.splitlines()) if key})
+            for mode, values in measured.items():
+                values = values[1:]
+
+                def best(key):
+                    return min(value[key] for value in values) * 1000
+                print("{:<16} {:<9} {:8.0f} {:9.0f} {:>9} {:6.0f} {:7.0f} {:7.0f} {:9.0f}".format(
+                    "x" * len(query), mode, best("imports"), best("library"),
+                    "{:.0f}".format(best("services")) if mode == "services" else "-", values[0]["films"],
+                    values[0]["series"], values[0]["theirs"], min(value["requests"] for value in values)))
+    finally:
+        if os.path.exists(kept):
+            shutil.move(kept, watch)
+    print("library: from the search going out to its rows (films and series); services: to the user's services' "
+          "titles; requests: the server's and TMDb's. The queries are shown as x's: the log never names one.")
+
+
 def daily(argv):
     """The service's daily rows (kodyfin.dailyrows) on a copy of the profile, the server and TMDb read
     only: how long it takes and its longest stretches without a pause."""
@@ -753,6 +893,12 @@ if __name__ == "__main__":
         one(sys.argv[2], sys.argv[3])
     elif sys.argv[1:2] == ["aipool-one"]:
         aipool_one(sys.argv[2], sys.argv[3])
+    elif sys.argv[1:2] == ["search-one"]:
+        search_one(sys.argv[2], sys.argv[3], sys.argv[4])
+    elif sys.argv[1:2] == ["search"]:
+        for _stream in (sys.stdout, sys.stderr):
+            _stream.reconfigure(encoding="utf-8", errors="replace")
+        search_times(sys.argv[2:])
     elif sys.argv[1:2] == ["aipool"]:
         for _stream in (sys.stdout, sys.stderr):
             _stream.reconfigure(encoding="utf-8", errors="replace")

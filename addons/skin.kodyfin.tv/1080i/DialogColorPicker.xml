@@ -62,7 +62,7 @@
         </itemlayout>
         <focusedlayout width="104" height="80">
           <control type="group">
-            <animation effect="zoom" start="100" end="106" center="52,40" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+            <include content="FocusZoom"><param name="center" value="52,40"/></include>
             <control type="image">
               <left>8</left>
               <top>8</top>
