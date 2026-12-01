@@ -290,6 +290,11 @@ STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16
 # voice mode draws it larger (MIC_LARGE).
 MIC = [("rect", 9, 3, 6, 11, 3), ("arc", 12, 11, 6.5, 0, 180), ("line", [(12, 17.5), (12, 21)])]
 MIC_LARGE = 72
+# Buscar's Borrar key, beside Borrar todo (28 px in a 64 px key): Lucide's delete, a key pointing left with
+# an x, "M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-7.7-7z; m12 9 6 6; m18 9-6 6"
+BACKSPACE = [("line", [(10, 5), (20, 5)]), ("arc", 20, 7, 2, 270, 360), ("line", [(22, 7), (22, 17)]),
+             ("arc", 20, 17, 2, 0, 90), ("line", [(20, 19), (10, 19), (2.6, 12), (10, 5)]),
+             ("line", [(12, 9), (18, 15)]), ("line", [(18, 9), (12, 15)])]
 
 
 def heart_outline(steps=24):
@@ -573,8 +578,9 @@ SEARCH_GLOW = {"centre": (1498, 324), "radius": 637, "color": (47, 154, 168), "a
 
 
 def build_search():
-    """Buscar's mic icon, the keyboard dialog's large one and the glow."""
+    """Buscar's mic and Borrar icons, the keyboard dialog's large mic and the glow."""
     save(icon(28, MIC), "icons/mic.png")
+    save(icon(28, BACKSPACE), "icons/backspace.png")
     save(icon(MIC_LARGE, MIC, width=1.6), "icons/mic-large.png")
     size = SEARCH_GLOW["size"]
     ys, xs = np.mgrid[0:size, 0:size] + 0.5

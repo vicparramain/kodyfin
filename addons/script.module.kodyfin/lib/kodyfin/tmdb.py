@@ -255,6 +255,12 @@ class Client(object):
                         **{"vote_count.gte": min_votes})
         return _results(data, media), data.get("total_pages") or 1
 
+    def overview(self, kind, tmdb_id, language=FALLBACK_LANGUAGE):
+        """A film's or series' overview in another language (English by default), "" without one: Buscar's
+        AI row tells Gemini what a title of the user's services is about when TMDb has no Spanish text."""
+        media = "movie" if kind == "Movie" else "tv"
+        return " ".join(str(self.get("/{}/{}".format(media, tmdb_id), language=language).get("overview") or "").split())
+
     def details(self, kind, tmdb_id):
         """A film's or series' details in Spanish with where to watch it appended, in one request:
         TMDb's answer as it comes (kodyfin.providers.about and offers read it). Mi lista's titles from
@@ -306,14 +312,16 @@ def _title(result, media):
 def card(result, media):
     """A film or series of a search's or discover's results with what Buscar shows and sends of a title of
     the user's services: _title's, and its date ('YYYY-MM-DD', "" without one), TMDb's rating, its poster's
-    path, its genre ids, whether it is adult and its popularity."""
+    path, its genre ids, whether it is adult, its popularity and its overview in the client's language ("" when
+    TMDb has none in it: overview() asks another)."""
     found = _title(result, media)
     date = (result.get("release_date") if media == "movie" else result.get("first_air_date")) or ""
     genres = result.get("genre_ids") or []
     found.update({"date": date[:10], "rating": float(result.get("vote_average") or 0),
                   "poster": result.get("poster_path") or "",
                   "genres": [genre for genre in genres if isinstance(genre, int) and not isinstance(genre, bool)],
-                  "adult": bool(result.get("adult")), "popularity": float(result.get("popularity") or 0)})
+                  "adult": bool(result.get("adult")), "popularity": float(result.get("popularity") or 0),
+                  "overview": " ".join(str(result.get("overview") or "").split())})
     return found
 
 

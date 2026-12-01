@@ -14,18 +14,21 @@ window's tick (searchwindow.py):
   candidates read locally from the request (as Dime qué te apetece did);
 - for a title it recognised, TMDb and the server index say whether it is available
   (aisearch.resolve), while the posters of what it chose come from the server in one request.
-- with the user's services (Mis servicios, onservices.py: boards L39 and L39b), TMDb's discover on their
-  plans by what the request was read as gives up to twenty titles the server lacks, asked while the
-  candidates are worked out and sent after the library's (kodyfin.searchservices.ai_candidates, as
-  kodyfin.ai.outside_entry sends them); those Gemini picks are checked against where to watch them, as
-  Buscar's rows check theirs, and follow the server's picks in the row, each with its reason.
+- with the user's services (Mis servicios, onservices.py: boards L39 and L39b), TMDb's search for the
+  request's own words ("verano") and its discover on their plans by what the request was read as give up
+  to twenty titles the server lacks, asked while the candidates are worked out and sent after the
+  library's with their premise (kodyfin.searchservices.ai_candidates, as kodyfin.ai.outside_entry sends
+  them), for Gemini to choose apart («servicios», kodyfin.ai.ASK_THEIRS at most: among 150 of the server's
+  it chose none of theirs); those it picks are checked against where to watch them, as Buscar's rows check
+  theirs, and follow the server's picks in the row, each with its reason.
 One request is in flight at most: a newer one waits for it, and the older answer is kept for when
 the same query comes back (answers are cached by plain query) but not shown.
 
 Nothing but the request, the titles' title, year, genres and type and their cards (the runtime,
 seasons and episodes, the rating, the country and the premise: aisearch.cards; of the user's services'
-titles only their TMDb rating) goes to Google; TMDb gets the query (as for Personas), the title Gemini
-named and what discover is asked (genres, years, countries and the user's services). The log says counts and times, never a query or a
+titles their TMDb rating and premise, the user's choice of 1 December 2026) goes to Google; TMDb gets the
+query (as for Personas), the request's own words, the title Gemini named and what discover is asked
+(genres, years, countries and the user's services). The log says counts and times, never a query or a
 title.
 """
 
@@ -243,11 +246,12 @@ class Asker(object):
         finally:
             client.close()
 
-    def _outside(self, wish, pool):
+    def _outside(self, wish, pool, text):
         """The user's services' titles for the request, for Gemini's candidates after the library's
-        (onservices.Services.ai_candidates); [] without them or when TMDb cannot say."""
+        (onservices.Services.ai_candidates: those of its own words, then discover's); [] without them or when
+        TMDb cannot say."""
         try:
-            return self.services.ai_candidates(wish, pool.catalog)
+            return self.services.ai_candidates(wish, pool.catalog, text)
         except Exception as error:  # the library's candidates go alone
             log("my services' titles: {!r}".format(error), xbmc.LOGWARNING)
             return []
@@ -274,8 +278,8 @@ class Asker(object):
         famous = jobs.Job(self._famous, text)  # TMDb answers while the candidates are worked out
         wish = aisearch.wish(pool, text)
         # ...and so does its discover on the user's services, for the candidates after the library's
-        outside_job = (jobs.Job(self._outside, wish, pool) if self.services is not None and self.services.active()
-                       else None)
+        outside_job = (jobs.Job(self._outside, wish, pool, text) if self.services is not None
+                       and self.services.active() else None)
         keys = pool.candidates(wish, ai.SHORT_POOL if wish.short else ai.ASK_CANDIDATES)
         try:
             if wish.short:
@@ -296,7 +300,7 @@ class Asker(object):
         picked = time.monotonic()
         client = ai.Client(key, model, timeout=ai.ASK_TIMEOUT)
         try:
-            reply = ai.ask(client, text, self.history, candidates, wish=wish)
+            reply = ai.ask(client, text, self.history, candidates, wish=wish, theirs=len(outside))
         except ai.AiError as error:
             log("no answer ({}): {}".format(error.kind, error), xbmc.LOGWARNING)
             self._settle(text, answer_of(error.kind), lasting=error.kind in LASTING)

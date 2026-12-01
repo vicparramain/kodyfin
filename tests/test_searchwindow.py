@@ -320,3 +320,32 @@ def test_a_note_is_set_only_when_it_changes(window):
     made.clearProperty = lambda key: calls.append(key)
     made.show_notes()
     assert calls == []
+
+
+class Action(object):
+    def __init__(self, action_id):
+        self.action_id = action_id
+
+    def getId(self):
+        return self.action_id
+
+
+def test_borrar_todo_and_a_long_press_of_borrar_empty_the_query_as_deleting_it_does(window):
+    finder = Finder([(item("a1", "Un verano en Cádiz", 2021), False)], [], [])
+    finder.gate.set()
+    made = opened(window, finder)
+    made.typed(True)  # "verano" on show
+    searched(made)
+    until(made, lambda: made.run is None)
+    assert made.getControl(810).size() == 1
+    made.focused = 404  # Borrar todo, with the mic (Android)
+    made.onAction(Action(window.module.SELECT))
+    assert made.query.text == "" and made.getControl(810).size() == 0  # the rows go, Top 10 instead
+    assert made.focused == 404  # the focus stays on the key
+    made.query.replace("algo de verano para reír")
+    made.focused = 413  # Borrar, without the mic: a long press of OK
+    made.onAction(Action(window.module.CONTEXT_MENU))
+    assert made.query.text == ""
+    made.query.replace("verano")
+    made.onAction(Action(window.module.SELECT))  # a short press takes one letter
+    assert made.query.text == "veran"

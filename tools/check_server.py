@@ -208,14 +208,15 @@ TMDB_ENDPOINTS = [
     # Mi lista's titles from elsewhere ask for their details with watch/providers appended (as one is
     # added, then daily): an endpoint within the film's namespace, as append_to_response documents
     ("Termina la saga: a film's collection; Recomendado: with its recommendations appended; Mi lista: "
-     "a film from elsewhere, with where to watch it", "/3/movie/{movie_id}", ["language", "append_to_response"]),
+     "a film from elsewhere, with where to watch it; Buscar's AI row: an overview in English",
+     "/3/movie/{movie_id}", ["language", "append_to_response"]),
     ("Recomendado: a series' recommendations", "/3/tv/{series_id}/recommendations", ["language"]),
     # The film page's saga row too, which takes the collection's name from the same answer
     ("Termina la saga, a film's saga: a collection's name and films", "/3/collection/{collection_id}", ["language"]),
     # Próximamente: when the next episode of a series the user follows airs (the daily work); Mi lista:
     # a series from elsewhere, with where to watch it appended
-    ("Proximamente: a series' next episode; Mi lista: a series from elsewhere", "/3/tv/{series_id}",
-     ["language", "append_to_response"]),
+    ("Proximamente: a series' next episode; Mi lista: a series from elsewhere; Buscar's AI row: an overview "
+     "in English", "/3/tv/{series_id}", ["language", "append_to_response"]),
     # Where a title the server lacks can be watched in Spain (kodyfin.providers): every country comes
     # at once and Spain's is kept. JustWatch's data, credited wherever it shows (TMDb's terms). The
     # person page's posters not on the server, and the same appended to Mi lista's details
@@ -289,10 +290,10 @@ TMDB_FIELDS = {
     # Buscar's AI row reads their cards too (tmdb.card): the document declares no adult for series
     "/3/discover/movie": ["results.id", "total_pages", "results.title", "results.original_title",
                           "results.release_date", "results.vote_count", "results.vote_average", "results.poster_path",
-                          "results.genre_ids", "results.adult", "results.popularity"],
+                          "results.genre_ids", "results.adult", "results.popularity", "results.overview"],
     "/3/discover/tv": ["results.id", "total_pages", "results.name", "results.original_name", "results.first_air_date",
                        "results.vote_count", "results.vote_average", "results.poster_path", "results.genre_ids",
-                       "results.popularity"],
+                       "results.popularity", "results.overview"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
     # The document declares next_episode_to_air with no shape (its example is null): it has
@@ -328,7 +329,7 @@ TMDB_FIELDS = {
     "/3/search/multi": ["results.id", "results.media_type", "results.title", "results.original_title",
                         "results.name", "results.original_name", "results.vote_count", "results.release_date",
                         "results.vote_average", "results.poster_path", "results.genre_ids", "results.adult",
-                        "results.popularity"],
+                        "results.popularity", "results.overview"],
     "/3/search/movie": ["results.id", "results.title", "results.original_title", "results.release_date",
                         "results.vote_count"],
     "/3/search/tv": ["results.id", "results.name", "results.original_name", "results.first_air_date",
