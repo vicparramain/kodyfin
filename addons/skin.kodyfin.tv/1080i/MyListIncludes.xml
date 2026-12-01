@@ -550,6 +550,9 @@
         <height>10</height>
         <viewtype label="31030">list</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),mylist)</visible>
+        <!-- Reached from the rail by a rest within the video window (Container.Update, Rail in
+             Includes.xml): its page fades in as the switch's name goes (PageClose) -->
+        <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,-$INFO[Container(7100).CurrentItem])</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,1)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + !$EXP[ListOwn] + Integer.IsGreater(Container(7200).CurrentItem,1)">Control.Move(7200,-$INFO[Container(7200).CurrentItem])</onfocus>

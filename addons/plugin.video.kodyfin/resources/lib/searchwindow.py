@@ -304,8 +304,10 @@ class SearchWindow(xbmcgui.WindowXML):
         self.readonly()
         HOME.setProperty("kodyfin.search.window", str(self.window_id))
         # Buscar is the place on show: the rail marks it on the pages opened from here. Opened from the
-        # rail, the focus stays on its icon (the skin's onload put it there): the keyboard is a Right away
-        # (through resources/lib/nolock.py: no GUI lock, as Kodi draws the window opening)
+        # rail, the focus comes in from its icon (the skin's onload put it there) to the keyboard's "a",
+        # where Buscar opens (the user, 1 December 2026: "ir a buscar, el foco tiene que ir a la barra
+        # de búsqueda"); Left goes back to the icon (through resources/lib/nolock.py: no GUI lock, as
+        # Kodi draws the window opening)
         nolock.HOME.setProperty("kodyfin.rail.place", "search")
         on_rail = nolock.home_property("kodyfin.rail.stay") == "search"
         if on_rail:
@@ -323,7 +325,7 @@ class SearchWindow(xbmcgui.WindowXML):
                 log("open in {:.0f} ms".format((time.monotonic() - self.opened) * 1000))
                 self.opened = None
         if on_rail:
-            self.setFocusId(RAIL_BUSCAR)
+            self.setFocusId(FIRST_KEY)
         # Otherwise Back from a page: Kodi has put the focus and the rows back where they were
 
     def focus(self):
