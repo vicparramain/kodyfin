@@ -51,6 +51,9 @@ Steps, separated by ";":
   expect:<id>[|<id>]  the focus should be here now (a finding if not)
   setting:<id>=<value>  a Kodi setting (a text one: the screensaver's mode)
   property:<key>=<value>  a Home property of kodyfin's, through the dev bridge ({now}: the Unix time)
+  uncache:<infolabel> the picture whose address the infolabel holds now (Container.Property(kodyfin.fanart))
+                      out of Kodi's picture cache (Textures.RemoveTexture): its next showing downloads it,
+                      as a page opened for the first time does
   text:<letters>      letters typed as a phone sends them (Input.SendText): Buscar's keys take them
   rpc:<method>[:<json>]  any JSON-RPC call: Input.ShowOSD (it toggles), Player.PlayPause:{"playerid":1}
   mark:<name>         the action under test starts here: the recording starts just before it
@@ -362,6 +365,14 @@ def run_step(step, grabber, context):
     elif kind == "property":  # property:<key>=<value>, a Home property of kodyfin's (the dev bridge)
         key, _, setting = value.partition("=")
         dev.bridge("property", key, setting) if setting else dev.bridge("property", key)
+    elif kind == "uncache":  # uncache:<infolabel>, the picture it names out of Kodi's cache
+        address = dev.rpc("XBMC.GetInfoLabels", {"labels": [value]})[value]
+        if address:
+            found = dev.rpc("Textures.GetTextures", {"properties": ["url"], "filter": {
+                "field": "url", "operator": "is", "value": address}}).get("textures") or []
+            for texture in found:
+                dev.rpc("Textures.RemoveTexture", {"textureid": texture["textureid"]})
+            print("  uncache {}: {} cached cop{} removed".format(value, len(found), "y" if len(found) == 1 else "ies"))
     elif kind == "setting":  # setting:<id>=<value>, a Kodi setting (Settings.SetSettingValue)
         key, _, setting = value.partition("=")
         dev.rpc("Settings.SetSettingValue", {"setting": key, "value": setting})
@@ -417,6 +428,13 @@ def scenarios():
                                 needs=("movie", "series")),
         "movie-back": s("Back from a film's page to Inicio", "mark:back; action:back; still:1200",
                         setup=HOME + "; " + MOVIE, needs=("movie",)),
+        # The page's pictures as on a first opening: its backdrop and logo out of Kodi's cache, and out of
+        # its memory too (the large texture manager keeps a released picture 2 s), so they download anew
+        "movie-open-cold": s("a film's page opens from Inicio with its backdrop and logo not in Kodi's cache "
+                             "(as the first time)", "mark:open; " + MOVIE,
+                             setup=HOME + "; " + MOVIE + "; uncache:Container.Property(kodyfin.fanart); "
+                             "uncache:Container.Property(kodyfin.clearlogo); " + HOME + "; wait:3000",
+                             needs=("movie",)),
         "movie-seen": s("Marcar como vista, then no vista again (dry run)",
                         "mark:seen; okbutton:seen; still:1500; mark:unseen; okbutton:seen; still:1500",
                         setup=HOME + "; " + MOVIE + "; pagebutton:seen; still:600", needs=("movie",)),
@@ -460,6 +478,14 @@ def scenarios():
                           "mark:open; ok@800; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
                           "still:1500; mark:back; action:back; still:1500",
                           setup=HOME + "; " + MOVIE + "; key:down; still:800", needs=("movie",)),
+        "movie-cast": s("two people of Reparto in turn: a person's page, Back, the next one's page, Back "
+                        "(the second never shows the first one's photo)",
+                        "mark:open; ok@800; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
+                        "still:1500; mark:back; action:back; until:Control.HasFocus(800)@10000; still:1200; "
+                        "key:right; still:700; mark:next; ok@800; "
+                        "until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; still:1500; "
+                        "mark:backnext; action:back; still:1500",
+                        setup=HOME + "; " + MOVIE + "; key:down; still:800", needs=("movie",)),
         "movie-similar": s("a film of Más como esta opens over the page, and Back",
                            "mark:open; ok@810; until:!String.IsEqual(Container.Property(kodyfin.id),{movie})@20000; "
                            "still:1500; mark:back; action:back; still:1500",
