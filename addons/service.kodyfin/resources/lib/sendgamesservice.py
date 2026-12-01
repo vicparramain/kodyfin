@@ -38,6 +38,7 @@ QR_SIZE = 296  # px: the dialog's image control, drawn 1:1 (whole pixels a modul
 SKIN_FONTS = "special://home/addons/skin.kodyfin.tv/fonts/"
 PAGE = os.path.join("resources", "sendgames", "page.html")
 DIALOG = 1135  # Custom_1135_SendGames.xml
+PORTS, LISTEN = sendgames.PORTS, ""  # 8090 or the next free, on every interface (the page's address is the TV's)
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
 SCAN = "NotifyAll(service.kodyfin,games.scan)"  # the intake looks at Juegos now
 QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server runs
@@ -188,7 +189,8 @@ class SendGames(object):
         try:
             with open(os.path.join(xbmcaddon.Addon().getAddonInfo("path"), PAGE), encoding="utf-8") as stored:
                 page = stored.read()
-            bridge = sendgames.Bridge(root, self.pairing, page, fonts if os.path.isdir(fonts) else None, self.host)
+            bridge = sendgames.Bridge(root, self.pairing, page, fonts if os.path.isdir(fonts) else None, self.host,
+                                      ports=PORTS, host=LISTEN)
             port = bridge.start()
         except (OSError, RuntimeError) as error:
             self.failed = True

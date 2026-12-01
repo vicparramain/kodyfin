@@ -1,0 +1,222 @@
+"""Enviar juegos, service.kodyfin's side (resources/lib/sendgamesservice.py), run with a stand-in for Kodi: what
+the dialog's notifications do to Window(Home) (a code while it shows, the address, the QR code, the browsers
+paired), how what arrives reads on the TV, when the server starts by itself, the intake's notification, and
+that neither the code nor the address reaches the log."""
+
+import http.client
+import importlib.util
+import json
+import re
+import sys
+import types
+from pathlib import Path
+
+import kodicalls
+import pytest
+
+from kodyfin import sendgames
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVICE = ROOT / "addons" / "service.kodyfin"
+MODULE = SERVICE / "resources" / "lib" / "sendgamesservice.py"
+ADDRESS = "192.168.1.50"  # an invented address of the home network
+PREFIX = "kodyfin.sendgames."
+
+
+def po(language):
+    text = (SERVICE / "resources" / "language" / language / "strings.po").read_text(encoding="utf-8")
+    return {int(number): (msgstr or msgid) for number, msgid, msgstr in
+            re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', text.replace("\r\n", "\n"))}
+
+
+class Kodi(object):
+    def __init__(self):
+        self.home, self.logged, self.builtins = {}, [], []
+        self.idle, self.playing = 0, False
+        self.labels = {"Network.IPAddress": ADDRESS, "Skin.CurrentColourTheme": "Blue"}
+        self.conditions = {}
+
+
+@pytest.fixture
+def kodi(monkeypatch, tmp_path):
+    fake = Kodi()
+    spanish = po("resource.language.es_es")
+    xbmc = types.ModuleType("xbmc")
+    xbmc.LOGINFO, xbmc.LOGWARNING, xbmc.LOGERROR, xbmc.ISO_639_1 = 1, 2, 3, 0
+    xbmc.log = lambda message, level=1: fake.logged.append(message)
+    xbmc.getGlobalIdleTime = lambda: fake.idle
+    xbmc.getRegion = lambda what: {"decimal": ","}[what]
+    xbmc.getLanguage = lambda form=None: "es"
+
+    class Player(object):
+        def isPlaying(self):
+            return fake.playing
+
+    class Monitor(object):
+        def abortRequested(self):
+            return False
+    xbmc.Player, xbmc.Monitor = Player, Monitor
+    kodicalls.install(xbmc, fake.home, fake.conditions, labels=fake.labels, builtin=fake.builtins.append)
+    xbmcaddon = types.ModuleType("xbmcaddon")
+
+    class Addon(object):
+        def __init__(self, addon_id=None):
+            self.addon_id = addon_id
+
+        def getLocalizedString(self, string_id):
+            return spanish.get(string_id, "")
+
+        def getAddonInfo(self, key):
+            assert key == "path"
+            return str(SERVICE)
+    xbmcaddon.Addon = Addon
+    xbmcvfs = types.ModuleType("xbmcvfs")
+    xbmcvfs.translatePath = lambda path: str(tmp_path / path.replace("special://", "").replace(":", ""))
+    resources, lib = types.ModuleType("resources"), types.ModuleType("resources.lib")
+    for name, module in (("xbmc", xbmc), ("xbmcgui", types.ModuleType("xbmcgui")), ("xbmcaddon", xbmcaddon),
+                         ("xbmcvfs", xbmcvfs), ("resources", resources), ("resources.lib", lib)):
+        monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", lib)
+    spec = importlib.util.spec_from_file_location("sendgamesservice_under_test", MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.PORTS, module.LISTEN = (0,), "127.0.0.1"  # a free port, on loopback only
+    monkeypatch.setattr(sendgames, "ANDROID_STORAGE", str(tmp_path / "no-android"))
+    fake.module = module
+    fake.service = module.SendGames(quiet_for=120)
+    fake.root = Path(sendgames.games_root(xbmcvfs.translatePath))
+    yield fake
+    fake.service.stop()
+
+
+def shown(kodi, name):
+    return kodi.home.get(PREFIX + name, "")
+
+
+def code_of(kodi):
+    return "".join(shown(kodi, "code{}".format(n)) for n in range(1, 5))
+
+
+def pair(kodi, code):
+    port = int(shown(kodi, "address").rsplit(":", 1)[1])
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    connection.request("POST", "/api/pair", json.dumps({"code": code}))
+    response = connection.getresponse()
+    response.read()
+    connection.close()
+    return response.status
+
+
+def test_the_dialog_opening_starts_the_server_and_shows_where_and_the_code(kodi):
+    kodi.service.handle("open")
+    assert kodi.service.bridge is not None
+    assert re.fullmatch(r"\d{4}", code_of(kodi))
+    assert shown(kodi, "address") == "{}:{}".format(ADDRESS, kodi.service.bridge.port)
+    picture = Path(shown(kodi, "qr"))
+    assert picture.read_bytes().startswith(b"\x89PNG") and picture.parent.name == "sendgames"
+    assert shown(kodi, "devices") == "Ningún dispositivo emparejado"
+    assert shown(kodi, "state") == "ready"
+    assert kodi.root.is_dir()
+
+
+def test_the_code_pairs_and_goes_as_the_dialog_closes(kodi):
+    kodi.service.handle("open")
+    code = code_of(kodi)
+    assert pair(kodi, code) == 200
+    kodi.service.handle("open")  # the next opening: a new code, the browser counted
+    assert shown(kodi, "devices") == "1 dispositivo emparejado"
+    port_address = shown(kodi, "address")
+    kodi.service.handle("close")
+    assert not code_of(kodi) and not kodi.service.pairing.is_open
+    kodi.home[PREFIX + "address"] = port_address
+    assert pair(kodi, code) == 409  # no dialog, no code
+    kodi.service.handle("forget")
+    assert shown(kodi, "devices") == "Ningún dispositivo emparejado"
+
+
+def test_each_address_its_own_picture(kodi):
+    kodi.service.handle("open")
+    first = shown(kodi, "qr")
+    kodi.labels["Network.IPAddress"] = "192.168.1.51"
+    kodi.service.handle("open")
+    second = shown(kodi, "qr")
+    assert first != second and Path(second).exists() and not Path(first).exists()
+
+
+def test_without_the_home_network_it_says_so(kodi):
+    kodi.labels["Network.IPAddress"] = ""
+    kodi.service.handle("open")
+    assert shown(kodi, "state") == "nonet" and not shown(kodi, "address")
+
+
+def test_what_arrives_as_the_tv_reads_it(kodi):
+    kodi.service.handle("open")
+    kodi.service.status({"state": "receiving", "index": 3, "total": 15, "name": "Final Fantasy VII (Disc 1).chd",
+                         "done": 300 << 20, "size": 512 << 20})
+    assert shown(kodi, "state") == "receiving"
+    assert shown(kodi, "line") == "Recibiendo 3 de 15"
+    assert shown(kodi, "file") == "Final Fantasy VII (Disc 1).chd"
+    assert shown(kodi, "bytes") == "300 MB de 512 MB · 58 %"
+    assert shown(kodi, "range") == "0,58"
+    kodi.service.status({"state": "receiving", "index": 1, "total": 2, "name": "a.iso", "done": 1, "size": 1 << 30})
+    assert not shown(kodi, "range")  # under 1 %: no bar, as a fill narrower than its ends cannot be round
+    kodi.service.status({"state": "done", "count": 15})
+    assert shown(kodi, "state") == "done" and shown(kodi, "count") == "15 juegos recibidos"
+    kodi.service.status({"state": "done", "count": 1})
+    assert shown(kodi, "count") == "1 juego recibido"
+
+
+def test_nothing_shows_while_the_dialog_is_closed(kodi):
+    kodi.service.status({"state": "receiving", "index": 1, "total": 1, "name": "a.nes", "done": 5, "size": 10})
+    assert not shown(kodi, "line")
+    kodi.service.handle("open")
+    assert shown(kodi, "line") == "Recibiendo 1 de 1"  # what goes on, as it opens
+
+
+def test_the_server_starts_by_itself_only_quiet_and_with_a_browser_paired(kodi):
+    kodi.idle = 1000
+    kodi.service.maybe_start()
+    assert kodi.service.bridge is None  # nobody paired: only the dialog starts it
+    kodi.service.pairing.devices = [{"hash": "0" * 64, "since": 0}]
+    kodi.service.next_look = 0
+    kodi.idle, kodi.playing = 1000, True
+    kodi.service.maybe_start()
+    assert kodi.service.bridge is None  # something plays
+    kodi.service.next_look = 0
+    kodi.idle, kodi.playing = 30, False
+    kodi.service.maybe_start()
+    assert kodi.service.bridge is None  # a key a moment ago
+    kodi.service.next_look = 0
+    kodi.idle = 121
+    kodi.service.maybe_start()
+    assert kodi.service.bridge is not None
+
+
+def test_the_intake_hears_of_a_batch(kodi):
+    kodi.service.host.scan()
+    assert kodi.builtins == ["NotifyAll(service.kodyfin,games.scan)"]
+
+
+def test_notifications_reach_the_thread(kodi):
+    kodi.service.on_notification("service.kodyfin", "Other.sendgames.open", "")
+    kodi.service.on_notification("xbmc", "Other.sendgames.open", "")  # not ours
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    assert kodi.service.events.get_nowait() == "open" and kodi.service.events.empty()
+
+
+def test_the_page_speaks_spanish_in_the_accent_in_use(kodi):
+    texts = kodi.service.host.texts()
+    assert texts["sendTitle"] == "Envía tus juegos" and texts["reason_big"].startswith("Es demasiado grande")
+    assert all(texts.values())  # every key the page reads has its string
+    assert "--accent:#6CB6FF" in kodi.service.host.palette()  # Blue, as Kodi's theme says, in the dark mode
+    assert "--ground:#0A0B0E" in kodi.service.host.palette()
+
+
+def test_neither_the_code_nor_the_address_reaches_the_log(kodi):
+    kodi.service.handle("open")
+    code = code_of(kodi)
+    pair(kodi, code)
+    kodi.service.handle("forget")
+    kodi.service.stop()
+    text = "\n".join(kodi.logged)
+    assert "listening on port" in text and code not in text and ADDRESS not in text
