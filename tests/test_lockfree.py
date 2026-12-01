@@ -134,17 +134,22 @@ def marked(kodi, token="run1"):
     return lockfree.Home(kodi.post, kodi.read, mark="kodyfin.test.landed", token=token)
 
 
-def test_without_a_mark_writes_are_posted_and_reads_go_to_kodi():
+def test_without_a_mark_what_was_written_reads_as_written_and_the_rest_from_kodi():
+    # A plugin call: Mover reads back the row's version the apps row's save just wrote
     kodi = Kodi()
+    kodi.home["kodyfin.apps.listed"] = "100.000"
     home = lockfree.Home(kodi.post, kodi.read)
-    home.setProperty("Kodyfin.Fav", "1")
-    assert kodi.queue == ['SetProperty(kodyfin.fav,"1",home)']
-    assert home.getProperty("kodyfin.fav") == ""  # Kodi has not run it yet
+    home.setProperty("Kodyfin.Apps", "101.000")
+    assert kodi.queue == ['SetProperty(kodyfin.apps,"101.000",home)']  # and no mark
+    assert home.getProperty("kodyfin.apps") == "101.000"  # before Kodi ran it
+    assert home.getProperty("kodyfin.apps.listed") == "100.000"
     kodi.turn()
-    assert home.getProperty("KODYFIN.FAV") == "1"
-    home.clearProperty("kodyfin.fav")
+    kodi.home["kodyfin.apps.listed"] = "101.000"  # the row listed again
+    assert home.getProperty("KODYFIN.APPS.LISTED") == "101.000"
+    home.clearProperty("kodyfin.apps")
+    assert home.getProperty("kodyfin.apps") == ""
     kodi.turn()
-    assert kodi.home["kodyfin.fav"] == ""
+    assert kodi.home["kodyfin.apps"] == ""
 
 
 def test_what_was_written_reads_back_until_kodi_has_run_it():
