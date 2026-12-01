@@ -235,3 +235,21 @@ def test_the_copy_kept_for_a_week_holds_only_what_the_page_reads():
     assert people.biography(kept) == "Bio." and people.meta(kept, Spanish()) == people.meta(data, Spanish())
     assert people.trim({}) == {"movie_credits": {"cast": [], "crew": []}, "tv_credits": {"cast": [], "crew": []},
                                "translations": {"translations": []}}
+
+
+def test_a_name_the_fonts_cannot_draw_gives_way_to_one_they_can():
+    # Kodi draws a letter its font lacks as an empty box: a voice actor named in kanji on TMDb showed
+    # as a row of them, the person page's title and a Reparto card's name (the PC, 1 December 2026)
+    assert people.drawn("Marta Solís") and people.drawn("Akari Mōrino") and people.drawn("Ольга") and people.drawn("")
+    assert not people.drawn("森野 灯") and not people.drawn("김 민지") and not people.drawn("Kim 민지")
+    invented = marta(name="森野 灯", also_known_as=["もりの あかり", "Akari Mōrino", "Akari Morino"])
+    kept = people.trim(invented)
+    assert kept["also_known_as"] == ["Akari Mōrino", "Akari Morino"]
+    assert people.display_name(kept) == people.display_name(invented) == "Akari Mōrino"
+    # none of TMDb's: the server's, when the fonts can draw it; else TMDb's all the same
+    alone = marta(name="森野 灯", also_known_as=["もりの あかり"])
+    assert people.trim(alone)["also_known_as"] == []  # kept empty: the copy says it was looked at
+    assert people.display_name(alone, "Akari Morino") == "Akari Morino"
+    assert people.display_name(alone, "森野灯") == "森野 灯"
+    assert people.display_name(marta(), "Otro nombre") == "Marta Solís"
+    assert people.display_name({"name": ""}, "Marta") == "Marta"

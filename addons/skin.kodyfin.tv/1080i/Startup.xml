@@ -3,6 +3,8 @@
      animation of this window before it even loads Inicio. Inicio's first opening fades the start-up
      picture away itself (StartupCover, StartupIncludes.xml). -->
 <window>
+  <!-- The first page Kodi opens fades in as every later one (PageCurrent, MyVideoNav.xml's onunload) -->
+  <onload>SetProperty(kodyfin.opening,1,videos)</onload>
   <onload>ReplaceWindow(Home)</onload>
   <controls/>
 </window>

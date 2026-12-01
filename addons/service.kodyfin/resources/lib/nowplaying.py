@@ -68,6 +68,9 @@ INDEX_PATH = PLUGIN_PROFILE + serverindex.FILENAME
 VIEWS_PATH = PLUGIN_PROFILE + "pages/views.json"  # the plugin's copy of the user's libraries
 LOGOS_PATH = PLUGIN_PROFILE + "logos.json"  # clear logos measured once (the plugin's dark_logos)
 FILLER_PATH = PLUGIN_PROFILE + filler.FILENAME  # the anime's filler and recap marks (the daily work's)
+# The person pages' copies of TMDb's answer per person, kept a week (the plugin's router.cached_person)
+PEOPLE_PATH = PLUGIN_PROFILE + "people/"
+PERSON_TTL = 7 * 24 * 3600
 PREFIX = "kodyfin.np."
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "heading2", "rating", "meta", "age", "agew",
               "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
@@ -212,6 +215,32 @@ def read_json(path):
             return json.load(stored)
     except (OSError, ValueError):
         return None
+
+
+def cast_names(item, tmdb_ids):
+    """{server id: name} for the people of Reparto whose server name the skin's fonts cannot draw (kanji),
+    another of theirs from the plugin's kept copy of TMDb's answer for them (people.display_name), when
+    their person page was opened in the last week: no request."""
+    from kodyfin import people
+    folder = xbmcvfs.translatePath(PEOPLE_PATH)
+    out = {}
+    for person in item.get("People") or []:
+        name, person_id = person.get("Name") or "", person.get("Id")
+        tmdb_id = (tmdb_ids or {}).get(person_id)
+        if not person_id or not tmdb_id or people.drawn(name):
+            continue
+        try:
+            path = os.path.join(folder, "{}.json".format(int(tmdb_id)))  # an id, never a path
+            if not 0 <= time.time() - os.path.getmtime(path) < PERSON_TTL:
+                continue
+            with open(path, encoding="utf-8") as kept:
+                data = json.load(kept)
+        except (OSError, ValueError):
+            continue
+        shown = people.display_name(data, name) if isinstance(data, dict) else name
+        if shown != name:
+            out[person_id] = shown
+    return out
 
 
 class NowPlaying(object):
@@ -425,8 +454,9 @@ class NowPlaying(object):
                 self.end.prepare(item)
             values.update(next=next_id or "", nextticks=str(ticks) if next_id else "", nextline=next_line)
             search = playing.search_ids(item, series.result() if series_id else None)
+            cast_tmdb = self.cast_tmdb(api, item)
             values.update(playing.cast_rows(item, self.texts, api.image_url, series.result() if series_id else None,
-                                            self.cast_tmdb(api, item)))
+                                            cast_tmdb, cast_names(item, cast_tmdb)))
             values["logo"] = self.pause_logo(api, item)
             values["_trakt"] = trakt.media(item, series.result() if series_id else None)  # not a property
             values["_sources"] = item.get("MediaSources") or []  # the AI subtitles' source tracks

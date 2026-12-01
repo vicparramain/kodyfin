@@ -220,23 +220,25 @@ def cast_name_lines(name):
     return fit.wrap(text, font, size, width)[:CAST_NAME_LINES]
 
 
-def cast_rows(item, texts, image_url, series=None, person_tmdb=None):
+def cast_rows(item, texts, image_url, series=None, person_tmdb=None, names=None):
     """{key: text} for the Reparto panel (mockup 08): p1 to p20, each the name's first line with
     .name2 its second ('' for a name that takes one: cast_name_lines), .role ('como Inés', on its
     one line, whole words and an ellipsis when it must), .photo (resized by the server), .initials
     and .tone for one without a photo, and .path, their person page (person_path; person_tmdb:
-    {server id: TMDb id} of the people); and pcount."""
+    {server id: TMDb id} of the people); and pcount. names: {server id: name} for those whose server
+    name the skin's fonts cannot draw (the service's, from the person pages' kept copies)."""
     people = pages.cast(item, texts, image_url, limit=CAST_ROWS)
     rows = {"pcount": str(len(people)) if people else ""}
     for place in range(1, CAST_ROWS + 1):
         person = people[place - 1] if place <= len(people) else None
         key = "p{}".format(place)
-        lines = cast_name_lines(person.name) if person else [""]
+        shown = (names or {}).get(person.id) or person.name if person else ""
+        lines = cast_name_lines(shown) if person else [""]
         rows[key] = lines[0]
         rows[key + ".name2"] = lines[1] if len(lines) > 1 else ""
         rows[key + ".role"] = fit.first_fitting([person.role], *CAST_ROLE) if person and person.role else ""
         rows[key + ".photo"] = person.photo if person else ""
-        rows[key + ".initials"] = person.initials if person else ""
+        rows[key + ".initials"] = (pages.initials(shown) if shown != person.name else person.initials) if person else ""
         rows[key + ".tone"] = person.tone if person else ""
         rows[key + ".path"] = (person_path(person, place, item, texts, series, (person_tmdb or {}).get(person.id))
                                if person else "")
