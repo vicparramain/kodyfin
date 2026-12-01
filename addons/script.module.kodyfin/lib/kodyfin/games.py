@@ -1174,3 +1174,79 @@ def recompiles(core, options):
     """Whether a start with these options runs the recompiler that can end Kodi's process."""
     option = CPU_OPTION.get(core)
     return bool(option) and options.get(option[0]) == option[1]
+
+
+# ----- Seguir jugando, favourites and Juegos' order --------------------------------------------------------
+# Kodi keeps a game's savestates (<UTC time>.sav and its .jpg) in a folder of special://profile/games named
+# <file name>_<CRC of the path's last three parts> (CGameUtils::GetGameFolder, Kodi 22), and loads one only
+# when the game starts with no core named: it then asks which (DialogSelect.xml as window 10830, the newest
+# first), which the skin answers with the newest while Juegos resumes. Kodyfin notes when each game was last
+# started (the plugin's games-played.json) and the household's favourites (games-favourites.json), by the
+# game's key, so its versions share them.
+SORTS = ("recent", "title", "system", "added")  # Juegos' orders: recent (Jugados hace poco) first
+SAVES_DIALOG = 10830  # WINDOW_DIALOG_GAME_SAVES
+
+
+def kodi_crc(text):
+    """Kodi's Crc32 (utils/Crc32.cpp) of a text's UTF-8 bytes: polynomial 0x04C11DB7, not reflected, from
+    0xFFFFFFFF, no final XOR."""
+    crc = 0xFFFFFFFF
+    for byte in text.encode("utf-8"):
+        crc ^= byte << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else (crc << 1) & 0xFFFFFFFF
+    return crc
+
+
+def _path_parts(path):
+    parts = [part for part in re.split(r"[\\/]", path) if part]
+    if parts and re.match(r"^[A-Za-z]:$", parts[0]):  # a Windows drive is where the library is, not part of it
+        parts = parts[1:]
+    return parts
+
+
+def save_key(kodi_path):
+    """The last three parts of the path Kodi was given for a game, as it keys the game's saves: a game inside
+    a zip (zip://<the zip's path, encoded>/<member>) continues the zip's own path."""
+    from urllib.parse import unquote
+    if kodi_path.startswith("zip://"):
+        archive, _, member = kodi_path[len("zip://"):].partition("/")
+        parts = _path_parts(unquote(archive)) + _path_parts(member)
+    else:
+        parts = _path_parts(kodi_path)
+    return "/".join(parts[-3:])
+
+
+def newest_save(saves_root, kodi_path):
+    """The newest savestate Kodi keeps for the game it is given as kodi_path, or None (saves_root:
+    special://profile/games)."""
+    suffix = "_{:08x}".format(kodi_crc(save_key(kodi_path)))
+    best = None
+    try:
+        folders = [name for name in os.listdir(saves_root) if name.endswith(suffix)]
+    except OSError:
+        return None
+    for folder in folders:
+        try:
+            names = os.listdir(os.path.join(saves_root, folder))
+        except OSError:
+            continue
+        for name in names:  # named by their UTC time: the greatest name is the newest
+            if name.lower().endswith(".sav") and (best is None or name > os.path.basename(best)):
+                best = os.path.join(saves_root, folder, name)
+    return best
+
+
+def sort_games(listed, how, played=None):
+    """Juegos' games in an order of SORTS: recent, the games started last first and then the others as the
+    index has them (by system, then title); title; system, the index's own order; added, the newest files
+    first. listed: the index's games; played: {game key: when last started}."""
+    played = played or {}
+    if how == "title":
+        return sorted(listed, key=lambda game: _fold(game["title"]))
+    if how == "added":
+        return sorted(listed, key=lambda game: -game.get("added", 0))
+    if how == "recent":
+        started = sorted((game for game in listed if game["key"] in played), key=lambda game: -played[game["key"]])
+        return started + [game for game in listed if game["key"] not in played]
+    return list(listed)

@@ -432,3 +432,41 @@ def test_a_licensed_n64_cartridge_keeps_the_recompiler_and_homebrew_gets_the_int
     assert games.core_options("game.libretro.parallel_n64", str(licensed)) == {
         "parallel-n64-cpucore": "dynamic_recompiler_ari64"}
     assert games.core_options("game.libretro.nestopia", str(licensed)) == {}
+
+
+# ----- Seguir jugando and Juegos' order -----------------------------------------------------------------------------
+
+def test_kodi_keys_a_game_s_saves_on_its_path_s_last_three_parts(tmp_path):
+    # The CRCs of two folders Kodi 22 RC2 made on the PC, 1 December 2026, for free games
+    assert games.kodi_crc("Juegos/Arcade/gridlee.zip") == 0x1B6F6023
+    assert games.kodi_crc("games/nes/nova.nes") == 0x4C1701A4
+    assert games.save_key("C:\\Users\\Someone\\AppData\\Roaming\\Kodi\\Juegos\\Arcade\\gridlee.zip") == \
+        "Juegos/Arcade/gridlee.zip"
+    assert games.save_key("/storage/emulated/0/Juegos/NES/nova.nes") == "Juegos/NES/nova.nes"
+    inside = games.zip_member_url("/storage/emulated/0/Juegos/NES/Nova (World).zip", "Nova (World).nes")
+    assert games.save_key(inside) == "NES/Nova (World).zip/Nova (World).nes"
+    root = tmp_path / "games"
+    rom = "/storage/emulated/0/Juegos/NES/Nova (Europe).nes"
+    folder = root / "Nova (Europe).nes_{:08x}".format(games.kodi_crc("Juegos/NES/Nova (Europe).nes"))
+    assert games.newest_save(str(root), rom) is None
+    folder.mkdir(parents=True)
+    (folder / "savedata.srm").write_bytes(b"x")
+    assert games.newest_save(str(root), rom) is None  # the core's own memory is no savestate
+    for name in ("20261201_150158.sav", "20261201_153153.sav", "20261201_153153.jpg", "20261130_235959.sav"):
+        (folder / name).write_bytes(b"x")
+    assert games.newest_save(str(root), rom) == str(folder / "20261201_153153.sav")
+    other = root / "Nova (Europe).nes_{:08x}".format(games.kodi_crc("Juegos/Game Boy/Nova (Europe).nes"))
+    other.mkdir()
+    (other / "20261202_000000.sav").write_bytes(b"x")  # another file of that name, elsewhere: not this game's
+    assert games.newest_save(str(root), rom) == str(folder / "20261201_153153.sav")
+
+
+def test_juegos_orders_by_last_started_title_system_or_newest_file():
+    listed = [{"key": "nes:b", "title": "Beta", "added": 30}, {"key": "nes:a", "title": "Álamo", "added": 10},
+              {"key": "gb:c", "title": "Cometa", "added": 20}]
+    played = {"gb:c": 200, "nes:a": 100}
+    assert [game["key"] for game in games.sort_games(listed, "recent", played)] == ["gb:c", "nes:a", "nes:b"]
+    assert [game["key"] for game in games.sort_games(listed, "recent")] == ["nes:b", "nes:a", "gb:c"]
+    assert [game["title"] for game in games.sort_games(listed, "title")] == ["Álamo", "Beta", "Cometa"]
+    assert [game["key"] for game in games.sort_games(listed, "added")] == ["nes:b", "gb:c", "nes:a"]
+    assert games.sort_games(listed, "system") == listed
