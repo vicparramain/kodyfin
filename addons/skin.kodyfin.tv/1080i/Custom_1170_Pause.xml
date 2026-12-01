@@ -60,7 +60,8 @@
       <label>$INFO[System.Time(hh:mm)]</label>
     </control>
     <!-- Inicio's hero, left and centred: 376 px tall (Kodi sets the plot's 26 px Inter 39 px
-         apart, its font's height times the font's line spacing) -->
+         apart, its font's height times the font's line spacing); ESTÁS VIENDO and the end in the
+         player's type scale (JetBrains Mono 21 and 24) -->
     <control type="group">
       <left>96</left>
       <top>352</top>
@@ -69,10 +70,11 @@
         <effect type="slide" start="0,12" end="0,0" time="300" tween="cubic" easing="out"/>
       </animation>
       <control type="label">
+        <top>-2</top>
         <width>900</width>
-        <height>24</height>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>caption</font>
+        <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$LOCALIZE[31381]</label>
       </control>
@@ -113,11 +115,11 @@
         <label>$VAR[PausePlot]</label>
       </control>
       <control type="label">
-        <top>350</top>
+        <top>348</top>
         <width>900</width>
-        <height>26</height>
+        <height>30</height>
         <aligny>center</aligny>
-        <font>metasmall</font>
+        <font>osdmeta</font>
         <textcolor>dark.meta</textcolor>
         <label>$LOCALIZE[31382] $INFO[Player.FinishTime(hh:mm)]$VAR[PlayerSleeps]</label>
       </control>

@@ -134,27 +134,34 @@
 
   <!-- "✦ con Gemini": the sparkle quiet at 16 px, then the words in the hint font -->
   <include name="WithGemini">
-    <control type="grouplist">
-      <width>400</width>
-      <height>24</height>
-      <orientation>horizontal</orientation>
-      <itemgap>7</itemgap>
-      <usecontrolcoords>true</usecontrolcoords>
-      <control type="image">
-        <top>4</top>
-        <width>16</width>
-        <height>16</height>
-        <texture colordiffuse="dark.quiet">icons/spark.png</texture>
+    <param name="font" default="hint"/>
+    <param name="height" default="24"/>
+    <param name="spark" default="16"/>
+    <param name="sparktop" default="4"/>
+    <param name="gap" default="7"/>
+    <definition>
+      <control type="grouplist">
+        <width>400</width>
+        <height>$PARAM[height]</height>
+        <orientation>horizontal</orientation>
+        <itemgap>$PARAM[gap]</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="image">
+          <top>$PARAM[sparktop]</top>
+          <width>$PARAM[spark]</width>
+          <height>$PARAM[spark]</height>
+          <texture colordiffuse="dark.quiet">icons/spark.png</texture>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>$PARAM[height]</height>
+          <aligny>center</aligny>
+          <font>$PARAM[font]</font>
+          <textcolor>dark.quiet</textcolor>
+          <label>$LOCALIZE[31821]</label>
+        </control>
       </control>
-      <control type="label">
-        <width>auto</width>
-        <height>24</height>
-        <aligny>center</aligny>
-        <font>hint</font>
-        <textcolor>dark.quiet</textcolor>
-        <label>$LOCALIZE[31821]</label>
-      </control>
-    </control>
+    </definition>
   </include>
 
   <!-- ===== The offer at playback (Custom_1191_RecapOffer.xml, mockup 117) ===== -->
@@ -197,7 +204,7 @@
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.missed.message))">$INFO[Window(Home).Property(kodyfin.missed.message)]</value>
     <value>$LOCALIZE[31825]</value>
   </variable>
-  <!-- "✦ con Gemini" under the panel's text: written for 18 lines of Inter 24 (Kodi sets them 36 px
+  <!-- "✦ con Gemini" under the panel's text: written for 18 lines of Inter 26 (Kodi sets them 39 px
        apart), up a line for each one fewer -->
   <include name="MissedLine">
     <param name="lines"/>
@@ -207,23 +214,23 @@
     </definition>
   </include>
   <include name="MissedCreditAt">
-    <include content="MissedLine"><param name="lines" value="1"/><param name="y" value="-612"/></include>
-    <include content="MissedLine"><param name="lines" value="2"/><param name="y" value="-576"/></include>
-    <include content="MissedLine"><param name="lines" value="3"/><param name="y" value="-540"/></include>
-    <include content="MissedLine"><param name="lines" value="4"/><param name="y" value="-504"/></include>
-    <include content="MissedLine"><param name="lines" value="5"/><param name="y" value="-468"/></include>
-    <include content="MissedLine"><param name="lines" value="6"/><param name="y" value="-432"/></include>
-    <include content="MissedLine"><param name="lines" value="7"/><param name="y" value="-396"/></include>
-    <include content="MissedLine"><param name="lines" value="8"/><param name="y" value="-360"/></include>
-    <include content="MissedLine"><param name="lines" value="9"/><param name="y" value="-324"/></include>
-    <include content="MissedLine"><param name="lines" value="10"/><param name="y" value="-288"/></include>
-    <include content="MissedLine"><param name="lines" value="11"/><param name="y" value="-252"/></include>
-    <include content="MissedLine"><param name="lines" value="12"/><param name="y" value="-216"/></include>
-    <include content="MissedLine"><param name="lines" value="13"/><param name="y" value="-180"/></include>
-    <include content="MissedLine"><param name="lines" value="14"/><param name="y" value="-144"/></include>
-    <include content="MissedLine"><param name="lines" value="15"/><param name="y" value="-108"/></include>
-    <include content="MissedLine"><param name="lines" value="16"/><param name="y" value="-72"/></include>
-    <include content="MissedLine"><param name="lines" value="17"/><param name="y" value="-36"/></include>
+    <include content="MissedLine"><param name="lines" value="1"/><param name="y" value="-663"/></include>
+    <include content="MissedLine"><param name="lines" value="2"/><param name="y" value="-624"/></include>
+    <include content="MissedLine"><param name="lines" value="3"/><param name="y" value="-585"/></include>
+    <include content="MissedLine"><param name="lines" value="4"/><param name="y" value="-546"/></include>
+    <include content="MissedLine"><param name="lines" value="5"/><param name="y" value="-507"/></include>
+    <include content="MissedLine"><param name="lines" value="6"/><param name="y" value="-468"/></include>
+    <include content="MissedLine"><param name="lines" value="7"/><param name="y" value="-429"/></include>
+    <include content="MissedLine"><param name="lines" value="8"/><param name="y" value="-390"/></include>
+    <include content="MissedLine"><param name="lines" value="9"/><param name="y" value="-351"/></include>
+    <include content="MissedLine"><param name="lines" value="10"/><param name="y" value="-312"/></include>
+    <include content="MissedLine"><param name="lines" value="11"/><param name="y" value="-273"/></include>
+    <include content="MissedLine"><param name="lines" value="12"/><param name="y" value="-234"/></include>
+    <include content="MissedLine"><param name="lines" value="13"/><param name="y" value="-195"/></include>
+    <include content="MissedLine"><param name="lines" value="14"/><param name="y" value="-156"/></include>
+    <include content="MissedLine"><param name="lines" value="15"/><param name="y" value="-117"/></include>
+    <include content="MissedLine"><param name="lines" value="16"/><param name="y" value="-78"/></include>
+    <include content="MissedLine"><param name="lines" value="17"/><param name="y" value="-39"/></include>
   </include>
 
   <!-- The panel, as Info's (mockup 17): the eyebrow (what plays), ¿Qué me he perdido?, the minutes
@@ -232,15 +239,15 @@
     <include content="OsdPanelDim"><param name="group" value="9440"/></include>
     <control type="group" id="9440">
       <visible allowhiddenfocus="true">ControlGroup(9440).HasFocus</visible>
-      <include>OsdPanelSlide</include>
-      <include content="OsdPanelFrame"><param name="heading" value="$LOCALIZE[31824]"/></include>
+      <include>PlayerPanelSlide</include>
+      <include content="PlayerPanelFrame"><param name="heading" value="$LOCALIZE[31824]"/></include>
       <!-- The panel's focus: the text fits (kodyfin.recap.MISSED_BOX), so the keys do nothing but
            Back, which goes back to the pill and plays the video again if the pill paused it (only
            while it is still paused: PlayerControl(Play) toggles) -->
       <control type="button" id="9441">
-        <left>1328</left>
+        <left>1208</left>
         <top>56</top>
-        <width>544</width>
+        <width>656</width>
         <height>8</height>
         <label/>
         <texturefocus/>
@@ -258,21 +265,21 @@
         <onright>noop</onright>
       </control>
       <control type="label">
-        <left>1328</left>
-        <top>150</top>
-        <width>544</width>
-        <height>30</height>
+        <left>1208</left>
+        <top>176</top>
+        <width>656</width>
+        <height>32</height>
         <aligny>center</aligny>
-        <font>metasmall</font>
+        <font>osdmeta</font>
         <textcolor>dark.meta</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.span)]</label>
       </control>
       <control type="textbox">
-        <left>1328</left>
-        <top>204</top>
-        <width>544</width>
-        <height>648</height>
-        <font>bodysmall</font>
+        <left>1208</left>
+        <top>226</top>
+        <width>656</width>
+        <height>702</height>
+        <font>osdbody</font>
         <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.text)]</label>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
@@ -280,45 +287,51 @@
       </control>
       <!-- Busy: the dots and the line beside them -->
       <control type="group">
-        <left>1328</left>
-        <top>218</top>
+        <left>1208</left>
+        <top>241</top>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),loading)</visible>
         <include content="SubtitleSearchDots"><param name="colour" value="dark.text"/></include>
         <control type="label">
           <left>54</left>
-          <top>-14</top>
-          <width>490</width>
-          <height>36</height>
+          <top>-16</top>
+          <width>602</width>
+          <height>40</height>
           <aligny>center</aligny>
-          <font>bodysmall</font>
+          <font>osdbody</font>
           <textcolor>dark.meta</textcolor>
           <label>$VAR[MissedBusyLine]</label>
         </control>
       </control>
       <control type="textbox">
-        <left>1328</left>
-        <top>204</top>
-        <width>544</width>
-        <height>144</height>
-        <font>bodysmall</font>
+        <left>1208</left>
+        <top>226</top>
+        <width>656</width>
+        <height>156</height>
+        <font>osdbody</font>
         <textcolor>dark.body</textcolor>
         <label>$INFO[Window(Home).Property(kodyfin.missed.message)]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.missed.state),message)</visible>
       </control>
       <control type="group">
-        <left>1328</left>
-        <top>876</top>
+        <left>1208</left>
+        <top>952</top>
         <include>MissedCreditAt</include>
         <visible>$EXP[MissedReady]</visible>
-        <include>WithGemini</include>
+        <include content="WithGemini">
+          <param name="font" value="osdhint"/>
+          <param name="height" value="30"/>
+          <param name="spark" value="20"/>
+          <param name="sparktop" value="5"/>
+          <param name="gap" value="8"/>
+        </include>
       </control>
       <control type="label">
-        <left>1328</left>
-        <top>1008</top>
-        <width>544</width>
-        <height>24</height>
+        <left>1208</left>
+        <top>1006</top>
+        <width>656</width>
+        <height>28</height>
         <aligny>center</aligny>
-        <font>hint</font>
+        <font>osdhint</font>
         <textcolor>dark.quiet</textcolor>
         <label>$VAR[MissedBackLine]</label>
       </control>
