@@ -365,3 +365,21 @@ def test_a_title_in_kodyfins_own_row_is_kodyfins_and_any_other_stays_the_service
     kept = apps.service_cards(cards, {"netflix"}, shown_titles=["Sombras de Triana"])
     assert [found.title for found in kept] == ["Cierzo"]
     assert not hasattr(apps, "server_has")
+
+
+def test_the_companions_small_banner_when_it_wrote_one(tmp_path):
+    banners = tmp_path / "banners"
+    banners.mkdir()
+    big = banners / "com.netflix.ninja.png"
+    big.write_bytes(b"png")
+    # An older companion: no small copy, the banner itself
+    assert apps.small_banner(str(big)) == str(big)
+    small = banners / "com.netflix.ninja-small.png"
+    small.write_bytes(b"png")
+    assert apps.small_banner(str(big)) == str(small)
+    # Already small, not the companion's PNG, nothing, Kodi's own listing: as they are
+    assert apps.small_banner(str(small)) == str(small)
+    assert apps.small_banner("") == ""
+    assert apps.small_banner("androidapp://sources/apps/com.netflix.ninja.png") == "androidapp://sources/apps/com.netflix.ninja.png"
+    assert apps.small_banner(str(banners / "a.jpg"), exists=lambda path: True) == str(banners / "a.jpg")
+

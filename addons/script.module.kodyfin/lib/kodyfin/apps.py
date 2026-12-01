@@ -6,9 +6,10 @@ Where the apps come from:
   (COMPANION_FOLDER): version 2, apps[{package, label, image, kind}] (the apps with a TV entry),
   last_app (the app in front last), written (ms), system (what it can open), continue[] (every app's
   Continue watching, which Seguir viendo merges with Kodyfin's own: service_cards, below) and, for a
-  later step, youtube; beside it banners/<package>.png, 352x198 (the app's own TV banner, or its icon
-  letterboxed: kind says which). Kodi reads it with its All files access; unreadable, it counts as
-  missing.
+  later step, youtube; beside it banners/<package>.png (the app's own TV banner, or its icon letterboxed:
+  kind says which), 640x360 from 0.6.0 for Inicio's 320x180 tiles (352x198 before), and from 0.6.1
+  banners/<package>-small.png, 352x198, for the tiles drawn at half that (small_banner). Kodi reads it
+  with its All files access; unreadable, it counts as missing.
 - Without it, Kodi's own listing of Android apps (androidapp://sources/apps/: a label and an icon
   per app with a launcher entry, phone or TV; CAndroidAppDirectory). from_kodi turns it into the
   same Listing.
@@ -526,6 +527,24 @@ def addable(state):
                    for package, info in state["apps"].items()
                    if package not in state["order"] and package not in EXCLUDED and package in state["known"]),
                   key=lambda app: (app.label.casefold(), app.package))
+
+
+# The companion's second copy of a banner (0.6.1 on), beside the first: 352x198, for Ajustes' 176x99 tiles and
+# Añadir app's 71x40. Kodi 22 resizes nothing as it caches a picture and its GUI has no mipmaps, so the
+# 640x360 banner drawn there skipped texels; drawn at half its size, a picture is only halved.
+SMALL = "-small"
+
+
+def small_banner(image, exists=os.path.isfile):
+    """The companion's small copy of a banner (banners/<package>-small.png) when it wrote one, else the
+    banner itself: an older companion's, or a picture that is not the companion's."""
+    if not image or "://" in image:
+        return image
+    root, extension = os.path.splitext(image)
+    if extension.lower() != ".png" or root.endswith(SMALL):
+        return image
+    small = root + SMALL + extension
+    return small if exists(small) else image
 
 
 def look(kind, image):
