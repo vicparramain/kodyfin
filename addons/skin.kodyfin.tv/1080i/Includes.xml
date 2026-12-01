@@ -530,6 +530,7 @@
        under_left and under_top: the plate under the picture while it loads (PicturePlate), 2 px
        inside its left and top -->
   <include name="CardPictureImage">
+    <param name="focused" default="false"/>
     <param name="left"/>
     <param name="top"/>
     <param name="art"/>
@@ -543,6 +544,7 @@
         <height>198</height>
         <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
         <aspectratio scalediffuse="false">scale</aspectratio>
+        <include condition="$PARAM[focused]">RestUntilSharp</include>
         <visible>$PARAM[shown]</visible>
       </control>
     </definition>
@@ -562,6 +564,7 @@
         <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
         <aspectratio scalediffuse="false">scale</aspectratio>
         <animation effect="zoom" start="73.3333" end="73.3333" center="$PARAM[left],$PARAM[top]" time="0" condition="true">Conditional</animation>
+        <include>SharpAtRest</include>
         <visible>$PARAM[shown]</visible>
       </control>
     </definition>
@@ -590,7 +593,7 @@
         <param name="width" value="348"/><param name="height" value="194"/><param name="mask" value="$PARAM[mask]"/>
         <param name="visible" value="!String.IsEmpty($PARAM[art]) + $PARAM[shown]"/>
       </include>
-      <include content="CardPictureImage" condition="!$PARAM[sharp]"><param name="left" value="$PARAM[left]"/><param name="top" value="$PARAM[top]"/><param name="art" value="$PARAM[art]"/><param name="mask" value="$PARAM[mask]"/><param name="shown" value="$PARAM[shown]"/></include>
+      <include content="CardPictureImage"><param name="focused" value="$PARAM[sharp]"/><param name="left" value="$PARAM[left]"/><param name="top" value="$PARAM[top]"/><param name="art" value="$PARAM[art]"/><param name="mask" value="$PARAM[mask]"/><param name="shown" value="$PARAM[shown]"/></include>
       <include content="CardPictureImageSharp" condition="$PARAM[sharp]"><param name="left" value="$PARAM[left]"/><param name="top" value="$PARAM[top]"/><param name="art" value="$PARAM[art]"/><param name="mask" value="$PARAM[mask]"/><param name="shown" value="$PARAM[shown]"/></include>
     </definition>
   </include>
@@ -731,17 +734,37 @@
 
   <!-- ===== Poster, 240x360 (Inicio's rows, Más como esta) ===== -->
 
-  <!-- The focused card's picture, decoded whole. Kodi 22 decodes a picture loaded in the background at its
-       control's size, and the focus's 1.06 zoom then stretched it: the card the user looks at was the soft
-       one (simulated on the server's own pictures: sharpness 76 % of a Lanczos reduction, PSNR 30 dB for
-       posters). The focused layouts' picture is a box of the download's size (300x450 posters, 480x270
-       cards: present.POSTER and LANDSCAPE) drawn at 80 % and 73.33 % (a zoom about its corner), so Kodi
-       keeps the download whole and the GPU only reduces it (0.85 and 0.78 with the zoom: 88 to 92 %);
-       the item layouts keep the box at the drawn size, so a card at rest is as it was. While the focused
-       card's decode loads, Kodi shows the one at rest stretched (GetInterimImage). Every list holding
-       them reaches past the box (posters 4 + 450, cards 4 + 270), as a list clips what it draws to its
-       rect before its items' animations. -->
+  <!-- The focused card's picture, decoded whole once the card rests. Kodi 22 decodes a picture loaded in
+       the background at its control's size, and the focus's 1.06 zoom then stretched it: the card the user
+       looks at was the soft one (simulated on the server's own pictures at the focused card's sub-pixel
+       place: sharpness 76 % of a Lanczos rendering). The focused layouts also hold a box of the download's
+       size (300x450 posters, 480x270 cards: present.POSTER and LANDSCAPE) drawn at 80 % and 73.33 % (a
+       zoom about its corner), so Kodi keeps the download whole and the GPU only reduces it: 88 % for
+       posters, 92 % for cards (a box 1.06 times the card's, decoded at the focused size, gives 79 %).
+       A list clips what it draws at its rect before its items' animations, so that box, wider and taller
+       than its card, is cut wherever it crosses the list's edge: a card gliding in from the right as its
+       row scrolls came out cut short, and one from the left (or a grid's top) drawn past the list's
+       edge, by the rail. So it shows only once the card rests (SharpAtRest: from 200 ms, when the lists'
+       240 ms scroll has all but ended, it fades in over the picture at rest, which hides as the fade
+       ends: RestUntilSharp), and its box lies inside its list wherever the focus rests: the lists reach
+       4 + 450 and 4 + 270 down, the library grid 1684 across. A list without the focus draws its
+       current card with the focused layout: the picture at rest, as its others. While the whole decode
+       loads, Kodi shows the one at rest stretched (GetInterimImage). Menos animaciones never zooms the
+       card, and keeps the picture at rest, 1:1. -->
+  <include name="SharpAtRest">
+    <animation effect="slide" start="-4000,0" end="-4000,0" time="0" condition="true">Conditional</animation>
+    <animation type="Focus" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <effect type="slide" start="0,0" end="4000,0" delay="200" time="1"/>
+      <effect type="fade" start="0" end="100" delay="200" time="120"/>
+    </animation>
+  </include>
+  <!-- An effect of time 0 with a delay applies its end during the delay (CAnimation::Calculate): 1 ms -->
+  <include name="RestUntilSharp">
+    <animation effect="fade" start="100" end="0" delay="320" time="1" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+  </include>
   <include name="PosterPicture">
+    <param name="focused" default="false"/>
+    <definition>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -749,7 +772,9 @@
       <height>360</height>
       <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <include condition="$PARAM[focused]">RestUntilSharp</include>
     </control>
+    </definition>
   </include>
   <include name="PosterPictureSharp">
     <control type="image">
@@ -760,6 +785,7 @@
       <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
       <animation effect="zoom" start="80" end="80" center="0,0" time="0" condition="true">Conditional</animation>
+      <include>SharpAtRest</include>
     </control>
   </include>
   <include name="PosterBody">
@@ -778,7 +804,7 @@
       <param name="width" value="236"/><param name="height" value="356"/><param name="mask" value="masks/poster.png"/>
       <param name="visible" value="!String.IsEmpty(ListItem.Art(poster))"/>
     </include>
-    <include condition="!$PARAM[sharp]">PosterPicture</include>
+    <include content="PosterPicture"><param name="focused" value="$PARAM[sharp]"/></include>
     <include condition="$PARAM[sharp]">PosterPictureSharp</include>
     <control type="image">
       <left>0</left>

@@ -133,6 +133,8 @@
        min", mockup 38) -->
   <!-- The focused card's picture decoded whole (PosterPictureSharp in Includes.xml says why) -->
   <include name="EndCardPicture">
+    <param name="focused" default="false"/>
+    <definition>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -140,7 +142,9 @@
       <height>198</height>
       <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Property(art)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
+      <include condition="$PARAM[focused]">RestUntilSharp</include>
     </control>
+    </definition>
   </include>
   <include name="EndCardPictureSharp">
     <control type="image">
@@ -151,6 +155,7 @@
       <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Property(art)]</texture>
       <aspectratio scalediffuse="false">scale</aspectratio>
       <animation effect="zoom" start="73.3333" end="73.3333" center="0,0" time="0" condition="true">Conditional</animation>
+      <include>SharpAtRest</include>
     </control>
   </include>
   <include name="EndCardBody">
@@ -165,7 +170,7 @@
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Property(art))</visible>
     </control>
-    <include condition="!$PARAM[sharp]">EndCardPicture</include>
+    <include content="EndCardPicture"><param name="focused" value="$PARAM[sharp]"/></include>
     <include condition="$PARAM[sharp]">EndCardPictureSharp</include>
     <control type="image">
       <left>0</left>
