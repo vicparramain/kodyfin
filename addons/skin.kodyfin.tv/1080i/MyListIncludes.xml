@@ -31,9 +31,15 @@
   <expression name="ListHasMovies">Integer.IsGreater(Container.Property(kodyfin.cmovies),0)</expression>
   <expression name="ListHasShows">Integer.IsGreater(Container.Property(kodyfin.cshows),0)</expression>
   <expression name="ListEmpty">String.IsEqual(Container.Property(kodyfin.empty),true)</expression>
-  <!-- This opening of the page: the window's row properties belong to it -->
+  <!-- A row holds the titles of this version of the page (each poster carries the version its row was
+       listed for, which a plugin that marks none leaves empty), not the last one's while it loads again -->
+  <expression name="ListMoviesIn">Integer.IsGreater(Container(7100).NumItems,0) + [String.IsEqual(Container(7100).ListItem.Property(version),Container.Property(kodyfin.v)) | String.IsEmpty(Container(7100).ListItem.Property(version))]</expression>
+  <expression name="ListShowsIn">Integer.IsGreater(Container(7200).NumItems,0) + [String.IsEqual(Container(7200).ListItem.Property(version),Container.Property(kodyfin.v)) | String.IsEmpty(Container(7200).ListItem.Property(version))]</expression>
+  <!-- View 57 may focus a row itself: no dialog up (the busy dots closing, as the page's listing came),
+       which a SetFocus would reach instead and lose -->
+  <expression name="ListFocusNow">!System.HasActiveModalDialog + !Window.IsVisible(busydialog) + !Window.IsVisible(busydialognocancel)</expression>
   <!-- The rows the page lists hold their titles (Mi lista comes in whole once they do) -->
-  <expression name="ListRowsReady">[!$EXP[ListHasMovies] | Integer.IsGreater(Container(7100).NumItems,0)] + [!$EXP[ListHasShows] | Integer.IsGreater(Container(7200).NumItems,0)] + [!$EXP[ListEmpty] | Integer.IsGreater(Container(7300).NumItems,0)]</expression>
+  <expression name="ListRowsReady">[!$EXP[ListHasMovies] | $EXP[ListMoviesIn]] + [!$EXP[ListHasShows] | $EXP[ListShowsIn]] + [!$EXP[ListEmpty] | Integer.IsGreater(Container(7300).NumItems,0)]</expression>
   <!-- Mi lista in once, whole: what waits for its rows (the page's group, the hero's art and tone) is held
        at nothing, still loading, until the rows the page lists hold their titles, then fades in in 220 ms.
        Two one-way fades, so neither plays back -->
@@ -41,6 +47,7 @@
     <animation effect="fade" start="100" end="0" time="0" reversible="false" condition="!$EXP[ListRowsReady]">Conditional</animation>
     <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="$EXP[ListRowsReady]">Conditional</animation>
   </include>
+  <!-- This opening of the page: the window's row properties belong to it -->
   <expression name="ListOwn">String.IsEqual(Window(videos).Property(kodyfin.listfor),Container.Property(kodyfin.t))</expression>
   <!-- Series has the focus, or had it last on this opening -->
   <expression name="ListOnShows">$EXP[ListOwn] + String.IsEqual(Window(videos).Property(kodyfin.listrow),7200) + $EXP[ListHasShows]</expression>
@@ -114,16 +121,28 @@
   <expression name="ListHeroTitleMedium">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(titlesize),m)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(titlesize),m)]</expression>
   <expression name="ListHeroTitleSmall">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(titlesize),s)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(titlesize),s)]</expression>
 
-  <!-- ===== The rows' paths: only on Mi lista (Kodi loads hidden lists too, and an empty path starts
-       no plugin), each opening anew (t), and again whenever what they show changed (v) ===== -->
+  <!-- ===== The rows' paths: anew only when what they show changed (v: the page works it out from all
+       they are made of; Top 10, the household's watched stamp, w), never for an opening alone. The
+       video window keeps the rows, titles and place, while other pages and windows show: a new opening
+       finds them as they were, and view 57 puts them back at their first titles. Each opening loading
+       them again (t in their paths, until 1 December 2026) showed the last opening's titles first, with
+       the focus on the first poster, then replaced them: Kodi builds the items' layouts anew, and the
+       poster under the focus lost its ring and zoom and played them in again.
+       While another page shows, Películas and Series keep the path of the last Mi lista on show
+       (kodyfin.listv, which Timers.xml's listversion copies from the page): Kodi works out every list's
+       path as the window opens, hidden ones included (CGUIBaseContainer::AllocResources), with the last
+       listing's properties, and a path that went empty and came back loads again. Before Mi lista was
+       ever on show, none (Kodi loads hidden lists too, and an empty path starts no plugin). ===== -->
   <variable name="ListMoviesPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListHasMovies]">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=movies&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;v=$INFO[Container.Property(kodyfin.v)]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=movies&amp;v=$INFO[Container.Property(kodyfin.v)]</value>
+    <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.listv))">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=movies&amp;v=$INFO[Window(videos).Property(kodyfin.listv)]</value>
   </variable>
   <variable name="ListShowsPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListHasShows]">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=shows&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;v=$INFO[Container.Property(kodyfin.v)]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=shows&amp;v=$INFO[Container.Property(kodyfin.v)]</value>
+    <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.listv))">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=shows&amp;v=$INFO[Window(videos).Property(kodyfin.listv)]</value>
   </variable>
   <variable name="ListTopPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListEmpty]">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=top10&amp;t=$INFO[Container.Property(kodyfin.t)]&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListEmpty]">plugin://plugin.video.kodyfin/?row=mylist&amp;kind=top10&amp;w=$INFO[Window(Home).Property(kodyfin.watched)]</value>
   </variable>
 
   <!-- ===== The page ===== -->
@@ -515,11 +534,15 @@
       </control>
 
       <!-- The view Kodi needs: one listed item, the page's own. Out of sight. When it takes the focus
-           (the page opens, Back from an item page) it names the row to
-           focus, which a timer focuses as soon as it can (Timers.xml): the row this opening had,
-           else the first with titles. A new opening first puts the rows back at their first titles:
-           Control.Move wraps around a list, so back by its position reaches its last item and one
-           more forward its first. Should no row ever load, any key reaches the rail. -->
+           (the page opens, Back from an item page) it names the row to focus: the row this opening
+           had, else the first with titles. A row holding this version's titles takes it at once, so its
+           first poster's ring and zoom come in with the page; one still loading gets it from a timer as
+           soon as it can (Timers.xml), and so does any row while a dialog is up, which a SetFocus would
+           reach instead. Left to the timer (until 1 December 2026), the ring came up to half a second
+           after the page, as Kodi reads skin timers twice a second. A new opening first puts the rows
+           back at their first titles: Control.Move wraps around a list, so back by its position reaches
+           its last item and one more forward its first. Should no row ever load, any key reaches the
+           rail. -->
       <control type="list" id="57">
         <left>-2000</left>
         <top>0</top>
@@ -537,6 +560,9 @@
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + !$EXP[ListHasMovies] + $EXP[ListHasShows]">SetProperty(kodyfin.listfocus,7200,videos)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListEmpty]">SetProperty(kodyfin.listfocus,7300,videos)</onfocus>
         <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListOnShows]">SetProperty(kodyfin.listfocus,7200,videos)</onfocus>
+        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListFocusNow] + $EXP[ListHasMovies] + !$EXP[ListOnShows] + $EXP[ListMoviesIn]">SetFocus(7100)</onfocus>
+        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListFocusNow] + [$EXP[ListOnShows] | [!$EXP[ListHasMovies] + $EXP[ListHasShows]]] + $EXP[ListShowsIn]">SetFocus(7200)</onfocus>
+        <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.listleaving)) + $EXP[ListFocusNow] + $EXP[ListEmpty] + Integer.IsGreater(Container(7300).NumItems,0)">SetFocus(7300)</onfocus>
         <onup>9002</onup>
         <ondown>9002</ondown>
         <onleft>9002</onleft>
