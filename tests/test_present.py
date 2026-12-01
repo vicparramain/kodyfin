@@ -61,6 +61,29 @@ def test_next_up_chip_and_no_progress(spanish):
     assert card.percent == 0 and card.remaining == "" and card.resume_ticks == 0
 
 
+def test_an_episode_the_server_never_numbered_never_says_none(spanish):
+    # The server leaves an extra it could not number (a file named "... - x - ...") in
+    # Temporada desconocida with neither number: Seguir viendo said 'Siguiente · TNone ENone'
+    extra = series_episode(Id="extra-1", Name="El desván", ParentIndexNumber=None, IndexNumber=None, UserData={})
+    card = present.card(extra, spanish, fake_image_url, next_up=True)
+    assert card.chip == "Siguiente"
+    assert card.meta == "Serie · 2025 · «El desván» · 52 min · 4K HDR"
+    # In progress: what it is before its time left ('Serie · quedan 17 min'), never ' · quedan…'
+    unnumbered = series_episode(Id="extra-2", ParentIndexNumber=None, IndexNumber=None)
+    begun = present.card(unnumbered, spanish, fake_image_url)
+    assert (begun.chip, begun.remaining) == ("Serie", "quedan 17 min")
+    assert "None" not in begun.meta
+    # What the server has: the episode alone, or the season alone
+    only_number = series_episode(Id="extra-3", ParentIndexNumber=None, IndexNumber=4, UserData={})
+    assert present.card(only_number, spanish, fake_image_url, next_up=True).chip == "Siguiente · E4"
+    assert present.card(only_number, spanish, fake_image_url).meta.startswith("Serie · 2025 · E4 «El faro»")
+    only_season = series_episode(Id="extra-4", ParentIndexNumber=13, IndexNumber=None, UserData={})
+    assert present.card(only_season, spanish, fake_image_url, next_up=True).chip == "Siguiente · Temporada 13"
+    assert present.episode_reference({"ParentIndexNumber": 0}, spanish.episode_ref, spanish) == "Especiales"
+    assert present.episode_reference({"ParentIndexNumber": 2, "IndexNumber": 5}, spanish.season_episode) == "T2 · E5"
+    assert present.episode_reference({}, spanish.episode_ref, spanish) == ""
+
+
 def test_movie_texts(spanish):
     item = {"Id": "m", "Type": "Movie", "Name": "Hielo Fino", "ProductionYear": 2024, "RunTimeTicks": 118 * MINUTE,
             "MediaStreams": video(3840, 1600, "SDR"), "UserData": {}, "ImageTags": {"Primary": "p"}}
