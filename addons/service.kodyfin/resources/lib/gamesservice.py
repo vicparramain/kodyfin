@@ -16,7 +16,11 @@ leaves one waiting looks again AGAIN seconds later; a file the TV's page finishe
 and renames it whole: seen here as a .part, or named in the notification's data) needs no wait.
 
 A system with games and no core (a new device: the TV has all 38) gets it from Kodi's repository while
-Juegos is on show and nothing plays, a toast first so Kodi's question is no surprise, answered Yes."""
+Juegos is on show and nothing plays, a toast first so Kodi's question is no surprise, answered Yes.
+
+A Nintendo 64 game started on the recompiler (kodyfin.games.core_options) is noted by the plugin until it
+ends (START_MARK); a note left as the service starts means Kodi went down with that game, which then plays
+on the interpreter (UNSAFE), and the household is told once."""
 
 import json
 import os
@@ -38,12 +42,13 @@ START = 45  # s after the service starts or the device wakes before the first pa
 EVERY = 300  # s between two passes while Kodi is idle
 AGAIN = games.STABLE + 2  # s: a pass that left files waiting looks again so soon
 TOAST = 6000  # ms a toast shows
+START_GRACE = 20  # s a recompiler start's note stays though no game plays yet (the core still loading)
 YES_NO = 10100  # Kodi's yes/no dialog: Yes is its button 11
 ASKING = "Window.IsActive(yesnodialog)"
 INSTALLING = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
 ON_SHOW = "Window.IsActive(videos)"
 # Strings (resources/language)
-HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE = range(32500, 32508)
+HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE, WENT_DOWN =     range(32500, 32509)
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -69,7 +74,8 @@ class Games(object):
 
     def __init__(self, quiet_for=120, busy=10, gap=0.2, held=lambda: False):
         self.quiet_for, self.busy, self.gap, self.held = quiet_for, busy, gap, held
-        self.index_path = xbmcvfs.translatePath(PROFILE + INDEX)
+        self.profile = xbmcvfs.translatePath(PROFILE)
+        self.index_path = os.path.join(self.profile, INDEX)
         self.asked = threading.Event()
         self.lock = threading.Lock()
         self.finished = set()  # paths the TV's page finished (no stability wait)
@@ -116,15 +122,65 @@ class Games(object):
 
     def run(self):
         monitor = xbmc.Monitor()  # one per thread
+        try:
+            self.after_crash()
+        except Exception:  # a bug here must not end the intake
+            log(traceback.format_exc(), xbmc.LOGERROR)
         while not monitor.abortRequested():
             try:
                 self.show_toast()
+                self.watch_start()
                 if not self.held() and self.due():
                     self.work(monitor)
             except Exception:  # a bug here must not end the intake
                 log(traceback.format_exc(), xbmc.LOGERROR)
             if monitor.waitForAbort(1.0):
                 break
+        remove(os.path.join(self.profile, games.START_MARK))  # Kodi closing as it should: no game took it down
+
+    # ----- a start on Nintendo 64's recompiler -------------------------------------------------------------
+
+    def after_crash(self):
+        """A recompiler start whose note is still there as the service starts: Kodi went down with that
+        game (new_dynarec's exit, kodyfin.games). It plays on the interpreter from now on, said once."""
+        mark = os.path.join(self.profile, games.START_MARK)
+        try:
+            with open(mark, encoding="utf-8") as handle:
+                start = json.load(handle)
+        except (OSError, ValueError):
+            return
+        remove(mark)
+        path = start.get("path") if isinstance(start, dict) else None
+        if not path:
+            return
+        title = start.get("title") or games.title_for(path, "n64")
+        unsafe_path = os.path.join(self.profile, games.UNSAFE)
+        try:
+            with open(unsafe_path, encoding="utf-8") as handle:
+                unsafe = json.load(handle)
+        except (OSError, ValueError):
+            unsafe = {}
+        unsafe = unsafe if isinstance(unsafe, dict) else {}
+        unsafe[path] = title
+        try:
+            temporary = unsafe_path + ".tmp"
+            with open(temporary, "w", encoding="utf-8") as handle:
+                json.dump(unsafe, handle, ensure_ascii=False)
+            os.replace(temporary, unsafe_path)
+        except OSError as error:
+            log("unsafe games not kept: {}".format(error), xbmc.LOGWARNING)
+        log("Kodi went down with {} on the recompiler: the interpreter for it from now on".format(
+            os.path.basename(path)), xbmc.LOGWARNING)
+        self.toast(string(WENT_DOWN).format(title=title))
+
+    def watch_start(self):
+        """A recompiler start's note goes once its game has ended (or never began)."""
+        try:
+            age = time.time() - os.path.getmtime(os.path.join(self.profile, games.START_MARK))
+        except OSError:
+            return
+        if age > START_GRACE and not xbmc.Player().isPlaying():
+            remove(os.path.join(self.profile, games.START_MARK))
 
     def due(self):
         if self.asleep:
@@ -311,6 +367,13 @@ class Games(object):
                 self.refused.add(core)
             elif juegos_on_show():
                 xbmc.executebuiltin("Container.Refresh")
+
+
+def remove(path):
+    try:
+        os.remove(path)
+    except OSError:
+        pass
 
 
 def names_of(names):

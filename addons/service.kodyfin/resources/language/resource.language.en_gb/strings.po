@@ -548,3 +548,8 @@ msgstr ""
 msgctxt "#32507"
 msgid "Installing the {system} emulator…"
 msgstr ""
+
+# Juegos: a Nintendo 64 game took Kodi down on the recompiler; it plays on the interpreter from now on
+msgctxt "#32508"
+msgid "{title} closed Kodyfin: next time it starts in safe mode"
+msgstr ""
