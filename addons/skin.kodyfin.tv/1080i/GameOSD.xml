@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kodi's game OSD (WINDOW_DIALOG_GAME_OSD: OK, Back or Menu on the remote, the pad's PS or a held
+     Options while a game plays), in the player's look: dark in every mode, the player's side panel
+     (768 px from 1152, rows of 656 from 1208). Kodi pauses the game while it shows; Back closes it and
+     the game goes on (docs/retro.md, board 140). The first build, for the TV's games hour: Seguir
+     jugando, Guardar y cargar (Kodi's in-game saves, which DialogSelect.xml draws), Reiniciar and Salir
+     del juego, and Kodi's help (1101) as a game first starts. -->
+<window>
+  <defaultcontrol always="true">1103</defaultcontrol>
+  <controls>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="paneldim">white.png</texture>
+      <animation effect="fade" start="0" end="100" time="200" type="WindowOpen">Conditional</animation>
+      <animation effect="fade" start="100" end="0" time="160" type="WindowClose">Conditional</animation>
+    </control>
+    <control type="group">
+      <animation effect="slide" start="768,0" end="0,0" time="260" tween="cubic" easing="out" type="WindowOpen">Conditional</animation>
+      <animation effect="slide" start="0,0" end="768,0" time="200" tween="cubic" easing="in" type="WindowClose">Conditional</animation>
+      <include content="PlayerPanelFrame">
+        <param name="heading" value="$LOCALIZE[31966]"/>
+        <param name="eyebrow" value="$INFO[Player.Title]"/>
+      </include>
+      <control type="list" id="1103">
+        <left>1208</left>
+        <top>176</top>
+        <width>656</width>
+        <height>352</height>
+        <orientation>vertical</orientation>
+        <scrolltime>0</scrolltime>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <itemlayout width="656" height="88">
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>656</width>
+            <height>80</height>
+            <texture border="14" colordiffuse="dark.panelrow">shapes/r14.png</texture>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>6</top>
+            <width>608</width>
+            <height>38</height>
+            <aligny>center</aligny>
+            <font>osdname</font>
+            <textcolor>dark.text</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>42</top>
+            <width>608</width>
+            <height>30</height>
+            <aligny>center</aligny>
+            <font>osdhint</font>
+            <textcolor>dark.meta</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </itemlayout>
+        <focusedlayout width="656" height="88">
+          <control type="image">
+            <left>0</left>
+            <top>0</top>
+            <width>656</width>
+            <height>80</height>
+            <texture border="14" colordiffuse="dark.text">shapes/r14.png</texture>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>6</top>
+            <width>608</width>
+            <height>38</height>
+            <aligny>center</aligny>
+            <font>osdname</font>
+            <textcolor>dark.ink</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>24</left>
+            <top>42</top>
+            <width>608</width>
+            <height>30</height>
+            <aligny>center</aligny>
+            <font>osdhint</font>
+            <textcolor>dark.inksub</textcolor>
+            <label>$INFO[ListItem.Label2]</label>
+          </control>
+        </focusedlayout>
+        <content>
+          <item>
+            <label>$LOCALIZE[31967]</label>
+            <label2>$LOCALIZE[31975]</label2>
+            <onclick>Play</onclick>
+          </item>
+          <item>
+            <label>$LOCALIZE[31968]</label>
+            <label2>$LOCALIZE[31971]</label2>
+            <onclick>ActivateWindow(InGameSaves)</onclick>
+          </item>
+          <item>
+            <label>$LOCALIZE[31969]</label>
+            <label2>$LOCALIZE[31972]</label2>
+            <onclick>PlayerControl(Reset)</onclick>
+          </item>
+          <item>
+            <label>$LOCALIZE[31970]</label>
+            <label2>$LOCALIZE[31973]</label2>
+            <onclick>Stop</onclick>
+          </item>
+        </content>
+      </control>
+      <!-- Kodi's own help as a game first starts (CDialogGameOSDHelp writes it here) -->
+      <control type="textbox" id="1101">
+        <left>1208</left>
+        <top>560</top>
+        <width>656</width>
+        <height>300</height>
+        <font>osdbody</font>
+        <textcolor>dark.body</textcolor>
+        <visible>System.GetBool(gamesgeneral.showosdhelp)</visible>
+      </control>
+      <control type="label">
+        <left>1208</left>
+        <top>1004</top>
+        <width>656</width>
+        <height>28</height>
+        <aligny>center</aligny>
+        <font>osdhint</font>
+        <textcolor>dark.quiet</textcolor>
+        <label>$LOCALIZE[31974]</label>
+      </control>
+    </control>
+  </controls>
+</window>
