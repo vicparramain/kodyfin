@@ -45,8 +45,9 @@ Tonight, in this order (ask before each step: the household uses the TV):
      games apply --yes               the free games (pinned by SHA-256, each with its licence) to
                                      /sdcard/kodyfin-dev/games, the cores through Kodi's own installer
                                      (InstallAddon, Yes answered), Kodi's game settings
-     games verify --yes              starts one free NES game for a few seconds with PlayMedia, reads
-                                     Kodi's log, stops it: path A or path B (docs/retro.md)
+     games apply --yes --with n64    and Nintendo 64's core, to measure it with the N64brew jam's game
+     games verify --yes              starts one free NES game for a few seconds through Juegos (or
+                                     PlayMedia), reads Kodi's log, stops it: path A or path B
 Restores: debloat restore --yes, settings restore --yes, kodi restore --yes, companion undo all --yes,
 quiet restore --yes [--with <group>], games restore --yes.
 """
@@ -2766,7 +2767,14 @@ FREE_GAMES = (
      "licence": "GPL-2.0", "size": 65552,
      "url": "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/240pee.nes",
      "sha256": "04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e"},
+    # The N64 test (docs/retro.md: N64 not offered, to measure): the N64brew Game Jam 2024's minigames
+    {"system": "n64", "file": "gamejam2024.z64", "title": "N64brew Game Jam 2024", "author": "N64brew",
+     "licence": "MIT (repository licence)", "size": 11943936,
+     "url": "https://github.com/n64brew/N64brew-GameJam2024/releases/download/1.2.1/gamejam2024.z64",
+     "sha256": "6856206289fbfc9a79cae73c19f51fec9e383de550e058556e26dead925cfae1"},
 )
+# Only with --with n64: Nintendo 64 is not offered (docs/retro.md), this measures it
+GAME_CORES_N64 = ("game.libretro.mupen64plus-nx",)
 # The verdict's game: .nes has one core here (Nestopia), so PlayMedia asks nothing
 GAME_VERDICT = "nes/nova.nes"
 GAME_SETTINGS = (("gamesgeneral.enableautosave", True), ("gamesgeneral.enablerewind", False),
@@ -2843,9 +2851,10 @@ def cmd_games(ctx):
         ctx.session.log("games: Kodi does not answer: {}".format(error))
         ctx.say("Kodi no responde por JSON-RPC ({}). ¿Kodi delante? python tools/dev.py front".format(str(error)[:120]))
         return 1
-    missing = [core for core in GAME_CORES if core not in installed]
+    cores = GAME_CORES + (GAME_CORES_N64 if "n64" in (getattr(ctx.args, "with_", None) or ()) else ())
+    missing = [core for core in cores if core not in installed]
     ctx.say("Núcleos: {}".format(", ".join("{} {}".format(core.split(".")[-1], installed[core])
-                                            for core in GAME_CORES if core in installed) or "ninguno instalado"))
+                                            for core in cores if core in installed) or "ninguno instalado"))
     if missing:
         ctx.say("  Faltan: {}".format(", ".join(missing)))
     for key, value in GAME_SETTINGS:
@@ -3024,6 +3033,8 @@ def build_parser():
 
     games = sub.add_parser("games", parents=[common], help="the games hour: cores, free games, the verdict")
     games.add_argument("action", choices=("plan", "apply", "verify", "restore"))
+    games.add_argument("--with", dest="with_", action="append", choices=("n64",), default=[],
+                       help="n64: also Nintendo 64's core (mupen64plus-nx), to measure it")
     return parser
 
 
