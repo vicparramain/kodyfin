@@ -35,6 +35,10 @@ SEARCHES = 30  # TMDb's answers kept, by term
 DISCOVER_PAGES = 2  # pages of discover a kind for a request, asked at once: the server has many of the first
 SHOWN_WAIT = 20  # s the requests of where to watch wait at most for the library's rows (a server that never
 # answers): the search they were for is long gone by then
+# s from a search going out before TMDb is asked where to watch its titles: a word typed on the remote, a key
+# every half second or so, sends a search at every pause, and only the term the user stops at is worth some
+# eight answers to read (some 100 KB each for a popular film) on the TV's CPU while keys come
+SETTLE = 0.8
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -188,7 +192,9 @@ class Services(object):
         """The titles of the user's services for a typed term, as entries in TMDb's order (Películas' and
         Series' after the library's: kodyfin.searchservices). current(): whether the search is still the
         one on show, else nothing more is asked; shown: an Event set once the library's rows show, which
-        what TMDb is asked of where to watch waits for, so it never slows them."""
+        what TMDb is asked of where to watch waits for, so it never slows them, and SETTLE seconds from
+        the search going out, so a term typed on the way to another asks nothing (the cache's answers
+        come at once)."""
         if not self.active() or not searchservices.wants(term):
             return []
         started = time.monotonic()
@@ -205,10 +211,13 @@ class Services(object):
         cache = self.cache()
         unknown = sum(1 for ref in refs if providers.known(cache, providers.key(*ref)) is None)
         if shown is not None and unknown:
-            until = time.monotonic() + SHOWN_WAIT
-            while not shown.wait(0.05):
+            until, settled = time.monotonic() + SHOWN_WAIT, started + SETTLE
+            while not (shown.is_set() and time.monotonic() >= settled):
                 if not current() or time.monotonic() > until:
                     return []
+                time.sleep(0.05)
+            if not current():
+                return []
         offers = self.offers(refs, current)
         entries = searchservices.checked(found, offers, self.services, self.rent_buy, self.logos)
         log("my services: {} of {} titles, {} asked, in {:.0f} ms".format(
