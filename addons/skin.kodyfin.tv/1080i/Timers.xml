@@ -173,4 +173,21 @@
     <onstart>Action(PreviousMenu)</onstart>
     <stop>!Window.IsActive(music) + !Window.IsActive(pictures) + !Window.IsActive(weather) + ![Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</stop>
   </timer>
+  <!-- The rail (Rail in Includes.xml): Mi lista opened from another page of the video window (a
+       Container.Update, no window opening) comes in once its listing is the page's; any rest's name
+       still set after 4 s goes, so no page stays faded -->
+  <timer>
+    <name>railarrived</name>
+    <description>Mi lista under the rail: its page fades in once its listing is the page's</description>
+    <start>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <onstart>ClearProperty(kodyfin.rail.going,home)</onstart>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</stop>
+  </timer>
+  <timer>
+    <name>railgoing</name>
+    <description>A rest's name on the rail never outlives 4 s</description>
+    <start reset="true">!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</start>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(railgoing),4)</stop>
+    <onstop condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">ClearProperty(kodyfin.rail.going,home)</onstop>
+  </timer>
 </timers>
