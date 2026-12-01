@@ -239,3 +239,36 @@ def test_two_versions_of_one_game_are_one_new_game(kodi):
     step(kodi, games.STABLE + 3)
     assert (kodi.root / "NES" / "Test Suite, The (USA).nes").is_file()
     assert toasts(kodi) == ['Notification("Juegos","Nuevo juego: The Test Suite · NES",6000)']
+
+
+def test_a_game_that_took_kodi_down_plays_on_the_interpreter_from_then_on(kodi):
+    profile = kodi.index.parent
+    profile.mkdir(parents=True, exist_ok=True)
+    rom = str(kodi.root / "Nintendo 64" / "Invented Kart (Europe).z64")
+    (profile / games.START_MARK).write_text(json.dumps({"path": rom, "title": "Invented Kart",
+                                                        "core": "game.libretro.mupen64plus-nx", "at": 1}),
+                                            encoding="utf-8")
+    kodi.service.after_crash()  # as the service starts again after Kodi went down
+    assert not (profile / games.START_MARK).exists()
+    unsafe = json.loads((profile / games.UNSAFE).read_text(encoding="utf-8"))
+    assert unsafe == {rom: "Invented Kart"}
+    assert toasts(kodi) == ['Notification("Juegos","Invented Kart cerró Kodyfin: la próxima vez arrancará en modo '
+                            'seguro",6000)']
+    assert games.core_options("game.libretro.mupen64plus-nx", rom, unsafe) == {"mupen64plus-cpucore": "cached_interpreter"}
+    kodi.service.after_crash()  # nothing more to say
+    assert len(toasts(kodi)) == 1
+
+
+def test_a_recompiler_start_s_note_goes_once_its_game_ends(kodi):
+    profile = kodi.index.parent
+    profile.mkdir(parents=True, exist_ok=True)
+    mark = profile / games.START_MARK
+    mark.write_text("{}", encoding="utf-8")
+    old = real_time.time() - 60
+    os.utime(mark, (old, old))
+    kodi.playing = True
+    kodi.service.watch_start()
+    assert mark.exists()  # the game still plays: Kodi may yet go down with it
+    kodi.playing = False
+    kodi.service.watch_start()
+    assert not mark.exists()
