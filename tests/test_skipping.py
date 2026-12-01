@@ -477,3 +477,7 @@ def test_the_next_episode_past_filler(spanish):
     assert upcoming.new_season is False
     assert skipping.next_of(canon, playing_now, spanish, image).skipped == ""
     assert NEXT.skipped == ""  # made before the field, as the service's old values were
+    # An extra the server could not number: its length alone, never 'TNone · ENone'
+    extra = dict(canon, Id="extra-12", ParentIndexNumber=None, IndexNumber=None)
+    upcoming = skipping.next_of(extra, playing_now, spanish, image)
+    assert upcoming.line == "24 min" and upcoming.season is None and upcoming.new_season is False
