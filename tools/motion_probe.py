@@ -493,6 +493,28 @@ def scenarios():
         "series-open": s("a series' page opens from Inicio", "mark:open; " + SERIES, setup=HOME, needs=("series",)),
         "series-back": s("Back from a series' page to Inicio", "mark:back; action:back; still:1200",
                          setup=HOME + "; " + SERIES, needs=("series",)),
+        "series-person": s("A person's page from a series' Reparto, and Back to the series",
+                           "mark:open; ok@801; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
+                           "still:1500; mark:back; action:back; until:String.IsEqual(Container.Property(kodyfin.page),"
+                           "series)@20000; still:1500",
+                           setup=HOME + "; " + SERIES + "; focus:801; still:1200", needs=("series",)),
+        "series-similar": s("a title of a series' Más como esta opens over the page, and Back to the series",
+                            "mark:open; ok@811; until:!String.IsEqual(Container.Property(kodyfin.id),{series})@20000; "
+                            "still:1500; mark:back; action:back; until:String.IsEqual(Container.Property(kodyfin.id),"
+                            "{series})@20000; still:1500",
+                            setup=HOME + "; " + SERIES + "; focus:811; still:1200", needs=("series",)),
+        # A season other than the series' current one on show (Right along the tabs, then Down), as the
+        # user leaves it: the pills and the episodes must stay as they are while pages come and go
+        "series-season-back": s("Back from a series' page to Inicio with its second season on show",
+                                "mark:back; action:back; until:Window.IsActive(home)@10000; still:1200",
+                                setup=HOME + "; " + SERIES + "; key:down; still:900; key:right; still:1500; key:down; "
+                                "still:1500", needs=("series",)),
+        "series-season-person": s("A person's page from Reparto with the series' second season on show, and Back",
+                                  "mark:open; ok@801; until:String.IsEqual(Container.Property(kodyfin.page),person)"
+                                  "@20000; still:1500; mark:back; action:back; until:String.IsEqual(Container."
+                                  "Property(kodyfin.page),series)@20000; still:1500; mark:up; key:up; still:1200",
+                                  setup=HOME + "; " + SERIES + "; key:down; still:900; key:right; still:1500; key:down; "
+                                  "still:1500; key:down; still:1200", needs=("series",)),
         "series-rate": s("Valorar on a series: Me gusta, then taken back (dry run)",
                          "mark:open; okbutton:rate; still:800; mark:like; ok@8702; still:1200; "
                          "mark:reopen; okbutton:rate; still:800; mark:unlike; ok@8702; still:1200",

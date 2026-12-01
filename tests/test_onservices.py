@@ -20,17 +20,18 @@ PLUGIN = Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyf
 RELEASED = "2024-06-01"
 
 
-def card(tmdb_id, title, kind="Movie", votes=300, rating=7.2, genres=(35,)):
+def card(tmdb_id, title, kind="Movie", votes=300, rating=7.2, genres=(35,), overview="Una historia inventada."):
     return {"id": str(tmdb_id), "kind": kind, "title": title, "original": title, "year": 2024, "votes": votes,
             "date": RELEASED, "rating": rating, "poster": "/p{}.jpg".format(tmdb_id), "genres": list(genres),
-            "adult": False, "popularity": 5.0}
+            "adult": False, "popularity": 5.0, "overview": overview}
 
 
 class FakeTmdb(object):
     """TMDb's answers by request, every call noted (by every thread)."""
 
-    def __init__(self, searches=None, where=None, discover=None):
+    def __init__(self, searches=None, where=None, discover=None, english=None):
         self.searches, self.where, self.discover = searches or {}, where or {}, discover or {}
+        self.english = english or {}
         self.calls = []
         self._lock = threading.Lock()
 
@@ -50,6 +51,10 @@ class FakeTmdb(object):
                        min_votes=50, min_rating=None, page=1):
         self.note("discover", kind, tuple(provider_ids), tuple(kinds), tuple(genre_ids), years, tuple(countries), page)
         return self.discover.get((kind, page), []), 2
+
+    def overview(self, kind, tmdb_id, language="en-US"):
+        self.note("overview", kind, tmdb_id)
+        return self.english.get((kind, tmdb_id), "")
 
     def asked(self, what):
         return [call[1:] for call in self.calls if call[0] == what]
@@ -273,3 +278,34 @@ def test_a_kind_the_server_has_most_of_asks_the_next_pages(kodi):
     assert len(made(kodi, client).ai_candidates(ai.read_wish("una peli para reír"),
                                                  types.SimpleNamespace(titles={}))) == 20
     assert sorted(call[-1] for call in client.asked("discover")) == [1, 2]
+
+
+def test_the_requests_own_words_bring_titles_named_for_it_first(kodi):
+    """"verano" of "algo de verano para reír": TMDb's search for it, its titles the user's services offer and the
+    server lacks, before discover's."""
+    client = FakeTmdb(
+        searches={"verano": [card(900201, "Verano en rojo"), card(900202, "Verano del servidor"),
+                             card(900203, "Verano de nadie"), card(900204, "Verano flojo", rating=4.9),
+                             card(900205, "Verano visto")]},
+        where={("Movie", "900201"): NETFLIX, ("Movie", "900203"): NOWHERE},
+        discover={("Movie", 1): [card(900001, "Comedia uno")], ("Series", 1): [card(900101, "Serie uno", kind="Series")]})
+    kodi.index.has = {("Movie", "900202")}
+    (kodi.trakt / "titles.json").write_text(json.dumps({"titles": [["Movie", "900205"]]}), encoding="utf-8")
+    text = "algo de verano para reír"
+    found = made(kodi, client).ai_candidates(ai.read_wish(text, today=datetime.date(2026, 12, 1)),
+                                            types.SimpleNamespace(titles={}), text)
+    assert [entry["tmdb"] for entry in found] == ["900201", "900001", "900101"]
+    assert client.asked("search") == [("verano",)]
+    # Only those worth sending were asked where to watch: not the server's, the badly rated or the watched one
+    assert sorted(client.asked("where")) == [("Movie", "900201"), ("Movie", "900203")]
+    assert found[0]["premise"] == "Una historia inventada."
+
+
+def test_a_title_without_a_spanish_overview_takes_its_english_one(kodi):
+    client = FakeTmdb(discover={("Movie", 1): [card(900001, "Comedia uno", overview=""), card(900002, "Comedia dos")]},
+                      english={("Movie", "900001"): "Two sisters inherit a beach bar on the coast of Almería. "
+                                                            "Nothing goes as planned."})
+    found = made(kodi, client).ai_candidates(ai.read_wish("una peli para reír"), types.SimpleNamespace(titles={}))
+    assert [(entry["tmdb"], entry["premise"]) for entry in found] == [
+        ("900001", "Two sisters inherit a beach bar on the coast of Almería."), ("900002", "Una historia inventada.")]
+    assert client.asked("overview") == [("Movie", "900001")]

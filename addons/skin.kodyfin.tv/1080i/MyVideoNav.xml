@@ -469,7 +469,13 @@
                Four whole cards fit and the edge cuts the fifth. Kodi lets a fixedlist's focus walk
                from focusposition - movement to focusposition + movement, up to the cut slot, so
                1 and 2 keep it between the first and the fourth: the first and last episodes
-               always show whole, with the one before the episode on show beside it. -->
+               always show whole, with the one before the episode on show beside it.
+               aligny top: a season of one or two episodes starts at the left edge too. With fewer
+               items than its range Kodi shrinks the range, by default from both sides round the
+               focus position (CGUIFixedListContainer::GetCursorRange), so two episodes got the
+               slots 1 and 2 and E1 sat a card in, an empty slot before it (the user's photo, 1
+               December 2026); top shrinks it from the end only (Kodi 22: Omega's fixedlist has no
+               such alignment and still leaves the slot there). -->
           <control type="fixedlist" id="700">
             <left>164</left>
             <top>542</top>
@@ -478,6 +484,7 @@
             <orientation>horizontal</orientation>
             <focusposition>1</focusposition>
             <movement>2</movement>
+            <aligny>top</aligny>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <onup condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Window.Property(kodyfin.seasonindex)],absolute)</onup>
             <onup condition="!String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">SetFocus(601,$INFO[Container.Property(kodyfin.seasonindex)],absolute)</onup>
