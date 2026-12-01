@@ -57,12 +57,18 @@ def substitute(element, params):
 
 
 def condition_holds(condition):
-    """An include's condition, resolved as Kodi does as the window loads: the dark modes, Spanish."""
+    """An include's condition, resolved as Kodi does as the window loads: the dark modes, Spanish, and
+    the literal true or false an include's param gives (condition="$PARAM[sharp]": Kodi loads one of the
+    two includes, so only one is counted)."""
     if not condition:
         return True
     negated = condition.startswith("!")
-    core = condition.lstrip("!")
-    if core.startswith("String.EndsWith(Skin.CurrentColourTheme,white)"):
+    core = condition.lstrip("!").strip()
+    if core.lower() in ("true", "yes", "on"):
+        value = True
+    elif core.lower() in ("false", "no", "off"):
+        value = False
+    elif core.startswith("String.EndsWith(Skin.CurrentColourTheme,white)"):
         value = False
     elif core.startswith("String.IsEqual(System.Language,Spanish)"):
         value = True
@@ -71,8 +77,9 @@ def condition_holds(condition):
     return value != negated
 
 
-def expand(element, includes, params=None, depth=0):
-    """element's children with every <include> replaced by what it names (its params in), recursively."""
+def expand(element, includes, params=None, depth=0, limit=40):
+    """element's children with every <include> replaced by what it names (its params in), recursively;
+    no include deeper than limit (a whole window nests deeper than a list's layouts)."""
     params = params or {}
     out = []
     for child in element:
@@ -80,7 +87,7 @@ def expand(element, includes, params=None, depth=0):
             if child.tag == "include":
                 continue
             copy = substitute(child, params)
-            expanded = expand(copy, includes, params, depth + 1)
+            expanded = expand(copy, includes, params, depth + 1, limit)
             for grandchild in list(copy):
                 copy.remove(grandchild)
             for grandchild in expanded:
@@ -91,7 +98,7 @@ def expand(element, includes, params=None, depth=0):
             continue
         name = child.get("content") or (child.text or "").strip()
         definition = includes.get(name)
-        if definition is None or depth > 40:
+        if definition is None or depth > limit:
             continue
         given = {param.get("name"): param.get("value", "") for param in child.findall("param")}
         values = {param.get("name"): param.get("default", "") for param in definition.findall("param")}
@@ -103,7 +110,7 @@ def expand(element, includes, params=None, depth=0):
         for part in source:
             if part.tag != "param":
                 holder.append(substitute(part, values))
-        out += expand(holder, includes, values, depth + 1)
+        out += expand(holder, includes, values, depth + 1, limit)
     return out
 
 
