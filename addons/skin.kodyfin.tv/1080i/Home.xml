@@ -39,6 +39,12 @@
       <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay)) + String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
         <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
       </animation>
+      <!-- The remote's Home from another app, under the companion's cover (kodyfin.entry, service.kodyfin):
+           Inicio waits 24 px low under its ground (ScreenCover), and rises as the ground fades away, as it
+           does opening from a page. The wait snaps back (time 0) as the rise starts from the same place,
+           and the rise, one-way, drops out once it is over (CLAUDE.md: Rise). -->
+      <animation effect="slide" end="0,24" time="0" condition="String.IsEqual(Window(Home).Property(kodyfin.entry),cover) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+      <animation effect="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out" reversible="false" condition="String.IsEqual(Window(Home).Property(kodyfin.entry),rise) + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
 
       <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): today's picks across the whole top,
            Inicio opens on it. Under the hero: as the two take turns, the hero fades in or out over the

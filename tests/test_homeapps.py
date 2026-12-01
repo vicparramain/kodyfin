@@ -2,7 +2,11 @@
 for Kodi: a companion that syncs by itself (0.7.0 on: its status.json, kodyfin.apps.syncs_itself) is never
 asked to look, as its SyncActivity is an activity that pauses Kodi, and a playing video, for a moment: its
 files are read at once as Kodi comes back, as it says Other.updated and while Inicio sits idle. An older
-companion, or one whose own sync is off or has gone silent, is asked as before. The titles are invented."""
+companion, or one whose own sync is off or has gone silent, is asked as before. The titles are invented.
+
+The remote's Home (spec: Inicio, the remote's Home): caught inside Kodyfin by the companion's key filter, Inicio
+moves the way Kodyfin moves (rows back by their own glide, then Home's 5092); under the companion's cover,
+Inicio's ground goes up first and Inicio rises out of it as the cover goes."""
 
 import importlib.util
 import json
@@ -58,10 +62,16 @@ class Kodi(object):
     def __init__(self):
         self.home, self.builtins, self.logged, self.rpcs = {}, [], [], []
         self.idle, self.playing, self.inicio = 0, False, True
+        self.screensaver, self.dialog = False, False
+        self.labels = {}  # other infolabels: each row's Container(id).CurrentItem
 
     def condition(self, name):
         if name == "System.Platform.Android":
             return True
+        if name == "System.ScreenSaverActive":
+            return self.screensaver
+        if name == "System.HasActiveModalDialog":
+            return self.dialog
         if name.startswith("Window.IsActive(home)"):  # Inicio on show with nothing over it, idle as asked
             return self.inicio and ("System.IdleTime" not in name or self.idle >= 60)
         return False
@@ -89,7 +99,7 @@ def kodi(monkeypatch, tmp_path):
         request = json.loads(text)
         fake.rpcs.append(request["method"])
         return json.dumps({"id": request.get("id"), "jsonrpc": "2.0", "result": "OK"})
-    kodicalls.install(xbmc, fake.home, fake.condition, builtin=fake.builtins.append, rpc=rpc)
+    kodicalls.install(xbmc, fake.home, fake.condition, labels=fake.labels, builtin=fake.builtins.append, rpc=rpc)
     xbmcaddon = types.ModuleType("xbmcaddon")
 
     class Addon(object):
@@ -247,3 +257,120 @@ def test_never_while_a_video_plays_for_an_older_companion_either(kodi):
     kodi.playing = True
     ticks(kodi, service, 5)
     assert asked(kodi) == []
+
+
+# ----- the remote's Home -------------------------------------------------------------------------------------
+
+
+def home(kodi, service, **data):
+    kodi.builtins.clear()
+    service.on_notification("kodyfin.home", "Other.home", json.dumps(data) if data else "")
+
+
+def entry(kodi):
+    return kodi.home.get("kodyfin.entry")
+
+
+def test_the_handshake_says_inicio_plays_its_own_entry_and_no_cover_is_left_from_before(kodi):
+    kodi.home["kodyfin.entry"] = "cover"  # a service that stopped under a cover
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    assert kodi.home["kodyfin.homeapp"] == "1" and kodi.home["kodyfin.homeapp.entry"] == "1"
+    assert entry(kodi) is None
+    service.stop()
+    assert "kodyfin.homeapp.entry" not in kodi.home and "kodyfin.homeapp" not in kodi.home
+
+
+def test_home_inside_kodyfin_moves_inicio_as_kodyfin_moves(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    # The focus deep in Inicio: Seguir viendo at its fifth card, a library row at its twelfth, the apps at their first
+    kodi.labels.update({"Container(5020).CurrentItem": "1", "Container(5000).CurrentItem": "5",
+                        "Container(6003).CurrentItem": "12", "Container(5300).CurrentItem": ""})
+    home(kodi, service, key=True)
+    # Each row back by as many titles as it is from its first, never round its end, then Back-to-the-top's move
+    assert kodi.builtins == ["Control.Move(5000,-4)", "Control.Move(6003,-11)", "SetFocus(5092)"]
+    assert entry(kodi) is None and "kodyfin.homefocus" not in kodi.home
+    assert any("Home in Kodyfin: Inicio from its start" in line for line in kodi.logged)
+
+
+def test_home_inside_kodyfin_from_another_window_opens_inicio_from_its_start(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    kodi.inicio = False  # a page, Buscar, Ajustes
+    home(kodi, service, key=True)
+    assert kodi.builtins == ["ActivateWindow(home)"]
+    assert kodi.home["kodyfin.homefocus"] == "5091"
+
+
+def test_home_inside_kodyfin_is_never_the_last_apps_tile(kodi):
+    # Back from Netflix's tile with no key since: the companion's Home from Netflix waits on its tile, but Home
+    # pressed here asks for Inicio's first
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    service.on_notification("service.kodyfin", "Other.app.com.netflix.ninja", "")
+    back_from_an_app(kodi, service)
+    home(kodi, service, key=True)
+    assert kodi.builtins[-1] == "SetFocus(5092)"
+
+
+def test_home_inside_kodyfin_stops_what_plays_ends_the_screensaver_and_closes_dialogs(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    kodi.playing, kodi.screensaver, kodi.dialog = True, True, True
+    kodi.rpcs.clear()
+    home(kodi, service, key=True)
+    assert kodi.builtins[:2] == ["PlayerControl(Stop)", "Dialog.Close(all,true)"]
+    assert kodi.rpcs == ["Input.ExecuteAction"]  # the key never reached Kodi: its screensaver ends as at one
+
+
+def test_under_the_companions_cover_inicio_hides_first_and_rises_as_it_goes(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    home(kodi, service, cover=True)
+    assert entry(kodi) == "cover"  # Inicio's own ground, unseen under the companion's
+    assert kodi.builtins == ["SetFocus(5091)"]  # back to its start out of sight, as before
+    ticks(kodi, service, 2)
+    assert entry(kodi) == "cover"
+    service.on_notification("kodyfin.home", "Other.entry", "")
+    assert entry(kodi) == "rise"
+    ticks(kodi, service, 0.5, step=0.5)
+    assert entry(kodi) is None
+
+
+def test_inicio_rises_by_itself_if_the_companion_never_says_its_cover_went(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    home(kodi, service, cover=True)
+    ticks(kodi, service, 5)
+    assert entry(kodi) == "cover"
+    ticks(kodi, service, 1.5, step=0.5)
+    assert entry(kodi) is None or entry(kodi) == "rise"
+    ticks(kodi, service, 1, step=0.5)
+    assert entry(kodi) is None
+    assert any("the companion said nothing" in line for line in kodi.logged)
+
+
+def test_an_entry_with_no_cover_changes_nothing(kodi):
+    files(kodi, status=status(kodi))
+    service = started(kodi)
+    service.on_notification("kodyfin.home", "Other.entry", "")
+    assert entry(kodi) is None
+
+
+def test_an_older_companions_home_is_as_before(kodi):
+    files(kodi)
+    service = started(kodi)
+    home(kodi, service)
+    assert kodi.builtins == ["SetFocus(5091)"] and entry(kodi) is None
+    for odd in ("{half", "[1]", json.dumps({"key": "yes", "cover": 1})):
+        kodi.builtins.clear()
+        service.on_notification("kodyfin.home", "Other.home", odd)
+        assert kodi.builtins == ["SetFocus(5091)"] and entry(kodi) is None
+
+
+def test_the_rows_home_sends_back_are_inicios_rows(kodi):
+    sys.path.insert(0, str(ROOT / "tools"))
+    import skin_assets
+    # homeapps.py names them without the skin's tools: the same ids, top to bottom
+    assert list(kodi.module.INICIO_ROWS) == [row.id for row in skin_assets.INICIO]
