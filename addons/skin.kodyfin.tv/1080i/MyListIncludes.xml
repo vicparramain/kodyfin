@@ -34,6 +34,13 @@
   <!-- This opening of the page: the window's row properties belong to it -->
   <!-- The rows the page lists hold their titles (Mi lista comes in whole once they do) -->
   <expression name="ListRowsReady">[!$EXP[ListHasMovies] | Integer.IsGreater(Container(7100).NumItems,0)] + [!$EXP[ListHasShows] | Integer.IsGreater(Container(7200).NumItems,0)] + [!$EXP[ListEmpty] | Integer.IsGreater(Container(7300).NumItems,0)]</expression>
+  <!-- Mi lista in once, whole: what waits for its rows (the page's group, the hero's art and tone) is held
+       at nothing, still loading, until the rows the page lists hold their titles, then fades in in 220 ms.
+       Two one-way fades, so neither plays back -->
+  <include name="ListComesWhole">
+    <animation effect="fade" start="100" end="0" time="0" reversible="false" condition="!$EXP[ListRowsReady]">Conditional</animation>
+    <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="$EXP[ListRowsReady]">Conditional</animation>
+  </include>
   <expression name="ListOwn">String.IsEqual(Window(videos).Property(kodyfin.listfor),Container.Property(kodyfin.t))</expression>
   <!-- Series has the focus, or had it last on this opening -->
   <expression name="ListOnShows">$EXP[ListOwn] + String.IsEqual(Window(videos).Property(kodyfin.listrow),7200) + $EXP[ListHasShows]</expression>
@@ -100,6 +107,7 @@
   <expression name="ListHeroPlot2">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),2)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),2)]</expression>
   <expression name="ListHeroPlot1">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),1)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),1)]</expression>
   <expression name="ListHeroPlot0">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(plotlines),0)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(plotlines),0)]</expression>
+  <expression name="ListHeroHasArt">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Art(fanart))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Art(fanart))]</expression>
   <expression name="ListHeroHasLogo">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Art(clearlogo))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Art(clearlogo))]</expression>
   <expression name="ListHeroHasRating">[$EXP[ListHeroShows] + !String.IsEmpty(Container(7200).ListItem.Property(rating))] | [!$EXP[ListHeroShows] + !String.IsEmpty(Container(7100).ListItem.Property(rating))]</expression>
   <expression name="ListHeroTitleLarge">[$EXP[ListHeroShows] + String.IsEqual(Container(7200).ListItem.Property(titlesize),l)] | [!$EXP[ListHeroShows] + String.IsEqual(Container(7100).ListItem.Property(titlesize),l)]</expression>
@@ -120,7 +128,64 @@
 
   <!-- ===== The page ===== -->
 
+  <!-- The hero's pictures, in a layer of their own before the page's group, as an item page's
+       (PagePictures): inside the group they faded with it, and Kodi fades a group control by control,
+       so the scrims at half their alpha let the art's straight edges through half way, a frame round
+       the art as Mi lista came and went; and the tone lay under every backdrop, a box of colour until
+       the picture came. Here the art fades in by its fadetime once it is ready, over the page's ground,
+       and fades out with the page (PageClose); with the page, the art and the tone wait for the rows,
+       faded but loading, and come in with them (ListComesWhole); the tone shows only for a title with
+       no art; the scrims never fade, the ground over the ground until art comes under them. Each hides
+       by its own visible while Mi lista is not the page, so Kodi lets its picture go (a control in a
+       hidden group keeps it). -->
+  <expression name="ListHeroOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListEmpty]</expression>
+  <include name="MyListPictures">
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>1400</width>
+      <height>820</height>
+      <texture background="true">$VAR[ListHeroTone]</texture>
+      <aspectratio>stretch</aspectratio>
+      <fadetime>300</fadetime>
+      <visible>$EXP[ListHeroOn] + !$EXP[ListHeroHasArt]</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
+      <include>PageClose</include>
+      <include>ListComesWhole</include>
+    </control>
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>1400</width>
+      <height>820</height>
+      <texture background="true">$VAR[ListHeroArt]</texture>
+      <aspectratio>scale</aspectratio>
+      <fadetime>300</fadetime>
+      <visible>$EXP[ListHeroOn]</visible>
+      <include>PageClose</include>
+      <include>ListComesWhole</include>
+    </control>
+    <control type="image">
+      <left>520</left>
+      <top>0</top>
+      <width>860</width>
+      <height>820</height>
+      <texture colordiffuse="ground">scrims/hero-left.png</texture>
+      <visible>$EXP[ListHeroOn]</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>400</top>
+      <width>1920</width>
+      <height>420</height>
+      <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
+      <visible>$EXP[ListHeroOn]</visible>
+    </control>
+  </include>
+
   <include name="MyListPage">
+    <include>MyListPictures</include>
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
@@ -131,44 +196,11 @@
            (ListRowsReady), then one fade; the rail's dots stand in meanwhile. A row reloading keeps
            its titles (a list keeps its items while its new path loads), and Back from a title finds
            them there, so neither waits. -->
-      <animation effect="fade" start="100" end="0" time="0" reversible="false" condition="!$EXP[ListRowsReady]">Conditional</animation>
-      <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="$EXP[ListRowsReady]">Conditional</animation>
+      <include>ListComesWhole</include>
 
-      <!-- The hero of the focused title, its art with the fallback tone under it -->
+      <!-- The hero of the focused title (its pictures: MyListPictures) -->
       <control type="group">
         <visible>!$EXP[ListEmpty]</visible>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>1400</width>
-          <height>820</height>
-          <texture background="true">$VAR[ListHeroTone]</texture>
-          <aspectratio>stretch</aspectratio>
-          <fadetime>300</fadetime>
-        </control>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>1400</width>
-          <height>820</height>
-          <texture background="true">$VAR[ListHeroArt]</texture>
-          <aspectratio>scale</aspectratio>
-          <fadetime>300</fadetime>
-        </control>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>860</width>
-          <height>820</height>
-          <texture colordiffuse="ground">scrims/hero-left.png</texture>
-        </control>
-        <control type="image">
-          <left>0</left>
-          <top>400</top>
-          <width>1920</width>
-          <height>420</height>
-          <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
-        </control>
         <!-- The clear logo, or the name in the display font. Kodi sets text lower in its box than CSS
              does: tops are 26 px above the mockup's, as on Inicio. The logo keeps clear of the clock's line,
              as Inicio's does. -->
