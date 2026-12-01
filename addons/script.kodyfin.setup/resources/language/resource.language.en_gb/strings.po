@@ -722,3 +722,11 @@ msgstr ""
 msgctxt "#32187"
 msgid "Kodi is already in Spanish from Spain, with the 24-hour clock and Kodyfin's look."
 msgstr ""
+
+msgctxt "#32199"
+msgid "Jellyfin's repository"
+msgstr ""
+
+msgctxt "#32200"
+msgid "Turned off: JellyCon keeps its version"
+msgstr ""
