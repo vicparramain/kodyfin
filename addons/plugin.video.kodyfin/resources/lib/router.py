@@ -646,8 +646,9 @@ def continue_row(api, localised):
         listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
                                 (marks.labels.get(kind, ""), ("", "")))
         listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
-        if mixed:  # where it is, among the services' cards: Kodyfin's K. (SourceMark)
-            listed_item.setProperties({"source": "kodyfin", "marked": "true"})
+        if mixed:  # where it is, among the services' cards: Kodyfin's K. (SourceMark); what dates it, in ms
+            listed_item.setProperties({"source": "kodyfin", "marked": "true",
+                                       "activity": str(rows.epoch_ms(entry.when))})
         listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         labelled.append((card.item_id, card.title, kind))
     announce(labelled, marks)

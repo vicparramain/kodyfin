@@ -109,6 +109,7 @@ def item(card, found_cards, localised, strings):
         # Its picture carries its title, as a thumb does; without one, the title over its tone
         "titlemode": "none" if card.image else "text", "titlesize": shown.title_size,
         "tone": present.tone({"Id": key}), "hidekey": key, "hidemark": marker,
+        "activity": str(card.last),  # what the merge dated it by, in ms (Kodyfin's cards carry theirs)
     })
     tag = listed.getVideoInfoTag()
     tag.setTitle(card.title)
