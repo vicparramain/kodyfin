@@ -992,8 +992,11 @@ class Bridge(object):
             # ----- what each serves -----
 
             def state(self):
-                return {"paired": self.paired(), "free": bridge.usable(), "max": MAX_FILE, "keep": KEEP_FREE,
-                        "uploads": MAX_UPLOADS, "extensions": sorted(games.ACCEPTED), "open": bridge.pairing.is_open}
+                """What the page needs to start: the room left only for a paired browser."""
+                paired = self.paired()
+                return {"paired": paired, "free": bridge.usable() if paired else 0, "max": MAX_FILE,
+                        "keep": KEEP_FREE, "uploads": MAX_UPLOADS, "extensions": sorted(games.ACCEPTED),
+                        "open": bridge.pairing.is_open}
 
             def serve_page(self):
                 nonce = secrets.token_urlsafe(16)
