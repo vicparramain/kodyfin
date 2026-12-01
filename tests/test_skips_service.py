@@ -9,6 +9,7 @@ import threading
 import types
 from pathlib import Path
 
+import kodicalls
 import pytest
 
 from kodyfin import segments, skipping
@@ -62,24 +63,10 @@ def kodi(monkeypatch, tmp_path):
     xbmc.LOGINFO, xbmc.LOGWARNING, xbmc.LOGERROR = 1, 2, 3
     xbmc.ISO_639_1, xbmc.ISO_639_2 = 0, 1
     xbmc.log = lambda message, level=1: fake.logged.append(message)
-    xbmc.getCondVisibility = lambda condition: fake.conditions.get(condition, False)
     xbmc.getLanguage = lambda form=0: "es" if form == 0 else "spa"
-    xbmc.executebuiltin = lambda command: None
+    # Window(Home) and the conditions as the service reads them, with no GUI lock (resources/lib/nolock.py)
+    kodicalls.install(xbmc, fake.home, fake.conditions, builtin=lambda command: None)
     xbmcgui = types.ModuleType("xbmcgui")
-
-    class Window(object):
-        def __init__(self, window_id):
-            pass
-
-        def getProperty(self, key):
-            return fake.home.get(key, "")
-
-        def setProperty(self, key, value):
-            fake.home[key] = value
-
-        def clearProperty(self, key):
-            fake.home.pop(key, None)
-    xbmcgui.Window = Window
     xbmcaddon = types.ModuleType("xbmcaddon")
 
     class Addon(object):
@@ -101,6 +88,7 @@ def kodi(monkeypatch, tmp_path):
     for name, module in (("xbmc", xbmc), ("xbmcgui", xbmcgui), ("xbmcaddon", xbmcaddon), ("xbmcvfs", xbmcvfs),
                          ("resources", resources), ("resources.lib", lib), ("resources.lib.aipass", aipass)):
         monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", lib)
     for name in ("recaps", "skips"):
         spec = importlib.util.spec_from_file_location("resources.lib." + name, LIB / (name + ".py"))
         module = importlib.util.module_from_spec(spec)
