@@ -184,6 +184,31 @@ def test_the_host_must_be_an_address(host, ok):
     assert sendgames.host_is_address(host) is ok
 
 
+@pytest.mark.parametrize("address, shown", [
+    ("192.168.1.50", True), ("10.0.0.5", True), ("172.20.1.1", True), (" 192.168.1.50 ", True),
+    ("127.0.0.1", False), ("169.254.3.4", False), ("100.64.1.2", False), ("8.8.8.8", False),
+    ("fd12::1", False), ("fe80::1", False), ("Ocupado", False), ("Busy", False), ("", False), (None, False),
+])
+def test_the_page_s_address(address, shown):
+    assert sendgames.shown_address(address) is shown
+
+
+def test_the_first_address_that_will_do():
+    asked = []
+
+    def own():
+        asked.append("own")
+        return ["127.0.0.1", "192.168.1.77"]
+    assert sendgames.page_address(["Ocupado", lambda: "100.64.1.2", own]) == "192.168.1.77"
+    assert sendgames.page_address(["192.168.1.50", own]) == "192.168.1.50" and asked == ["own"]  # no more asked
+    assert sendgames.page_address(["", lambda: "", lambda: []]) == ""
+
+
+def test_the_system_s_addresses_are_plain():
+    assert isinstance(sendgames.route_address(), str)
+    assert all(isinstance(address, str) for address in sendgames.own_addresses())
+
+
 def test_origins():
     assert sendgames.same_origin(None, "192.168.1.50:8090")
     assert sendgames.same_origin("http://192.168.1.50:8090", "192.168.1.50:8090")
