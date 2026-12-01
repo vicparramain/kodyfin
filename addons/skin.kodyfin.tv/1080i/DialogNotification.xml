@@ -24,10 +24,10 @@
         <effect type="fade" start="100" end="0" time="180"/>
       </animation>
       <!-- Below the OSD's clock and end time, on its margin, while the OSD shows -->
-      <animation effect="slide" end="-24,64" time="200" tween="cubic" easing="out" condition="Window.IsVisible(videoosd)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="-24,64"/><param name="condition" value="Window.IsVisible(videoosd)"/><param name="time" value="200"/></include>
       <!-- Left of a side panel (the player's, the subtitle search, the technical details), which
            it would cover: an add-on's toast as it searches -->
-      <animation effect="slide" end="-680,0" time="200" tween="cubic" easing="out" condition="!String.IsEmpty(Window(Home).Property(kodyfin.osdpanel)) | Window.IsVisible(subtitlesearch) | Window.IsVisible(playerprocessinfo)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="-680,0"/><param name="condition" value="!String.IsEmpty(Window(Home).Property(kodyfin.osdpanel)) | Window.IsVisible(subtitlesearch) | Window.IsVisible(playerprocessinfo)"/><param name="time" value="200"/></include>
       <!-- The box holds the message's lines: one, two, or three (27 px each, label22), as the copies of
            the message out of sight measure it (9411 and 9412, one and two lines tall: Container(id).
            HasNext when it needs more). Kodi ends a cut line with no ellipsis when it wraps, so the box

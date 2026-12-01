@@ -549,7 +549,7 @@
             <width>244</width>
             <height>126</height>
             <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -594,6 +594,7 @@
       <focusedlayout width="94" height="136">
         <control type="group">
           <animation effect="zoom" start="100" end="110" center="47,42" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <animation effect="zoom" start="110" end="100" center="47,42" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
           <include>AjustesSwatch</include>
           <control type="image">
             <left>9</left>
@@ -601,7 +602,7 @@
             <width>76</width>
             <height>76</height>
             <texture colordiffuse="text">settings/swatch-ring.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
