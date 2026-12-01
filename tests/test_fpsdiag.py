@@ -391,3 +391,15 @@ def test_framecost_counts_fewer_rows_worked_with_rows_asleep():
     assert framecost.awake("!Integer.IsGreater({0},3) + Integer.IsGreaterOrEqual({0},1)".format(framecost.ROW), 2)
     assert not framecost.awake("!Integer.IsGreater({0},3)".format(framecost.ROW), 4)
     assert framecost.awake(None, 9) and framecost.awake("$EXP[CarouselOn]", 0)
+
+
+def test_the_screensaver_variant_hides_home_only_under_it():
+    home = fpsdiag.read_text(SKIN_DIR / "1080i" / "Home.xml")
+    hidden = fpsdiag.home_hidden_under_saver(home)
+    ET.fromstring(hidden.encode("utf-8"))
+    gone, added = changed_lines(home, hidden)
+    assert len(gone) == len(added) == 1 and gone.pop().strip() == '<control type="group">'
+    assert "fpsdiagsaver" in added.pop()
+    timers = fpsdiag.saver_timer(fpsdiag.read_text(SKIN_DIR / "1080i" / "Timers.xml"))
+    assert "<name>fpsdiagsaver</name>" in timers
+    ET.fromstring(timers.encode("utf-8"))
