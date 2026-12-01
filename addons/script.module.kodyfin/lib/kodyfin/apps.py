@@ -343,14 +343,16 @@ def server_has(card, copies, hidden_libraries=()):
     """Whether the server has a card's title for certain, so Jellyfin's wins and the card goes: among the
     index's copies ((title, type, year, group, library) rows, the like_pattern finds), those of the same
     title (title_key), the same type (card_type) and, when the card gives one, the same year, outside the
-    libraries Kodyfin never shows, are all one title (one duplicate group). Several titles that could be
-    it, with none certain, keep the card, as does none."""
+    libraries Kodyfin never shows, are all one title: one duplicate group (the copies of a title in several
+    libraries, whatever year each says), or one year (a copy the server could not identify, grouped apart
+    by its title and year). Several titles that could be it, of other groups and years (Matrix of 1999 and
+    of 2021 for a card that names no year), keep the card, as does none."""
     name, kind, year = title_key(card.title), card_type(card), card_year(card)
     hidden = set(hidden_libraries)
-    groups = {group for title, item_type, item_year, group, library in copies
-              if item_type == kind and library not in hidden and (year is None or item_year == year)
-              and title_key(title) == name}
-    return len(groups) == 1
+    found = [(group, item_year) for title, item_type, item_year, group, library in copies
+             if item_type == kind and library not in hidden and (year is None or item_year == year)
+             and title_key(title) == name]
+    return bool(found) and (len({group for group, _ in found}) == 1 or len({item_year for _, item_year in found}) == 1)
 
 
 def service_cards(cards, services, shown_titles=(), labels=None, hidden=None):
