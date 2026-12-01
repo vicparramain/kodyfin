@@ -298,11 +298,12 @@ class Scrobbler(object):
 
 
 class Live(threading.Thread):
-    """Scrobbles as they come, then the outbox's ratings and the plays waiting for the history."""
+    """Scrobbles as they come, then the outbox's ratings and the plays waiting for the history. held:
+    whether the frame-rate diagnosis holds Trakt (service.py's DIAG): what comes meanwhile waits."""
 
-    def __init__(self, session, state):
+    def __init__(self, session, state, held=lambda: False):
         super().__init__(name="kodyfin-trakt", daemon=True)
-        self.session, self.state = session, state
+        self.session, self.state, self.held = session, state, held
         self.events = queue.Queue()
         self.next_look = 0.0
 
@@ -313,6 +314,10 @@ class Live(threading.Thread):
     def run(self):
         monitor = xbmc.Monitor()
         while not monitor.abortRequested():
+            if self.held():
+                if monitor.waitForAbort(1.0):
+                    break
+                continue
             try:
                 event = self.events.get(timeout=1.0)
             except queue.Empty:
