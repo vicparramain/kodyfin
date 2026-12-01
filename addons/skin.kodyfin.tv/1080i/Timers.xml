@@ -54,6 +54,22 @@
     <onstop condition="Window.IsActive(videos) + !String.IsEmpty(Window(videos).Property(kodyfin.opening))">ClearProperty(kodyfin.opening,videos)</onstop>
     <stop>String.IsEmpty(Window(videos).Property(kodyfin.opening)) | !Window.IsActive(videos) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(pageopening),1)</stop>
   </timer>
+  <!-- The focus left on the video window's hidden default after a page's listing came: a Back while
+       a page was still fading in hid its focused button, Kodi gave 9900 the focus while the listing
+       loaded, and 9900 had no page then to send it to (the probe's series-similar-quick: the keys
+       went nowhere). Once the page is on show it goes where 9900 sends it as a page opens. -->
+  <timer>
+    <name>pagefocus</name>
+    <description>Give a page the focus its window's default kept while the page loaded</description>
+    <start>Window.IsActive(videos) + Control.HasFocus(9900) + !System.HasActiveModalDialog + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath) + String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)</start>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onstart>
+    <stop>!Control.HasFocus(9900) | !Window.IsActive(videos)</stop>
+  </timer>
   <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
        on show, then put away (kodyfin.noticeoff: the text stays while it fades out), so it never
        comes back. The plugin clears noticeoff with each new one. -->
