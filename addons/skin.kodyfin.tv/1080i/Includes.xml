@@ -774,7 +774,8 @@
   <!-- Where a title is (L31, Mi lista para todo), at the watched mark's place: in Mi lista, Kodyfin's K.
        on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
        sources), its dot the accent, and on the titles from elsewhere their service's official logo
-       (ListItem.Property(logo): TMDb's, at w45), cut to the chip's corners with a faint edge; the person
+       (ListItem.Property(logo): service.kodyfin's 64 px copy of TMDb's w92, kodyfin.marks, else TMDb's
+       w45), cut to the chip's corners with a faint edge; the person
        page's titles on the user's services carry their logo too, and Seguir viendo's cards while the row
        mixes in other services (L17, CardBody). Only these rows set them; a watched title of the server
        keeps its watched mark instead (only Kodyfin's are ever watched). -->
