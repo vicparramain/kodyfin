@@ -508,7 +508,9 @@
        at the corners, whose anti-aliased pixels would add up with a layer of the same mask drawn the same
        size (a light rim); 2 px in, the plate's corner lies under the picture's opaque part (0.3 % of it
        shows there at most, against 25 % at the same size). A card without a picture keeps its tone,
-       full size. -->
+       full size. Its picture is in by then, mostly: 1.5 s after the card is made (its layout: as it
+       comes into view, or its row loads) the plate fades away under it, and Kodi draws nothing of a
+       control at no opacity (CGUIControl::DoProcess culls it), so a card on show costs no layer more. -->
   <include name="PicturePlate">
     <param name="left" default="2"/>
     <param name="top" default="2"/>
@@ -524,6 +526,7 @@
         <height>$PARAM[height]</height>
         <texture colordiffuse="avatar">$PARAM[mask]</texture>
         <aspectratio>stretch</aspectratio>
+        <animation effect="fade" start="100" end="0" delay="1500" time="200" condition="$PARAM[visible]">Conditional</animation>
         <visible>$PARAM[visible]</visible>
       </control>
     </definition>
