@@ -2,6 +2,7 @@
 control, so scrims fading with the art under them let its straight edges through; a placeholder under
 a picture shows until the picture is ready)."""
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -225,3 +226,24 @@ def test_the_person_pages_rows_wait_for_their_own_person():
         heading = parents[line]
         assert any(inc.get("content") == "RowFresh" and inc.find("param").get("value") == "$EXP[{}]".format(name)
                    for inc in heading.findall("include")), list_id
+
+
+def test_a_focus_9900_kept_while_a_page_loaded_goes_where_9900_sends_it():
+    # Back while a page was still fading in hid its focused button; Kodi gave the window's hidden default
+    # (9900) the focus while the next listing loaded, and 9900 had no page then to send it to: the keys went
+    # nowhere. Timers.xml's pagefocus sends it on once a page is on show, as 9900 does as a page opens.
+    window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
+    default = next(control for control in window.iter("control") if control.get("id") == "9900")
+    sends = {}
+    for node in default.findall("onfocus"):
+        page = re.search(r"kodyfin\.page\),(\w+)\)", node.get("condition") or "")
+        if page and (node.text or "").startswith("SetFocus("):
+            sends[page.group(1)] = node.text
+    timer = next(timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")
+                 if timer.findtext("name") == "pagefocus")
+    timer_sends = {re.search(r"kodyfin\.page\),(\w+)\)", node.get("condition")).group(1): node.text
+                   for node in timer.findall("onstart")}
+    assert timer_sends == sends and set(sends) >= {"movie", "series", "library", "person", "mylist"}
+    start = timer.findtext("start")
+    assert "Control.HasFocus(9900)" in start and "String.IsEmpty(Window(videos).Property(kodyfin.opening))" in start
+    assert timer.findtext("stop") == "!Control.HasFocus(9900) | !Window.IsActive(videos)"
