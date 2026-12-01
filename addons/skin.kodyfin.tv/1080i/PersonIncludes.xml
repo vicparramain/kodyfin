@@ -434,7 +434,9 @@
        page follows another without an item page between them, so one photo is enough (an item page's
        pictures take two sets, PagePictures). -->
   <include name="PersonPhoto">
+    <!-- Where the page's header is: beside the rail, as PersonPage's group -->
     <control type="group">
+      <left>72</left>
       <top>28</top>
       <include content="Rise"><param name="offset" value="0,-360"/><param name="condition" value="Control.HasFocus(830) + $EXP[PersonRow1]"/></include>
       <control type="group">
