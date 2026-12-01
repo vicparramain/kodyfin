@@ -175,11 +175,14 @@
   </timer>
   <!-- The rail (Rail in Includes.xml): Mi lista opened from another page of the video window (a
        Container.Update, no window opening) comes in once its listing is the page's; any rest's name
-       still set after 4 s goes, so no page stays faded -->
+       still set after 4 s goes, so no page stays faded. Only a rest bound for Mi lista (the name is the
+       place's: kodyfin.rail's fading): a rest leaving Mi lista for Inicio or Ajustes met this too, as Mi
+       lista was still the page, and brought it back half way through its fade, its hero's art with it,
+       before the next place came (motion_probe's rail-hero and rail-settings, 1 December 2026). -->
   <timer>
     <name>railarrived</name>
     <description>Mi lista under the rail: its page fades in once its listing is the page's</description>
-    <start>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <start>String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
     <onstart>ClearProperty(kodyfin.rail.going,home)</onstart>
     <stop>String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</stop>
   </timer>
