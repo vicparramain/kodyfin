@@ -234,16 +234,15 @@ def test_a_focus_9900_kept_while_a_page_loaded_goes_where_9900_sends_it():
     # nowhere. Timers.xml's pagefocus sends it on once a page is on show, as 9900 does as a page opens.
     window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
     default = next(control for control in window.iter("control") if control.get("id") == "9900")
-    sends = {}
-    for node in default.findall("onfocus"):
-        page = re.search(r"kodyfin\.page\),(\w+)\)", node.get("condition") or "")
-        if page and (node.text or "").startswith("SetFocus("):
-            sends[page.group(1)] = node.text
+    away = ("!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + "
+            "!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + ")
+    sends = {node.get("condition")[len(away):]: node.text for node in default.findall("onfocus")
+             if (node.get("condition") or "").startswith(away) and "kodyfin.page)," in node.get("condition")}
     timer = next(timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")
                  if timer.findtext("name") == "pagefocus")
-    timer_sends = {re.search(r"kodyfin\.page\),(\w+)\)", node.get("condition")).group(1): node.text
-                   for node in timer.findall("onstart")}
-    assert timer_sends == sends and set(sends) >= {"movie", "series", "library", "person", "mylist"}
+    timer_sends = {node.get("condition"): node.text for node in timer.findall("onstart")}
+    pages = {re.search(r"kodyfin\.page\),(\w+)\)", condition).group(1) for condition in sends}
+    assert timer_sends == sends and pages >= {"movie", "series", "library", "person", "mylist", "games"}
     start = timer.findtext("start")
     assert "Control.HasFocus(9900)" in start and "String.IsEmpty(Window(videos).Property(kodyfin.opening))" in start
     assert timer.findtext("stop") == "!Control.HasFocus(9900) | !Window.IsActive(videos)"
