@@ -365,7 +365,8 @@ CORNER_DARK, CORNER_FROM = 0.85, 0.3
 # A landscape card (Seguir viendo, an episode) and its progress bar along its bottom; a still in the
 # player's Episodios panel and its bar (build_textures)
 CARD_SIZE, CARD_RADIUS, CARD_BAR = (352, 198), 14, 6
-STILL_ROW, STILL_ROW_RADIUS, STILL_BAR = (128, 72), 12 * 128 / 288, 4
+# (160x90 since the player's panels grew, 1 December 2026), the fill's curved start STILL_CURVE wide
+STILL_ROW, STILL_ROW_RADIUS, STILL_BAR, STILL_CURVE = (160, 90), 12 * 160 / 288, 5, 7
 
 
 def build_textures():
@@ -400,22 +401,23 @@ def build_textures():
     track = strip.copy()
     track.paste(0, (0, 0, CARD_RADIUS, CARD_BAR))
     save(white(track), "shapes/card-bar-track.png")
-    # The Episodios panel's stills (PlayerIncludes.xml): 128x72, the 288x162 still's radius 12
-    # scaled, its own mask so it is drawn 1:1, and its 4 px bar the same way, its fill in steps of
-    # 13 px from 5 %: the track (its left 6 px the fill's, cut from the still too), the fill's left
-    # end (9-slice, border 6), and from 95 % the whole strip, the still stopping above it
+    # The Episodios panel's stills (PlayerIncludes.xml): 160x90, the 288x162 still's radius 12
+    # scaled, its own mask so it is drawn 1:1, and its 5 px bar the same way, its fill in steps of
+    # 16 px from 5 %: the track (its left 7 px the fill's, cut from the still too), the fill's left
+    # end (9-slice, border 7), and from 95 % the whole strip, the still stopping above it
     row_still = rounded_mask(*STILL_ROW, STILL_ROW_RADIUS)
     save(white(row_still), "masks/still-row.png")
     w, h = STILL_ROW
-    for name, box in (("still-row-cut", (0, h - STILL_BAR + 1, 6, h)), ("still-row-top", (0, h - STILL_BAR + 1, w, h))):
+    for name, box in (("still-row-cut", (0, h - STILL_BAR + 1, STILL_CURVE, h)),
+                      ("still-row-top", (0, h - STILL_BAR + 1, w, h))):
         cut = row_still.copy()
         cut.paste(0, box)
         save(white(cut), "masks/{}.png".format(name))
     strip = row_still.crop((0, h - STILL_BAR, w, h))
     save(white(strip), "shapes/still-bar.png")
-    save(white(strip.crop((0, 0, 8, STILL_BAR))), "shapes/still-bar-left.png")
+    save(white(strip.crop((0, 0, STILL_CURVE + 2, STILL_BAR))), "shapes/still-bar-left.png")
     track = strip.copy()
-    track.paste(0, (0, 0, 6, STILL_BAR))
+    track.paste(0, (0, 0, STILL_CURVE, STILL_BAR))
     save(white(track), "shapes/still-bar-track.png")
     # The carousel's dots (mockup 108): a 10 px dot drawn 1:1, and its halves, the ends of the pill
     # of the pick on show (CarouselIncludes.xml), which keeps round ends at every width.
@@ -1867,8 +1869,9 @@ def build_player():
     # The seek bar's chapter ticks (mockup 65): 2x12 px, coloured by the skin; the ranges control
     # takes the same texture, clear, as its background, so it neither scales nor shifts the tick
     save(white(rounded_mask(2, 12, 1)), "osd/tick.png")
-    # A switch's track in the Audio y subtítulos panel (mockup 71): 56x32, round ends
-    save(white(rounded_mask(56, 32, 16)), "osd/switch.png")
+    # A switch's track in the Audio y subtítulos panel (mockup 71): 64x36 since the player's panels
+    # grew (56x32 on the board), round ends
+    save(white(rounded_mask(64, 36, 18)), "osd/switch.png")
     # The pause screen (mockup 70): over the frame dimmed by half, the left darker where the text
     # sits, rgba(5,6,8) .60 to .45 at 55 % and clear at 1300 px
     save(gradient_strip([(0, 0.6), (0.55, 0.45), (1, 0)], 256, vertical=False, color=(5, 6, 8)),

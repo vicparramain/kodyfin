@@ -62,7 +62,7 @@
           <width>auto</width>
           <height>80</height>
           <aligny>center</aligny>
-          <font>metasmall</font>
+          <font>osdmeta</font>
           <textcolor>dark.body</textcolor>
           <shadowcolor>chip</shadowcolor>
           <label>$INFO[Window(Home).Property(kodyfin.offer.note)]</label>
