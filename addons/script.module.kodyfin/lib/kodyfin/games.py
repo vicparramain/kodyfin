@@ -1097,3 +1097,156 @@ def launch_path(path, core, temp):
     except (OSError, KeyError, zipfile.BadZipFile):
         return path
     return target
+
+
+# ----- the cores' options: Nintendo 64's CPU core ----------------------------------------------------------
+# Every N64 core Kodi offers 32-bit Android (mupen64plus-nx, mupen64plus, parallel_n64) recompiles the game's
+# code with new_dynarec, which ends the whole process when a block runs to its length limit on a branch:
+# "oops, branch at end of block with no delay slot" and exit(1) (new_dynarec.c), and Kodi with it. On the TV
+# the N64brew Game Jam 2024 did so (1 December 2026; the joystick thread then aborted on a destroyed mutex).
+# Such long blocks come from modern compilers' code (libdragon homebrew, the jam's); the cartridges Nintendo
+# licensed run on the recompiler, and need its speed. The cached interpreter (portable C) has no such exit.
+# So Kodyfin sets the CPU core before each start: the recompiler for a cartridge that boots with one of
+# Nintendo's IPL3 (the sums mupen64plus' cic.c knows) and names a region, the interpreter for anything else
+# and for a game that once took Kodi down (UNSAFE, kept by the service from START_MARK).
+CPU_OPTION = {  # core: (its setting, the recompiler, the interpreter)
+    "game.libretro.mupen64plus-nx": ("mupen64plus-cpucore", "dynamic_recompiler", "cached_interpreter"),
+    "game.libretro.mupen64plus": ("mupen64plus-cpucore", "dynamic_recompiler", "cached_interpreter"),
+    "game.libretro.parallel_n64": ("parallel-n64-cpucore", "dynamic_recompiler_ari64", "cached_interpreter"),
+}
+# The IPL3 (ROM bytes 0x40 to 0x1000) summed as 1008 big-endian words: mupen64plus-core's
+# init_cic_using_ipl3 (device/pif/cic.c), Nintendo's CIC 6101 to 6106, 7101 to 7106, 5101, 5167, 8303, 8401, 8501
+NINTENDO_IPL3 = frozenset((
+    0xD057C85244, 0xD0027FDF31, 0xCFFB631223, 0xD6497E414B, 0x11A49F60E96, 0xD6D5BE5580, 0x1053BC19870,
+    0xA5F80BF620, 0xD2E53EF008, 0xD2E53EF39F, 0xD2E53E5DDA))
+N64_FIRST_WORD = {b"\x80\x37\x12\x40": "z64", b"\x37\x80\x40\x12": "v64", b"\x40\x12\x37\x80": "n64"}
+START_MARK = "games-start.json"  # in service.kodyfin's profile: a start on the recompiler, until it ends
+UNSAFE = "games-unsafe.json"  # {path: title} of the games that took Kodi down: the interpreter for them
+
+
+def n64_head(path):
+    """The ROM's first 4 KiB in .z64 order (big-endian), from the file or a zip's one game; None when it
+    cannot be read or is no N64 ROM. .v64 swaps each pair of bytes, .n64 each word's four."""
+    try:
+        if extension(path) == ".zip":
+            inside = zip_game(path)
+            if not inside:
+                return None
+            with zipfile.ZipFile(path) as packed, packed.open(inside[0]) as member:
+                head = member.read(0x1000)
+        else:
+            with open(path, "rb") as handle:
+                head = handle.read(0x1000)
+    except (OSError, KeyError, zipfile.BadZipFile, ValueError, RuntimeError):
+        return None
+    order = N64_FIRST_WORD.get(head[:4])
+    if len(head) < 0x1000 or not order:
+        return None
+    if order == "v64":
+        swapped = bytearray(head)
+        swapped[0::2], swapped[1::2] = head[1::2], head[0::2]
+        return bytes(swapped)
+    if order == "n64":
+        return b"".join(head[at:at + 4][::-1] for at in range(0, len(head), 4))
+    return head
+
+
+def licensed_n64(path):
+    """Whether a ROM boots with one of Nintendo's IPL3 and names a region (a letter at 0x3E), as the
+    cartridges Nintendo licensed do; homebrew boots with its own (libdragon's since 2023) or names none."""
+    head = n64_head(path)
+    if head is None:
+        return False
+    return sum(struct.unpack(">1008I", head[0x40:0x1000])) in NINTENDO_IPL3 and head[0x3E:0x3F].isalpha()
+
+
+def core_options(core, path, unsafe=()):
+    """{setting: value} to set on a core before it starts a game: Nintendo 64's CPU core (above); none for
+    the other cores."""
+    option = CPU_OPTION.get(core)
+    if not option:
+        return {}
+    setting, recompiler, interpreter = option
+    return {setting: recompiler if path not in unsafe and licensed_n64(path) else interpreter}
+
+
+def recompiles(core, options):
+    """Whether a start with these options runs the recompiler that can end Kodi's process."""
+    option = CPU_OPTION.get(core)
+    return bool(option) and options.get(option[0]) == option[1]
+
+
+# ----- Seguir jugando, favourites and Juegos' order --------------------------------------------------------
+# Kodi keeps a game's savestates (<UTC time>.sav and its .jpg) in a folder of special://profile/games named
+# <file name>_<CRC of the path's last three parts> (CGameUtils::GetGameFolder, Kodi 22), and loads one only
+# when the game starts with no core named: it then asks which (DialogSelect.xml as window 10830, the newest
+# first), which the skin answers with the newest while Juegos resumes. Kodyfin notes when each game was last
+# started (the plugin's games-played.json) and the household's favourites (games-favourites.json), by the
+# game's key, so its versions share them.
+SORTS = ("recent", "title", "system", "added")  # Juegos' orders: recent (Jugados hace poco) first
+SAVES_DIALOG = 10830  # WINDOW_DIALOG_GAME_SAVES
+
+
+def kodi_crc(text):
+    """Kodi's Crc32 (utils/Crc32.cpp) of a text's UTF-8 bytes: polynomial 0x04C11DB7, not reflected, from
+    0xFFFFFFFF, no final XOR."""
+    crc = 0xFFFFFFFF
+    for byte in text.encode("utf-8"):
+        crc ^= byte << 24
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF if crc & 0x80000000 else (crc << 1) & 0xFFFFFFFF
+    return crc
+
+
+def _path_parts(path):
+    parts = [part for part in re.split(r"[\\/]", path) if part]
+    if parts and re.match(r"^[A-Za-z]:$", parts[0]):  # a Windows drive is where the library is, not part of it
+        parts = parts[1:]
+    return parts
+
+
+def save_key(kodi_path):
+    """The last three parts of the path Kodi was given for a game, as it keys the game's saves: a game inside
+    a zip (zip://<the zip's path, encoded>/<member>) continues the zip's own path."""
+    from urllib.parse import unquote
+    if kodi_path.startswith("zip://"):
+        archive, _, member = kodi_path[len("zip://"):].partition("/")
+        parts = _path_parts(unquote(archive)) + _path_parts(member)
+    else:
+        parts = _path_parts(kodi_path)
+    return "/".join(parts[-3:])
+
+
+def newest_save(saves_root, kodi_path):
+    """The newest savestate Kodi keeps for the game it is given as kodi_path, or None (saves_root:
+    special://profile/games)."""
+    suffix = "_{:08x}".format(kodi_crc(save_key(kodi_path)))
+    best = None
+    try:
+        folders = [name for name in os.listdir(saves_root) if name.endswith(suffix)]
+    except OSError:
+        return None
+    for folder in folders:
+        try:
+            names = os.listdir(os.path.join(saves_root, folder))
+        except OSError:
+            continue
+        for name in names:  # named by their UTC time: the greatest name is the newest
+            if name.lower().endswith(".sav") and (best is None or name > os.path.basename(best)):
+                best = os.path.join(saves_root, folder, name)
+    return best
+
+
+def sort_games(listed, how, played=None):
+    """Juegos' games in an order of SORTS: recent, the games started last first and then the others as the
+    index has them (by system, then title); title; system, the index's own order; added, the newest files
+    first. listed: the index's games; played: {game key: when last started}."""
+    played = played or {}
+    if how == "title":
+        return sorted(listed, key=lambda game: _fold(game["title"]))
+    if how == "added":
+        return sorted(listed, key=lambda game: -game.get("added", 0))
+    if how == "recent":
+        started = sorted((game for game in listed if game["key"] in played), key=lambda game: -played[game["key"]])
+        return started + [game for game in listed if game["key"] not in played]
+    return list(listed)
