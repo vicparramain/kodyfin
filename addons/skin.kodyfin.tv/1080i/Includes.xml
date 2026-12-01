@@ -1544,9 +1544,14 @@
 
   <!-- The video window's place on the rail (Rail): Mi lista while it is the page, else the place
        the page was opened from (kodyfin.rail.place: Home's onload, Buscar's and Ajustes' Python, Mi
-       lista's opening), Inicio when none -->
-  <expression name="RailMylist">String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
-  <expression name="RailSearch">!String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
+       lista's opening), Inicio when none. Mi lista is the page only while its listing is the window's
+       (PageCurrent, as Mi lista's own page reads it): the window opens again with its last listing's
+       properties until the next page's come, so a page opened from Inicio or Buscar right after Mi
+       lista marked Mi lista for that moment (170 ms on the TV: the user's "el botón de inicio salta
+       visualmente a mi lista y luego vuelve a inicio", 1 December 2026). -->
+  <expression name="MylistPageOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</expression>
+  <expression name="RailMylist">$EXP[MylistPageOn] | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
+  <expression name="RailSearch">!$EXP[MylistPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <expression name="RailHome">!$EXP[RailMylist] + !String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <!-- A page of ours is drawn only while its listing is the window's: the video window keeps the
        last listing's properties when it closes, and opened for another page it drew the last one
