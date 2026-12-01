@@ -23,8 +23,8 @@ ADDRESS = "192.168.1.50"  # an invented address of the home network
 PREFIX = "kodyfin.sendgames."
 
 
-def po(language):
-    text = (SERVICE / "resources" / "language" / language / "strings.po").read_text(encoding="utf-8")
+def po(language, addon=None):
+    text = ((addon or SERVICE) / "resources" / "language" / language / "strings.po").read_text(encoding="utf-8")
     return {int(number): (msgstr or msgid) for number, msgid, msgstr in
             re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', text.replace("\r\n", "\n"))}
 
@@ -41,6 +41,7 @@ class Kodi(object):
 def kodi(monkeypatch, tmp_path):
     fake = Kodi()
     spanish = po("resource.language.es_es")
+    plugin = po("resource.language.es_es", ROOT / "addons" / "plugin.video.kodyfin")
     xbmc = types.ModuleType("xbmc")
     xbmc.LOGINFO, xbmc.LOGWARNING, xbmc.LOGERROR, xbmc.ISO_639_1 = 1, 2, 3, 0
     xbmc.log = lambda message, level=1: fake.logged.append(message)
@@ -64,7 +65,7 @@ def kodi(monkeypatch, tmp_path):
             self.addon_id = addon_id
 
         def getLocalizedString(self, string_id):
-            return spanish.get(string_id, "")
+            return (plugin if self.addon_id == "plugin.video.kodyfin" else spanish).get(string_id, "")
 
         def getAddonInfo(self, key):
             assert key == "path"
@@ -158,6 +159,9 @@ def test_what_arrives_as_the_tv_reads_it(kodi):
     assert shown(kodi, "file") == "Final Fantasy VII (Disc 1).chd"
     assert shown(kodi, "bytes") == "300 MB de 512 MB · 58 %"
     assert shown(kodi, "range") == "0,58"
+    kodi.service.status({"state": "receiving", "index": 2, "total": 2, "name": "b.iso", "done": 5 << 29,
+                         "size": int(4.4 * (1 << 30))})
+    assert shown(kodi, "bytes") == "2,5 GB de 4,4 GB · 56 %"  # the language's decimal mark, the plugin's string
     kodi.service.status({"state": "receiving", "index": 1, "total": 2, "name": "a.iso", "done": 1, "size": 1 << 30})
     assert not shown(kodi, "range")  # under 1 %: no bar, as a fill narrower than its ends cannot be round
     kodi.service.status({"state": "done", "count": 15})
