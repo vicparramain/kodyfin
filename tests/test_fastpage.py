@@ -15,6 +15,30 @@ from kodyfin import pagecache
 PLUGIN = Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyfin"
 ID = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
 OTHER = "0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+# The wall clock moved to today's local noon, still running, for the pages kept and for pagecache's own
+# clock: a kept page ages by the day too, so the wall clock just after midnight made a page kept minutes
+# before "yesterday's"
+OFFSET = time.mktime(time.localtime()[:3] + (12, 0, 0, 0, 0, -1)) - time.time()
+
+
+def clock():
+    return time.time() + OFFSET
+
+
+class NoonClock(object):
+    """pagecache's time module, its time() moved to noon."""
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    @staticmethod
+    def time():
+        return clock()
+
+
+@pytest.fixture(autouse=True)
+def noon(monkeypatch):
+    monkeypatch.setattr(pagecache, "time", NoonClock())
 
 
 class Recorded(object):
@@ -81,7 +105,7 @@ def keep(fastpage, query, minutes_ago=0.0, properties=None):
     item = fastpage.Item("Paprika", offscreen=True)
     item.setProperties({"id": ID, "Kind": "movie"})
     item.getVideoInfoTag().setResumePoint(60, 5400)
-    value = pagecache.entry(pagecache.route(params), query, time.time() - minutes_ago * 60, fastpage.stamp(),
+    value = pagecache.entry(pagecache.route(params), query, clock() - minutes_ago * 60, fastpage.stamp(),
                             properties or {"kodyfin.page": "movie", "kodyfin.id": ID}, "Paprika",
                             [item.data("plugin://plugin.video.kodyfin/?action=noop", False)])
     pagecache.save(fastpage.folder(), pagecache.key(params), value)
