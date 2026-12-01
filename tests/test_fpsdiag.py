@@ -101,7 +101,7 @@ def test_g_drops_the_extras_added_since_midday_inside_their_includes():
     assert "rankfill" in include(before, "Top10Layouts") and "rankfill" not in include(after, "Top10Layouts")
     card = include(after, "CardBody")
     assert card.count('include content="CardPicture"') == 1 and "CardBar" not in card
-    assert card.count("scrims/card.png") == 1 and card.count('type="progress"') == 1
+    assert card.count('<param name="scrimmed" value="true"/>') == 1 and card.count('type="progress"') == 1
     for name in ("PosterLayouts", "GenreBody", "WatchedMark", "SourceMark", "CardBar", "EpisodeBody"):
         assert include(after, name) == include(before, name)
     assert "dot-right.png" not in include(texts["1080i/CarouselIncludes.xml"], "CarouselDots")

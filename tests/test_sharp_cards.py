@@ -35,14 +35,15 @@ def size(control):
         return None
 
 
-def pictures(layout, x=0, y=0):
-    """(control, x, y) of every image in a layout, in its coordinates."""
+def pictures(layout, x=0, y=0, shown=()):
+    """(control, x, y, shown) of every image in a layout, in its coordinates; shown: the <visible> of each
+    group it lies in (a list item's group works out its children only while it shows)."""
     for control in layout.findall("control"):
         left, top = int(control.findtext("left") or 0), int(control.findtext("top") or 0)
         if control.get("type") == "image":
-            yield control, x + left, y + top
+            yield control, x + left, y + top, shown
         elif control.get("type") == "group":
-            yield from pictures(control, x + left, y + top)
+            yield from pictures(control, x + left, y + top, shown + (control.findtext("visible"),))
 
 
 def sharp_lists():
@@ -53,7 +54,7 @@ def sharp_lists():
                 if control.get("type") not in LISTS:
                     continue
                 focused = control.findall("focusedlayout")
-                if any(size(image) in SHARP for layout in focused for image, _, _ in pictures(layout)):
+                if any(size(image) in SHARP for layout in focused for image, _, _, _ in pictures(layout)):
                     found.append((name, control))
     return found
 
@@ -76,7 +77,7 @@ def test_every_sharp_box_waits_for_the_card_to_rest_over_its_picture_at_rest():
         assert scroll is None or int(scroll.text) <= SCROLL_MS, where
         for layout in control.findall("focusedlayout"):
             images = list(pictures(layout))
-            for image, x, y in images:
+            for image, x, y, shown in images:
                 box = size(image)
                 if box not in SHARP:
                     continue
@@ -99,13 +100,13 @@ def test_every_sharp_box_waits_for_the_card_to_rest_over_its_picture_at_rest():
                 assert zoom.get("center") in ("0,0", "{},{}".format(image.findtext("left"), image.findtext("top"))), where
                 # Under it the picture at rest, the same texture at the card's size and place, which hides only
                 # once the sharp one is whole (two layers of one mask add up at the corners meanwhile)
-                rests = [i for i, ix, iy in images if size(i) == card and i.findtext("texture") == texture
-                         and (ix, iy) == (x, y) and i.findtext("visible") == image.findtext("visible")]
+                rests = [i for i, ix, iy, ishown in images if size(i) == card and i.findtext("texture") == texture
+                         and (ix, iy) == (x, y) and ishown == shown and i.findtext("visible") == image.findtext("visible")]
                 assert len(rests) == 1, where
                 (hide,) = animations(rests[0], "Focus")
                 assert (hide.get("effect"), hide.get("start"), hide.get("end")) == ("fade", "100", "0"), where
                 assert int(hide.get("delay")) >= opaque and int(hide.get("time")) >= 1, where
-                assert images.index((rests[0], x, y)) < images.index((image, x, y)), where
+                assert images.index((rests[0], x, y, shown)) < images.index((image, x, y, shown)), where
 
 
 def test_every_sharp_box_lies_inside_its_list_wherever_the_focus_rests():
@@ -130,7 +131,7 @@ def test_every_sharp_box_lies_inside_its_list_wherever_the_focus_rests():
                 else:
                     last = per_page - 1
                 places = [(k * item_w, 0) for k in range(last + 1)]
-            for image, x, y in pictures(layout):
+            for image, x, y, _ in pictures(layout):
                 if size(image) not in SHARP:
                     continue
                 box_w, box_h = size(image)
