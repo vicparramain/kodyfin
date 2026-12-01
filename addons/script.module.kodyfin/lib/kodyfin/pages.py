@@ -11,8 +11,8 @@ import re
 from collections import namedtuple
 
 from . import fit, genres, metrics, ratings, roles
-from .present import (LANDSCAPE, TICKS_PER_SECOND, artwork, clean_title, duration_text, quality, rating_text,
-                      series_years, title_size, tone)
+from .present import (LANDSCAPE, TICKS_PER_SECOND, artwork, clean_title, duration_text, episode_reference,
+                      quality, rating_text, season_name, series_years, title_size, tone)
 
 # alike: the other labels the button takes on the same page (Marcar como vista and no vista): it is
 # as wide as the widest of them, so the buttons after it never move as it changes (button_text)
@@ -378,7 +378,7 @@ def season_list(seasons, texts, now=None):
         user = season.get("UserData") or {}
         added = re.match(r"(\d{4})-(\d{2})-(\d{2})", season.get("DateLastMediaAdded") or "")
         recent = bool(added) and (now - datetime.datetime(*(int(p) for p in added.groups()))).days <= FRESH_DAYS
-        out.append(Season(season["Id"], texts.specials if number == 0 else texts.season.format(number=number),
+        out.append(Season(season["Id"], season_name(number, texts, season.get("Name")),
                           season.get("ChildCount") or 0, recent and (user.get("UnplayedItemCount") or 0) > 0,
                           number, bool(user.get("Played"))))
     return sorted(out, key=lambda s: (s.number == 0, s.number if s.number is not None else 9999))
@@ -407,12 +407,14 @@ def series_page(item, seasons, next_episode, texts, image_url, dark_logos=(), no
         position = seconds(user.get("PlaybackPositionTicks"))
         in_progress = position > 0 and not user.get("Played")
         started = in_progress or (item.get("UserData") or {}).get("PlayedPercentage") or 0
-        reference = texts.episode_ref.format(season=next_episode.get("ParentIndexNumber"),
-                                             episode=next_episode.get("IndexNumber"))
+        # Ver T1 E1, Seguir con T2 E5; Reproducir for an episode the server could not number
+        reference = episode_reference(next_episode, texts.episode_ref, texts)
         value = (texts.remaining.format(time=duration_text(runtime - position, texts))
                  if in_progress and runtime > position else skipped)
-        buttons.append(Button("next", (texts.continue_with if started else texts.watch_episode).format(ref=reference),
-                              value))
+        label = texts.play
+        if reference:
+            label = (texts.continue_with if started else texts.watch_episode).format(ref=reference)
+        buttons.append(Button("next", label, value))
         next_ticks = user.get("PlaybackPositionTicks") or 0 if in_progress else 0
     if hero["trailer"]:
         buttons.append(Button("trailer", texts.trailer, ""))

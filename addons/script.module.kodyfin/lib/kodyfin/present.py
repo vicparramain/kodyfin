@@ -315,6 +315,28 @@ def _reference(parts, template):
     return template.format(season=season, episode=number)
 
 
+def episode_reference(item, template, texts=None):
+    """A Jellyfin episode's place, as far as the server numbers it: template's 'T1 E3' or 'T1 · E3'
+    (episode_ref, season_episode); 'E3' without a season; without a number, its season's name when
+    texts has one ('Temporada 13', 'Especiales'), else ''. The server leaves an extra it could not
+    number (La que se avecina's '... - x - El trastero ...') in Temporada desconocida with neither:
+    a caption said 'Siguiente · TNone ENone'."""
+    season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
+    if isinstance(number, int):
+        return template.format(season=season, episode=number) if isinstance(season, int) else "E{}".format(number)
+    if isinstance(season, int) and getattr(texts, "season", None):
+        return season_name(season, texts)
+    return ""
+
+
+def season_name(number, texts, server_name=""):
+    """A season as Kodyfin names it: 'Temporada 2', 'Especiales' (season 0); one the server could not
+    number goes by the server's own name ('Temporada desconocida'), never 'Temporada None'."""
+    if isinstance(number, int):
+        return texts.specials if number == 0 else texts.season.format(number=number)
+    return server_name or ""
+
+
 def _lower_first(text):
     """'Quedan 38 min' as a caption's second part: 'quedan 38 min'."""
     return text[:1].lower() + text[1:] if text[1:2].islower() else text
@@ -332,12 +354,14 @@ def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False, in_co
     user = item.get("UserData") or {}
     runtime = (item.get("RunTimeTicks") or 0) / float(TICKS_PER_SECOND)
     position = (user.get("PlaybackPositionTicks") or 0) / float(TICKS_PER_SECOND)
-    season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
+    # The episode's numbers as far as the server has them (episode_reference): none for an extra it
+    # could not number, so 'Siguiente' alone, and 'Serie' before an unnumbered episode's time left
+    reference = episode_reference(item, texts.episode_ref, texts) if next_up or episode else ""
 
     if next_up:
-        chip = texts.separator.join([texts.next_up, texts.episode_ref.format(season=season, episode=number)])
+        chip = texts.separator.join([texts.next_up, reference]) if reference else texts.next_up
     elif episode:
-        chip = texts.season_episode.format(season=season, episode=number)
+        chip = episode_reference(item, texts.season_episode, texts) or texts.show
     else:
         chip = texts.show if series else texts.movie
 
@@ -351,10 +375,11 @@ def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False, in_co
     elif year:
         meta.append(str(year))
     if episode:
-        reference = texts.episode_ref.format(season=season, episode=number)
+        named = [reference] if reference else []
         if item.get("Name"):
-            reference += " " + texts.episode_title.format(title=item["Name"])
-        meta.append(reference)
+            named.append(texts.episode_title.format(title=item["Name"]))
+        if named:
+            meta.append(" ".join(named))
     if runtime and not series:
         meta.append(duration_text(runtime, texts))
     # Genres: an episode's are its series' (the plugin fills them in); one, as its line is long.
