@@ -408,12 +408,13 @@ def test_framecost_works_out_a_groups_children_only_while_it_shows():
         "<control type='group'><visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4)</visible>"
         "<control type='image'><visible>String.IsEmpty(ListItem.Art(landscape))</visible></control>"
         "<control type='image'/></control><control type='label'/></itemlayout>")
-    assert framecost.worked_and_drawn(list(layout), card) == (5, 2)  # two groups, the shown one's two, the label
+    assert framecost.worked_and_drawn(list(layout), card) == (5, 2, 3)  # two groups, the shown one's two, the label
     rows = framecost.skin_rows(SKIN_DIR)
     cards = next(row for row in rows if row["id"] == 5000)
     assert cards["typical"][0] < cards["item"] and cards["typical"][1] < cards["typical"][0]
-    worked, drawn = framecost.typical_cost(rows, 2)
-    assert drawn < worked < framecost.frame_cost(rows, 2)[0]
+    worked, drawn, read = framecost.typical_cost(rows, 2)
+    assert drawn < worked < framecost.frame_cost(rows, 2)[0] and read > 0
+    assert framecost.terms("!String.IsEmpty(ListItem.Art(a)) + [String.IsEqual(x,1) | Skin.HasSetting(y)]") == 3
 
 
 def test_framecost_counts_only_the_include_a_param_picks():

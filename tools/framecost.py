@@ -185,18 +185,17 @@ def frame_cost(rows, focus_row):
 
 
 def typical_cost(rows, focus_row):
-    """(controls worked out, controls drawn) in a frame with typical cards (TYPICAL): the rows awake with
-    the focus on focus_row, the focused row's current card in its focused layout with the focus, every
-    other row's in its focused layout without (Kodi draws a list's current item so)."""
-    worked = drawn = 0
+    """(controls worked out, controls drawn, terms read) in a frame with typical cards (TYPICAL): the rows
+    awake with the focus on focus_row, each row's current card in its focused layout (Kodi draws a list's
+    current item so, focused or not)."""
+    totals = [0, 0, 0]
     for row in rows:
         if row["id"] >= 6000 + LIBRARY_ROWS_HELD or not awake(row["visible"], focus_row):
             continue
         in_view = int(row["width"] // row["item_width"]) + 1
-        current = row["typical_focused"]
-        worked += (in_view - 1) * row["typical"][0] + current[0]
-        drawn += (in_view - 1) * row["typical"][1] + current[1]
-    return worked, drawn
+        for n in range(3):
+            totals[n] += (in_view - 1) * row["typical"][n] + row["typical_focused"][n]
+    return tuple(totals)
 
 
 # A typical card of each kind, as the rows hold them most of the time: what its conditions read
@@ -309,24 +308,33 @@ def holds(condition, item, focused=False):
     return expression()
 
 
+def terms(condition):
+    """How many terms a condition reads (its atoms: every token but ! + | [ ])."""
+    return len([token for token in _tokens(condition) if token not in "!+|[]"]) if condition else 0
+
+
 def worked_and_drawn(elements, item, focused=False):
-    """(controls worked out a frame, controls drawn) of a layout for a typical card: a group's children
-    only while it shows (CGUIListGroup::Process), a control drawn when it shows."""
-    worked = drawn = 0
+    """(controls worked out a frame, controls drawn, terms read) of a layout for a typical card: a group's
+    children only while it shows (CGUIListGroup::Process), a control drawn when it shows, and the terms
+    of the <visible> and Conditional animations of each control worked out."""
+    worked = drawn = read = 0
     for element in elements:
         if element.tag != "control":
             more = worked_and_drawn(list(element), item, focused)
-            worked, drawn = worked + more[0], drawn + more[1]
+            worked, drawn, read = worked + more[0], drawn + more[1], read + more[2]
             continue
         worked += 1
-        shown = holds(element.findtext("visible"), item, focused)
+        condition = element.findtext("visible")
+        read += terms(condition) + sum(terms(animation.get("condition")) for animation in element.findall("animation")
+                                       if (animation.text or "").strip() == "Conditional")
+        shown = holds(condition, item, focused)
         if element.get("type") == "group":
             if shown:
                 more = worked_and_drawn(list(element), item, focused)
-                worked, drawn = worked + more[0], drawn + more[1]
+                worked, drawn, read = worked + more[0], drawn + more[1], read + more[2]
         elif shown:
             drawn += 1
-    return worked, drawn
+    return worked, drawn, read
 
 
 def skin_rows(skin_dir):
@@ -363,14 +371,14 @@ def main(argv=None):
     print("Por ítem (una tarjeta / la del foco): " + ", ".join(
         "{} {}/{}".format(row["id"], row["item"], row["focused"]) for row in mine[:6]))
     print()
-    print("Con tarjetas típicas (TYPICAL): trabajados (los hijos de un grupo solo mientras se ve) / dibujados:")
-    print("  foco en la fila   {:>18}   {:>18}".format(args.against, "esta rama"))
+    print("Con tarjetas típicas (TYPICAL): trabajados (los hijos de un grupo solo mientras se ve) / dibujados /"
+          " términos de condición leídos:")
+    print("  foco en la fila   {:>22}   {:>22}".format(args.against, "esta rama"))
     for focus_row in focus_rows:
         a, b = typical_cost(theirs, focus_row), typical_cost(mine, focus_row)
-        print("  {:>15}   {:>9} / {:>5}   {:>9} / {:>5}".format(focus_row, a[0], a[1], b[0], b[1]))
-    print("Por ítem típico (trabajados/dibujados; la del foco): " + ", ".join(
-        "{} {}/{}; {}/{}".format(row["id"], row["typical"][0], row["typical"][1], row["typical_focused"][0],
-                                 row["typical_focused"][1]) for row in mine[:6]))
+        print("  {:>15}   {:>6} / {:>4} / {:>6}   {:>6} / {:>4} / {:>6}".format(focus_row, *(a + b)))
+    print("Por ítem típico (trabajados/dibujados/términos; la del foco): " + ", ".join(
+        "{} {}/{}/{}; {}/{}/{}".format(row["id"], *(row["typical"] + row["typical_focused"])) for row in mine[:6]))
     return 0
 
 
