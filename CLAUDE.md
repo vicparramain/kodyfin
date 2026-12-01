@@ -9,6 +9,9 @@ script.module.kodyfin, plugin.video.kodyfin, service.kodyfin, skin.kodyfin.tv, s
 - Never change or require anything on the Jellyfin server. Normal user token only.
 - Build for Kodi 21 Omega and 22 Piers at once: require xbmc.gui 5.17.0 and xbmc.python 3.0.0. Kodi 22 (RC2) still accepts both (abi 5.17.0 and 3.0.0); only Estuary 22 needs 5.18.0.
 - JellyCon stays unmodified: we call its play URLs, read its window properties and set a few of its settings from the setup wizard (JellyCon integration in the spec).
+  - JellyCon is pinned at its official 1.0.2 (the user's choice, 1 December 2026). 1.1.0's InfoDialogMonitor asks getCondVisibility every 100 ms for ever, and Kodi's idle passes take 40 ms, so its door count never resets and Inicio sat stuck at 10 fps after half a minute still. With 1.0.2 the TV showed no door sleep, and the carousel's fades ran at 60 fps.
+  - On the TV repository.jellyfin.kodi is disabled, so Kodi never updates JellyCon back. The dev bridge may install and register plugin.video.jellycon only as an unmodified official release (its PINNED).
+  - The setup wizard still installs the repository's latest: it must install 1.0.2 too. Move only to a release whose service has no such poll.
 - Logic shared by plugin and service lives in script.module.kodyfin with no Kodi imports, so pytest runs it on the computer.
 - No live TV: the user dropped it (Live TV: dropped, in the spec). No phone skin either: the phone uses Jellyfin's official app (Touch skin: dropped).
 - Every window the user can see uses our visual system. No Estuary or add-on default look anywhere.
