@@ -1,9 +1,12 @@
 """How long the plugin's calls take, measured on the computer, as Kodi runs them on the TV.
 
-Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [route ...]
+Usage: python tools/perf.py routes [--runs N] [--fresh] [--files] [--cold] [--services netflix,prime] [route ...]
        python tools/perf.py profile <route>     (cProfile of one call, its 30 slowest functions)
-       python tools/perf.py compare <folder> [--runs N] [--cold] [route ...]   (an older copy of the
-                                                 add-ons, such as git archive's, and this one in turns)
+       python tools/perf.py compare <folder> [--runs N] [--cold] [--services netflix,prime] [route ...]
+                                                 (an older copy of the add-ons, such as git archive's, and
+                                                 this one in turns; --services: Mis servicios' switches on
+                                                 for the calls, as Seguir viendo's other services need them,
+                                                 whatever the desktop Kodi has)
        python tools/perf.py daily [--fresh] [--memory] [--services netflix,prime]   (the service's daily
                                                  rows: their longest stretch of CPU between two pauses, their
                                                  memory; with the user's services' titles, kodyfin.outside:
@@ -456,12 +459,22 @@ def run_route(profile, settings, query, show_files=False, code=None, cold=False)
     return measures
 
 
+def services_on(settings, keys):
+    """Mis servicios' switches of these services on for the calls (--services), the desktop Kodi's
+    own settings left as they are."""
+    if keys:
+        settings["services"] = ",".join("{}:1".format(key) for key in keys.split(",") if key)
+    return settings
+
+
 def routes(argv):
-    runs, fresh, chosen, show, cold = 5, False, [], False, False
+    runs, fresh, chosen, show, cold, services = 5, False, [], False, False, ""
     args = iter(argv)
     for arg in args:
         if arg == "--runs":
             runs = int(next(args))
+        elif arg == "--services":
+            services = next(args)
         elif arg == "--fresh":
             fresh = True
         elif arg == "--files":
@@ -471,7 +484,7 @@ def routes(argv):
         else:
             chosen.append(arg)
     profile = copy_profile(fresh)
-    settings = read_settings(profile)
+    settings = services_on(read_settings(profile), services)
     chosen = chosen or default_routes(profile)
     print("{:<40} {:>6} {:>5} {:>6} {:>5} {:>10} {:>11} {:>6} {:>5} {:>6} {:>5}".format(
         "route (best of {}, ms{})".format(runs, ", cold" if cold else ""), "call", "cpu", "import", "lazy",
@@ -512,17 +525,19 @@ def compare(argv):
     as git archive's) and this checkout's, run in turns so the machine's load weighs on both alike:
     the mean CPU and the best call of each."""
     before, rest = argv[0], argv[1:]
-    runs, chosen, cold = 8, [], False
+    runs, chosen, cold, services = 8, [], False, ""
     args = iter(rest)
     for arg in args:
         if arg == "--runs":
             runs = int(next(args))
+        elif arg == "--services":
+            services = next(args)
         elif arg == "--cold":
             cold = True
         else:
             chosen.append(arg)
     profile = copy_profile()
-    settings = read_settings(profile)
+    settings = services_on(read_settings(profile), services)
     chosen = ["action=noop"] + (chosen or default_routes(profile))
     print("{:<40} {:>13} {:>13} {:>13}".format("route (CPU: mean of {}; call: best)".format(runs), "cpu before/now",
                                                "call before/now", "imports b/now"))

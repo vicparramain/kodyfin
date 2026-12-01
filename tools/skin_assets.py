@@ -990,6 +990,13 @@ INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAnd
 # OK opens its dialog (the plugin's action=missing), as on the person page
 OUTSIDE = "String.IsEqual(ListItem.Property(kind),elsewhere)"
 OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
+# Another service's card in Seguir viendo (the plugin's servicecards.py, ListItem.Property(kind) service): OK
+# opens its app on it through the companion (its launch: StartAndroidActivity's parameters), with no Python
+# in between, as an app's tile does; the service hears of it first (coming back, the focus waits on the
+# card), and on a computer, where nothing opens, logs it
+SERVICE_CARD = "String.IsEqual(ListItem.Property(kind),service)"
+SERVICE_OPEN = ("NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])",
+                "StartAndroidActivity($INFO[ListItem.Property(launch)])")
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
 # Up from the first row with something, and Back from its first title: the top bar on Inicio, the
@@ -1365,6 +1372,11 @@ def inicio(lines):
         if kind == "apps":
             out += ['    <onclick>{}</onclick>'.format(escape(APPS_OPEN[0])),
                     '    <onclick condition="System.Platform.Android">{}</onclick>'.format(escape(APPS_OPEN[1]))]
+        elif kind == "cards":
+            out += ['    <onclick condition="{}">{}</onclick>'.format(SERVICE_CARD, escape(SERVICE_OPEN[0])),
+                    '    <onclick condition="{} + System.Platform.Android">{}</onclick>'.format(
+                        SERVICE_CARD, escape(SERVICE_OPEN[1])),
+                    '    <onclick condition="!{}">{}</onclick>'.format(SERVICE_CARD, escape(INICIO_OPEN[kind]))]
         else:
             condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
             if INICIO_OPEN[kind] == ITEM_PAGE:

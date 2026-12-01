@@ -1479,3 +1479,12 @@ msgstr ""
 msgctxt "#31965"
 msgid "Data: Open-Meteo.com"
 msgstr ""
+
+# Ajustes' Aplicaciones (board L23): Seguir viendo with the household's other services
+msgctxt "#31760"
+msgid "Other services in Continue watching"
+msgstr ""
+
+msgctxt "#31761"
+msgid "What you have half-watched on your services, beside Kodyfin's"
+msgstr ""
