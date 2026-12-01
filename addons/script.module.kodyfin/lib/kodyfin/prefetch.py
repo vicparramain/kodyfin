@@ -8,13 +8,17 @@ plugin then makes that page and its rows and keeps them (the plugin's ?action=pr
 on screen. Its opening lists them at once; an opening that comes while the page is being made waits for
 it (pagecache.being_made) rather than asking the server the same again.
 
-One page at a time, never while a video plays, and none for a page whose listing is kept and good. A
-title asked for and not kept (the server failed) is not asked again for RETRY seconds.
+One page at a time, never while a video plays or once nobody has pressed a key for ACTIVE_FOR seconds,
+and none for a page whose listing is kept and good. A title asked for and not kept (the server failed)
+is not asked again for RETRY seconds.
 
 No Kodi imports: service.kodyfin's resources/lib/prefetcher.py reads the focus and runs the plugin.
 """
 
 REST = 0.8  # s the focus rests on one card before its page is made
+# s since the last key after which nothing is made: a card the focus came to by itself (the carousel's
+# picks moving on after 15 s, Inicio left on) is no sign of a user about to press OK
+ACTIVE_FOR = 10.0
 BUSY_FOR = 6.0  # s a prefetch is taken to be under way (one at a time), unless its page is kept sooner
 RETRY = 120.0  # s before a title whose prefetch kept nothing is asked for again
 KINDS = ("movie", "series")

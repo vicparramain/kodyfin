@@ -74,7 +74,7 @@ class Prefetcher:
                 self.running = None
             elif now >= self.started_at + prefetch.BUSY_FOR:
                 self.running = None
-        card = None if playing else self.card()
+        card = None if playing or xbmc.getGlobalIdleTime() >= prefetch.ACTIVE_FOR else self.card()
         due = self.rest.seen(card, now)
         if due is None or self.running:  # one at a time: the next look tries again
             return
