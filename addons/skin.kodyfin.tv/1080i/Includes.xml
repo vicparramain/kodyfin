@@ -190,9 +190,11 @@
   </include>
 
   <!-- ===== The rail (boards L41 to L43): the places, a slim column of icons on the left =====
-       Buscar, Inicio and Mi lista in the middle, Ajustes at the foot, as Netflix and Google TV keep
-       them: never opening, no labels, nothing behind it dimmed (the user, 1 December 2026; it took
-       the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
+       Buscar at the top end and Ajustes at the foot, each 38 px from the screen's edge, Buscar's icon
+       level with the clock's line (the user, 1 December 2026: "el icono de buscar en el extremo
+       superior, como el de Ajustes pero al contrario"); Inicio and Mi lista in the middle, centred on
+       the screen. As Netflix and Google TV keep them: never opening, no labels, nothing behind it
+       dimmed (the user, 1 December 2026; it took the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
        a white pill with the icon in the ink, zoomed 1.06, in 160 ms. Every window draws it outside
        its opening animation, so it never moves, and their pages start at 168 px.
        Keys: Left from a row's first card, or Back from a place's content, reach it on the place on
@@ -222,9 +224,9 @@
     <definition>
       <control type="group" id="9000">
         <control type="group">
-          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="393"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
+          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="38"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
           <control type="button" id="9001">
-            <include content="RailButton"><param name="top" value="393"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="38"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[search_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),search)">NotifyAll(service.kodyfin,rail.search)</onfocus>
             <onclick condition="$PARAM[search_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[search_here]]">SetProperty(kodyfin.rail.go,search,home)</onclick>
@@ -232,9 +234,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="471"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
+          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="469"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
           <control type="button" id="9003">
-            <include content="RailButton"><param name="top" value="471"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="469"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[home_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),home)">NotifyAll(service.kodyfin,rail.home)</onfocus>
             <onclick condition="$PARAM[home_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[home_here]]">SetProperty(kodyfin.rail.go,home,home)</onclick>
@@ -242,9 +244,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="549"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
+          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="547"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
           <control type="button" id="9002">
-            <include content="RailButton"><param name="top" value="549"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="547"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[mylist_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">NotifyAll(service.kodyfin,rail.mylist)</onfocus>
             <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[mylist_here]]">SetProperty(kodyfin.rail.go,mylist,home)</onclick>
@@ -252,9 +254,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="968"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
+          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="978"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
           <control type="button" id="9005">
-            <include content="RailButton"><param name="top" value="968"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="978"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[settings_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">NotifyAll(service.kodyfin,rail.settings)</onfocus>
             <onclick condition="$PARAM[settings_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[settings_here]]">SetProperty(kodyfin.rail.go,settings,home)</onclick>
