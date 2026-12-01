@@ -601,7 +601,8 @@
       <texture diffuse="masks/card-top.png">scrims/card.png</texture>
       <visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)</visible>
     </control>
-    <!-- Title or clear logo at the top left; on a card watched again, right of the watched mark -->
+    <!-- Title or clear logo at the top left; right of the watched mark on a card watched again, and of
+         where it is in a Seguir viendo with other services (marked: Kodyfin's K. or the service's logo) -->
     <control type="label">
       <left>18</left>
       <top>14</top>
@@ -611,7 +612,7 @@
       <font>cardtitle</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
-      <visible>String.IsEqual(ListItem.Property(titlemode),text) + !String.IsEqual(ListItem.Property(watched),true)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text) + !String.IsEqual(ListItem.Property(watched),true) + !String.IsEqual(ListItem.Property(marked),true)</visible>
     </control>
     <control type="label">
       <left>56</left>
@@ -622,7 +623,7 @@
       <font>cardtitle</font>
       <textcolor>white</textcolor>
       <label>$INFO[ListItem.Label]</label>
-      <visible>String.IsEqual(ListItem.Property(titlemode),text) + String.IsEqual(ListItem.Property(watched),true)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text) + [String.IsEqual(ListItem.Property(watched),true) | String.IsEqual(ListItem.Property(marked),true)]</visible>
     </control>
     <!-- Backdrop art carries no title: put the clear logo on it (cardlogo: one that reads on the
          card's dark scrim, whatever the mode) -->
@@ -633,7 +634,7 @@
       <height>56</height>
       <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
-      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + !String.IsEqual(ListItem.Property(watched),true)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + !String.IsEqual(ListItem.Property(watched),true) + !String.IsEqual(ListItem.Property(marked),true)</visible>
     </control>
     <control type="image">
       <left>56</left>
@@ -642,9 +643,12 @@
       <height>56</height>
       <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
       <aspectratio align="left" aligny="top">keep</aspectratio>
-      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + String.IsEqual(ListItem.Property(watched),true)</visible>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo) + [String.IsEqual(ListItem.Property(watched),true) | String.IsEqual(ListItem.Property(marked),true)]</visible>
     </control>
     <include content="WatchedMark"><param name="top" value="12"/></include>
+    <!-- Where it is, in a Seguir viendo with the household's other services (boards L17 and L25): at the
+         watched mark's place, never used in this row, Kodyfin's K. or the service's official logo -->
+    <include>SourceMark</include>
     <include content="NewTag"><param name="top" value="157"/></include>
     <include content="CardBar"><param name="left" value="0"/><param name="top" value="192"/></include>
     <!-- Caption under the card, so the art (often with its own logo) stays clean -->
@@ -740,8 +744,9 @@
        on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
        sources), its dot the accent, and on the titles from elsewhere their service's official logo
        (ListItem.Property(logo): TMDb's, at w45), cut to the chip's corners with a faint edge; the person
-       page's titles on the user's services carry their logo too. Only these rows set them; a watched
-       title of the server keeps its watched mark instead (only Kodyfin's are ever watched). -->
+       page's titles on the user's services carry their logo too, and Seguir viendo's cards while the row
+       mixes in other services (L17, CardBody). Only these rows set them; a watched title of the server
+       keeps its watched mark instead (only Kodyfin's are ever watched). -->
   <include name="SourceMark">
     <control type="group">
       <visible>!String.IsEmpty(ListItem.Property(source))</visible>
