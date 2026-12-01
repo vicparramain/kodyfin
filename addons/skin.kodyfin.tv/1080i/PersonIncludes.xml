@@ -286,7 +286,7 @@
           <left>92</left>
           <top>492</top>
           <width>1756</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <animation effect="fade" start="100" end="0" time="200" condition="Container(820).IsUpdating">Conditional</animation>
@@ -363,7 +363,7 @@
             <left>92</left>
             <top>947</top>
             <width>1756</width>
-            <height>368</height>
+            <height>454</height>
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <animation effect="fade" start="100" end="0" time="200" condition="Container(830).IsUpdating">Conditional</animation>
