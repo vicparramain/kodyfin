@@ -40,14 +40,20 @@ Tonight, in this order (ask before each step: the household uses the TV):
                                      --launch presses and opens each, then Home back to Kodyfin
      quiet apply --yes --with screensaver [--with background] [--with extra [--extra dreamx]]
      quiet check | quiet measure --label before|after | quiet report
- 10 games plan                      the games hour (docs/retro.md, path A): Kodi's storage access, the
-                                     cores, the free games and Kodi's game settings, from the TV
-     games apply --yes               the free games (pinned by SHA-256, each with its licence) to
-                                     /sdcard/kodyfin-dev/games, the cores through Kodi's own installer
-                                     (InstallAddon, Yes answered), Kodi's game settings
-     games apply --yes --with n64    and Nintendo 64's core, to measure it with the N64brew jam's game
-     games verify --yes              starts one free NES game for a few seconds through Juegos (or
-                                     PlayMedia), reads Kodi's log, stops it: path A or path B
+ 10 games plan                      Juegos (docs/retro.md, path A): Kodi's storage access, the 38 cores
+                                     by group, the free games and Kodi's game settings, from the TV
+     games apply --yes [--with <group>|all]
+                                     the free games (pinned by SHA-256, each with its licence) into
+                                     /sdcard/Juegos/<system> (those of /sdcard/kodyfin-dev/games moved
+                                     there), the cores through Kodi's own installer (InstallAddon, Yes
+                                     answered), Kodi's game settings. Groups: n64, ps1, arcade, handhelds,
+                                     sega, atari, pce, computers, engines (Freedoom, ScummVM's freeware),
+                                     included, fallbacks
+     games add <folder> [--yes]      the household's own games from a folder of this computer to Juegos'
+                                     top level (a system's folder when the file sits in one named so),
+                                     where service.kodyfin sorts them
+     games verify --yes [--with ...] starts a free game per core for a few seconds through Juegos, reads
+                                     Kodi's log, stops it: path A or path B
 Restores: debloat restore --yes, settings restore --yes, kodi restore --yes, companion undo all --yes,
 quiet restore --yes [--with <group>], games restore --yes.
 """
@@ -1376,6 +1382,10 @@ class KodiSide(object):
 
     def set_setting(self, key, value):
         return self.quietly(self.dev.rpc, "Settings.SetSettingValue", {"setting": key, "value": value})[0]
+
+    def notify(self, message):
+        """NotifyAll(service.kodyfin,<message>): the service's Monitor hears it as Other.<message>."""
+        return self.quietly(self.dev.rpc, "JSONRPC.NotifyAll", {"sender": "service.kodyfin", "message": message})[0]
 
     def install_addon(self, addon_id, timeout=240):
         """Install an add-on from Kodi's repositories as the setup wizard does: InstallAddon asks first
@@ -2736,47 +2746,142 @@ def quiet_report(ctx):
 
 # ----- command line ---------------------------------------------------------------------------------------
 
-# ----- games: path A's test for the TV's games hour (docs/retro.md) ------------------------------------
+# ----- games: Juegos on the TV (docs/retro.md): the cores, the free games, the user's own, the verdict ------
 
-GAMES_FOLDER = "/sdcard/kodyfin-dev/games"
+sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
+from kodyfin import games as juegos  # noqa: E402  (Juegos' systems and their folders' names)
+
+# Juegos: the library and its drop zone ("Almacenamiento interno › Juegos"), a folder per system as
+# people name them (kodyfin.games). service.kodyfin sorts what lands at its top level
+GAMES_FOLDER = "/sdcard/Juegos"
+OLD_GAMES_FOLDER = "/sdcard/kodyfin-dev/games"  # where this step copied them until 1 December 2026
+META_FOLDER = GAMES_FOLDER + "/" + juegos.META  # titles.json of the free games, out of sight
 KODI_LOG = "/sdcard/Android/data/org.xbmc.kodi/files/.kodi/temp/kodi.log"
-# The core per system for this CPU (docs/retro.md's table); InstallAddon brings game.libretro and the
-# game.controller.* profiles each needs
-GAME_CORES = ("game.libretro.nestopia", "game.libretro.snes9x", "game.libretro.genplus",
-              "game.libretro.gambatte", "game.libretro.mgba")
+# The cores in groups, as apply installs them (the base, and --with groups): every core Juegos names
+# (kodyfin.games.CORES, the 38 on the TV since 1 December 2026). InstallAddon brings game.libretro and
+# the game.controller.* profiles each needs
+CORE_GROUPS = {group: tuple("game.libretro." + core for core in cores) for group, cores in (
+    ("base", ("nestopia", "snes9x", "genplus", "gambatte", "mgba")),
+    ("n64", ("mupen64plus-nx",)),
+    ("ps1", ("pcsx-rearmed",)),
+    ("arcade", ("fbneo", "mame2003_plus", "mame2003_midway")),
+    ("handhelds", ("race", "beetle-wswan", "beetle-vb", "pokemini", "gw", "handy")),
+    ("sega", ("picodrive",)),
+    ("atari", ("stella", "prosystem", "vecx")),
+    ("pce", ("beetle-pce-fast",)),
+    ("computers", ("fuse", "cap32", "fmsx", "vice_x64", "uae4arm", "dosbox-pure")),
+    ("engines", ("scummvm", "prboom", "nx", "tyrquake", "ecwolf", "retro8")),
+    ("included", ("mrboom", "dinothawr", "2048")),
+    ("fallbacks", ("snes9x2010", "vba-next")),
+)}
+GAME_CORES = CORE_GROUPS["base"]
+ALL_CORES = tuple(core for cores in CORE_GROUPS.values() for core in cores)
+WITH_GROUPS = tuple(group for group in CORE_GROUPS if group != "base") + ("all",)
 # Free games whose licence allows copying them, each with its licence: never a commercial game, never a
-# ROM site. Pinned by size and SHA-256 (downloaded 1 December 2026 from their authors' releases)
+# ROM site, never scraping. Pinned by size and SHA-256 (downloaded 1 December 2026 from their authors' or
+# rights holders' own pages). system: kodyfin.games' key (its folder in Juegos); old: its folder in the
+# old staging; group: the --with group that brings it (None: always)
 FREE_GAMES = (
     {"system": "nes", "file": "nova.nes", "title": "Nova the Squirrel", "author": "NovaSquirrel",
-     "licence": "GPL-3.0", "size": 262160,
+     "licence": "GPL-3.0", "size": 262160, "group": None,
      "url": "https://github.com/NovaSquirrel/NovaTheSquirrel/releases/download/v1.0.6a/nova.nes",
      "sha256": "e4780e90b9d1587489bfb797d2ca395be21371ea9262fa9f87f99324ec6960ab"},
-    {"system": "gb", "file": "ucity.gbc", "title": "µCity", "author": "Antonio Niño Díaz",
-     "licence": "GPL-3.0-or-later (code), CC BY-SA 4.0 (graphics and music)", "size": 131072,
+    {"system": "gbc", "old": "gb", "file": "ucity.gbc", "title": "µCity", "author": "Antonio Niño Díaz",
+     "licence": "GPL-3.0-or-later (code), CC BY-SA 4.0 (graphics and music)", "size": 131072, "group": None,
      "url": "https://github.com/AntonioND/ucity/releases/download/v1.3/ucity.gbc",
      "sha256": "9422ee2ca7b7ea1d46b58b2a429fff3f354dfd3e732dee1e7ae6220f148ce6e0"},
     {"system": "gb", "file": "libbet.gb", "title": "Libbet and the Magic Floor", "author": "Damian Yerrick",
-     "licence": "Zlib", "size": 32768,
+     "licence": "Zlib", "size": 32768, "group": None,
      "url": "https://github.com/pinobatch/libbet/releases/download/v0.08/libbet.gb",
      "sha256": "3607412031c8287cf878299ce96e581e85b852dde703806343b95576fa3ff1a9"},
     {"system": "gba", "file": "240pee_mb.gba", "title": "240p Test Suite (GBA)", "author": "Damian Yerrick",
-     "licence": "GPL-2.0", "size": 61104,
+     "licence": "GPL-2.0", "size": 61104, "group": None,
      "url": "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/240pee_mb.gba",
      "sha256": "47844f7140738a06f8f3bc09780da3ab095539a250b870f614feed561d9d6f34"},
     {"system": "nes", "file": "240pee.nes", "title": "240p Test Suite (NES)", "author": "Damian Yerrick",
-     "licence": "GPL-2.0", "size": 65552,
+     "licence": "GPL-2.0", "size": 65552, "group": None,
      "url": "https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/240pee.nes",
      "sha256": "04f01d7372f66ea2befe325b9bd655a9fcc395a31fa46d9466286bb8f9d2e62e"},
     # The N64 test (docs/retro.md: N64 not offered, to measure): the N64brew Game Jam 2024's minigames
     {"system": "n64", "file": "gamejam2024.z64", "title": "N64brew Game Jam 2024", "author": "N64brew",
-     "licence": "MIT (repository licence)", "size": 11943936,
+     "licence": "MIT (repository licence)", "size": 11943936, "group": "n64",
      "url": "https://github.com/n64brew/N64brew-GameJam2024/releases/download/1.2.1/gamejam2024.z64",
      "sha256": "6856206289fbfc9a79cae73c19f51fec9e383de550e058556e26dead925cfae1"},
+    # MAME's own free ROMs: their rights holders let mamedev.org offer them for non-commercial use. Both
+    # sets match FinalBurn Neo's DAT and MAME 2003-Plus' to the last chip (Juegos plays them with FBNeo)
+    {"system": "arcade", "file": "gridlee.zip", "title": "Gridlee", "author": "Videa (Howard Delman)",
+     "licence": "Free for non-commercial use, by permission of its rights holders (mamedev.org)", "size": 25516,
+     "group": "arcade", "url": "https://www.mamedev.org/roms/gridlee/gridlee.zip",
+     "sha256": "df977ceba0ae1c8d0ecf489ae8423390ff5c7c76ce95f5ee6ba9bc892b18056e"},
+    {"system": "arcade", "file": "robby.zip", "title": "Robby Roto", "author": "Bally Midway (Jay Fenton)",
+     "licence": "Free for non-commercial use, by permission of its rights holders (mamedev.org)", "size": 27915,
+     "group": "arcade", "url": "https://www.mamedev.org/roms/robby/robby.zip",
+     "sha256": "d3f7ae3afeeedb7d2476ea05e326a6a6f6e851c969f07a1de36133fcb4d0a8d8"},
 )
-# Only with --with n64: Nintendo 64 is not offered (docs/retro.md), this measures it
-GAME_CORES_N64 = ("game.libretro.mupen64plus-nx",)
+# Free games that come as an archive: its members go to a folder of Juegos (strip: the archive's own top
+# folder; members: only these; rename: a file kept under another name, as two archives share a readme),
+# with a .scummvm file naming a ScummVM game. Each archive's readme stays with its files, as its licence
+# asks. Spanish where the game has it: Lure's Spanish release, Drascula with its Spanish voices (PACKET.004
+# of the international pack, ScummVM's detection's Spanish set) and its music
+FREE_ARCHIVES = (
+    {"folder": "Doom/Freedoom", "title": "Freedoom", "author": "The Freedoom project", "licence": "BSD-3-Clause",
+     "group": "engines", "size": 24143781, "strip": "freedoom-0.13.0/",
+     "members": ("freedoom1.wad", "freedoom2.wad", "COPYING.txt", "CREDITS.txt", "CREDITS-MUSIC.txt"),
+     "url": "https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip",
+     "sha256": "3f9b264f3e3ce503b4fb7f6bdcb1f419d93c7b546f4df3e874dd878db9688f59",
+     "titles": {"freedoom1.wad": "Freedoom: Phase 1", "freedoom2.wad": "Freedoom: Phase 2"}},
+    {"folder": "ScummVM/Beneath a Steel Sky", "title": "Beneath a Steel Sky", "author": "Revolution Software",
+     "licence": "Freeware: free distribution with its readme (Revolution Software)", "group": "engines",
+     "size": 69377781, "strip": "bass-cd-1.2/", "scummvm": "sky",
+     "url": "https://downloads.scummvm.org/frs/extras/Beneath%20a%20Steel%20Sky/bass-cd-1.2.zip",
+     "sha256": "53209b9400eab6fd7fa71518b2f357c8de75cfeaa5ba57024575ab79cc974593"},
+    {"folder": "ScummVM/Flight of the Amazon Queen", "title": "Flight of the Amazon Queen",
+     "author": "John Passfield and Steve Stamatiadis",
+     "licence": "Freeware: free distribution with its readme (its authors)", "group": "engines",
+     "size": 33744817, "strip": "", "scummvm": "queen",
+     "url": "https://downloads.scummvm.org/frs/extras/Flight%20of%20the%20Amazon%20Queen/FOTAQ_Talkie-1.1.zip",
+     "sha256": "a25cdd5e003a0a5e402af99b218cc7ea81ad032cb36b8c05df3bd1167038d8a8"},
+    {"folder": "ScummVM/Lure of the Temptress", "title": "Lure of the Temptress", "author": "Revolution Software",
+     "licence": "Freeware: free distribution with its LICENSE.txt (Revolution Software)", "group": "engines",
+     "size": 2176970, "strip": "lure-es/", "scummvm": "lure",
+     "url": "https://downloads.scummvm.org/frs/extras/Lure%20of%20the%20Temptress/lure-es-1.1.zip",
+     "sha256": "9306b9faad8c0a8189d3cbbfead511fc4d993655cc845cb8e15369baed2f7bb7"},
+    {"folder": "ScummVM/Drascula", "title": "Drascula: The Vampire Strikes Back", "author": "Alcachofa Soft",
+     "licence": "Freeware: free distribution with its readme (Alcachofa Soft)", "group": "engines",
+     "size": 32842993, "strip": "", "scummvm": "drascula",
+     "url": "https://downloads.scummvm.org/frs/extras/Drascula_%20The%20Vampire%20Strikes%20Back/drascula-1.0.zip",
+     "sha256": "b731f6cb5a22ba8b4c3b3362f570b9a10a67b6cb0b395394b19a94b36e4e42de"},
+    {"folder": "ScummVM/Drascula", "title": "Drascula (en español)", "author": "Alcachofa Soft",
+     "licence": "Freeware: free distribution with its readme (Alcachofa Soft)", "group": "engines",
+     "size": 34855203, "strip": "drascula-int-1.1/", "members": ("PACKET.004", "readme.txt"),
+     "rename": {"readme.txt": "readme-int.txt"},
+     "url": "https://downloads.scummvm.org/frs/extras/Drascula_%20The%20Vampire%20Strikes%20Back/drascula-int-1.1.zip",
+     "sha256": "24d894925c02993d0cd59013cd228b5e5c68c77d0dc57045a2aa2aba4e344388"},
+    {"folder": "ScummVM/Drascula", "title": "Drascula (música)", "author": "Alcachofa Soft",
+     "licence": "Freeware: free distribution with its readme (Alcachofa Soft)", "group": "engines",
+     "size": 36531704, "strip": "", "rename": {"readme.txt": "readme-audio.txt", "changelog": "changelog-audio.txt"},
+     "url": "https://downloads.scummvm.org/frs/extras/Drascula_%20The%20Vampire%20Strikes%20Back/drascula-audio-2.0.zip",
+     "sha256": "7e6afba36eed13dd02e0360119e9a6a8d0e7b334ddc11d7c46ab7faceb8fe401"},
+)
+for _archive in FREE_ARCHIVES:
+    if _archive.get("scummvm"):
+        _archive["titles"] = {_archive["scummvm"] + ".scummvm": _archive["title"]}
 # The verdict's game: .nes has one core here (Nestopia), so PlayMedia asks nothing
-GAME_VERDICT = "nes/nova.nes"
+GAME_VERDICT = "NES/nova.nes"
+# One game per core that has a free one, for verify --with: (group, core, its path in Juegos or None for a
+# game that is its core, title)
+GAME_CHECKS = (
+    ("base", "game.libretro.nestopia", "NES/nova.nes", "Nova the Squirrel"),
+    ("base", "game.libretro.gambatte", "Game Boy/libbet.gb", "Libbet and the Magic Floor"),
+    ("base", "game.libretro.mgba", "Game Boy Advance/240pee_mb.gba", "240p Test Suite (GBA)"),
+    ("n64", "game.libretro.mupen64plus-nx", "Nintendo 64/gamejam2024.z64", "N64brew Game Jam 2024"),
+    ("arcade", "game.libretro.fbneo", "Arcade/gridlee.zip", "Gridlee"),
+    ("engines", "game.libretro.prboom", "Doom/Freedoom/freedoom1.wad", "Freedoom: Phase 1"),
+    ("engines", "game.libretro.scummvm", "ScummVM/Lure of the Temptress/lure.scummvm", "Lure of the Temptress"),
+    ("engines", "game.libretro.nx", None, "Cave Story"),
+    ("included", "game.libretro.mrboom", None, "Mr.Boom"),
+    ("included", "game.libretro.dinothawr", None, "Dinothawr"),
+)
 GAME_SETTINGS = (("gamesgeneral.enableautosave", True), ("gamesgeneral.enablerewind", False),
                  ("input.enablejoystick", True))
 GAME_LOG = re.compile(r"GameClient|RetroPlayer|game\.libretro|ADDON: (caching|Could not)|Failed to play game|"
@@ -2786,10 +2891,23 @@ GAME_LOG = re.compile(r"GameClient|RetroPlayer|game\.libretro|ADDON: (caching|Co
 LOADED_MARKS = ("GameClient: Loading", "declares", "first frame", "First software frame", "First hardware frame")
 GAME_FAIL = re.compile(r"Failed to play game|had an internal error|Could not locate|dlopen failed|"
                        r"can't be found|Failed to load", re.I)
+ADD_CHUNK = 40  # files per undo command of games add
+
+
+def juegos_path(*parts):
+    return "/".join((GAMES_FOLDER,) + tuple(part for part in parts if part))
 
 
 def game_path(game):
-    return "{}/{}/{}".format(GAMES_FOLDER, game["system"], game["file"])
+    return juegos_path(juegos.BY_KEY[game["system"]].name, game["file"])
+
+
+def old_game_path(game):
+    return "{}/{}/{}".format(OLD_GAMES_FOLDER, game.get("old", game["system"]), game["file"])
+
+
+def archive_path(archive):
+    return juegos_path(*archive["folder"].split("/"))
 
 
 def game_lines(text):
@@ -2800,50 +2918,113 @@ def game_lines(text):
     return lines, loaded, failures
 
 
-def fetch_free_games(ctx):
-    """The free games in the session's cache, downloaded once and checked against their pins; their
-    licences beside them (LICENCES.txt), and titles.json for Juegos (each file's title and licence).
-    Returns [(game, local path)] of those that check."""
+def chosen_groups(args):
+    groups = set(getattr(args, "with_", None) or ())
+    return set(CORE_GROUPS) - {"base"} if "all" in groups else groups
+
+
+def wanted_cores(groups):
+    return GAME_CORES + tuple(core for group in CORE_GROUPS if group in groups for core in CORE_GROUPS[group])
+
+
+def free_titles():
+    """titles.json for Juegos: every free game's and archive's listed file, its title and licence."""
+    titles = {game["file"]: {"title": game["title"], "licence": game["licence"]} for game in FREE_GAMES}
+    for archive in FREE_ARCHIVES:
+        for name, title in (archive.get("titles") or {}).items():
+            titles[name] = {"title": title, "licence": archive["licence"]}
+    return titles
+
+
+def download(ctx, entry, local):
+    """An entry's file in the cache, downloaded once and checked against its pins; False when it does not
+    check (then nothing of it is copied)."""
     import urllib.request
-    cache = ctx.session.folder("games-cache")
-    good, notes = [], []
-    for game in FREE_GAMES:
-        local = cache / game["file"]
-        data = local.read_bytes() if local.exists() else b""
-        if hashlib.sha256(data).hexdigest() != game["sha256"]:
-            request = urllib.request.Request(game["url"], headers={"User-Agent": "kodyfin-tvnight"})
-            with urllib.request.urlopen(request, timeout=60) as response:
-                data = response.read()
-            if len(data) != game["size"] or hashlib.sha256(data).hexdigest() != game["sha256"]:
-                ctx.say("  {}: no coincide con su huella; no lo copio".format(game["file"]))
+    data = local.read_bytes() if local.exists() else b""
+    if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+        return True
+    request = urllib.request.Request(entry["url"], headers={"User-Agent": "kodyfin-tvnight"})
+    with urllib.request.urlopen(request, timeout=300) as response:
+        data = response.read()
+    if len(data) != entry["size"] or hashlib.sha256(data).hexdigest() != entry["sha256"]:
+        ctx.say("  {}: no coincide con su huella; no lo copio".format(entry["url"].rsplit("/", 1)[-1]))
+        return False
+    local.write_bytes(data)
+    return True
+
+
+def unpack(archive, local, staging):
+    """An archive's members, without its top folder, into staging/<its folder>, and its .scummvm file."""
+    target = staging.joinpath(*archive["folder"].split("/"))
+    target.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(local) as packed:
+        for member in packed.infolist():
+            name = member.filename
+            if member.is_dir() or name.startswith("__MACOSX/") or not name.startswith(archive["strip"]):
                 continue
-            local.write_bytes(data)
-        good.append((game, local))
-        notes.append("{} ({}): {} · {} · {}".format(game["title"], game["file"], game["licence"], game["author"],
-                                                     game["url"]))
+            relative = name[len(archive["strip"]):]
+            if archive.get("members") and relative not in archive["members"]:
+                continue
+            relative = (archive.get("rename") or {}).get(relative, relative)
+            path = target.joinpath(*relative.split("/"))
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(packed.read(member))
+    if archive.get("scummvm"):
+        (target / (archive["scummvm"] + ".scummvm")).write_text(archive["scummvm"], encoding="utf-8")
+    return target
+
+
+def fetch_free_games(ctx, groups=()):
+    """The free games of the chosen groups in the session's cache, checked against their pins, the archives
+    unpacked into games-cache/staging; their licences in LICENCES.txt and titles.json for Juegos (each listed
+    file's title and licence). Returns ([(game, local path)], [(archive's folder in Juegos, staged folder)])."""
+    cache = ctx.session.folder("games-cache")
+    staging = cache / "staging"
+    files, folders, notes = [], [], []
+    for game in FREE_GAMES:
+        if game["group"] and game["group"] not in groups:
+            continue
+        local = cache / game["file"]
+        if download(ctx, game, local):
+            files.append((game, local))
+            notes.append("{} ({}): {} · {} · {}".format(game["title"], game["file"], game["licence"],
+                                                         game["author"], game["url"]))
+    for archive in FREE_ARCHIVES:
+        if archive["group"] not in groups:
+            continue
+        local = cache / urllib.parse.unquote(archive["url"].rsplit("/", 1)[-1])
+        if download(ctx, archive, local):
+            staged = unpack(archive, local, staging)
+            if archive["folder"] not in [folder for folder, _ in folders]:
+                folders.append((archive["folder"], staged))
+            notes.append("{} ({}): {} · {} · {}".format(archive["title"], archive["folder"], archive["licence"],
+                                                         archive["author"], archive["url"]))
     (cache / "LICENCES.txt").write_text("\n".join(notes) + "\n", encoding="utf-8")
-    (cache / "titles.json").write_text(json.dumps({game["file"]: {"title": game["title"], "licence": game["licence"]}
-                                                   for game, _ in good}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return good
+    (cache / "titles.json").write_text(json.dumps(free_titles(), ensure_ascii=False, indent=1), encoding="utf-8")
+    return files, folders
 
 
 def games_state(ctx):
+    """Kodi's storage access, and the files in Juegos and in the old staging folder."""
     storage = parse_appops_mode(ctx.device.shell("appops get {} MANAGE_EXTERNAL_STORAGE".format(KODI)).out,
                                 "MANAGE_EXTERNAL_STORAGE")
-    listing = ctx.device.shell("ls -d {} 2>/dev/null; ls {}/*/ 2>/dev/null || true".format(
-        GAMES_FOLDER, GAMES_FOLDER)).out
-    return {"storage": storage, "folder": GAMES_FOLDER in listing,
-            "files": sorted(set(re.findall(r"[\w.-]+\.(?:nes|gbc?|gba|sfc|smc|md|gen|z64|n64)\b", listing)))}
+    listing = ctx.device.shell("find {} {} -maxdepth 4 -type f 2>/dev/null || true".format(
+        GAMES_FOLDER, OLD_GAMES_FOLDER)).out
+    files = [line.strip() for line in listing.splitlines() if line.strip().startswith("/")]
+    return {"storage": storage, "juegos": {path for path in files if path.startswith(GAMES_FOLDER + "/")},
+            "old": {path for path in files if path.startswith(OLD_GAMES_FOLDER + "/")}}
 
 
 def cmd_games(ctx):
     action = ctx.args.action
     if action == "restore":
         return run_restore(ctx, "games")
+    if action == "add":
+        return games_add(ctx)
     state = games_state(ctx)
     ctx.say("Acceso de Kodi a todos los archivos (MANAGE_EXTERNAL_STORAGE): {}".format(state["storage"] or "?"))
-    ctx.say("Carpeta de juegos {}: {}".format(GAMES_FOLDER, "{} archivo(s)".format(len(state["files"]))
-                                              if state["folder"] else "no existe todavía"))
+    ctx.say("Juegos ({}): {} archivos; en la carpeta vieja ({}): {}".format(
+        GAMES_FOLDER, len(state["juegos"]), OLD_GAMES_FOLDER, len(state["old"])))
     try:
         installed = ctx.kodi.versions()
         settings = {key: ctx.kodi.setting(key) for key, _ in GAME_SETTINGS}
@@ -2851,47 +3032,93 @@ def cmd_games(ctx):
         ctx.session.log("games: Kodi does not answer: {}".format(error))
         ctx.say("Kodi no responde por JSON-RPC ({}). ¿Kodi delante? python tools/dev.py front".format(str(error)[:120]))
         return 1
-    cores = GAME_CORES + (GAME_CORES_N64 if "n64" in (getattr(ctx.args, "with_", None) or ()) else ())
-    missing = [core for core in cores if core not in installed]
-    ctx.say("Núcleos: {}".format(", ".join("{} {}".format(core.split(".")[-1], installed[core])
-                                            for core in cores if core in installed) or "ninguno instalado"))
-    if missing:
-        ctx.say("  Faltan: {}".format(", ".join(missing)))
+    groups = chosen_groups(ctx.args)
+    ctx.say("Núcleos de Juegos instalados: {} de {}".format(sum(core in installed for core in ALL_CORES),
+                                                            len(ALL_CORES)))
+    for group, members in CORE_GROUPS.items():
+        absent = [core.split(".", 2)[2] for core in members if core not in installed]
+        ctx.say("  {:10} {}".format(group, "todos" if not absent else "faltan " + ", ".join(absent)))
     for key, value in GAME_SETTINGS:
         ctx.say("  {:32} {} {}".format(key, json.dumps(settings.get(key)),
                                        "" if settings.get(key) == value else "-> {}".format(json.dumps(value))))
     if action == "plan":
         for game in FREE_GAMES:
-            ctx.say("  Juego libre: {} ({}, {})".format(game["title"], game["file"], game["licence"]))
-        ctx.say("Siguiente: python tools/tvnight.py games apply --yes")
+            ctx.say("  Juego libre: {} ({}, {}){}".format(game["title"], game_path(game), game["licence"],
+                                                           " con --with " + game["group"] if game["group"] else ""))
+        for archive in FREE_ARCHIVES:
+            ctx.say("  Juego libre: {} ({}, {}) con --with {}".format(archive["title"], archive_path(archive),
+                                                                       archive["licence"], archive["group"]))
+        ctx.say("Siguiente: python tools/tvnight.py games apply --yes [--with <grupo>|all]")
         return 0
     if action == "verify":
-        return games_verify(ctx)
+        return games_verify(ctx, installed, groups)
+    return games_apply(ctx, state, installed, settings, groups)
+
+
+def games_apply(ctx, state, installed, settings, groups):
+    """The old staging's free games moved into Juegos, the chosen groups' free games copied there, titles.json,
+    the cores through Kodi's installer, Kodi's game settings; each with its undo written first."""
     ctx.dry_note()
+    missing = [core for core in wanted_cores(groups) if core not in installed]
+    present = state["juegos"]
+    moves = [game for game in FREE_GAMES if old_game_path(game) in state["old"] and game_path(game) not in present]
+    old_titles = OLD_GAMES_FOLDER + "/titles.json"
     if not ctx.writes:
+        for game in moves:
+            ctx.say("  (prueba) mv {} {}".format(old_game_path(game), game_path(game)))
         for game in FREE_GAMES:
-            ctx.say("  (prueba) adb push {} {}".format(game["file"], game_path(game)))
+            if (not game["group"] or game["group"] in groups) and game not in moves and game_path(game) not in present:
+                ctx.say("  (prueba) adb push {} {}".format(game["file"], game_path(game)))
+        for archive in FREE_ARCHIVES:
+            if archive["group"] in groups:
+                ctx.say("  (prueba) adb push {} {}".format(archive["title"], archive_path(archive)))
+        ctx.say("  (prueba) adb push titles.json {}/titles.json".format(META_FOLDER))
         for core in missing:
             ctx.say("  (prueba) InstallAddon({}) y Sí con SendClick(10100,11)".format(core))
         return 0
-    good = fetch_free_games(ctx)
-    ctx.say("Juegos libres listos en el ordenador: {} de {} (licencias en {})".format(
-        len(good), len(FREE_GAMES), ctx.session.path / "games-cache" / "LICENCES.txt"))
-    paths = [game_path(game) for game, _ in good]
-    undo = [{"shell": "rm -rf " + GAMES_FOLDER}] if not state["folder"] else \
-        [{"shell": "rm -f " + " ".join(shlex.quote(path) for path in paths + [GAMES_FOLDER + "/titles.json"])}]
-    ident = ctx.session.journal.plan(ctx.session.run, "games", "files", "juegos libres", paths, undo,
-                                     {"folder": state["folder"], "files": state["files"]})
+    ok = True
+    # The games the step copied to the old folder, renamed into Juegos (the same storage)
+    for game in moves:
+        old, new = old_game_path(game), game_path(game)
+        ident = ctx.session.journal.plan(ctx.session.run, "games", "move", game["file"], [new], [
+            {"shell": "mkdir -p {} && mv {} {}".format(shlex.quote(old.rsplit("/", 1)[0]), shlex.quote(new),
+                                                     shlex.quote(old))}], old)
+        restore_script(ctx.session, "games")
+        ctx.session.journal.mark(ident, "applying")
+        done = ctx.device.shell("mkdir -p {} && mv {} {}".format(shlex.quote(new.rsplit("/", 1)[0]), shlex.quote(old),
+                                                               shlex.quote(new)), write=True).ok
+        ctx.session.journal.mark(ident, "done", done)
+        ok = ok and done
+    if moves:
+        ctx.say("Juegos de la carpeta vieja movidos a Juegos: {}".format(len(moves)))
+    files, folders = fetch_free_games(ctx, groups)
+    copies = [(game, local) for game, local in files if game not in moves and game_path(game) not in present]
+    archives = [(folder, staged) for folder, staged in folders
+                if not any(path.startswith(juegos_path(*folder.split("/")) + "/") for path in present)]
+    paths = [game_path(game) for game, _ in copies] + [juegos_path(*folder.split("/")) for folder, _ in archives]
+    titles_path = META_FOLDER + "/titles.json"
+    undo = [{"shell": "rm -rf " + " ".join(shlex.quote(path) for path in paths)}] if paths else []
+    if titles_path not in present:
+        undo.append({"shell": "rm -f " + shlex.quote(titles_path)})
+    ident = ctx.session.journal.plan(ctx.session.run, "games", "files", "juegos libres", paths + [titles_path], undo,
+                                     {"juegos": len(present)})
     restore_script(ctx.session, "games")
     ctx.session.journal.mark(ident, "applying")
-    ok = True
-    for game, local in good:
-        ctx.device.shell("mkdir -p {}/{}".format(GAMES_FOLDER, game["system"]), write=True)
+    for game, local in copies:
+        ctx.device.shell("mkdir -p {}".format(shlex.quote(game_path(game).rsplit("/", 1)[0])), write=True)
         ok = ctx.device.call(["push", str(local), game_path(game)], write=True, timeout=120).ok and ok
+    for folder, staged in archives:
+        parent = juegos_path(*folder.split("/")[:-1])
+        ctx.device.shell("mkdir -p {}".format(shlex.quote(parent)), write=True)
+        ok = ctx.device.call(["push", str(staged), parent + "/"], write=True, timeout=900).ok and ok
+    ctx.device.shell("mkdir -p {}".format(shlex.quote(META_FOLDER)), write=True)
     titles = ctx.session.path / "games-cache" / "titles.json"
-    ok = ctx.device.call(["push", str(titles), GAMES_FOLDER + "/titles.json"], write=True).ok and ok
+    ok = ctx.device.call(["push", str(titles), titles_path], write=True).ok and ok
+    if old_titles in state["old"]:
+        ctx.device.shell("rm -f {}".format(shlex.quote(old_titles)), write=True)  # ours, now in Juegos
     ctx.session.journal.mark(ident, "done", ok)
-    ctx.say("Juegos copiados a la tele: {}".format("hecho" if ok else "FALLO (ver tvnight.log)"))
+    ctx.say("Juegos libres en la tele: {} archivos y {} carpetas nuevos: {}".format(
+        len(copies), len(archives), "hecho" if ok else "FALLO (ver tvnight.log)"))
     failed = 0
     for core in missing:
         ident = ctx.session.journal.plan(ctx.session.run, "games", "cores", core, ["InstallAddon({})".format(core)],
@@ -2911,28 +3138,98 @@ def cmd_games(ctx):
         restore_script(ctx.session, "games")
         ctx.session.journal.mark(ident, "applying")
         ctx.session.journal.mark(ident, "done", ctx.kodi.set_setting(key, value))
+    ctx.kodi.notify("games.scan")  # the service makes Juegos' index again
     ctx.say("Siguiente: python tools/tvnight.py games verify --yes (arranca un juego unos segundos)")
     return 0 if ok and not failed else 1
 
 
-def games_verify(ctx):
-    """Path A or B: one free game started with PlayMedia (its one core, so Kodi asks nothing), a few
-    seconds of play, Kodi's log read from before it started, then stopped. The lines kept in the
-    session's games-verify.log, a capture of the game in games-verify.png."""
-    path = "{}/{}".format(GAMES_FOLDER, GAME_VERDICT)
-    if not ctx.writes:
-        ctx.say("  (prueba) PlayMedia({}), 8 s de juego, Player.Stop; el log de Kodi desde antes".format(path))
-        return 0
-    if not ctx.device.shell("ls {} 2>/dev/null || true".format(path)).out.strip():
-        ctx.say("No está {}: antes, python tools/tvnight.py games apply --yes".format(path))
+# ----- games add: the household's own games, from a folder of the computer ---------------------------------
+
+def add_plan(folder):
+    """[(local file, its path on the TV, size)] and [skipped local files]: each file Juegos may sort goes to
+    its top level, where service.kodyfin sorts it (one sorter), or to a system's folder when it sits in a
+    folder named as that system here (the user's sorting wins); any other file stays on the computer."""
+    picked, skipped, taken = [], [], set()
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(folder).parts
+        if not juegos.accepted(path.name):
+            skipped.append(path)
+            continue
+        entry = next((juegos.folder_system(part) for part in relative[:-1] if juegos.folder_system(part)), None)
+        remote = juegos_path(entry.name if entry else "", path.name)
+        if remote in taken:
+            skipped.append(path)  # another file of the same name goes there
+            continue
+        taken.add(remote)
+        picked.append((path, remote, path.stat().st_size))
+    return picked, skipped
+
+
+def add_undo(picked):
+    """Commands that take the copies away again wherever the service sorted them in Juegos: each by its
+    name and size, ADD_CHUNK files a command."""
+    commands = []
+    for start in range(0, len(picked), ADD_CHUNK):
+        chunk = picked[start:start + ADD_CHUNK]
+        tests = " -o ".join("\\( -name {} -size {}c \\)".format(shlex.quote(remote.rsplit("/", 1)[1]), size)
+                            for _, remote, size in chunk)
+        commands.append({"shell": "find {} -type f \\( {} \\) -delete".format(GAMES_FOLDER, tests)})
+    return commands
+
+
+def games_add(ctx):
+    folder = Path(ctx.args.folder or "").expanduser()
+    if not ctx.args.folder or not folder.is_dir():
+        ctx.say("Dime una carpeta del ordenador: python tools/tvnight.py games add <carpeta> [--yes]")
         return 1
-    mark = int((re.findall(r"\d+", ctx.device.shell("wc -l < {}".format(KODI_LOG)).out) or ["0"])[0])
-    # Through Juegos' own start (its core named, so Kodi asks nothing); with an older plugin, PlayMedia,
-    # whose question (which emulator: the installed one first and focused) is answered with Select
-    query = urllib.parse.urlencode({"action": "playgame", "file": path, "core": "game.libretro.nestopia",
-                                    "title": "Nova the Squirrel", "platform": "NES"})
-    ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "RunPlugin(plugin://plugin.video.kodyfin/?{})".format(query))
-    seen_game = False
+    picked, skipped = add_plan(folder)
+    total = sum(size for _, _, size in picked)
+    ctx.say("{} juegos ({:.1f} MB) para Juegos de la tele; {} archivos se quedan en el ordenador".format(
+        len(picked), total / 1e6, len(skipped)))
+    for path in skipped[:20]:
+        ctx.say("  se queda: {}".format(path.relative_to(folder)))
+    if len(skipped) > 20:
+        ctx.say("  ... y {} más".format(len(skipped) - 20))
+    ctx.dry_note()
+    if not ctx.writes:
+        for local, remote, _ in picked[:30]:
+            ctx.say("  (prueba) adb push {} {}".format(local.relative_to(folder), remote))
+        if len(picked) > 30:
+            ctx.say("  (prueba) ... y {} más".format(len(picked) - 30))
+        return 0
+    if not picked:
+        return 0
+    ident = ctx.session.journal.plan(ctx.session.run, "games", "add", folder.name or "carpeta",
+                                     [remote for _, remote, _ in picked], add_undo(picked), None)
+    restore_script(ctx.session, "games")
+    ctx.session.journal.mark(ident, "applying")
+    ok, made = True, set()
+    for local, remote, _ in picked:
+        parent = remote.rsplit("/", 1)[0]
+        if parent not in made:
+            ctx.device.shell("mkdir -p {}".format(shlex.quote(parent)), write=True)
+            made.add(parent)
+        ok = ctx.device.call(["push", str(local), remote], write=True, timeout=1800).ok and ok
+    ctx.session.journal.mark(ident, "done", ok)
+    ctx.kodi.notify("games.scan")  # the service sorts them now
+    ctx.say("Copiados a Juegos: {}. La tele los ordena por consola en unos segundos.".format(
+        "todos" if ok else "con FALLOS (ver tvnight.log)"))
+    return 0 if ok else 1
+
+
+# ----- games verify: a game started for a few seconds per core ------------------------------------------------
+
+def start_game(ctx, core, path, title, platform):
+    """Start a game through Juegos' own start (its core named, so Kodi asks nothing); a game that is its
+    core with none. With an older plugin, PlayMedia, whose question (which emulator) is answered with Select.
+    True once Kodi plays a game."""
+    params = {"action": "playgame", "core": core, "title": title}
+    if path:
+        params.update({"file": path, "platform": platform})
+    ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "RunPlugin(plugin://plugin.video.kodyfin/?{})".format(
+        urllib.parse.urlencode(params)))
     for attempt in range(40):
         time.sleep(0.5)
         try:
@@ -2941,33 +3238,71 @@ def games_verify(ctx):
             ctx.session.log("verify: {}".format(error))
             continue
         if has_game:
-            seen_game = True
-            break
+            return True
         if asking:
             ctx.kodi.quietly(ctx.kodi.dev.rpc, "Input.Select")
-        elif attempt == 10:
+        elif attempt == 10 and path:
             ctx.session.log("verify: no game from the plugin's start; PlayMedia")
             ctx.kodi.quietly(ctx.kodi.dev.bridge, "async", "PlayMedia({})".format(path))
-    if seen_game:
-        time.sleep(8)  # a few seconds of frames and sound, and the pad's map in the log
-        result = ctx.device.call(["exec-out", "screencap", "-p"], write=True, quiet=True)
-        if result.ok and result.data:
-            (ctx.session.path / "games-verify.png").write_bytes(result.data)
+    return False
+
+
+def stop_game(ctx):
     players = ctx.kodi.quietly(ctx.kodi.dev.rpc, "Player.GetActivePlayers")[1]
     for player in players if isinstance(players, list) else []:
         if isinstance(player, dict) and "playerid" in player:
             ctx.kodi.quietly(ctx.kodi.dev.rpc, "Player.Stop", {"playerid": player["playerid"]})
-    lines, loaded, failures = game_lines(ctx.device.shell("tail -n +{} {}".format(mark + 1, KODI_LOG), quiet=True).out)
-    (ctx.session.path / "games-verify.log").write_text(ctx.session.mask("\n".join(lines)) + "\n", encoding="utf-8")
-    for line in (failures or lines)[-12:]:
-        ctx.say("  " + line[-200:])
-    if seen_game and loaded and not failures:
-        ctx.say("VEREDICTO: camino A. Kodi juega en la tele (Player.HasGame, el núcleo cargado). "
-                "Captura: {}".format(ctx.session.path / "games-verify.png"))
+    time.sleep(2)
+
+
+def games_verify(ctx, installed, groups):
+    """Path A or B: the verdict's free game started for a few seconds through Juegos, Kodi's log read from
+    before it started, then stopped; with --with, one game per core of those groups that has a free one
+    (the others said installed or not). The lines in games-verify.log, a capture per game."""
+    checks = [check for check in GAME_CHECKS if check[0] == "base" or check[0] in groups]
+    if not ctx.writes:
+        for _, core, path, title in checks:
+            ctx.say("  (prueba) {} con {}, 8 s de juego, Player.Stop".format(title, core))
         return 0
-    ctx.say("VEREDICTO: camino B (o C). Kodi {} el juego{}. Líneas en {}".format(
-        "abrió" if seen_game else "no abrió", ", con errores" if failures else "",
-        ctx.session.path / "games-verify.log"))
+    present = games_state(ctx)["juegos"]
+    verdict = None
+    kept = []
+    for group, core, relative, title in checks:
+        path = juegos_path(*relative.split("/")) if relative else None
+        if core not in installed:
+            ctx.say("  {}: {} no está instalado".format(title, core))
+            continue
+        if path and path not in present:
+            ctx.say("  {}: no está en Juegos (games apply --yes{})".format(
+                title, "" if group == "base" else " --with " + group))
+            continue
+        mark = int((re.findall(r"\d+", ctx.device.shell("wc -l < {}".format(KODI_LOG)).out) or ["0"])[0])
+        entry = juegos.folder_system(relative.split("/")[0]) if relative else None
+        seen_game = start_game(ctx, core, path, title, entry.name if entry else "")
+        if seen_game:
+            time.sleep(8)  # a few seconds of frames and sound, and the pad's map in the log
+            result = ctx.device.call(["exec-out", "screencap", "-p"], write=True, quiet=True)
+            if result.ok and result.data:
+                (ctx.session.path / "games-verify-{}.png".format(core.split(".", 2)[2])).write_bytes(result.data)
+        stop_game(ctx)
+        lines, loaded, failures = game_lines(ctx.device.shell("tail -n +{} {}".format(mark + 1, KODI_LOG), quiet=True).out)
+        kept.extend(["== " + title] + lines)
+        good = seen_game and loaded and not failures
+        ctx.say("  {}: {}".format(title, "juega ({})".format(core) if good else "NO ({}{})".format(
+            "abrió" if seen_game else "no abrió", ", con errores" if failures else "")))
+        for line in failures[-4:]:
+            ctx.say("    " + line[-200:])
+        if verdict is None:
+            verdict = good
+    (ctx.session.path / "games-verify.log").write_text(ctx.session.mask("\n".join(kept)) + "\n", encoding="utf-8")
+    others = [core for core in ALL_CORES if core not in {check[1] for check in checks}]
+    ctx.say("Núcleos sin juego libre para probarlos: {} instalados de {}".format(
+        sum(core in installed for core in others), len(others)))
+    if verdict:
+        ctx.say("VEREDICTO: camino A. Kodi juega en la tele (Player.HasGame, el núcleo cargado). Capturas en {}".format(
+            ctx.session.path))
+        return 0
+    ctx.say("VEREDICTO: camino B (o C). Líneas en {}".format(ctx.session.path / "games-verify.log"))
     return 1
 
 
@@ -3031,10 +3366,11 @@ def build_parser():
     quiet.add_argument("--launch", action="store_true", help="verify: press and open each, then Home")
     quiet.add_argument("--label", help="measure: before, after...")
 
-    games = sub.add_parser("games", parents=[common], help="the games hour: cores, free games, the verdict")
-    games.add_argument("action", choices=("plan", "apply", "verify", "restore"))
-    games.add_argument("--with", dest="with_", action="append", choices=("n64",), default=[],
-                       help="n64: also Nintendo 64's core (mupen64plus-nx), to measure it")
+    games = sub.add_parser("games", parents=[common], help="Juegos: cores, free games, the user's own, the verdict")
+    games.add_argument("action", choices=("plan", "apply", "verify", "restore", "add"))
+    games.add_argument("folder", nargs="?", help="add: a folder of this computer with the household's own games")
+    games.add_argument("--with", dest="with_", action="append", choices=WITH_GROUPS, default=[],
+                       help="more cores and their free games: " + ", ".join(WITH_GROUPS))
     return parser
 
 

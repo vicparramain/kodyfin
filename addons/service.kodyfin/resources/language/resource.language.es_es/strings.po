@@ -515,3 +515,36 @@ msgstr "Tormenta con granizo fuerte"
 msgctxt "#32490"
 msgid "Diagnosis: background work held"
 msgstr "Diagnóstico: trabajo en segundo plano en pausa"
+
+# Juegos' intake (resources/lib/gamesservice.py): the toasts' heading
+msgctxt "#32500"
+msgid "Games"
+msgstr "Juegos"
+
+msgctxt "#32501"
+msgid "New game: {title} · {system}"
+msgstr "Nuevo juego: {title} · {system}"
+
+msgctxt "#32502"
+msgid "{count} new games in Juegos · {systems}"
+msgstr "{count} juegos nuevos en Juegos · {systems}"
+
+msgctxt "#32503"
+msgid "{systems} games kept in their folder: this TV can't play them"
+msgstr "Juegos de {systems} guardados en su carpeta: esta tele no puede jugarlos"
+
+msgctxt "#32504"
+msgid "{systems} games kept in their folder: they need the console's BIOS"
+msgstr "Juegos de {systems} guardados en su carpeta: necesitan la BIOS de la consola"
+
+msgctxt "#32505"
+msgid "1 file not recognised: it stays in Juegos"
+msgstr "1 archivo sin reconocer: sigue en Juegos"
+
+msgctxt "#32506"
+msgid "{count} files not recognised: they stay in Juegos"
+msgstr "{count} archivos sin reconocer: siguen en Juegos"
+
+msgctxt "#32507"
+msgid "Installing the {system} emulator…"
+msgstr "Instalando el emulador de {system}…"

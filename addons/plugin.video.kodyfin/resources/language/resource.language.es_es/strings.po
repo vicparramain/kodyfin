@@ -1189,3 +1189,33 @@ msgstr "1 juego"
 msgctxt "#30948"
 msgid "No games in this folder yet"
 msgstr "Aún no hay juegos en esta carpeta"
+
+msgctxt "#30949"
+msgid "Included with Kodi's emulators"
+msgstr "Incluido con los emuladores de Kodi"
+
+# Juegos' item menu: a game's versions by region (resources/lib/gamespage.py)
+msgctxt "#30950"
+msgid "Europe"
+msgstr "Europa"
+
+msgctxt "#30951"
+msgid "USA"
+msgstr "EE. UU."
+
+msgctxt "#30952"
+msgid "Japan"
+msgstr "Japón"
+
+msgctxt "#30953"
+msgid "Spain"
+msgstr "España"
+
+msgctxt "#30954"
+msgid "World"
+msgstr "Mundial"
+
+# Juegos when empty: where its games go, as the TV's file apps name it
+msgctxt "#30955"
+msgid "Internal storage › Juegos"
+msgstr "Almacenamiento interno › Juegos"
