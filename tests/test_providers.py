@@ -160,7 +160,10 @@ def test_logos_one_per_service_from_tmdbs_catalogue():
     assert providers.logo_path(ads, logos) == "/n.png" and providers.logo_path(ads, None) == "/own.png"
     assert providers.service_logo(providers.service("prime"), logos) == "/pv.png"
     assert providers.service_logo(providers.service("mubi"), logos) == ""
-    assert providers.logo_url("/n.png") == "https://image.tmdb.org/t/p/w45/n.png" and providers.logo_url("") == ""
+    assert providers.logo_url("/n.png") == ("image://https%3a%2f%2fimage.tmdb.org%2ft%2fp%2fw92%2fn.png/"
+                                            "transform?width=64&height=64&scaling_algorithm=lanczos")
+    assert providers.logo_url("/n.png", providers.LOGO_SIZE_LARGE) == "https://image.tmdb.org/t/p/w92/n.png"
+    assert providers.logo_url("") == ""
 
 
 def test_the_tvs_apps_from_kodis_listing():
