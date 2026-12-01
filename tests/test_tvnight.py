@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -1172,22 +1173,31 @@ def test_backup_diff_shows_the_background_limit(tmp_path):
         tmp_path / "a", tmp_path / "b")
 
 
-# ----- games (docs/retro.md: the games hour) ------------------------------------------------------------
+# ----- games (docs/retro.md: Juegos on the TV) ------------------------------------------------------------
 
 def test_free_games_are_pinned_and_licensed():
     """Every free game copied to the TV says its licence and author and is pinned by size and SHA-256,
-    from its author's own release: never a commercial game, never a ROM site."""
+    from its author's or rights holder's own page: never a commercial game, never a ROM site."""
+    from kodyfin import games as juegos
+    for entry in tvnight.FREE_GAMES + tvnight.FREE_ARCHIVES:
+        assert entry["licence"] and entry["author"] and entry["title"]
+        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]) and entry["size"] > 0
+        assert re.match(r"https://(github\.com/[^/]+/[^/]+/releases/download/|www\.mamedev\.org/roms/|"
+                        r"downloads\.scummvm\.org/frs/extras/)", entry["url"]), entry["url"]
+        assert entry["group"] is None or entry["group"] in tvnight.CORE_GROUPS
     for game in tvnight.FREE_GAMES:
-        assert game["licence"] and game["author"] and game["title"]
-        assert re.fullmatch(r"[0-9a-f]{64}", game["sha256"]) and game["size"] > 0
-        assert game["url"].startswith("https://github.com/") and "/releases/download/" in game["url"]
-        assert game["system"] in ("nes", "snes", "md", "gb", "gba", "n64")
-    assert "{}/{}".format(*tvnight.GAME_VERDICT.split("/")) in {
-        "{}/{}".format(game["system"], game["file"]) for game in tvnight.FREE_GAMES}
+        assert juegos.BY_KEY[game["system"]].status == juegos.PLAYS
+    for archive in tvnight.FREE_ARCHIVES:
+        assert juegos.folder_system(archive["folder"].split("/")[0]).status == juegos.PLAYS
+    assert tvnight.GAME_VERDICT in {tvnight.game_path(game)[len(tvnight.GAMES_FOLDER) + 1:] for game in tvnight.FREE_GAMES}
+    assert set(tvnight.ALL_CORES) == set(juegos.CORES) and len(tvnight.ALL_CORES) == 38
+    for _, core, path, _ in tvnight.GAME_CHECKS:
+        assert core in tvnight.ALL_CORES
+        assert path is None or juegos.folder_system(path.split("/")[0])
 
 
 def test_game_lines_tell_a_loaded_game_from_a_failed_one():
-    loaded = ("2026-12-01 17:05:01.123 T:123 debug <general>: GameClient: Loading /sdcard/kodyfin-dev/games/nes/nova.nes\n"
+    loaded = ("2026-12-01 17:05:01.123 T:123 debug <general>: GameClient: Loading /sdcard/Juegos/NES/nova.nes\n"
               "2026-12-01 17:05:01.200 T:123 info <general>: some other line\n")
     lines, ok, failures = tvnight.game_lines(loaded)
     assert ok and not failures and len(lines) == 1
@@ -1196,9 +1206,24 @@ def test_game_lines_tell_a_loaded_game_from_a_failed_one():
     assert not ok and failures
 
 
+def test_an_archive_unpacks_into_its_folder_with_its_readmes(tmp_path):
+    archive = {"folder": "ScummVM/Drascula", "strip": "drascula-int-1.1/", "members": ("PACKET.004", "readme.txt"),
+               "rename": {"readme.txt": "readme-int.txt"}, "scummvm": "drascula"}
+    local = tmp_path / "pack.zip"
+    with zipfile.ZipFile(local, "w") as packed:
+        for name in ("drascula-int-1.1/PACKET.002", "drascula-int-1.1/PACKET.004", "drascula-int-1.1/readme.txt",
+                     "__MACOSX/drascula-int-1.1/._PACKET.004"):
+            packed.writestr(name, b"x")
+    staged = tvnight.unpack(archive, local, tmp_path / "staging")
+    assert staged == tmp_path / "staging" / "ScummVM" / "Drascula"
+    assert sorted(path.name for path in staged.iterdir()) == ["PACKET.004", "drascula.scummvm", "readme-int.txt"]
+    assert (staged / "drascula.scummvm").read_text(encoding="utf-8") == "drascula"
+
+
 class FakeGamesKodi(object):
-    """Kodi for the games step: two cores already in, the others installed by install_addon."""
+    """Kodi for the games step: one core already in, the others installed by install_addon."""
     installed = None
+    notified = []
 
     def __init__(self, session):
         self.session = session
@@ -1225,6 +1250,10 @@ class FakeGamesKodi(object):
         FakeGamesKodi.installed[addon_id] = "1.0"
         return True
 
+    def notify(self, message):
+        FakeGamesKodi.notified.append(message)
+        return True
+
     def undo(self, action):
         self.undone.append(action)
         return True, "ok"
@@ -1233,37 +1262,98 @@ class FakeGamesKodi(object):
         return True
 
 
+class GamesTV(FakeTV):
+    """The TV for the games step: the files of Juegos and of the old staging folder; mkdir, mv, rm and find
+    taken and noted (the journal must hold each one's undo first)."""
+
+    def __init__(self, files, session_root):
+        super().__init__()
+        self.files, self.session_root = files, session_root
+        self.canned = {"appops get org.xbmc.kodi MANAGE_EXTERNAL_STORAGE": "MANAGE_EXTERNAL_STORAGE: allow\n",
+                       "find {} {} -maxdepth 4 -type f 2>/dev/null || true".format(
+                           tvnight.GAMES_FOLDER, tvnight.OLD_GAMES_FOLDER): lambda tv: "".join(
+                               path + "\n" for path in sorted(tv.files))}
+        self.writes_seen = []
+
+    def shell(self, command):
+        if re.match(r"(mkdir -p |rm -(rf|f) |find /sdcard/Juegos -type f )", command):
+            if "&& mv " in command:
+                old, new = shlex.split(command.split("&& mv ", 1)[1])
+                journal = "".join(path.read_text(encoding="utf-8") for path in self.session_root.rglob("journal.jsonl"))
+                assert json.dumps(old)[1:-1] in journal  # its way back written first
+                self.files.discard(old)
+                self.files.add(new)
+            self.writes_seen.append(command)
+            return ""
+        return super().shell(command)
+
+
+OLD_TV_FILES = {"/sdcard/kodyfin-dev/games/nes/nova.nes", "/sdcard/kodyfin-dev/games/nes/240pee.nes",
+                "/sdcard/kodyfin-dev/games/gb/ucity.gbc", "/sdcard/kodyfin-dev/games/gb/libbet.gb",
+                "/sdcard/kodyfin-dev/games/gba/240pee_mb.gba", "/sdcard/kodyfin-dev/games/titles.json"}
+
+
 def test_games_plan_apply_and_restore(root, monkeypatch, tmp_path):
-    tv = FakeTV()
-    tv.canned = {
-        "appops get org.xbmc.kodi MANAGE_EXTERNAL_STORAGE": "MANAGE_EXTERNAL_STORAGE: allow\n",
-        "ls -d {0} 2>/dev/null; ls {0}/*/ 2>/dev/null || true".format(tvnight.GAMES_FOLDER): "",
-    }
-    for game in tvnight.FREE_GAMES:
-        tv.canned["mkdir -p {}/{}".format(tvnight.GAMES_FOLDER, game["system"])] = ""
-    tv.canned["rm -rf " + tvnight.GAMES_FOLDER] = ""
+    """The free games of the old staging folder move into Juegos' systems' folders, the arcade group's are
+    copied there, the missing cores installed; restore takes it all back, newest first."""
+    tv = GamesTV(set(OLD_TV_FILES), root)
     local = tmp_path / "game.bin"
     local.write_bytes(b"free")
 
-    def fetched(ctx):
+    def fetched(ctx, groups=()):
         cache = ctx.session.folder("games-cache")
         (cache / "titles.json").write_text("{}", encoding="utf-8")
-        return [(game, local) for game in tvnight.FREE_GAMES]
+        return [(game, local) for game in tvnight.FREE_GAMES if not game["group"] or game["group"] in groups], []
     monkeypatch.setattr(tvnight, "fetch_free_games", fetched)
-    FakeGamesKodi.installed = None
+    FakeGamesKodi.installed, FakeGamesKodi.notified = None, []
     code, text = run(["games", "plan"], tv=tv, kodi=FakeGamesKodi)
-    assert code == 0 and "Faltan" in text and "allow" in text
-    assert not [call for call in tv.calls if call[0] == "push"]
-    code, text = run(["games", "apply"], tv=tv, kodi=FakeGamesKodi)
-    assert code == 0 and "(prueba) adb push" in text
-    assert not [call for call in tv.calls if call[0] == "push"]
-    code, text = run(["games", "apply", "--yes"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0 and "faltan" in text and "allow" in text and "de 38" in text
+    assert not [call for call in tv.calls if call[0] == "push"] and not tv.writes_seen
+    code, text = run(["games", "apply", "--with", "arcade"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0 and "(prueba) mv /sdcard/kodyfin-dev/games/gb/ucity.gbc /sdcard/Juegos/Game Boy Color/ucity.gbc" \
+        in text and "(prueba) adb push gridlee.zip /sdcard/Juegos/Arcade/gridlee.zip" in text
+    assert not [call for call in tv.calls if call[0] == "push"] and not tv.writes_seen
+    code, text = run(["games", "apply", "--yes", "--with", "arcade"], tv=tv, kodi=FakeGamesKodi)
     assert code == 0, text
-    pushes = [call for call in tv.calls if call[0] == "push"]
-    assert len(pushes) == len(tvnight.FREE_GAMES) + 1  # the games and titles.json
-    assert set(FakeGamesKodi.installed) == set(tvnight.GAME_CORES)
+    assert {"/sdcard/Juegos/NES/nova.nes", "/sdcard/Juegos/Game Boy Color/ucity.gbc", "/sdcard/Juegos/Game Boy/libbet.gb",
+            "/sdcard/Juegos/Game Boy Advance/240pee_mb.gba"} <= tv.files
+    pushes = sorted(call[2] for call in tv.calls if call[0] == "push")
+    assert pushes == ["/sdcard/Juegos/.kodyfin/titles.json", "/sdcard/Juegos/Arcade/gridlee.zip",
+                      "/sdcard/Juegos/Arcade/robby.zip"]
+    assert set(FakeGamesKodi.installed) == set(tvnight.GAME_CORES + tvnight.CORE_GROUPS["arcade"])
+    assert FakeGamesKodi.notified == ["games.scan"]
     session = only_session(root)
     assert (session / "restore-games.sh").exists()
     code, text = run(["games", "restore", "--yes"], tv=tv, kodi=FakeGamesKodi)
     assert code == 0, text
-    assert ["shell", "rm -rf " + tvnight.GAMES_FOLDER] in tv.calls
+    undone = [call[1] for call in tv.calls if call[0] == "shell"]
+    assert "rm -rf /sdcard/Juegos/Arcade/gridlee.zip /sdcard/Juegos/Arcade/robby.zip" in undone
+    assert "rm -f /sdcard/Juegos/.kodyfin/titles.json" in undone
+    assert "mkdir -p /sdcard/kodyfin-dev/games/gb && mv '/sdcard/Juegos/Game Boy Color/ucity.gbc' " \
+        "/sdcard/kodyfin-dev/games/gb/ucity.gbc" in undone
+
+
+def test_games_add_sends_the_households_games_to_juegos(root, tmp_path):
+    """games add: what Juegos may sort goes to its top level (or to the system's folder its folder here
+    names), the rest stays on the computer; restore finds the copies by name and size wherever they went."""
+    folder = tmp_path / "mis juegos"
+    for relative in ("Plumber Quest (Europe).sfc", "PS1/Space Game (USA).cue", "PS1/Space Game (USA).bin",
+                     "readme.txt", "boxart/cover.jpg"):
+        path = folder / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"data")
+    tv = GamesTV(set(), root)
+    FakeGamesKodi.installed, FakeGamesKodi.notified = None, []
+    code, text = run(["games", "add", str(folder)], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0 and "3 juegos" in text and "2 archivos se quedan" in text
+    assert "(prueba) adb push" in text and not [call for call in tv.calls if call[0] == "push"]
+    code, text = run(["games", "add", str(folder), "--yes"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0, text
+    assert sorted(call[2] for call in tv.calls if call[0] == "push") == [
+        "/sdcard/Juegos/PlayStation/Space Game (USA).bin", "/sdcard/Juegos/PlayStation/Space Game (USA).cue",
+        "/sdcard/Juegos/Plumber Quest (Europe).sfc"]
+    assert FakeGamesKodi.notified == ["games.scan"]
+    code, text = run(["games", "restore", "--yes"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0, text
+    finds = [call[1] for call in tv.calls if call[0] == "shell" and call[1].startswith("find /sdcard/Juegos -type f")]
+    assert len(finds) == 1 and "-name 'Plumber Quest (Europe).sfc' -size 4c" in finds[0] and finds[0].endswith("-delete")
