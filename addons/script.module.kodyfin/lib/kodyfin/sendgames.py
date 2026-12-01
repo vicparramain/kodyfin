@@ -628,6 +628,9 @@ class Hooks(object):
         """A batch has ended: the intake should look at Juegos now. names: the files it finished (whole, in
         Juegos' top level), SCAN_NAMES at most."""
 
+    def paired(self, count):
+        """A browser has just paired: count are paired now (the TV's dialog says so)."""
+
     def log(self, message):
         pass
 
@@ -1077,7 +1080,9 @@ class Bridge(object):
                     typed = None
                 outcome, value = bridge.pairing.pair(self.client_address[0], typed)
                 if outcome == "paired":
-                    bridge.hooks.log("a browser was paired ({} in all)".format(bridge.pairing.count()))
+                    count = bridge.pairing.count()
+                    bridge.hooks.log("a browser was paired ({} in all)".format(count))
+                    bridge.hooks.paired(count)
                     cookie = "{}={}; Max-Age={}; Path=/; HttpOnly; SameSite=Strict".format(COOKIE, value, COOKIE_AGE)
                     return self.send_json(200, {"paired": True}, (("Set-Cookie", cookie),))
                 if outcome == "wait":

@@ -116,6 +116,9 @@ class Host(sendgames.Hooks):
     def status(self, status):
         self.owner.status(status)
 
+    def paired(self, count):
+        self.owner.paired()
+
     def scan(self, names=()):
         """NotifyAll's data as JSON, quoted whole as Kodi's own split takes it back (names hold commas,
         parentheses and quotes); the intake reads its files and needs no wait for them to hold still."""
@@ -276,6 +279,11 @@ class SendGames(object):
         return self.host.line(ONE_DEVICE) if count == 1 else self.host.line(DEVICES).format(count)
 
     # ----- what arrives -----------------------------------------------------------------------------
+
+    def paired(self):
+        """From the bridge's threads: a browser paired while the dialog shows its code, which counts it at once."""
+        if self.dialog:
+            HOME.setProperty(PREFIX + "devices", self.devices_label())
 
     def status(self, status):
         """From the bridge's threads: kept, and shown while the dialog is."""
