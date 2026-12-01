@@ -227,11 +227,47 @@
     <animation effect="fade" start="0" end="100" time="300" delay="300" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
   </include>
 
+  <!-- The next pick's pictures, drawn 2 px wide under the pick on show (the user on the TV, 1 December
+       2026: "la transición del carrusel se siente poco fluida"). Kodi uploads a texture to the GPU the
+       first time it draws it (CGUITextureGLES::Begin calls LoadToGPU: glTexImage2D of the whole
+       picture, on the drawing thread), and it does not draw a layer at nothing (CGUIControl culls
+       alpha 0.01 and under): the next layer waits so, decoded but not uploaded, and the fade's first
+       frame paid its backdrop's upload (1280x720, 3.5 MB), its 300th ms the next text's logo. Kodi
+       shares one texture by its path (background="true", as the layers ask), so these draw it as it
+       loads, the moment the list moved, long before the next fade; the opaque backdrop on show
+       covers them. -->
+  <include name="CarouselPreload">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>2</width>
+      <height>2</height>
+      <texture background="true">$INFO[Container(5050).ListItem(1).Art(fanart)]</texture>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>2</width>
+      <height>2</height>
+      <texture>$INFO[Container(5050).ListItem(1).Property(tone),fallback/tone-,.jpg]</texture>
+      <visible>String.IsEmpty(Container(5050).ListItem(1).Art(fanart))</visible>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>2</width>
+      <height>2</height>
+      <texture background="true">$INFO[Container(5050).ListItem(1).Art(clearlogo)]</texture>
+      <visible>!String.IsEmpty(Container(5050).ListItem(1).Art(clearlogo))</visible>
+    </control>
+  </include>
+
   <include name="Carousel">
     <control type="group">
       <visible>$EXP[CarouselOn]</visible>
       <animation effect="fade" start="0" end="100" time="240">Visible</animation>
       <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
+      <include>CarouselPreload</include>
       <control type="group">
         <include content="CarouselArt"><param name="item" value="Container(5050).ListItem"/></include>
       </control>
@@ -315,7 +351,7 @@
         <height>10</height>
         <orientation>horizontal</orientation>
         <itemgap>10</itemgap>
-        <include content="CarouselDot"><param name="n" value="1"/></include>
+        <include content="CarouselDot"><param name="n" value="1"/><param name="wraps" value="false"/></include>
         <include content="CarouselDot"><param name="n" value="2"/></include>
         <include content="CarouselDot"><param name="n" value="3"/></include>
         <include content="CarouselDot"><param name="n" value="4"/></include>
@@ -369,21 +405,56 @@
       </control>
     </control>
   </include>
-  <!-- Dot n: a dot while another pick shows, the pill's room while this one does -->
+  <!-- Dot n: a dot while another pick shows, the pill's room while this one does. As the pill glides on
+       with the fade, the dot it leaves comes in where the list's move will put it, over the fade's
+       second half as the pill uncovers it, so the move only trades one for the other. From the last
+       pick to the first the room goes from the end to the start of the row: the dots between glide
+       34 px right with the fade, where the move puts them (the first dot stays, under the pill coming
+       back). Until 1 December 2026 the dot came only with the move, up to a second after the fade, and
+       from the last pick the whole row jumped 34 px then. wraps: whether this dot is one of those
+       between (false for the first). -->
+  <expression name="CarouselWraps">Integer.IsEqual(Container(5050).CurrentItem,Container(5050).NumItems)</expression>
   <include name="CarouselDot">
     <param name="n"/>
+    <param name="wraps" default="$EXP[CarouselWraps]"/>
     <definition>
       <control type="image">
         <width>10</width>
         <height>10</height>
         <texture colordiffuse="carouseldot">shapes/dot.png</texture>
         <visible>Integer.IsGreaterOrEqual(Container(5050).NumItems,$PARAM[n]) + !Integer.IsEqual(Container(5050).CurrentItem,$PARAM[n])</visible>
+        <animation effect="slide" end="34,0" time="600" tween="cubic" easing="inout" reversible="false" condition="$EXP[CarouselFading] + $PARAM[wraps]">Conditional</animation>
       </control>
-      <control type="image">
+      <control type="group">
         <width>44</width>
         <height>10</height>
         <visible>Integer.IsEqual(Container(5050).CurrentItem,$PARAM[n])</visible>
+        <control type="image">
+          <left>0</left>
+          <top>0</top>
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="carouseldot">shapes/dot.png</texture>
+          <include content="CarouselDotComing"><param name="when" value="!$EXP[CarouselWraps]"/></include>
+        </control>
+        <control type="image">
+          <left>34</left>
+          <top>0</top>
+          <width>10</width>
+          <height>10</height>
+          <texture colordiffuse="carouseldot">shapes/dot.png</texture>
+          <include content="CarouselDotComing"><param name="when" value="$EXP[CarouselWraps]"/></include>
+        </control>
       </control>
+    </definition>
+  </include>
+  <!-- The dot the pill leaves: at nothing but while a fade is under way, then in over its second half
+       (two fades that multiply, as the next layer's) -->
+  <include name="CarouselDotComing">
+    <param name="when"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[CarouselFading] + $PARAM[when]]">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="300" delay="300" reversible="false" condition="$EXP[CarouselFading] + $PARAM[when]">Conditional</animation>
     </definition>
   </include>
 </includes>
