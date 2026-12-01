@@ -529,7 +529,9 @@ def build_textures():
     outer = np.asarray(rounded_mask(size, size, 88), np.int16)
     inner = np.asarray(rounded_mask(size, size, 84, inset=4), np.int16)
     save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r84.png")
-    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2)
+    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2). The tabs draw them 44 px tall,
+    # so they take the curve's 22 rows at the top and the bottom (border 24,22,24,22; their ring 28,26,28,26):
+    # borders taller than their control overlap, a line across the pill in a fade (lint_skin.py)
     save(white(rounded_mask(2 * 24 + 8, 2 * 24 + 8, 22)), "shapes/r22.png")
     save(icon(20, [("line", [(5, 12), (19, 12)]), ("line", [(13, 6), (19, 12), (13, 18)])], width=2),
          "icons/arrow-right.png")
