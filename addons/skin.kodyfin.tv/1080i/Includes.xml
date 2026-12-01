@@ -316,8 +316,11 @@
       <control type="group">
         <left>18</left>
         <top>$PARAM[top]</top>
-        <animation effect="zoom" start="100" end="106" center="38,32" time="160" tween="cubic" easing="out" reversible="false" condition="[Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
-        <animation effect="zoom" start="106" end="100" center="38,32" time="160" tween="cubic" easing="out" reversible="false" condition="![Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+        <!-- Its size, for the zoom's centre: an explicit one is in the window's coordinates here -->
+        <width>76</width>
+        <height>64</height>
+        <animation effect="zoom" start="100" end="106" center="auto" time="160" tween="cubic" easing="out" reversible="false" condition="[Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+        <animation effect="zoom" start="106" end="100" center="auto" time="160" tween="cubic" easing="out" reversible="false" condition="![Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <control type="image">
           <width>76</width>
           <height>64</height>
