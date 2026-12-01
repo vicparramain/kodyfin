@@ -1172,3 +1172,20 @@ msgstr "Ocultar de Seguir viendo"
 msgctxt "#30944"
 msgid "back when you watch"
 msgstr "vuelve si la sigues"
+
+# Juegos (resources/lib/gamespage.py, docs/retro.md)
+msgctxt "#30945"
+msgid "Games"
+msgstr "Juegos"
+
+msgctxt "#30946"
+msgid "{count} games"
+msgstr "{count} juegos"
+
+msgctxt "#30947"
+msgid "1 game"
+msgstr "1 juego"
+
+msgctxt "#30948"
+msgid "No games in this folder yet"
+msgstr "Aún no hay juegos en esta carpeta"

@@ -19,7 +19,7 @@
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <views>50,51,52,53,57,500</views>
+  <views>50,51,52,53,57,58,500</views>
   <controls>
     <control type="image">
       <left>0</left>
@@ -728,6 +728,7 @@
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
     </control>
 
     <!-- Right or Back on the rail: back where Left left a page's row or buttons (kodyfin.railfrom),
@@ -751,6 +752,7 @@
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(8300)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(8200)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),games)">SetFocus(58)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,-$INFO[Container(7100).CurrentItem])</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7100).CurrentItem,1)">Control.Move(7100,1)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListOwn] + Integer.IsGreater(Container(7200).CurrentItem,1)">Control.Move(7200,-$INFO[Container(7200).CurrentItem])</onfocus>
@@ -919,6 +921,95 @@
         <include>GridEmpty</include>
       </control>
       <include>GridLetters</include>
+    </control>
+
+
+    <!-- ===================== Juegos (docs/retro.md, path A; boards 136 and 137) ===================== -->
+    <!-- The games of one folder (plugin's gamespage.py), each a poster card with its name on its tone,
+         as a title with no poster; OK plays it with Kodi's RetroPlayer. The first build, for the TV's
+         games hour: one panel, by system, the focused game's system beside its name. -->
+    <control type="group">
+      <visible>String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</visible>
+      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <include>PageClose</include>
+      <control type="grouplist">
+        <left>168</left>
+        <top>104</top>
+        <width>1300</width>
+        <height>48</height>
+        <orientation>horizontal</orientation>
+        <itemgap>16</itemgap>
+        <usecontrolcoords>true</usecontrolcoords>
+        <control type="label">
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>heading</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container.Property(kodyfin.title)]</label>
+        </control>
+        <control type="label">
+          <top>5</top>
+          <width>auto</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <font>metasmall</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[Container.Property(kodyfin.count)]</label>
+        </control>
+      </control>
+      <control type="grouplist">
+        <left>168</left>
+        <top>177</top>
+        <width>1600</width>
+        <height>36</height>
+        <orientation>horizontal</orientation>
+        <itemgap>18</itemgap>
+        <visible>Integer.IsGreater(Container(58).NumItems,0)</visible>
+        <control type="label">
+          <width>auto</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>rating</font>
+          <textcolor>text</textcolor>
+          <label>$INFO[Container(58).ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <width>auto</width>
+          <height>36</height>
+          <aligny>center</aligny>
+          <font>meta</font>
+          <textcolor>meta</textcolor>
+          <label>$INFO[Container(58).ListItem.Property(meta)]</label>
+        </control>
+      </control>
+      <control type="label">
+        <left>168</left>
+        <top>177</top>
+        <width>1600</width>
+        <height>36</height>
+        <aligny>center</aligny>
+        <font>meta</font>
+        <textcolor>meta</textcolor>
+        <label>$INFO[Container.Property(kodyfin.folder)]</label>
+        <visible>Integer.IsEqual(Container(58).NumItems,0)</visible>
+      </control>
+      <control type="panel" id="58">
+        <left>164</left>
+        <top>222</top>
+        <width>1672</width>
+        <height>858</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">240</scrolltime>
+        <viewtype label="31030">icon</viewtype>
+        <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
+        <onleft>SetProperty(kodyfin.railfrom,58,videos)</onleft>
+        <onleft>9009</onleft>
+        <onup>noop</onup>
+        <onright>noop</onright>
+        <ondown>noop</ondown>
+        <include content="PosterLayouts"><param name="list" value="58"/></include>
+      </control>
     </control>
 
     <include>Clock</include>

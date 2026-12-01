@@ -1424,3 +1424,44 @@ msgstr "Otros servicios en Seguir viendo"
 msgctxt "#31761"
 msgid "What you have half-watched on your services, beside Kodyfin's"
 msgstr "Lo que tienes a medias en tus servicios, junto a lo de Kodyfin"
+
+# The game OSD (GameOSD.xml, docs/retro.md board 140)
+msgctxt "#31966"
+msgid "Pause"
+msgstr "Pausa"
+
+msgctxt "#31967"
+msgid "Keep playing"
+msgstr "Seguir jugando"
+
+msgctxt "#31968"
+msgid "Save and load"
+msgstr "Guardar y cargar"
+
+msgctxt "#31969"
+msgid "Restart"
+msgstr "Reiniciar"
+
+msgctxt "#31970"
+msgid "Quit the game"
+msgstr "Salir del juego"
+
+msgctxt "#31971"
+msgid "Your saves, each with its picture"
+msgstr "Tus partidas, cada una con su imagen"
+
+msgctxt "#31972"
+msgid "Like switching the console off and on"
+msgstr "Como apagar y encender la consola"
+
+msgctxt "#31973"
+msgid "It saves itself where you are"
+msgstr "Se guarda sola donde estás"
+
+msgctxt "#31974"
+msgid "Back to keep playing · Hold Back to quit"
+msgstr "Atrás para seguir jugando · Mantén Atrás para salir"
+
+msgctxt "#31975"
+msgid "Back or Circle also take you back to the game"
+msgstr "Atrás o el círculo también vuelven al juego"
