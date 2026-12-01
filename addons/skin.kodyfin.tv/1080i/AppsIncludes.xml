@@ -197,7 +197,7 @@
             <width>184</width>
             <height>107</height>
             <texture border="15" colordiffuse="text">shapes/ring-r9.png</texture>
-            <include>RingFade</include>
+            <include>RingFadeShown</include>
             <visible>Control.HasFocus($PARAM[list]) | String.IsEqual(Window.Property(kodyfin.set.moving),true)</visible>
           </control>
         </control>
