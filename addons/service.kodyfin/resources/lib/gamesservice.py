@@ -292,13 +292,15 @@ class Games(object):
             if core and core not in wanted and core not in self.refused and not installed(core):
                 wanted.append(core)
         for core in wanted:
+            while self.toasts or time.monotonic() < self.toast_at:  # the news first, each its time
+                self.show_toast()
+                if monitor.waitForAbort(0.5) or xbmc.Player().isPlaying():
+                    return
             if xbmc.Player().isPlaying() or not juegos_on_show():
                 return
             system = next((games.BY_KEY[game["system"]].name for game in self.index["games"] if game.get("core") == core),
                           core)
-            self.toasts.insert(0, string(INSTALLING_CORE).format(system=system))
-            self.toast_at = 0.0
-            self.show_toast()
+            self.toast(string(INSTALLING_CORE).format(system=system))
             if monitor.waitForAbort(2.0):
                 return
             outcome = install(core, monitor)
