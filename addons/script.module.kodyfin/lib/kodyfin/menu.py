@@ -35,7 +35,7 @@ from collections import namedtuple
 
 from . import pages
 from .present import Texts as _CardTexts
-from .present import clean_title, duration_text, quality
+from .present import clean_title, duration_text, episode_reference, quality
 
 Option = namedtuple("Option", "kind label icon value")
 
@@ -65,9 +65,8 @@ def eyebrow(item, texts):
     """'ORILLA NORTE · T2 E5' or 'PELÍCULA · 2024 · 1 h 58 min': the line above a dialog's title,
     in capitals but for the duration, which reads as everywhere else."""
     if item.get("Type") == "Episode":
-        parts = [(item.get("SeriesName") or "").upper(),
-                 texts.episode_ref.format(season=item.get("ParentIndexNumber"),
-                                          episode=item.get("IndexNumber")).upper()]
+        reference = episode_reference(item, texts.episode_ref, texts)  # none for an extra never numbered
+        parts = [(item.get("SeriesName") or "").upper()] + ([reference.upper()] if reference else [])
     else:
         _, year = clean_title(item.get("Name"), item.get("ProductionYear"))
         runtime = pages.seconds(item.get("RunTimeTicks"))
