@@ -632,7 +632,16 @@ def queue_rating(folder, item, choice, now=None):
         return False
     now = now or time.time()
     job = {"kind": target[0], "title": target[1], "rating": rating_value(choice), "at": int(now)}
-    name = "{:013d}-{}.json".format(int(now * 1000), uuid.uuid4().hex[:8])
+    # The outbox is read in name order, so a rating queued in the same millisecond as the one before
+    # (a rating and its taking back) must still sort after it: the random part alone ordered them by
+    # chance, and a taking back could go before the rating it takes back (CI, 1 December 2026)
+    stamp = int(now * 1000)
+    try:
+        newest = max((int(name[:13]) for name in os.listdir(os.path.join(folder, OUTBOX)) if name[:13].isdigit()),
+                     default=0)
+    except OSError:
+        newest = 0
+    name = "{:013d}-{}.json".format(max(stamp, newest + 1), uuid.uuid4().hex[:8])
     _write_json(os.path.join(folder, OUTBOX, name), job)
     return True
 

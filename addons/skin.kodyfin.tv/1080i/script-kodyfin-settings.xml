@@ -12,7 +12,8 @@
        button takes that first focus; onInit puts it on the sections once they are there. -->
   <defaultcontrol always="false">99</defaultcontrol>
   <!-- Opened from the rail (kodyfin.rail.stay): the focus on Ajustes' icon from the first frame, where
-       Kodi put it on the window's last control (settingswindow.py clears the stay) -->
+       Kodi put it on the window's last control, till settingswindow.py clears the stay and moves it
+       to the first section (the rail's white pill handing over to the section at once) -->
   <onload condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">SetFocus(9005)</onload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>

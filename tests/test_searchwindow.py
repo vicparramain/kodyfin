@@ -121,15 +121,16 @@ def window(monkeypatch, tmp_path):
     module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, LOGERROR=3, log=lambda message, level=1: None,
            executebuiltin=lambda command, wait=False: builtins.append(command), getCondVisibility=lambda c: False,
            getInfoLabel=lambda label: home.get(label[len("Window(Home).Property("):-1], "")
-           if label.startswith("Window(Home).Property(") else "", sleep=lambda ms: None, Monitor=object, Keyboard=object)
+           if label.lower().startswith("window(home).property(") else "", sleep=lambda ms: None, Monitor=object,
+           Keyboard=object)
     module("xbmcgui", WindowXML=WindowXML, Window=Window, ListItem=Item, getCurrentWindowId=lambda: 13000)
     module("xbmcaddon", Addon=lambda addon_id=None: types.SimpleNamespace(
         getSetting=lambda key: "", getSettingBool=lambda key: False, getLocalizedString=lambda number: "",
         getAddonInfo=lambda key: ""))
     module("xbmcvfs", translatePath=lambda path: str(tmp_path) + "/")
     monkeypatch.syspath_prepend(str(PLUGIN))
-    for name in ("resources.lib.searchwindow", "resources.lib.askai", "resources.lib.onservices", "resources.lib",
-                 "resources"):
+    for name in ("resources.lib.searchwindow", "resources.lib.askai", "resources.lib.onservices",
+                 "resources.lib.nolock", "resources.lib", "resources"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     searchwindow = importlib.import_module("resources.lib.searchwindow")
     return types.SimpleNamespace(module=searchwindow, home=home, builtins=builtins)
@@ -349,3 +350,20 @@ def test_borrar_todo_and_a_long_press_of_borrar_empty_the_query_as_deleting_it_d
     made.query.replace("verano")
     made.onAction(Action(window.module.SELECT))  # a short press takes one letter
     assert made.query.text == "veran"
+
+
+def test_opened_from_the_rail_the_focus_comes_in_to_the_keyboard(window):
+    # The user, 1 December 2026: "ir a buscar, el foco tiene que ir a la barra de búsqueda". The skin's
+    # onload put it on the rail's icon from the first frame; onInit moves it to "a", as Buscar opens
+    made = opened(window, Finder([], [], []))
+    made.fresh = False  # not emptied first (a window brought back): the rail's opening alone moves the focus
+    window.home["kodyfin.rail.stay"] = "search"
+    made.focused = window.module.RAIL_BUSCAR
+    made.onInit()
+    assert made.focused == window.module.FIRST_KEY
+    assert "ClearProperty(kodyfin.rail.stay,home)" in window.builtins
+    # Back from a page (no stay): Kodi put the focus back where it was, and Buscar leaves it there
+    window.home.pop("kodyfin.rail.stay")
+    made.focused = 810
+    made.onInit()
+    assert made.focused == 810

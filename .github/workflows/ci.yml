@@ -12,6 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      # Both versions run to the end, so a failure says whether it is one Python's or Linux's
+      fail-fast: false
       matrix:
         # Kodi 21 ships Python 3.11; newer builds move ahead.
         python: ["3.11", "3.13"]
@@ -21,7 +23,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install pytest pillow
-      - run: pytest -q
+      # The failing tests become annotations, which anyone can read (the run's log needs admin rights)
+      - run: |
+          set +e
+          pytest -q -rfE --tb=line > pytest.log 2>&1
+          status=$?
+          cat pytest.log
+          grep -E '^(FAILED|ERROR) |^E  |Error' pytest.log | head -10 | sed 's/^/::error::/'
+          exit $status
       - run: python tools/lint_skin.py
 
   publish:

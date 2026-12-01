@@ -136,7 +136,8 @@ def test_the_hero_is_drawn_over_the_carousel():
 def test_inicio_masks_are_the_scrims_they_replace():
     import sys
     sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
-    import numpy as np
+    import pytest
+    np = pytest.importorskip("numpy")  # skin_assets' masks need it; CI installs only pytest and pillow
     from PIL import Image
     import skin_assets
     media = SKIN.parent / "media"
