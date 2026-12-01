@@ -179,7 +179,7 @@
   <timer>
     <name>railarrived</name>
     <description>Mi lista under the rail: its page fades in once its listing is the page's</description>
-    <start>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <start>String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
     <onstart>ClearProperty(kodyfin.rail.going,home)</onstart>
     <stop>String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</stop>
   </timer>
