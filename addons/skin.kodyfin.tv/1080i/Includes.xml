@@ -529,7 +529,45 @@
        fill covers and draws alone (masks/card-cut.png); whole, down to the bar (masks/card-top.png).
        under_left and under_top: the plate under the picture while it loads (PicturePlate), 2 px
        inside its left and top -->
+  <include name="CardPictureImage">
+    <param name="left"/>
+    <param name="top"/>
+    <param name="art"/>
+    <param name="mask"/>
+    <param name="shown"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>352</width>
+        <height>198</height>
+        <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <visible>$PARAM[shown]</visible>
+      </control>
+    </definition>
+  </include>
+  <include name="CardPictureImageSharp">
+    <param name="left"/>
+    <param name="top"/>
+    <param name="art"/>
+    <param name="mask"/>
+    <param name="shown"/>
+    <definition>
+      <control type="image">
+        <left>$PARAM[left]</left>
+        <top>$PARAM[top]</top>
+        <width>480</width>
+        <height>270</height>
+        <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+        <animation effect="zoom" start="73.3333" end="73.3333" center="$PARAM[left],$PARAM[top]" time="0" condition="true">Conditional</animation>
+        <visible>$PARAM[shown]</visible>
+      </control>
+    </definition>
+  </include>
   <include name="CardPicture">
+    <param name="sharp" default="false"/>
     <param name="left"/>
     <param name="top"/>
     <param name="art"/>
@@ -552,15 +590,8 @@
         <param name="width" value="348"/><param name="height" value="194"/><param name="mask" value="$PARAM[mask]"/>
         <param name="visible" value="!String.IsEmpty($PARAM[art]) + $PARAM[shown]"/>
       </include>
-      <control type="image">
-        <left>$PARAM[left]</left>
-        <top>$PARAM[top]</top>
-        <width>352</width>
-        <height>198</height>
-        <texture diffuse="$PARAM[mask]" background="true">$INFO[$PARAM[art]]</texture>
-        <aspectratio scalediffuse="false">scale</aspectratio>
-        <visible>$PARAM[shown]</visible>
-      </control>
+      <include content="CardPictureImage" condition="!$PARAM[sharp]"><param name="left" value="$PARAM[left]"/><param name="top" value="$PARAM[top]"/><param name="art" value="$PARAM[art]"/><param name="mask" value="$PARAM[mask]"/><param name="shown" value="$PARAM[shown]"/></include>
+      <include content="CardPictureImageSharp" condition="$PARAM[sharp]"><param name="left" value="$PARAM[left]"/><param name="top" value="$PARAM[top]"/><param name="art" value="$PARAM[art]"/><param name="mask" value="$PARAM[mask]"/><param name="shown" value="$PARAM[shown]"/></include>
     </definition>
   </include>
   <!-- A landscape card's progress (mockups 03 and 25): its bottom 6 px, clipped by its own corners
@@ -605,9 +636,11 @@
   </include>
 
   <include name="CardBody">
-    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
-    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
-    <include content="CardPicture"><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
+    <param name="sharp" default="false"/>
+    <definition>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="0"/><param name="top" value="0"/><param name="art" value="ListItem.Art(landscape)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -693,11 +726,45 @@
       <textcolor>body</textcolor>
       <label>$INFO[ListItem.Property(chip)][COLOR meta]$INFO[ListItem.Property(remaining), · ][/COLOR]</label>
     </control>
+    </definition>
   </include>
 
   <!-- ===== Poster, 240x360 (Inicio's rows, Más como esta) ===== -->
 
+  <!-- The focused card's picture, decoded whole. Kodi 22 decodes a picture loaded in the background at its
+       control's size, and the focus's 1.06 zoom then stretched it: the card the user looks at was the soft
+       one (simulated on the server's own pictures: sharpness 76 % of a Lanczos reduction, PSNR 30 dB for
+       posters). The focused layouts' picture is a box of the download's size (300x450 posters, 480x270
+       cards: present.POSTER and LANDSCAPE) drawn at 80 % and 73.33 % (a zoom about its corner), so Kodi
+       keeps the download whole and the GPU only reduces it (0.85 and 0.78 with the zoom: 88 to 92 %);
+       the item layouts keep the box at the drawn size, so a card at rest is as it was. While the focused
+       card's decode loads, Kodi shows the one at rest stretched (GetInterimImage). Every list holding
+       them reaches past the box (posters 4 + 450, cards 4 + 270), as a list clips what it draws to its
+       rect before its items' animations. -->
+  <include name="PosterPicture">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>240</width>
+      <height>360</height>
+      <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+  </include>
+  <include name="PosterPictureSharp">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>300</width>
+      <height>450</height>
+      <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+      <animation effect="zoom" start="80" end="80" center="0,0" time="0" condition="true">Conditional</animation>
+    </control>
+  </include>
   <include name="PosterBody">
+    <param name="sharp" default="false"/>
+    <definition>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -711,14 +778,8 @@
       <param name="width" value="236"/><param name="height" value="356"/><param name="mask" value="masks/poster.png"/>
       <param name="visible" value="!String.IsEmpty(ListItem.Art(poster))"/>
     </include>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>240</width>
-      <height>360</height>
-      <texture diffuse="masks/poster.png" background="true">$INFO[ListItem.Art(poster)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-    </control>
+    <include condition="!$PARAM[sharp]">PosterPicture</include>
+    <include condition="$PARAM[sharp]">PosterPictureSharp</include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -773,6 +834,7 @@
          label of a series that got something new -->
     <include>PosterTag</include>
     <include content="NewTag"><param name="top" value="319"/></include>
+    </definition>
   </include>
 
   <!-- A picture Kodi loads in the background (background="true") is decoded at its control's size: Kodi 22's
@@ -862,7 +924,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>PosterBody</include>
+            <include content="PosterBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>0</left>
@@ -920,7 +982,7 @@
         <control type="group">
           <left>4</left>
           <top>4</top>
-          <include>PosterBody</include>
+          <include content="PosterBody"><param name="sharp" value="true"/></include>
         </control>
         <control type="image">
           <left>0</left>
@@ -953,7 +1015,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>CardBody</include>
+            <include content="CardBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>0</left>
@@ -1018,7 +1080,7 @@
           <control type="group">
             <left>140</left>
             <top>4</top>
-            <include>PosterBody</include>
+            <include content="PosterBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>136</left>
@@ -2736,9 +2798,11 @@
        and the caption under it. Layout 376x284 with the card at 4,4 for the focus ring. ===== -->
 
   <include name="EpisodeBody">
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
-    <include content="CardPicture"><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
+    <param name="sharp" default="false"/>
+    <definition>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card.png"/><param name="shown" value="Integer.IsLess(ListItem.PercentPlayed,4)"/></include>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-cut.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)"/></include>
+    <include content="CardPicture"><param name="sharp" value="$PARAM[sharp]"/><param name="left" value="4"/><param name="top" value="4"/><param name="under_left" value="6"/><param name="under_top" value="6"/><param name="art" value="ListItem.Art(thumb)"/><param name="mask" value="masks/card-top.png"/><param name="shown" value="Integer.IsGreaterOrEqual(ListItem.PercentPlayed,100)"/></include>
     <!-- The card sits at 4,4 in its layout: the mark at 12,12 on it -->
     <include content="WatchedMark"><param name="left" value="16"/><param name="top" value="16"/></include>
     <!-- RELLENO or RESUMEN, MyAnimeList's flags (kodyfin.filler, mockup 122): the chips' look in their
@@ -2766,6 +2830,7 @@
       <textcolor>meta</textcolor>
       <label>$INFO[ListItem.Label2]</label>
     </control>
+    </definition>
   </include>
 
   <!-- ===== Dialogs: fade in while scaling from 0.96, 180 ms. Kodi runs only the first animation

@@ -88,7 +88,7 @@
           <left>684</left>
           <top>220</top>
           <width>1164</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>3</movement>
@@ -199,7 +199,7 @@
             <left>684</left>
             <top>220</top>
             <width>1164</width>
-            <height>368</height>
+            <height>454</height>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>0</movement>
@@ -269,7 +269,7 @@
               <left>684</left>
               <top>680</top>
               <width>1164</width>
-              <height>444</height>
+              <height>454</height>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
               <movement>3</movement>
@@ -348,7 +348,7 @@
                 <left>684</left>
                 <top>1204</top>
                 <width>1164</width>
-                <height>444</height>
+                <height>454</height>
                 <orientation>horizontal</orientation>
                 <focusposition>0</focusposition>
                 <movement>3</movement>
@@ -385,7 +385,7 @@
                   <left>684</left>
                   <top>1728</top>
                   <width>1164</width>
-                  <height>412</height>
+                  <height>454</height>
                   <orientation>horizontal</orientation>
                   <focusposition>0</focusposition>
                   <movement>3</movement>
@@ -422,7 +422,7 @@
                     <left>684</left>
                     <top>2232</top>
                     <width>1164</width>
-                    <height>412</height>
+                    <height>454</height>
                     <orientation>horizontal</orientation>
                     <focusposition>0</focusposition>
                     <movement>3</movement>
@@ -542,7 +542,7 @@
                         <left>684</left>
                         <top>3196</top>
                         <width>1164</width>
-                        <height>444</height>
+                        <height>454</height>
                         <orientation>horizontal</orientation>
                         <focusposition>0</focusposition>
                         <movement>3</movement>

@@ -269,7 +269,7 @@
         <left>164</left>
         <top>1048</top>
         <width>1756</width>
-        <height>368</height>
+        <height>454</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>5</movement>
@@ -308,7 +308,7 @@
           <left>164</left>
           <top>1508</top>
           <width>1756</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>5</movement>
@@ -496,12 +496,12 @@
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
             <itemlayout width="376" height="284">
-              <include>EpisodeBody</include>
+              <include content="EpisodeBody"><param name="sharp" value="true"/></include>
             </itemlayout>
             <focusedlayout width="376" height="284">
               <control type="group">
                 <include content="FocusZoom"><param name="center" value="180,103"/></include>
-                <include>EpisodeBody</include>
+                <include content="EpisodeBody"><param name="sharp" value="true"/></include>
                 <control type="image">
                   <left>0</left>
                   <top>0</top>
@@ -609,7 +609,7 @@
           <left>164</left>
           <top>1376</top>
           <width>1756</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>5</movement>
