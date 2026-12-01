@@ -1,8 +1,8 @@
 """Motion on the PC's Kodi, frame by frame: what cuts, shifts, flashes or loses the focus.
 
 Usage: python tools/motion_probe.py list
-       python tools/motion_probe.py run <scenario>... [--movie ID] [--series ID] [--keep] [--verbose]
-       python tools/motion_probe.py steps "<steps>" [--setup "<steps>"] [--name NAME] [--keep] [--verbose]
+       python tools/motion_probe.py run <scenario>... [--movie ID] [--series ID] [--keep] [--verbose] [--zoom x,y,w,h]
+       python tools/motion_probe.py steps "<steps>" [--setup "<steps>"] [--name NAME] [--keep] [--verbose] [--zoom ...]
        python tools/motion_probe.py analyse <run folder> [--verbose]   (again, from a run kept with --keep)
        python tools/motion_probe.py cpu [--setup "<steps>"] [--walk "<steps>"] [--idle S] [--rounds N]
                                         [--skins <folder>,<folder>]
@@ -21,7 +21,9 @@ alongside, and reports, frame by frame:
            window, so its drawing thread was held up (a page's listing: Kodi waits for it up to
            100 ms before the busy dialog) and whatever moved then jumped
 Each finding keeps a strip of the frames around it, the area outlined in red, and every run a
-timeline, in captures/motion/<time>-<name>/ (git ignores captures/). Areas are % of the screen,
+timeline, in captures/motion/<time>-<name>/ (git ignores captures/). What is too small for the
+findings (a line through a pill, the rail's marked place) shows in zoom.png: an area kept at the
+window's own size frame by frame, the scenario's (TABS, RAIL) or --zoom's, in TV px. Areas are % of the screen,
 places in the TV's 1920x1080 pixels, times in ms from the step marked as the action, or from the
 press after it: down#2 is the second key sent after mark:down.
 
@@ -180,6 +182,7 @@ class Grabber:
         self.buffer = (ctypes.c_ubyte * (self.window_width * self.window_height * 4)).from_address(bits.value)
         self.lock = threading.Lock()
         self.recorder = None  # while one records, still steps read its frames
+        self.zoom = None  # an area (x, y, w, h in TV px) the recorder also keeps at full size (zoom.png)
 
     def full(self):
         """The client area at its own size, RGB."""
@@ -191,13 +194,22 @@ class Grabber:
     def grab(self):
         """A frame at a quarter of the window's size, RGB, each pixel the mean of four of its 4x4 (every
         other row and column: a 3 px line is never missed; a full mean took 29 ms, half the budget)."""
+        return self.frame()[0]
+
+    def frame(self):
+        """grab's frame, and the zoom area at the window's own size from the same picture (or None)."""
+        zoomed = None
         with self.lock:
             self.user32.PrintWindow(self.hwnd, self.memory, 2)  # PW_RENDERFULLCONTENT
             window = np.frombuffer(self.buffer, dtype=np.uint8).reshape(self.window_height, self.window_width, 4)
             rgb = window[self.top:self.top + self.height, self.left:self.left + self.width, 2::-1]
             small = (rgb[0::SCALE, 0::SCALE].astype(np.uint16) + rgb[0::SCALE, 2::SCALE] + rgb[2::SCALE, 0::SCALE]
                      + rgb[2::SCALE, 2::SCALE]) >> 2
-        return small.astype(np.uint8)
+            if self.zoom:
+                k = self.width / 1920.0
+                x, y, w, h = self.zoom
+                zoomed = rgb[int(y * k):int((y + h) * k), int(x * k):int((x + w) * k)].copy()
+        return small.astype(np.uint8), zoomed
 
     def latest(self):
         """The newest frame: the recorder's while it records, else a new one."""
@@ -211,7 +223,7 @@ class Recorder(threading.Thread):
 
     def __init__(self, grabber):
         super().__init__(daemon=True)
-        self.grabber, self.frames, self.times = grabber, [], []
+        self.grabber, self.frames, self.times, self.zooms = grabber, [], [], []
         self.stopping = threading.Event()
 
     def run(self):
@@ -219,8 +231,11 @@ class Recorder(threading.Thread):
         following = time.perf_counter()
         while not self.stopping.is_set():
             now = time.perf_counter()
-            self.frames.append(self.grabber.grab())
+            frame, zoomed = self.grabber.frame()
+            self.frames.append(frame)
             self.times.append(now)
+            if zoomed is not None:
+                self.zooms.append(zoomed)
             following = max(following + period, time.perf_counter())
             time.sleep(max(0.0, following - time.perf_counter()))
 
@@ -413,8 +428,16 @@ def updown(count, still=700):
 
 
 class Scenario:
-    def __init__(self, about, steps, setup="", after="", needs=()):
+    def __init__(self, about, steps, setup="", after="", needs=(), zoom=None):
         self.about, self.steps, self.setup, self.after, self.needs = about, steps, setup, after, needs
+        self.zoom = zoom  # an area kept at full size frame by frame (zoom.png), unless --zoom names another
+
+
+# Areas for zoom.png (x, y, w, h in TV px): a series page's season tabs (from Temporada 1 to the fifth),
+# and the rail's Inicio and Mi lista (RAIL_ALL: from Buscar)
+TABS = (150, 455, 1100, 75)
+RAIL = (0, 450, 130, 180)
+RAIL_ALL = (10, 30, 100, 590)  # Buscar too
 
 
 def scenarios():
@@ -425,7 +448,7 @@ def scenarios():
         "movie-after-series": s("a film's page opens from Inicio right after a series' page was left: what the "
                                 "window shows while the film's loads", "mark:open; " + MOVIE,
                                 setup=HOME + "; " + SERIES + "; " + HOME,
-                                needs=("movie", "series")),
+                                needs=("movie", "series"), zoom=TABS),
         "movie-back": s("Back from a film's page to Inicio", "mark:back; action:back; still:1200",
                         setup=HOME + "; " + MOVIE, needs=("movie",)),
         # The page's pictures as on a first opening: its backdrop and logo out of Kodi's cache, and out of
@@ -490,31 +513,46 @@ def scenarios():
                            "mark:open; ok@810; until:!String.IsEqual(Container.Property(kodyfin.id),{movie})@20000; "
                            "still:1500; mark:back; action:back; still:1500",
                            setup=HOME + "; " + MOVIE + "; focus:810; still:1200", needs=("movie",)),
-        "series-open": s("a series' page opens from Inicio", "mark:open; " + SERIES, setup=HOME, needs=("series",)),
+        "series-open": s("a series' page opens from Inicio", "mark:open; " + SERIES, setup=HOME, needs=("series",),
+                         zoom=TABS),
         "series-back": s("Back from a series' page to Inicio", "mark:back; action:back; still:1200",
-                         setup=HOME + "; " + SERIES, needs=("series",)),
+                         setup=HOME + "; " + SERIES, needs=("series",), zoom=TABS),
         "series-person": s("A person's page from a series' Reparto, and Back to the series",
                            "mark:open; ok@801; until:String.IsEqual(Container.Property(kodyfin.page),person)@20000; "
                            "still:1500; mark:back; action:back; until:String.IsEqual(Container.Property(kodyfin.page),"
                            "series)@20000; still:1500",
-                           setup=HOME + "; " + SERIES + "; focus:801; still:1200", needs=("series",)),
+                           setup=HOME + "; " + SERIES + "; focus:801; still:1200", needs=("series",), zoom=TABS),
         "series-similar": s("a title of a series' Más como esta opens over the page, and Back to the series",
                             "mark:open; ok@811; until:!String.IsEqual(Container.Property(kodyfin.id),{series})@20000; "
                             "still:1500; mark:back; action:back; until:String.IsEqual(Container.Property(kodyfin.id),"
                             "{series})@20000; still:1500",
-                            setup=HOME + "; " + SERIES + "; focus:811; still:1200", needs=("series",)),
+                            setup=HOME + "; " + SERIES + "; focus:811; still:1200", needs=("series",), zoom=TABS),
         # A season other than the series' current one on show (Right along the tabs, then Down), as the
         # user leaves it: the pills and the episodes must stay as they are while pages come and go
         "series-season-back": s("Back from a series' page to Inicio with its second season on show",
                                 "mark:back; action:back; until:Window.IsActive(home)@10000; still:1200",
                                 setup=HOME + "; " + SERIES + "; key:down; still:900; key:right; still:1500; key:down; "
-                                "still:1500", needs=("series",)),
+                                "still:1500", needs=("series",), zoom=TABS),
+        # The season pills as the page leaves with the focus on them (their ring too), on the second season:
+        # they must fade out whole, as they came (a 9-slice drawn smaller than its borders left a line)
+        "series-tabs-back": s("Back from a series' page to Inicio with the focus on its season tabs, on the second "
+                              "season", "mark:back; action:back; until:Window.IsActive(home)@10000; still:1200",
+                              setup=HOME + "; " + SERIES + "; key:down; still:900; key:right; still:1500",
+                              needs=("series",), zoom=TABS),
+        # A series' page inside the video window: opened from Mi lista (Container.Update, as Mi lista's rows
+        # do) and Back to it through the relay 9902; the page fades in and out under the rail
+        "series-from-mylist": s("a series' page opens from Mi lista (inside the video window), and Back to Mi lista",
+                                "mark:open; builtin:Container.Update(plugin://plugin.video.kodyfin/?page=item&id="
+                                "{series}&kind=series&from=mylist&t={t}); until:String.IsEqual(Container.Property("
+                                "kodyfin.page),series)@20000; still:1500; mark:back; action:back; until:String.IsEqual("
+                                "Container.Property(kodyfin.page),mylist)@20000; still:1500",
+                                setup=HOME + "; " + MYLIST, needs=("series",), zoom=TABS),
         "series-season-person": s("A person's page from Reparto with the series' second season on show, and Back",
                                   "mark:open; ok@801; until:String.IsEqual(Container.Property(kodyfin.page),person)"
                                   "@20000; still:1500; mark:back; action:back; until:String.IsEqual(Container."
                                   "Property(kodyfin.page),series)@20000; still:1500; mark:up; key:up; still:1200",
                                   setup=HOME + "; " + SERIES + "; key:down; still:900; key:right; still:1500; key:down; "
-                                  "still:1500; key:down; still:1200", needs=("series",)),
+                                  "still:1500; key:down; still:1200", needs=("series",), zoom=TABS),
         "series-rate": s("Valorar on a series: Me gusta, then taken back (dry run)",
                          "mark:open; okbutton:rate; still:800; mark:like; ok@8702; still:1200; "
                          "mark:reopen; okbutton:rate; still:800; mark:unlike; ok@8702; still:1200",
@@ -529,7 +567,7 @@ def scenarios():
                          "mark:tabs; key:down; still:700; mark:right; key:right; still:1500; key:right; still:1500; "
                          "mark:left; key:left; still:1500; mark:episodes; key:down; still:900; key:right; still:600; "
                          "mark:up; key:up; still:900; key:up; still:900", setup=HOME + "; " + SERIES,
-                         needs=("series",)),
+                         needs=("series",), zoom=TABS),
         "series-down": s("Down a series' page (the season tabs, the episodes, Reparto, Más como esta) and back up",
                          updown(4, still=900), setup=HOME + "; " + SERIES, needs=("series",)),
         "series-marks": s("a series page's rows loading again after a mark (kodyfin.marks), the focus on an "
@@ -605,6 +643,22 @@ def scenarios():
         # The rail (boards L41 to L43): Left from a row's first title and Back at the end of Inicio's way
         # back reach it; resting on an icon opens its place, the focus staying on the rail, while passing
         # icons with Up and Down opens nothing. The rail must not move between windows.
+        # The video window opens again on a page with its last listing's properties until the page's own
+        # comes: after Mi lista there, the rail must keep its mark on the place the page was opened from
+        "rail-mark": s("Inicio opens a series' page, and later a film's, each right after the video window showed "
+                       "Mi lista: the rail's mark stays on Inicio",
+                       "mark:series; " + SERIES + "; mark:seriesback; action:back; until:Window.IsActive(home)@10000; "
+                       "still:1200; mark:mylist; " + MYLIST + "; mark:home; " + HOME + "; mark:movie; " + MOVIE +
+                       "; mark:movieback; action:back; until:Window.IsActive(home)@10000; still:1200",
+                       setup=HOME + "; " + MYLIST + "; " + HOME, needs=("movie", "series"), zoom=RAIL),
+        "rail-mark-search": s("Buscar opens a film's page right after the video window showed Mi lista: the rail's "
+                              "mark stays on Buscar",
+                              "mark:open; ok@810; until:String.IsEqual(Container.Property(kodyfin.page),movie)@20000; "
+                              "still:1500; mark:back; action:back; until:Window.IsActive(script-kodyfin-search.xml)"
+                              "@10000; still:1200",
+                              setup=HOME + "; " + MYLIST + "; " + HOME + "; " + SEARCH + "; text:ma; still:3000; "
+                              "focus:810; still:900; until:String.IsEqual(Container(810).ListItem.Property(kind),movie)"
+                              "@5000", after="builtin:ActivateWindow(Home); still:1500", zoom=RAIL_ALL),
         "rail-left": s("Left from the apps' first tile to the rail, and Right back",
                        "mark:left; key:left; still:900; mark:right; key:right; still:900", setup=HOME),
         "rail-back": s("Back along Inicio's way back (a title, the row's first, Ver ficha) to the rail, and Back into "
@@ -688,8 +742,16 @@ def pick_items(profile=None):
             continue
         kind = {"Movie": "movie", "Series": "series"}.get(item.get("Type"))
         if kind:
-            # Leer más needs a plot the page cuts; a trailer gives the row its widest buttons
+            # Leer más needs a plot the page cuts; a trailer gives the row its widest buttons; the season
+            # scenarios move to a second season (the seasons the page kept, pages/seasons-<id>.json)
             score = (len(item.get("Overview") or "") > 330) + bool(item.get("RemoteTrailers"))
+            if kind == "series":
+                try:
+                    seasons = json.loads((profile / "pages" / "seasons-{}.json".format(item["Id"])).read_text(
+                        encoding="utf-8"))
+                except (OSError, ValueError):
+                    seasons = []
+                score += 4 * (len(seasons) > 1 if isinstance(seasons, list) else 0)
             found[kind].append((score, item["Id"]))
     picked = {kind: max(entries)[1] for kind, entries in found.items() if entries}
     try:  # a films library, for the grid (Inicio's Bibliotecas opens the same)
@@ -1211,10 +1273,36 @@ class Run:
         sheet.save(path)
 
 
-def record(name, setup, steps, values, keep=False, verbose=False, after=""):
+def zoom_sheet(folder, zooms, times, marks):
+    """The zoom area at the window's own size, frame by frame from 200 ms before the first mark, left to
+    right and down in a sheet about as tall as wide, each frame labelled with the time since the last mark
+    (zoom.png): what is too small for the findings (a line across a pill, the rail's marked place)."""
+    start = marks[0][0] - 0.2 if marks else times[0]
+    chosen = [index for index, moment in enumerate(times) if moment >= start]
+    if not chosen:
+        return None
+    height, width = zooms[0].shape[:2]
+    cell_width, cell_height = width + 8, height + 14
+    columns = max(1, min(len(chosen), round((len(chosen) * cell_height / cell_width) ** 0.5)))
+    rows = (len(chosen) + columns - 1) // columns
+    sheet = Image.new("RGB", (columns * cell_width, rows * cell_height), (255, 0, 255))
+    draw = ImageDraw.Draw(sheet)
+    for place, index in enumerate(chosen):
+        x, y = (place % columns) * cell_width, (place // columns) * cell_height
+        sheet.paste(Image.fromarray(zooms[index]), (x, y + 14))
+        moment, mark = next(((t, m) for t, m in reversed(marks) if t <= times[index]), marks[0] if marks else (start, ""))
+        draw.text((x + 2, y + 1), "{} {:+.0f} ms".format(mark, (times[index] - moment) * 1000), fill=(255, 255, 0))
+    path = folder / "zoom.png"
+    sheet.save(path)
+    return path
+
+
+def record(name, setup, steps, values, keep=False, verbose=False, after="", zoom=None):
     """Run the setup, then the steps while recording, then after (not recorded: putting back what the
-    setup changed); analyse; save the evidence. Returns the folder and the report's lines."""
+    setup changed); analyse; save the evidence. Returns the folder and the report's lines. zoom: an area
+    (x, y, w, h in TV px) also kept at full size, frame by frame (zoom.png)."""
     grabber = Grabber()
+    grabber.zoom = zoom
     context = {"values": values, "buttons": {}, "expectations": []}
     for step in parse(setup):
         run_step(step, grabber, context)
@@ -1247,8 +1335,11 @@ def record(name, setup, steps, values, keep=False, verbose=False, after=""):
     run.analyse(verbose)
     folder = OUT / "{}-{}".format(datetime.now().strftime("%Y%m%d-%H%M%S"), name)
     lines = run.save(folder, verbose)
+    if recorder.zooms:
+        lines.append("zoom: {}".format(zoom_sheet(folder, recorder.zooms, recorder.times, marks)))
     if keep:
-        np.savez_compressed(folder / "frames.npz", frames=frames, times=np.array(recorder.times))
+        extra = {"zooms": np.stack(recorder.zooms)} if recorder.zooms else {}
+        np.savez_compressed(folder / "frames.npz", frames=frames, times=np.array(recorder.times), **extra)
         (folder / "run.json").write_text(json.dumps({"name": name, "focus": poller.log, "marks": marks,
                                                      "presses": presses, "expectations": context["expectations"],
                                                      "size": [grabber.width, grabber.height]}), encoding="utf-8")
@@ -1371,7 +1462,9 @@ def main():
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--skins", default="")
     parser.add_argument("--label", default="")
+    parser.add_argument("--zoom", default="", help="x,y,w,h in TV px: an area kept at full size (zoom.png)")
     args = parser.parse_args()
+    zoom = tuple(int(value) for value in args.zoom.split(",")) if args.zoom else None
     dev.TARGET = dev.Pc()
     known = scenarios()
     if args.command == "list":
@@ -1405,13 +1498,15 @@ def main():
             missing = [need for need in needs if not values.get(need)]
             if missing:
                 sys.exit("no {} to open: pass --{}".format(missing[0], missing[0]))
-        todo = [(name, known[name].setup, known[name].steps, known[name].after) for name in args.names]
+        todo = [(name, known[name].setup, known[name].steps, known[name].after, zoom or known[name].zoom)
+                for name in args.names]
     else:
-        todo = [(args.name, args.setup, " ; ".join(args.names), "")]
-    for name, setup, steps, after in todo:
+        todo = [(args.name, args.setup, " ; ".join(args.names), "", zoom)]
+    for name, setup, steps, after, area in todo:
         print("== " + name)
         try:
-            folder, lines = record(name, setup, steps, values, keep=args.keep, verbose=args.verbose, after=after)
+            folder, lines = record(name, setup, steps, values, keep=args.keep, verbose=args.verbose, after=after,
+                                   zoom=area)
         except Stop as stop:
             print("stopped:", stop)
             continue
