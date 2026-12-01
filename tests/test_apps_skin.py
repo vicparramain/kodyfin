@@ -75,7 +75,8 @@ def test_the_hero_says_where_a_services_card_continues_over_its_title():
     home = ET.parse(SKIN / "Home.xml").getroot()
     line = next(c for c in home.iter("control") if c.get("type") == "grouplist"
                 and "Property(kind),service" in (c.findtext("visible") or ""))
-    assert line.findtext("visible") == "$EXP[HeroIsContinue] + String.IsEqual(Container(5000).ListItem.Property(kind),service)"
+    assert line.findtext("visible") == ("String.IsEqual(Window.Property(lastrow),5000) + "
+                                        "String.IsEqual(Container(5000).ListItem.Property(kind),service)")
     assert (line.findtext("left"), line.findtext("top")) == ("96", "96")
     texts = [c.findtext("label") for c in line.iter("control") if c.get("type") == "label"]
     assert texts == ["$INFO[Container(5000).ListItem.Property(continuein)]"]
