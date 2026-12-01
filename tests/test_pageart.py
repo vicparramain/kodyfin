@@ -72,10 +72,61 @@ def test_a_tone_shows_only_for_a_title_with_no_art():
     mylist = images(include("MyListPictures", "MyListIncludes.xml"))
     tone = next(control for control in mylist if texture(control) == "$VAR[ListHeroTone]")
     assert "!$EXP[ListHeroHasArt]" in tone.find("visible").text
+
+
+
+def hero_group():
+    """Inicio's hero: the group shown while the carousel is not (Home.xml)."""
     home = ET.parse(SKIN / "Home.xml").getroot()
-    hero_tone = next(control for control in images(home) if texture(control) == "$VAR[HeroTone]")
-    hero_art = next(control for control in images(home) if texture(control) == "$VAR[HeroArt]")
-    assert hero_tone.find("visible").text == "String.IsEmpty(Control.GetLabel({}))".format(hero_art.get("id"))
+    return next(group for group in home.iter("control") if group.get("type") == "group"
+                and (group.findtext("visible") or "") == "!$EXP[CarouselOn]")
+
+
+def test_inicio_hero_has_no_tone_and_its_backdrop_fades_into_the_page_itself():
+    # The user on the TV, 1 December 2026: the hero's tone (a Netflix card of Seguir viendo) was a box of
+    # colour the next backdrop crossed as a rectangle, and the scrims faded with the art as the hero and
+    # the carousel took turns, its edges showing: a frame across Inicio
+    pictures = images(hero_group())
+    assert not [control for control in pictures if "Tone" in texture(control) or "tone-" in texture(control)]
+    assert not [control for control in pictures if texture(control).startswith("scrims/")]
+    art = next(control for control in pictures if texture(control) == "$VAR[HeroArt]")
+    found = art.find("texture")
+    assert found.get("diffuse") == "masks/hero.png" and found.get("scalediffuse") == "false"
+    assert found.get("background") == "true" and art.findtext("aspectratio") == "scale"
+
+
+def test_the_carousels_backdrops_fade_into_the_page_at_their_foot_and_the_one_left_goes_after_a_fade():
+    art = images(include("CarouselArt", "CarouselIncludes.xml"))
+    for control in art:
+        assert control.find("texture").get("diffuse") == "masks/carousel-foot.png", texture(control)
+    backdrop = next(control for control in art if "Art(fanart)" in texture(control))
+    assert backdrop.find("texture").get("scalediffuse") == "false"
+    carousel = include("Carousel", "CarouselIncludes.xml")
+    scrims = [texture(control) for control in images(carousel) if texture(control).startswith("scrims/")]
+    assert scrims == ["scrims/carousel-left.png", "scrims/carousel-top.png"]  # the foot is the pictures' own
+    shown = next(group for group in carousel.iter("control") if group.get("type") == "group"
+                 and any(inc.get("content") == "CarouselArt"
+                         and [param.get("value") for param in inc.findall("param")] == ["Container(5050).ListItem"]
+                         for inc in group.findall("include")))
+    goes = [anim for kind, anim in animations(shown) if kind == "Conditional"]
+    assert [(anim.get("start"), anim.get("end"), anim.get("delay"), anim.get("reversible")) for anim in goes] == [
+        ("100", "0", "600", "false")]
+
+
+def test_inicio_masks_are_the_scrims_they_replace():
+    import sys
+    sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
+    import numpy as np
+    from PIL import Image
+    import skin_assets
+    media = SKIN.parent / "media"
+    hero = np.asarray(Image.open(media / "masks" / "hero.png"))[..., 3]
+    built = np.asarray(skin_assets.fade_mask((1400, 820), [(skin_assets.HERO_LEFT, 0, 860)],
+                                             [(skin_assets.HERO_BOTTOM, 400, 420)]))[..., 3]
+    assert hero.shape == (205, 350) and np.abs(hero.astype(int) - built).max() <= 1
+    assert hero[:, 0].max() == 0 and hero[-1, :].max() == 0 and hero[0, -1] == 255  # no edge at 520 or 820
+    foot = np.asarray(Image.open(media / "masks" / "carousel-foot.png"))[..., 3]
+    assert foot[-1].max() == 0 and foot[:139].min() == 255  # whole above 560, nothing at 900
 
 
 def test_scrims_never_fade_with_the_art_under_them():
