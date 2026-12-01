@@ -849,6 +849,45 @@ def test_home_measure_from_its_recording(tmp_path):
     assert "Inicio: Kodi en pantalla a los 250 ms" in lines[0]
 
 
+def test_home_inside_kodyfin_and_the_cover_in_the_measure(tmp_path):
+    k = "[ {:>12.6f}] /dev/input/event3: EV_KEY       KEY_HOMEPAGE         DOWN"
+    frames = burst(2000.17, count=14)
+    # Home inside Kodyfin (companion 0.8.0): no window changes, Kodyfin moves at once
+    lines = ["P 8999.000 4242 before", "K 9000.020 " + k.format(2000.0),
+             "A 9000.150 11-30 I KodyfinHome: redirect: HOME in Kodyfin (held 95 ms): Inicio to Kodyfin's handler "
+             "38 ms after the release",
+             "R 9001.000 " + " ".join(str(int(t * 1e9)) for t in frames), "P 9010.000 4242 after"]
+    path = tmp_path / "home-inside.log"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    result = tvprobe.return_result(tvprobe.read_recording(path), "home")
+    assert result["inside_ms"] == 38 and result["flash"] is False and result["cover"] is None
+    lines = []
+    tvprobe.describe_return(result, lines.append)
+    assert any("Dentro de Kodyfin: el companion tomó Inicio y avisó a Kodyfin a los 38 ms" in line for line in lines)
+    # From another app: the cover's span and Kodyfin's own entry, from the PRESS line
+    press = ("A 9000.900 11-30 I KodyfinHome: redirect: PRESS #3 [closeSystemDialogs] signs: closeSystemDialogs +0; "
+             "cover drawn +14 ms; Google TV's home +180 ms (1); Kodi running, asked +480 ms (1), in front +610 ms; "
+             "Inicio to Kodyfin's handler +590 ms; re-raises 0; cover down +1410 ms (Kodi stayed in front 800 ms), "
+             "to Kodyfin's own entry; settle 300, stable 800 ms; keys off; trail: x")
+    path.write_text("\n".join(lines_of_cover(k, press)) + "\n", encoding="utf-8")
+    result = tvprobe.return_result(tvprobe.read_recording(path), "home")
+    assert result["cover"] == {"up_ms": 14, "down_ms": 1410, "entry": True} and result["inside_ms"] is None
+    out = []
+    tvprobe.describe_return(result, out.append)
+    assert any("de +14 ms a +1410 ms, y luego Inicio sube desde su propio fondo" in line for line in out)
+    faded = press.replace("to Kodyfin's own entry", "fade 200 ms")
+    path.write_text("\n".join(lines_of_cover(k, faded)) + "\n", encoding="utf-8")
+    assert tvprobe.return_result(tvprobe.read_recording(path), "home")["cover"]["entry"] is False
+
+
+def lines_of_cover(k, press):
+    frames = burst(2000.6, count=14)
+    return ["P 8999.000 4242 before", "K 9000.020 " + k.format(2000.0),
+            "A 9000.100 11-30 I wm_set_resumed_activity: [0,com.google.android.apps.tv.launcherx/.home.HomeActivity,x]",
+            "A 9000.500 11-30 I wm_set_resumed_activity: [0,org.xbmc.kodi/.Main,resumeTopActivity]", press,
+            "R 9002.000 " + " ".join(str(int(t * 1e9)) for t in frames), "P 9010.000 4242 after"]
+
+
 def test_jank_walk_counts_the_stalls():
     times = [300.0 + i for i in range(12)]
     keys = keys_at(times[:6]) + keys_at(times[6:], name="KEY_UP")
