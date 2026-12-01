@@ -14,8 +14,8 @@ Tonight, in this order (ask before each step: the household uses the TV):
                                      counters, keys, frames, Kodi's log. Leave the TV still 30 min
                                      or more, press a few keys, then: probe stop, probe report
   2  backup                          read-only copies: packages, getprop, settings, HOME and roles,
-                                     accessibility, meminfo, plan.md's display/HDMI/audio snapshot
-                                     (backup --label after later; backup diff compares two)
+                                     accessibility, meminfo, plan.md's display/HDMI/audio snapshot, the
+                                     quiet step's state (backup --label after later; backup diff compares two)
   3  debloat plan                    batch A against the backup
      debloat apply --yes [--with play.games|videos|talkback|printspooler] [--reboot]
                                      one pm disable-user per package, each checked first; sync;
@@ -33,7 +33,15 @@ Tonight, in this order (ask before each step: the household uses the TV):
   7  measure home | measure netflix | measure jank [--send-keys --yes] | measure cpu
                                      the user presses the remote while it records
   8  apps                            the TV's apps (LEANBACK_LAUNCHER) for Inicio's apps row
-Restores: debloat restore --yes, settings restore --yes, kodi restore --yes, companion undo all --yes.
+  9  quiet plan                      Google TV's own launcher as quiet as it can be (docs/quiet-launcher.md),
+                                     from the newest backup: apps-only (a checklist for the user: no adb
+                                     setting), screensaver, background, extra
+     quiet verify [--launch --yes]   the remote's buttons, the dashboard, the Play Store, Settings, Home;
+                                     --launch presses and opens each, then Home back to Kodyfin
+     quiet apply --yes --with screensaver [--with background] [--with extra [--extra dreamx]]
+     quiet check | quiet measure --label before|after | quiet report
+Restores: debloat restore --yes, settings restore --yes, kodi restore --yes, companion undo all --yes,
+quiet restore --yes [--with <group>].
 """
 
 import argparse
@@ -92,11 +100,13 @@ DEBLOAT_B = {  # ask first: only with --with <name>
     "printspooler": "com.android.printspooler",
 }
 # launcherx (the remote's app buttons, the dashboard, voice results), setupwraith (Cast, updates,
-# maybe the Wi-Fi), the Assistant, the phone remote, Cast, Play, Google's services, Android's
-# settings, the remote's firmware updates, the providers (TvProvider holds Watch Next), core Android,
-# Kodi and our companion
+# maybe the Wi-Fi), the Assistant, Google's speech services (Android's speech recogniser, which
+# Buscar's microphone uses), the phone remote, the remote's infrared codes for the TV (axel), Cast,
+# Play, Google's services, Android's settings, the remote's firmware updates, the providers
+# (TvProvider holds Watch Next), core Android, Kodi and our companion
 NEVER = re.compile(r"^(com\.google\.android\.apps\.tv\.launcherx|com\.google\.android\.tungsten\.setupwraith"
-                   r"|com\.google\.android\.katniss|com\.google\.android\.tv\.remote\.service"
+                   r"|com\.google\.android\.katniss|com\.google\.android\.tts|com\.google\.android\.tv\.remote\.service"
+                   r"|com\.google\.android\.tv\.axel"
                    r"|com\.google\.android\.apps\.mediashell|com\.android\.vending|com\.google\.android\.gms(\..*)?"
                    r"|com\.google\.android\.gsf(\..*)?|com\.android\.tv\.settings|.*dfuservice.*|.*\.providers(\..*)?"
                    r"|android|android\.ext\..*|com\.android\.(systemui|shell|phone|settings|location\.fused)"
@@ -104,6 +114,22 @@ NEVER = re.compile(r"^(com\.google\.android\.apps\.tv\.launcherx|com\.google\.an
                    r"|modulemetadata|sdksandbox)|com\.google\.android\.overlay\.modules.*"
                    r"|org\.xbmc\.kodi|com\.kodyfin\.home)$")
 PACKAGE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$")
+
+# ----- quiet: what it reads of Google TV's own launcher, in one call (the backup keeps it as quiet.txt) -----
+LAUNCHERX = "com.google.android.apps.tv.launcherx"
+DREAMX = "com.google.android.apps.tv.dreamx"
+QUIET_OP = "RUN_ANY_IN_BACKGROUND"
+QUIET_PROBE_PARTS = (
+    ("screensaver_enabled", "settings get secure screensaver_enabled"),
+    ("screensaver_components", "settings get secure screensaver_components"),
+    ("appops", "cmd appops get {} {}".format(LAUNCHERX, QUIET_OP)),
+    ("bucket", "am get-standby-bucket " + LAUNCHERX),
+    ("autobucket", "device_config get activity_manager bg_auto_restricted_bucket_on_bg_restricted"),
+    ("exempt", "cmd deviceidle whitelist"),
+    ("disabled", "pm list packages -d"),
+    ("installed", "pm list packages"),
+)
+QUIET_PROBE = "; ".join("echo '## {}'; {}".format(name, command) for name, command in QUIET_PROBE_PARTS)
 
 
 # ----- the Streamer's settings (plan.md section 4): adb-settable only --------------------------------
@@ -728,6 +754,11 @@ def backup_diff(a, b):
         if before != after:
             lines.append("~ {}: {} -> {}".format(name, " | ".join(before.splitlines()[-3:]),
                                                   " | ".join(after.splitlines()[-3:])))
+    quiet_a, quiet_b = read_text(a / "quiet.txt"), read_text(b / "quiet.txt")
+    if quiet_a.strip() and quiet_b.strip():
+        before, after = parse_quiet_probe(quiet_a)["appops"], parse_quiet_probe(quiet_b)["appops"]
+        if before != after:
+            lines.append("~ {} {}: {} -> {}".format(LAUNCHERX, QUIET_OP, before, after))
     return lines
 
 
@@ -875,6 +906,9 @@ BACKUP = (
                              " | timeout 3 nc 127.0.0.1 9090"),
     ("launcherx.txt", "dumpsys package com.google.android.apps.tv.launcherx"
                       " | grep -iE 'versionName|enabled=|settings|account|profile|dashboard|button'"),
+    # the quiet step's state: the screensaver, launcherx's background limit and standby bucket, the
+    # power-save exemptions, the packages (docs/quiet-launcher.md)
+    ("quiet.txt", QUIET_PROBE),
 )
 
 
@@ -998,8 +1032,8 @@ def debloat_plan(ctx, targets):
         ctx.say("  {:52} {}".format(package, words[states[package]]))
     todo = [package for package in targets if states[package] == "enabled"]
     ctx.say("Lote B, solo si lo pides con --with: " + ", ".join(sorted(DEBLOAT_B)))
-    ctx.say("Nunca: launcherx, setupwraith, katniss, tv.remote.service, mediashell, vending, gms, gsf, tv.settings,"
-            " dfuservice, providers.")
+    ctx.say("Nunca: launcherx, setupwraith, katniss, tts, tv.remote.service, tv.axel, mediashell, vending, gms, gsf,"
+            " tv.settings, dfuservice, providers.")
     if todo:
         ctx.say("Con --yes, por paquete: pm list packages <p>, pm list packages -d <p>, pm disable-user --user 0 <p>;"
                 " al final sync y pm list packages -d. Deshacer: pm enable --user 0 <p> (restore-debloat.sh).")
@@ -1152,7 +1186,7 @@ def run_restore(ctx, step, parts=None):
         restore_script(ctx.session, step)
         if kodi_touched:
             ctx.kodi.clean_restart()
-        if step == "debloat":
+        if step == "debloat" or (step == "quiet" and any(entry["part"] == "extra" for entry in entries)):
             ctx.device.shell("sync", write=True)
     return 1 if failed else 0
 
@@ -1862,6 +1896,795 @@ def cmd_apps(ctx):
     return 0
 
 
+# ----- quiet: Google TV's own launcher, as quiet as it can be (docs/quiet-launcher.md) --------------------
+# launcherx stays enabled and Home (the remote's buttons, the dashboard, Accounts, the redirect's own
+# trigger), so the step only turns down what launcherx and its screensaver do around it. Groups, each
+# chosen by name: apps-only (Google TV's Apps only mode: no adb setting, a checklist for the user),
+# screensaver (Android's screensaver off: Ambient mode never starts), background (launcherx's jobs and
+# alarms only while it is on screen) and extra (a few packages more, disabled).
+
+QUIET_GROUPS = ("apps-only", "screensaver", "background", "extra")
+APPOPS_MODES = ("allow", "ignore", "deny", "default", "foreground")
+BUCKETS = {"5": "EXEMPTED", "10": "ACTIVE", "20": "WORKING_SET", "30": "FREQUENT", "40": "RARE",
+           "45": "RESTRICTED", "50": "NEVER"}
+# The extra packages by name: (package, what it is, what it costs, how to check it); the reasons, and the
+# packages left alone, in docs/quiet-launcher.md, section 4
+QUIET_EXTRA = {
+    "calendar": ("com.google.android.syncadapters.calendar",
+                 "sincroniza el calendario de la cuenta de Google en la tele, que no lo muestra en ningún sitio",
+                 "el Asistente dejaría de leer tu calendario",
+                 "que el Asistente siga respondiendo"),
+    "dsu": ("com.android.dynsystem",
+            "Dynamic System Updates: probar imágenes de sistema (para desarrolladores)",
+            "ninguno en el uso normal",
+            "nada que probar"),
+    "dreamx": (DREAMX,
+               "el Modo Ambiente de Google (el salvapantallas de la tele)",
+               "Ajustes > Sistema > Modo Ambiente deja de abrirse; solo con el salvapantallas apagado",
+               "el botón ☆ y Ajustes > Sistema"),
+}
+QUIET_EXTRA_DEFAULT = ("calendar", "dsu")
+APPS_ONLY_STEPS = (
+    "Ajustes de Android > Cuentas y perfiles (o Cuentas e inicio de sesión) > tu perfil > Modo Solo aplicaciones"
+    " > Activar; en cada perfil de Google TV, si hay más de uno.",
+    "En esa página, si aparece la reproducción automática de tráileres, desactívala.",
+    "Google dice que en este modo no hay Búsqueda ni Asistente: el micrófono del mando deja de buscar. El de"
+    " Buscar en Kodyfin usa otro servicio (el reconocimiento de voz de Google), pero pruébalo enseguida; si falla,"
+    " vuelve a desactivar el modo.",
+    "Deshacer: la misma página, Modo Solo aplicaciones > Desactivar. Todo en docs/checklist-quiet-es.md.",
+)
+QUIET_NOT_DONE = (
+    "am set-standby-bucket: cada Inicio pone launcherx delante un momento y eso lo devuelve a ACTIVE.",
+    "cmd netpolicy (datos en segundo plano): solo actúa en redes medidas, y la wifi o el cable de casa no lo son.",
+    "cmd package compile: launcherx ya está en speed-profile; --reset haría más lento cada Inicio.",
+    "RUN_IN_BACKGROUND: solo limita apps hechas para Android 7 o antes, y launcherx no lo es.",
+)
+QUIET_NOTES = {
+    "screensaver": "Sin salvapantallas de Android: tras el tiempo de salvapantallas sin tocar nada en otra app, la"
+                   " tele se duerme (la Frame pasa a Modo Arte) en vez de mostrar el Modo Ambiente. El de Kodyfin"
+                   " no cambia.",
+    "background": "launcherx sin trabajos ni alarmas mientras no está en pantalla; su Inicio, el panel y los"
+                  " botones siguen. Después: quiet verify --launch --yes.",
+}
+
+
+class QuietChange(object):
+    """One change of the quiet step: kind "setting" (secure/<name>), "appop" (launcherx's
+    RUN_ANY_IN_BACKGROUND) or "package" (pm disable-user), read before and read back after."""
+
+    def __init__(self, part, kind, name, before, target, note=""):
+        self.part, self.kind, self.name, self.before, self.target, self.note = part, kind, name, before, target, note
+
+    @property
+    def key(self):
+        return "{}:{}".format(self.part, self.name)
+
+    @property
+    def label(self):
+        if self.kind == "setting":
+            return "secure/" + self.name
+        if self.kind == "appop":
+            return "{} {}".format(self.name, QUIET_OP)
+        return self.name
+
+    def write_command(self):
+        if self.kind == "setting":
+            return "settings put secure {} {}".format(self.name, shlex.quote(self.target))
+        if self.kind == "appop":
+            return "cmd appops set {} {} {}".format(self.name, QUIET_OP, self.target)
+        return "pm disable-user --user 0 " + self.name
+
+    def read_command(self):
+        if self.kind == "setting":
+            return "settings get secure " + self.name
+        if self.kind == "appop":
+            return "cmd appops get {} {}".format(self.name, QUIET_OP)
+        return "pm list packages -d " + self.name
+
+    def parse(self, text):
+        if self.kind == "setting":
+            return setting_value(text.splitlines())
+        if self.kind == "appop":
+            return parse_appops_mode(text)
+        return "disabled" if self.name in parse_pm_list(text) else "enabled"
+
+    def undo(self):
+        if self.kind == "setting":
+            if self.before in (None, "null"):
+                return [{"shell": "settings delete secure " + self.name}]
+            return [{"shell": "settings put secure {} {}".format(self.name, shlex.quote(self.before))}]
+        if self.kind == "appop":
+            return [{"shell": "cmd appops set {} {} {}".format(self.name, QUIET_OP, self.before)}]
+        return [{"shell": "pm enable --user 0 " + self.name}]
+
+
+def parse_sections(text):
+    """QUIET_PROBE's answer -> {section: [lines]}; a backup's "# stderr:" tail belongs to none."""
+    sections, name = {}, None
+    for line in text.splitlines():
+        match = re.match(r"^## ([a-z_]+)\s*$", line.strip())
+        if match:
+            name = match.group(1)
+            sections[name] = []
+        elif line.startswith("# stderr:"):
+            name = None
+        elif name is not None:
+            sections[name].append(line.rstrip("\r"))
+    return sections
+
+
+def setting_value(lines):
+    """The first line of a get: "null" when unset; None when nothing usable came back."""
+    values = [line.strip() for line in lines if line.strip()]
+    if not values or re.search(r"Exception|Error|not found", values[0]):
+        return None
+    return values[0]
+
+
+def parse_appops_mode(text, op=QUIET_OP):
+    """cmd appops get <package> <op> -> its mode: allow, ignore, deny, foreground, or default when the
+    op was never set ("No operations."); None when the text says neither."""
+    package_mode = uid_mode = None
+    for line in (text or "").splitlines():
+        match = re.match(r"^\s*(Uid mode:\s*)?" + re.escape(op) + r":\s*([a-z]+)", line)
+        if match and match.group(2) in APPOPS_MODES:
+            if match.group(1):
+                uid_mode = uid_mode or match.group(2)
+            else:
+                package_mode = package_mode or match.group(2)
+    if package_mode:
+        return package_mode
+    if re.search(r"No operations", text or ""):
+        return "default"
+    return uid_mode
+
+
+def parse_exemptions(text):
+    """cmd deviceidle whitelist -> {package: "system-excidle" | "system" | "user"}: the power-save
+    exemptions. An exempt app's jobs and alarms run even when it is background-restricted
+    (AppStateTrackerImpl)."""
+    found = {}
+    for line in (text or "").splitlines():
+        match = re.match(r"^\s*(system-excidle|system|user),([A-Za-z0-9_.]+),\d+\s*$", line)
+        if match:
+            found.setdefault(match.group(2), match.group(1))
+    return found
+
+
+QUIET_KEYS = ("screensaver_enabled", "screensaver_components", "appops", "bucket", "autobucket", "exempt",
+              "disabled", "installed")
+
+
+def parse_quiet_probe(text):
+    """QUIET_PROBE's answer -> the state quiet works from; a value it could not read is None."""
+    sections = parse_sections(text or "")
+
+    def joined(key):
+        return "\n".join(sections[key]) if key in sections else None
+    state = dict.fromkeys(QUIET_KEYS)
+    for key in ("screensaver_enabled", "screensaver_components", "bucket", "autobucket"):
+        state[key] = setting_value(sections.get(key, []))
+    if joined("appops"):
+        state["appops"] = parse_appops_mode(joined("appops"))
+    state["exempt"] = parse_exemptions(joined("exempt")) or None  # Google's services are always there
+    if "disabled" in sections:
+        state["disabled"] = set(parse_pm_list(joined("disabled")))
+    state["installed"] = set(parse_pm_list(joined("installed") or "")) or None
+    return state
+
+
+def quiet_state_from_backup(folder):
+    """The state from a backup folder: quiet.txt when it has one, else what the older files tell
+    (the screensaver from settings-secure.txt, the packages from the pm lists)."""
+    folder = Path(folder)
+    state = parse_quiet_probe(read_text(folder / "quiet.txt"))
+    secure = parse_settings_list(read_text(folder / "settings-secure.txt"))
+    if state["screensaver_enabled"] is None and secure:
+        state["screensaver_enabled"] = secure.get("screensaver_enabled", "null")
+        state["screensaver_components"] = secure.get("screensaver_components", "null")
+    if state["installed"] is None:
+        state["installed"] = set(parse_pm_list(read_text(folder / "packages-f.txt"))) or None
+    if state["disabled"] is None and state["installed"] is not None and (folder / "packages-d.txt").exists():
+        state["disabled"] = set(parse_pm_list(read_text(folder / "packages-d.txt")))
+    return state
+
+
+def quiet_groups(args):
+    """--with groups and --extra names (comma-separated too); --extra implies the extra group."""
+    groups = list(dict.fromkeys(args.with_ or []))
+    extras = split_names(getattr(args, "extra", None))
+    for name in extras:
+        if name not in QUIET_EXTRA:
+            raise SystemExit("--extra admite: " + ", ".join(sorted(QUIET_EXTRA)))
+    if extras and "extra" not in groups:
+        groups.append("extra")
+    return groups, extras
+
+
+def quiet_changes(groups, extras, state):
+    """What quiet apply changes for the groups chosen, from the state read (live or a backup's):
+    ([QuietChange], [notes for the screen]). apps-only changes nothing over adb."""
+    changes, notes = [], []
+    if "screensaver" in groups:
+        value = state.get("screensaver_enabled")
+        if value is None:
+            notes.append("salvapantallas: no se pudo leer; no lo toco")
+        elif value == "0":
+            notes.append("salvapantallas: ya está apagado")
+        else:
+            changes.append(QuietChange("screensaver", "setting", "screensaver_enabled", value, "0",
+                                       QUIET_NOTES["screensaver"]))
+    if "background" in groups:
+        mode, exempt = state.get("appops"), state.get("exempt")
+        auto = (state.get("autobucket") or "").strip().lower()
+        if mode is None:
+            notes.append("segundo plano: sin dato del permiso de launcherx ({}); no lo toco".format(QUIET_OP))
+        elif mode == "ignore":
+            notes.append("segundo plano: launcherx ya está limitado")
+        elif exempt and LAUNCHERX in exempt:
+            notes.append("segundo plano: sin efecto, launcherx está exento del ahorro de energía ({}); no lo toco"
+                         .format(exempt[LAUNCHERX]))
+        elif auto == "true":
+            notes.append("segundo plano: sin efecto aquí (bg_auto_restricted_bucket_on_bg_restricted: cada Inicio lo"
+                         " deshace); no lo toco")
+        else:
+            if exempt is None:
+                notes.append("segundo plano: no pude leer los exentos del ahorro de energía; puede no tener efecto")
+            changes.append(QuietChange("background", "appop", LAUNCHERX, mode, "ignore", QUIET_NOTES["background"]))
+    if "extra" in groups:
+        screensaver_off = state.get("screensaver_enabled") == "0" or any(c.part == "screensaver" for c in changes)
+        installed, disabled = state.get("installed"), state.get("disabled")
+        for name in extras or QUIET_EXTRA_DEFAULT:
+            package, what, cost, _ = QUIET_EXTRA[name]
+            if find_never([package]):
+                raise SystemExit("Me niego: {} no se toca nunca".format(package))
+            if name == "dreamx" and not screensaver_off:
+                notes.append("dreamx: solo con el salvapantallas apagado (añade --with screensaver)")
+            elif installed is None or disabled is None:
+                notes.append("{}: no sé si está instalado; no lo toco".format(package))
+            elif package not in installed:
+                notes.append("{}: no está".format(package))
+            elif package in disabled:
+                notes.append("{}: ya desactivado".format(package))
+            else:
+                changes.append(QuietChange("extra", "package", package, "enabled", "disabled",
+                                           "{}. Coste: {}.".format(what[0].upper() + what[1:], cost)))
+    return changes, notes
+
+
+def show_quiet_state(ctx, state):
+    enabled, components = state.get("screensaver_enabled"), state.get("screensaver_components")
+    ctx.say("  Salvapantallas de Android: {}{}.".format(
+        {"0": "apagado", None: "?"}.get(enabled, "activo"),
+        " ({})".format(components) if enabled not in ("0", None) and components not in (None, "null") else ""))
+    exempt = state.get("exempt")
+    ctx.say("  launcherx: segundo plano {}; cubo {}; exento del ahorro: {}; bg_auto_restricted_bucket: {}.".format(
+        state.get("appops") or "?", BUCKETS.get(state.get("bucket") or "", state.get("bucket") or "?"),
+        "?" if exempt is None else (exempt.get(LAUNCHERX) or "no"), state.get("autobucket") or "?"))
+    installed, disabled = state.get("installed"), state.get("disabled")
+    words = []
+    for name, (package, _, _, _) in sorted(QUIET_EXTRA.items()):
+        if installed is None or disabled is None:
+            words.append(name + " ?")
+        else:
+            words.append("{} {}".format(name, "no está" if package not in installed else
+                                        "desactivado" if package in disabled else "activo"))
+    ctx.say("  Paquetes extra: {}.".format(", ".join(words)))
+
+
+def quiet_word(value):
+    return {"enabled": "activo", "disabled": "desactivado"}.get(value, value)
+
+
+def show_quiet_changes(ctx, changes, notes):
+    for change in changes:
+        ctx.say("  [{}] {}: {} -> {}".format(change.part, change.label, quiet_word(change.before),
+                                             quiet_word(change.target)))
+        if change.note:
+            ctx.say("        " + change.note)
+    for note in notes:
+        ctx.say("  -- " + note)
+
+
+def show_apps_only(ctx):
+    ctx.say("[apps-only] Modo Solo aplicaciones, a mano (no tiene ajuste por adb):")
+    for number, line in enumerate(APPS_ONLY_STEPS, 1):
+        ctx.say("  {}. {}".format(number, line))
+
+
+def cmd_quiet(ctx):
+    action = ctx.args.action
+    groups, extras = quiet_groups(ctx.args)
+    if action == "restore":
+        if groups == ["apps-only"]:
+            show_apps_only(ctx)
+            return 0
+        return run_restore(ctx, "quiet", [group for group in groups if group != "apps-only"] or None)
+    if action == "plan":
+        return quiet_plan(ctx, groups or list(QUIET_GROUPS), extras)
+    if action == "apply":
+        return quiet_apply(ctx, groups, extras)
+    if action == "check":
+        return quiet_check(ctx)
+    if action == "verify":
+        return quiet_verify(ctx)
+    if action == "measure":
+        return quiet_measure(ctx)
+    return quiet_report(ctx)
+
+
+def quiet_plan(ctx, groups, extras):
+    found = backups(ctx.session)
+    if not found:
+        ctx.say("No hay copia en esta sesión: python tools/tvnight.py backup")
+        return 1
+    folder = found[-1]
+    state = quiet_state_from_backup(folder)
+    ctx.say("El launcher de Google TV en silencio (docs/quiet-launcher.md), según {}:".format(folder.name))
+    show_quiet_state(ctx, state)
+    if not (folder / "quiet.txt").exists():
+        ctx.say("  (copia sin quiet.txt: el segundo plano sale como ?; python tools/tvnight.py backup --label quiet)")
+    if "apps-only" in groups:
+        show_apps_only(ctx)
+    changes, notes = quiet_changes([group for group in groups if group != "apps-only"], extras, state)
+    ctx.say("Con adb ({}):".format(", ".join(group for group in groups if group != "apps-only") or "nada"))
+    show_quiet_changes(ctx, changes, notes)
+    ctx.say("No se tocan:")
+    for line in QUIET_NOT_DONE:
+        ctx.say("  -- " + line)
+    ctx.say("Con --yes y --with <grupo>: cada valor se lee justo antes y su deshacer se apunta antes (restore-quiet.sh);"
+            " después quiet verify --launch --yes y quiet measure --label after.")
+    return 0
+
+
+def quiet_apply(ctx, groups, extras):
+    if not groups:
+        ctx.say("Elige con --with: {} (quiet plan explica cada uno).".format(", ".join(QUIET_GROUPS)))
+        return 1
+    ctx.dry_note()
+    if "apps-only" in groups:
+        show_apps_only(ctx)
+    adb_groups = [group for group in groups if group != "apps-only"]
+    if not adb_groups:
+        return 0
+    state = parse_quiet_probe(ctx.device.shell(QUIET_PROBE).out)
+    show_quiet_state(ctx, state)
+    changes, notes = quiet_changes(adb_groups, extras, state)
+    show_quiet_changes(ctx, changes, notes)
+    if not changes:
+        ctx.say("Nada que cambiar.")
+        return 0
+    ids = {}
+    if ctx.writes:
+        for change in changes:
+            ids[change.key] = ctx.session.journal.plan(ctx.session.run, "quiet", change.part, change.label,
+                                                       [change.write_command()], change.undo(), change.before)
+        ctx.say("Deshacer escrito antes de tocar nada: {}".format(restore_script(ctx.session, "quiet")))
+    for change in changes:
+        if ctx.writes:
+            ctx.session.journal.mark(ids[change.key], "applying")
+        result = ctx.device.shell(change.write_command(), write=True)
+        if result.dry:
+            continue
+        answer = (result.out + result.err).strip()
+        after = change.parse(ctx.device.shell(change.read_command()).out)
+        ok = result.ok and after == change.target and not re.search(r"Exception|Error:|Failure", answer)
+        ctx.session.journal.mark(ids[change.key], "done", ok, "{} | now {}".format(answer, after))
+        ctx.say("  {}: {} -> {}{}".format(change.label, quiet_word(change.before), quiet_word(after),
+                                          "" if ok else "  FALLO: " + answer[:200]))
+        if not ok:
+            ctx.say("Paro aquí. Para deshacer lo ya cambiado: python tools/tvnight.py quiet restore --yes")
+            return 1
+    if any(change.kind == "package" for change in changes):
+        ctx.device.shell("sync", write=True)
+    if ctx.writes:
+        ctx.say("Hecho: {} cambio(s). Ahora: python tools/tvnight.py quiet verify --launch --yes; luego quiet measure"
+                " --label after.".format(len(changes)))
+    return 0
+
+
+def quiet_check(ctx):
+    state = parse_quiet_probe(ctx.device.shell(QUIET_PROBE).out)
+    ctx.say("El launcher de Google TV ahora:")
+    show_quiet_state(ctx, state)
+    applied = ctx.session.journal.to_undo("quiet")
+    ctx.say("Puesto por quiet en esta sesión: {}.".format(", ".join(entry["name"] for entry in applied) or "nada"))
+    ctx.say("Modo Solo aplicaciones: adb no lo lee; míralo en Ajustes > Cuentas y perfiles > tu perfil.")
+    return 0
+
+
+# ----- quiet verify: what launcherx must keep doing --------------------------------------------------------
+
+VERIFY_KEEP = (LAUNCHERX, "com.google.android.tungsten.setupwraith", "com.google.android.katniss",
+               "com.google.android.tts", "com.google.android.apps.mediashell", "com.android.vending",
+               "com.google.android.gms",
+               "com.google.android.tv.remote.service", "com.google.android.tv.dfuservice",
+               "com.google.android.tv.axel", "com.android.providers.tv", KODI, COMPANION)
+VERIFY_RESOLVE = (
+    ("Inicio (HOME)", "cmd package resolve-activity --brief " + HOME_QUERY, LAUNCHERX + "/"),
+    ("Botones del mando (GLOBAL_BUTTON)", "cmd package query-receivers --brief -a android.intent.action.GLOBAL_BUTTON",
+     LAUNCHERX + "/"),
+    ("Panel de ajustes (Inicio mantenido)", "cmd package query-activities --brief -a"
+     " android.app.action.TOGGLE_NOTIFICATION_HANDLER_PANEL", LAUNCHERX + "/"),
+    ("Play Store", "cmd package resolve-activity --brief " + LEANBACK_QUERY + " com.android.vending",
+     "com.android.vending/"),
+    ("Ajustes de Android", "cmd package resolve-activity --brief -a android.settings.SETTINGS",
+     "com.android.tv.settings/"),
+)
+# name, label, command (None: the Play Store's own activity, resolved first), the package expected in
+# front (None: whatever the button is set to), whether its absence from the log is a failure. The
+# remote's app buttons by keycode (Vendor_18d1_Product_9451.kl: BUTTON_3 YouTube, BUTTON_4 Netflix,
+# MACRO_1 the star), Home held as the remote holds it.
+VERIFY_LAUNCH = (
+    ("youtube", "Botón de YouTube", "input keyevent 190", "com.google.android.youtube.tv", True),
+    ("netflix", "Botón de Netflix", "input keyevent 191", "com.netflix.ninja", True),
+    ("star", "Botón ☆", "input keyevent 313", None, False),
+    ("dashboard", "Panel (Inicio mantenido)", "input keyevent --longpress KEYCODE_HOME", LAUNCHERX, False),
+    ("playstore", "Play Store", None, "com.android.vending", True),
+    ("settings", "Ajustes de Android", "am start -a android.settings.SETTINGS", "com.android.tv.settings", True),
+)
+LOGCAT_MARK = "date +'%m-%d %H:%M:%S.000'"
+
+
+def resumed_components(text):
+    return tvprobe.RESUMED.findall(text or "")
+
+
+def media_playing(text):
+    """dumpsys media_session -> whether a session is playing (PlaybackState 3, PLAYING)."""
+    return bool(re.search(r"PlaybackState \{state=(?:3\b|PLAYING)", text or ""))
+
+
+def crashed_processes(text):
+    """logcat -b crash -> the processes that crashed, in order, once each."""
+    return list(dict.fromkeys(re.findall(r"Process: ([A-Za-z0-9_.:]+)", text or "")))
+
+
+def verify_rows(ctx):
+    """Read only: [(label, ok, what was found)] for what launcherx must keep doing."""
+    rows = []
+    for label, command, expected in VERIFY_RESOLVE:
+        found = parse_components(ctx.device.shell(command).out)
+        hit = [component for component in found if component.startswith(expected)]
+        rows.append((label, bool(hit), (hit or found or ["nada"])[0]))
+    disabled = set(parse_pm_list(ctx.device.shell("pm list packages -d").out))
+    off = [package for package in VERIFY_KEEP if package in disabled]
+    rows.append(("Imprescindibles activos", not off, "desactivados: " + ", ".join(off) if off else
+                 "launcherx, setupwraith, Asistente, voz, Cast, Play, mando, TvProvider, Kodi, companion"))
+    voice = setting_value(ctx.device.shell("settings get secure voice_interaction_service").out.splitlines())
+    rows.append(("Asistente (voz)", "com.google.android.katniss" in (voice or ""), voice or "null"))
+    # Android's speech recogniser, which Buscar's microphone uses: Google's speech services on this box
+    recogniser = setting_value(ctx.device.shell("settings get secure voice_recognition_service").out.splitlines())
+    usable = recogniser not in (None, "null", "") and recogniser.split("/")[0] not in disabled
+    rows.append(("Reconocimiento de voz (micrófono de Buscar)", usable, recogniser or "null"))
+    access = ctx.device.shell("settings get secure enabled_accessibility_services").out
+    rows.append(("Redirección de Inicio a Kodyfin", COMPANION in access,
+                 "activa" if COMPANION in access else "no está en enabled_accessibility_services"))
+    return rows
+
+
+def quiet_verify(ctx):
+    rows = verify_rows(ctx)
+    ctx.say("Lo que launcherx tiene que seguir haciendo (solo lectura):")
+    for label, ok, found in rows:
+        ctx.say("  {} {}: {}".format("OK" if ok else "!!", label, found))
+    failed = sum(1 for _, ok, _ in rows if not ok)
+    if not ctx.args.launch:
+        ctx.say("Para pulsar y abrir cada uno de verdad: quiet verify --launch --yes (abre apps en la tele).")
+        return 1 if failed else 0
+    if not ctx.writes:
+        ctx.say("--launch abre apps en la tele: hace falta --yes. Haría, cada uno seguido de Inicio:")
+        for _, label, command, _, _ in VERIFY_LAUNCH:
+            ctx.say("  (prueba) {}: {}".format(label, command or "am start -n <la actividad de la Play Store>"))
+        return 1 if failed else 0
+    if media_playing(ctx.device.shell("dumpsys media_session").out):
+        ctx.say("Algo se está reproduciendo: no abro nada. Páralo y repite.")
+        return 1
+    store = parse_components(ctx.device.shell("cmd package resolve-activity --brief " + LEANBACK_QUERY +
+                                              " com.android.vending").out)
+    start = logcat_mark(ctx)
+    ctx.say("Pulso y abro cada uno; Inicio después de cada uno vuelve a Kodyfin:")
+    for _, label, command, expected, required in VERIFY_LAUNCH:
+        if command is None:
+            if not store:
+                ctx.say("  !! {}: no encuentro su actividad".format(label))
+                failed += 1
+                continue
+            command = "am start -n " + store[-1]
+        since = logcat_mark(ctx)
+        ctx.device.shell(command, write=True)
+        hit, seen, tries = wait_resumed(ctx, since, expected, 10 if expected else 4)
+        shown = hit or (seen[-1] if seen else None)
+        since = logcat_mark(ctx)
+        ctx.device.shell("input keyevent KEYCODE_HOME", write=True)
+        back, _, back_tries = wait_resumed(ctx, since, KODI, 10)
+        ok = bool(hit) or (not required and expected is None and bool(seen))
+        state = "OK" if ok else ("!!" if required else "??")
+        ctx.say("  {} {}: {}; Inicio: {}".format(
+            state, label, "delante {} (~{} s)".format(shown, tries) if shown else "nada en el registro",
+            "Kodyfin (~{} s)".format(back_tries) if back else "Kodyfin NO volvió"))
+        if (required and not ok) or not back:
+            failed += 1
+    crashes = crashed_processes(ctx.device.shell("logcat -d -b crash -v time -T " + shlex.quote(start)).out)
+    ctx.say("Cierres inesperados durante la prueba: {}.".format(", ".join(crashes) or "ninguno"))
+    ctx.say("?? quiere decir que el registro no lo muestra: compruébalo con el mando (el ☆ abre lo que tenga asignado).")
+    return 1 if failed or crashes else 0
+
+
+def logcat_mark(ctx):
+    time.sleep(1)  # a second apart: a mark never takes in what the step before it brought to the front
+    return ctx.device.shell(LOGCAT_MARK).out.strip()
+
+
+def wait_resumed(ctx, since, expected, tries):
+    """Reads the activities resumed since `since` once a second: (the first of `expected`'s, all of
+    them, the reads it took). Without `expected` it reads `tries` times and takes what came."""
+    seen = []
+    for attempt in range(1, tries + 1):
+        text = ctx.device.shell("logcat -d -b events -v threadtime -T {} -s wm_set_resumed_activity:V".format(
+            shlex.quote(since))).out
+        seen = resumed_components(text)
+        hit = next((component for component in seen if expected and component.startswith(expected + "/")), None)
+        if hit:
+            return hit, seen, attempt
+        if attempt < tries:
+            time.sleep(1)
+    return None, seen, tries
+
+
+# ----- quiet measure: the launcher's memory, CPU, alarms and jobs in the background, before and after ------
+
+TICKS = 100  # Android's CLK_TCK
+MEASURE_PROCESSES = (LAUNCHERX, LAUNCHERX + ":coreservices", DREAMX, DREAMX + ":smarthome")
+MEASURE_PACKAGES = {"launcherx": LAUNCHERX, "dreamx": DREAMX}
+MEASURE_DUMPS = (
+    ("meminfo-launcherx.txt", "dumpsys meminfo --package " + LAUNCHERX),
+    ("meminfo-dreamx.txt", "dumpsys meminfo --package " + DREAMX),
+    ("alarm.txt", "dumpsys alarm"),
+    ("jobs-launcherx.txt", "dumpsys jobscheduler " + LAUNCHERX),
+    ("jobs-dreamx.txt", "dumpsys jobscheduler " + DREAMX),
+    ("procstats-launcherx.txt", "dumpsys procstats --hours 24 " + LAUNCHERX),
+    ("procstats-dreamx.txt", "dumpsys procstats --hours 24 " + DREAMX),
+    ("batterystats-launcherx.txt", "dumpsys batterystats " + LAUNCHERX),
+    ("quiet.txt", QUIET_PROBE),
+)
+
+
+def measure_proc_command():
+    return ("cat /proc/uptime; for n in {}; do for p in $(pidof $n); do echo \"P $n $(cat /proc/$p/stat)\"; done;"
+            " done".format(" ".join(MEASURE_PROCESSES)))
+
+
+def duration_seconds(text):
+    """Android's TimeUtils.formatDuration ("+1h2m3s45ms", "-12m", "0") -> seconds, without the sign."""
+    units = {"d": 86400, "h": 3600, "m": 60, "s": 1, "ms": 0.001}
+    return sum(int(value) * units[unit] for value, unit in re.findall(r"(\d+)(ms|d|h|m|s)", text or ""))
+
+
+def parse_proc_snapshot(text):
+    """cat /proc/uptime, then "P <name> <its /proc/<pid>/stat>" -> (uptime in s, {name: {"pid", "cpu_s",
+    "start_s", "age_s"}}); CPU is utime + stime (stat fields 14 and 15), start the field 22."""
+    uptime, processes = None, {}
+    for line in (text or "").splitlines():
+        line = line.strip()
+        match = re.match(r"^(\d+(?:\.\d+)?)\s+\d+(?:\.\d+)?$", line)
+        if match and uptime is None:
+            uptime = float(match.group(1))
+        elif line.startswith("P "):
+            name, _, stat = line[2:].partition(" ")
+            rest = stat.rpartition(")")[2].split()
+            if len(rest) > 19 and stat.split()[0].isdigit():
+                processes[name] = {"pid": int(stat.split()[0]), "cpu_s": (int(rest[11]) + int(rest[12])) / TICKS,
+                                   "start_s": int(rest[19]) / TICKS}
+    for info in processes.values():
+        info["age_s"] = round(uptime - info["start_s"], 1) if uptime is not None else None
+    return uptime, processes
+
+
+def parse_meminfo_pss(text):
+    """dumpsys meminfo --package <p> -> {process: its total PSS in KB}."""
+    found, name = {}, None
+    for line in (text or "").splitlines():
+        header = re.match(r"^\*\* MEMINFO in pid \d+ \[([^\]]+)\] \*\*", line.strip())
+        if header:
+            name = header.group(1)
+            continue
+        match = re.search(r"TOTAL PSS:\s*(\d+)", line) or re.match(r"^\s+TOTAL\s+(\d+)\s", line)
+        if name and match and name not in found:
+            found[name] = int(match.group(1))
+    return found
+
+
+def parse_alarm_stats(text, packages):
+    """dumpsys alarm's Alarm Stats -> {package: {"wakeups", "alarms", "running_s"}}, counted since boot."""
+    found, current = {}, None
+    for line in (text or "").splitlines():
+        header = re.match(r"^\s+\S+:([A-Za-z0-9_.]+) \+(\S+) running, (\d+) wakeups:\s*$", line)
+        if header:
+            current = header.group(1) if header.group(1) in packages else None
+            if current:
+                entry = found.setdefault(current, {"wakeups": 0, "alarms": 0, "running_s": 0.0})
+                entry["wakeups"] += int(header.group(3))
+                entry["running_s"] = round(entry["running_s"] + duration_seconds(header.group(2)), 3)
+            continue
+        match = re.match(r"^\s+\+\S+ \d+ wakes (\d+) alarms", line)
+        if current and match:
+            found[current]["alarms"] += int(match.group(1))
+    return found
+
+
+def parse_job_history(text, package):
+    """dumpsys jobscheduler <package> -> {"registered": its jobs, "started_last_hour": the START
+    events of its jobs less than an hour old in the history}."""
+    registered = len(re.findall(r"^\s*JOB #\S+: \S+ " + re.escape(package) + r"/", text or "", re.M))
+    started = 0
+    for line in (text or "").splitlines():
+        match = re.match(r"^\s*-(\S+)\s+START\b", line)
+        if match and package in line and duration_seconds(match.group(1)) <= 3600:
+            started += 1
+    return {"registered": registered, "started_last_hour": started}
+
+
+def size_mb(value, unit):
+    return float(value) * {"B": 1.0 / 1048576, "KB": 1.0 / 1024, "K": 1.0 / 1024, "MB": 1.0, "GB": 1024.0}.get(unit, 1.0)
+
+
+def parse_procstats(text):
+    """dumpsys procstats --hours N <package> -> {process: {"running_pct", "pss_avg_mb"}}: the share of
+    the hours it ran and its average PSS (TOTAL: pct (min-avg-max PSS/USS/RSS over samples))."""
+    found, name = {}, None
+    for line in (text or "").splitlines():
+        header = re.match(r"^\s*\* (\S+) / \S+ / v\S+:\s*$", line)
+        if header:
+            name = header.group(1)
+            continue
+        match = re.match(r"^\s*TOTAL: ([\d.]+)%(?: \(([\d.]+)([KMG]?B)-([\d.]+)([KMG]?B)-([\d.]+)([KMG]?B))?", line)
+        if name and match and name not in found:
+            found[name] = {"running_pct": float(match.group(1)),
+                           "pss_avg_mb": round(size_mb(match.group(4), match.group(5)), 1) if match.group(4) else None}
+    return found
+
+
+def measure_summary(proc_text, texts, label, at):
+    """One snapshot, from the proc lines and the dumps (MEASURE_DUMPS' names) -> what report compares."""
+    uptime, processes = parse_proc_snapshot(proc_text)
+    pss, procstats = {}, {}
+    for short in MEASURE_PACKAGES:
+        pss.update(parse_meminfo_pss(texts.get("meminfo-{}.txt".format(short), "")))
+        procstats.update(parse_procstats(texts.get("procstats-{}.txt".format(short), "")))
+    state = parse_quiet_probe(texts.get("quiet.txt", ""))
+    return {"label": label, "at": at, "uptime": uptime, "processes": processes, "pss_kb": pss,
+            "alarms": parse_alarm_stats(texts.get("alarm.txt", ""), set(MEASURE_PACKAGES.values())),
+            "jobs": {package: parse_job_history(texts.get("jobs-{}.txt".format(short), ""), package)
+                     for short, package in MEASURE_PACKAGES.items()},
+            "procstats": procstats, "screensaver_enabled": state["screensaver_enabled"], "appops": state["appops"],
+            "bucket": state["bucket"]}
+
+
+def num(value, digits=1):
+    return "?" if value is None else "{:.{}f}".format(value, digits).replace(".", ",")
+
+
+def package_pss_mb(summary, package):
+    """The PSS of a package's processes together, in MB (None when none ran)."""
+    values = [kb for name, kb in summary["pss_kb"].items() if name == package or name.startswith(package + ":")]
+    return sum(values) / 1024.0 if values else None
+
+
+def measure_rates(summaries):
+    """Between snapshots taken one after the other in the same boot: hours, the CPU of each process that
+    kept its pid (% of one core), and each package's alarm wakeups and alarms per hour."""
+    rates = []
+    for a, b in zip(summaries, summaries[1:]):
+        if a.get("uptime") is None or b.get("uptime") is None or b["uptime"] <= a["uptime"] + 180:
+            continue
+        seconds = b["uptime"] - a["uptime"]
+        cpu = {name: round(100.0 * (info["cpu_s"] - a["processes"][name]["cpu_s"]) / seconds, 3)
+               for name, info in b["processes"].items()
+               if name in a["processes"] and a["processes"][name]["pid"] == info["pid"]}
+        wakeups, alarms = {}, {}
+        for package, after in b["alarms"].items():
+            before = a["alarms"].get(package, {"wakeups": 0, "alarms": 0})
+            if after["wakeups"] >= before["wakeups"]:
+                wakeups[package] = round((after["wakeups"] - before["wakeups"]) * 3600.0 / seconds, 2)
+                alarms[package] = round((after["alarms"] - before["alarms"]) * 3600.0 / seconds, 2)
+        rates.append({"from": a["label"], "to": b["label"], "hours": round(seconds / 3600.0, 2), "cpu": cpu,
+                      "wakeups": wakeups, "alarms": alarms})
+    return rates
+
+
+def mean(values):
+    values = [value for value in values if value is not None]
+    return sum(values) / len(values) if values else None
+
+
+def launcherx_cpu(rate):
+    """launcherx's processes together over one interval (% of one core); None when none kept its pid."""
+    values = [value for name, value in rate["cpu"].items() if name == LAUNCHERX or name.startswith(LAUNCHERX + ":")]
+    return sum(values) if values else None
+
+
+def measure_report_lines(summaries):
+    """The report: each snapshot, the rates between snapshots, then before against after (labels that
+    start with before or after)."""
+    lines = ["Medidas del launcher, de la más vieja a la más nueva:"]
+    for summary in summaries:
+        jobs = summary["jobs"].get(LAUNCHERX, {})
+        dreamx = package_pss_mb(summary, DREAMX)
+        lines.append("  {} {:<8} launcherx {} MB, dreamx {}; salvapantallas {}; segundo plano {}; cubo {};"
+                     " trabajos en la última hora {}".format(
+                         summary["at"][5:16], summary["label"], num(package_pss_mb(summary, LAUNCHERX), 0),
+                         "sin proceso" if dreamx is None else num(dreamx, 0) + " MB",
+                         summary.get("screensaver_enabled") or "?", summary.get("appops") or "?",
+                         BUCKETS.get(summary.get("bucket") or "", "?"), jobs.get("started_last_hour", "?")))
+    rates = measure_rates(summaries)
+    if rates:
+        lines.append("Entre medidas seguidas (mismo arranque):")
+    for rate in rates:
+        cpu = ", ".join("{} {} %".format(name.replace(LAUNCHERX, "launcherx").replace(DREAMX, "dreamx"),
+                                         num(value, 2)) for name, value in sorted(rate["cpu"].items()))
+        lines.append("  {} -> {} ({} h): CPU {}; despertares launcherx {}/h, alarmas {}/h".format(
+            rate["from"], rate["to"], num(rate["hours"]), cpu or "?", num(rate["wakeups"].get(LAUNCHERX)),
+            num(rate["alarms"].get(LAUNCHERX))))
+    sides = {}
+    for side in ("before", "after"):
+        chosen = [summary for summary in summaries if summary["label"].startswith(side)]
+        side_rates = [rate for rate in rates if rate["from"].startswith(side) and rate["to"].startswith(side)]
+        sides[side] = {"pss": mean([package_pss_mb(summary, LAUNCHERX) for summary in chosen]),
+                       "cpu": mean([launcherx_cpu(rate) for rate in side_rates]),
+                       "wakeups": mean([rate["wakeups"].get(LAUNCHERX) for rate in side_rates]),
+                       "count": len(chosen)}
+    if sides["before"]["count"] and sides["after"]["count"]:
+        lines.append("Antes -> después (launcherx): PSS {} -> {} MB; CPU {} -> {} %; despertares {} -> {} por hora.".format(
+            num(sides["before"]["pss"], 0), num(sides["after"]["pss"], 0), num(sides["before"]["cpu"], 2),
+            num(sides["after"]["cpu"], 2), num(sides["before"]["wakeups"]), num(sides["after"]["wakeups"])))
+        if sides["before"]["cpu"] is None or sides["after"]["cpu"] is None:
+            lines.append("  (CPU y despertares por hora salen de dos medidas seguidas del mismo lado, con una hora o más"
+                         " entre ellas)")
+    return lines
+
+
+def quiet_measure(ctx):
+    label = re.sub(r"[^A-Za-z0-9_-]", "", ctx.args.label or "") or "now"
+    folder = ctx.session.folder("quiet", "measure-{}-{}".format(ctx.session.run, label))
+    ctx.say("Midiendo el launcher (solo lectura) en {}".format(folder))
+    proc = ctx.device.shell(measure_proc_command(), quiet=True)
+    (folder / "proc.txt").write_text(proc.out, encoding="utf-8")
+    texts = {}
+    for name, command in MEASURE_DUMPS:
+        texts[name] = ctx.device.shell(command, timeout=240, quiet=True).out
+        (folder / name).write_text(texts[name], encoding="utf-8")
+    summary = measure_summary(proc.out, texts, label, time.strftime("%Y-%m-%d %H:%M:%S"))
+    (folder / "summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True), encoding="utf-8")
+    for line in measure_report_lines([summary])[1:]:
+        ctx.say(line)
+    ctx.say("Compara con: python tools/tvnight.py quiet report. CPU y despertares por hora piden dos medidas seguidas"
+            " con una hora o más entre ellas; pasadas 18 h, añade --session {} para seguir en esta sesión.".format(
+                ctx.session.path.name))
+    return 0
+
+
+def load_summaries(session):
+    folder = session.path / "quiet"
+    found = []
+    for path in sorted(folder.glob("measure-*/summary.json")) if folder.is_dir() else []:
+        try:
+            found.append(json.loads(path.read_text(encoding="utf-8")))
+        except ValueError:
+            continue
+    return sorted(found, key=lambda summary: summary.get("at") or "")
+
+
+def quiet_report(ctx):
+    summaries = load_summaries(ctx.session)
+    if not summaries:
+        ctx.say("No hay medidas en esta sesión: python tools/tvnight.py quiet measure --label before")
+        return 1
+    for line in measure_report_lines(summaries):
+        ctx.say(line)
+    return 0
+
+
 # ----- command line ---------------------------------------------------------------------------------------
 
 def build_parser():
@@ -1915,11 +2738,19 @@ def build_parser():
     measure.add_argument("--label")
 
     sub.add_parser("apps", parents=[common], help="the TV's apps for Inicio's apps row")
+
+    quiet = sub.add_parser("quiet", parents=[common], help="Google TV's own launcher as quiet as it can be")
+    quiet.add_argument("action", choices=("plan", "apply", "restore", "check", "verify", "measure", "report"))
+    quiet.add_argument("--with", dest="with_", action="append", choices=QUIET_GROUPS, default=[])
+    quiet.add_argument("--extra", action="append", default=[], help="extra packages by name: " +
+                       ", ".join(sorted(QUIET_EXTRA)) + " (default: " + ", ".join(QUIET_EXTRA_DEFAULT) + ")")
+    quiet.add_argument("--launch", action="store_true", help="verify: press and open each, then Home")
+    quiet.add_argument("--label", help="measure: before, after...")
     return parser
 
 
 STEPS = {"backup": cmd_backup, "debloat": cmd_debloat, "settings": cmd_settings, "kodi": cmd_kodi,
-         "companion": cmd_companion, "measure": cmd_measure, "apps": cmd_apps}
+         "companion": cmd_companion, "measure": cmd_measure, "apps": cmd_apps, "quiet": cmd_quiet}
 
 
 def main(argv=None, device_factory=None, kodi_factory=None, out=print):
