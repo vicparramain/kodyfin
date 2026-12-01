@@ -140,3 +140,23 @@ def test_scrims_never_fade_with_the_art_under_them():
         for control in art:  # the pictures fade out as the window closes or a rest begins, as the page does
             assert any((inc.text or "") == "PageClose" for inc in control.findall("include")), (name, texture(control))
 
+
+
+def test_the_person_pages_rows_wait_for_their_own_person():
+    # A row keeps its last items while its new path loads: the next person of a film's Reparto showed
+    # the last one's posters under their name until their own came
+    root = ET.parse(SKIN / "PersonIncludes.xml").getroot()
+    expressions = {node.get("name"): node.text for node in root.iter("expression")}
+    for list_id, name in (("820", "PersonServerFresh"), ("830", "PersonServicesFresh")):
+        assert expressions[name] == ("String.IsEqual(Container({}).ListItemAbsolute(0).Property(for),"
+                                     "Container.Property(kodyfin.personkey))".format(list_id))
+        row = next(control for control in root.iter("control") if control.get("id") == list_id)
+        fresh = [inc for inc in row.findall("include") if inc.get("content") == "RowFresh"]
+        assert [inc.find("param").get("value") for inc in fresh] == ["$EXP[{}]".format(name)], list_id
+        # its heading (the row's name, its count and the focused title's line) comes with it
+        parents = {child: parent for parent in root.iter() for child in parent}
+        line = next(label for label in root.iter("control")
+                    if (label.findtext("label") or "") == "$INFO[Container({}).ListItem.Property(line)]".format(list_id))
+        heading = parents[line]
+        assert any(inc.get("content") == "RowFresh" and inc.find("param").get("value") == "$EXP[{}]".format(name)
+                   for inc in heading.findall("include")), list_id
