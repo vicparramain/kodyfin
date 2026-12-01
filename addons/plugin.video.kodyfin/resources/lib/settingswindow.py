@@ -34,7 +34,8 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, apps, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, weather, wizard
+from kodyfin import (ai, apps, jellyfin, lockfree, palette, preferences, providers, rows, tmdb, tracks, trakt, weather,
+                     wizard)
 from resources.lib import appsrow, traktlogin
 from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
@@ -192,10 +193,12 @@ def skin_bool(name, on):
     xbmc.executebuiltin("Skin.SetBool({})".format(name) if on else "Skin.Reset({})".format(name))
 
 
-def mirror(name, on):
-    """A skin setting kept in step with ours, changed only when it differs."""
-    if xbmc.getCondVisibility("Skin.HasSetting({})".format(name)) != on:
-        skin_bool(name, on)
+def has_setting(name):
+    return "Skin.HasSetting({})".format(name)
+
+
+NO_CLOCK = has_setting("kodyfin.noclock")
+HAS_SETUP = "System.HasAddon({})".format(SETUP)
 
 
 def kodi_string(string_id):
@@ -284,8 +287,9 @@ def reload_continue():
 
 def tv_apps(addon):
     """The TV's apps ({package: label}) as Kodi lists them now (androidapp://), noted for the plugin's pages
-    (kodyfin.providers' cache); None on the computer, or when Kodi cannot list them."""
-    if not xbmc.getCondVisibility("System.Platform.Android"):
+    (kodyfin.providers' cache); None on the computer, or when Kodi cannot list them. Asked in a thread
+    (SettingsWindow.ask_apps): no GUI lock."""
+    if not nolock.holds("System.Platform.Android"):
         return None
     try:
         files = (rpc("Files.GetDirectory", directory="androidapp://sources/apps/", media="files") or {}).get("files")
@@ -333,10 +337,21 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.theme = None  # that look's colour theme
         self.focus_at = None  # (row, time): focus a row once its section shows
         self.views = None
-        self.apps = tv_apps(self.addon)  # the TV's apps, for Mis servicios' defaults (None: the computer)
         self.asking_logos = False
         self.done = []  # results of threads, applied by tick in the window's thread
         self.lock = threading.Lock()
+        # The TV's apps, for Mis servicios' defaults (None: the computer): as the service last noted them,
+        # then as Kodi lists them now, asked in a thread (tick applies them). On Android that listing costs
+        # a binder call per installed package once Kodi has dropped its list (at each return to the front),
+        # and Ajustes waited for it before it showed
+        self.apps = providers.installed_of(providers.load(profile_path(self.addon, providers.FILENAME)))
+        threading.Thread(target=self.ask_apps, name="kodyfin-settings-apps").start()
+        # What the window shows, so refresh (after every click) writes only what changed: each window
+        # property waits for the frame Kodi is drawing, and each list call goes through Kodi's door,
+        # which slows every frame while calls wait (a section's rows rising as it opened stuttered)
+        self.values = {}  # kodyfin.set.<key>: value, as last set
+        self.marked = None  # (mode, accent) the pickers mark
+        self.apps_listed = None  # what the apps row lists
 
     # ----- Kodi's callbacks -----------------------------------------------------------------
 
@@ -488,7 +503,9 @@ class SettingsWindow(xbmcgui.WindowXML):
             reload_continue()
         elif control_id == APP_HOLDER:
             self.drop_moving(keep=True)
-        if not self.leaving:
+        # Entering a section changes nothing it shows; a window opened from it (Kodi's settings, Acerca
+        # de) brings a refresh as Ajustes is back on show (tick)
+        if not self.leaving and control_id != SECTIONS:
             self.refresh()
 
     # ----- the window's place -------------------------------------------------------------
@@ -604,12 +621,32 @@ class SettingsWindow(xbmcgui.WindowXML):
     # ----- what the rows show -------------------------------------------------------------
 
     def set(self, key, value):
-        self.setProperty("kodyfin.set." + key, value or "")
+        """A row's value (the window's kodyfin.set.<key>), written only when it changed. Once the window
+        has its id (onInit), through a SetProperty builtin naming it, which takes no GUI lock: Kodi runs
+        the builtins queued in one go a frame later, where each xbmcgui property write waited for the
+        frame being drawn, some seventy of them as the window opened."""
+        value = value or ""
+        if self.values.get(key) == value:
+            return
+        self.values[key] = value
+        if self.window_id:
+            xbmc.executebuiltin(lockfree.set_property("kodyfin.set." + key, value, self.window_id))
+        else:
+            self.setProperty("kodyfin.set." + key, value)
 
     def refresh(self):
         addon = self.addon = xbmcaddon.Addon(PLUGIN)  # a fresh copy: settings change elsewhere too
         string = addon.getLocalizedString
         words = self.words
+        # The skin's settings kept in step with ours (kodyfin.hiderow.<row> while a row is off,
+        # kodyfin.lessmotion), the clock's and whether the setup wizard is there: asked in one call that
+        # takes no GUI lock, where getCondVisibility took it for each
+        rows_shown = {row: addon.getSettingBool("row_" + row) for row in preferences.ROWS}
+        less = addon.getSettingBool("less_motion")
+        mirrored = {preferences.HIDE_ROW + row: not shown for row, shown in rows_shown.items()}
+        mirrored["kodyfin.lessmotion"] = less
+        asked = [has_setting(name) for name in mirrored] + [NO_CLOCK, HAS_SETUP]
+        held = dict(zip(asked, nolock.each(*asked)))
         signed_in = bool(addon.getSetting("token") and addon.getSetting("user_id"))
         self.set("signedin", "true" if signed_in else "")
         self.set("userlabel", kodi_string(USER_LABEL if signed_in else SIGN_IN_LABEL))
@@ -623,18 +660,16 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("gemini", string(KEY_SET) if gemini else string(NO_KEY))
         self.set("geminikey", "true" if gemini else "")
         self.set("aion", "true" if addon.getSettingBool("ai_on") else "")
-        self.set("wizard", self.wizard_value())
+        self.set("wizard", self.wizard_value(held[HAS_SETUP]))
         self.show_trakt(addon)
-        # Inicio. The skin reads the rows and the motion as its own settings, kept in step here:
-        # kodyfin.hiderow.<row> while a row is off, kodyfin.lessmotion
+        # Inicio. The skin reads the rows and the motion as its own settings, kept in step here
         for row in preferences.ROWS:
-            shown = addon.getSettingBool("row_" + row)
-            self.set("row." + row, "true" if shown else "")
-            mirror(preferences.HIDE_ROW + row, not shown)
+            self.set("row." + row, "true" if rows_shown[row] else "")
         self.set("libraries", self.libraries_value())
-        less = addon.getSettingBool("less_motion")
         self.set("lessmotion", "true" if less else "")
-        mirror("kodyfin.lessmotion", less)
+        for name, on in mirrored.items():
+            if held[has_setting(name)] != on:
+                skin_bool(name, on)
         # Reproducción
         audio = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))
         self.set("audio", preferences.language_name(audio, words))
@@ -655,15 +690,16 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("screensaver", self.screensaver_name(mode))
         minutes = kodi_setting("screensaver.time", 5)
         self.set("delay", words.minutes.format(int(minutes or 0)))
-        clock = self.clock_choice()
+        clock = self.clock_choice(held[NO_CLOCK])
         self.set("clock", string({"24": CLOCK_24, "12": CLOCK_12, "hidden": CLOCK_HIDDEN}[clock]))
         self.set("weather", addon.getSetting("weather_city").strip() or string(WEATHER_NETWORK))
         self.mark_pickers()
-        # Aplicaciones: the row as it stands (not while a tile moves), and its switches
+        # Aplicaciones: the row as it stands (not while a tile moves; listed again only when it
+        # changed), and its switches
         self.set("appsjoin", "true" if addon.getSettingBool("apps_join") else "")
         self.set("continueservices", "true" if addon.getSettingBool("continue_services") else "")
         if not getattr(self, "moving", None):
-            self.fill_apps()
+            self.fill_apps(only_changed=True)
 
         self.show_services(addon)
 
@@ -695,6 +731,21 @@ class SettingsWindow(xbmcgui.WindowXML):
                 self.later(lambda: self.show_services(xbmcaddon.Addon(PLUGIN)))
             threading.Thread(target=ask, name="kodyfin-settings-logos").start()
 
+    def ask_apps(self):
+        """The TV's apps as Kodi lists them now (tv_apps, in this thread): Mis servicios follows them once
+        they come, should they differ from the ones noted."""
+        try:
+            listed = tv_apps(self.addon)
+        except Exception:  # a thread's error must not go unseen, nor end Ajustes
+            log(traceback.format_exc(), xbmc.LOGWARNING)
+            return
+        if listed is not None and listed != self.apps:
+            self.later(lambda: self.take_apps(listed))
+
+    def take_apps(self, listed):
+        self.apps = listed
+        self.show_services(self.addon)
+
     def flip_service(self, key):
         """A service's switch: from then on it stays as the user set it, whatever apps the TV has."""
         choices = providers.parse_choices(self.addon.getSetting("services"))
@@ -721,10 +772,16 @@ class SettingsWindow(xbmcgui.WindowXML):
         item.setProperties({"package": ADD_APP, "name": item.getLabel()})
         return item
 
-    def fill_apps(self, select=None):
-        """The row in the list, Añadir app last; select: the package to put the list on."""
+    def fill_apps(self, select=None, only_changed=False):
+        """The row in the list, Añadir app last; select: the package to put the list on. only_changed:
+        nothing is done when the row would list what it lists (refresh, after every click: the list
+        given all its items again took a dozen calls through Kodi's door)."""
         state = appsrow.load()
-        self.app_tiles = apps.tiles(state)
+        tiles = apps.tiles(state)
+        listed = [(tile, sorted(appsrow.tile_art(tile, small=True).items())) for tile in tiles]
+        if only_changed and listed == self.apps_listed:
+            return
+        self.app_tiles, self.apps_listed = tiles, listed
         row = self.getControl(APPS_ROW)
         current = select or xbmc.getInfoLabel("Container({}).ListItem.Property(package)".format(APPS_ROW))
         row.reset()
@@ -850,9 +907,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.fill_apps(select=moving["package"])
         self.setFocusId(APPS_ROW)
 
-    def wizard_value(self):
-        """"Terminado" once the setup wizard went through every step, else "Sin terminar"."""
-        if not xbmc.getCondVisibility("System.HasAddon({})".format(SETUP)):
+    def wizard_value(self, installed):
+        """"Terminado" once the setup wizard went through every step, else "Sin terminar"; installed:
+        whether it is (HAS_SETUP)."""
+        if not installed:
             return ""
         state = wizard.read_state(xbmcvfs.translatePath("special://profile/addon_data/{}/".format(SETUP)))
         return self.addon.getLocalizedString(WIZARD_DONE if wizard.finished(state) else WIZARD_UNFINISHED)
@@ -894,10 +952,12 @@ class SettingsWindow(xbmcgui.WindowXML):
             return self.addon.getLocalizedString(SCREENSAVER_NAMES[mode])
         return xbmc.getInfoLabel("System.AddonTitle({})".format(mode)) or mode
 
-    def clock_choice(self):
+    def clock_choice(self, hidden=None):
+        """hidden: whether the skin hides the clock (NO_CLOCK), when the caller has asked it already."""
         regional_24 = "%H" in xbmc.getRegion("time")
-        return preferences.clock_choice(kodi_setting("locale.use24hourclock", "regional"),
-                                        xbmc.getCondVisibility("Skin.HasSetting(kodyfin.noclock)"), regional_24)
+        if hidden is None:
+            hidden = nolock.holds(NO_CLOCK)
+        return preferences.clock_choice(kodi_setting("locale.use24hourclock", "regional"), hidden, regional_24)
 
     def libraries(self):
         """Inicio's libraries in server order: from the plugin's copy of the user's libraries, else
@@ -1083,8 +1143,11 @@ class SettingsWindow(xbmcgui.WindowXML):
             accents.selectItem(preferences.ACCENTS.index(accent))
 
     def mark_pickers(self):
-        """The mode and the accent in use: their check."""
+        """The mode and the accent in use: their check (again only when the look changed)."""
         mode, accent = preferences.look_of(kodi_setting("lookandfeel.skincolors", "SKINDEFAULT"))
+        if (mode, accent) == self.marked:
+            return
+        self.marked = (mode, accent)
         for control_id, keys, current in ((MODE_PICKER, preferences.MODES, mode),
                                           (ACCENT_PICKER, preferences.ACCENTS, accent)):
             picker = self.getControl(control_id)
