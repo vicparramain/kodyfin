@@ -211,6 +211,17 @@ def test_cast_rows_as_in_mockup_08(spanish):
     assert playing.cast_rows({"People": []}, spanish, None)["pcount"] == ""
 
 
+def test_a_name_the_fonts_cannot_draw_takes_the_one_the_service_found(spanish):
+    # The server names some anime voice actors in kanji, which Kodi drew as empty boxes; the service passes
+    # another of their names from the person page's kept copy of TMDb's answer (invented names)
+    episode = la_niebla()
+    episode["People"][2].update(Id="p1", Name="森野 灯", Role="Inés")
+    rows = playing.cast_rows(episode, spanish, lambda *args, **size: "", names={"p1": "Akari Morino"})
+    assert (rows["p1"], rows["p1.initials"], rows["p1.role"]) == ("Akari Morino", "AM", "como Inés")
+    assert rows["p2"] == "Iker Domínguez"
+    assert playing.cast_rows(episode, spanish, lambda *args, **size: "")["p1"] == "森野 灯"
+
+
 def test_long_names_take_two_lines_and_long_roles_end_in_whole_words(spanish):
     """The Reparto's rows in the player's type scale (the user, 1 December 2026: "el reparto se ve
     muy pequeño"): nothing is cut at the row's edge."""

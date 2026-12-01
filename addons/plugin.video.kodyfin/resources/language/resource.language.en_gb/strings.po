@@ -1227,3 +1227,141 @@ msgstr ""
 msgctxt "#30955"
 msgid "Internal storage › Juegos"
 msgstr ""
+
+# Juegos: its orders, Favoritos and a game's menu
+# Juegos' order: the games started last first
+msgctxt "#30956"
+msgid "Played recently"
+msgstr ""
+
+msgctxt "#30957"
+msgid "Title"
+msgstr ""
+
+msgctxt "#30958"
+msgid "System"
+msgstr ""
+
+msgctxt "#30959"
+msgid "Added recently"
+msgstr ""
+
+# the order's detail
+msgctxt "#30960"
+msgid "The games you started last first"
+msgstr ""
+
+msgctxt "#30961"
+msgid "From A to Z"
+msgstr ""
+
+msgctxt "#30962"
+msgid "By console, then by title"
+msgstr ""
+
+msgctxt "#30963"
+msgid "The games that arrived last first"
+msgstr ""
+
+# Juegos' pill: only the favourites
+msgctxt "#30964"
+msgid "Favourites"
+msgstr ""
+
+# a game's line: it is a favourite
+msgctxt "#30965"
+msgid "Favourite"
+msgstr ""
+
+# when a game was last started
+msgctxt "#30966"
+msgid "today"
+msgstr ""
+
+msgctxt "#30967"
+msgid "yesterday"
+msgstr ""
+
+msgctxt "#30968"
+msgid "{days} days ago"
+msgstr ""
+
+msgctxt "#30969"
+msgid "on {day} {month}"
+msgstr ""
+
+# a game's menu: from its newest save
+msgctxt "#30970"
+msgid "Continue"
+msgstr ""
+
+# a game's menu: afresh, past its saves
+msgctxt "#30971"
+msgid "Start over"
+msgstr ""
+
+msgctxt "#30972"
+msgid "Add to favourites"
+msgstr ""
+
+msgctxt "#30973"
+msgid "Remove from favourites"
+msgstr ""
+
+msgctxt "#30974"
+msgid "No favourites yet: mark one from a game's menu"
+msgstr ""
+
+# a game's menu: another version
+msgctxt "#30975"
+msgid "Play the {version} version"
+msgstr ""
+
+# a month, in a date
+msgctxt "#30976"
+msgid "January"
+msgstr ""
+
+msgctxt "#30977"
+msgid "February"
+msgstr ""
+
+msgctxt "#30978"
+msgid "March"
+msgstr ""
+
+msgctxt "#30979"
+msgid "April"
+msgstr ""
+
+msgctxt "#30980"
+msgid "May"
+msgstr ""
+
+msgctxt "#30981"
+msgid "June"
+msgstr ""
+
+msgctxt "#30982"
+msgid "July"
+msgstr ""
+
+msgctxt "#30983"
+msgid "August"
+msgstr ""
+
+msgctxt "#30984"
+msgid "September"
+msgstr ""
+
+msgctxt "#30985"
+msgid "October"
+msgstr ""
+
+msgctxt "#30986"
+msgid "November"
+msgstr ""
+
+msgctxt "#30987"
+msgid "December"
+msgstr ""

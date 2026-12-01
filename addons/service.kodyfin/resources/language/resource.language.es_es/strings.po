@@ -549,6 +549,11 @@ msgctxt "#32507"
 msgid "Installing the {system} emulator…"
 msgstr "Instalando el emulador de {system}…"
 
+# Juegos: a Nintendo 64 game took Kodi down on the recompiler; it plays on the interpreter from now on
+msgctxt "#32508"
+msgid "{title} closed Kodyfin: next time it starts in safe mode"
+msgstr "{title} cerró Kodyfin: la próxima vez arrancará en modo seguro"
+
 # Enviar juegos (kodyfin.sendgames): the page the TV serves, in the browser of a computer or a phone
 msgctxt "#32600"
 msgid "Send games · Kodyfin"
