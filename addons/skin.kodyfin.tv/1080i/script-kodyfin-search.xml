@@ -34,7 +34,8 @@
 <window>
   <defaultcontrol>4100</defaultcontrol>
   <!-- Opened from the rail (kodyfin.rail.stay): the focus on Buscar's icon from the first frame, where
-       Kodi put it on the window's last control (searchwindow.py clears the stay) -->
+       Kodi put it on the window's last control, till searchwindow.py clears the stay and moves it to
+       the keyboard's "a" (the rail's white pill handing over to the key at once) -->
   <onload condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),search)">SetFocus(9001)</onload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>

@@ -7,6 +7,8 @@ from pathlib import Path
 
 SKIN = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i"
 GOING = "Window(Home).Property(kodyfin.rail.going)"
+# The remote's Home under the companion's cover (service.kodyfin's homeapps.py): Inicio's ground stays until it rises
+ENTRY = "Window(Home).Property(kodyfin.entry)"
 
 
 def include(name, file="Includes.xml"):
@@ -53,8 +55,10 @@ def test_the_screen_cover_comes_in_on_a_rest_and_a_close_and_goes_as_a_screen_ar
     for control in (rest, window):
         assert texture(control) == "white.png" and control.find("texture").get("colordiffuse") == "ground"
     conditional = [anim for kind, anim in animations(rest) if kind == "Conditional"]
+    # In on a rest, and under the companion's cover while the remote's Home sends Inicio back to its start
     assert {(anim.get("start"), anim.get("end"), anim.get("condition")) for anim in conditional} == {
-        ("100", "0", "String.IsEmpty({})".format(GOING)), ("0", "100", "!String.IsEmpty({})".format(GOING))}
+        ("100", "0", "String.IsEmpty({}) + !String.IsEqual({},cover)".format(GOING, ENTRY)),
+        ("0", "100", "!String.IsEmpty({}) | String.IsEqual({},cover)".format(GOING, ENTRY))}
     assert all(anim.get("reversible") == "false" for anim in conditional)
     kinds = dict(animations(window))
     opening, closing = kinds["WindowOpen"].find("effect"), kinds["WindowClose"].find("effect")
@@ -136,7 +140,8 @@ def test_the_hero_is_drawn_over_the_carousel():
 def test_inicio_masks_are_the_scrims_they_replace():
     import sys
     sys.path.insert(0, str(SKIN.parent.parent.parent / "tools"))
-    import numpy as np
+    import pytest
+    np = pytest.importorskip("numpy")  # skin_assets' masks need it; CI installs only pytest and pillow
     from PIL import Image
     import skin_assets
     media = SKIN.parent / "media"
