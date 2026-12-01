@@ -18,6 +18,9 @@ TEXTURE_TAGS = {"texture", "texturefocus", "texturenofocus", "texturebg", "midte
                 "righttexture", "overlaytexture", "bordertexture", "textureslidernib", "textureslidernibfocus",
                 "alttexturefocus", "alttexturenofocus"}
 COLOR_TAGS = {"textcolor", "focusedcolor", "disabledcolor", "shadowcolor", "selectedcolor", "invalidcolor"}
+# Textures drawn at their control's size (a progress control's fill and a slider's nib are not)
+SIZED_TEXTURES = {"texture", "texturefocus", "texturenofocus", "alttexturefocus", "alttexturenofocus", "texturebg",
+                  "texturesliderbar"}
 # Elements whose text is a boolean condition (and every condition="..." attribute)
 CONDITION_TAGS = {"visible", "enable", "usealttexture", "selected", "expression", "start", "stop"}
 # Kodi's own strings: below 30000 and from 33000 (36000s for settings help, 39000s and so on);
@@ -46,6 +49,40 @@ def descender_bottom(label, fonts):
     if (label.findtext("aligny") or "").strip() == "center":
         return (height - (ascent + depth) * size) / 2 + (ascent + deepest) * size
     return (ascent + deepest) * size
+
+
+def borders(value):
+    """A border attribute as left, top, right, bottom, or None for one Kodi only knows at run time."""
+    try:
+        numbers = [float(part) for part in (value or "").split(",")]
+    except ValueError:
+        return None
+    return numbers * 4 if len(numbers) == 1 else (numbers if len(numbers) == 4 else None)
+
+
+def border_overflows(control):
+    """The borders of a control's textures (and of the Look* includes it holds) that its size cannot
+    take: (where, border, width, height) for each, the size a number or None."""
+    size = []
+    for axis in ("width", "height"):
+        try:
+            size.append(float(control.findtext(axis)))
+        except (TypeError, ValueError):
+            size.append(None)
+    width, height = size
+    found = [("<{}>".format(child.tag), child.get("border")) for child in control if child.tag in SIZED_TEXTURES]
+    found += [(child.get("content"), param.get("value")) for child in control.findall("include")
+              if (child.get("content") or "").startswith("Look") for param in child.findall("param")
+              if param.get("name") == "border"]
+    overflows = []
+    for where, value in found:
+        edges = borders(value)
+        if edges is None:
+            continue
+        left, top, right, bottom = edges
+        if (width is not None and width < left + right) or (height is not None and height < top + bottom):
+            overflows.append((where, value, width, height))
+    return overflows
 
 
 def main():
@@ -161,6 +198,17 @@ def main():
         for media in re.findall(r"special://skin/media/([^<\"]+)", text):
             if not (skin / "media" / media).exists():
                 problem(path, f"missing file media/{media}")
+        # A texture with a border is drawn in nine slices, each border whole: on a control lower than its
+        # top and bottom borders (or narrower than its left and right ones) Kodi draws the two
+        # overlapping, and the middle slice at a negative size over the same band. Opaque, nothing
+        # shows; at any opacity under full (a page fading in or out) the band adds up to a light line
+        # across the shape: the season pill's "línea fina" (1 December 2026). Where size and border
+        # are numbers.
+        for control in tree.iter("control"):
+            for where, value, width, height in border_overflows(control):
+                size = "x".join("{:g}".format(side) if side is not None else "?" for side in (width, height))
+                problem(path, f"{where} border {value} does not fit its {size} control: its slices overlap, "
+                              f"a line across it in a fade")
         # A grouplist cuts what it holds at its edges: a row title's ¿, g or p under its height
         for grouplist in tree.iter("control"):
             if grouplist.get("type") != "grouplist" or (grouplist.findtext("orientation") or "").strip() != "horizontal":
