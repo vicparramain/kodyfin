@@ -747,16 +747,29 @@ def jellycon_failed(ui, result):
             buttons=[("retry", string(32010), "retry"), ("next", string(32009), "next")])
 
 
+def jellycon_rows(held):
+    """The JellyCon part's lines: Kodyfin in, Jellyfin's repository when the wizard turned it off
+    (held), and JellyCon at work."""
+    rows = [("kodyfin", "Kodyfin", string(32068), "done")]
+    if held:
+        rows.append(("repository", string(32199), string(32200), "done"))
+    return rows + [("jellycon", "JellyCon", "", "working")]
+
+
 def jellycon_part(ui, address, token, user_id, name, device, hello):
     """JellyCon with the same approval (spec: JellyCon integration): a session of its own, its
-    settings, and installed when missing. "next" once it is ready or the user goes on without it,
-    "back", or "quit". Probar otra vez tries again where it stopped, with no new code."""
+    settings, and installed when missing, the release Kodyfin pins: Jellyfin's own repository,
+    where the device has it on, is turned off first, and its line says so. "next" once it is ready
+    or the user goes on without it, "back", or "quit". Probar otra vez tries again where it
+    stopped, with no new code."""
     api = jellyfin.Client(address, token, user_id, device, device="Kodi", version=plugin().getAddonInfo("version"),
                           timeout=15)
+    held = False
     while True:
         installing = not kodi.installed(wizard.JELLYCON)
+        held = (installing and jellycon.hold_jellyfin_repository()) or held
         # The lines first: the screen's fade brings them in with it
-        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
+        ui.checks(jellycon_rows(held))
         ui.screen("checklist", ui.eyebrow("jellyfin"), hello, string(32071 if installing else 32065), working="true",
                   hint=string(32012))
         task = Task(lambda: jellycon.sign_in(address, api, name, user_id, ui.monitor))
@@ -1332,7 +1345,8 @@ def preview_plan(which):
     keyed = signed + [("tmdb", wizard.DONE, string(32095))]
     accounts = keyed + [("trakt", wizard.SKIPPED, ""), ("opensubtitles", wizard.DONE, string(32114))]
     tuned = accounts + [("kodi", wizard.DONE, string(32141).format(count=37))]
-    plans = {"resume": signed, "signedin": signed, "jellycon": look, "jellycon-refused": signed, "tmdb": signed,
+    plans = {"resume": signed, "signedin": signed, "jellycon": look, "jellycon-held": look, "jellycon-refused": signed,
+             "tmdb": signed,
              "tmdb-refused": signed, "trakt": keyed, "trakt-app": keyed, "trakt-sync": keyed,
              "opensubtitles": keyed + [("trakt", wizard.SKIPPED, "")], "kodi": accounts, "phone-refused": tuned,
              "done": tuned + [("phone", wizard.DONE, string(32161))], "done-nophone": tuned + [("phone", wizard.SKIPPED, "")]}
@@ -1383,9 +1397,9 @@ def preview(monitor, which):
                 buttons=[("jellycon", string(32075), "retry"), ("next", string(32009), "next"),
                          ("again", string(32073), "user")])
         ui.wait()
-    elif which == "jellycon":
+    elif which in ("jellycon", "jellycon-held"):
         ui.show_step("jellyfin")
-        ui.checks([("kodyfin", "Kodyfin", string(32068), "done"), ("jellycon", "JellyCon", "", "working")])
+        ui.checks(jellycon_rows(which == "jellycon-held"))
         ui.screen("checklist", ui.eyebrow("jellyfin"), string(32064).format(name="Marta"), string(32071),
                   working="true", hint=string(32012))
         ui.wait()
@@ -1466,7 +1480,7 @@ def preview(monitor, which):
 
 
 PREVIEWS = ("welcome", "resume", "jellyfin", "jellyfin-new", "address", "jellyfin-off", "jellyfin-unreachable", "signedin",
-            "jellycon", "jellycon-refused", "tmdb", "tmdb-refused", "trakt", "trakt-app", "trakt-sync",
+            "jellycon", "jellycon-held", "jellycon-refused", "tmdb", "tmdb-refused", "trakt", "trakt-app", "trakt-sync",
             "opensubtitles", "kodi", "kodi-run", "phone-refused", "done", "done-nophone", "look-failed", "look", "menu")
 
 

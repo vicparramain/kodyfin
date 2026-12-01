@@ -6,9 +6,17 @@ address, user and session file, kodyfin.wizard) and the settings kodyfin wants o
 id it sends, so the server sees JellyCon, and kodyfin's token approves its code as a Jellyfin app
 would. On a device without JellyCon, its files are written first and JellyCon is installed after,
 so its service starts signed in instead of searching the network and asking in English.
+
+The JellyCon installed is the official release Kodyfin pins (wizard.JELLYCON_VERSION), the one
+Kodyfin's repository offers: Kodi installs the highest version any enabled repository offers, so
+Jellyfin's own repository, where a device has it on, is turned off first (hold_jellyfin_repository).
+Kodi updates an add-on only from the repository it came from and reads nothing of a disabled one,
+so JellyCon then stays at that release.
 """
 
 import os
+
+import xbmc
 
 from kodyfin import jellyfin, kodisettings, wizard
 
@@ -92,6 +100,28 @@ def write(address, user_name, user_id, token):
         kodi.write_text(settings, wizard.merged_settings(kodi.read_text(settings), values))
 
 
+def hold_jellyfin_repository():
+    """Jellyfin's own repository turned off, where it is installed and on: it offers every JellyCon
+    release, and Kodi would install its newest over the one Kodyfin pins. Off, Kodi reads nothing of
+    it, for installs or updates. True when it was turned off now (Addons.SetAddonEnabled: no dialog)."""
+    repository = wizard.JELLYFIN_REPOSITORY
+    if not kodi.installed(repository) or not kodi.enabled(repository) or not kodi.set_enabled(repository, False):
+        return False
+    kodi.log("JellyCon: {} turned off, so Kodi installs and keeps the pinned {}".format(repository,
+                                                                                       wizard.JELLYCON_VERSION))
+    return True
+
+
+def check_version():
+    """Logs a JellyCon other than the release Kodyfin pins (installed before the pin, or by hand from
+    another repository): the wizard leaves it, as Kodi never moves an add-on back. The version found."""
+    addon = kodi.addon(wizard.JELLYCON)
+    found = addon.getAddonInfo("version") if addon else ""
+    if found and found != wizard.JELLYCON_VERSION:
+        kodi.log("JellyCon: {} installed, Kodyfin pins {}".format(found, wizard.JELLYCON_VERSION), xbmc.LOGWARNING)
+    return found
+
+
 def ready(address, user_name):
     """JellyCon installed and signed in on this address as this user, as far as its files say
     (no request): the setup wizard's Jellyfin step offers to get it ready otherwise."""
@@ -118,9 +148,11 @@ def sign_in(address, kodyfin_api, user_name, user_id, monitor):
         outcome = SIGNED
     write(address, user_name, user_id, token)
     if not kodi.installed(wizard.JELLYCON):
+        hold_jellyfin_repository()  # the wizard's screen does it first, to say so; nothing left then
         installed = kodi.install(wizard.JELLYCON, monitor)
         if installed != kodi.INSTALLED:
             kodi.log("JellyCon: not installed ({})".format(installed))
             return installed
         outcome = INSTALLED
+    check_version()
     return outcome
