@@ -393,6 +393,29 @@ def test_framecost_counts_fewer_rows_worked_with_rows_asleep():
     assert framecost.awake(None, 9) and framecost.awake("$EXP[CarouselOn]", 0)
 
 
+def test_framecost_works_out_a_groups_children_only_while_it_shows():
+    import xml.etree.ElementTree as ET
+    import framecost
+    card = {"ListItem.Art(landscape)": "l.jpg", "ListItem.PercentPlayed": "40", "ListItem.Property(titlemode)": "text"}
+    assert framecost.holds(None, card) and framecost.holds("String.IsEqual(ListItem.Property(titlemode),text)", card)
+    assert framecost.holds("Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4) + Integer.IsLess(ListItem.PercentPlayed,100)", card)
+    assert not framecost.holds("String.IsEmpty(ListItem.Art(landscape)) | [!Integer.IsLess(ListItem.PercentPlayed,100)]", card)
+    assert framecost.holds("!String.IsEqual(ListItem.Property(watched),true) + Skin.HasSetting(x) | true", card)
+    assert framecost.holds("Control.HasFocus(5000)", card, True) and not framecost.holds("Control.HasFocus(5000)", card)
+    layout = ET.fromstring(
+        "<itemlayout><control type='group'><visible>Integer.IsLess(ListItem.PercentPlayed,4)</visible>"
+        "<control type='image'/><control type='image'/></control>"
+        "<control type='group'><visible>Integer.IsGreaterOrEqual(ListItem.PercentPlayed,4)</visible>"
+        "<control type='image'><visible>String.IsEmpty(ListItem.Art(landscape))</visible></control>"
+        "<control type='image'/></control><control type='label'/></itemlayout>")
+    assert framecost.worked_and_drawn(list(layout), card) == (5, 2)  # two groups, the shown one's two, the label
+    rows = framecost.skin_rows(SKIN_DIR)
+    cards = next(row for row in rows if row["id"] == 5000)
+    assert cards["typical"][0] < cards["item"] and cards["typical"][1] < cards["typical"][0]
+    worked, drawn = framecost.typical_cost(rows, 2)
+    assert drawn < worked < framecost.frame_cost(rows, 2)[0]
+
+
 def test_framecost_counts_only_the_include_a_param_picks():
     import framecost
     assert framecost.condition_holds("true") and framecost.condition_holds("!false")
