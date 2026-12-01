@@ -485,7 +485,10 @@ class Recaps(object):
         """"Hasta T2 · E6, minuto 35", "Hasta el final de T2 · E5" or "Hasta el minuto 48"."""
         if found.get("kind") == "movie":
             return string(UP_TO_MINUTE).format(minute=found.get("until"))
-        ref = string(EPISODE_REF).format(season=found.get("ref_season"), episode=found.get("ref_episode"))
+        ref = present.episode_reference({"ParentIndexNumber": found.get("ref_season"),
+                                         "IndexNumber": found.get("ref_episode")}, string(EPISODE_REF))
+        if not ref:  # never 'TNone': the recap takes numbered episodes only (recap.regular)
+            return string(UP_TO_MINUTE).format(minute=found.get("until")) if found.get("until") is not None else ""
         if found.get("until") is None:
             return string(UP_TO_END_OF).format(ref=ref)
         return string(UP_TO_MINUTE_OF).format(ref=ref, minute=found.get("until"))

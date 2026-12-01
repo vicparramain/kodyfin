@@ -2919,6 +2919,8 @@ def season_option(season):
 def season_words(number, played):
     if number == 0:
         return string(SPECIALS_UNSEEN if played else SPECIALS_SEEN), played
+    if not isinstance(number, int):  # one the server could not number: the season on show, never 'None'
+        return string(MARK_UNSEEN_F if played else MARK_SEEN_F), played
     return string(SEASON_UNSEEN if played else SEASON_SEEN).format(number=number), played
 
 

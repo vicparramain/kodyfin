@@ -41,6 +41,17 @@ def test_an_episode_borrows_from_its_series_and_copes_with_gaps(spanish):
     assert found["facts"] == "" and found["plot"] == "" and found["cast"] == "" and found["age"] == ""
 
 
+def test_an_episode_numbered_in_part_says_what_it_has(spanish):
+    # An extra in no season (Temporada desconocida) with its number, or with neither: never 'TNone'
+    no_season = dict(la_niebla(), Id="extra-10", ParentIndexNumber=None, IndexNumber=6)
+    found = playing.describe(no_season, spanish)
+    assert (found["line"], found["eyebrow"]) == ("E6 · La niebla", "ORILLA NORTE · E6")
+    neither = dict(la_niebla(), Id="extra-11", ParentIndexNumber=None, IndexNumber=None)
+    found = playing.describe(neither, spanish)
+    assert (found["line"], found["eyebrow"]) == ("La niebla", "ORILLA NORTE")
+    assert playing.episode_line(neither, spanish) == "La niebla"
+
+
 def test_genres_in_spanish_as_on_the_hero(spanish):
     episode = la_niebla()
     del episode["CommunityRating"]  # room for the longer genre in the Info panel's row
@@ -391,3 +402,16 @@ def test_the_season_row(spanish):
     assert playing.season_row(seasons, 2, spanish)["season"] == "Especiales"  # the specials last
     assert playing.season_row(seasons, 2, spanish)["snext"] == ""
     assert playing.season_row([], 0, spanish)["season"] == ""
+
+
+def test_the_players_own_line_writes_only_the_numbers_kodi_has():
+    # An episode Kodyfin does not describe (PlayerSubtitle): each number with its letter only when Kodi
+    # has it, as an extra in no season said 'T · E · ...'
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+    skin = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv" / "1080i" / "PlayerIncludes.xml"
+    variable = next(v for v in ET.parse(skin).getroot().iter("variable") if v.get("name") == "PlayerSubtitle")
+    episode = "!String.IsEmpty(VideoPlayer.TVShowTitle)"
+    shown = [v.text for v in variable.findall("value") if v.get("condition") == episode]
+    assert shown == ["$INFO[VideoPlayer.Season,$LOCALIZE[31020], · ]$INFO[VideoPlayer.Episode,$LOCALIZE[31021], · ]"
+                     "$INFO[VideoPlayer.Title]"]
