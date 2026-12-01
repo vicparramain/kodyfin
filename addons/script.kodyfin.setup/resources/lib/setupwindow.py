@@ -759,15 +759,15 @@ def jellycon_rows(held):
 def jellycon_part(ui, address, token, user_id, name, device, hello):
     """JellyCon with the same approval (spec: JellyCon integration): a session of its own, its
     settings, and installed when missing, the release Kodyfin pins: Jellyfin's own repository,
-    where the device has it on, is turned off first, and its line says so. "next" once it is ready
-    or the user goes on without it, "back", or "quit". Probar otra vez tries again where it
-    stopped, with no new code."""
+    where the device has it on, is turned off first when JellyCon is to install or came from it,
+    and its line says so. "next" once it is ready or the user goes on without it, "back", or
+    "quit". Probar otra vez tries again where it stopped, with no new code."""
     api = jellyfin.Client(address, token, user_id, device, device="Kodi", version=plugin().getAddonInfo("version"),
                           timeout=15)
     held = False
     while True:
         installing = not kodi.installed(wizard.JELLYCON)
-        held = (installing and jellycon.hold_jellyfin_repository()) or held
+        held = jellycon.hold_jellyfin_repository() or held
         # The lines first: the screen's fade brings them in with it
         ui.checks(jellycon_rows(held))
         ui.screen("checklist", ui.eyebrow("jellyfin"), hello, string(32071 if installing else 32065), working="true",
