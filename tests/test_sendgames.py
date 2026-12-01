@@ -592,7 +592,7 @@ def test_stopping_cuts_an_upload_at_once(bridge):
     assert wait_until(lambda: list(bridge.root_path.glob("*.part")))
     started = time.monotonic()
     bridge.stop()
-    assert time.monotonic() - started < sendgames.STOP_WITHIN + 0.5
+    assert time.monotonic() - started < 1.0  # Kodi's GUI waits for a service it stops
     assert not list(bridge.root_path.glob("*"))
     sock.close()
     with pytest.raises(OSError):
