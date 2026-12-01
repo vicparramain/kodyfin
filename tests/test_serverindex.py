@@ -461,3 +461,25 @@ def test_an_index_of_the_previous_release_gets_the_tmdb_index_and_keeps_its_rows
     with ServerIndex(path) as index:  # the service opens it to write
         names = {row[1] for row in index.db.execute("PRAGMA index_list(items)")}
         assert "items_tmdb" in names and index.ready(server)
+
+
+def test_seguir_viendos_other_services_find_the_servers_titles_by_a_pattern(server, path):
+    from kodyfin import apps
+    server.library("estrenos", "03.- Estrenos cine")
+    server.add("pelis", "verano", Name="El Último Verano", ProductionYear=2024)
+    server.add("pelis", "dune84", Name="Dune", ProductionYear=1984)
+    server.add("pelis", "dune21", Name="Dune", ProductionYear=2021)
+    server.add("pelis", "other", Name="Dune: Parte dos", ProductionYear=2024)
+    server.add("series", "triana", Name="Sombras de Triana", ProductionYear=2024)
+    server.add("estrenos", "cam", Name="Estreno")
+    sync(path, server, START)
+    with ServerIndex(path) as index:
+        # A card's accented letter finds the title with it or without; one written without the accent the
+        # server's title has finds nothing, and the card stays (never a wrong title gone)
+        assert index.titles_like([apps.like_pattern("el ultimo verano")]) == []
+        found = index.titles_like([apps.like_pattern("El último verano"), apps.like_pattern("Dune"), None])
+        assert sorted((title, kind, year) for title, kind, year, group, library in found) == [
+            ("Dune", "Movie", 1984), ("Dune", "Movie", 2021), ("Dune: Parte dos", "Movie", 2024),
+            ("El Último Verano", "Movie", 2024)]
+        assert index.titles_like([None]) == [] and index.titles_like([]) == []
+        assert index.library_ids(["Estrenos cine"]) == {"estrenos"} and index.library_ids([]) == set()
