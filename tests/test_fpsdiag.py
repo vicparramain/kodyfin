@@ -393,6 +393,19 @@ def test_framecost_counts_fewer_rows_worked_with_rows_asleep():
     assert framecost.awake(None, 9) and framecost.awake("$EXP[CarouselOn]", 0)
 
 
+def test_framecost_counts_only_the_include_a_param_picks():
+    import framecost
+    assert framecost.condition_holds("true") and framecost.condition_holds("!false")
+    assert not framecost.condition_holds("false") and not framecost.condition_holds("!true")
+    includes = framecost.includes_of(SKIN_DIR / "1080i")
+    for sharp, width in (("true", "300"), ("false", "240")):
+        holder = ET.fromstring('<holder><include content="PosterBody"><param name="sharp" value="{}"/>'
+                               '</include></holder>'.format(sharp))
+        pictures = [control for control in framecost.expand(holder, includes)
+                    if control.findtext("texture") == "$INFO[ListItem.Art(poster)]"]
+        assert [picture.findtext("width") for picture in pictures] == [width]
+
+
 def test_the_screensaver_variant_hides_home_only_under_it():
     home = fpsdiag.read_text(SKIN_DIR / "1080i" / "Home.xml")
     hidden = fpsdiag.home_hidden_under_saver(home)

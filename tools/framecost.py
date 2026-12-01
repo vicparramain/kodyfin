@@ -57,12 +57,18 @@ def substitute(element, params):
 
 
 def condition_holds(condition):
-    """An include's condition, resolved as Kodi does as the window loads: the dark modes, Spanish."""
+    """An include's condition, resolved as Kodi does as the window loads: the dark modes, Spanish, and
+    the literal true or false an include's param gives (condition="$PARAM[sharp]": Kodi loads one of the
+    two includes, so only one is counted)."""
     if not condition:
         return True
     negated = condition.startswith("!")
-    core = condition.lstrip("!")
-    if core.startswith("String.EndsWith(Skin.CurrentColourTheme,white)"):
+    core = condition.lstrip("!").strip()
+    if core.lower() in ("true", "yes", "on"):
+        value = True
+    elif core.lower() in ("false", "no", "off"):
+        value = False
+    elif core.startswith("String.EndsWith(Skin.CurrentColourTheme,white)"):
         value = False
     elif core.startswith("String.IsEqual(System.Language,Spanish)"):
         value = True
