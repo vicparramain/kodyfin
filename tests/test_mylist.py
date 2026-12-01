@@ -100,6 +100,23 @@ def test_the_rows_version_changes_with_what_they_show():
     assert len({stamp, mylist.version(reordered), mylist.version(watched), mylist.version(badged)}) == 4
 
 
+def test_the_version_covers_every_title_whole_and_what_the_page_adds():
+    rows = {"movies": {"items": [film("a"), film("b")], "4k": []}, "shows": {"items": [], "4k": []}}
+    extra = (["b"], [["a", ["", ["", ""]]]])
+    stamp = mylist.version(rows, extra)
+    assert stamp == mylist.version(copy.deepcopy(rows), copy.deepcopy(extra))
+    # Anything a card shows: its picture, its plot, its progress; and the dark logos, a series' marks
+    changed = []
+    for field, value in (("ImageTags", {"Primary": "new"}), ("Overview", "Otra sinopsis"),
+                         ("UserData", {"IsFavorite": True, "PlayedPercentage": 40})):
+        other = copy.deepcopy(rows)
+        other["movies"]["items"][0][field] = value
+        changed.append(mylist.version(other, extra))
+    changed.append(mylist.version(rows, ([], extra[1])))
+    changed.append(mylist.version(rows, (extra[0], [["a", ["Nuevo episodio", ["", ""]]]])))
+    assert len({stamp, *changed}) == len(changed) + 1
+
+
 # ----- the item menu's line and the pages' heart (mockup 37) ---------------------------------
 
 @pytest.fixture
