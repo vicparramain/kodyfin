@@ -137,6 +137,54 @@ Daijishō-style launch templates (a package, an activity, the action, the data a
 - **Performance.** A game runs inside Kodi's main loop, so whatever slows that loop drops the game's frames. Kodi lets add-ons' calls that take the GUI lock through once a pass and sleeps up to 80 ms in each pass one waits (CLAUDE.md, Performance and the main-loop notes): one Python thread polling a window property during a game would make it stutter. So while `Player.HasGame` holds, the service reads only lock-free infolabels and does no background work (the daily pass already waits for nothing playing: a game must count), JellyCon stays at 1.0.2 (no poll), the screensaver never starts (Kodi starts none during playback), `VideoFullScreen.xml` shows nothing of the video's for a game, and the pause menu's controls are few. Rewind and shaders stay off until measured. `tools/fpsdiag.py` and `tvprobe.py` measure frame times on the TV as for Inicio.
 - **Sound and lag.** The Frame needs its Game mode for a short lag (about 10.5 ms at 1080p in Game mode, T3); the sound goes through the Beam, whose delay is to judge by ear on the first session.
 
+## Nintendo 64 on the Streamer
+
+The user's partner wants Nintendo 64 most. What the sources and the device say, to measure in the TV hour with a free game (the N64brew Game Jam 2024's minigames, MIT, `tvnight.py games apply --yes --with n64`):
+
+- **Kodi:** Mupen64Plus-Next (`game.libretro.mupen64plus-nx`, 2.8.0.68 on Kodi 21, 3.0.0.70 on 22) exists for ARM 32-bit; Parallel N64 only on Kodi 22's index. Both draw with the GPU (GLideN64 or Angrylion/ParaLLEl): Kodi 21's RetroPlayer has no renderer for that (no FBO renderer), Kodi 22 has one (`RPRendererFBO`), untested on Android. The Streamer's four Cortex-A55 cores and PowerVR GE9215 are the class of the Chromecast with Google TV, where N64 emulation is known to be poor: expect a few light games playable at best, most slow.
+- **RetroArch (plan C):** the same Mupen64Plus-Next and ParaLLEl N64 cores for `armeabi-v7a` from its buildbot, with GLES rendering it supports fully, so it is the fairer N64 test; the CPU and GPU are the same limit.
+- **Verdict before measuring:** N64 is a "try one game", not a promise. The household's lighter wishes (anime-style 2D games) fit the 8- and 16-bit systems and GBA far better.
+
+## Plan C: RetroArch, configured so nobody meets it
+
+The user's fallback if Kodi cannot play ("configurar un RetroArch en Android listo para usar"). Prepared, not built:
+
+- **Which build:** RetroArch's own 32-bit APK, `RetroArch_ra32.apk` (package `com.retroarch.ra32`), from `buildbot.libretro.com/stable/1.22.2/android/` (checked 1 December 2026), installed with `adb install` with the user's OK. Not Google Play's (ES-DE: it lacks cores and launches badly from frontends), and not the 64-bit one, which a 32-bit system cannot install.
+- **Storage:** `appops set --uid com.retroarch.ra32 MANAGE_EXTERNAL_STORAGE allow`, so it reads the games' folder (`/storage/emulated/0/kodyfin-dev/games`, the same one Juegos lists).
+- **Cores:** RetroArch keeps them in its private folder, which adb cannot write; its Online Updater fetches the `armeabi-v7a` builds (Nestopia, Snes9x, Genesis Plus GX, Gambatte, mGBA, Mupen64Plus-Next): one pass with the remote, two minutes, once. The same updater brings the controller profiles (the DualSense's autoconfig).
+- **retroarch.cfg** (pushed to `/storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg` before its first start; RetroArch may rewrite it, so it is pushed again after the updater pass):
+
+  ```
+  menu_driver = "ozone"
+  ozone_menu_color_theme = "1"
+  rgui_browser_directory = "/storage/emulated/0/kodyfin-dev/games"
+  savestate_auto_save = "true"
+  savestate_auto_load = "true"
+  input_menu_toggle_btn = "110"
+  input_enable_hotkey_btn = "109"
+  input_exit_emulator_btn = "108"
+  quit_press_twice = "false"
+  pause_nonactive = "true"
+  video_smooth = "false"
+  video_scale_integer = "false"
+  aspect_ratio_index = "22"
+  video_shader_enable = "false"
+  video_threaded = "true"
+  audio_latency = "64"
+  ```
+
+  Create (`109`, Android's `BUTTON_SELECT`) is the hotkey key: held with PS (`110`, `BUTTON_MODE`) it opens RetroArch's Quick Menu, held with Options (`108`, `BUTTON_START`) it quits back to Kodyfin; saves come and go by themselves; the picture keeps the core's aspect (`22`, core provided), unsmoothed and unshaded; threaded video and a 64 ms audio buffer for this CPU and the Beam. The values are RetroArch's documented options; the button codes are Android's key codes, as RetroArch reads them on Android: to check in the TV hour.
+- **Launch from Kodyfin:** RetroArch takes a game by intent, its core and config as extras (ES-DE's rule for `com.retroarch.ra32`): `am start -n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM <game> -e LIBRETRO /data/data/com.retroarch.ra32/cores/<core>_libretro_android.so -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg`. The game starts directly; quitting ends the activity and Android returns to Kodi. From Juegos, Kodi's `StartAndroidActivity` takes the same component and extras (its parameters split on commas, so the extras' JSON goes in double quotes).
+
+## Later: a catalogue of free games (design only)
+
+The user's wish: "una lista infinita de juegos que poder descargar, sin que las descargas sean un blocker". Only what may be given away:
+
+- **Sources:** an index Kodyfin keeps (a JSON file in the repository's Pages site, reviewed by hand): free homebrew whose licence allows redistribution (GPL, MIT, Zlib, CC BY, CC BY-SA; freeware only with the author's written permission to redistribute), from the authors' own pages and releases (GitHub releases, itch.io pages the author marks free, the N64brew Game Jam entries), and archive.org items only where the rights holder released them. Never a ROM site, never scraping, never a commercial game; the household's own copies stay in their folder.
+- **Each entry:** title, system, author, licence (shown on the card's line and the game's page), size, SHA-256, source page, a picture from the author's page.
+- **No waiting:** *Catálogo* is a row of Juegos; OK on a game not yet here starts its download in the service's background work (Background work's rules: one at a time, a pause before each, never during playback) and the card shows its progress; the game joins its system's row when it is in, checked against its SHA-256. Nothing blocks the list.
+- **Antstream Arcade** (a legal subscription of licensed retro games): a retailer lists it for Android TV devices and Samsung TVs from 2021, which would put it on the Frame itself; Google's TV quality rules ask for 64-bit builds from August 2026 while 32-bit devices stay served. To check on the TV: whether Google Play offers it to the Streamer, and whether the DualSense works in it. In Kodyfin it would sit as an app (Aplicaciones) or a service of Mis servicios, never inside Juegos' own lists.
+
 ## Risks and unknowns: the first TV session, in order
 
 Ask the household first (the TV is shared); Kodi in front; the session's backup and undo as `tools/tvnight.py` does. Nothing writes to the Jellyfin server or Trakt.
@@ -155,6 +203,23 @@ Ask the household first (the TV is shared); Kodi in front; the session's backup 
 12. **Where games live:** a share (a network-capable core plays directly; a local-only one says so), a USB stick on a hub, a folder on the device with and without *All files access*.
 13. **Path B, only if needed:** NES.emu (or GBA.emu) started by `StartAndroidActivity` with a game under `/storage/` (Kodi 22's file provider); straight into the game?; its Back and exit; Home (to Kodyfin or the launcher); Kodi as it was. Then Snes9x EX+ with the same kind of address.
 14. **Two pads**, if a second one is at hand.
+
+## The first TV hour (1 December 2026, 17:00)
+
+Exact commands, from the `agent/retro` worktree, `.env` beside it. Ask the household first; Kodi in front (`python tools/dev.py front`). Every step writes its undo first; nothing reaches the Jellyfin server or Trakt.
+
+1. **The user pairs the DualSense by hand** (no command): on the controller, with it off, hold Create and then PS until the light bar blinks; on the TV, Google TV's *Ajustes › Mandos y accesorios* and its entry to pair a remote or accessory (Google TV's settings: the gear at the top right of Google TV's home, or Kodyfin's Ajustes › Ajustes de Android), then *DualSense Wireless Controller*; the light bar stays lit once paired.
+2. **Read the TV:** `python tools/tvnight.py games plan` (Kodi's all-files access, the games folder, the cores, Kodi's game settings).
+3. **Kodyfin's Juegos on the TV:** this branch's six add-ons (main 5aeb703 merged, plus Juegos and the game OSD), one base as CLAUDE.md asks: `python tools/dev.py push plugin.video.kodyfin script.module.kodyfin service.kodyfin skin.kodyfin.tv screensaver.kodyfin script.kodyfin.setup --restart`. The TV runs an older main (38e8804, its skin held back for speed): the coordinator decides whether today's main goes with it; without this step the games still play (step 5 falls back to PlayMedia), with no Juegos list and no pause menu (Kodi then has no game OSD to open: a long Back quits).
+4. **Apply:** `python tools/tvnight.py games apply --yes` (add `--with n64` for the N64 test): the six free games and their licences, the five cores through Kodi's installer, Kodi's game settings.
+5. **The verdict:** `python tools/tvnight.py games verify --yes`: Nova the Squirrel starts through Juegos for eight seconds, Kodi's log is read, the game stops. *VEREDICTO: camino A* or *camino B (o C)*, with the log lines and a capture in the session folder.
+6. **The user plays** (path A): `python tools/dev.py rpc Addons.ExecuteAddon '{"addonid":"script.kodyfin.devbridge","params":["async","ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=games,return)"]}'` opens Juegos; the user picks a game with the pad and plays. Back on the remote, PS or a held Options pauses; *Salir del juego* returns to the list.
+7. **The checklist's remaining steps** (above): the pad's buttons in a game (step 6), saves (7), speed with each core (9), sound and lag with the Frame's Game mode (10), Kodi 22's shaders (11), N64 with the jam's game (`--with n64` first), two pads.
+8. **Restore, if wanted:** `python tools/tvnight.py games restore --yes` (removes the games, disables the cores Kodi installed: Kodi cannot uninstall over JSON-RPC; Kodi's add-on browser can) and `python tools/dev.py push plugin.video.kodyfin skin.kodyfin.tv --restart` from main.
+
+**Path B, if the verdict says so:** install NES.emu from Google Play on the TV (the user's account; a paid app) and open it once; then, through Kodi so its file provider shares the game: `python tools/dev.py rpc Addons.ExecuteAddon '{"addonid":"script.kodyfin.devbridge","params":["async","StartAndroidActivity(com.explusalpha.NesEmu,android.intent.action.VIEW,,file:///storage/emulated/0/kodyfin-dev/games/nes/nova.nes)"]}'`. It should open straight into the game; its Back opens its menu, whose exit returns to Kodyfin. Then GBA.emu with `240pee_mb.gba` the same way.
+
+**Plan C, if B is no better:** with the user's OK, `adb install RetroArch_ra32.apk` (downloaded from the buildbot's 1.22.2 folder), `adb shell appops set --uid com.retroarch.ra32 MANAGE_EXTERNAL_STORAGE allow`, open RetroArch once and run its Online Updater (Core Downloader: Nestopia, Gambatte, mGBA; Update Controller Profiles), push the retroarch.cfg above with `adb push`, then `adb shell am start -n com.retroarch.ra32/com.retroarch.browser.retroactivity.RetroActivityFuture -e ROM /storage/emulated/0/kodyfin-dev/games/nes/nova.nes -e LIBRETRO /data/data/com.retroarch.ra32/cores/nestopia_libretro_android.so -e CONFIGFILE /storage/emulated/0/Android/data/com.retroarch.ra32/files/retroarch.cfg`. Undo: `adb uninstall com.retroarch.ra32`.
 
 ## Sources
 
@@ -176,3 +241,6 @@ Read on 1 December 2026.
 - [EX Plus Alpha emulators](https://github.com/Rakashazi/emu-ex-plus-alpha) (GPL-3.0; 32-bit and 64-bit Android).
 - Jellyfin: [CollectionType.cs](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Data/Enums/CollectionType.cs).
 - libretro: [database metadata](https://github.com/libretro/libretro-database/tree/master/metadat), [thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails).
+- RetroArch: [stable 1.22.2 for Android](https://buildbot.libretro.com/stable/1.22.2/android/) (`RetroArch_ra32.apk`), [nightly cores for armeabi-v7a](https://buildbot.libretro.com/nightly/android/latest/armeabi-v7a/).
+- The free games: [Nova the Squirrel](https://github.com/NovaSquirrel/NovaTheSquirrel) (GPL-3.0), [µCity](https://github.com/AntonioND/ucity) (GPL-3.0-or-later, CC BY-SA 4.0), [Libbet and the Magic Floor](https://github.com/pinobatch/libbet) (Zlib), [240p Test Suite](https://github.com/pinobatch/240p-test-mini) (GPL-2.0), [N64brew Game Jam 2024](https://github.com/n64brew/N64brew-GameJam2024) (MIT); Tobu Tobu Girl (MIT, CC BY 4.0) is free on [itch.io](https://tangramgames.itch.io/tobutobugirl) only, to download by hand.
+- Antstream Arcade's platforms: [a retailer's page](https://www.greenmangaming.com/games/antstream-arcade-annual-pass-pc/); Google's [TV app quality](https://developer.android.com/docs/quality-guidelines/tv-app-quality) (64-bit from August 2026).
