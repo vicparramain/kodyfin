@@ -582,8 +582,10 @@ def test_a_cut_upload_leaves_nothing(bridge):
     assert wait_until(lambda: list(bridge.root_path.glob("*.part")))  # it was being written
     sock.close()
     assert wait_until(lambda: not list(bridge.root_path.glob("*")))
-    assert not bridge.flight
-    assert any("cut short" in line for line in bridge.host_hooks.logs)
+    # The handler deletes the .part, then forgets the upload and logs it: wait for each, as a slow
+    # CI runner caught the moment in between
+    assert wait_until(lambda: not bridge.flight)
+    assert wait_until(lambda: any("cut short" in line for line in bridge.host_hooks.logs))
 
 
 def test_stopping_cuts_an_upload_at_once(bridge):

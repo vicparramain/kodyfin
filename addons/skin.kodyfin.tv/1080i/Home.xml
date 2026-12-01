@@ -413,9 +413,9 @@
     </include>
 
     <!-- Inicio from its start, every row at its first item and the focus on the first row with
-         something: the TV's Home key and its return after hours (service.kodyfin) open Home with
-         kodyfin.homefocus set to this button, cleared first, or 9900 would send the focus straight
-         back here.
+         something: the TV's Home key and its return after hours (service.kodyfin), and the rail
+         opening Inicio from another place (its 9010), open Home with kodyfin.homefocus set to this
+         button, cleared first, or 9900 would send the focus straight back here.
          Control.Move wraps around a list: moving back as many items as the list's position reaches
          its last item, and one more forward its first. -->
     <control type="button" id="5091">
@@ -423,16 +423,6 @@
       <onfocus>ClearProperty(kodyfin.homefocus)</onfocus>
       <include>InicioReset</include>
       <onfocus>SetFocus(9900)</onfocus>
-    </control>
-
-    <!-- Inicio from its start with the focus kept on the rail's Inicio: the rail opened Inicio from
-         another place (its 9010 sets kodyfin.homefocus to this button). Right then goes to the
-         first app's tile (9900, as Home opens), where the focus would have landed. -->
-    <control type="button" id="5093">
-      <visible allowhiddenfocus="true">false</visible>
-      <onfocus>ClearProperty(kodyfin.homefocus)</onfocus>
-      <include>InicioReset</include>
-      <onfocus>SetFocus(9003)</onfocus>
     </control>
 
     <!-- Back on a row below the first with something: that one's first title (Rows.xml) -->

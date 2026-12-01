@@ -355,9 +355,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.next_check = time.monotonic() + 1
         self.window_id = xbmcgui.getCurrentWindowId()
         HOME.setProperty("kodyfin.settings.window", str(self.window_id))
-        # Ajustes is the place on show. Opened from the rail, the focus stays on its icon (the skin's
-        # onload put it there): the sections are a Right away
-        # (through resources/lib/nolock.py: no GUI lock, as Kodi draws the window opening)
+        # Ajustes is the place on show. Opened from the rail, the focus comes in from its icon (the skin's
+        # onload put it there) to the first section, where Ajustes opens (the user, 1 December 2026: "en
+        # ajustes, a la primera de ajustes"); Left goes back to the icon (through resources/lib/nolock.py:
+        # no GUI lock, as Kodi draws the window opening)
         nolock.HOME.setProperty("kodyfin.rail.place", "settings")
         on_rail = nolock.home_property("kodyfin.rail.stay") == "settings"
         if on_rail:
@@ -379,7 +380,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.show_section(wanted, row, self.position)
             self.section = self.row = self.position = None
         elif on_rail:
-            self.setFocusId(RAIL_AJUSTES)
+            sections.selectItem(0)
+            self.setFocusId(SECTIONS)
         elif self.focus() in (0, OPENING):
             # Kodi focused the opening's button (OPENING) before onInit filled the sections
             self.setFocusId(SECTIONS)
