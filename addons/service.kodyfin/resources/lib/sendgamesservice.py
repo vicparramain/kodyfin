@@ -1,0 +1,313 @@
+"""Enviar juegos, the service's side (kodyfin.sendgames; boards 147 to 151): the server's thread, the TV
+dialog's notifications, Window(Home)'s properties, the QR code and the strings.
+
+The server (kodyfin.sendgames.Bridge) listens on the home network from the first moment Kodi has gone quiet
+after its start (quiet_for s with no key and nothing playing, the daily work's rule, looked at every
+QUIET_CHECK s) when a browser is paired, or at once when the dialog Enviar juegos opens; never on Inicio's
+load. It runs until Kodi stops or updates the service, and then stops within a second or two: an upload under
+way is cut and its .part deleted (kodyfin.sendgames' stop).
+
+The dialog (Custom_1135_SendGames.xml, ActivateWindow(1135), from Ajustes › Juegos and the Juegos page)
+says what it does with NotifyAll(service.kodyfin,...), which reaches Monitor.onNotification as
+Other.sendgames.<what>: open (its <onload>: a new code, the server started if it was not), close (its
+<onunload>: the code is gone) and forget (Olvidar dispositivos: every browser has to pair again). Nothing
+looks at the dialog in a loop. While it shows, Window(Home)'s kodyfin.sendgames.* say what it draws: the
+address, the QR code's picture, the four digits, the browsers paired and what arrives.
+
+Window(Home) through resources/lib/nolock.py (no GUI lock); the address from Network.IPAddress, an
+infolabel. The log says counts and sizes only: never the code, a token, the address or a file's name.
+"""
+
+import hashlib
+import os
+import queue
+import threading
+import time
+import traceback
+
+import xbmc
+import xbmcaddon
+import xbmcvfs
+
+from kodyfin import palette, qr, sendgames
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
+
+PROFILE = "special://profile/addon_data/service.kodyfin/"
+QR_FOLDER = PROFILE + "sendgames/"
+QR_SIZE = 296  # px: the dialog's image control, drawn 1:1 (whole pixels a module)
+SKIN_FONTS = "special://home/addons/skin.kodyfin.tv/fonts/"
+PAGE = os.path.join("resources", "sendgames", "page.html")
+DIALOG = 1135  # Custom_1135_SendGames.xml
+NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
+SCAN = "NotifyAll(service.kodyfin,games.scan)"  # the intake looks at Juegos now
+QUIET_CHECK = 30.0  # s between two looks for a quiet Kodi, until the server runs
+STOP_JOIN = 3.0  # s the service waits for this thread as it stops
+PREFIX = "kodyfin.sendgames."
+SHOWN = ("address", "qr", "code1", "code2", "code3", "code4", "devices", "state", "line", "file", "bytes",
+         "percent", "count")
+# The page's strings (resources/language), keyed as page.html reads them
+PAGE_STRINGS = {
+    "title": 32600, "eyebrow": 32601, "codeTitle": 32602, "codeLead": 32603, "codeDigit": 32604, "pair": 32605,
+    "wrong": 32606, "wait": 32607, "closed": 32608, "offline": 32609, "sendTitle": 32610, "sendLead": 32611,
+    "drag": 32612, "tap": 32613, "onlyGames": 32614, "chooseFiles": 32615, "chooseFolder": 32616, "keepOn": 32617,
+    "free": 32618, "noGames": 32619, "sendingTitle": 32620, "progress": 32621, "leftMinutes": 32622,
+    "leftSoon": 32623, "keepOpen": 32624, "already": 32625, "more": 32626, "skipped": 32627, "skippedOne": 32628,
+    "cancel": 32629, "doneTitle": 32630, "doneTitleOne": 32631, "doneTitleNone": 32632, "doneLead": 32633,
+    "doneLeadOne": 32634, "refusedHeading": 32635, "alreadyCount": 32636, "alreadyOne": 32637,
+    "skippedDone": 32638, "skippedDoneOne": 32639, "again": 32640, "reason_big": 32641, "reason_space": 32642,
+    "reason_cut": 32643, "reason_name": 32644, "reason_type": 32645, "reason_empty": 32646, "reason_pair": 32647,
+    "reason_disk": 32648, "reason_busy": 32649, "reason_full": 32650, "reason_cancelled": 32651,
+}
+# The dialog's lines
+RECEIVING, RECEIVING_ALONE, BYTES = 32660, 32661, 32662
+RECEIVED, RECEIVED_ONE = 32663, 32664
+NO_DEVICE, ONE_DEVICE, DEVICES = 32665, 32666, 32667
+LINES = (RECEIVING, RECEIVING_ALONE, BYTES, RECEIVED, RECEIVED_ONE, NO_DEVICE, ONE_DEVICE, DEVICES)
+
+
+def log(message, level=xbmc.LOGINFO):
+    xbmc.log("kodyfin-service: sendgames: " + message, level)
+
+
+class Host(sendgames.Hooks):
+    """What the bridge asks of Kodi, from its own threads: no GUI lock in any of it."""
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.words, self.lines = {}, {}
+
+    def refresh(self):
+        """The page's strings and the dialog's lines, read again as the dialog opens (the language may have
+        changed meanwhile)."""
+        addon = xbmcaddon.Addon()
+        self.words = {key: addon.getLocalizedString(string_id) for key, string_id in PAGE_STRINGS.items()}
+        self.lines = {string_id: addon.getLocalizedString(string_id) for string_id in LINES}
+
+    def texts(self):
+        if not self.words:
+            self.refresh()
+        return self.words
+
+    def line(self, string_id):
+        if not self.lines:
+            self.refresh()
+        return self.lines.get(string_id, "")
+
+    def palette(self):
+        # The page is dark, as the player is, with the accent of the look in use
+        _, accent = palette.parse_theme(xbmc.getInfoLabel("Skin.CurrentColourTheme"))
+        return sendgames.css_colours(palette.colours("dark", accent))
+
+    def language(self):
+        return xbmc.getLanguage(xbmc.ISO_639_1) or "es"
+
+    def playing(self):
+        return xbmc.Player().isPlaying()
+
+    def status(self, status):
+        self.owner.status(status)
+
+    def scan(self):
+        xbmc.executebuiltin(SCAN)
+
+    def log(self, message):
+        log(message)
+
+
+class SendGames(object):
+    """quiet_for: service.py's QUIET_FOR."""
+
+    def __init__(self, quiet_for=120):
+        self.quiet_for = quiet_for
+        self.events = queue.Queue()
+        self.host = Host(self)
+        self.pairing = sendgames.Pairing(xbmcvfs.translatePath(PROFILE + sendgames.DEVICES))
+        self.bridge = None
+        self.failed = False
+        self.dialog = False  # the dialog shows
+        self.last = {"state": "idle"}  # what the bridge said last
+        self.next_look = 0.0
+        self.thread = None
+
+    # ----- Kodi's notifications (service.py's Monitor) -------------------------------------------------
+
+    def on_notification(self, sender, method, data):
+        if sender == "service.kodyfin" and method in NOTIFY:
+            self.events.put(NOTIFY[method])
+
+    # ----- the thread -------------------------------------------------------------------------------
+
+    def start(self):
+        self.thread = threading.Thread(target=self.run, name="kodyfin-sendgames-service")
+        self.thread.start()
+
+    def join(self):
+        if self.thread:
+            self.thread.join(STOP_JOIN)
+
+    def run(self):
+        monitor = xbmc.Monitor()  # one per thread
+        try:
+            # The service started again (an update) with the dialog on show: as if it had just opened
+            if holds("Window.IsVisible({})".format(DIALOG)):
+                self.events.put("open")
+        except Exception:  # Kodi may be closing
+            pass
+        while not monitor.abortRequested():
+            try:
+                event = self.events.get(timeout=1.0)
+            except queue.Empty:
+                event = None
+            if monitor.abortRequested():
+                break
+            try:
+                if event:
+                    self.handle(event)
+                elif self.bridge is None and not self.failed:
+                    self.maybe_start()
+            except Exception:  # a bug here must not end the thread
+                log(traceback.format_exc(), xbmc.LOGERROR)
+        self.stop()
+
+    def maybe_start(self):
+        """At the first quiet moment, when some browser is paired: it may send at any time from then on."""
+        now = time.monotonic()
+        if now < self.next_look:
+            return
+        self.next_look = now + QUIET_CHECK
+        if not self.pairing.count():
+            return
+        if xbmc.getGlobalIdleTime() >= self.quiet_for and not xbmc.Player().isPlaying():
+            self.start_server()
+
+    def start_server(self):
+        if self.bridge is not None:
+            return True
+        root = sendgames.games_root(xbmcvfs.translatePath)
+        fonts = xbmcvfs.translatePath(SKIN_FONTS)
+        try:
+            with open(os.path.join(xbmcaddon.Addon().getAddonInfo("path"), PAGE), encoding="utf-8") as stored:
+                page = stored.read()
+            bridge = sendgames.Bridge(root, self.pairing, page, fonts if os.path.isdir(fonts) else None, self.host)
+            port = bridge.start()
+        except (OSError, RuntimeError) as error:
+            self.failed = True
+            log("could not start: {}".format(getattr(error, "strerror", None) or error), xbmc.LOGWARNING)
+            return False
+        self.bridge = bridge
+        log("listening on port {} ({} browser(s) paired)".format(port, self.pairing.count()))
+        return True
+
+    def stop(self):
+        if self.bridge is not None:
+            self.bridge.stop()
+            self.bridge = None
+            log("stopped")
+        self.pairing.close()
+        HOME.clear([PREFIX + name for name in SHOWN])
+
+    # ----- the dialog -------------------------------------------------------------------------------
+
+    def handle(self, event):
+        if event == "open":
+            self.open()
+        elif event == "close":
+            self.dialog = False
+            self.pairing.close()
+            with HOME.batch():
+                for name in ("code1", "code2", "code3", "code4"):
+                    HOME.clearProperty(PREFIX + name)
+                if self.last.get("state") != "receiving":
+                    self.last = {"state": "idle"}
+                    self.show_status(self.last)
+        elif event == "forget":
+            self.pairing.forget()
+            log("every browser forgotten")
+            HOME.setProperty(PREFIX + "devices", self.devices_label())
+
+    def open(self):
+        self.dialog = True
+        self.failed = False  # the user asks again: try again
+        self.host.refresh()
+        started = self.start_server()
+        code = self.pairing.open()
+        address = network_address()
+        with HOME.batch():
+            for position, digit in enumerate(code, 1):
+                HOME.setProperty("{}code{}".format(PREFIX, position), digit)
+            HOME.setProperty(PREFIX + "devices", self.devices_label())
+            if not started:
+                HOME.setProperty(PREFIX + "state", "failed")
+            elif not address:
+                HOME.setProperty(PREFIX + "state", "nonet")
+            else:
+                url = "http://{}:{}".format(address, self.bridge.port)
+                HOME.setProperty(PREFIX + "address", "{}:{}".format(address, self.bridge.port))
+                HOME.setProperty(PREFIX + "qr", qr_picture(url))
+                self.show_status(self.last)
+
+    def devices_label(self):
+        count = self.pairing.count()
+        if not count:
+            return self.host.line(NO_DEVICE)
+        return self.host.line(ONE_DEVICE) if count == 1 else self.host.line(DEVICES).format(count)
+
+    # ----- what arrives -----------------------------------------------------------------------------
+
+    def status(self, status):
+        """From the bridge's threads: kept, and shown while the dialog is."""
+        self.last = status
+        if self.dialog:
+            self.show_status(status)
+
+    def show_status(self, status):
+        state = status.get("state")
+        decimal = xbmc.getRegion("decimal") or ","
+        with HOME.batch():
+            if state == "receiving":
+                index, total = status.get("index") or 0, status.get("total") or 0
+                done, size = status.get("done") or 0, max(1, status.get("size") or 1)
+                percent = min(100, int(100 * done / size))
+                HOME.setProperty(PREFIX + "line", self.host.line(RECEIVING).format(index, total) if index and total
+                                 else self.host.line(RECEIVING_ALONE))
+                HOME.setProperty(PREFIX + "file", status.get("name") or "")
+                HOME.setProperty(PREFIX + "bytes", self.host.line(BYTES).format(sendgames.size_label(done, decimal),
+                                                                         sendgames.size_label(size, decimal), percent))
+                HOME.setProperty(PREFIX + "percent", str(percent))
+                HOME.setProperty(PREFIX + "state", "receiving")
+            elif state == "done":
+                count = status.get("count") or 0
+                HOME.setProperty(PREFIX + "count", self.host.line(RECEIVED_ONE) if count == 1
+                                 else self.host.line(RECEIVED).format(count))
+                HOME.setProperty(PREFIX + "state", "done")
+            else:
+                HOME.setProperty(PREFIX + "state", "ready")
+
+
+def network_address():
+    """The TV's address on the home network, as Kodi knows it (an infolabel: no lock), or ""."""
+    address = (xbmc.getInfoLabel("Network.IPAddress") or "").strip()
+    if not address or address in ("0.0.0.0", "127.0.0.1") or not sendgames.home_client(address):
+        return ""
+    return address
+
+
+def qr_picture(url):
+    """The QR code of the page's address, as a PNG in the service's profile drawn 1:1 by the dialog. Each
+    address has its own file (Kodi keeps a picture by its path); the others go."""
+    folder = xbmcvfs.translatePath(QR_FOLDER)
+    name = "qr-{}.png".format(hashlib.sha1(url.encode("utf-8")).hexdigest()[:12])
+    path = os.path.join(folder, name)
+    if not os.path.exists(path):
+        os.makedirs(folder, exist_ok=True)
+        modules = qr.matrix(url)
+        with open(path + ".tmp", "wb") as stored:
+            stored.write(qr.png(modules, scale=qr.fitting_scale(modules, QR_SIZE), canvas=QR_SIZE))
+        os.replace(path + ".tmp", path)
+        for other in os.listdir(folder):
+            if other != name and other.startswith("qr-"):
+                try:
+                    os.remove(os.path.join(folder, other))
+                except OSError:
+                    pass
+    return path
