@@ -3229,6 +3229,8 @@ def run(argv):
             open_recap(params.get("id", ""), params.get("title", ""), params.get("logo", ""))
         elif action == "refresh":
             refresh(params)
+        elif action == "prefetch":
+            prefetch_page(params)
         elif action != "noop":
             handler = {"version": version, "menu": item_menu, "watched": watched, "seenmenu": seen_menu,
                        "mylist": set_in_list, "rate": rate_title}.get(action)
@@ -3392,6 +3394,57 @@ def refresh(params):
     if xbmc.getInfoLabel("Container.FolderPath") == path:
         log("kept page {}={} changed: listed again in place".format(*found))
         xbmc.executebuiltin("Container.Refresh")
+
+
+def prefetch_page(params):
+    """A page the focus rests on (service.kodyfin's prefetch, kodyfin.prefetch): made from the server with
+    its rows and kept before OK, so its opening lists at once. Only what has no good kept listing is asked
+    for; an opening that comes meanwhile waits for the page (pagecache.making). The rows stop once the page
+    is on show, whose own calls make them then."""
+    global BEGUN, LISTING
+    from kodyfin import prefetch
+    item_id, kind = params.get("id", ""), params.get("kind", "movie")
+    began = time.perf_counter()
+    kept, now_stamp = fastpage.folder(), fastpage.stamp()
+    if kind not in prefetch.KINDS or pagecache.key({"page": "item", "id": item_id}) is None:
+        pagecache.made(kept, item_id)
+        return
+
+    def entry_of(query):
+        inner = pagecache.parse(query)
+        value = pagecache.load(kept, pagecache.key(inner))
+        good = value is not None and pagecache.verdict(value, now_stamp, pagecache.epochs(kept)) is not None
+        return inner, value, good
+
+    made, skipped = [], []
+    page_query = prefetch.page_queries(item_id, kind)[0]
+    pagecache.making(kept, item_id)  # default.py wrote it already; an opening meanwhile waits for it
+    try:
+        inner, page, good = entry_of(page_query)
+        season = (page or {}).get("properties", {}).get("kodyfin.season") if good else None
+        if not good:
+            fastpage.ahead(inner)  # the item, and a series' seasons and next episode, at once
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            if done and keep(inner, [entry.data(address, folder) for address, entry, folder in listed], page_query):
+                made.append("page")
+                season = LISTING.properties.get("kodyfin.season")
+        for query in prefetch.page_queries(item_id, kind, season)[1:]:
+            if xbmc.getInfoLabel("Container.Property(kodyfin.id)") == item_id:
+                skipped.append("the rest: the page is on show")
+                break
+            inner, _, good = entry_of(query)
+            if good:
+                continue
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            if done and keep(inner, [entry.data(address, folder) for address, entry, folder in listed], query):
+                made.append(inner.get("row", "?"))
+    finally:
+        pagecache.made(kept, item_id)
+    log("prefetch {} made {} in {:.0f} ms{}".format(kind, ", ".join(made) or "nothing (kept already)",
+                                                   (time.perf_counter() - began) * 1000,
+                                                   "; " + ", ".join(skipped) if skipped else ""), xbmc.LOGDEBUG)
 
 
 def forget_kept(item_ids=None):
