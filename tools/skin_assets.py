@@ -529,7 +529,9 @@ def build_textures():
     outer = np.asarray(rounded_mask(size, size, 88), np.int16)
     inner = np.asarray(rounded_mask(size, size, 84, inset=4), np.int16)
     save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), "shapes/ring-r84.png")
-    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2)
+    # Season tabs: pill fill and outline, radius 22 (9-slice, border = r + 2). The tabs draw them 44 px tall,
+    # so they take the curve's 22 rows at the top and the bottom (border 24,22,24,22; their ring 28,26,28,26):
+    # borders taller than their control overlap, a line across the pill in a fade (lint_skin.py)
     save(white(rounded_mask(2 * 24 + 8, 2 * 24 + 8, 22)), "shapes/r22.png")
     save(icon(20, [("line", [(5, 12), (19, 12)]), ("line", [(13, 6), (19, 12), (13, 18)])], width=2),
          "icons/arrow-right.png")
@@ -898,8 +900,10 @@ INICIO_KINDS = {
     # carousel the title at 506, Seguir viendo's at 770, its captions ending at 1060). Five show
     # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
     # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
-    # never on the tile the edge cuts
-    "apps": (50, 188, 264, 4, "AppLayouts"),
+    # never on the tile the edge cuts. The list is 368 tall, past the tiles: their banner is a control of
+    # 640x360 drawn at half (HalfSize), and a list clips what it draws to its rect in its items'
+    # coordinates before their animations, so at 188 it cut the banners in half
+    "apps": (50, 368, 264, 4, "AppLayouts"),
     "cards": (50, 240, 320, 3, "CardLayouts"),
     "top10": (60, 368, 460, 3, "Top10Layouts"),
     "posters": (60, 368, 460, 5, "PosterLayouts"),
