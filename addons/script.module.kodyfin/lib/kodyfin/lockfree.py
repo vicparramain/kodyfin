@@ -163,8 +163,9 @@ class Home(object):
     before. With mark (a property of the caller's own) each write is followed by one that sets mark to
     "token:count" (token: this run's), and a read of a name written since gives what was written until mark
     shows the write ran; from then on whatever the property holds is Kodi's, the skin's changes included, as
-    Kodi runs builtins in the order posted. Without mark (a plugin call, which never reads back what it
-    wrote) reads go to Kodi at once. batch() posts one mark after many writes."""
+    Kodi runs builtins in the order posted. Without mark (a plugin call: short, several at once, and none
+    waits for another writer on a name it wrote itself) a name written reads as written from then on, and
+    any other at once from Kodi. batch() posts one mark after many writes."""
 
     PRUNE = 64  # names written and never read again are dropped once Kodi has them, past this many
 
@@ -185,13 +186,15 @@ class Home(object):
 
     def getProperty(self, name):
         name = name_of(name)
-        if self.mark:
-            with self.lock:
-                entry = self.pending.get(name)
-                if entry is not None:
-                    if self.landed() < entry[1]:
-                        return entry[0]
-                    del self.pending[name]
+        if not self.mark:
+            entry = self.pending.get(name)
+            return entry[0] if entry is not None else self.read(property_label(name))
+        with self.lock:
+            entry = self.pending.get(name)
+            if entry is not None:
+                if self.landed() < entry[1]:
+                    return entry[0]
+                del self.pending[name]
         return self.read(property_label(name))
 
     def setProperty(self, name, value):
@@ -214,6 +217,7 @@ class Home(object):
         command = set_property(name, value)
         if not self.mark:
             self.post(command)
+            self.pending[name] = (value, 0)
             return
         with self.lock:
             self.post(command)
