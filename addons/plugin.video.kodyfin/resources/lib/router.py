@@ -1734,7 +1734,7 @@ def put_aside(kind, tmdb_id, title, year, seen=False):
     outside_changed()
     # The person page's En tus servicios loads again without it (r in its path, PersonIncludes.xml), and
     # Buscar's rows lose it at once (searchwindow.py reads the key)
-    HOME.setProperty("kodyfin.putasidekey", title_key)
+    HOME.setProperty("kodyfin.putasidekey", "{}|{:.3f}".format(title_key, time.time()))
     HOME.setProperty("kodyfin.putaside", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
     xbmcgui.Dialog().notification(ADDON.getAddonInfo("name"), string(SEEN_ON_TRAKT if told else SUGGESTIONS_OUT),
                                   ADDON.getAddonInfo("icon"), 3000, False)
