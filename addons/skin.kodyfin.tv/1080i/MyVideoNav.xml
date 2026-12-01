@@ -1005,7 +1005,9 @@
         <left>164</left>
         <top>281</top>
         <width>1672</width>
-        <height>799</height>
+        <!-- Two rows the focus rests on, whole, with room for the focused card's sharp box (test_sharp_cards);
+             the third shows cut by the screen's edge, as the grid's does -->
+        <height>858</height>
         <orientation>vertical</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
