@@ -440,9 +440,9 @@ def checked(paragraphs, known, limit=PARAGRAPH_LIMIT):
 
 
 # The boxes the skin shows them in: Custom_1190_Recap.xml (Inter 26, 860 px) and the OSD's panel
-# (Inter 24, 544 px), lines counting one blank line between paragraphs
+# (Inter 26, 656 px: the player's type scale), lines counting one blank line between paragraphs
 RECAP_BOX = ("inter-regular", 26, 860, 15)
-MISSED_BOX = ("inter-regular", 24, 544, 18)
+MISSED_BOX = ("inter-regular", 26, 656, 18)
 
 
 def lines_of(paragraphs, box):
