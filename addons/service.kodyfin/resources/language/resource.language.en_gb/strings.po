@@ -515,3 +515,248 @@ msgstr ""
 msgctxt "#32490"
 msgid "Diagnosis: background work held"
 msgstr ""
+
+# Enviar juegos (kodyfin.sendgames): the page the TV serves, in the browser of a computer or a phone
+msgctxt "#32600"
+msgid "Send games · Kodyfin"
+msgstr ""
+
+msgctxt "#32601"
+msgid "Send games to the TV"
+msgstr ""
+
+msgctxt "#32602"
+msgid "Type the TV's code"
+msgstr ""
+
+msgctxt "#32603"
+msgid "You'll see it on the TV, in Settings › Games › Send games from your computer. It's only needed the first time in this browser."
+msgstr ""
+
+msgctxt "#32604"
+msgid "Digit {0} of the code"
+msgstr ""
+
+msgctxt "#32605"
+msgid "Pair"
+msgstr ""
+
+msgctxt "#32606"
+msgid "That isn't the code. Look at the TV and try again."
+msgstr ""
+
+msgctxt "#32607"
+msgid "Too many tries. Wait {0} s and try again."
+msgstr ""
+
+msgctxt "#32608"
+msgid "Open Settings › Games › Send games from your computer on the TV to see the code."
+msgstr ""
+
+msgctxt "#32609"
+msgid "The TV isn't answering. Check that it's on and on the same network."
+msgstr ""
+
+msgctxt "#32610"
+msgid "Send your games"
+msgstr ""
+
+msgctxt "#32611"
+msgid "They arrive in the TV's Games folder, and Kodyfin sorts them by console."
+msgstr ""
+
+msgctxt "#32612"
+msgid "Drag your games or whole folders here"
+msgstr ""
+
+msgctxt "#32613"
+msgid "Choose your games"
+msgstr ""
+
+msgctxt "#32614"
+msgid "Only games are sent: anything else in the folders, such as text files and pictures, stays behind."
+msgstr ""
+
+msgctxt "#32615"
+msgid "Choose files"
+msgstr ""
+
+msgctxt "#32616"
+msgid "Choose a folder"
+msgstr ""
+
+msgctxt "#32617"
+msgid "Keep the TV on while they're sent."
+msgstr ""
+
+msgctxt "#32618"
+msgid "{0} free on the TV"
+msgstr ""
+
+msgctxt "#32619"
+msgid "None of those files is a game."
+msgstr ""
+
+msgctxt "#32620"
+msgid "Sending {0} of {1}"
+msgstr ""
+
+msgctxt "#32621"
+msgid "{0} of {1}"
+msgstr ""
+
+msgctxt "#32622"
+msgid "about {0} minutes left"
+msgstr ""
+
+msgctxt "#32623"
+msgid "almost done"
+msgstr ""
+
+msgctxt "#32624"
+msgid "Keep the TV on and this page open until it's done."
+msgstr ""
+
+msgctxt "#32625"
+msgid "It was already on the TV"
+msgstr ""
+
+msgctxt "#32626"
+msgid "and {0} more"
+msgstr ""
+
+msgctxt "#32627"
+msgid "{0} files stay behind because they aren't games ({1})"
+msgstr ""
+
+msgctxt "#32628"
+msgid "1 file stays behind because it isn't a game ({0})"
+msgstr ""
+
+msgctxt "#32629"
+msgid "Cancel"
+msgstr ""
+
+msgctxt "#32630"
+msgid "{0} games sent"
+msgstr ""
+
+msgctxt "#32631"
+msgid "1 game sent"
+msgstr ""
+
+msgctxt "#32632"
+msgid "No games sent"
+msgstr ""
+
+msgctxt "#32633"
+msgid "Kodyfin is putting them in Games. You'll have them on the TV in a moment."
+msgstr ""
+
+msgctxt "#32634"
+msgid "Kodyfin is putting it in Games. You'll have it on the TV in a moment."
+msgstr ""
+
+msgctxt "#32635"
+msgid "Not sent · {0}"
+msgstr ""
+
+msgctxt "#32636"
+msgid "{0} were already on the TV, and weren't sent again."
+msgstr ""
+
+msgctxt "#32637"
+msgid "1 was already on the TV, and wasn't sent again."
+msgstr ""
+
+msgctxt "#32638"
+msgid "{0} files stayed behind because they aren't games ({1})."
+msgstr ""
+
+msgctxt "#32639"
+msgid "1 file stayed behind because it isn't a game ({0})."
+msgstr ""
+
+msgctxt "#32640"
+msgid "Send more games"
+msgstr ""
+
+
+# Why a file was not sent
+msgctxt "#32641"
+msgid "It's too large: the TV takes up to {0} a file."
+msgstr ""
+
+msgctxt "#32642"
+msgid "There's no room left on the TV. Free some space and send it again."
+msgstr ""
+
+msgctxt "#32643"
+msgid "The connection was cut. Send it again."
+msgstr ""
+
+msgctxt "#32644"
+msgid "The TV can't take its name. Rename it and send it again."
+msgstr ""
+
+msgctxt "#32645"
+msgid "It isn't a game."
+msgstr ""
+
+msgctxt "#32646"
+msgid "It's empty."
+msgstr ""
+
+msgctxt "#32647"
+msgid "The TV no longer knows this browser. Pair it again."
+msgstr ""
+
+msgctxt "#32648"
+msgid "The TV couldn't save it. Send it again."
+msgstr ""
+
+msgctxt "#32649"
+msgid "The TV was busy receiving others. Send it again."
+msgstr ""
+
+msgctxt "#32650"
+msgid "There are too many files with that name on the TV."
+msgstr ""
+
+msgctxt "#32651"
+msgid "Cancelled."
+msgstr ""
+
+
+# Enviar juegos: the TV dialog's lines (Custom_1135_SendGames.xml)
+msgctxt "#32660"
+msgid "Receiving {0} of {1}"
+msgstr ""
+
+msgctxt "#32661"
+msgid "Receiving"
+msgstr ""
+
+msgctxt "#32662"
+msgid "{0} of {1} · {2}%"
+msgstr ""
+
+msgctxt "#32663"
+msgid "{0} games received"
+msgstr ""
+
+msgctxt "#32664"
+msgid "1 game received"
+msgstr ""
+
+msgctxt "#32665"
+msgid "No device paired yet"
+msgstr ""
+
+msgctxt "#32666"
+msgid "1 device paired"
+msgstr ""
+
+msgctxt "#32667"
+msgid "{0} devices paired"
+msgstr ""
