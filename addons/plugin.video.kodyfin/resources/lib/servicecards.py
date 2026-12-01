@@ -68,23 +68,10 @@ class Found(object):
         self.cards, self.labels, self.services, self.logos = cards, labels, services, logos or {}
 
     def kept(self, shown_titles, hidden):
-        """The cards to merge: Mis servicios' latest, less the titles Jellyfin's cards show (Jellyfin wins)
-        and those hidden here (kodyfin.apps.service_cards)."""
+        """The cards to merge: Mis servicios' latest, less the titles Kodyfin's own cards in the row show (one
+        card a title, Kodyfin's) and those hidden here (kodyfin.apps.service_cards). A title the server has
+        but Kodyfin's row does not stays the service's (the user's choice, 1 December 2026)."""
         return apps.service_cards(self.cards, self.services, shown_titles, self.labels, hidden)
-
-    def without_server_titles(self, index):
-        """Less the cards of titles the server has (the user's rule: a title Jellyfin has never shows as a
-        service's), as the server index finds them for certain (kodyfin.apps.server_has: the same title,
-        type and, when the card gives one, year, one title only, outside the libraries Kodyfin never
-        shows). One query for every card. Returns how many went."""
-        from kodyfin import rows
-        patterns = [apps.like_pattern(card.title) for card in self.cards]
-        copies = index.titles_like(patterns)
-        hidden = index.library_ids(rows.HIDDEN_LIBRARIES)
-        before = len(self.cards)
-        self.cards = [card for card, pattern in zip(self.cards, patterns)
-                      if not pattern or not apps.server_has(card, copies, hidden)]
-        return before - len(self.cards)
 
 
 def found(addon, folder):

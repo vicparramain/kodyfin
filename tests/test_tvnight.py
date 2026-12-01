@@ -143,7 +143,8 @@ def test_debloat_targets_are_batch_a_and_b_only_by_name():
                   "com.google.android.apps.mediashell", "com.android.vending", "com.google.android.gms",
                   "com.google.android.gsf", "com.android.tv.settings", "com.google.android.tv.dfuservice",
                   "com.google.android.tv.overlay.dfuservice", "com.android.providers.tv", "org.xbmc.kodi",
-                  "com.kodyfin.home", "android", "com.android.systemui", "rm -rf /"):
+                  "com.kodyfin.home", "android", "com.android.systemui", "com.google.android.tv.axel",
+                  "com.google.android.tts", "rm -rf /"):
         assert tvnight.find_never([never]) == [never], never
 
 
@@ -835,3 +836,337 @@ def test_jank_walk_counts_the_stalls():
 def test_cpu_from_samples_and_scrub():
     assert tvprobe.cpu_from_samples("100.00 500 100\n101.00 520 105\n102.00 530 110\nbad line\n") == [25.0, 15.0]
     assert tvprobe.scrub("open https://host.example/x?api_key=1 Token=abc") == "open <…> <…>"
+
+
+# ----- quiet: Google TV's own launcher, as quiet as it can be ------------------------------------------
+
+LAUNCHERX = tvnight.LAUNCHERX
+CALENDAR = "com.google.android.syncadapters.calendar"
+DSU = "com.android.dynsystem"
+QUIET_PM = PM_F + ("package:/product/app/GoogleCalendarSyncAdapter/GoogleCalendarSyncAdapter.apk=" + CALENDAR + "\n"
+                   "package:/system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk="
+                   + DSU + "\npackage:/data/app/~~d==/com.google.android.apps.tv.dreamx-1==/base.apk="
+                   + tvnight.DREAMX + "\n")
+EXEMPT = "system-excidle,com.android.providers.downloads,10045\nsystem,com.google.android.gms,10146\n"
+
+
+def probe_text(enabled="1", appops="No operations.", bucket="10", auto="null", exempt=EXEMPT,
+               disabled="", installed=QUIET_PM):
+    return ("## screensaver_enabled\n{}\n## screensaver_components\ncom.google.android.apps.tv.dreamx/.service.Backdrop\n"
+            "## appops\n{}\n## bucket\n{}\n## autobucket\n{}\n## exempt\n{}## disabled\n{}## installed\n{}".format(
+                enabled, appops, bucket, auto, exempt, disabled,
+                "".join("package:{}\n".format(name) for name in tvnight.parse_pm_list(installed))))
+
+
+def test_quiet_probe_parsers():
+    state = tvnight.parse_quiet_probe(probe_text())
+    assert state["screensaver_enabled"] == "1" and state["appops"] == "default" and state["bucket"] == "10"
+    assert state["autobucket"] == "null" and state["exempt"]["com.google.android.gms"] == "system"
+    assert state["disabled"] == set() and CALENDAR in state["installed"]
+    assert tvnight.parse_appops_mode("RUN_ANY_IN_BACKGROUND: ignore; time=+2h3m ago\n") == "ignore"
+    assert tvnight.parse_appops_mode("Uid mode: RUN_ANY_IN_BACKGROUND: deny\nRUN_ANY_IN_BACKGROUND: allow\n") == "allow"
+    assert tvnight.parse_appops_mode("Uid mode: RUN_ANY_IN_BACKGROUND: ignore\n") == "ignore"
+    assert tvnight.parse_appops_mode("Error: Unknown package: x\n") is None
+    assert tvnight.setting_value(["null"]) == "null" and tvnight.setting_value([]) is None
+    assert tvnight.setting_value(["java.lang.SecurityException: no"]) is None
+    # nothing readable comes back as unknown, never as "off" or "no packages"
+    empty = tvnight.parse_quiet_probe("## screensaver_enabled\n## exempt\n## installed\n# stderr:\nboom\n")
+    assert empty["screensaver_enabled"] is None and empty["exempt"] is None and empty["installed"] is None
+    assert tvnight.parse_quiet_probe(probe_text(exempt="user,{},10200\n".format(LAUNCHERX)))["exempt"] == {
+        LAUNCHERX: "user"}
+    assert tvnight.QUIET_PROBE.count("## ") == len(tvnight.QUIET_PROBE_PARTS)
+
+
+def changes_of(groups, extras=(), **state):
+    found = tvnight.parse_quiet_probe(probe_text(**state))
+    return tvnight.quiet_changes(groups, list(extras), found)
+
+
+def test_quiet_changes_by_group():
+    changes, notes = changes_of(["screensaver", "background", "extra"])
+    assert [(c.part, c.label, c.before, c.target) for c in changes] == [
+        ("screensaver", "secure/screensaver_enabled", "1", "0"),
+        ("background", LAUNCHERX + " RUN_ANY_IN_BACKGROUND", "default", "ignore"),
+        ("extra", CALENDAR, "enabled", "disabled"), ("extra", DSU, "enabled", "disabled")]
+    assert changes[0].undo() == [{"shell": "settings put secure screensaver_enabled 1"}]
+    assert changes[1].write_command() == "cmd appops set {} RUN_ANY_IN_BACKGROUND ignore".format(LAUNCHERX)
+    assert changes[1].undo() == [{"shell": "cmd appops set {} RUN_ANY_IN_BACKGROUND default".format(LAUNCHERX)}]
+    assert changes[2].undo() == [{"shell": "pm enable --user 0 " + CALENDAR}]
+    unset, _ = changes_of(["screensaver"], enabled="null")
+    assert unset[0].undo() == [{"shell": "settings delete secure screensaver_enabled"}]
+    # the background limit only where it can act: not exempt, not undone by each Home press
+    for state, words in (({"exempt": EXEMPT + "system,{},10123\n".format(LAUNCHERX)}, "exento"),
+                         ({"auto": "true"}, "cada Inicio"), ({"appops": "RUN_ANY_IN_BACKGROUND: ignore"}, "ya está"),
+                         ({"appops": ""}, "sin dato")):
+        changes, notes = changes_of(["background"], **state)
+        assert not changes and words in notes[0], (state, notes)
+    # dreamx only with the screensaver off, now or in the same run, and after it
+    changes, notes = changes_of(["extra"], ["dreamx"])
+    assert not changes and "salvapantallas" in notes[0]
+    changes, _ = changes_of(["screensaver", "extra"], ["dreamx"])
+    assert [c.name for c in changes] == ["screensaver_enabled", tvnight.DREAMX]
+    changes, _ = changes_of(["extra"], ["dreamx"], enabled="0")
+    assert [c.name for c in changes] == [tvnight.DREAMX]
+    changes, notes = changes_of(["extra"], disabled="package:" + DSU + "\n", installed=PM_F + "package:" + DSU + "\n")
+    assert not changes and notes == [CALENDAR + ": no está", DSU + ": ya desactivado"]
+    args = tvnight.build_parser().parse_args(["quiet", "apply", "--extra", "dreamx,calendar"])
+    assert tvnight.quiet_groups(args) == (["extra"], ["dreamx", "calendar"])
+    with pytest.raises(SystemExit):
+        tvnight.quiet_groups(tvnight.build_parser().parse_args(["quiet", "apply", "--extra", "launcherx"]))
+    assert not tvnight.find_never([package for package, _, _, _ in tvnight.QUIET_EXTRA.values()])
+
+
+class QuietTV(FakeTV):
+    """The Streamer for the quiet step: the screensaver in settings, launcherx's appop, the probe, the
+    remote's buttons and the logs they leave."""
+
+    def __init__(self, appops="default", playing=False):
+        FakeTV.__init__(self, packages=QUIET_PM, settings={
+            "global": {}, "system": {},
+            "secure": {"screensaver_enabled": "1", "enabled_accessibility_services": tvnight.COMPANION_REDIRECT,
+                       "voice_interaction_service": "com.google.android.katniss/.search.serviceapi.VoiceService",
+                       "voice_recognition_service": "com.google.android.tts/com.google.android.apps.speech.tts"
+                                                    ".googletts.service.GoogleTTSRecognitionService"}})
+        self.appops = appops
+        self.playing = playing
+        self.events = ""
+        self.canned = {
+            tvnight.QUIET_PROBE: lambda tv: tv.probe(),
+            "cmd package resolve-activity --brief " + tvnight.HOME_QUERY: "priority=2\n" + LAUNCHERX + "/.home.HomeActivity\n",
+            "cmd package query-receivers --brief -a android.intent.action.GLOBAL_BUTTON":
+                "1 receivers found:\n  Receiver #0:\n    priority=0\n    " + LAUNCHERX + "/.globalbutton.GlobalKeyListener_Receiver\n",
+            "cmd package query-activities --brief -a android.app.action.TOGGLE_NOTIFICATION_HANDLER_PANEL":
+                "1 activities found:\n  Activity #0:\n    " + LAUNCHERX + "/.dashboard.DashboardHandler\n",
+            "cmd package resolve-activity --brief " + tvnight.LEANBACK_QUERY + " com.android.vending":
+                "priority=0\ncom.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity\n",
+            "cmd package resolve-activity --brief -a android.settings.SETTINGS": "priority=1\ncom.android.tv.settings/.MainSettings\n",
+            "dumpsys media_session": lambda tv: "    state=PlaybackState {{state={}, position=0}}\n".format(
+                "PLAYING(3)" if tv.playing else "PAUSED(2)"),
+            tvnight.LOGCAT_MARK: "12-01 21:00:00.000\n",
+        }
+
+    def probe(self):
+        appops = "No operations." if self.appops == "default" else "RUN_ANY_IN_BACKGROUND: {}; time=+1s".format(self.appops)
+        disabled = "".join("package:{}\n".format(p) for p in sorted(self.disabled))
+        return probe_text(enabled=self.settings["secure"].get("screensaver_enabled", "null"), appops=appops,
+                          disabled=disabled)
+
+    def writes(self):
+        return [call[1] for call in self.calls if re.match(r"(pm (disable|enable)|settings (put|delete)|cmd appops set|"
+                                                           r"input keyevent|am start|sync)", call[1])]
+
+    def shell(self, command):
+        words = shlex.split(command)
+        if words[:3] == ["cmd", "appops", "set"]:
+            if self.before_write:
+                self.before_write(command)
+            self.appops = words[5]
+            return ""
+        if words[:3] == ["cmd", "appops", "get"]:
+            return "No operations.\n" if self.appops == "default" else "RUN_ANY_IN_BACKGROUND: {}\n".format(self.appops)
+        if words[:2] == ["input", "keyevent"] or words[:2] == ["am", "start"]:
+            target = {"190": "com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity",
+                      "191": "com.netflix.ninja/.MainActivity", "313": "org.xbmc.kodi/.Main",
+                      "--longpress": LAUNCHERX + "/.dashboard.DashboardActivity",
+                      "KEYCODE_HOME": "org.xbmc.kodi/.Main"}.get(words[2], words[-1])
+            if words[:2] == ["am", "start"] and words[2] == "-a":
+                target = "com.android.tv.settings/.MainSettings"
+            self.events = ("12-01 21:00:01.000   695   720 I wm_set_resumed_activity: [0,{},resumeTopActivity]\n"
+                           .format(target))
+            return ""
+        if command.startswith("logcat -d -b events"):
+            return self.events
+        if command.startswith("logcat -d -b crash"):
+            return ""
+        return FakeTV.shell(self, command)
+
+
+def test_quiet_plan_reads_only_the_backup(root):
+    code, out = run(["quiet", "plan"])
+    assert code == 1 and "No hay copia" in out
+    session = tvnight.choose_session(root)
+    write_backup(session / "backup-before", packages=QUIET_PM)  # an older backup: no quiet.txt
+    code, out = run(["quiet", "plan"])
+    assert code == 0 and "copia sin quiet.txt" in out and "sin dato del permiso" in out
+    write_backup(session / "backup-quiet", packages=QUIET_PM)
+    (session / "backup-quiet" / "quiet.txt").write_text(probe_text(), encoding="utf-8")
+    code, out = run(["quiet", "plan"])
+    assert code == 0, out
+    assert "según backup-quiet" in out and "Modo Solo aplicaciones" in out
+    assert "[screensaver] secure/screensaver_enabled: 1 -> 0" in out
+    assert "[background] {} RUN_ANY_IN_BACKGROUND: default -> ignore".format(LAUNCHERX) in out
+    assert "[extra] {}: activo -> desactivado".format(CALENDAR) in out and "set-standby-bucket" in out
+
+
+def test_quiet_apply_without_yes_changes_nothing(root):
+    tv = QuietTV()
+    code, out = run(["quiet", "apply", "--with", "screensaver", "--with", "background"], tv)
+    assert code == 0 and not tv.writes()
+    assert "(prueba) adb -s $TV shell 'settings put secure screensaver_enabled 0'" in out
+    assert not (only_session(root) / "journal.jsonl").exists()
+    code, out = run(["quiet", "apply", "--yes"], tv)
+    assert code == 1 and "Elige con --with" in out and not tv.writes()
+
+
+def test_quiet_apply_writes_every_undo_first_and_restores(root):
+    tv = QuietTV()
+    seen = []
+
+    def check(command):
+        journal = (only_session(root) / "journal.jsonl").read_text(encoding="utf-8")
+        script = (only_session(root) / "restore-quiet.sh").read_text(encoding="utf-8")
+        seen.append((command, journal.count('"event": "planned"'), "pm enable --user 0 " + tvnight.DREAMX in script))
+    tv.before_write = check
+    code, out = run(["quiet", "apply", "--yes", "--with", "screensaver", "--with", "background", "--with", "extra",
+                     "--extra", "calendar,dreamx"], tv)
+    assert code == 0, out
+    assert [command for command, _, _ in seen] == [
+        "settings put secure screensaver_enabled 0", "cmd appops set {} RUN_ANY_IN_BACKGROUND ignore".format(LAUNCHERX),
+        "pm disable-user --user 0 " + CALENDAR, "pm disable-user --user 0 " + tvnight.DREAMX]
+    assert all(planned == 4 and undo_written for _, planned, undo_written in seen)  # every undo before any change
+    assert tv.settings["secure"]["screensaver_enabled"] == "0" and tv.appops == "ignore"
+    assert tv.disabled == {CALENDAR, tvnight.DREAMX} and tv.writes()[-1] == "sync"
+    code, out = run(["quiet", "check"], tv)
+    assert "Salvapantallas de Android: apagado" in out and "segundo plano ignore" in out
+    code, out = run(["quiet", "restore", "--yes", "--with", "extra"], tv)
+    assert code == 0 and tv.disabled == set() and tv.appops == "ignore", out
+    code, out = run(["quiet", "restore", "--yes"], tv)
+    assert code == 0, out
+    assert tv.settings["secure"]["screensaver_enabled"] == "1" and tv.appops == "default"
+    code, out = run(["quiet", "restore", "--yes"], tv)
+    assert "Nada que deshacer" in out
+
+
+def test_quiet_verify_reads_then_presses_each_button(root, monkeypatch):
+    monkeypatch.setattr(tvnight.time, "sleep", lambda seconds: None)
+    tv = QuietTV()
+    code, out = run(["quiet", "verify"], tv)
+    assert code == 0 and not tv.writes(), out
+    assert "OK Botones del mando (GLOBAL_BUTTON): {}/.globalbutton".format(LAUNCHERX) in out
+    assert "OK Redirección de Inicio a Kodyfin: activa" in out
+    assert "OK Reconocimiento de voz (micrófono de Buscar): com.google.android.tts/" in out
+    code, out = run(["quiet", "verify", "--launch"], tv)
+    assert not tv.writes() and "(prueba) Botón de YouTube: input keyevent 190" in out
+    code, out = run(["quiet", "verify", "--launch", "--yes"], tv)
+    assert code == 0, out
+    assert "OK Botón de YouTube: delante com.google.android.youtube.tv/" in out
+    assert "OK Play Store: delante com.android.vending/" in out and "Kodyfin NO volvió" not in out
+    assert "am start -n com.android.vending/com.google.android.finsky.tvmainactivity.TvMainActivity" in tv.writes()
+    assert tv.writes().count("input keyevent KEYCODE_HOME") == len(tvnight.VERIFY_LAUNCH)
+    assert "Cierres inesperados durante la prueba: ninguno." in out
+    tv.disabled.add(LAUNCHERX)
+    tv.playing = True
+    code, out = run(["quiet", "verify", "--launch", "--yes"], tv)
+    assert code == 1 and "!! Imprescindibles activos: desactivados: " + LAUNCHERX in out
+    assert "Algo se está reproduciendo" in out
+
+
+def test_resumed_crashes_and_playback_from_the_logs():
+    events = ("12-01 21:00:01.000   695   720 I wm_set_resumed_activity: [0,com.netflix.ninja/.MainActivity,x]\n"
+              "12-01 21:00:03.000   695   720 I wm_set_resumed_activity: [0,org.xbmc.kodi/.Main,resumeTopActivity]\n")
+    assert tvnight.resumed_components(events) == ["com.netflix.ninja/.MainActivity", "org.xbmc.kodi/.Main"]
+    crash = ("12-01 21:00:01.000 E/AndroidRuntime( 1234): FATAL EXCEPTION: main\n"
+             "12-01 21:00:01.000 E/AndroidRuntime( 1234): Process: com.google.android.apps.tv.launcherx, PID: 1234\n"
+             "12-01 21:00:02.000 E/AndroidRuntime( 1234): Process: com.google.android.apps.tv.launcherx, PID: 1234\n")
+    assert tvnight.crashed_processes(crash) == [LAUNCHERX]
+    assert tvnight.media_playing("state=PlaybackState {state=3, position=10}")
+    assert tvnight.media_playing("state=PlaybackState {state=PLAYING(3), position=10}")
+    assert not tvnight.media_playing("state=PlaybackState {state=PAUSED(2), position=10}")
+
+
+# ----- quiet measure ---------------------------------------------------------------------------------
+
+
+def stat_line(name, pid, utime, stime, start):
+    fields = ["S", "483", "483", "0", "0", "-1", "1077952832", "100", "0", "0", "0", str(utime), str(stime), "0", "0",
+              "20", "0", "80", "0", str(start), "2000000", "30000"]
+    return "P {} {} (ps.tv.launcher x) {}".format(name, pid, " ".join(fields))
+
+
+def measure_texts(wakeups=12, alarms=34, launcherx_pss=150957):
+    meminfo = ("Applications Memory Usage (in Kilobytes):\n\n** MEMINFO in pid 1816 [{l}] **\n"
+               "                   Pss  Private\n        TOTAL   {p}   120000   10000\n App Summary\n"
+               "           TOTAL PSS:   {p}            TOTAL RSS:   221667\n\n"
+               "** MEMINFO in pid 1841 [{l}:coreservices] **\n        TOTAL    39766    30000\n").format(
+                   l=LAUNCHERX, p=launcherx_pss)
+    alarm = ("  Alarm Stats:\n  u0a62:{l} +1s234ms running, {w} wakeups:\n"
+             "    +1s0ms 10 wakes {a} alarms, last -5m2s3ms:\n      *walarm*:{l}/androidx.work\n"
+             "    +234ms 2 wakes 4 alarms, last -1h:\n      *alarm*:{l}/x\n"
+             "  1000:android +5m1s running, 300 wakeups:\n    +1m 100 wakes 100 alarms, last -1s:\n").format(
+                 l=LAUNCHERX, w=wakeups, a=alarms - 4)
+    jobs = ("Registered 2 jobs:\n  JOB #u0a62/101: 5c7d3e8 {l}/androidx.work.impl.background.systemjob.SystemJobService\n"
+            "  JOB #u0a62/102: 1a2b3c4 {l}/com.google.Job\nJob history:\n"
+            "     -12m3s4ms   START: #u0a62/101 *job*/{l}/androidx.work\n"
+            "     -12m1s0ms  STOP-P: #u0a62/101 *job*/{l}/androidx.work successful\n"
+            "     -2h3m0ms    START: #u0a62/102 *job*/{l}/com.google.Job\n").format(l=LAUNCHERX)
+    procstats = ("AGGREGATED OVER LAST 24 HOURS:\n  * {l} / u0a62 / v1022477184:\n"
+                 "           TOTAL: 100% (140MB-151MB-160MB/120MB-130MB-140MB/200MB-221MB-230MB over 96)\n"
+                 "            Home: 99% (140MB-151MB-160MB/120MB-130MB-140MB/200MB-221MB-230MB over 95)\n"
+                 "  * {l}:coreservices / u0a62 / v1022477184:\n"
+                 "           TOTAL: 100% (38MB-40MB-42MB/30MB-31MB-32MB/100MB-110MB-120MB over 96)\n").format(l=LAUNCHERX)
+    return {"meminfo-launcherx.txt": meminfo, "alarm.txt": alarm, "jobs-launcherx.txt": jobs,
+            "procstats-launcherx.txt": procstats,
+            "procstats-dreamx.txt": "  * {} / u0a70 / v1:\n           TOTAL: 0.52%\n".format(tvnight.DREAMX),
+            "quiet.txt": probe_text()}
+
+
+def test_measure_parsers():
+    assert tvnight.duration_seconds("+1h2m3s45ms") == pytest.approx(3723.045)
+    assert tvnight.duration_seconds("-12m") == 720 and tvnight.duration_seconds("0") == 0
+    uptime, processes = tvnight.parse_proc_snapshot("170000.50 600000.00\n" + stat_line(LAUNCHERX, 1816, 5000, 1200, 1500))
+    assert uptime == 170000.5
+    assert processes[LAUNCHERX] == {"pid": 1816, "cpu_s": 62.0, "start_s": 15.0, "age_s": 169985.5}
+    texts = measure_texts()
+    assert tvnight.parse_meminfo_pss(texts["meminfo-launcherx.txt"]) == {LAUNCHERX: 150957,
+                                                                         LAUNCHERX + ":coreservices": 39766}
+    assert tvnight.parse_alarm_stats(texts["alarm.txt"], {LAUNCHERX}) == {
+        LAUNCHERX: {"wakeups": 12, "alarms": 34, "running_s": 1.234}}
+    assert tvnight.parse_job_history(texts["jobs-launcherx.txt"], LAUNCHERX) == {"registered": 2, "started_last_hour": 1}
+    stats = tvnight.parse_procstats(texts["procstats-launcherx.txt"] + texts["procstats-dreamx.txt"])
+    assert stats[LAUNCHERX] == {"running_pct": 100.0, "pss_avg_mb": 151.0}
+    assert stats[tvnight.DREAMX] == {"running_pct": 0.52, "pss_avg_mb": None}
+
+
+def test_measure_rates_and_report():
+    def snapshot(label, uptime, cpu_ticks, wakeups, pss, pid=1816):
+        proc = "{} 0\n{}\n".format(uptime, stat_line(LAUNCHERX, pid, cpu_ticks, 0, 1500))
+        return tvnight.measure_summary(proc, measure_texts(wakeups=wakeups, alarms=wakeups * 3, launcherx_pss=pss),
+                                       label, "2026-12-01 {:02d}:00:00".format(int(uptime // 3600) % 24))
+    summaries = [snapshot("before", 72000, 10000, 100, 150000), snapshot("before", 75600, 13600, 112, 152000),
+                 snapshot("after", 79200, 10400, 112, 110000, pid=2001), snapshot("after", 82800, 10760, 114, 112000,
+                                                                                   pid=2001)]
+    rates = tvnight.measure_rates(summaries)
+    assert [(rate["from"], rate["to"], rate["hours"]) for rate in rates] == [
+        ("before", "before", 1.0), ("before", "after", 1.0), ("after", "after", 1.0)]
+    assert rates[0]["cpu"] == {LAUNCHERX: 1.0} and rates[1]["cpu"] == {}  # a new pid: no interval
+    assert rates[0]["wakeups"][LAUNCHERX] == 12.0 and rates[2]["wakeups"][LAUNCHERX] == 2.0
+    lines = tvnight.measure_report_lines(summaries)
+    assert "Antes -> después (launcherx): PSS 186 -> 147 MB; CPU 1,00 -> 0,10 %; despertares 12,0 -> 2,0 por hora." in lines
+    # a reboot between two snapshots gives no interval
+    assert tvnight.measure_rates([summaries[1], snapshot("after", 600, 10, 1, 100000)]) == []
+
+
+def test_quiet_measure_writes_a_snapshot_and_report_reads_it(root):
+    tv = QuietTV()
+    texts = measure_texts()
+    tv.canned = dict(tv.canned)
+    tv.canned[tvnight.measure_proc_command()] = "170000.50 600000.00\n" + stat_line(LAUNCHERX, 1816, 5000, 1200, 1500)
+    for name, command in tvnight.MEASURE_DUMPS:
+        tv.canned.setdefault(command, texts.get(name, ""))
+    code, out = run(["quiet", "measure", "--label", "before"], tv)
+    assert code == 0 and not tv.writes(), out
+    folder = next((only_session(root) / "quiet").glob("measure-*-before"))
+    summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert summary["pss_kb"][LAUNCHERX] == 150957 and summary["appops"] == "default"
+    assert "launcherx 186 MB" in out
+    code, out = run(["quiet", "report"], tv)
+    assert code == 0 and "before" in out
+
+
+def test_backup_diff_shows_the_background_limit(tmp_path):
+    write_backup(tmp_path / "a")
+    write_backup(tmp_path / "b")
+    (tmp_path / "a" / "quiet.txt").write_text(probe_text(), encoding="utf-8")
+    (tmp_path / "b" / "quiet.txt").write_text(probe_text(appops="RUN_ANY_IN_BACKGROUND: ignore"), encoding="utf-8")
+    assert "~ {} RUN_ANY_IN_BACKGROUND: default -> ignore".format(LAUNCHERX) in tvnight.backup_diff(
+        tmp_path / "a", tmp_path / "b")
