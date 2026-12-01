@@ -222,6 +222,22 @@
           <textcolor>quiet</textcolor>
           <label>$LOCALIZE[31864]</label>
         </control>
+        <!-- For a phone: Chrome on Android 16 asks for "dispositivos cercanos" (Android's local network permission)
+             before it opens the page at all, and Chrome on iOS for the local network, so the page itself can never
+             say it. Under the code, quiet, until a browser pairs while the dialog shows (kodyfin.sendgames.hint):
+             two lines of Inter 22 in the column's 728 px (920 px of Spanish), clear of the text at 556. -->
+        <control type="textbox">
+          <left>424</left>
+          <top>474</top>
+          <width>728</width>
+          <height>68</height>
+          <font>body22</font>
+          <textcolor>quiet</textcolor>
+          <label>$LOCALIZE[31877]</label>
+          <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.hint),1)</visible>
+          <animation effect="fade" start="0" end="100" time="160">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+        </control>
       </control>
       <!-- Before the service has answered (a moment), or what keeps it from serving -->
       <control type="label">
