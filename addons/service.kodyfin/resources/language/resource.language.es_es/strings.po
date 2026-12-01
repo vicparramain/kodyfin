@@ -610,8 +610,8 @@ msgid "about {0} minutes left"
 msgstr "quedan unos {0} minutos"
 
 msgctxt "#32623"
-msgid "almost done"
-msgstr "ya casi está"
+msgid "less than a minute left"
+msgstr "queda menos de un minuto"
 
 msgctxt "#32624"
 msgid "Keep the TV on and this page open until it's done."
