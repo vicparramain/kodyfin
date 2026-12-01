@@ -1494,7 +1494,7 @@ msgid "Only works while this screen shows"
 msgstr ""
 
 msgctxt "#31865"
-msgid "or point your phone's camera here"
+msgid "or scan it with your phone"
 msgstr ""
 
 msgctxt "#31866"

@@ -1493,7 +1493,7 @@ msgid "Only works while this screen shows"
 msgstr "Solo vale mientras ves esta pantalla"
 
 msgctxt "#31865"
-msgid "or point your phone's camera here"
+msgid "or scan it with your phone"
 msgstr "o apunta la cámara del móvil"
 
 msgctxt "#31866"
