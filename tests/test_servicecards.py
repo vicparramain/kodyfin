@@ -6,7 +6,6 @@ xbmcgui.Window): Home's properties change only through builtins, as Kodi's main 
 
 import importlib
 import json
-import re
 import sys
 import time
 import types
@@ -28,16 +27,16 @@ class Kodi(object):
         self.labels, self.picked = {}, None
 
     def run(self, command):
-        """A builtin, as Kodi's main loop runs it: SetProperty and ClearProperty on Home change its properties."""
-        found = re.match(r'^SetProperty\(([^,]+),"?(.*?)"?,home\)$', command)
-        if found:
-            self.home[found.group(1)] = found.group(2)
-            return
-        found = re.match(r"^ClearProperty\(([^,]+),home\)$", command)
-        if found:
-            self.home.pop(found.group(1), None)
-            return
-        self.builtins.append(command)
+        """A builtin, as Kodi's main loop runs it, split as Kodi splits it: SetProperty and ClearProperty on
+        Home change its properties."""
+        from kodyfin import lockfree
+        function, parameters = lockfree.split_builtin(command)
+        if function == "setproperty" and parameters[2:] == ["home"]:
+            self.home[parameters[0]] = parameters[1]
+        elif function == "clearproperty" and parameters[1:] == ["home"]:
+            self.home.pop(parameters[0], None)
+        else:
+            self.builtins.append(command)
 
 
 @pytest.fixture
@@ -92,7 +91,8 @@ def kodi(tmp_path, monkeypatch):
     module("xbmcaddon", Addon=Addon)
     module("xbmcvfs", translatePath=lambda path: path)
     monkeypatch.syspath_prepend(str(PLUGIN))
-    for name in ("resources.lib.servicecards", "resources.lib.fastpage", "resources.lib", "resources"):
+    for name in ("resources.lib.servicecards", "resources.lib.fastpage", "resources.lib.nolock", "resources.lib",
+                 "resources"):
         monkeypatch.delitem(sys.modules, name, raising=False)
     servicecards = importlib.import_module("resources.lib.servicecards")
     return servicecards, seen, profile
@@ -186,10 +186,10 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi, tmp_path, 
     assert seen.builtins == ["NotifyAll(service.kodyfin,card.{})".format(NETFLIX),
                              "StartAndroidActivity({})".format(apps.card_launch(card))]
     assert not [name for name in seen.home if name.startswith("kodyfin.menu")]
-    # A title's commas and quotes stay in the property: quoted, its own quotes turned to typographic ones
+    # A title's commas, quotes and backslashes reach the property whole, quoted as Kodi quotes a parameter
     seen.picked = None
-    servicecards.menu(dict(focused, meta='Serie · T1 E3 «Uno, dos" y tres»'))
-    assert seen.asked[2]["kodyfin.menu.eyebrow"] == "SERIE · T1 E3 «UNO, DOS\u201d Y TRES»"
+    servicecards.menu(dict(focused, meta='Serie · T1 E3 «Uno, dos" y \\tres»'))
+    assert seen.asked[2]["kodyfin.menu.eyebrow"] == 'SERIE · T1 E3 «UNO, DOS" Y \\TRES»'
     # Ocultar: kept with Quitar de Seguir viendo's records, and the row listed again
     (profile / "hidden.json").write_text(json.dumps({"series": "e1:0"}), encoding="utf-8")
     seen.picked = 1
