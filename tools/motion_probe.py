@@ -438,6 +438,7 @@ class Scenario:
 TABS = (150, 455, 1100, 75)
 RAIL = (0, 450, 130, 180)
 RAIL_ALL = (10, 30, 100, 590)  # Buscar too
+CAROUSEL_DOTS = (396, 428, 240, 32)  # the carousel's dots, with room for a wrap's 34 px glide
 
 
 def scenarios():
@@ -592,14 +593,21 @@ def scenarios():
                          "mark:down; key:down; still:900; mark:right; key:right; wait:400; key:right; wait:400; "
                          "key:right; still:900; mark:left; key:left; wait:400; key:left; wait:400; key:left; "
                          "still:900; mark:up; key:up; still:900", setup=HOME + "; focus:5091; still:1500"),
-        "inicio-carousel": s("Inicio's carousel moving on by itself", "mark:wait; wait:9500; still:900",
-                             setup=HOME + "; focus:5091; still:1500"),
+        # The carousel moves on by itself 16 s after the last key (Timers.xml's carousel: 15 s on Ver ficha
+        # and System.IdleTime(16)), its next pick in over 600 ms, the list moved 1 to 1.5 s after the fade
+        # began (carouselswap), and 16.5 to 17.5 s later the next. A no-op action counts as a key
+        # (Input.ExecuteAction resets the idle time, a built-in does not), so the setup ends with one and
+        # each recording starts 1.5 to 2 s before its fade; the dots are kept at full size (zoom.png)
+        "inicio-carousel": s("Inicio's carousel moving on by itself", "wait:14500; mark:fade; wait:3500; still:900",
+                             setup=HOME + "; focus:5091; still:1500; action:noop", zoom=CAROUSEL_DOTS),
         "carousel-twice": s("Inicio's carousel moving on by itself twice: the second fade's pictures were loaded "
-                            "while the first pick showed", "mark:first; wait:9500; still:900; mark:second; "
-                            "wait:9500; still:900", setup=HOME + "; focus:5091; still:1500"),
+                            "while the first pick showed", "wait:14500; mark:first; wait:3500; still:900; "
+                            "wait:11000; mark:second; wait:5000; still:900",
+                            setup=HOME + "; focus:5091; still:1500; action:noop", zoom=CAROUSEL_DOTS),
         "carousel-wrap": s("Inicio's carousel moving on by itself from its last pick to its first (the dots' row)",
-                           "mark:wait; wait:9500; still:900",
-                           setup=HOME + "; focus:5091; still:800; builtin:Control.Move(5050,-1); still:1500"),
+                           "wait:14500; mark:fade; wait:3500; still:900",
+                           setup=HOME + "; focus:5091; still:800; builtin:Control.Move(5050,-1); still:1500; "
+                           "action:noop", zoom=CAROUSEL_DOTS),
         # The library grid: open, its sort panel, Down its rows, a poster's page and Back, Back
         "grid": s("a library's grid opens from Inicio, Down two rows, a film's page and Back, and Back",
                   "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&id={library}"
