@@ -22,9 +22,9 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import trakt
+from resources.lib.nolock import HOME  # Window(Home) without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
-HOME = xbmcgui.Window(10000)
 RESULT = "kodyfin.trakt.login"  # running, connected, cancelled, noapp or failed:<reason>
 CODE = "kodyfin.dialog.code"  # DialogConfirm.xml shows it large under the text
 STEP = 0.5  # s: the bar moves and a Cancelar is heard this often while Trakt is polled
