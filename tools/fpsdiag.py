@@ -23,6 +23,11 @@ front (Android freezes it in the background): the tool stops and puts things bac
   python tools/fpsdiag.py report [<run>]    a run's summary again (the newest by default)
   python tools/fpsdiag.py pc --yes --lock <dir>   the PC's Kodi: each variant's skin loads and the
                                             service's switches answer (the PC lock: CLAUDE.md)
+  python tools/fpsdiag.py compare [--yes]   main's skin (A) against this checkout's (B), runs A B B A A B:
+                                            each reloads its skin, settles, then 20 s idle, three walks
+                                            and a walk the moment the screensaver is woken; how often
+                                            a walk sits in Kodi's 100 ms door state (see compare below)
+  python tools/fpsdiag.py compare-restore --yes   the skin a compare copied off the TV, back on it
   options: --rounds N (2), --only B,F,D (A always; default A,E,B,C,F,G), --idle S (20), --gap S (1.3),
            --settle-max S (120), --no-naming, --any-branch
 
@@ -615,17 +620,41 @@ def idle_summary(frames, start, end):
             "longest_ms": max(gaps) if gaps else None}
 
 
+# Kodi's door for add-ons' calls (CApplication::FrameMove): each pass with a call waiting sleeps
+# max(2, min(calls >> 2, 80)) ms, and the count of calls goes back to nothing only after four passes in
+# a row with none waiting. JellyCon asks every 100 ms, so frames over SLOW_MS leave it no four clean
+# passes: the count climbs, the sleeps grow, and Kodi settles at a frame every 100 ms (STUCK_MS on).
+SLOW_MS, STUCK_MS = 25.0, 80.0
+MOVING_MS = 500.0  # gaps up to this are frames of one movement; longer ones, stalls or stillness
+
+
+def interval_stats(intervals):
+    """Frame intervals while the screen moves (MOVING_MS at most): median, p90, p95, the share over
+    SLOW_MS, how many sit in the door's 100 ms state, and whether the walk is stuck in it."""
+    moving = sorted(gap for gap in intervals if gap <= MOVING_MS)
+    if not moving:
+        return {"n": 0, "median_ms": None, "p90_ms": None, "p95_ms": None, "over25": None, "door": 0, "stuck": False}
+    median = statistics.median(moving)
+    return {"n": len(moving), "median_ms": round(median, 1), "p90_ms": tvprobe.percentile(moving, 90),
+            "p95_ms": tvprobe.percentile(moving, 95),
+            "over25": round(sum(1 for gap in moving if gap > SLOW_MS) / len(moving), 3),
+            "door": sum(1 for gap in moving if 85.0 <= gap <= 125.0), "stuck": median >= STUCK_MS}
+
+
 def walk_summary(rec):
     """A walk's frames per key (tvprobe.jank_result): gaps over 50 ms, the longest, the median frame
-    interval while the screen moves and its frame rate, key to frame."""
+    interval while the screen moves and its frame rate, key to frame, and interval_stats."""
     result = tvprobe.jank_result(rec)
     intervals = [gap for row in result["rows"] for gap in row["gaps"]]
     median = statistics.median(intervals) if intervals else None
     latency = result["latency"]
+    stats = interval_stats(intervals)
     return {"keys": result["keys"], "over50": len(result["over"]), "over": result["over"][:12],
             "longest_ms": result["longest"], "median_ms": round(median, 1) if median else None,
             "fps": round(1000.0 / median, 1) if median else None, "frames": result["frames"],
             "first_p50_ms": latency["p50"], "first_p95_ms": latency["p95"],
+            "p90_ms": stats["p90_ms"], "p95_ms": stats["p95_ms"], "over25": stats["over25"], "door": stats["door"],
+            "stuck": stats["stuck"],
             "per_key": [{"key": row["key"].name, "first_ms": row["first_ms"], "frames": row["frames"],
                          "longest_ms": row["longest"]} for row in result["rows"]]}
 
@@ -1109,6 +1138,35 @@ def set_quiet(tv, session, kodi_log, value):
     session.say("  Aviso: el servicio no ha confirmado diag_quiet={} (¿tiene la versión de esta rama?).".format(value))
 
 
+def service_answers(tv, kodi_log, seconds=8.0):
+    """The running service lists its threads (kodyfin.diag): it runs this branch's code."""
+    started = time.time()
+    tv.rpc("JSONRPC.NotifyAll", {"sender": SERVICE, "message": "diag.threads"})
+    while time.time() - started < seconds:
+        if kodi_log.since(started, diag.THREADS):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def restart_service(tv, session, kodi_log):
+    """Kodi goes on running a service whose files the bridge replaced at the same version (the run of
+    1 December: diag_quiet never answered): disabled and enabled again, it starts the new code. Its
+    stop holds Kodi's drawing a few seconds. True once it lists its threads."""
+    if service_answers(tv, kodi_log):
+        return True
+    session.say("Reinicio service.kodyfin para que corra su código nuevo…")
+    started = time.time()
+    tv.rpc("Addons.SetAddonEnabled", {"addonid": SERVICE, "enabled": False})
+    time.sleep(4.0)
+    tv.rpc("Addons.SetAddonEnabled", {"addonid": SERVICE, "enabled": True})
+    while time.time() - started < 40 and not kodi_log.since(started, "kodyfin-service: started"):
+        time.sleep(1.0)
+    ok = service_answers(tv, kodi_log)
+    session.say("  service.kodyfin {}.".format("responde" if ok else "NO responde: E medirá lo mismo que A"))
+    return ok
+
+
 def name_threads(tv, session, kodi_log, evidence):
     """NAMING_S of Kodi's debug log (debug.showloginfo on, then as it was) and the service's list of
     its threads: the evidence that names Kodi's threads (THREADS)."""
@@ -1434,6 +1492,8 @@ def run(args, out=print):
                 pushed.append(addon_id)
         session.say("Main en la tele: {}.".format("instalado " + ", ".join(pushed) if pushed else "ya estaba"))
         session.save_state(skin_dirty=False, quiet=before or "off")
+        if "E" in letters or "D" in letters:
+            restart_service(tv, session, kodi_log)
         session.log(tv.bridge("builtin", "ReloadSkin()"))  # its log names Kodi's main loop; Inicio starts afresh
         wait_for_home(tv, 60)
         skin = SkinState(variants_root / "base")
@@ -1523,6 +1583,339 @@ def cmd_restore(args, out=print):
         return 1
     session.save_state(quiet=state.get("quiet") or "unknown")
     return 0 if restore(tv, session, Path(state.get("root") or root) / "variants", full=True) else 1
+
+
+# ----- compare: main's skin against the candidate ---------------------------------------------------
+#
+# python tools/fpsdiag.py compare [--yes] [--against REF] [--order ABBAAB] [--walks 3] [--screensaver 30]
+#                                 [--awake N]
+# Each run installs one skin (only its files that differ, else the whole skin), reloads it (Kodi's door
+# starts from nothing), lets Inicio settle with its rows preloaded, then measures 20 s idle, `walks`
+# walks from the carousel, and a walk the moment Kodyfin's screensaver is woken after `screensaver`
+# seconds (Home's heaviest return). A: main's skin (git archive of REF); B: this checkout's; C, with
+# --awake, this checkout's with rows awake N under the focus. At the end the TV gets back the skin it
+# had, copied off it first. The other add-ons stay as they are: the skins are what differs.
+
+COMPARE_ORDER = "ABBAAB"
+COMPARE_WALKS = 3
+SCREENSAVER_S = 30.0
+SCREENSAVER = "screensaver.kodyfin"
+ROW_AWAKE = r"!Integer\.IsGreater\(Window\(Home\)\.Property\(kodyfin\.home\.row\),(\d+)\)" \
+            r"(?: \+ Integer\.IsGreaterOrEqual\(Window\(Home\)\.Property\(kodyfin\.home\.row\),\d+\))?"
+
+
+def awake_window(below):
+    """Rows.xml: every row awake from the one above the focus to `below` under it (the generator's
+    INICIO_AWAKE), in the rows' own <visible> only (the timers' targets read the same comparisons)."""
+    def row(match):
+        k = int(match.group(1)) - 1
+        text = "!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),{})".format(k + 1)
+        if k > below:
+            text += " + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),{})".format(k - below)
+        return text
+
+    def apply(text):
+        changed = [0]
+
+        def visible(match):
+            inner, count = re.subn(ROW_AWAKE, row, match.group(2))
+            changed[0] += count
+            return match.group(1) + inner + match.group(3)
+        text = re.sub(r"(<visible[^>]*>)([^<]*)(</visible>)", visible, text)
+        if changed[0] < 20:
+            raise PatchError("awake window: {} rows' visibility found".format(changed[0]))
+        return text
+    return apply
+
+
+def git_skin(ref, folder):
+    """The skin of a commit (git archive), into folder."""
+    import io
+    import tarfile
+    data = subprocess.run(["git", "-C", str(REPO), "archive", "--format=tar", ref, "addons/" + SKIN],
+                          capture_output=True, check=True).stdout
+    shutil.rmtree(folder, ignore_errors=True)
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        try:
+            archive.extractall(folder, filter="data")
+        except TypeError:  # Python before 3.12
+            archive.extractall(folder)
+    return Path(folder) / "addons" / SKIN
+
+
+def compare_skins(root, against, awake=None):
+    """{letter: (name, skin folder)}: A main's (against), B this checkout's, C the checkout's with rows
+    awake `awake` under the focus."""
+    root = Path(root)
+    skins = collections.OrderedDict()
+    skins["A"] = ("{} ({})".format(against, git("rev-parse", "--short", against)), git_skin(against, root / "against"))
+    copy_addon(REPO / "addons" / SKIN, root / "candidate" / SKIN)
+    skins["B"] = ("esta rama ({})".format(git("rev-parse", "--short", "HEAD")), root / "candidate" / SKIN)
+    if awake is not None:
+        folder = root / "awake" / SKIN
+        copy_addon(REPO / "addons" / SKIN, folder)
+        write_text(folder / "1080i" / "Rows.xml", awake_window(awake)(read_text(folder / "1080i" / "Rows.xml")))
+        skins["C"] = ("esta rama, filas despiertas {} bajo el foco".format(awake), folder)
+    return skins
+
+
+def skin_plan(installed, target, most=40):
+    """What changing the TV's skin takes: (the files that differ, whether the whole skin goes through the
+    bridge): whole when a file is new or gone (adb cannot make files in Kodi's folder) or many differ."""
+    differ = sorted(path for path in target if installed.get(path) != target[path])
+    whole = (any(path not in installed for path in target) or any(path not in target for path in installed)
+             or len(differ) > most)
+    return differ, whole
+
+
+def switch_skin(tv, session, installed, folder):
+    """The TV's skin made the one in folder: only the files that differ, written in place, when every
+    one exists there already (adb can rewrite Kodi's files, not make new ones), else the whole skin
+    through the bridge; then a reload, which also starts Kodi's door from nothing. installed:
+    {path: md5} of what the TV holds, kept up to date."""
+    target = local_md5s(folder)
+    differ, whole = skin_plan(installed, target)
+    if differ and not whole:
+        for path in differ:
+            tv.write_installed(SKIN, path, Path(folder) / path)
+        whole = any(tv.installed_md5(SKIN, path) != target[path] for path in differ)
+    if whole:
+        session.log(tv.install(SKIN, folder))
+        wrong = [path for path in differ if tv.installed_md5(SKIN, path) != target[path]]
+        if wrong:
+            raise DiagError("the TV does not hold the skin's " + ", ".join(wrong[:5]))
+    installed.clear()
+    installed.update(target)
+    session.log(tv.bridge("builtin", "ReloadSkin()"))
+    wait_for_home(tv)
+    return differ
+
+
+def measure_return(tv, session, path, gap, sample, seconds):
+    """Kodyfin's screensaver for `seconds`, woken by a key (Kodi swallows it), then at once the walk:
+    Home's heaviest return. None when the screensaver is not Kodyfin's (nothing is changed for it)."""
+    mode = tv.setting("screensaver.mode")
+    if mode != SCREENSAVER:
+        session.say("  Sin prueba del salvapantallas: el de Kodi es «{}».".format(mode or "ninguno"))
+        return None
+    tv.bridge("async", "ActivateScreensaver")
+    deadline = time.time() + 10
+    while not tv.booleans(["System.ScreenSaverActive"]).get("System.ScreenSaverActive"):
+        if time.time() > deadline:
+            session.say("  El salvapantallas no arrancó: sin esa prueba.")
+            return None
+        time.sleep(0.5)
+    time.sleep(seconds)
+    marks = {}
+
+    def action(recorder):
+        clock_line(recorder, sample)
+        marks["before"] = tv.snapshot()
+        marks["wake"] = time.time()
+        recorder.write("N", "wake")
+        tv.noop()  # any input ends the screensaver first, and Kodi drops it
+        time.sleep(1.0)
+        started = time.time()
+        for index, name in enumerate(WALK):
+            wait = started + index * gap - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            recorder.write("N", "sent " + name)
+            tv.rpc(name)
+        time.sleep(tvprobe.CAP_S)
+        marks["after"] = tv.snapshot()
+    record(tv, path, action, len(WALK) * gap + 8)
+    rec = tvprobe.read_recording(path)
+    wake = to_mono(rec, marks["wake"])
+    first = rec.keys[0].mono if rec.keys else None
+    woken = interval_stats(tvprobe.gaps_ms(tvprobe.between(rec.frames, wake, first))) if wake and first else None
+    return {"walk": walk_summary(rec), "wake": woken, "cpu": cpu_between(marks["before"], marks["after"]),
+            "remote_keys": [key.name for key in rec.keys if not key.sent]}
+
+
+def compare_run(tv, session, kodi_log, evidence, args, letter, name, folder, installed, index):
+    """One skin's run: installed and reloaded, settled, idle, the walks, the return from the screensaver."""
+    check_free(tv, session)
+    session.say("{} ({}): {}".format(letter, index + 1, name))
+    differ = switch_skin(tv, session, installed, folder)
+    session.log("{} files differed".format(len(differ)))
+    off_carousel(tv)
+    settle_s, settled = settle(tv, session, kodi_log, evidence, args.lists, args.settle_max)
+    session.say("  Inicio {} tras {:.0f} s.".format("quieto" if settled else "AÚN NO quieto", settle_s))
+    check_free(tv, session)
+    to_carousel(tv, session)
+    sample = tvprobe.clock_sample(tv.adb)
+    stem = "{}-{}".format(letter, index + 1)
+    idle = measure_idle(tv, session.folder / "recordings" / (stem + "-idle.log"), args.idle, sample)
+    main = evidence.main_tid()
+    walks = []
+    for number in range(args.walks):
+        check_free(tv, session)
+        to_carousel(tv, session)
+        time.sleep(1.5)
+        result = measure_walk(tv, session.folder / "recordings" / "{}-walk{}.log".format(stem, number + 1),
+                              args.gap, sample)
+        walk = result["walk"]
+        walks.append({"walk": walk, "cpu": cpu_pct(result["cpu"]), "main": thread_pct(result["cpu"], main),
+                      "remote": len(result["remote_keys"])})
+        session.say("  Paseo {}: mediana {} ms, p95 {} ms, {} > 25 ms{}".format(
+            number + 1, fmt(walk["median_ms"], 1), fmt(walk["p95_ms"]), pct_text(walk["over25"]),
+            " · ATASCADO en la puerta (100 ms)" if walk["stuck"] else ""))
+    back = None
+    if args.screensaver:
+        check_free(tv, session)
+        to_carousel(tv, session)
+        back = measure_return(tv, session, session.folder / "recordings" / (stem + "-return.log"), args.gap, sample,
+                              args.screensaver)
+        if back:
+            walk = back["walk"]
+            session.say("  Tras el salvapantallas: mediana {} ms, p95 {} ms, {} > 25 ms{}".format(
+                fmt(walk["median_ms"], 1), fmt(walk["p95_ms"]), pct_text(walk["over25"]),
+                " · ATASCADO en la puerta (100 ms)" if walk["stuck"] else ""))
+    row = {"letter": letter, "name": name, "run": index + 1, "settled": settled, "settle_s": settle_s, "main_tid": main,
+           "idle": dict(idle["frames"] or {}, cpu=cpu_pct(idle["cpu"]), main=thread_pct(idle["cpu"], main)),
+           "walks": walks, "return": None if not back else {
+               "walk": back["walk"], "wake": back["wake"], "cpu": cpu_pct(back["cpu"]),
+               "main": thread_pct(back["cpu"], main), "remote": len(back["remote_keys"])}}
+    with open(session.folder / "compare.jsonl", "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return row
+
+
+def pct_text(share):
+    return "-" if share is None else "{} %".format(fmt(100.0 * share))
+
+
+def compare_summary(rows):
+    """Per skin: its walks, how many sat in the door's 100 ms state, their median and p95 frame
+    intervals and share over 25 ms; the same for the returns from the screensaver; idle CPU."""
+    table = collections.OrderedDict()
+    for row in rows:
+        entry = table.setdefault(row["letter"], {"name": row["name"], "walks": [], "returns": [], "idle": []})
+        entry["walks"] += [walk["walk"] for walk in row["walks"] if not walk["remote"]]
+        if row.get("return") and not row["return"]["remote"]:
+            entry["returns"].append(row["return"]["walk"])
+        entry["idle"].append(row["idle"])
+    lines = []
+    for letter, entry in table.items():
+        def part(walks):
+            if not walks:
+                return "ninguno"
+            return "{} paseos, {} atascados en 100 ms; mediana {} ms, p95 {} ms, {} de intervalos > 25 ms".format(
+                len(walks), sum(1 for walk in walks if walk["stuck"]),
+                fmt(statistics.median([walk["median_ms"] for walk in walks if walk["median_ms"]] or [0]), 1),
+                fmt(statistics.median([walk["p95_ms"] for walk in walks if walk["p95_ms"]] or [0])),
+                pct_text(statistics.mean([walk["over25"] for walk in walks if walk["over25"] is not None] or [0])))
+        lines.append("{}: {}".format(letter, entry["name"]))
+        lines.append("   paseos: " + part(entry["walks"]))
+        lines.append("   tras el salvapantallas: " + part(entry["returns"]))
+        lines.append("   reposo: Kodi {} % de un núcleo (bucle principal {} %), {} fotogramas/s".format(
+            fmt(mean([idle.get("cpu") for idle in entry["idle"]])), fmt(mean([idle.get("main") for idle in entry["idle"]])),
+            fmt(mean([idle.get("per_s") for idle in entry["idle"]]), 1)))
+    return lines
+
+
+def compare_estimate(order, walks, screensaver, idle=IDLE_S, gap=GAP_S):
+    walk = len(WALK) * gap + tvprobe.CAP_S + WALK_OVERHEAD_S + 4.0
+    run = PUSH_S + SETTLE_PRELOAD_S + idle + IDLE_OVERHEAD_S + walks * walk + (screensaver + walk + 8 if screensaver else 0)
+    return 90.0 + len(order) * run
+
+
+def compare(args, out=print):
+    root = diag_root()
+    order = (args.order or COMPARE_ORDER).upper()
+    facts = checkout_facts()
+    out("Repo: {} en {}{}.".format(facts["branch"], facts["commit"], ", con cambios sin confirmar en addons/"
+                                   if facts["dirty"] else ""))
+    if facts["dirty"] and not args.any_branch:
+        out("El candidato sale de esta rama sin cambios sin confirmar: confírmalos o usa --any-branch.")
+        return 1
+    skins = compare_skins(root / "compare", args.against, args.awake)
+    if not args.order and "C" in skins:
+        order = "ABCCBA"
+    order = "".join(letter for letter in order if letter in skins)
+    for letter, (name, folder) in skins.items():
+        lint = lint_skin(folder)
+        out("  {}: {} · lint: {}".format(letter, name, lint))
+        if " 0 problems" not in lint:
+            out("El lint falla en {}: paro.".format(letter))
+            return 1
+    out("Orden: {} · por pasada: recarga, Inicio asentado, {:.0f} s de reposo, {} paseos de 6 abajo y 6 arriba "
+        "cada {} s{}.".format(" ".join(order), args.idle, args.walks, fmt(args.gap, 1),
+                             ", y {:.0f} s de salvapantallas con un paseo al despertarlo".format(args.screensaver)
+                             if args.screensaver else ""))
+    out("Tiempo total estimado: unos {:.0f} min. Al final, la tele recupera el skin que tenía.".format(
+        compare_estimate(order, args.walks, args.screensaver, args.idle, args.gap) / 60.0))
+    if not args.yes:
+        out("Modo prueba (sin --yes): no he tocado la tele.")
+        return 0
+    args.lists = inicio_lists(read_text(skins["B"][1] / "1080i" / "Rows.xml"))
+    session = Session(root / ("compare-" + datetime.datetime.now().strftime(RUN_FORMAT)), out)
+    session.log("=== fpsdiag compare {} against {} ({})".format(" ".join(sys.argv[1:]), args.against, skins["A"][0]))
+    tv = Tv(session)
+    evidence = Evidence()
+    kodi_log = KodiLog(tv.adb, session.folder / "kodi-log.txt", evidence, session)
+    before = session.folder / "before"
+    rows = []
+    try:
+        check_free(tv, session)
+        about = tv.labels(["System.BuildVersion", "System.ScreenResolution"])
+        session.say("Kodi {} · pantalla {}.".format(about.get("System.BuildVersion"), about.get("System.ScreenResolution")))
+        session.say("Copio el skin que tiene la tele, para devolverlo al final…")
+        before.mkdir(parents=True, exist_ok=True)
+        tv.guard(tv.dev.TARGET.adb, "pull", "{}/addons/{}".format(KODI_HOME, SKIN), str(before))
+        installed = local_md5s(before / SKIN)
+        if installed != tv.installed_md5s(SKIN):
+            raise DiagError("the copy of the TV's skin is not whole")
+        session.save_state(compare_before=str(before / SKIN))
+        kodi_log.start()
+        for index, letter in enumerate(order):
+            name, folder = skins[letter]
+            rows.append(compare_run(tv, session, kodi_log, evidence, args, letter, name, folder, installed, index))
+    except Interrupted as error:
+        session.say("Paro: {}. Devuelvo el skin de antes.".format(error))
+    except DiagError as error:
+        session.say("Paro por un fallo: {}. Devuelvo el skin de antes.".format(error))
+    except KeyboardInterrupt:
+        session.say("Parado a mano. Devuelvo el skin de antes.")
+    finally:
+        try:
+            if (before / SKIN / "addon.xml").exists() and tv.in_front() == KODI:
+                switch_skin(tv, session, tv.installed_md5s(SKIN), before / SKIN)
+                session.say("La tele tiene otra vez el skin de antes.")
+            elif (before / SKIN / "addon.xml").exists():
+                session.say("Kodi no está delante: con Kodi delante, python tools/fpsdiag.py compare-restore --yes "
+                            "devuelve el skin de antes ({}).".format(before))
+        except DiagError as error:
+            session.say("No pude devolver el skin de antes ({}): fpsdiag.py compare-restore --yes".format(error))
+        kodi_log.stop()
+    session.say("")
+    for line in compare_summary(rows):
+        session.say(line)
+    return 0
+
+
+def compare_restore(args, out=print):
+    """The skin a compare run copied off the TV, back on it (after a run that stopped half way)."""
+    root = diag_root()
+    runs = sorted(folder for folder in root.glob("compare-20*") if (folder / "before" / SKIN / "addon.xml").exists())
+    if not runs:
+        out("No hay ninguna comparación con el skin de antes guardado.")
+        return 1
+    folder = runs[-1] / "before" / SKIN
+    out("Skin de antes: {}".format(folder))
+    if not args.yes:
+        out("(prueba) con --yes: lo instalo entero y recargo el skin.")
+        return 0
+    session = Session(runs[-1], out)
+    tv = Tv(session)
+    if tv.in_front() != KODI:
+        out("Kodi no está delante: python tools/dev.py front, si nadie usa la tele.")
+        return 1
+    session.log(tv.install(SKIN, folder))
+    session.log(tv.bridge("builtin", "ReloadSkin()"))
+    out("Hecho: la tele tiene otra vez el skin de antes.")
+    return 0
 
 
 # ----- the PC's Kodi ------------------------------------------------------------------------------------
@@ -1661,7 +2054,8 @@ def pc_signs(dev, variant):
 def build_parser():
     parser = argparse.ArgumentParser(prog="fpsdiag.py", description=__doc__.split("\n\n")[0],
                                      epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", default="run", choices=("run", "restore", "report", "pc", "build"))
+    parser.add_argument("command", nargs="?", default="run",
+                        choices=("run", "restore", "report", "pc", "build", "compare", "compare-restore"))
     parser.add_argument("run", nargs="?", help="report/restore: the run's folder (the newest by default)")
     parser.add_argument("--yes", action="store_true", help="act on the TV (without it, only show the plan)")
     parser.add_argument("--rounds", type=int, default=2)
@@ -1672,6 +2066,12 @@ def build_parser():
     parser.add_argument("--no-naming", action="store_true")
     parser.add_argument("--any-branch", action="store_true")
     parser.add_argument("--lock", help="pc: the PC Kodi's lock folder")
+    parser.add_argument("--against", default="main", help="compare: the commit whose skin is A (main)")
+    parser.add_argument("--order", help="compare: the runs, A main's skin, B this one's, C --awake's (ABBAAB)")
+    parser.add_argument("--walks", type=int, default=COMPARE_WALKS, help="compare: walks a run")
+    parser.add_argument("--screensaver", type=float, default=SCREENSAVER_S,
+                        help="compare: seconds of Kodyfin's screensaver before the walk that wakes it (0: none)")
+    parser.add_argument("--awake", type=int, help="compare: also C, this skin with rows awake N under the focus")
     return parser
 
 
@@ -1684,6 +2084,10 @@ def main(argv=None, out=print):
         return cmd_restore(args, out)
     if args.command == "pc":
         return pc_check(args, out)
+    if args.command == "compare":
+        return compare(args, out)
+    if args.command == "compare-restore":
+        return compare_restore(args, out)
     if args.command == "build":
         manifests = build_variants(REPO / "addons", diag_root() / "variants")
         describe_plan(args, manifests, round_orders(chosen_letters(args.only), args.rounds), out)

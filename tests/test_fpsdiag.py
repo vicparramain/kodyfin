@@ -316,3 +316,62 @@ def test_thread_lines_go_and_come_back():
     assert text == "MainThread=4300 | kodyfin-index=4301 | Thread-3 (run)=4302"
     assert diag.read_thread_line(text) == {4300: "MainThread", 4301: "kodyfin-index", 4302: "Thread-3 (run)"}
     assert diag.read_thread_line("") == {}
+
+
+# ----- compare ------------------------------------------------------------------------------------------
+
+def test_interval_stats_tell_the_door_state_from_smooth_frames():
+    smooth = fpsdiag.interval_stats([16.7] * 40 + [33.3] * 5 + [900.0])
+    assert smooth["median_ms"] == 16.7 and not smooth["stuck"] and smooth["n"] == 45
+    assert smooth["over25"] == round(5 / 45, 3) and smooth["door"] == 0
+    stuck = fpsdiag.interval_stats([100.0] * 30 + [116.7] * 10 + [16.7] * 5)
+    assert stuck["stuck"] and stuck["door"] == 40 and stuck["p95_ms"] == 116.7
+    assert fpsdiag.interval_stats([])["median_ms"] is None
+
+
+def test_awake_window_changes_only_the_rows_own_visibility():
+    rows = fpsdiag.read_text(SKIN_DIR / "1080i" / "Rows.xml")
+    narrow = fpsdiag.awake_window(3)(rows)
+    assert "Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)</visible>" in narrow  # row 10
+    gone, added = changed_lines(rows, narrow)
+    assert gone and all("<visible" in line for line in gone | added)
+    near = [line for line in rows.splitlines() if "<value condition=" in line and "kodyfin.home.row" in line]
+    assert near and all(line in narrow.splitlines() for line in near)  # the timers' targets untouched
+    assert fpsdiag.awake_window(5)(rows) == rows  # the generator's own window
+    with pytest.raises(fpsdiag.PatchError):
+        fpsdiag.awake_window(3)("<window/>")
+
+
+def test_skin_plan_writes_files_in_place_or_the_whole_skin():
+    installed = {"1080i/Rows.xml": "a", "1080i/Home.xml": "b", "media/x.png": "c"}
+    assert fpsdiag.skin_plan(installed, dict(installed)) == ([], False)
+    assert fpsdiag.skin_plan(installed, dict(installed, **{"1080i/Rows.xml": "z"})) == (["1080i/Rows.xml"], False)
+    new_file = dict(installed, **{"media/new.png": "d"})
+    assert fpsdiag.skin_plan(installed, new_file) == (["media/new.png"], True)
+    gone = {path: md5 for path, md5 in installed.items() if path != "media/x.png"}
+    assert fpsdiag.skin_plan(installed, gone)[1] is True
+    many = {str(n): "x" for n in range(50)}
+    assert fpsdiag.skin_plan({str(n): "y" for n in range(50)}, many)[1] is True
+
+
+def walk_of(median, stuck=False, p95=None, over25=0.1):
+    return {"median_ms": median, "p95_ms": p95 or median, "over25": over25, "stuck": stuck}
+
+
+def test_compare_summary_counts_stuck_walks_per_skin():
+    rows = [{"letter": "A", "name": "main", "walks": [{"walk": walk_of(100.0, True), "remote": 0},
+                                                      {"walk": walk_of(33.3), "remote": 0}],
+             "return": {"walk": walk_of(26.0, p95=57.0, over25=0.68), "remote": 0},
+             "idle": {"cpu": 20.0, "main": 14.0, "per_s": 1.5}},
+            {"letter": "B", "name": "rama", "walks": [{"walk": walk_of(16.7), "remote": 0},
+                                                      {"walk": walk_of(100.0, True), "remote": 1}],
+             "return": None, "idle": {"cpu": 9.0, "main": 5.0, "per_s": 1.5}}]
+    lines = fpsdiag.compare_summary(rows)
+    assert lines[0] == "A: main"
+    assert "2 paseos, 1 atascados en 100 ms" in lines[1]
+    assert "1 paseos, 0 atascados" in lines[5] and "ninguno" in lines[6]  # the walk with the remote left out
+    assert "mediana 26,0 ms, p95 57 ms, 68 % de intervalos > 25 ms" in lines[2]
+
+
+def test_compare_estimate_fits_an_evening_slot():
+    assert fpsdiag.compare_estimate("ABBAAB", 3, 30.0) < 30 * 60
