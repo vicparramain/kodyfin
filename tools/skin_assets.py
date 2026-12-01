@@ -889,8 +889,9 @@ INICIO = (
 # A hidden row asks for nothing: its path goes empty. Bibliotecas still loads, hidden: its tiles
 # name the library rows after it (library_tile).
 FEEDS_OTHERS = {LIBRARIES_LIST}
-# Per kind: the list's top under the row's title, its height, the row's pitch (title to next
-# title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
+# Per kind: the list's top under the row's title, its height (past the focused card's picture box,
+# decoded whole: posters 4 + 450, cards 4 + 270, as a list clips before its items' animations; see
+# PosterPictureSharp in Includes.xml), the row's pitch (title to next title), its movement (one below the whole items that fit: 4 cards, tiles or Top 10 titles; 7
 # posters show whole, but the seventh ends at the screen's edge, which would cut its zoom and ring,
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
@@ -902,13 +903,13 @@ INICIO_KINDS = {
     # 640x360 drawn at half (HalfSize), and a list clips what it draws to its rect in its items'
     # coordinates before their animations, so at 188 it cut the banners in half
     "apps": (50, 368, 264, 4, "AppLayouts"),
-    "cards": (50, 240, 320, 3, "CardLayouts"),
-    "top10": (60, 368, 460, 3, "Top10Layouts"),
-    "posters": (60, 368, 460, 5, "PosterLayouts"),
+    "cards": (50, 274, 320, 3, "CardLayouts"),
+    "top10": (60, 454, 460, 3, "Top10Layouts"),
+    "posters": (60, 454, 460, 5, "PosterLayouts"),
     # A themed row: posters, its title Gemini's name with a quiet note (ROW_HINTS)
-    "themed": (60, 368, 460, 5, "PosterLayouts"),
+    "themed": (60, 454, 460, 5, "PosterLayouts"),
     # Posters with their reason under them, two lines (AiIncludes.xml)
-    "reasons": (60, 444, 524, 5, "ReasonLayouts"),
+    "reasons": (60, 454, 524, 5, "ReasonLayouts"),
     "genres": (50, 184, 266, 3, "GenreLayouts"),
     "libraries": (50, 184, 266, 3, "LibraryLayouts"),
 }

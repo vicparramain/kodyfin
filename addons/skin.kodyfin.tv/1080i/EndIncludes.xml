@@ -131,7 +131,31 @@
   <!-- A card, 352x198, as Seguir viendo's (CardBody): the server's thumb, else its backdrop with the
        clear logo, else its tone and name; 4K top right; its line under it ("Película · 2022 · 1 h 41
        min", mockup 38) -->
+  <!-- The focused card's picture decoded whole (PosterPictureSharp in Includes.xml says why) -->
+  <include name="EndCardPicture">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>352</width>
+      <height>198</height>
+      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Property(art)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+    </control>
+  </include>
+  <include name="EndCardPictureSharp">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>480</width>
+      <height>270</height>
+      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Property(art)]</texture>
+      <aspectratio scalediffuse="false">scale</aspectratio>
+      <animation effect="zoom" start="73.3333" end="73.3333" center="0,0" time="0" condition="true">Conditional</animation>
+    </control>
+  </include>
   <include name="EndCardBody">
+    <param name="sharp" default="false"/>
+    <definition>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -141,14 +165,8 @@
       <aspectratio>stretch</aspectratio>
       <visible>String.IsEmpty(ListItem.Property(art))</visible>
     </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>352</width>
-      <height>198</height>
-      <texture diffuse="masks/card.png" background="true">$INFO[ListItem.Property(art)]</texture>
-      <aspectratio scalediffuse="false">scale</aspectratio>
-    </control>
+    <include condition="!$PARAM[sharp]">EndCardPicture</include>
+    <include condition="$PARAM[sharp]">EndCardPictureSharp</include>
     <control type="image">
       <left>0</left>
       <top>0</top>
@@ -214,6 +232,7 @@
       <textcolor>dark.body</textcolor>
       <label>$INFO[ListItem.Property(meta)]</label>
     </control>
+    </definition>
   </include>
 
   <!-- A card's pictures, loaded ahead out of sight (VideoFullScreen.xml), as the card asks for them -->
@@ -252,7 +271,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>EndCardBody</include>
+            <include content="EndCardBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>0</left>

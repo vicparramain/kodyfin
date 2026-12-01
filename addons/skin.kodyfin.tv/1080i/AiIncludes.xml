@@ -32,7 +32,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>PosterBody</include>
+            <include content="PosterBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>0</left>
@@ -92,7 +92,7 @@
           <control type="group">
             <left>4</left>
             <top>4</top>
-            <include>PosterBody</include>
+            <include content="PosterBody"><param name="sharp" value="true"/></include>
           </control>
           <control type="image">
             <left>0</left>
