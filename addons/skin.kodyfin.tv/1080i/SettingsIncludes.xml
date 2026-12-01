@@ -29,11 +29,11 @@
        160 ms, as it leaves (Kodi plays it before it opens the next window), where it went in one frame -->
   <include name="SettingsOpen">
     <!-- From the rail (kodyfin.rail.stay), the content only fades: the place changes beside it -->
-    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay))">
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay)) + String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="0" end="100" time="200"/>
       <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
     </animation>
-    <animation type="WindowOpen" reversible="false">
+    <animation type="WindowOpen" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="0" end="100" time="200"/>
     </animation>
     <include>PageClose</include>
