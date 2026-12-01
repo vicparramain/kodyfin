@@ -332,7 +332,7 @@ def test_interval_stats_tell_the_door_state_from_smooth_frames():
 def test_awake_window_changes_only_the_rows_own_visibility():
     rows = fpsdiag.read_text(SKIN_DIR / "1080i" / "Rows.xml")
     narrow = fpsdiag.awake_window(3)(rows)
-    assert "Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)</visible>" in narrow  # row 10
+    assert "Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual" in narrow  # row 10
     gone, added = changed_lines(rows, narrow)
     assert gone and all("<visible" in line for line in gone | added)
     near = [line for line in rows.splitlines() if "<value condition=" in line and "kodyfin.home.row" in line]
