@@ -95,22 +95,42 @@ def test_inicio_hero_has_no_tone_and_its_backdrop_fades_into_the_page_itself():
     assert found.get("background") == "true" and art.findtext("aspectratio") == "scale"
 
 
-def test_the_carousels_backdrops_fade_into_the_page_at_their_foot_and_the_one_left_goes_after_a_fade():
-    art = images(include("CarouselArt", "CarouselIncludes.xml"))
-    for control in art:
-        assert control.find("texture").get("diffuse") == "masks/carousel-foot.png", texture(control)
-    backdrop = next(control for control in art if "Art(fanart)" in texture(control))
-    assert backdrop.find("texture").get("scalediffuse") == "false"
+def carousel_layers():
+    """The carousel's three layers (CarouselIncludes.xml): its pictures, its scrims and its text."""
     carousel = include("Carousel", "CarouselIncludes.xml")
-    scrims = [texture(control) for control in images(carousel) if texture(control).startswith("scrims/")]
-    assert scrims == ["scrims/carousel-left.png", "scrims/carousel-top.png"]  # the foot is the pictures' own
-    shown = next(group for group in carousel.iter("control") if group.get("type") == "group"
-                 and any(inc.get("content") == "CarouselArt"
-                         and [param.get("value") for param in inc.findall("param")] == ["Container(5050).ListItem"]
-                         for inc in group.findall("include")))
-    goes = [anim for kind, anim in animations(shown) if kind == "Conditional"]
-    assert [(anim.get("start"), anim.get("end"), anim.get("delay"), anim.get("reversible")) for anim in goes] == [
-        ("100", "0", "600", "false")]
+    return [control for control in carousel if control.tag == "control"]
+
+
+def test_the_carousel_leaves_as_one_picture_its_scrims_whole_while_its_pictures_fade():
+    # The user on the TV, 1 December 2026: "sigo viendo el recuadro raro del carrusel desaparecer de forma
+    # abrupta": the scrims faded with the pictures under them, which showed through their dark parts
+    pictures, scrims, text = carousel_layers()
+    for layer in (pictures, scrims, text):
+        assert layer.findtext("visible") == "$EXP[CarouselOn]"
+    for layer in (pictures, text):
+        kinds = dict(animations(layer))
+        assert (kinds["Visible"].get("start"), kinds["Visible"].get("end"), kinds["Visible"].get("time")) == ("0", "100", "240")
+        assert (kinds["Hidden"].get("start"), kinds["Hidden"].get("end"), kinds["Hidden"].get("time")) == ("100", "0", "240")
+    held = [(kind, anim.get("start"), anim.get("end"), anim.get("time")) for kind, anim in animations(scrims)]
+    assert held == [("Hidden", "100", "100", "240")]  # on at once, off once the pictures have gone
+    assert [texture(control) for control in images(scrims)] == [
+        "scrims/carousel-left.png", "scrims/carousel-top.png", "scrims/carousel-bottom.png"]
+    assert not [control for control in images(pictures) if texture(control).startswith("scrims/")]
+    for control in images(include("CarouselArt", "CarouselIncludes.xml")) + images(pictures):
+        assert control.find("texture").get("diffuse") is None, texture(control)  # whole, under the scrims
+    # the picks' crossfade: the one on show stays whole under the next one fading in
+    shown = next(group for group in pictures.findall("control")
+                 if any(inc.get("content") == "CarouselArt"
+                        and [param.get("value") for param in inc.findall("param")] == ["Container(5050).ListItem"]
+                        for inc in group.findall("include")))
+    assert animations(shown) == []
+
+
+def test_the_hero_is_drawn_over_the_carousel():
+    home = ET.parse(SKIN / "Home.xml").getroot()
+    order = [(node.text or "").strip() if node.tag == "include" else (node.findtext("visible") or "")
+             for node in home.iter() if node.tag in ("include", "control")]
+    assert order.index("Carousel") < order.index("!$EXP[CarouselOn]")
 
 
 def test_inicio_masks_are_the_scrims_they_replace():
@@ -125,8 +145,6 @@ def test_inicio_masks_are_the_scrims_they_replace():
                                              [(skin_assets.HERO_BOTTOM, 400, 420)]))[..., 3]
     assert hero.shape == (205, 350) and np.abs(hero.astype(int) - built).max() <= 1
     assert hero[:, 0].max() == 0 and hero[-1, :].max() == 0 and hero[0, -1] == 255  # no edge at 520 or 820
-    foot = np.asarray(Image.open(media / "masks" / "carousel-foot.png"))[..., 3]
-    assert foot[-1].max() == 0 and foot[:139].min() == 255  # whole above 560, nothing at 900
 
 
 def test_scrims_never_fade_with_the_art_under_them():
