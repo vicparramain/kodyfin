@@ -44,6 +44,22 @@
     <stop>Integer.IsGreater(Skin.TimerElapsedSecs(notice),7)</stop>
     <onstop>SetProperty(kodyfin.noticeoff,1,home)</onstop>
   </timer>
+  <!-- A game's start (VideoFullScreen.xml): the line on how to pause shows from a second in until the
+       seventh, once per game (kodyfin.game.hinted, cleared by gamehintreset as the game ends) -->
+  <timer>
+    <name>gamehint</name>
+    <description>Say how to pause for a few seconds as a game starts</description>
+    <start>Player.HasGame + Window.IsActive(fullscreengame) + String.IsEmpty(Window(Home).Property(kodyfin.game.hinted))</start>
+    <onstart>SetProperty(kodyfin.game.hinted,1,home)</onstart>
+    <stop>!Player.HasGame | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(gamehint),7)</stop>
+  </timer>
+  <timer>
+    <name>gamehintreset</name>
+    <description>Ready the hint for the next game once one ends</description>
+    <start>!Player.HasGame + !String.IsEmpty(Window(Home).Property(kodyfin.game.hinted))</start>
+    <onstart>ClearProperty(kodyfin.game.hinted,home)</onstart>
+    <stop>String.IsEmpty(Window(Home).Property(kodyfin.game.hinted))</stop>
+  </timer>
   <!-- Inicio's rows open again with each skin load: a reload (a new colour theme) keeps Home's
        properties, kodyfin.home.reach among them, but not what its lists hold, and every row opened
        before would load at once. This starts as Home first shows after the skin loads and never stops

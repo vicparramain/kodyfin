@@ -11,6 +11,32 @@
 <window>
   <onload condition="String.IsEqual(Window(Home).Property(kodyfin.osd.open),cast)">ActivateWindow(videoosd)</onload>
   <controls>
+    <!-- A game's start (this is also Kodi's full-screen game window): how to pause, in a pill at the
+         foot, from a second in for six seconds (Timers.xml's gamehint), over the game and never taking
+         a key, where Kodi's own first-time help would have paused it (GameOSD.xml) -->
+    <control type="group">
+      <visible>Player.HasGame + Skin.TimerIsRunning(gamehint) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(gamehint),1)</visible>
+      <animation effect="fade" start="0" end="100" time="300">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
+      <control type="image">
+        <left>480</left>
+        <top>964</top>
+        <width>960</width>
+        <height>56</height>
+        <texture border="28" colordiffuse="dark.card">shapes/r28.png</texture>
+      </control>
+      <control type="label">
+        <left>480</left>
+        <top>964</top>
+        <width>960</width>
+        <height>56</height>
+        <align>center</align>
+        <aligny>center</aligny>
+        <font>label</font>
+        <textcolor>dark.text</textcolor>
+        <label>$LOCALIZE[31976]</label>
+      </control>
+    </control>
     <!-- The end panel's pictures (Custom_1183_End.xml) load out of sight in the minute and a half
          before it opens (kodyfin.end.preload), so its cards show at once: Kodi loads no hidden
          image, so they are drawn transparent instead -->
