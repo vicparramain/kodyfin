@@ -202,38 +202,49 @@
     <animation effect="fade" start="0" end="100" time="300" delay="300" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
   </include>
 
-  <!-- The next pick's pictures, drawn 2 px wide under the pick on show (the user on the TV, 1 December
-       2026: "la transición del carrusel se siente poco fluida"). Kodi uploads a texture to the GPU the
-       first time it draws it (CGUITextureGLES::Begin calls LoadToGPU: glTexImage2D of the whole
-       picture, on the drawing thread), and it does not draw a layer at nothing (CGUIControl culls
-       alpha 0.01 and under): the next layer waits so, decoded but not uploaded, and the fade's first
-       frame paid its backdrop's upload (1280x720, 3.5 MB), its 300th ms the next text's logo. Kodi
-       shares one texture by its path (background="true", as the layers ask), so these draw it as it
-       loads, the moment the list moved, long before the next fade; the opaque backdrop on show
-       covers them. -->
+  <!-- The next pick's pictures, drawn under the pick on show at a hundredth of their size (the user on
+       the TV, 1 December 2026: "la transición del carrusel se siente poco fluida"). Kodi uploads a
+       texture to the GPU the first time it draws it (CGUITextureGLES::Begin calls LoadToGPU:
+       glTexImage2D of the whole picture, on the drawing thread), and it does not draw a layer at
+       nothing (CGUIControl culls alpha 0.01 and under): the next layer waits so, decoded but not
+       uploaded, and the fade's first frame paid its backdrop's upload (1280x720, 3.5 MB), its 300th ms
+       the next text's logo. These draw them as each loads, the moment the list moved, long before the
+       next fade, covered by the pick on show and the scrims. Kodi 22 decodes a background picture for
+       the control that asks (CGUILargeTextureManager: one decode per path, width, height and aspect
+       ratio, a control under 8 px asking for the screen's size), so each asks as its layer does, the
+       backdrop 1920x900 scaled and the logo 900x96 kept, and a zoom about the corner draws it at a
+       hundredth (as HalfSize): one decode, one texture, for both. Until then they were 2 px controls,
+       which Kodi 22 decoded a second time, apart, and uploaded in vain. The tone is a texture of the
+       skin's, one by its path whatever the size. -->
   <include name="CarouselPreload">
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>2</width>
-      <height>2</height>
-      <texture background="true">$INFO[Container(5050).ListItem(1).Art(fanart)]</texture>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>2</width>
-      <height>2</height>
-      <texture>$INFO[Container(5050).ListItem(1).Property(tone),fallback/tone-,.jpg]</texture>
-      <visible>String.IsEmpty(Container(5050).ListItem(1).Art(fanart))</visible>
-    </control>
-    <control type="image">
-      <left>0</left>
-      <top>0</top>
-      <width>2</width>
-      <height>2</height>
-      <texture background="true">$INFO[Container(5050).ListItem(1).Art(clearlogo)]</texture>
-      <visible>!String.IsEmpty(Container(5050).ListItem(1).Art(clearlogo))</visible>
+    <control type="group">
+      <animation effect="zoom" start="1" end="1" center="0,0" time="0" condition="true">Conditional</animation>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>900</height>
+        <texture background="true">$INFO[Container(5050).ListItem(1).Art(fanart)]</texture>
+        <aspectratio>scale</aspectratio>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>1920</width>
+        <height>900</height>
+        <texture>$INFO[Container(5050).ListItem(1).Property(tone),fallback/tone-,.jpg]</texture>
+        <aspectratio>stretch</aspectratio>
+        <visible>String.IsEmpty(Container(5050).ListItem(1).Art(fanart))</visible>
+      </control>
+      <control type="image">
+        <left>0</left>
+        <top>0</top>
+        <width>900</width>
+        <height>96</height>
+        <texture background="true">$INFO[Container(5050).ListItem(1).Art(clearlogo)]</texture>
+        <aspectratio align="left" aligny="bottom">keep</aspectratio>
+        <visible>!String.IsEmpty(Container(5050).ListItem(1).Art(clearlogo))</visible>
+      </control>
     </control>
   </include>
 
