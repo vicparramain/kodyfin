@@ -200,17 +200,22 @@
        Keys: Left from a row's first card, or Back from a place's content, reach it on the place on
        show (9009 finds it); Up and Down go from icon to icon; Right or Back go into the content
        ($PARAM[down]: where the focus was, or a new place's first item).
-       Resting on another place's icon opens that place, the focus staying on the rail, as Google
-       TV's tabs do: the icon tells service.kodyfin as it takes the focus (NotifyAll), and the
-       service, should the focus still be there 350 ms later (kodyfin.rail.REST), names the place in
-       Window(Home)'s kodyfin.rail.go and focuses 9010, which opens it (no word while kodyfin.rail.stay
-       names the place: its window is on its way, and a second RunScript would open a second Buscar
-       or Ajustes before the first one says it is there). OK does the same at once,
-       through the same relay; OK on the place on show goes into its content. Passing an icon with
-       Up and Down opens nothing. A window opened so finds its place in kodyfin.rail.stay and puts
-       the focus on its icon from its first frame (Home through its 5093, the video window's 9900,
-       Buscar's and Ajustes' onload and Python); till then this icon looks focused already, so the
-       look carries over from window to window, and the window fades in without its rise.
+       Resting on another place's icon opens that place: the icon tells service.kodyfin as it takes
+       the focus (NotifyAll), and the service, should the focus still be there 350 ms later
+       (kodyfin.rail.REST), names the place in Window(Home)'s kodyfin.rail.go and focuses 9010, which
+       opens it (no word while kodyfin.rail.stay names the place: its window is on its way, and a
+       second RunScript would open a second Buscar or Ajustes before the first one says it is there).
+       OK does the same at once, through the same relay; OK on the place on show goes into its
+       content. Passing an icon with Up and Down opens nothing. The place takes the focus as soon as
+       it can (the user, 1 December 2026: "al cambiar de botón en el dock, la página no toma el
+       foco"), on its first item: Inicio from its start on the first row's first title, the apps'
+       first tile (Home's 5091), Buscar's keyboard on "a", Mi lista's first title of its first row
+       (view 57: rows back at their first titles, the focus once this version's titles are in),
+       Ajustes' first section; Left from there comes back to the icon. Until then the icon keeps it:
+       a window opened so finds its place in kodyfin.rail.stay (the video window's 9900 while the
+       listing loads, Buscar's and Ajustes' onload till their Python moves it in), and this icon
+       looks focused from the window's first frame, so the white pill carries over from window to
+       window and hands over to the page's ring at once; the window fades in without its rise.
        Buttons 9001 (Buscar), 9003 (Inicio), 9002 (Mi lista), 9005 (Ajustes), as the top bar's
        were. kodyfin.rail.place (Window(Home)) names the place last on show, which the video
        window's pages mark (an item page opened from Buscar keeps Buscar's). -->
@@ -218,6 +223,7 @@
     <param name="search_here" default="false"/>
     <param name="home_here" default="false"/>
     <param name="mylist_here" default="false"/>
+    <param name="games_here" default="false"/>
     <param name="settings_here" default="false"/>
     <param name="down" default="9900"/>
     <param name="back_if" default="true"/>
@@ -233,7 +239,10 @@
             <onclick condition="![$PARAM[search_here]]">SetFocus(9010)</onclick>
           </control>
         </control>
+        <!-- With Juegos, Inicio, Mi lista and Juegos sit centred, 39 px higher (the skin setting kodyfin.games,
+             kept across starts, so no window draws the rail otherwise) -->
         <control type="group">
+          <animation effect="slide" end="0,-39" time="240" tween="cubic" easing="out" condition="$EXP[RailHasGames]">Conditional</animation>
           <include content="RailLook"><param name="id" value="9003"/><param name="top" value="469"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
           <control type="button" id="9003">
             <include content="RailButton"><param name="top" value="469"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
@@ -244,19 +253,34 @@
           </control>
         </control>
         <control type="group">
+          <animation effect="slide" end="0,-39" time="240" tween="cubic" easing="out" condition="$EXP[RailHasGames]">Conditional</animation>
           <include content="RailLook"><param name="id" value="9002"/><param name="top" value="547"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
           <control type="button" id="9002">
-            <include content="RailButton"><param name="top" value="547"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="547"/><param name="up" value="9003"/><param name="down" value="9004"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[mylist_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">NotifyAll(service.kodyfin,rail.mylist)</onfocus>
             <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[mylist_here]]">SetProperty(kodyfin.rail.go,mylist,home)</onclick>
             <onclick condition="![$PARAM[mylist_here]]">SetFocus(9010)</onclick>
           </control>
         </control>
+        <!-- Juegos (docs/retro.md): a game pad after Mi lista, while Juegos has something to list -->
+        <control type="group">
+          <visible>$EXP[RailHasGames]</visible>
+          <animation effect="slide" end="0,-39" time="240" tween="cubic" easing="out" condition="$EXP[RailHasGames]">Conditional</animation>
+          <include content="RailLook"><param name="id" value="9004"/><param name="top" value="625"/><param name="place" value="games"/><param name="here" value="$PARAM[games_here]"/></include>
+          <control type="button" id="9004">
+            <include content="RailButton"><param name="top" value="625"/><param name="up" value="9002"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <visible>$EXP[RailHasGames]</visible>
+            <onfocus condition="![$PARAM[games_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games)">NotifyAll(service.kodyfin,rail.games)</onfocus>
+            <onclick condition="$PARAM[games_here]">SetFocus($PARAM[down])</onclick>
+            <onclick condition="![$PARAM[games_here]]">SetProperty(kodyfin.rail.go,games,home)</onclick>
+            <onclick condition="![$PARAM[games_here]]">SetFocus(9010)</onclick>
+          </control>
+        </control>
         <control type="group">
           <include content="RailLook"><param name="id" value="9005"/><param name="top" value="978"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
           <control type="button" id="9005">
-            <include content="RailButton"><param name="top" value="978"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="978"/><param name="up" value="9004"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[settings_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">NotifyAll(service.kodyfin,rail.settings)</onfocus>
             <onclick condition="$PARAM[settings_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[settings_here]]">SetProperty(kodyfin.rail.go,settings,home)</onclick>
@@ -264,32 +288,58 @@
           </control>
         </control>
         <!-- The place kodyfin.rail.go names opens, unless it is on show: OK on its icon and the
-             service's rest come here. Kodi checks these conditions before the first action runs,
-             and the focus goes back to the icon: in this window after Mi lista's Container.Update
-             or while a script starts its window, in the new one when Kodi opened one (Home, the
-             video window), which has put it there already. Mi lista in the video window is a new
-             page under the rail, whose icon keeps the focus (no kodyfin.rail.stay: no window opens). -->
+             service's rest come here. Kodi checks these conditions before the first action runs.
+             The focus goes into the place, on its first item, as soon as it can:
+             - Inicio: Home opens from its start (5091, as the TV's Home key does) on the first row's
+               first title; nothing here puts it back on the icon, which in Home would run after.
+             - Mi lista from another window: the icon keeps it while the listing comes (the video
+               window's 9900 reads kodyfin.rail.stay), then view 57 takes it. From another page of
+               the video window, a Container.Update: the page's view takes the focus first and passes
+               it on to nothing (kodyfin.back for an item page's, kodyfin.leaving for a person page's),
+               so Kodi gives it to the next page's view, 57, as its listing comes (CGUIMediaWindow
+               moves it only from a view): the top bar's way to Mi lista.
+             - Juegos as Mi lista: its first game, or Enviar juegos (8353) while it has none.
+             - Buscar and Ajustes: the icon keeps it in this window while the script starts its
+               window, which opens with it there (onload) and moves it in (searchwindow.py,
+               settingswindow.py). -->
         <control type="button" id="9010">
           <visible allowhiddenfocus="true">false</visible>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search) + ![$PARAM[search_here]]">SetProperty(kodyfin.rail.stay,search,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search) + ![$PARAM[search_here]]">RunScript(plugin.video.kodyfin,search)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + ![$PARAM[home_here]]">SetProperty(kodyfin.rail.stay,home,home)</onfocus>
-          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + ![$PARAM[home_here]]">SetProperty(kodyfin.homefocus,5093,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + ![$PARAM[home_here]]">SetProperty(kodyfin.homefocus,5091,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + ![$PARAM[home_here]]">ActivateWindow(home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]]">SetProperty(kodyfin.rail.place,mylist,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.railfrom,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.back,1,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">SetProperty(kodyfin.leaving,1,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">SetFocus(50)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">Container.Update(plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)])</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.back,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.leaving,videos)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + !Window.IsActive(videos)">SetProperty(kodyfin.rail.stay,mylist,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + ![$PARAM[mylist_here]] + !Window.IsActive(videos)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]]">SetProperty(kodyfin.rail.place,games,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.railfrom,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">SetProperty(kodyfin.back,1,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">SetProperty(kodyfin.leaving,1,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">SetFocus(50)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">Container.Update(plugin://plugin.video.kodyfin/?page=games&amp;t=$INFO[System.Time(hh:mm:ss)])</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.back,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + Window.IsActive(videos)">ClearProperty(kodyfin.leaving,videos)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + !Window.IsActive(videos)">SetProperty(kodyfin.rail.stay,games,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + ![$PARAM[games_here]] + !Window.IsActive(videos)">ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=games&amp;t=$INFO[System.Time(hh:mm:ss)],return)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings) + ![$PARAM[settings_here]]">SetProperty(kodyfin.rail.stay,settings,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings) + ![$PARAM[settings_here]]">$VAR[AjustesAction]</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search)">SetFocus(9001)</onfocus>
-          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home)">SetFocus(9003)</onfocus>
-          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist)">SetFocus(9002)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + [$PARAM[home_here]]">SetFocus(9003)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + [[$PARAM[mylist_here]] | !Window.IsActive(videos)]">SetFocus(9002)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + [[$PARAM[games_here]] | !Window.IsActive(videos)]">SetFocus(9004)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings)">SetFocus(9005)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search) + [$PARAM[search_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + [$PARAM[home_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + [$PARAM[mylist_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),games) + [$PARAM[games_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings) + [$PARAM[settings_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus>ClearProperty(kodyfin.rail.go,home)</onfocus>
         </control>
@@ -1638,9 +1688,13 @@
        lista marked Mi lista for that moment (170 ms on the TV: the user's "el botón de inicio salta
        visualmente a mi lista y luego vuelve a inicio", 1 December 2026). -->
   <expression name="MylistPageOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</expression>
-  <expression name="RailMylist">$EXP[MylistPageOn] | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
-  <expression name="RailSearch">!$EXP[MylistPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
-  <expression name="RailHome">!$EXP[RailMylist] + !String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
+  <!-- Juegos marks its own place while it is the page, whatever place it was opened from -->
+  <expression name="GamesPageOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
+  <expression name="RailHasGames">Skin.HasSetting(kodyfin.games)</expression>
+  <expression name="RailMylist">!$EXP[GamesPageOn] + [$EXP[MylistPageOn] | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)]</expression>
+  <expression name="RailGames">$EXP[GamesPageOn] | [!$EXP[MylistPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),games)]</expression>
+  <expression name="RailSearch">!$EXP[MylistPageOn] + !$EXP[GamesPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
+  <expression name="RailHome">!$EXP[RailMylist] + !$EXP[RailGames] + !String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <!-- A page of ours is drawn only while its listing is the window's: the video window keeps the
        last listing's properties when it closes, and opened for another page it drew the last one
        (a series left a minute ago) for a moment before the new one came. The plugin publishes the
@@ -1686,7 +1740,10 @@
        Kodi multiplies a control's animations and keeps a window opening's end applied until the
        window closes:
        - a rest on the rail (kodyfin.rail.going, as PageClose): in over 180 ms as it begins, away over
-         220 ms once the next place clears the name (Home's onload);
+         220 ms once the next place clears the name (Home's onload); and the remote's Home while the
+         companion's cover hides Google TV's home (kodyfin.entry cover, service.kodyfin's homeapps.py):
+         in under that cover, unseen, so Inicio goes back to its start out of sight, and away over 220 ms
+         as Inicio rises (kodyfin.entry rise), the companion's cover gone at once over the same ground;
        - the window's own opening (away over 200 ms) and closing (in over 160 ms; not on a rest, after
          which the window leaves with no close animation and the first cover is already in: its
          opening's end, reset then, leaves it whole under that one). -->
@@ -1697,8 +1754,8 @@
       <width>1920</width>
       <height>1080</height>
       <texture colordiffuse="ground">white.png</texture>
-      <animation effect="fade" start="100" end="0" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
-      <animation effect="fade" start="0" end="100" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+      <animation effect="fade" start="100" end="0" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) + !String.IsEqual(Window(Home).Property(kodyfin.entry),cover)">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | String.IsEqual(Window(Home).Property(kodyfin.entry),cover)">Conditional</animation>
     </control>
     <control type="image">
       <left>0</left>
