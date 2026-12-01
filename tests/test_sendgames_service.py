@@ -14,7 +14,7 @@ from pathlib import Path
 import kodicalls
 import pytest
 
-from kodyfin import sendgames
+from kodyfin import games, lockfree, sendgames
 
 ROOT = Path(__file__).resolve().parent.parent
 SERVICE = ROOT / "addons" / "service.kodyfin"
@@ -81,10 +81,10 @@ def kodi(monkeypatch, tmp_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.PORTS, module.LISTEN = (0,), "127.0.0.1"  # a free port, on loopback only
-    monkeypatch.setattr(sendgames, "ANDROID_STORAGE", str(tmp_path / "no-android"))
+    monkeypatch.setattr(games, "ANDROID_STORAGE", str(tmp_path / "no-android"))
     fake.module = module
     fake.service = module.SendGames(quiet_for=120)
-    fake.root = Path(sendgames.games_root(xbmcvfs.translatePath))
+    fake.root = Path(games.library_root(xbmcvfs.translatePath))
     yield fake
     fake.service.stop()
 
@@ -192,9 +192,13 @@ def test_the_server_starts_by_itself_only_quiet_and_with_a_browser_paired(kodi):
     assert kodi.service.bridge is not None
 
 
-def test_the_intake_hears_of_a_batch(kodi):
-    kodi.service.host.scan()
-    assert kodi.builtins == ["NotifyAll(service.kodyfin,games.scan)"]
+def test_the_intake_hears_of_a_batch_and_its_files(kodi):
+    names = ["Final Fantasy VII (Spain) (Disc 1).chd", 'Odd, "quoted" \\ name.nes', "Pokémon.gb"]
+    kodi.service.host.scan(names)
+    [command] = kodi.builtins
+    function, params = lockfree.split_builtin(command)  # as Kodi splits it
+    assert function == "notifyall" and params[:2] == ["service.kodyfin", "games.scan"]
+    assert json.loads(params[2]) == {"files": names}  # what the intake's note_finished reads
 
 
 def test_notifications_reach_the_thread(kodi):
