@@ -103,8 +103,20 @@ WIZARD_SETTINGS = {
 }
 
 
+# Game cores' options a TV session may try and put back (tools/tvnight.py games n64); none is a secret
+CORE_SETTINGS = {
+    "game.libretro.mupen64plus-nx": {"mupen64plus-cpucore", "mupen64plus-rsp-plugin", "mupen64plus-rdp-plugin",
+                                     "mupen64plus-ThreadedRenderer", "mupen64plus-EnableCopyColorFromRDRAM"},
+    "game.libretro.parallel_n64": {"parallel-n64-cpucore", "parallel-n64-rspplugin", "parallel-n64-gfxplugin"},
+}
+
+
+def known_setting(addon_id, key):
+    return key in WIZARD_SETTINGS.get(addon_id, ()) or key in CORE_SETTINGS.get(addon_id, ())
+
+
 def setting(addon_id, key, value):
-    if key not in WIZARD_SETTINGS.get(addon_id, ()):
+    if not known_setting(addon_id, key):
         check_id(addon_id)
     xbmcaddon.Addon(addon_id).setSetting(key, value)
     return f"set {addon_id} {key}"
@@ -113,8 +125,8 @@ def setting(addon_id, key, value):
 def get_setting(addon_id, key):
     """One of the settings above, read (none is a secret): tools/dev.py kodisettings keeps what
     they were, to put them back."""
-    if key not in WIZARD_SETTINGS.get(addon_id, ()):
-        raise ValueError(f"refusing {addon_id} {key!r}: only the setup wizard's settings")
+    if not known_setting(addon_id, key):
+        raise ValueError(f"refusing {addon_id} {key!r}: only the setup wizard's settings and the cores' tried ones")
     return f"value {json.dumps(xbmcaddon.Addon(addon_id).getSetting(key))}"
 
 

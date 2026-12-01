@@ -43,6 +43,34 @@
     <onstart>SetProperty(kodyfin.listv,$INFO[Container.Property(kodyfin.v)],videos)</onstart>
     <stop>!Window.IsActive(videos) | !String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEmpty(Container.Property(kodyfin.v)) | String.IsEqual(Window(videos).Property(kodyfin.listv),Container.Property(kodyfin.v))</stop>
   </timer>
+  <!-- A page shows once the video window has done opening on it (Includes.xml's PageCurrent): 9900
+       clears kodyfin.opening as Kodi focuses it after the page's listing. Should a page be listed with
+       nothing to clear it (the window opened on another add-on's listing, then ours came by
+       Container.Update), this clears it a second later. -->
+  <timer>
+    <name>pageopening</name>
+    <description>Show a page the video window never finished opening on</description>
+    <start>Window.IsActive(videos) + !String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <onstop condition="Window.IsActive(videos) + !String.IsEmpty(Window(videos).Property(kodyfin.opening))">ClearProperty(kodyfin.opening,videos)</onstop>
+    <stop>String.IsEmpty(Window(videos).Property(kodyfin.opening)) | !Window.IsActive(videos) | Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(pageopening),1)</stop>
+  </timer>
+  <!-- The focus left on the video window's hidden default after a page's listing came: a Back while
+       a page was still fading in hid its focused button, Kodi gave 9900 the focus while the listing
+       loaded, and 9900 had no page then to send it to (the probe's series-similar-quick: the keys
+       went nowhere). Once the page is on show it goes where 9900 sends it as a page opens. -->
+  <timer>
+    <name>pagefocus</name>
+    <description>Give a page the focus its window's default kept while the page loaded</description>
+    <start>Window.IsActive(videos) + Control.HasFocus(9900) + !System.HasActiveModalDialog + !String.IsEmpty(Container.Property(kodyfin.page)) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath) + String.IsEmpty(Window(videos).Property(kodyfin.opening)) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games)</start>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onstart>
+    <onstart condition="String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onstart>
+    <stop>!Control.HasFocus(9900) | !Window.IsActive(videos)</stop>
+  </timer>
   <!-- Inicio's notice (Home.xml, mockup 83): what arrived in Seguir viendo, shown 8 s once Inicio is
        on show, then put away (kodyfin.noticeoff: the text stays while it fades out), so it never
        comes back. The plugin clears noticeoff with each new one. -->
@@ -198,13 +226,13 @@
     <onstart>Action(PreviousMenu)</onstart>
     <stop>!Window.IsActive(music) + !Window.IsActive(pictures) + !Window.IsActive(weather) + ![Window.IsActive(videos) + [String.StartsWith(Container.FolderPath,videodb://) | String.StartsWith(Container.FolderPath,library://) | String.StartsWith(Container.FolderPath,sources://) | [String.IsEmpty(Container.FolderPath) + Integer.IsGreater(Container.NumItems,0)]]]</stop>
   </timer>
-  <!-- The rail (Rail in Includes.xml): Mi lista opened from another page of the video window (a
+  <!-- The rail (Rail in Includes.xml): Mi lista or Juegos opened from another page of the video window (a
        Container.Update, no window opening) comes in once its listing is the page's; any rest's name
        still set after 4 s goes, so no page stays faded -->
   <timer>
     <name>railarrived</name>
-    <description>Mi lista under the rail: its page fades in once its listing is the page's</description>
-    <start>String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist) + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
+    <description>Mi lista or Juegos under the rail: its page fades in once its listing is the page's</description>
+    <start>[[String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist) + String.IsEqual(Container.Property(kodyfin.page),mylist)] | [String.IsEqual(Window(Home).Property(kodyfin.rail.going),games) + String.IsEqual(Container.Property(kodyfin.page),games)]] + Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)</start>
     <onstart>ClearProperty(kodyfin.rail.going,home)</onstart>
     <stop>String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</stop>
   </timer>
