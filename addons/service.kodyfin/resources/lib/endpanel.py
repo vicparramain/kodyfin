@@ -23,12 +23,11 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import dailyrows, duplicates, filmend, jellyfin, logo, ratings, rows, serverindex, tmdb
+from resources.lib.nolock import HOME  # Window(Home) without the GUI lock
 
-HOME = xbmcgui.Window(10000)
 PLUGIN = "plugin.video.kodyfin"
 PLUGIN_PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PLUGIN_PROFILE + serverindex.FILENAME
@@ -209,6 +208,5 @@ class EndPanel(object):
             self.subject, self.found = None, None
         self.asked = False
         self.published_for = None
-        for key in filmend.keys():
-            HOME.clearProperty(PREFIX + key)
+        HOME.clear(PREFIX + key for key in filmend.keys())
 

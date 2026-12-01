@@ -26,10 +26,10 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import weather
+from resources.lib.nolock import HOME as HOME_WINDOW  # Window(Home) without the GUI lock
 
 HOME = 10000
 PLUGIN = "plugin.video.kodyfin"
@@ -184,7 +184,7 @@ class Weather(object):
         values = weather.present(self.state, time.time(), conditions=self.conditions(),
                                  clock24="%H" in xbmc.getRegion("time"),
                                  meridiem=meridiem if len(meridiem) == 2 else ("AM", "PM"))
-        home = xbmcgui.Window(HOME)
+        home = HOME_WINDOW
         for name, value in values.items():
             if self.published is None or self.published.get(name) != value:
                 if value:

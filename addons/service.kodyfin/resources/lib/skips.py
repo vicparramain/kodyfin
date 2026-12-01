@@ -31,14 +31,13 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import endcredits, jellyfin, jobs, pages, recap, segmentcache, segments, segmentsources, skipping
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 from resources.lib.recaps import reading_order
 from resources.lib.recaps import store as dialogue_store
 
-HOME = xbmcgui.Window(10000)
 PLUGIN = "plugin.video.kodyfin"
 PLUGIN_PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 CACHE_PATH = PLUGIN_PROFILE + segmentcache.FILENAME
@@ -330,7 +329,7 @@ class Skips(object):
         if HOME.getProperty(HOLD) and not self.held_at:
             self.held_at = now
         self.ahead(position)
-        if xbmc.getCondVisibility("Player.Paused"):
+        if holds("Player.Paused"):
             return None  # nothing comes due while paused: the loop keeps its half second
         return self.session.next_in(position)
 
@@ -376,7 +375,7 @@ class Skips(object):
             return
         if self.dialogue_from is None or position < self.dialogue_from:
             self.dialogue_from = position
-        if position - self.dialogue_from < DIALOGUE_AFTER or xbmc.getCondVisibility("Player.Paused"):
+        if position - self.dialogue_from < DIALOGUE_AFTER or holds("Player.Paused"):
             return
         self.dialogue_asked = True
         session = self.session
@@ -501,7 +500,7 @@ class Skips(object):
         except RuntimeError:
             playing_file = None
         HOME.setProperty(SWITCHING, "1")
-        if not xbmc.getCondVisibility("Player.Paused"):
+        if not holds("Player.Paused"):
             player.pause()  # a toggle
         self.switch = (time.monotonic(), playing_file, pages.seconds(ticks))
         xbmc.executebuiltin(PLAY.format(PLUGIN, item_id, ticks))
@@ -512,7 +511,7 @@ class Skips(object):
             return
         started, old_file, target = self.switch
         done = time.monotonic() - started > SWITCH_WAIT
-        if not done and player.isPlayingVideo() and not xbmc.getCondVisibility("Player.Paused"):
+        if not done and player.isPlayingVideo() and not holds("Player.Paused"):
             try:
                 playing_file, position = player.getPlayingFile(), player.getTime()
             except RuntimeError:
@@ -612,8 +611,7 @@ class Skips(object):
 
     @classmethod
     def clear_properties(cls):
-        for key in cls.keys():
-            HOME.clearProperty(key)
+        HOME.clear(cls.keys())
 
     @staticmethod
     def keys():
