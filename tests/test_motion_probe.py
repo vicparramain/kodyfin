@@ -103,3 +103,54 @@ def test_a_frame_that_comes_late_is_kodi_drawing_nothing():
     run.analyse()
     stalls = of_kind(run.findings, "stall")
     assert len(stalls) == 1 and "no frame for 183 ms" in stalls[0]["detail"]
+
+
+def eased(travel, curve):
+    """Offsets frame by frame (30 a second) of a 240 ms move of travel kept pixels: Kodi's cubic
+    tweens, and Kodi's playback of an ease-out (the same tween on the time reversed)."""
+    offsets = []
+    for k in range(1, 10):
+        t = min(1.0, k * FRAME / 0.24)
+        done = {"out": 1 - (1 - t) ** 3, "played back": t ** 3,
+                "inout": 4 * t ** 3 if t < 0.5 else 1 - 4 * (1 - t) ** 3}[curve]
+        offsets.append(int(round(travel * done)))
+    return offsets
+
+
+def glide_run(moves, travel=90):
+    """A textured page taller than the screen, scrolled by each move in turn (down: the content rises,
+    up: it comes back), with still frames between, and a press just before each move."""
+    texture = (np.random.RandomState(2).rand(HEIGHT + travel + 4, WIDTH) * 200 + 30).astype(np.uint8)
+    offsets, presses = [0] * 10, []
+    for label, direction, curve in moves:
+        presses.append(((len(offsets) - 0.5) * FRAME, label))
+        start = offsets[-1]
+        offsets.extend(start + direction * step for step in eased(travel, curve))
+        offsets.extend([offsets[-1]] * 12)
+    frames = np.stack([np.repeat(texture[offset:offset + HEIGHT, :, None], 3, axis=2) for offset in offsets])
+    run = probe.Run("glide", frames, [index * FRAME for index in range(len(frames))], [], [(0.0, "start")], [],
+                    (1600, 900), presses)
+    run.analyse()
+    return run
+
+
+def test_a_slide_that_eases_out_and_its_playback_that_stops_dead():
+    # Kodi plays a reversible Conditional slide back with the same tween on the time reversed: an
+    # ease-out down comes back up easing in, fastest in its last frames (the user's "salto abrupto")
+    run = glide_run([("down#1", 1, "out"), ("up#1", -1, "played back")])
+    down, up = run.glides
+    assert down["curve"] == "eases out"
+    assert up["curve"] == "eases in: stops dead"
+    assert down["travel"] == pytest.approx(-432, abs=10) and up["travel"] == pytest.approx(432, abs=10)
+    assert run.mirrors()[0].startswith("differs")
+
+
+def test_a_slide_back_that_eases_out_too_mirrors_the_one_there():
+    run = glide_run([("down#1", 1, "out"), ("up#1", -1, "out")])
+    assert [glide["curve"] for glide in run.glides] == ["eases out", "eases out"]
+    assert run.mirrors()[0].startswith("mirrors")
+
+
+def test_an_inout_slide_is_its_own_mirror():
+    run = glide_run([("down#1", 1, "inout"), ("up#1", -1, "inout")])
+    assert [glide["curve"] for glide in run.glides] == ["even (in and out)", "even (in and out)"]
