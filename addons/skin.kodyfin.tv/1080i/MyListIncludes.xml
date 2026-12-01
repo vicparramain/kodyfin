@@ -389,7 +389,7 @@
         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[ListOnShows] + $EXP[ListHasMovies]">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[ListHasMovies]">Conditional</animation>
-          <animation effect="fade" start="100" end="0" time="160" condition="$EXP[ListOnShows]">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="$EXP[ListOnShows]"/></include>
           <include content="ListRowTitle">
             <param name="top" value="454"/>
             <param name="label" value="$LOCALIZE[31241]"/>

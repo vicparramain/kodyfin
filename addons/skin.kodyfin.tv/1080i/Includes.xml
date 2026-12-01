@@ -817,7 +817,7 @@
             <width>248</width>
             <height>368</height>
             <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -875,7 +875,7 @@
           <width>248</width>
           <height>368</height>
           <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-          <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+          <include>RingFade</include>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
       </control>
@@ -908,7 +908,7 @@
             <width>360</width>
             <height>206</height>
             <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -973,7 +973,7 @@
             <width>248</width>
             <height>368</height>
             <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -1047,7 +1047,7 @@
             <width>360</width>
             <height>184</height>
             <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -1165,7 +1165,7 @@
             <width>360</width>
             <height>184</height>
             <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -1219,11 +1219,61 @@
   </include>
 
   <!-- ===== Focus: zoom to 1.06 with a 4 px white ring, 160 ms ease out ===== -->
+  <!-- And back as the focus leaves, the same way (the user, 1 December 2026: "subir se siente
+       extraño, como con un salto abrupto"): without an Unfocus animation Kodi drops a finished Focus
+       one at once, so Up from a row to a page's buttons, the carousel's Ver ficha or the top bar
+       snapped its card back to its size and took its ring in one frame, where Down had zoomed it in.
+       Kodi sends Unfocus to every control of a list item's focused layout (CGUIListGroup::
+       SetFocusedItem) as its list loses the focus, and to the item left along a row, which it keeps
+       drawing with that layout while the animation runs; a press back within it reverses the Focus
+       one where it is (CGUIControl::QueueAnimation), so quick moves never jump. -->
 
   <include name="FocusZoom">
     <param name="center"/>
     <definition>
       <animation effect="zoom" start="100" end="106" center="$PARAM[center]" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+      <animation effect="zoom" start="106" end="100" center="$PARAM[center]" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
+    </definition>
+  </include>
+  <!-- A focused item's ring: in with the focus, out as it leaves, along the row (Unfocus) or off the
+       row (Hidden: the ring shows only while its list has the focus, as Kodi draws an unfocused
+       list's current item with its focused layout) -->
+  <include name="RingFade">
+    <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+    <animation effect="fade" start="100" end="0" time="160">Unfocus</animation>
+    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+  </include>
+
+  <!-- A move that mirrors itself: to offset while condition holds and back once it stops, easing out
+       both ways (the user, 1 December 2026: going down felt natural, going up "como con un salto
+       abrupto"). Kodi plays a reversible Conditional animation back with its own tween on the time
+       reversed (CAnimation::UpdateState, CAnimEffect::Calculate), so an ease-out rise came back
+       easing in, fastest in its last frame, and stopped dead (tools/motion_probe.py's glides: down
+       -211 -130 -67 -24 -5 px a frame, up +5 +38 +86 +154 +149). Two slides that are not reversible
+       instead: the one there while the condition holds, the one back from its end once it stops; the
+       one that holds as the window opens starts applied, so nothing moves then. A press the other way
+       within the move starts the move back from the far end: 100 ms into a 240 ms rise that is a
+       fifth of it, 150 ms in a twentieth; keys come further apart. -->
+  <include name="Rise">
+    <param name="offset"/>
+    <param name="condition"/>
+    <param name="time" default="240"/>
+    <definition>
+      <animation effect="slide" end="$PARAM[offset]" time="$PARAM[time]" tween="cubic" easing="out" reversible="false" condition="$PARAM[condition]">Conditional</animation>
+      <animation effect="slide" start="$PARAM[offset]" end="0,0" time="$PARAM[time]" tween="cubic" easing="out" reversible="false" condition="![$PARAM[condition]]">Conditional</animation>
+    </definition>
+  </include>
+  <!-- A row that fades as the rows rise past it (240 ms, in and out) and comes back as they fall: out
+       over the move's first 160 ms, back over its last 160, the way out played backwards. A reversible
+       fade came back over the move's first 160 ms, so on Up the row showed at its far place, over
+       the hero's text, before it moved (Mi lista's Películas at 40 % over the title 70 ms after the
+       key, where Down had it at 30 % half way). A press back within the move starts the fade from
+       nothing. -->
+  <include name="FadeAway">
+    <param name="condition"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="160" reversible="false" condition="$PARAM[condition]">Conditional</animation>
+      <animation effect="fade" start="0" end="100" delay="80" time="160" reversible="false" condition="![$PARAM[condition]]">Conditional</animation>
     </definition>
   </include>
 
@@ -2518,7 +2568,8 @@
           <width>188</width>
           <height>188</height>
           <texture colordiffuse="text">shapes/ring-r84.png</texture>
-          <animation effect="zoom" start="100" end="106" center="106,96" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <include content="FocusZoom"><param name="center" value="106,96"/></include>
+          <include>RingFade</include>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
       </focusedlayout>
