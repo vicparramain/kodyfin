@@ -16,6 +16,15 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "addons" / "plugin.video.kodyfin"
 STAMP = pagecache.stamp(1, 2, "es", 3, "Oscuro-azul")
 ID = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+# The wall clock moved to today's local noon, still running, for the tests and for pagecache's own
+# clock: a kept page ages by the day too, so a clock read just after midnight made a page kept twenty
+# minutes before "yesterday's" (the suite failed between 00:00 and 00:20)
+OFFSET = time.mktime(time.localtime()[:3] + (12, 0, 0, 0, 0, -1)) - time.time()
+
+
+def clock():
+    """For the tests that pass their own now: the others compare with files' times, the real clock's."""
+    return time.time() + OFFSET
 
 
 def made(found, minutes_ago=0.0, now=None):
@@ -103,7 +112,7 @@ def test_an_entry_reads_back_and_a_broken_one_is_none(tmp_path):
 
 
 def test_a_page_lists_as_kept_then_again_while_made_anew_then_never():
-    now = time.time()
+    now = clock()
     page = ("page", "item")
     assert pagecache.verdict(made(page, 0.5, now), STAMP, (0, 0), now) == "fresh"
     assert pagecache.verdict(made(page, 10, now), STAMP, (0, 0), now) == "stale"
@@ -111,14 +120,14 @@ def test_a_page_lists_as_kept_then_again_while_made_anew_then_never():
 
 
 def test_a_list_of_cards_is_good_a_short_while_and_never_made_in_the_background():
-    now = time.time()
+    now = clock()
     row = ("row", "similar")
     assert pagecache.verdict(made(row, 20, now), STAMP, (0, 0), now) == "fresh"
     assert pagecache.verdict(made(row, pagecache.ROW_MAX_AGE / 60 + 1, now), STAMP, (0, 0), now) is None
 
 
 def test_another_code_language_setting_or_theme_lists_nothing_kept():
-    now = time.time()
+    now = clock()
     entry = made(("page", "item"), 1, now)
     for other in (pagecache.stamp(9, 2, "es", 3, "Oscuro-azul"), pagecache.stamp(1, 2, "en", 3, "Oscuro-azul"),
                   pagecache.stamp(1, 2, "es", 4, "Oscuro-azul"), pagecache.stamp(1, 2, "es", 3, "Claro-azul")):
@@ -126,7 +135,7 @@ def test_another_code_language_setting_or_theme_lists_nothing_kept():
 
 
 def test_a_change_ends_what_was_begun_before_it():
-    now = time.time()
+    now = clock()
     page, row = made(("page", "item"), 1, now), made(("row", "episodes"), 1, now)
     before, after = now - 120, now - 30
     # Everything (EPOCH)
