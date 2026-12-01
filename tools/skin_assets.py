@@ -1069,16 +1069,19 @@ def inicio(lines):
 
     def awake(k, spec):
         """Row k is worked out every frame (INICIO_AWAKE): from the row above the focus to
-        INICIO_AWAKE under it. Asleep it still loads what the timers' steps give it (allowhiddenfocus).
-        Bibliotecas, which names the library rows, stays awake while Ajustes hides it: disabled then,
-        a hidden list could not take the focus, and so would load nothing. Read every frame for every
-        row: two plain comparisons."""
+        INICIO_AWAKE under it, and while it is the preload's step (kodyfin.home.next names it until
+        the next step, after it has loaded): asleep it would still load (allowhiddenfocus), but its
+        cards' layouts and pictures would wait for the walk that wakes it, a row a key; awake for the
+        step, they are made while nobody presses a key, and stay while it sleeps (hiding frees
+        nothing). Bibliotecas, which names the library rows, stays awake while Ajustes hides it:
+        disabled then, a hidden list could not take the focus, and so would load nothing. Read every
+        frame for every row: a few plain comparisons, none of the held copies."""
         window = ["!Integer.IsGreater({},{})".format(at, k + 1)]
         if k > INICIO_AWAKE:
             window.append("Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AWAKE))
-        terms = [" + ".join(window)]
+        terms = ["[{}]".format(" + ".join(window)), "String.IsEqual({},{})".format(home("kodyfin.home.next"), spec.id)]
         if spec.id in FEEDS_OTHERS and spec.hide:
-            terms = ["[{}]".format(terms[0]), hidden(spec.id)]
+            terms.append(hidden(spec.id))
         return " | ".join(terms)
 
     def copies(spec, tag, condition):
