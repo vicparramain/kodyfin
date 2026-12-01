@@ -1,0 +1,307 @@
+"""Buscar's window with the user's services (searchwindow.py, boards L39 and L39b) on the computer, with
+stand-ins for Kodi's modules: the library's titles show first and the services' after them, with their
+captions and the row's note; a row the user is moving along keeps its place as they come; one put aside
+leaves at once; the AI row mixes the same way; OK on one opens its dialog. Invented titles and ids."""
+
+import importlib
+import sys
+import threading
+import types
+from pathlib import Path
+
+import pytest
+
+from kodyfin import providers, search
+
+PLUGIN = Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyfin"
+
+
+class Item(object):
+    """xbmcgui.ListItem's stand-in."""
+
+    def __init__(self, label="", label2="", path="", offscreen=False):
+        self.label, self.props, self.art = label, {}, {}
+
+    def setArt(self, art):
+        self.art.update(art)
+
+    def setProperties(self, values):
+        self.props.update(values)
+
+    def setProperty(self, key, value):
+        self.props[key] = value
+
+    def getProperty(self, key):
+        return self.props.get(key, "")
+
+    def getLabel(self):
+        return self.label
+
+
+class Control(object):
+    """A list as Kodi keeps a Python list's items: adding or removing one binds them all again and selects
+    the first (ControlList's GUI_MSG_LABEL_BIND)."""
+
+    def __init__(self):
+        self.items, self.selected, self.binds = [], 0, 0
+
+    def reset(self):
+        self.items, self.selected = [], 0
+
+    def addItems(self, items):
+        self.items += list(items)
+        self.selected, self.binds = 0, self.binds + 1
+
+    def removeItem(self, position):
+        del self.items[position]
+        self.selected, self.binds = 0, self.binds + 1
+
+    def size(self):
+        return len(self.items)
+
+    def getSelectedPosition(self):
+        return self.selected if self.items else -1
+
+    def getSelectedItem(self):
+        return self.items[self.selected] if self.items else None
+
+    def selectItem(self, position):
+        self.selected = position
+
+    def getListItem(self, position):
+        return self.items[position]
+
+    def setType(self, *args):
+        pass
+
+
+@pytest.fixture
+def window(monkeypatch, tmp_path):
+    home, builtins = {}, []
+
+    class WindowXML(object):
+        def __init__(self, *args):
+            self.controls, self.props, self.focused = {}, {}, 4100
+
+        def getControl(self, control_id):
+            return self.controls.setdefault(control_id, Control())
+
+        def setProperty(self, key, value):
+            self.props[key] = value
+
+        def clearProperty(self, key):
+            self.props.pop(key, None)
+
+        def getProperty(self, key):
+            return self.props.get(key, "")
+
+        def getFocusId(self):
+            return self.focused
+
+        def setFocusId(self, control_id):
+            self.focused = control_id
+
+    class Window(object):
+        def __init__(self, window_id=0):
+            pass
+
+        def setProperty(self, key, value):
+            home[key] = value
+
+        def getProperty(self, key):
+            return home.get(key, "")
+
+        def clearProperty(self, key):
+            home.pop(key, None)
+
+    def module(name, **attributes):
+        made = types.ModuleType(name)
+        made.__dict__.update(attributes)
+        monkeypatch.setitem(sys.modules, name, made)
+    module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, LOGERROR=3, log=lambda message, level=1: None,
+           executebuiltin=lambda command, wait=False: builtins.append(command), getCondVisibility=lambda c: False,
+           getInfoLabel=lambda label: "", sleep=lambda ms: None, Monitor=object, Keyboard=object)
+    module("xbmcgui", WindowXML=WindowXML, Window=Window, ListItem=Item, getCurrentWindowId=lambda: 13000)
+    module("xbmcaddon", Addon=lambda addon_id=None: types.SimpleNamespace(
+        getSetting=lambda key: "", getSettingBool=lambda key: False, getLocalizedString=lambda number: "",
+        getAddonInfo=lambda key: ""))
+    module("xbmcvfs", translatePath=lambda path: str(tmp_path) + "/")
+    monkeypatch.syspath_prepend(str(PLUGIN))
+    for name in ("resources.lib.searchwindow", "resources.lib.askai", "resources.lib.onservices", "resources.lib",
+                 "resources"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    searchwindow = importlib.import_module("resources.lib.searchwindow")
+    return types.SimpleNamespace(module=searchwindow, home=home, builtins=builtins)
+
+
+def item(item_id, name, year, kind="Movie", tmdb_id=None):
+    return {"Id": item_id, "Type": kind, "Name": name, "ProductionYear": year, "ImageTags": {"Primary": "t"},
+            "UserData": {}, "ProviderIds": {"Tmdb": tmdb_id} if tmdb_id else {}}
+
+
+def entry(tmdb_id, title, year, kind="Movie", service="netflix"):
+    return {"kind": kind, "tmdb": str(tmdb_id), "title": title, "year": year, "poster": "/p{}.jpg".format(tmdb_id),
+            "genres": ["Comedia"], "rating": 7.0, "votes": 100, "service": service, "offer": "flatrate",
+            "logo": "/logo-{}.png".format(service)}
+
+
+class Spanish(object):
+    here = "{count} aquí"
+    services = "{count} en tus servicios"
+    full = "{count}+"
+    separator = " · "
+
+
+class Count(search.Texts):
+    movies_count = "{count} películas"
+    one_movie = "1 película"
+    shows_count = "{count} series"
+    one_show = "1 serie"
+
+
+class Finder(object):
+    """The searches' work: the library's titles at once, the services' when released (gate)."""
+
+    def __init__(self, films, shows, services_found):
+        self.api = types.SimpleNamespace(image_url=lambda item_id, kind, tag=None, **size: "http://s/" + item_id)
+        self.tmdb_key = ""
+        self.services = types.SimpleNamespace(active=lambda: True, load=lambda: True, searched=lambda text: None)
+        self.films, self.shows, self.found = films, shows, services_found
+        self.gate, self.shown = threading.Event(), None
+
+    def hidden(self):
+        return set()
+
+    def tasks(self, term, current=None, shown=None):
+        self.shown = shown
+
+        def services():
+            self.gate.wait(5)
+            return self.found
+        return {"movies": lambda: self.films, "shows": lambda: self.shows, "services": services}
+
+
+def opened(window, finder):
+    from kodyfin import aisearch, people, present
+    texts = present.Texts()
+    texts.movie, texts.show = "Película", "Serie"
+    made = window.module.SearchWindow("x", "path", "default", "1080i")
+    made.start(finder, texts, people.Texts(), Count(), "Sin resultados para «{term}»", aisearch.Texts(), Spanish())
+    made.query.replace("verano")
+    return made
+
+
+def searched(made, term="verano"):
+    """A search sent as the window sends one, through its pacer (generation and all)."""
+    made.pacer.typed(term, 0.0, at_once=True)
+    made.send(made.pacer.due(0.0))
+
+
+def until(made, condition):
+    for _ in range(500):
+        made.collect()
+        if condition():
+            return
+        threading.Event().wait(0.01)
+    raise AssertionError("never came")
+
+
+def test_the_librarys_titles_first_then_the_services_with_captions_and_the_note(window):
+    finder = Finder([(item("a1", "Un verano en Cádiz", 2021), True), (item("a2", "Los veranos de Olga", 2019), False)],
+                    [(item("s1", "Veranos de radio", 2020, "Series"), False)],
+                    [entry(900001, "El último verano", 2024), entry(900002, "Verano infinito", 2024, "Series", "disney")])
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.got.get("_titles"))
+    films = made.getControl(810)
+    assert [one.label for one in films.items] == ["Un verano en Cádiz", "Los veranos de Olga"]
+    assert [one.getProperty("caption") for one in films.items] == ["2021", "2019"]
+    assert finder.shown.is_set()  # where to watch may be asked now
+    assert "kodyfin.search.note810" not in made.props  # the library's alone: no note
+    finder.gate.set()
+    until(made, lambda: made.run is None)
+    assert [one.label for one in films.items] == ["Un verano en Cádiz", "Los veranos de Olga", "El último verano"]
+    theirs = films.items[-1]
+    assert theirs.props["kind"] == "elsewhere" and theirs.props["source"] == "service"
+    assert theirs.props["caption"] == "2024 · Netflix" and theirs.props["id"] == "Movie:900001"
+    assert theirs.props["logo"] == providers.logo_url("/logo-netflix.png")
+    assert theirs.art["poster"].endswith("/w342/p900001.jpg")
+    assert made.getControl(820).items[-1].props["caption"] == "2024 · Disney+"
+    assert made.props["kodyfin.search.note810"] == "2 aquí · 1 en tus servicios"
+    assert made.props["kodyfin.search.note820"] == "1 aquí · 1 en tus servicios"
+    assert made.props["kodyfin.search.count"] == "3 películas · 2 series"
+
+
+def test_a_title_the_librarys_answer_has_never_comes_again_from_a_service(window):
+    finder = Finder([(item("a1", "Otra cosa", 2024, tmdb_id="900001"), False)], [], [entry(900001, "El último verano", 2024)])
+    finder.gate.set()
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.run is None)
+    assert [one.label for one in made.getControl(810).items] == ["Otra cosa"]
+    assert "kodyfin.search.note810" not in made.props
+
+
+def test_a_row_the_user_is_moving_along_keeps_its_place_as_the_services_come(window):
+    finder = Finder([(item("a{}".format(n), "Verano {}".format(n), 2020), False) for n in range(6)], [],
+                    [entry(900001, "El último verano", 2024)])
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.got.get("_titles"))
+    films = made.getControl(810)
+    made.focused, films.selected = 810, 3
+    finder.gate.set()
+    until(made, lambda: made.run is None)
+    assert films.size() == 7 and films.selected == 3
+
+
+def test_one_put_aside_leaves_the_rows_at_once(window):
+    finder = Finder([(item("a1", "Un verano en Cádiz", 2021), False)], [],
+                    [entry(900001, "El último verano", 2024), entry(900002, "Verano en rojo", 2022, service="prime")])
+    finder.gate.set()
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.run is None)
+    made.look_aside()  # the window notes the marks as they are
+    films = made.getControl(810)
+    made.focused, films.selected = 810, 2
+    window.home.update({"kodyfin.putaside": "21:58:01", "kodyfin.putasidekey": "Movie:900002"})
+    made.look_aside()
+    assert [one.label for one in films.items] == ["Un verano en Cádiz", "El último verano"]
+    assert films.selected == 1  # the title after it, or the last
+    assert made.props["kodyfin.search.note810"] == "1 aquí · 1 en tus servicios"
+    assert made.props["kodyfin.search.count"] == "2 películas"
+
+
+def test_ok_on_a_title_of_the_users_services_opens_its_dialog(window):
+    finder = Finder([], [], [entry(900001, "El último verano", 2024)])
+    finder.gate.set()
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.run is None)
+    films = made.getControl(810)
+    assert films.size() == 1 and made.props["kodyfin.search.note810"] == "1 en tus servicios"
+    made.onClick(810)
+    assert window.builtins[-1].startswith("RunPlugin(plugin://plugin.video.kodyfin/?action=missing&kind=Movie&tmdb=900001")
+    assert "title=El+%C3%BAltimo+verano" in window.builtins[-1] and "year=2024" in window.builtins[-1]
+
+
+def test_the_ai_row_shows_the_services_picks_after_the_servers_with_their_reasons(window):
+    from kodyfin import aisearch
+    from resources.lib import askai
+    finder = Finder([], [], [])
+    made = opened(window, finder)
+    found = entry(900003, "Verano en rojo", 2022, service="prime")
+    answer = askai.Answer(askai.FOUND, [item("a1", "Un verano en Cádiz", 2021)],
+                          {"a1": "Comedia de playa", "Movie:900003": "Un chiringuito y una herencia"},
+                          aisearch.Outcome(aisearch.MOOD, [], [], []), [], [found])
+    made.ai_shown = ("algo de verano para reír", answer)
+    made.ai_row_title = "Para «algo de verano para reír»"
+    made.place_ai()
+    row = made.getControl(850)
+    assert [one.label for one in row.items] == ["Un verano en Cádiz", "Verano en rojo"]
+    assert row.items[1].props["reason"] == "Un chiringuito y una herencia" and row.items[1].props["source"] == "service"
+    # One put aside meanwhile is not shown again with the answer kept
+    made.put_aside.add("Movie:900003")
+    made.place_ai()
+    assert [one.label for one in row.items] == ["Un verano en Cádiz"]
