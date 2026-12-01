@@ -8,7 +8,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import wizard
+from kodyfin import lockfree, wizard
 
 ADDON = xbmcaddon.Addon()
 PLUGIN = "plugin.video.kodyfin"
@@ -24,6 +24,15 @@ def signed_in():
     return bool(plugin.getSetting("token") and plugin.getSetting("user_id"))
 
 
+def ready():
+    """A window it may open over, with no dialog up. Asked twice a second while Kodi starts on a new
+    device: XBMC.GetInfoBooleans, which takes no GUI lock (kodyfin.lockfree), where getCondVisibility made
+    Kodi's main loop sleep in every frame it waited."""
+    conditions = (READY, "System.HasActiveModalDialog")
+    where, dialog = lockfree.booleans_answer(conditions, xbmc.executeJSONRPC(lockfree.booleans_request(conditions)))
+    return where and not dialog
+
+
 def main():
     monitor = xbmc.Monitor()
     state = wizard.read_state(xbmcvfs.translatePath(ADDON.getAddonInfo("profile")))
@@ -33,8 +42,7 @@ def main():
     # the install's progress go first; after two minutes it opens anyway, unless something plays
     waited = 0.0
     while not monitor.abortRequested() and waited < 120:
-        if (xbmc.getCondVisibility(READY) and not xbmc.getCondVisibility("System.HasActiveModalDialog")
-                and not xbmc.Player().isPlaying()):
+        if ready() and not xbmc.Player().isPlaying():
             break
         monitor.waitForAbort(0.5)
         waited += 0.5
