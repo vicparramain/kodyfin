@@ -81,6 +81,8 @@ def test_the_end_of_a_series(spanish):
                     "ended": "1", "fav": "1"}
     series["Status"] = "Continuing"
     assert filmend.describe(episode, spanish, "", series=series, episode=episode)["ended"] == ""
+    extra = {"Id": "extra-13", "Type": "Episode", "ParentIndexNumber": None, "IndexNumber": None}
+    assert filmend.describe(extra, spanish, "", series=series, episode=extra)["line"] == ""
 
 
 Found = namedtuple("Found", "id is4k")
