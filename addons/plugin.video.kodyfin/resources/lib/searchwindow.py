@@ -21,6 +21,14 @@ one (kodyfin.search.window), and it starts empty as any new one.
 
 What the keys and rows do is kodyfin.search's; this module is the window around it.
 
+With the user's services (Mis servicios; boards L39 and L39b, kodyfin.searchservices, onservices.py): TMDb's
+search for the same term goes out with the library's, and once the library's rows show, the titles one of
+the user's services offers follow its titles in Películas and Series, each with its service's logo, its
+year and service under the poster ("2024 · Netflix"), and the row's note counting both ("3 aquí · 2 en tus
+servicios"). The AI row mixes the same way (askai.py). OK on one of them opens the dialog of a title from
+elsewhere (the plugin's action=missing: Ver en Netflix, Añadir a Mi lista, Ya la he visto, No me interesa),
+and one put aside there leaves Buscar's rows at once.
+
 One search (mockups 113 and 114, which replaced Dime qué te apetece's mode): the library's rows follow
 every key as they always have. When the query reads as a request (kodyfin.aisearch.wants_ai) and no
 key has come for a moment (aisearch.AskPacer: 1.5 s typed, at once for the mic's or a phone's text),
@@ -51,8 +59,9 @@ import xbmcaddon
 import xbmcgui
 import xbmcvfs
 
-from kodyfin import ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, rows, search, serverindex, tmdb
-from resources.lib import askai
+from kodyfin import (ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, providers, rows, search,
+                     searchservices, serverindex, tmdb)
+from resources.lib import askai, onservices
 
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-search.xml"
@@ -62,6 +71,10 @@ PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
 TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
+CLIENTS = 5  # TMDb connections kept: Personas', and the user's services' search and lookups at once
+# s a TMDb request may take: it answers in 0.1 to 0.3 s, and the AI row waits for the user's services' titles
+TMDB_TIMEOUT = 6
+ASIDE_LOOK = 0.25  # s between two looks at whether a title of the user's services was put aside
 
 # script-kodyfin-search.xml: the 7x4 keys (kodyfin.search.LETTERS' order) and the keys above them
 FIRST_KEY = 4100
@@ -96,6 +109,8 @@ PEOPLE_TEXT_IDS = {"actress": 30080, "actor": 30081, "performer": 30082, "direct
 COUNT_TEXT_IDS = {"movies_count": 30061, "one_movie": 30062, "shows_count": 30063, "one_show": 30064,
                   "people_count": 30150, "one_person": 30151}
 NO_RESULTS = 30152
+# A row's note, with the user's services (kodyfin.searchservices.Texts): "3 aquí · 2 en tus servicios"
+SERVICE_TEXT_IDS = {"here": 30153, "services": 30154}
 # The AI row's words (kodyfin.aisearch.Texts), and why Gemini gave no answer
 AI_TEXT_IDS = {"for_request": 30582, "found": 30680, "alike": 30681, "which": 30685, "which_one": 30686}
 AI_QUOTA, AI_KEY, AI_FAILED, AI_REGION = 30579, 30580, 30581, 30586
@@ -181,15 +196,23 @@ class Finder(object):
     def __init__(self, api, tmdb_key):
         self.api = api
         self.tmdb_key = tmdb_key
-        self.clients = search.Pool(lambda: tmdb.Client(tmdb_key)) if tmdb_key else None
+        self.clients = (search.Pool(lambda: tmdb.Client(tmdb_key, timeout=TMDB_TIMEOUT), keep=CLIENTS) if tmdb_key
+                        else None)
+        # The user's services' titles (onservices.py), shared with the AI row's work
+        self.services = onservices.Services(api, self.clients)
         self._hidden = None
         self._lock = threading.Lock()
 
-    def tasks(self, term):
-        """The rows of a search: films and series, and people from three letters on."""
+    def tasks(self, term, current=onservices.always, shown=None):
+        """The rows of a search: films and series, people from three letters on, and with the user's
+        services, their titles of the term (from three letters on too). current(): whether the search is
+        still the one on show; shown: an Event set once the library's rows show, which the user's
+        services' requests of where to watch wait for."""
         tasks = {"movies": lambda: self.titles(term, "movies"), "shows": lambda: self.titles(term, "shows")}
         if self.clients and search.wants_people(term):
             tasks["people"] = lambda: search.find_people(self.clients, self.api, term)
+        if self.services.active() and searchservices.wants(term):
+            tasks["services"] = lambda: self.services.find(term, current, shown)
         return tasks
 
     def hidden(self):
@@ -220,8 +243,9 @@ class Finder(object):
 class SearchWindow(xbmcgui.WindowXML):
     """The window; Session gives it what it needs (start) and calls tick between callbacks."""
 
-    def start(self, finder, texts, people_texts, count_texts, no_results, ai_texts):
+    def start(self, finder, texts, people_texts, count_texts, no_results, ai_texts, service_texts):
         self.finder = finder
+        self.service_texts = service_texts
         self.image_url = finder.api.image_url
         self.texts = texts
         self.people_texts = people_texts
@@ -231,6 +255,15 @@ class SearchWindow(xbmcgui.WindowXML):
         self.pacer = search.Pacer()
         self.run = None
         self.got = {}
+        # The user's services' titles each row shows after the library's ({"movies": [entry], "shows": ...}),
+        # the Event their search waits on for the library's rows, the titles put aside while the window is
+        # open, and the Home properties that tell one was (the plugin's put_aside)
+        self.extra = {}
+        self.notes = {}  # the notes on show, by row: a window property set takes Kodi's GUI lock, so only a change
+        self.titles_shown = None
+        self.put_aside = set()
+        self.aside_mark = None
+        self.aside_looked = 0.0
         self.sent_at = 0.0
         self.window_id = None
         self.seen = False  # the window has been on show: from then on Home ends it
@@ -246,7 +279,7 @@ class SearchWindow(xbmcgui.WindowXML):
         # query the row is for, the request awaiting its answer, the answer on show, why there is none
         self.ai_key = None
         self.ai_texts = ai_texts
-        self.asker = askai.Asker(finder.api, finder.hidden, finder.tmdb_key)
+        self.asker = askai.Asker(finder.api, finder.hidden, finder.tmdb_key, finder.services)
         self.ask_pacer = aisearch.AskPacer()
         self.ai_term = ""
         self.ai_waiting = None
@@ -440,6 +473,10 @@ class SearchWindow(xbmcgui.WindowXML):
         if self.run is not None:
             self.collect()
         self.ai_tick()
+        now = time.monotonic()
+        if now - self.aside_looked >= ASIDE_LOOK:
+            self.aside_looked = now
+            self.look_aside()
         current = xbmcgui.getCurrentWindowId()
         if current == self.window_id:
             self.seen = True
@@ -449,8 +486,12 @@ class SearchWindow(xbmcgui.WindowXML):
         return current != HOME_ID
 
     def send(self, sent):
-        self.run = search.Run(sent, self.finder.tasks(sent.term))
+        # What the search's threads may read of the window: the pacer, never the window itself
+        pacer, generation = self.pacer, sent.generation
+        self.titles_shown = threading.Event()
+        self.run = search.Run(sent, self.finder.tasks(sent.term, lambda: pacer.current(generation), self.titles_shown))
         self.got = {}
+        self.extra = {}
         self.sent_at = time.monotonic()
         self.empty = None
         self.set("busy", "true")
@@ -471,19 +512,23 @@ class SearchWindow(xbmcgui.WindowXML):
             self.fill(TOP, [])
             self.fill(MOVIES, [self.poster(item, flag) for item, flag in self.got["movies"]])
             self.fill(SHOWS, [self.poster(item, flag) for item, flag in self.got["shows"]])
+            self.show_notes()
             if "people" not in run.waiting() and "people" not in self.got:
                 self.fill(PEOPLE, [])  # this search has no people: under three letters
             self.keep_focus()
+            self.titles_shown.set()  # the user's services' requests may go now
+        if self.got.get("_titles") and "services" in self.got and not self.got.get("_services"):
+            self.got["_services"] = True
+            self.add_services(self.got["services"])
         if "people" in self.got and not self.got.get("_people"):
             self.got["_people"] = True
             self.fill(PEOPLE, [self.person(found) for found in self.got["people"]])
         if run.done():
             self.run = None
-            movies, shows, found = (len(self.got.get(name) or ()) for name in ("movies", "shows", "people"))
-            self.set("count", search.count_line(min(movies, search.LIMIT), min(shows, search.LIMIT), found,
-                                                self.count_texts))
+            movies, shows, found = self.show_count()
             self.empty = not (movies or shows or found)
             names = [item.get("Name") or "" for item, _ in (self.got.get("movies") or []) + (self.got.get("shows") or [])]
+            names += [entry.get("title") or "" for name in ("movies", "shows") for entry in self.extra.get(name) or ()]
             names += [person.get("name") or "" for person in self.got.get("people") or []]
             strong = aisearch.strong_match(run.search.term, names)
             if strong != self.strong:
@@ -491,9 +536,49 @@ class SearchWindow(xbmcgui.WindowXML):
                 self.place_ai()
             self.set("busy", "")
             self.show_none()
-            log("search: {} films, {} series, {} people in {:.0f} ms".format(
-                movies, shows, found, (time.monotonic() - self.sent_at) * 1000))
+            log("search: {} films, {} series, {} people, {} of the user's services in {:.0f} ms".format(
+                movies, shows, found, sum(len(self.extra.get(name) or ()) for name in ("movies", "shows")),
+                (time.monotonic() - self.sent_at) * 1000))
             self.keep_focus()
+
+    def show_count(self):
+        """The count line: what the rows show, the user's services' titles counted with the library's.
+        (films, series, people)."""
+        movies, shows = (min(len(self.got.get(name) or ()), search.LIMIT) + len(self.extra.get(name) or ())
+                         for name in ("movies", "shows"))
+        found = len(self.got.get("people") or ())
+        self.set("count", search.count_line(movies, shows, found, self.count_texts))
+        return movies, shows, found
+
+    def show_notes(self):
+        """Each row's note: "3 aquí · 2 en tus servicios" while it shows titles of the user's services."""
+        for list_id, name in ((MOVIES, "movies"), (SHOWS, "shows")):
+            note = searchservices.note(min(len(self.got.get(name) or ()), search.LIMIT), len(self.extra.get(name) or ()),
+                                       self.service_texts)
+            if self.notes.get(list_id, "") != note:
+                self.notes[list_id] = note
+                self.set("note{}".format(list_id), note)
+
+    def add_services(self, entries):
+        """The user's services' titles after the library's in their rows: without one the library's answer
+        has (by TMDb id, or by name and year) nor one put aside meanwhile."""
+        library = [item for name in ("movies", "shows") for item, _ in self.got.get(name) or ()]
+        films, series = searchservices.by_kind(searchservices.rest(entries, library, self.put_aside))
+        for list_id, name, found in ((MOVIES, "movies", films), (SHOWS, "shows", series)):
+            if found:
+                self.extra[name] = found
+                self.append(list_id, [self.outside_poster(entry) for entry in found])
+        self.show_notes()
+
+    def append(self, list_id, items):
+        """items after a row's own. Kodi binds a Python list's items anew and selects its first whenever one
+        is added (ControlList.addItems, CGUIBaseContainer's GUI_MSG_LABEL_BIND): a row the user is moving
+        along goes back to the title it had."""
+        control = self.getControl(list_id)
+        position = control.getSelectedPosition() if self.focus() == list_id else 0
+        control.addItems(items)
+        if position > 0:
+            control.selectItem(position)
 
     def keep_focus(self):
         """A row that lost its titles cannot keep the focus: the keyboard takes it."""
@@ -530,7 +615,12 @@ class SearchWindow(xbmcgui.WindowXML):
         self.pacer.reset()
         self.run = None
         self.ai_key = askai.available()  # Ajustes or the setup wizard may have changed it meanwhile
-        for key in ("query", "longquery", "count", "busy", "none", "digits", "barfrom", "key", "column"):
+        # Mis servicios, as Ajustes may have changed it meanwhile: read in a thread, as the window opens
+        # without waiting for its cache's file; a search goes out 300 ms after a key at the soonest
+        threading.Thread(target=self.finder.services.load, name="kodyfin-services", daemon=True).start()
+        self.extra, self.notes = {}, {}
+        for key in ("query", "longquery", "count", "busy", "none", "digits", "barfrom", "key", "column", "note810",
+                    "note820"):
             self.set(key, "")
         self.set("aiok", "true" if self.ai_key else "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
@@ -549,7 +639,8 @@ class SearchWindow(xbmcgui.WindowXML):
         self.run = None
         self.empty = None
         self.strong = False
-        for key in ("count", "busy", "none"):
+        self.extra, self.notes = {}, {}
+        for key in ("count", "busy", "none", "note810", "note820"):
             self.set(key, "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
             self.fill(list_id, [])
@@ -571,6 +662,8 @@ class SearchWindow(xbmcgui.WindowXML):
             "watched": "true" if card.watched else "",
             # The item menu opens on this without the server (menu.describe)
             "menu": menu.describe(item, self.texts),
+            # Under the poster in Películas and Series (SearchPosterLayouts): its year
+            "caption": searchservices.caption(item.get("ProductionYear"), self.service_texts),
         })
         if reason is not None:  # an AI row: Gemini's reason, else the title's kind and genres
             reason = reason or self.texts.separator.join(
@@ -580,6 +673,62 @@ class SearchWindow(xbmcgui.WindowXML):
             entry.setProperty("meta", card.meta)
             entry.setProperty("plot", fit.clamp(card.plot, *FOUND_PLOT)[0])
         return entry
+
+    def outside_poster(self, found, reason=None):
+        """A title of the user's services (kodyfin.searchservices' entry): TMDb's poster with its service's
+        official logo where the watched mark goes (SourceMark, as on Inicio's rows), its year and service
+        under it ("2024 · Netflix"), and in an AI row its reason, else its kind and genres. Its id is its key
+        ("Movie:603"); OK and the item menu open the dialog of a title from elsewhere (open_outside)."""
+        key, title = searchservices.key_of(found), found.get("title") or ""
+        entry = xbmcgui.ListItem(title, offscreen=True)
+        poster = tmdb.image_url(found.get("poster"), searchservices.POSTER)
+        if poster:
+            entry.setArt({"poster": poster})
+        entry.setProperties({
+            "id": key, "kind": "elsewhere", "type": found["kind"], "tmdb": found["tmdb"],
+            "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
+            "postertitle": "" if poster else "true", "tone": present.tone({"Id": key}),
+            "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+            "caption": searchservices.caption(found.get("year"), self.service_texts, found.get("service") or ""),
+        })
+        if reason is not None:
+            reason = reason or self.texts.separator.join(
+                [self.texts.show if found["kind"] == "Series" else self.texts.movie] + list(found.get("genres") or [])[:2])
+            entry.setProperty("reason", fit.clamp(reason, *AI_REASON)[0])
+        return entry
+
+    def look_aside(self):
+        """A title of the user's services put aside from its dialog (No me interesa, Ya la he visto: the
+        plugin's put_aside names it in Home's kodyfin.putasidekey, "Movie:603|<when>") leaves the rows at
+        once. One property read four times a second, as an infolabel: xbmc.getInfoLabel takes no GUI lock,
+        where xbmcgui.Window.getProperty waits for the frame being drawn."""
+        mark = xbmc.getInfoLabel("Window(Home).Property(kodyfin.putasidekey)")
+        if mark == self.aside_mark:
+            return
+        first, self.aside_mark = self.aside_mark is None, mark
+        key = mark.split("|")[0]
+        if first or not key:
+            return
+        self.put_aside.add(key)
+        for list_id in (MOVIES, SHOWS, AI_FIRST, AI_AFTER):
+            control = self.getControl(list_id)
+            for position in range(control.size()):
+                if control.getListItem(position).getProperty("id") != key:
+                    continue
+                focused = self.focus() == list_id
+                selected = control.getSelectedPosition()
+                selected -= 1 if position < selected else 0  # the same title, or the one after it
+                control.removeItem(position)  # Kodi selects the row's first title again (append)
+                if focused and control.size() and selected > 0:
+                    control.selectItem(min(selected, control.size() - 1))
+                break
+        for name in ("movies", "shows"):
+            if self.extra.get(name):
+                self.extra[name] = [entry for entry in self.extra[name] if searchservices.key_of(entry) != key]
+        self.show_notes()
+        if self.run is None and self.query.term():
+            self.show_count()
+        self.keep_focus()
 
     # ----- the AI row -------------------------------------------------------------------------
 
@@ -705,8 +854,12 @@ class SearchWindow(xbmcgui.WindowXML):
         answer = self.ai_shown[1]
         shown, other = (AI_AFTER, AI_FIRST) if self.strong else (AI_FIRST, AI_AFTER)
         self.fill(other, [])
-        self.fill(shown, [self.poster(item, False, answer.reasons.get(item.get("Id"), "")) for item in answer.items])
-        self.set("aititle", self.ai_row_title if answer.items else "")
+        # The server's picks, then the user's services' (onservices.py), as Películas and Series mix them
+        items = [self.poster(item, False, answer.reasons.get(item.get("Id"), "")) for item in answer.items]
+        items += [self.outside_poster(found, answer.reasons.get(searchservices.key_of(found), ""))
+                  for found in answer.outside if searchservices.key_of(found) not in self.put_aside]
+        self.fill(shown, items)
+        self.set("aititle", self.ai_row_title if items else "")
         self.keep_focus()
 
     def person(self, found):
@@ -722,13 +875,27 @@ class SearchWindow(xbmcgui.WindowXML):
     # ----- leaving --------------------------------------------------------------------------
 
     def open_title(self, list_id):
-        """A film or series: its page in the video window; Back comes here, to the same title."""
+        """A film or series: its page in the video window; Back comes here, to the same title. A title of
+        the user's services: its dialog."""
         item = self.getControl(list_id).getSelectedItem()
+        if item is not None and item.getProperty("kind") == "elsewhere":
+            self.open_outside(item)
+            return
         if item is None or not item.getProperty("id"):
             return
         address = "plugin://{}/?{}".format(PLUGIN, urllib.parse.urlencode(
             {"page": "item", "id": item.getProperty("id"), "kind": item.getProperty("kind"), "t": unique()}))
         xbmc.executebuiltin("ActivateWindow(Videos,{},return)".format(address))
+
+    @staticmethod
+    def open_outside(item):
+        """OK on a title of the user's services: the dialog of a title from elsewhere, as on Inicio's rows
+        and the person page (the plugin's action=missing, mockup L32): where to watch it, Ver en Netflix,
+        Añadir a Mi lista, its trailer, Ya la he visto and No me interesa. It opens over the window."""
+        address = "plugin://{}/?{}".format(PLUGIN, urllib.parse.urlencode(
+            {"action": "missing", "kind": item.getProperty("type"), "tmdb": item.getProperty("tmdb"),
+             "title": item.getLabel(), "year": item.getProperty("year"), "poster": item.getProperty("posterpath")}))
+        xbmc.executebuiltin("RunPlugin({})".format(address))
 
     def open_person(self):
         item = self.getControl(PEOPLE).getSelectedItem()
@@ -799,7 +966,8 @@ def run():
                      localised(people.Texts(), PEOPLE_TEXT_IDS, addon),
                      localised(search.Texts(), COUNT_TEXT_IDS, addon),
                      addon.getLocalizedString(NO_RESULTS) or "No results for “{term}”",
-                     localised(aisearch.Texts(), AI_TEXT_IDS, addon))
+                     localised(aisearch.Texts(), AI_TEXT_IDS, addon),
+                     localised(searchservices.Texts(), SERVICE_TEXT_IDS, addon))
         window.opened = started
         window.show()
         monitor = xbmc.Monitor()
