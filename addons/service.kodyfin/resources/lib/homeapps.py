@@ -91,7 +91,9 @@ class HomeApps(object):
     compared, nothing more), on_notification() with the service's Monitor; the looks at the apps run in
     threads of their own."""
 
-    def __init__(self, fresh_due=lambda: False):
+    def __init__(self, fresh_due=lambda: False, held=lambda: False):
+        """held: whether the frame-rate diagnosis holds the apps (service.py's DIAG): no tick, no look."""
+        self.held = held
         self.android = holds("System.Platform.Android")
         profile = xbmcvfs.translatePath(PROFILE)
         self.path = os.path.join(profile, apps.FILENAME)
@@ -139,6 +141,8 @@ class HomeApps(object):
     def look(self, reason, ask_if_stale=False):
         """One look at the apps: the row's file reconciled with them, the row listed again if anything
         on it changed. Returns the listing (None when there is nothing to look at)."""
+        if self.held():
+            return None
         with self.lock:
             started = time.perf_counter()
             listing = self.listing()
@@ -191,6 +195,9 @@ class HomeApps(object):
     # ----- the service's loop ---------------------------------------------------------------
 
     def tick(self):
+        if self.held():
+            self.last_tick = time.time()  # held, not frozen: no "came back" as the hold ends
+            return
         wall, now = time.time(), time.monotonic()
         gap, self.last_tick = wall - self.last_tick, wall
         if gap >= AWAY:
