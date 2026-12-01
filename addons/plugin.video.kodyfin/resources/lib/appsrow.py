@@ -24,10 +24,10 @@ import xbmcplugin
 import xbmcvfs
 
 from kodyfin import apps
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://{}/".format(PLUGIN)
-HOME = xbmcgui.Window(10000)
 # Window(Home)'s property in the row's path (Rows.xml): a new value lists the row again; LISTED says
 # which version the row's last listing was for (Mover waits for it before it goes)
 ROW_VERSION, LISTED = "kodyfin.apps", "kodyfin.apps.listed"
@@ -133,7 +133,7 @@ def open_app(package, launch):
     """Open an app as its tile does: the service hears of it first (the last app, its new mark),
     then Android opens it. On a computer nothing opens (the service logs it)."""
     xbmc.executebuiltin("NotifyAll(service.kodyfin,app.{})".format(package))
-    if xbmc.getCondVisibility(ANDROID):
+    if holds(ANDROID):
         xbmc.executebuiltin("StartAndroidActivity({})".format(launch))
 
 
@@ -141,7 +141,7 @@ def open_android_settings(page=None):
     """Ajustes de Android (L33), or one of its pages: through the companion when there is one."""
     launch = apps.settings_launch(load()["companion"], page)
     xbmc.executebuiltin("NotifyAll(service.kodyfin,android.settings)")
-    if xbmc.getCondVisibility(ANDROID):
+    if holds(ANDROID):
         xbmc.executebuiltin("StartAndroidActivity({})".format(launch))
     else:
         log("Android's settings{}: nothing to open on this platform".format(" ({})".format(page) if page else ""))
@@ -151,7 +151,7 @@ def open_android_settings(page=None):
 
 def focused_tile():
     """The package of the tile with the focus on Inicio, or ""."""
-    if not xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus({})".format(APPS_LIST)):
+    if not holds("Window.IsActive(home) + Control.HasFocus({})".format(APPS_LIST)):
         return ""
     source = "Container({}).ListItem.Property".format(APPS_LIST)
     return xbmc.getInfoLabel(source + "(package)") if xbmc.getInfoLabel(source + "(kind)") == "app" else ""

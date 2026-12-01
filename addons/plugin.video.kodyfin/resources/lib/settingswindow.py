@@ -36,6 +36,7 @@ import xbmcvfs
 
 from kodyfin import ai, apps, jellyfin, palette, preferences, providers, rows, tmdb, tracks, trakt, weather, wizard
 from resources.lib import appsrow, traktlogin
+from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 SERVICE = "service.kodyfin"  # its switches, and its strings name the languages (tracks.LANGUAGES)
@@ -46,7 +47,6 @@ TICK = 30  # ms between two looks at the window's place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then goes
 SHOW_AGAIN = 1.0  # s between two asks to show a window Kodi has not shown yet
 RELOAD_CHECK = 0.5  # s between two looks for a skin reloaded under the window
-NO_DIALOG = 9999  # xbmcgui.getCurrentWindowDialogId() with no dialog on top
 SKIN_BACK = 10  # s: how long a new look's skin reload may take before Ajustes opens again
 # The cover over a change of look (Custom_1150_Cover.xml): it fades in for COVER_IN s before Ajustes
 # leaves, and out once Ajustes is back and its own opening has played (COVER_OUT s after the focus
@@ -335,10 +335,11 @@ class SettingsWindow(xbmcgui.WindowXML):
         HOME.setProperty("kodyfin.settings.window", str(self.window_id))
         # Ajustes is the place on show. Opened from the rail, the focus stays on its icon (the skin's
         # onload put it there): the sections are a Right away
-        HOME.setProperty("kodyfin.rail.place", "settings")
-        on_rail = HOME.getProperty("kodyfin.rail.stay") == "settings"
+        # (through resources/lib/nolock.py: no GUI lock, as Kodi draws the window opening)
+        nolock.HOME.setProperty("kodyfin.rail.place", "settings")
+        on_rail = nolock.home_property("kodyfin.rail.stay") == "settings"
         if on_rail:
-            HOME.clearProperty("kodyfin.rail.stay")
+            nolock.HOME.clearProperty("kodyfin.rail.stay")
         sections = self.getControl(SECTIONS)
         if sections.size() == 0:
             items = []
@@ -529,8 +530,12 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.leave_at = None
             self.leave()
             return False
-        current = xbmcgui.getCurrentWindowId()
-        if current == self.window_id:
+        # Which window is on show and whether a dialog is up, in one call that takes no GUI lock (where
+        # xbmcgui.getCurrentWindowId waited for the frame being drawn, every TICK); before onInit there is no
+        # id to ask for, and Window.IsActive(0) would read Home's
+        ours, home, dialog = nolock.each("Window.IsActive({})".format(self.window_id) if self.window_id else "false",
+                                         "Window.IsActive(home)", "System.HasActiveModalDialog")
+        if ours:
             if not self.seen:
                 # The preview's dim (Control.HasFocus(100)) starts only on a change Kodi sees
                 # after the window opened: this property makes that change
@@ -548,11 +553,11 @@ class SettingsWindow(xbmcgui.WindowXML):
         if not self.seen:
             # Kodi refuses to activate a window while a modal dialog is up (the busy dialog of a page
             # loading under the cover): ask again once it has gone
-            if now >= self.show_again and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+            if now >= self.show_again and not dialog:
                 self.show_again = now + SHOW_AGAIN
                 self.show()
             return time.monotonic() - self.created < NEVER_SHOWN
-        return current != HOME_ID
+        return not home
 
     def still_whole(self):
         """False once the skin was reloaded under the window (a skin setting changed in Kodi's
@@ -562,9 +567,10 @@ class SettingsWindow(xbmcgui.WindowXML):
         if now < self.next_check or self.leaving:
             return True
         self.next_check = now + RELOAD_CHECK
-        if xbmcgui.getCurrentWindowDialogId() != NO_DIALOG:
+        if nolock.holds("System.HasVisibleModalDialog"):
             # Container(100) reads the dialog on top, a closing one too (Trakt's code, a select):
-            # the sections are looked at once it has gone
+            # the sections are looked at once it has gone. A closing dialog counts here as it does for
+            # xbmcgui.getCurrentWindowDialogId, which took the GUI lock
             return True
         section = self.current_section()
         if section:
@@ -1193,18 +1199,12 @@ class SettingsWindow(xbmcgui.WindowXML):
         log("signed in")
 
 
-def window_exists(window_id):
-    """Whether Kodi still has a window of that id. Its xmlfile property, never xbmcgui.Window(id): that
-    raises for a window gone, and Kodi logs "EXCEPTION: Window id does not exist" each time."""
-    return bool(xbmc.getInfoLabel("Window({}).Property(xmlfile)".format(window_id)))
-
-
 def still_open():
     """The id of an Ajustes window still open (under Kodi's settings opened from it), or None."""
     window_id = HOME.getProperty("kodyfin.settings.window")
     if not window_id.isdigit():
         return None
-    if not window_exists(int(window_id)):
+    if not nolock.window_exists(window_id):
         HOME.clearProperty("kodyfin.settings.window")
         return None
     return int(window_id)
@@ -1223,7 +1223,9 @@ def wait_for_skin(monitor):
     busy dialog meanwhile, which is modal: Kodi refuses to activate a window while one is up."""
     deadline = time.monotonic() + SKIN_BACK
     while time.monotonic() < deadline and not monitor.abortRequested():
-        if HOME.getProperty(COVER_LOADED) and not xbmc.getCondVisibility("System.HasActiveModalDialog"):
+        # An infolabel and GetInfoBooleans: no GUI lock while it looks twenty times a second
+        if (nolock.home_property(COVER_LOADED)
+                and not nolock.holds("System.HasActiveModalDialog")):
             monitor.waitForAbort(0.1)
             return True
         monitor.waitForAbort(0.05)
@@ -1268,7 +1270,7 @@ def run(section=None):
         gone_by = time.monotonic() + 3
         while window_id and time.monotonic() < gone_by and not monitor.abortRequested():
             gc.collect()
-            if not window_exists(window_id):  # Kodi has no window of that id any more
+            if not nolock.window_exists(window_id):  # Kodi has no window of that id any more
                 break
             monitor.waitForAbort(0.1)
         covered = bool(theme)

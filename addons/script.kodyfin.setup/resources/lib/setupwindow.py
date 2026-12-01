@@ -32,7 +32,7 @@ import xbmcgui
 
 from kodyfin import jellyfin, kodisettings, phoneform, preferences, qr, tmdb, wizard
 
-from . import jellycon, kodi, kodisetup
+from . import jellycon, kodi, kodisetup, nolock
 
 ADDON_ID = "script.kodyfin.setup"
 PLUGIN = "plugin.video.kodyfin"
@@ -365,7 +365,7 @@ class Ui(object):
                 return "quit", None
             # Inicio over the window for a while (a Home key, another add-on's ActivateWindow): the
             # wizard ends there, as Ajustes and Buscar do
-            if self.window_id and xbmcgui.getCurrentWindowId() == 10000:
+            if self.window_id and nolock.holds("Window.IsActive(home)"):
                 away_since = away_since or time.monotonic()
                 if time.monotonic() - away_since > 2:
                     self.window = None
@@ -407,7 +407,7 @@ class Ui(object):
             xbmc.sleep(TICK)
 
     def on_show(self):
-        return xbmcgui.getCurrentWindowId() == self.window_id
+        return nolock.window_active(self.window_id)
 
     def pause(self, seconds):
         deadline = time.monotonic() + seconds
@@ -445,9 +445,10 @@ def wait_until(test, seconds, monitor):
 
 
 def settled():
-    return (xbmc.getCondVisibility("Window.IsActive(home) | Window.IsActive(addonbrowser) | Window.IsActive(settings)"
-                                   " | Window.IsActive(addoninformation) | Window.IsActive(programs)")
-            and not xbmc.getCondVisibility("System.HasActiveModalDialog"))
+    where, dialog = nolock.each("Window.IsActive(home) | Window.IsActive(addonbrowser) | Window.IsActive(settings)"
+                                " | Window.IsActive(addoninformation) | Window.IsActive(programs)",
+                                "System.HasActiveModalDialog")
+    return where and not dialog
 
 
 def set_region():
@@ -485,9 +486,9 @@ def look_step(monitor):
         monitor.waitForAbort(1.5)
         kodi.set_setting("lookandfeel.skin", SKIN)
         # Kodi asks to keep it (10 s); its answer, or its going back, is final once the question is gone
-        asked = wait_until(lambda: xbmc.getCondVisibility("Window.IsVisible(yesnodialog)"), 20, monitor)
+        asked = wait_until(lambda: nolock.holds("Window.IsVisible(yesnodialog)"), 20, monitor)
         if asked:
-            wait_until(lambda: not xbmc.getCondVisibility("Window.IsVisible(yesnodialog)"), 30, monitor)
+            wait_until(lambda: not nolock.holds("Window.IsVisible(yesnodialog)"), 30, monitor)
         monitor.waitForAbort(1.5)
         skin = kodi.setting("lookandfeel.skin") == SKIN
     if changed:
@@ -937,10 +938,12 @@ def trakt_login(ui):
     seen = {"dialog": started}
 
     def ended():
+        """Asked every TICK while the login runs: an infolabel and GetInfoBooleans, no GUI lock."""
         now = time.monotonic()
-        if xbmc.getCondVisibility("System.HasActiveModalDialog"):
+        if nolock.holds("System.HasActiveModalDialog"):
             seen["dialog"] = now
-        return HOME.getProperty(TRAKT_RESULT) not in ("running", "") or now - seen["dialog"] > 15 or now - started > 900
+        return (nolock.home_property(TRAKT_RESULT) not in ("running", "") or now - seen["dialog"] > 15
+                or now - started > 900)
 
     if ui.busy(ended) == "quit":
         return "quit"
@@ -1019,9 +1022,9 @@ def opensubtitles_test(ui):
         return None
     status = verdict()
     for window in (OK_DIALOG, ADDON_SETTINGS):
-        if wait_until(lambda: xbmc.getCondVisibility("Window.IsActive({})".format(window)), 4, ui.monitor):
+        if wait_until(lambda: nolock.holds("Window.IsActive({})".format(window)), 4, ui.monitor):
             xbmc.executebuiltin("Dialog.Close({},true)".format(window))
-    wait_until(lambda: not xbmc.getCondVisibility("System.HasActiveModalDialog"), 3, ui.monitor)
+    wait_until(lambda: not nolock.holds("System.HasActiveModalDialog"), 3, ui.monitor)
     return wizard.opensubtitles_verdict(status)
 
 

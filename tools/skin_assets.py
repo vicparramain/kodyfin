@@ -905,6 +905,19 @@ INICIO_KINDS = {
 INICIO_AHEAD = 4
 # The apps (a file, no server) and the five rows after them, as before the apps came
 INICIO_FIRST = 6
+# Rows away from the focus sleep: a row's list and title hide by their own <visible
+# allowhiddenfocus="true">, and Kodi does not process a hidden control (no item's conditions,
+# layouts or pictures worked out every frame), while the list keeps its items, its place and its
+# pictures (hiding frees nothing), still takes the focus once it holds items, still moves
+# (Control.Move) and still loads a new path: CGUIBaseContainer::UpdateVisibility gives up only when
+# CGUIControl::CanFocus fails, which allowhiddenfocus keeps true (Kodi 21 and 22). A row is awake
+# from the one above the focus (fading out as the focus leaves it) to INICIO_AWAKE under it, so the
+# row that peeks in at the bottom and those after it are drawn before they come on screen (folded
+# rows between them take no room); asleep, a row still loads what the timers' steps give it (the
+# preload's, far from the focus). Every row worked out every frame made the Streamer's frames slow
+# enough for Kodi's door for add-ons' calls (CApplication::FrameMove, JellyCon polling every 100 ms)
+# to hold Inicio at 10 frames a second (spec: Performance).
+INICIO_AWAKE = 5
 # What reloads a row: Home's properties that the service and the plugin bump (kodyfin.watched, the
 # row's own kodyfin.w.<list id>, kodyfin.ai). A row's path carries copies of them instead
 # (kodyfin.held.<list id>.<name>), so it loads again only when Timers.xml copies the new values: at
@@ -1029,6 +1042,23 @@ def inicio(lines):
         """The conditions of row k's path (empty while one fails), as plain as Kodi reads them: every
         frame, for every row."""
         return [condition for condition in [opened(k)] if condition] + wanted(spec)
+
+    def awake(k, spec):
+        """Row k is worked out every frame (INICIO_AWAKE): from the row above the focus to
+        INICIO_AWAKE under it, and while it is the preload's step (kodyfin.home.next names it until
+        the next step, after it has loaded): asleep it would still load (allowhiddenfocus), but its
+        cards' layouts and pictures would wait for the walk that wakes it, a row a key; awake for the
+        step, they are made while nobody presses a key, and stay while it sleeps (hiding frees
+        nothing). Bibliotecas, which names the library rows, stays awake while Ajustes hides it:
+        disabled then, a hidden list could not take the focus, and so would load nothing. Read every
+        frame for every row: a few plain comparisons, none of the held copies."""
+        window = ["!Integer.IsGreater({},{})".format(at, k + 1)]
+        if k > INICIO_AWAKE:
+            window.append("Integer.IsGreaterOrEqual({},{})".format(at, k - INICIO_AWAKE))
+        terms = ["[{}]".format(" + ".join(window)), "String.IsEqual({},{})".format(home("kodyfin.home.next"), spec.id)]
+        if spec.id in FEEDS_OTHERS and spec.hide:
+            terms.append(hidden(spec.id))
+        return " | ".join(terms)
 
     def copies(spec, tag, condition):
         """A control's actions copying the row's values into the copies its path carries, with the
@@ -1234,6 +1264,7 @@ def inicio(lines):
             out += ['  <control type="grouplist">', '    <left>{}</left>'.format(CONTENT_LEFT), '    <top>{}</top>'.format(top),
                     '    <width>1600</width>', '    <height>{}</height>'.format(ROW_TITLE_ROOM), '    <orientation>horizontal</orientation>',
                     '    <itemgap>14</itemgap>', '    <usecontrolcoords>true</usecontrolcoords>',
+                    '    <visible>{}</visible>'.format(awake(k, spec)),
                     '    <control type="label">', '      <width>auto</width>', '      <height>40</height>',
                     '      <font>row</font>', '      <textcolor>text</textcolor>',
                     '      <label>{}</label>'.format(escape(spec.title)), '    </control>']
@@ -1248,12 +1279,16 @@ def inicio(lines):
                     '    <font>row</font>',
                     '    <textcolor>text</textcolor>',
                     '    <label>{}</label>'.format(escape(spec.title)),
+                    '    <visible>{}</visible>'.format(awake(k, spec)),
                     '  </control>']
         out += ['  <control type="fixedlist" id="{}">'.format(list_id),
                 '    <left>{}</left>'.format(ROW_LIST_LEFT),
                 '    <top>{}</top>'.format(top + offset),
                 '    <width>{}</width>'.format(ROW_LIST_WIDTH),
                 '    <height>{}</height>'.format(height),
+                # Asleep away from the focus (INICIO_AWAKE): hidden, it keeps its items, its place
+                # and its pictures, takes the focus and loads, and costs nothing a frame
+                '    <visible allowhiddenfocus="true">{}</visible>'.format(awake(k, spec)),
                 '    <orientation>horizontal</orientation>',
                 '    <focusposition>0</focusposition>',
                 '    <movement>{}</movement>'.format(movement),

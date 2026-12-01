@@ -940,12 +940,14 @@
           <font>row</font>
           <textcolor>text</textcolor>
           <label>$LOCALIZE[31431]</label>
+          <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5020)</visible>
         </control>
         <control type="fixedlist" id="5020">
           <left>164</left>
           <top>504</top>
           <width>1756</width>
           <height>188</height>
+          <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5020)</visible>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>4</movement>
@@ -985,12 +987,14 @@
             <font>row</font>
             <textcolor>text</textcolor>
             <label>$LOCALIZE[31010]</label>
+            <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5000)</visible>
           </control>
           <control type="fixedlist" id="5000">
             <left>164</left>
             <top>768</top>
             <width>1756</width>
             <height>240</height>
+            <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5000)</visible>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
             <movement>3</movement>
@@ -1033,6 +1037,7 @@
               <orientation>horizontal</orientation>
               <itemgap>14</itemgap>
               <usecontrolcoords>true</usecontrolcoords>
+              <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5300)</visible>
               <control type="label">
                 <width>auto</width>
                 <height>40</height>
@@ -1054,6 +1059,7 @@
               <top>1098</top>
               <width>1756</width>
               <height>368</height>
+              <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5300)</visible>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
               <movement>3</movement>
@@ -1097,6 +1103,7 @@
                 <orientation>horizontal</orientation>
                 <itemgap>14</itemgap>
                 <usecontrolcoords>true</usecontrolcoords>
+                <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5350)</visible>
                 <control type="label">
                   <width>auto</width>
                   <height>40</height>
@@ -1124,6 +1131,7 @@
                 <top>1558</top>
                 <width>1756</width>
                 <height>444</height>
+                <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5350)</visible>
                 <orientation>horizontal</orientation>
                 <focusposition>0</focusposition>
                 <movement>5</movement>
@@ -1167,12 +1175,14 @@
                   <font>row</font>
                   <textcolor>text</textcolor>
                   <label>$INFO[Container(5400).ListItemAbsolute(0).Property(rowtitle)]</label>
+                  <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5400)</visible>
                 </control>
                 <control type="fixedlist" id="5400">
                   <left>164</left>
                   <top>2082</top>
                   <width>1756</width>
                   <height>368</height>
+                  <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5400)</visible>
                   <orientation>horizontal</orientation>
                   <focusposition>0</focusposition>
                   <movement>5</movement>
@@ -1217,6 +1227,7 @@
                     <orientation>horizontal</orientation>
                     <itemgap>14</itemgap>
                     <usecontrolcoords>true</usecontrolcoords>
+                    <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5360)</visible>
                     <control type="label">
                       <width>auto</width>
                       <height>40</height>
@@ -1246,6 +1257,7 @@
                     <top>2542</top>
                     <width>1756</width>
                     <height>368</height>
+                    <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5360)</visible>
                     <orientation>horizontal</orientation>
                     <focusposition>0</focusposition>
                     <movement>5</movement>
@@ -1288,12 +1300,14 @@
                       <font>row</font>
                       <textcolor>text</textcolor>
                       <label>$LOCALIZE[31014]</label>
+                      <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),7) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5500)</visible>
                     </control>
                     <control type="fixedlist" id="5500">
                       <left>164</left>
                       <top>3002</top>
                       <width>1756</width>
                       <height>368</height>
+                      <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),7) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5500)</visible>
                       <orientation>horizontal</orientation>
                       <focusposition>0</focusposition>
                       <movement>5</movement>
@@ -1335,12 +1349,14 @@
                         <font>row</font>
                         <textcolor>text</textcolor>
                         <label>$LOCALIZE[31011]</label>
+                        <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),8) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5100)</visible>
                       </control>
                       <control type="fixedlist" id="5100">
                         <left>164</left>
                         <top>3462</top>
                         <width>1756</width>
                         <height>368</height>
+                        <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),8) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5100)</visible>
                         <orientation>horizontal</orientation>
                         <focusposition>0</focusposition>
                         <movement>5</movement>
@@ -1385,12 +1401,14 @@
                           <font>row</font>
                           <textcolor>text</textcolor>
                           <label>$LOCALIZE[31012]</label>
+                          <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),9) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5200)</visible>
                         </control>
                         <control type="fixedlist" id="5200">
                           <left>164</left>
                           <top>3922</top>
                           <width>1756</width>
                           <height>368</height>
+                          <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),9) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5200)</visible>
                           <orientation>horizontal</orientation>
                           <focusposition>0</focusposition>
                           <movement>5</movement>
@@ -1435,6 +1453,7 @@
                             <orientation>horizontal</orientation>
                             <itemgap>14</itemgap>
                             <usecontrolcoords>true</usecontrolcoords>
+                            <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),10) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5370)</visible>
                             <control type="label">
                               <width>auto</width>
                               <height>40</height>
@@ -1464,6 +1483,7 @@
                             <top>4382</top>
                             <width>1756</width>
                             <height>368</height>
+                            <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),10) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5370)</visible>
                             <orientation>horizontal</orientation>
                             <focusposition>0</focusposition>
                             <movement>5</movement>
@@ -1505,12 +1525,14 @@
                               <font>row</font>
                               <textcolor>text</textcolor>
                               <label>$LOCALIZE[31015]</label>
+                              <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),11) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5600)</visible>
                             </control>
                             <control type="fixedlist" id="5600">
                               <left>164</left>
                               <top>4832</top>
                               <width>1756</width>
                               <height>184</height>
+                              <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),11) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5600)</visible>
                               <orientation>horizontal</orientation>
                               <focusposition>0</focusposition>
                               <movement>3</movement>
@@ -1551,12 +1573,14 @@
                                 <font>row</font>
                                 <textcolor>text</textcolor>
                                 <label>$LOCALIZE[31016]</label>
+                                <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),12) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5700)</visible>
                               </control>
                               <control type="fixedlist" id="5700">
                                 <left>164</left>
                                 <top>5108</top>
                                 <width>1756</width>
                                 <height>368</height>
+                                <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),12) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5700)</visible>
                                 <orientation>horizontal</orientation>
                                 <focusposition>0</focusposition>
                                 <movement>5</movement>
@@ -1600,6 +1624,7 @@
                                   <orientation>horizontal</orientation>
                                   <itemgap>14</itemgap>
                                   <usecontrolcoords>true</usecontrolcoords>
+                                  <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),13) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5380)</visible>
                                   <control type="label">
                                     <width>auto</width>
                                     <height>40</height>
@@ -1629,6 +1654,7 @@
                                   <top>5568</top>
                                   <width>1756</width>
                                   <height>368</height>
+                                  <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),13) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5380)</visible>
                                   <orientation>horizontal</orientation>
                                   <focusposition>0</focusposition>
                                   <movement>5</movement>
@@ -1672,12 +1698,14 @@
                                     <font>row</font>
                                     <textcolor>text</textcolor>
                                     <label>$LOCALIZE[31017]</label>
+                                    <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),14) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),8)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5800)</visible>
                                   </control>
                                   <control type="fixedlist" id="5800">
                                     <left>164</left>
                                     <top>6028</top>
                                     <width>1756</width>
                                     <height>368</height>
+                                    <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),14) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),8)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5800)</visible>
                                     <orientation>horizontal</orientation>
                                     <focusposition>0</focusposition>
                                     <movement>5</movement>
@@ -1721,12 +1749,14 @@
                                       <font>row</font>
                                       <textcolor>text</textcolor>
                                       <label>$LOCALIZE[31180]</label>
+                                      <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),15) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),9)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5900) | Skin.HasSetting(kodyfin.hiderow.libraries)</visible>
                                     </control>
                                     <control type="fixedlist" id="5900">
                                       <left>164</left>
                                       <top>6478</top>
                                       <width>1756</width>
                                       <height>184</height>
+                                      <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),15) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),9)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5900) | Skin.HasSetting(kodyfin.hiderow.libraries)</visible>
                                       <orientation>horizontal</orientation>
                                       <focusposition>0</focusposition>
                                       <movement>3</movement>
@@ -1769,12 +1799,14 @@
                                         <font>row</font>
                                         <textcolor>text</textcolor>
                                         <label>$INFO[Container(5900).ListItemAbsolute(0).Label]</label>
+                                        <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),16) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),10)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6000)</visible>
                                       </control>
                                       <control type="fixedlist" id="6000">
                                         <left>164</left>
                                         <top>6754</top>
                                         <width>1756</width>
                                         <height>368</height>
+                                        <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),16) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),10)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6000)</visible>
                                         <orientation>horizontal</orientation>
                                         <focusposition>0</focusposition>
                                         <movement>5</movement>
@@ -1817,12 +1849,14 @@
                                           <font>row</font>
                                           <textcolor>text</textcolor>
                                           <label>$INFO[Container(5900).ListItemAbsolute(1).Label]</label>
+                                          <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),17) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),11)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6001)</visible>
                                         </control>
                                         <control type="fixedlist" id="6001">
                                           <left>164</left>
                                           <top>7214</top>
                                           <width>1756</width>
                                           <height>368</height>
+                                          <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),17) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),11)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6001)</visible>
                                           <orientation>horizontal</orientation>
                                           <focusposition>0</focusposition>
                                           <movement>5</movement>
@@ -1865,12 +1899,14 @@
                                             <font>row</font>
                                             <textcolor>text</textcolor>
                                             <label>$INFO[Container(5900).ListItemAbsolute(2).Label]</label>
+                                            <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),18) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),12)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6002)</visible>
                                           </control>
                                           <control type="fixedlist" id="6002">
                                             <left>164</left>
                                             <top>7674</top>
                                             <width>1756</width>
                                             <height>368</height>
+                                            <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),18) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),12)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6002)</visible>
                                             <orientation>horizontal</orientation>
                                             <focusposition>0</focusposition>
                                             <movement>5</movement>
@@ -1913,12 +1949,14 @@
                                               <font>row</font>
                                               <textcolor>text</textcolor>
                                               <label>$INFO[Container(5900).ListItemAbsolute(3).Label]</label>
+                                              <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),19) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),13)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6003)</visible>
                                             </control>
                                             <control type="fixedlist" id="6003">
                                               <left>164</left>
                                               <top>8134</top>
                                               <width>1756</width>
                                               <height>368</height>
+                                              <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),19) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),13)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6003)</visible>
                                               <orientation>horizontal</orientation>
                                               <focusposition>0</focusposition>
                                               <movement>5</movement>
@@ -1961,12 +1999,14 @@
                                                 <font>row</font>
                                                 <textcolor>text</textcolor>
                                                 <label>$INFO[Container(5900).ListItemAbsolute(4).Label]</label>
+                                                <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),20) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),14)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6004)</visible>
                                               </control>
                                               <control type="fixedlist" id="6004">
                                                 <left>164</left>
                                                 <top>8594</top>
                                                 <width>1756</width>
                                                 <height>368</height>
+                                                <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),20) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),14)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6004)</visible>
                                                 <orientation>horizontal</orientation>
                                                 <focusposition>0</focusposition>
                                                 <movement>5</movement>
@@ -2009,12 +2049,14 @@
                                                   <font>row</font>
                                                   <textcolor>text</textcolor>
                                                   <label>$INFO[Container(5900).ListItemAbsolute(5).Label]</label>
+                                                  <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),21) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),15)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6005)</visible>
                                                 </control>
                                                 <control type="fixedlist" id="6005">
                                                   <left>164</left>
                                                   <top>9054</top>
                                                   <width>1756</width>
                                                   <height>368</height>
+                                                  <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),21) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),15)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6005)</visible>
                                                   <orientation>horizontal</orientation>
                                                   <focusposition>0</focusposition>
                                                   <movement>5</movement>
@@ -2057,12 +2099,14 @@
                                                     <font>row</font>
                                                     <textcolor>text</textcolor>
                                                     <label>$INFO[Container(5900).ListItemAbsolute(6).Label]</label>
+                                                    <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),22) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),16)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6006)</visible>
                                                   </control>
                                                   <control type="fixedlist" id="6006">
                                                     <left>164</left>
                                                     <top>9514</top>
                                                     <width>1756</width>
                                                     <height>368</height>
+                                                    <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),22) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),16)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6006)</visible>
                                                     <orientation>horizontal</orientation>
                                                     <focusposition>0</focusposition>
                                                     <movement>5</movement>
@@ -2105,12 +2149,14 @@
                                                       <font>row</font>
                                                       <textcolor>text</textcolor>
                                                       <label>$INFO[Container(5900).ListItemAbsolute(7).Label]</label>
+                                                      <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),23) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),17)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6007)</visible>
                                                     </control>
                                                     <control type="fixedlist" id="6007">
                                                       <left>164</left>
                                                       <top>9974</top>
                                                       <width>1756</width>
                                                       <height>368</height>
+                                                      <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),23) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),17)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6007)</visible>
                                                       <orientation>horizontal</orientation>
                                                       <focusposition>0</focusposition>
                                                       <movement>5</movement>
@@ -2153,12 +2199,14 @@
                                                         <font>row</font>
                                                         <textcolor>text</textcolor>
                                                         <label>$INFO[Container(5900).ListItemAbsolute(8).Label]</label>
+                                                        <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),24) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),18)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6008)</visible>
                                                       </control>
                                                       <control type="fixedlist" id="6008">
                                                         <left>164</left>
                                                         <top>10434</top>
                                                         <width>1756</width>
                                                         <height>368</height>
+                                                        <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),24) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),18)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6008)</visible>
                                                         <orientation>horizontal</orientation>
                                                         <focusposition>0</focusposition>
                                                         <movement>5</movement>
@@ -2201,12 +2249,14 @@
                                                           <font>row</font>
                                                           <textcolor>text</textcolor>
                                                           <label>$INFO[Container(5900).ListItemAbsolute(9).Label]</label>
+                                                          <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),25) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),19)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6009)</visible>
                                                         </control>
                                                         <control type="fixedlist" id="6009">
                                                           <left>164</left>
                                                           <top>10894</top>
                                                           <width>1756</width>
                                                           <height>368</height>
+                                                          <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),25) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),19)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6009)</visible>
                                                           <orientation>horizontal</orientation>
                                                           <focusposition>0</focusposition>
                                                           <movement>5</movement>
@@ -2249,12 +2299,14 @@
                                                             <font>row</font>
                                                             <textcolor>text</textcolor>
                                                             <label>$INFO[Container(5900).ListItemAbsolute(10).Label]</label>
+                                                            <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),26) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),20)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6010)</visible>
                                                           </control>
                                                           <control type="fixedlist" id="6010">
                                                             <left>164</left>
                                                             <top>11354</top>
                                                             <width>1756</width>
                                                             <height>368</height>
+                                                            <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),26) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),20)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6010)</visible>
                                                             <orientation>horizontal</orientation>
                                                             <focusposition>0</focusposition>
                                                             <movement>5</movement>
@@ -2297,12 +2349,14 @@
                                                               <font>row</font>
                                                               <textcolor>text</textcolor>
                                                               <label>$INFO[Container(5900).ListItemAbsolute(11).Label]</label>
+                                                              <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),27) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),21)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6011)</visible>
                                                             </control>
                                                             <control type="fixedlist" id="6011">
                                                               <left>164</left>
                                                               <top>11814</top>
                                                               <width>1756</width>
                                                               <height>368</height>
+                                                              <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),27) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),21)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6011)</visible>
                                                               <orientation>horizontal</orientation>
                                                               <focusposition>0</focusposition>
                                                               <movement>5</movement>
@@ -2343,12 +2397,14 @@
                                                                 <font>row</font>
                                                                 <textcolor>text</textcolor>
                                                                 <label>$INFO[Container(5900).ListItemAbsolute(12).Label]</label>
+                                                                <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),28) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),22)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6012)</visible>
                                                               </control>
                                                               <control type="fixedlist" id="6012">
                                                                 <left>164</left>
                                                                 <top>12274</top>
                                                                 <width>1756</width>
                                                                 <height>368</height>
+                                                                <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),28) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),22)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6012)</visible>
                                                                 <orientation>horizontal</orientation>
                                                                 <focusposition>0</focusposition>
                                                                 <movement>5</movement>
@@ -2387,12 +2443,14 @@
                                                                   <font>row</font>
                                                                   <textcolor>text</textcolor>
                                                                   <label>$INFO[Container(5900).ListItemAbsolute(13).Label]</label>
+                                                                  <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),29) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),23)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6013)</visible>
                                                                 </control>
                                                                 <control type="fixedlist" id="6013">
                                                                   <left>164</left>
                                                                   <top>12734</top>
                                                                   <width>1756</width>
                                                                   <height>368</height>
+                                                                  <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),29) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),23)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6013)</visible>
                                                                   <orientation>horizontal</orientation>
                                                                   <focusposition>0</focusposition>
                                                                   <movement>5</movement>
@@ -2431,12 +2489,14 @@
                                                                     <font>row</font>
                                                                     <textcolor>text</textcolor>
                                                                     <label>$INFO[Container(5900).ListItemAbsolute(14).Label]</label>
+                                                                    <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),30) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),24)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6014)</visible>
                                                                   </control>
                                                                   <control type="fixedlist" id="6014">
                                                                     <left>164</left>
                                                                     <top>13194</top>
                                                                     <width>1756</width>
                                                                     <height>368</height>
+                                                                    <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),30) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),24)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6014)</visible>
                                                                     <orientation>horizontal</orientation>
                                                                     <focusposition>0</focusposition>
                                                                     <movement>5</movement>
@@ -2475,12 +2535,14 @@
                                                                       <font>row</font>
                                                                       <textcolor>text</textcolor>
                                                                       <label>$INFO[Container(5900).ListItemAbsolute(15).Label]</label>
+                                                                      <visible>[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),31) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),25)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6015)</visible>
                                                                     </control>
                                                                     <control type="fixedlist" id="6015">
                                                                       <left>164</left>
                                                                       <top>13654</top>
                                                                       <width>1756</width>
                                                                       <height>368</height>
+                                                                      <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),31) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),25)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6015)</visible>
                                                                       <orientation>horizontal</orientation>
                                                                       <focusposition>0</focusposition>
                                                                       <movement>5</movement>
