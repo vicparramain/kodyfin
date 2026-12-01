@@ -9,12 +9,17 @@ the page asks the service for a pass (NotifyAll(service.kodyfin,games.scan)): wh
 sorted and the page refreshes. A game shows only when its core is in Kodi; the service installs a missing
 one while Juegos is on show.
 
+Before a game starts, Kodyfin sets the options it wants on its core (kodyfin.games.core_options: Nintendo
+64's CPU core, as Mupen64Plus-Next's recompiler can take Kodi down), and notes a start on that recompiler
+for the service, which plays a game that took Kodi down on the interpreter from then on.
+
 Without the router: ?page=games and ?action=playgame come here from default.py; the item menu's
 ?action=menu on a game comes from the router (menu()). No GUI lock while listing: items made offscreen,
 no window, no condition (tests/test_guilock.py); what is installed is read from Kodi's add-on folder."""
 
 import json
 import os
+import time
 import urllib.parse
 
 import xbmc
@@ -28,7 +33,8 @@ from kodyfin import games
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://" + PLUGIN + "/"
 ADDONS = "special://home/addons/"
-INDEX = "special://profile/addon_data/service.kodyfin/games.json"
+SERVICE = "special://profile/addon_data/service.kodyfin/"
+INDEX = SERVICE + "games.json"
 TEMP = "special://temp/kodyfin-games"  # a zipped game unpacked for a core that reads neither zips nor Kodi's files
 SCAN = "NotifyAll(service.kodyfin,games.scan)"
 TONES = 12
@@ -115,6 +121,47 @@ def page(argv):
     log("listed {} games from {}".format(count, root))
 
 
+def service_file(name):
+    return xbmcvfs.translatePath(SERVICE + name)
+
+
+def unsafe_games():
+    """{path: title} of the games that took Kodi down on the recompiler (the service's games-unsafe.json)."""
+    try:
+        with open(service_file(games.UNSAFE), encoding="utf-8") as handle:
+            found = json.load(handle)
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def set_core_options(core, options):
+    """kodyfin.games.core_options on the core, written only where they differ: Kodi hands a core its
+    add-on settings as the game starts."""
+    if not options:
+        return
+    try:
+        addon = xbmcaddon.Addon(core)
+    except RuntimeError:  # not installed
+        return
+    for key, value in options.items():
+        if addon.getSetting(key) != value:
+            addon.setSetting(key, value)
+            log("{}: {} set to {}".format(core, key, value))
+
+
+def mark_start(path, title, core):
+    """A start on the recompiler, noted until the service sees the game end: should Kodi go down with it,
+    the service finds the note as Kodi starts again (gamesservice's after_crash)."""
+    target = service_file(games.START_MARK)
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8") as handle:
+            json.dump({"path": path, "title": title, "core": core, "at": time.time()}, handle, ensure_ascii=False)
+    except OSError as error:
+        log("start not noted: {}".format(error), xbmc.LOGWARNING)
+
+
 def play(query):
     """Play a game with Kodi's RetroPlayer: its core named, so Kodi asks nothing; a game that is a core
     of its own starts with no file (RunAddon); a zipped one as its core can read it (kodyfin.games.launch_path)."""
@@ -129,6 +176,10 @@ def play(query):
         log("no such game: " + path, xbmc.LOGWARNING)
         return
     launch = games.launch_path(path, core, xbmcvfs.translatePath(TEMP))
+    options = games.core_options(core, path, unsafe_games())
+    set_core_options(core, options)
+    if games.recompiles(core, options):
+        mark_start(path, params.get("title", ""), core)
     item = xbmcgui.ListItem(params.get("title", ""), offscreen=True)
     item.setPath(launch)
     tag = item.getGameInfoTag()
