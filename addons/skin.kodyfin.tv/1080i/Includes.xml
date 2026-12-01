@@ -1531,6 +1531,43 @@
     <animation effect="fade" start="100" end="0" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
     <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
   </include>
+  <!-- A screen that leaves and arrives as one (Inicio, whose carousel and hero lay scrims over their
+       art): the page itself never fades; the page's ground fades in over it as it leaves and away as it
+       comes, one layer over everything the page draws, under the rail and the clock, which stay.
+       Kodi fades a group control by control, with no picture of the group as a whole, so the page
+       faded as a group let its art's straight edges through its scrims half way (CLAUDE.md's skin
+       notes): the user's "marco raro al ir cambiando de pantallas" (1 December 2026). Two covers, as
+       Kodi multiplies a control's animations and keeps a window opening's end applied until the
+       window closes:
+       - a rest on the rail (kodyfin.rail.going, as PageClose): in over 180 ms as it begins, away over
+         220 ms once the next place clears the name (Home's onload);
+       - the window's own opening (away over 200 ms) and closing (in over 160 ms; not on a rest, after
+         which the window leaves with no close animation and the first cover is already in: its
+         opening's end, reset then, leaves it whole under that one). -->
+  <include name="ScreenCover">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+      <animation effect="fade" start="100" end="0" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="100" end="0" time="200"/>
+      </animation>
+      <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
+        <effect type="fade" start="0" end="100" time="160"/>
+      </animation>
+    </control>
+  </include>
   <!-- An item page's row holds this page's items (the plugin's property for on each): a row keeps
        its last items while its new path loads, so opening a film after another showed the other's
        Reparto under it for most of a second. Each row and its title fade in as their own items come. -->
