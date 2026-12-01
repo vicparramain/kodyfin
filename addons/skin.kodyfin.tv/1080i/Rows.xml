@@ -959,7 +959,7 @@
             <left>164</left>
             <top>768</top>
             <width>1756</width>
-            <height>240</height>
+            <height>274</height>
             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5000)</visible>
             <orientation>horizontal</orientation>
             <focusposition>0</focusposition>
@@ -1025,7 +1025,7 @@
               <left>164</left>
               <top>1098</top>
               <width>1756</width>
-              <height>368</height>
+              <height>454</height>
               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5300)</visible>
               <orientation>horizontal</orientation>
               <focusposition>0</focusposition>
@@ -1096,7 +1096,7 @@
                 <left>164</left>
                 <top>1558</top>
                 <width>1756</width>
-                <height>444</height>
+                <height>454</height>
                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5350)</visible>
                 <orientation>horizontal</orientation>
                 <focusposition>0</focusposition>
@@ -1146,7 +1146,7 @@
                   <left>164</left>
                   <top>2082</top>
                   <width>1756</width>
-                  <height>368</height>
+                  <height>454</height>
                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),5)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5400)</visible>
                   <orientation>horizontal</orientation>
                   <focusposition>0</focusposition>
@@ -1220,7 +1220,7 @@
                     <left>164</left>
                     <top>2542</top>
                     <width>1756</width>
-                    <height>368</height>
+                    <height>454</height>
                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5360)</visible>
                     <orientation>horizontal</orientation>
                     <focusposition>0</focusposition>
@@ -1269,7 +1269,7 @@
                       <left>164</left>
                       <top>3002</top>
                       <width>1756</width>
-                      <height>368</height>
+                      <height>454</height>
                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),7) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),1)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5500)</visible>
                       <orientation>horizontal</orientation>
                       <focusposition>0</focusposition>
@@ -1317,7 +1317,7 @@
                         <left>164</left>
                         <top>3462</top>
                         <width>1756</width>
-                        <height>368</height>
+                        <height>454</height>
                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),8) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),2)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5100)</visible>
                         <orientation>horizontal</orientation>
                         <focusposition>0</focusposition>
@@ -1368,7 +1368,7 @@
                           <left>164</left>
                           <top>3922</top>
                           <width>1756</width>
-                          <height>368</height>
+                          <height>454</height>
                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),9) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),3)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5200)</visible>
                           <orientation>horizontal</orientation>
                           <focusposition>0</focusposition>
@@ -1442,7 +1442,7 @@
                             <left>164</left>
                             <top>4382</top>
                             <width>1756</width>
-                            <height>368</height>
+                            <height>454</height>
                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),10) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),4)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5370)</visible>
                             <orientation>horizontal</orientation>
                             <focusposition>0</focusposition>
@@ -1537,7 +1537,7 @@
                                 <left>164</left>
                                 <top>5108</top>
                                 <width>1756</width>
-                                <height>368</height>
+                                <height>454</height>
                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),12) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),6)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5700)</visible>
                                 <orientation>horizontal</orientation>
                                 <focusposition>0</focusposition>
@@ -1610,7 +1610,7 @@
                                   <left>164</left>
                                   <top>5568</top>
                                   <width>1756</width>
-                                  <height>368</height>
+                                  <height>454</height>
                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),13) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),7)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5380)</visible>
                                   <orientation>horizontal</orientation>
                                   <focusposition>0</focusposition>
@@ -1660,7 +1660,7 @@
                                     <left>164</left>
                                     <top>6028</top>
                                     <width>1756</width>
-                                    <height>368</height>
+                                    <height>454</height>
                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),14) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),8)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),5800)</visible>
                                     <orientation>horizontal</orientation>
                                     <focusposition>0</focusposition>
@@ -1759,7 +1759,7 @@
                                         <left>164</left>
                                         <top>6754</top>
                                         <width>1756</width>
-                                        <height>368</height>
+                                        <height>454</height>
                                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),16) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),10)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6000)</visible>
                                         <orientation>horizontal</orientation>
                                         <focusposition>0</focusposition>
@@ -1808,7 +1808,7 @@
                                           <left>164</left>
                                           <top>7214</top>
                                           <width>1756</width>
-                                          <height>368</height>
+                                          <height>454</height>
                                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),17) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),11)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6001)</visible>
                                           <orientation>horizontal</orientation>
                                           <focusposition>0</focusposition>
@@ -1857,7 +1857,7 @@
                                             <left>164</left>
                                             <top>7674</top>
                                             <width>1756</width>
-                                            <height>368</height>
+                                            <height>454</height>
                                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),18) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),12)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6002)</visible>
                                             <orientation>horizontal</orientation>
                                             <focusposition>0</focusposition>
@@ -1906,7 +1906,7 @@
                                               <left>164</left>
                                               <top>8134</top>
                                               <width>1756</width>
-                                              <height>368</height>
+                                              <height>454</height>
                                               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),19) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),13)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6003)</visible>
                                               <orientation>horizontal</orientation>
                                               <focusposition>0</focusposition>
@@ -1955,7 +1955,7 @@
                                                 <left>164</left>
                                                 <top>8594</top>
                                                 <width>1756</width>
-                                                <height>368</height>
+                                                <height>454</height>
                                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),20) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),14)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6004)</visible>
                                                 <orientation>horizontal</orientation>
                                                 <focusposition>0</focusposition>
@@ -2004,7 +2004,7 @@
                                                   <left>164</left>
                                                   <top>9054</top>
                                                   <width>1756</width>
-                                                  <height>368</height>
+                                                  <height>454</height>
                                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),21) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),15)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6005)</visible>
                                                   <orientation>horizontal</orientation>
                                                   <focusposition>0</focusposition>
@@ -2053,7 +2053,7 @@
                                                     <left>164</left>
                                                     <top>9514</top>
                                                     <width>1756</width>
-                                                    <height>368</height>
+                                                    <height>454</height>
                                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),22) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),16)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6006)</visible>
                                                     <orientation>horizontal</orientation>
                                                     <focusposition>0</focusposition>
@@ -2102,7 +2102,7 @@
                                                       <left>164</left>
                                                       <top>9974</top>
                                                       <width>1756</width>
-                                                      <height>368</height>
+                                                      <height>454</height>
                                                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),23) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),17)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6007)</visible>
                                                       <orientation>horizontal</orientation>
                                                       <focusposition>0</focusposition>
@@ -2151,7 +2151,7 @@
                                                         <left>164</left>
                                                         <top>10434</top>
                                                         <width>1756</width>
-                                                        <height>368</height>
+                                                        <height>454</height>
                                                         <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),24) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),18)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6008)</visible>
                                                         <orientation>horizontal</orientation>
                                                         <focusposition>0</focusposition>
@@ -2200,7 +2200,7 @@
                                                           <left>164</left>
                                                           <top>10894</top>
                                                           <width>1756</width>
-                                                          <height>368</height>
+                                                          <height>454</height>
                                                           <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),25) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),19)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6009)</visible>
                                                           <orientation>horizontal</orientation>
                                                           <focusposition>0</focusposition>
@@ -2249,7 +2249,7 @@
                                                             <left>164</left>
                                                             <top>11354</top>
                                                             <width>1756</width>
-                                                            <height>368</height>
+                                                            <height>454</height>
                                                             <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),26) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),20)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6010)</visible>
                                                             <orientation>horizontal</orientation>
                                                             <focusposition>0</focusposition>
@@ -2298,7 +2298,7 @@
                                                               <left>164</left>
                                                               <top>11814</top>
                                                               <width>1756</width>
-                                                              <height>368</height>
+                                                              <height>454</height>
                                                               <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),27) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),21)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6011)</visible>
                                                               <orientation>horizontal</orientation>
                                                               <focusposition>0</focusposition>
@@ -2345,7 +2345,7 @@
                                                                 <left>164</left>
                                                                 <top>12274</top>
                                                                 <width>1756</width>
-                                                                <height>368</height>
+                                                                <height>454</height>
                                                                 <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),28) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),22)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6012)</visible>
                                                                 <orientation>horizontal</orientation>
                                                                 <focusposition>0</focusposition>
@@ -2390,7 +2390,7 @@
                                                                   <left>164</left>
                                                                   <top>12734</top>
                                                                   <width>1756</width>
-                                                                  <height>368</height>
+                                                                  <height>454</height>
                                                                   <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),29) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),23)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6013)</visible>
                                                                   <orientation>horizontal</orientation>
                                                                   <focusposition>0</focusposition>
@@ -2435,7 +2435,7 @@
                                                                     <left>164</left>
                                                                     <top>13194</top>
                                                                     <width>1756</width>
-                                                                    <height>368</height>
+                                                                    <height>454</height>
                                                                     <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),30) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),24)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6014)</visible>
                                                                     <orientation>horizontal</orientation>
                                                                     <focusposition>0</focusposition>
@@ -2480,7 +2480,7 @@
                                                                       <left>164</left>
                                                                       <top>13654</top>
                                                                       <width>1756</width>
-                                                                      <height>368</height>
+                                                                      <height>454</height>
                                                                       <visible allowhiddenfocus="true">[!Integer.IsGreater(Window(Home).Property(kodyfin.home.row),31) + Integer.IsGreaterOrEqual(Window(Home).Property(kodyfin.home.row),25)] | String.IsEqual(Window(Home).Property(kodyfin.home.next),6015)</visible>
                                                                       <orientation>horizontal</orientation>
                                                                       <focusposition>0</focusposition>
