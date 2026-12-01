@@ -269,7 +269,7 @@
         <left>164</left>
         <top>1048</top>
         <width>1756</width>
-        <height>368</height>
+        <height>454</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
         <movement>5</movement>
@@ -308,7 +308,7 @@
           <left>164</left>
           <top>1508</top>
           <width>1756</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>5</movement>
@@ -496,12 +496,12 @@
             <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <include content="RowFresh"><param name="fresh" value="$EXP[SeriesEpisodesFresh]"/></include>
             <itemlayout width="376" height="284">
-              <include>EpisodeBody</include>
+              <include content="EpisodeBody"><param name="sharp" value="true"/></include>
             </itemlayout>
             <focusedlayout width="376" height="284">
               <control type="group">
                 <include content="FocusZoom"><param name="center" value="180,103"/></include>
-                <include>EpisodeBody</include>
+                <include content="EpisodeBody"><param name="sharp" value="true"/></include>
                 <control type="image">
                   <left>0</left>
                   <top>0</top>
@@ -609,7 +609,7 @@
           <left>164</left>
           <top>1376</top>
           <width>1756</width>
-          <height>368</height>
+          <height>454</height>
           <orientation>horizontal</orientation>
           <focusposition>0</focusposition>
           <movement>5</movement>
@@ -895,14 +895,16 @@
         </control>
         <!-- Six posters a row beside the rail, from 168 to 1820 (36 px apart); sorted by title, 24 px
              apart, and the letters after them (GridPosterLayouts). Two rows fit whole and the edge
-             cuts the third. The panel runs to 1836, so the last column's zoom and ring are drawn
-             whole. Up from the first row reaches the pills, Left from the first column the rail,
+             cuts the third. The panel runs to 1848, so the last column's zoom and ring are drawn
+             whole, and its focused poster's box of the download's size (300 px from 1548: Includes.xml's
+             SharpAtRest), which the panel clips before its zoom; still six columns of 276 or 264.
+             Up from the first row reaches the pills, Left from the first column the rail,
              Right from the last column the letters. Where an action has nothing to go to, a noop
              stands in: with no action meeting its condition Kodi would wrap around the grid. -->
         <control type="panel" id="52">
           <left>164</left>
           <top>222</top>
-          <width>1672</width>
+          <width>1684</width>
           <height>858</height>
           <orientation>vertical</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
