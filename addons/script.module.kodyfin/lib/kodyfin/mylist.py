@@ -118,22 +118,15 @@ def trim(item):
     return out
 
 
-def version(rows):
-    """A short stamp of what the rows show: their titles in order, and what marks them (watched,
-    4K; for a title from elsewhere, what is said of where to watch it). Mi lista's rows carry it in
-    their paths, so they load again only when it changes."""
-    parts = []
-    for kind, _ in KINDS:
-        part = rows.get(kind) or {}
-        badged = set(part.get("4k") or ())
-        for item in part.get("items") or ():
-            other = item.get("elsewhere")
-            if other:
-                parts.append("{}:{}:{}".format(kind, other.get("key"), json.dumps(other, sort_keys=True)))
-                continue
-            played = bool((item.get("UserData") or {}).get("Played"))
-            parts.append("{}:{}:{}:{}".format(kind, item.get("Id"), int(played), int(item.get("Id") in badged)))
-    return "{:08x}".format(zlib.crc32("|".join(parts).encode("utf-8")))
+def version(rows, extra=()):
+    """A short stamp of everything Mi lista's rows are made of: their titles in order, each whole as
+    the page kept it (what marks it: watched, progress, 4K; for a title from elsewhere, what is said of
+    where to watch it), and extra, what the page adds to them (JSON data: the logos drawn dark, the
+    series' Nuevo episodio and Próximamente). The rows carry it in their paths and load again only when
+    it changes, not at every opening: a row loading anew replaces its items, and Kodi builds the focused
+    poster's layout anew, its ring and zoom playing in again under the focus."""
+    data = json.dumps([rows, list(extra)], sort_keys=True, separators=(",", ":"))
+    return "{:08x}".format(zlib.crc32(data.encode("utf-8")))
 
 
 def add(api, path, item_id, now=None):
