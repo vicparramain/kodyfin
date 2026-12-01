@@ -510,3 +510,8 @@ msgstr ""
 msgctxt "#32486"
 msgid "Thunderstorm with heavy hail"
 msgstr ""
+
+# The frame-rate diagnosis (tools/fpsdiag.py): its hidden setting, never shown
+msgctxt "#32490"
+msgid "Diagnosis: background work held"
+msgstr ""
