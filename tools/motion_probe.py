@@ -631,9 +631,10 @@ def scenarios():
                        setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200; key:left; "
                        "still:800", after="builtin:ActivateWindow(Home); still:1500"),
         "rail-settings": s("Mi lista to Ajustes on the rail and back to Mi lista (Ajustes on Pantalla: its first "
-                           "section shows the account)",
+                           "section shows the account; opened on a section, Ajustes focuses it, so the focus goes back "
+                           "to the rail first)",
                            "mark:settings; property:kodyfin.settings.section=display; key:down; still:2500; "
-                           "mark:mylist; key:up; still:2500",
+                           "focus:9005; still:600; mark:mylist; key:up; still:2500",
                            setup=HOME + "; key:left; still:800; key:down; still:2500",
                            after="builtin:ActivateWindow(Home); still:1500"),
         "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio and Buscar; passing icons opens nothing",
