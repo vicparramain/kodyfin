@@ -22,12 +22,7 @@
   <expression name="CarouselFading">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
 
   <!-- A pick's backdrop, from the top of the screen to where Seguir viendo starts; a tone where the
-       server has none. Its foot fades into the page through its own alpha (masks/carousel-foot.png,
-       tools/skin_assets.py inicio), as a scrim of the ground over it did: that faded with it as the
-       carousel and the hero took turns (Kodi fades a group control by control), and the picture's foot
-       at 900 showed through as a line across Inicio (the user, 1 December 2026: "un marco raro en toda
-       la app"). A picture with no edge shows none. The left and top scrims stay (Carousel): they end on
-       the screen's edges or at nothing. -->
+       server has none. Whole: the scrims over it fade it into the page (Carousel). -->
   <include name="CarouselArt">
     <param name="item"/>
     <definition>
@@ -36,7 +31,7 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture diffuse="masks/carousel-foot.png">$INFO[$PARAM[item].Property(tone),fallback/tone-,.jpg]</texture>
+        <texture>$INFO[$PARAM[item].Property(tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
         <visible>String.IsEmpty($PARAM[item].Art(fanart))</visible>
       </control>
@@ -45,7 +40,7 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture background="true" diffuse="masks/carousel-foot.png" scalediffuse="false">$INFO[$PARAM[item].Art(fanart)]</texture>
+        <texture background="true">$INFO[$PARAM[item].Art(fanart)]</texture>
         <aspectratio>scale</aspectratio>
       </control>
     </definition>
@@ -248,6 +243,15 @@
     </control>
   </include>
 
+  <!-- The carousel in three layers, as it and the hero take turns (the focus between the apps and
+       Seguir viendo): its pictures and its text fade (240 ms), its scrims stay whole until the pictures
+       have gone, and the hero, drawn over all of it (Home.xml), fades in or out above. Kodi fades a group
+       control by control, so scrims fading with the picture under them let it through their dark parts
+       (a quarter of it half way) and the carousel left as a box of its picture, lighter where the scrims
+       darken it (the user on the TV, 1 December 2026: "sigo viendo el recuadro raro del carrusel
+       desaparecer de forma abrupta"). Under whole scrims the pictures fade as the carousel's look does,
+       to the ground, which the scrims then are. The picks' own crossfade plays under them too: both
+       pictures cover the whole box, and nothing of one shows through the other. -->
   <include name="Carousel">
     <control type="group">
       <visible>$EXP[CarouselOn]</visible>
@@ -255,9 +259,6 @@
       <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
       <include>CarouselPreload</include>
       <control type="group">
-        <!-- Once the next pick has faded in whole, this one goes (120 ms) before the list moves on:
-             under the next one's foot, which fades into the page, its own foot showed through -->
-        <animation effect="fade" start="100" end="0" delay="600" time="120" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
         <include content="CarouselArt"><param name="item" value="Container(5050).ListItem"/></include>
       </control>
       <control type="group">
@@ -282,13 +283,19 @@
           <top>0</top>
           <width>1920</width>
           <height>900</height>
-          <texture background="true" diffuse="masks/carousel-foot.png" scalediffuse="false">$INFO[Container(5050).ListItem.Art(fanart)]</texture>
+          <texture background="true">$INFO[Container(5050).ListItem.Art(fanart)]</texture>
           <aspectratio>scale</aspectratio>
           <fadetime>300</fadetime>
         </control>
       </control>
-      <!-- The scrims: the left for the text, the top for the rail and the clock; the foot is the
-           pictures' own (CarouselArt) -->
+    </control>
+    <!-- The scrims: the left for the text, the top for the rail and the clock, the foot into the ground
+         where the rows start. On at once as the carousel comes, over the ground (its pictures are not in
+         yet, and the hero going is drawn over them); off once its pictures have faded under them as it
+         goes: a fade from whole to whole holds them for its 240 ms. -->
+    <control type="group">
+      <visible>$EXP[CarouselOn]</visible>
+      <animation effect="fade" start="100" end="100" time="240">Hidden</animation>
       <control type="image">
         <left>0</left>
         <top>0</top>
@@ -303,6 +310,18 @@
         <height>200</height>
         <texture colordiffuse="ground">scrims/carousel-top.png</texture>
       </control>
+      <control type="image">
+        <left>0</left>
+        <top>560</top>
+        <width>1920</width>
+        <height>340</height>
+        <texture colordiffuse="ground">scrims/carousel-bottom.png</texture>
+      </control>
+    </control>
+    <control type="group">
+      <visible>$EXP[CarouselOn]</visible>
+      <animation effect="fade" start="0" end="100" time="240">Visible</animation>
+      <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
       <control type="group">
         <include>CarouselKeySlide</include>
         <animation effect="fade" start="100" end="0" time="300" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
