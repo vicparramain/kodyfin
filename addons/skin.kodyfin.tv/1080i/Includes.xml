@@ -62,7 +62,7 @@
 
   <variable name="EpisodesSeason">
     <value condition="Control.HasFocus(601)">$INFO[Container(601).ListItem.Property(id)]</value>
-    <value condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">$INFO[Window.Property(kodyfin.season)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">$INFO[Window(videos).Property(kodyfin.season)]</value>
     <value>$INFO[Container.Property(kodyfin.season)]</value>
   </variable>
 
@@ -2355,7 +2355,7 @@
 
   <!-- The season on show while the tabs do not have focus: the one they left in the window for
        this series, else the series' current season (marked by the plugin) -->
-  <expression name="SeasonTabShown">[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]</expression>
+  <expression name="SeasonTabShown">[String.IsEqual(Window(videos).Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window(videos).Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window(videos).Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]</expression>
 
   <include name="SeasonTab">
     <param name="w"/>
