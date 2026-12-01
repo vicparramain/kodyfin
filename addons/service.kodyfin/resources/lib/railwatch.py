@@ -57,6 +57,8 @@ class RailWatch:
                 return  # the place opened meanwhile (OK on the icon), or another window came
             if xbmc.getInfoLabel("System.CurrentControlId") != str(rail.ICONS[place]):
                 return  # the focus moved on, or a dialog came over the rail
+            if xbmc.getInfoLabel("Window(Home).Property(kodyfin.rail.stay)") == place:
+                return  # its window is on its way (OK on the icon): a second script would open a second one
             for builtin in rail.opening(place):
                 xbmc.executebuiltin(builtin)
             log("{} after a rest".format(place), xbmc.LOGDEBUG)
