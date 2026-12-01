@@ -1223,7 +1223,9 @@ def inicio(lines):
                # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
                # list, so a path given while it is hidden would never load
                '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
-               '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
+               # FadeAway: out as the rows rise past it, back in a moment after they come down (one-way
+               # tweens: a reversible fade played back runs late, and showed this row over the hero)
+               '  <include content="FadeAway"><param name="condition" value="Integer.IsGreater({},{})"/></include>'.format(row, k)]
         if kind in ROW_HINTS:
             # Where the ranking comes from (Top 10), how the pick is chosen or why (its reason, mockup
             # 101), who chose Elegidas para ti: beside the title, as at the row's right end it sat on

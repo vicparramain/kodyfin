@@ -931,7 +931,7 @@
       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),29) + !$EXP[InicioEmpty6014]">Conditional</animation>
       <control type="group">
         <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5020]">Conditional</animation>
-        <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),0)">Conditional</animation>
+        <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),0)"/></include>
         <control type="label">
           <left>168</left>
           <top>454</top>
@@ -976,7 +976,7 @@
         <animation effect="slide" end="0,-264" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5020]">Conditional</animation>
         <control type="group">
           <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5000]">Conditional</animation>
-          <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),1)">Conditional</animation>
+          <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),1)"/></include>
           <control type="label">
             <left>168</left>
             <top>718</top>
@@ -1024,7 +1024,7 @@
           <animation effect="slide" end="0,-320" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5000]">Conditional</animation>
           <control type="group">
             <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5300]">Conditional</animation>
-            <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),2)">Conditional</animation>
+            <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),2)"/></include>
             <control type="grouplist">
               <left>168</left>
               <top>1038</top>
@@ -1088,7 +1088,7 @@
             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5300]">Conditional</animation>
             <control type="group">
               <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5350]">Conditional</animation>
-              <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),3)">Conditional</animation>
+              <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),3)"/></include>
               <control type="grouplist">
                 <left>168</left>
                 <top>1498</top>
@@ -1158,7 +1158,7 @@
               <animation effect="slide" end="0,-524" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5350]">Conditional</animation>
               <control type="group">
                 <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5400]">Conditional</animation>
-                <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),4)">Conditional</animation>
+                <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),4)"/></include>
                 <control type="label">
                   <left>168</left>
                   <top>2022</top>
@@ -1208,7 +1208,7 @@
                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5400]">Conditional</animation>
                 <control type="group">
                   <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5360]">Conditional</animation>
-                  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),5)">Conditional</animation>
+                  <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),5)"/></include>
                   <control type="grouplist">
                     <left>168</left>
                     <top>2482</top>
@@ -1279,7 +1279,7 @@
                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5360]">Conditional</animation>
                   <control type="group">
                     <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5500]">Conditional</animation>
-                    <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),6)">Conditional</animation>
+                    <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),6)"/></include>
                     <control type="label">
                       <left>168</left>
                       <top>2942</top>
@@ -1326,7 +1326,7 @@
                     <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5500]">Conditional</animation>
                     <control type="group">
                       <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5100]">Conditional</animation>
-                      <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),7)">Conditional</animation>
+                      <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),7)"/></include>
                       <control type="label">
                         <left>168</left>
                         <top>3402</top>
@@ -1376,7 +1376,7 @@
                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5100]">Conditional</animation>
                       <control type="group">
                         <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5200]">Conditional</animation>
-                        <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),8)">Conditional</animation>
+                        <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),8)"/></include>
                         <control type="label">
                           <left>168</left>
                           <top>3862</top>
@@ -1426,7 +1426,7 @@
                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5200]">Conditional</animation>
                         <control type="group">
                           <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5370]">Conditional</animation>
-                          <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),9)">Conditional</animation>
+                          <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),9)"/></include>
                           <control type="grouplist">
                             <left>168</left>
                             <top>4322</top>
@@ -1496,7 +1496,7 @@
                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5370]">Conditional</animation>
                           <control type="group">
                             <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5600]">Conditional</animation>
-                            <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),10)">Conditional</animation>
+                            <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),10)"/></include>
                             <control type="label">
                               <left>168</left>
                               <top>4782</top>
@@ -1542,7 +1542,7 @@
                             <animation effect="slide" end="0,-266" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5600]">Conditional</animation>
                             <control type="group">
                               <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5700]">Conditional</animation>
-                              <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),11)">Conditional</animation>
+                              <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),11)"/></include>
                               <control type="label">
                                 <left>168</left>
                                 <top>5048</top>
@@ -1591,7 +1591,7 @@
                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5700]">Conditional</animation>
                               <control type="group">
                                 <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5380]">Conditional</animation>
-                                <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),12)">Conditional</animation>
+                                <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),12)"/></include>
                                 <control type="grouplist">
                                   <left>168</left>
                                   <top>5508</top>
@@ -1663,7 +1663,7 @@
                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5380]">Conditional</animation>
                                 <control type="group">
                                   <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5800]">Conditional</animation>
-                                  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),13)">Conditional</animation>
+                                  <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),13)"/></include>
                                   <control type="label">
                                     <left>168</left>
                                     <top>5968</top>
@@ -1712,7 +1712,7 @@
                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5800]">Conditional</animation>
                                   <control type="group">
                                     <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty5900]">Conditional</animation>
-                                    <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),14)">Conditional</animation>
+                                    <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),14)"/></include>
                                     <control type="label">
                                       <left>168</left>
                                       <top>6428</top>
@@ -1760,7 +1760,7 @@
                                     <animation effect="slide" end="0,-266" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty5900]">Conditional</animation>
                                     <control type="group">
                                       <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6000]">Conditional</animation>
-                                      <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),15)">Conditional</animation>
+                                      <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),15)"/></include>
                                       <control type="label">
                                         <left>168</left>
                                         <top>6694</top>
@@ -1808,7 +1808,7 @@
                                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6000]">Conditional</animation>
                                       <control type="group">
                                         <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6001]">Conditional</animation>
-                                        <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),16)">Conditional</animation>
+                                        <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),16)"/></include>
                                         <control type="label">
                                           <left>168</left>
                                           <top>7154</top>
@@ -1856,7 +1856,7 @@
                                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6001]">Conditional</animation>
                                         <control type="group">
                                           <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6002]">Conditional</animation>
-                                          <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),17)">Conditional</animation>
+                                          <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),17)"/></include>
                                           <control type="label">
                                             <left>168</left>
                                             <top>7614</top>
@@ -1904,7 +1904,7 @@
                                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6002]">Conditional</animation>
                                           <control type="group">
                                             <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6003]">Conditional</animation>
-                                            <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),18)">Conditional</animation>
+                                            <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),18)"/></include>
                                             <control type="label">
                                               <left>168</left>
                                               <top>8074</top>
@@ -1952,7 +1952,7 @@
                                             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6003]">Conditional</animation>
                                             <control type="group">
                                               <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6004]">Conditional</animation>
-                                              <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),19)">Conditional</animation>
+                                              <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),19)"/></include>
                                               <control type="label">
                                                 <left>168</left>
                                                 <top>8534</top>
@@ -2000,7 +2000,7 @@
                                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6004]">Conditional</animation>
                                               <control type="group">
                                                 <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6005]">Conditional</animation>
-                                                <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),20)">Conditional</animation>
+                                                <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),20)"/></include>
                                                 <control type="label">
                                                   <left>168</left>
                                                   <top>8994</top>
@@ -2048,7 +2048,7 @@
                                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6005]">Conditional</animation>
                                                 <control type="group">
                                                   <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6006]">Conditional</animation>
-                                                  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),21)">Conditional</animation>
+                                                  <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),21)"/></include>
                                                   <control type="label">
                                                     <left>168</left>
                                                     <top>9454</top>
@@ -2096,7 +2096,7 @@
                                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6006]">Conditional</animation>
                                                   <control type="group">
                                                     <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6007]">Conditional</animation>
-                                                    <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),22)">Conditional</animation>
+                                                    <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),22)"/></include>
                                                     <control type="label">
                                                       <left>168</left>
                                                       <top>9914</top>
@@ -2144,7 +2144,7 @@
                                                     <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6007]">Conditional</animation>
                                                     <control type="group">
                                                       <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6008]">Conditional</animation>
-                                                      <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),23)">Conditional</animation>
+                                                      <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),23)"/></include>
                                                       <control type="label">
                                                         <left>168</left>
                                                         <top>10374</top>
@@ -2192,7 +2192,7 @@
                                                       <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6008]">Conditional</animation>
                                                       <control type="group">
                                                         <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6009]">Conditional</animation>
-                                                        <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),24)">Conditional</animation>
+                                                        <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),24)"/></include>
                                                         <control type="label">
                                                           <left>168</left>
                                                           <top>10834</top>
@@ -2240,7 +2240,7 @@
                                                         <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6009]">Conditional</animation>
                                                         <control type="group">
                                                           <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6010]">Conditional</animation>
-                                                          <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),25)">Conditional</animation>
+                                                          <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),25)"/></include>
                                                           <control type="label">
                                                             <left>168</left>
                                                             <top>11294</top>
@@ -2288,7 +2288,7 @@
                                                           <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6010]">Conditional</animation>
                                                           <control type="group">
                                                             <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6011]">Conditional</animation>
-                                                            <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),26)">Conditional</animation>
+                                                            <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),26)"/></include>
                                                             <control type="label">
                                                               <left>168</left>
                                                               <top>11754</top>
@@ -2334,7 +2334,7 @@
                                                             <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6011]">Conditional</animation>
                                                             <control type="group">
                                                               <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6012]">Conditional</animation>
-                                                              <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),27)">Conditional</animation>
+                                                              <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),27)"/></include>
                                                               <control type="label">
                                                                 <left>168</left>
                                                                 <top>12214</top>
@@ -2378,7 +2378,7 @@
                                                               <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6012]">Conditional</animation>
                                                               <control type="group">
                                                                 <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6013]">Conditional</animation>
-                                                                <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),28)">Conditional</animation>
+                                                                <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),28)"/></include>
                                                                 <control type="label">
                                                                   <left>168</left>
                                                                   <top>12674</top>
@@ -2422,7 +2422,7 @@
                                                                 <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6013]">Conditional</animation>
                                                                 <control type="group">
                                                                   <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6014]">Conditional</animation>
-                                                                  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),29)">Conditional</animation>
+                                                                  <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),29)"/></include>
                                                                   <control type="label">
                                                                     <left>168</left>
                                                                     <top>13134</top>
@@ -2466,7 +2466,7 @@
                                                                   <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="inout" condition="$EXP[InicioEmpty6014]">Conditional</animation>
                                                                   <control type="group">
                                                                     <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty6015]">Conditional</animation>
-                                                                    <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater(Window.Property(kodyfin.home.row),30)">Conditional</animation>
+                                                                    <include content="FadeAway"><param name="condition" value="Integer.IsGreater(Window.Property(kodyfin.home.row),30)"/></include>
                                                                     <control type="label">
                                                                       <left>168</left>
                                                                       <top>13594</top>
