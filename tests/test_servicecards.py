@@ -153,7 +153,8 @@ def test_a_card_looks_like_kodyfins_with_its_services_logo(kodi, spanish):
     assert (shown["chip"], shown["remaining"], shown["meta"]) == ("T1 · E3", "quedan 38 min", "Serie · T1 E3 «La saeta»")
     assert shown["continuein"] == "Seguir viendo en Netflix"
     assert shown["plot"] == "OK la abre en Netflix, donde la dejaste."
-    assert shown["titlemode"] == "none" and item.art["landscape"] == item.art["fanart"] == "https://occ.example/a.jpg"
+    assert shown["titlemode"] == "none" and item.art["landscape"] == "https://occ.example/a.jpg"
+    assert "fanart" not in item.art  # the hero keeps its tone: a card's picture, its title in it, came out huge
     assert item.tag.resume == (24.0, 100.0)  # ListItem.PercentPlayed: the bar
     assert shown["launch"] == apps.card_launch(triana)
     # Without a picture Kodi can open: the title over its tone, no bar for a next episode; no logo known
