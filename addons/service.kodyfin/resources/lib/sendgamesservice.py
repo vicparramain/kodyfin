@@ -38,6 +38,7 @@ QR_SIZE = 296  # px: the dialog's image control, drawn 1:1 (whole pixels a modul
 SKIN_FONTS = "special://home/addons/skin.kodyfin.tv/fonts/"
 PAGE = os.path.join("resources", "sendgames", "page.html")
 DIALOG = 1135  # Custom_1135_SendGames.xml
+PLUGIN, DECIMAL = "plugin.video.kodyfin", 30010  # the plugin's decimal mark ("," in Spanish)
 PORTS, LISTEN = sendgames.PORTS, ""  # 8090 or the next free, on every interface (the page's address is the TV's)
 NOTIFY = {"Other.sendgames.open": "open", "Other.sendgames.close": "close", "Other.sendgames.forget": "forget"}
 # The intake looks at Juegos now (resources/lib/gamesservice.py), the files named in its data moved at once
@@ -77,6 +78,7 @@ class Host(sendgames.Hooks):
     def __init__(self, owner):
         self.owner = owner
         self.words, self.lines = {}, {}
+        self.decimal = ","
 
     def refresh(self):
         """The page's strings and the dialog's lines, read again as the dialog opens (the language may have
@@ -84,6 +86,10 @@ class Host(sendgames.Hooks):
         addon = xbmcaddon.Addon()
         self.words = {key: addon.getLocalizedString(string_id) for key, string_id in PAGE_STRINGS.items()}
         self.lines = {string_id: addon.getLocalizedString(string_id) for string_id in LINES}
+        try:  # the language's decimal mark, the plugin's own string, as the player's texts take it
+            self.decimal = xbmcaddon.Addon(PLUGIN).getLocalizedString(DECIMAL) or ","
+        except RuntimeError:
+            self.decimal = ","
 
     def texts(self):
         if not self.words:
@@ -268,7 +274,7 @@ class SendGames(object):
 
     def show_status(self, status):
         state = status.get("state")
-        decimal = xbmc.getRegion("decimal") or ","
+        decimal = self.host.decimal
         with HOME.batch():
             if state == "receiving":
                 index, total = status.get("index") or 0, status.get("total") or 0
