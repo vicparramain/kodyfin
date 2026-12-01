@@ -426,6 +426,10 @@
         <visible>Integer.IsGreaterOrEqual(Container(5050).NumItems,$PARAM[n]) + !Integer.IsEqual(Container(5050).CurrentItem,$PARAM[n])</visible>
         <animation effect="slide" end="34,0" time="600" tween="cubic" easing="inout" reversible="false" condition="$EXP[CarouselFading] + $PARAM[wraps]">Conditional</animation>
       </control>
+      <!-- The pill's room. Under the pill's round ends lie the dots the list's move puts there, so that
+           even their soft edges stay as they were: the first pick's room keeps a dot under the left end
+           (dot 1, where a wrap's glide leaves it) and none under the right; every other room none under
+           the left and one under the right (the next dot, where an advance's glide leaves the pill) -->
       <control type="group">
         <width>44</width>
         <height>10</height>
@@ -436,7 +440,7 @@
           <width>10</width>
           <height>10</height>
           <texture colordiffuse="carouseldot">shapes/dot.png</texture>
-          <include content="CarouselDotComing"><param name="when" value="!$EXP[CarouselWraps]"/></include>
+          <include>CarouselDotComing</include>
         </control>
         <control type="image">
           <left>34</left>
@@ -444,18 +448,16 @@
           <width>10</width>
           <height>10</height>
           <texture colordiffuse="carouseldot">shapes/dot.png</texture>
-          <include content="CarouselDotComing"><param name="when" value="$EXP[CarouselWraps]"/></include>
+          <visible>!Integer.IsEqual(Container(5050).CurrentItem,1)</visible>
         </control>
       </control>
     </definition>
   </include>
-  <!-- The dot the pill leaves: at nothing but while a fade is under way, then in over its second half
-       (two fades that multiply, as the next layer's) -->
+  <!-- The dot the pill leaves as it glides on: at nothing but while a fade is under way, then in over its
+       second half (two fades that multiply, as the next layer's); the first pick's, whole all the while
+       (the pill uncovers it), and none as the pill goes back to the first from the last -->
   <include name="CarouselDotComing">
-    <param name="when"/>
-    <definition>
-      <animation effect="fade" start="100" end="0" time="0" condition="![$EXP[CarouselFading] + $PARAM[when]]">Conditional</animation>
-      <animation effect="fade" start="0" end="100" time="300" delay="300" reversible="false" condition="$EXP[CarouselFading] + $PARAM[when]">Conditional</animation>
-    </definition>
+    <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsEqual(Container(5050).CurrentItem,1) + ![$EXP[CarouselFading] + !$EXP[CarouselWraps]]">Conditional</animation>
+    <animation effect="fade" start="0" end="100" time="300" delay="300" reversible="false" condition="$EXP[CarouselFading] + !$EXP[CarouselWraps] + !Integer.IsEqual(Container(5050).CurrentItem,1)">Conditional</animation>
   </include>
 </includes>
