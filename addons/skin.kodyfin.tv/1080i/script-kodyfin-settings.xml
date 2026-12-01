@@ -523,10 +523,10 @@
         </control>
 
         <!-- Aplicaciones (board L23): Inicio's apps row as it stands (2501, filled by Python), Añadir
-             app last; Mover and Quitar de Inicio for the tile in focus; the switch for new apps. OK
-             on a tile offers Mover and Quitar; while one moves, the hidden 2509 keeps the focus, so
-             Left and Right move the tile (Python) and not the focus; OK puts it down, Back puts it
-             back. Netflix in Seguir viendo and the YouTube row come with their features. -->
+             app last; Mover and Quitar de Inicio for the tile in focus; the switches for the other
+             services in Seguir viendo and for new apps. OK on a tile offers Mover and Quitar; while one
+             moves, the hidden 2509 keeps the focus, so Left and Right move the tile (Python) and not the
+             focus; OK puts it down, Back puts it back. The YouTube row comes with its feature. -->
         <control type="group">
           <visible>String.IsEqual(Container(100).ListItem.Property(id),apps)</visible>
           <include>AjustesPaneMotion</include>
@@ -587,7 +587,7 @@
             <orientation>horizontal</orientation>
             <itemgap>14</itemgap>
             <onup>2601</onup>
-            <ondown>2604</ondown>
+            <ondown>2605</ondown>
             <onleft>100</onleft>
             <onright>noop</onright>
             <include content="AjustesAppButton"><param name="id" value="2602"/><param name="label" value="$LOCALIZE[31442]"/><param name="note" value="$LOCALIZE[31441]"/></include>
@@ -602,9 +602,18 @@
             <orientation>vertical</orientation>
             <onleft>100</onleft>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31443]"/></include>
+            <!-- Otros servicios en Seguir viendo (L23's Netflix en Seguir viendo, for every service of Mis
+                 servicios): the plugin's continue_services, Seguir viendo listed again as it flips -->
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2605"/>
+              <param name="up" value="2602"/><param name="down" value="2604"/>
+              <param name="label" value="$LOCALIZE[31760]"/>
+              <param name="help" value="$LOCALIZE[31761]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.continueservices),true)"/>
+            </include>
             <include content="AjustesSwitchRow">
               <param name="id" value="2604"/>
-              <param name="up" value="2602"/><param name="down" value="noop"/>
+              <param name="up" value="2605"/><param name="down" value="noop"/>
               <param name="label" value="$LOCALIZE[31444]"/>
               <param name="help" value="$LOCALIZE[31445]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.appsjoin),true)"/>

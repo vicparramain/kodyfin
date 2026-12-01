@@ -270,6 +270,56 @@ def tone(item):
     return "{:02d}".format(zlib.crc32(key.encode("utf-8")) % TONES)
 
 
+def service_card(found, texts, service_name, plot=""):
+    """A card of another service in Seguir viendo (kodyfin.apps.Card, board L17) as Kodyfin's are: the
+    caption under it ("T1 · E3 · quedan 38 min", "Siguiente · T1 E4", or the service and the time left
+    when the companion names no episode: "Netflix · quedan 1 h 5 min"), its bar, and for the hero the
+    meta line ("Serie · T1 E3 «La saeta»") and plot (what OK does: there is no other). The companion
+    writes the episode and the time left in the TV's language: their numbers are read (kodyfin.apps)
+    and said in Kodyfin's words; what cannot be read shows as the companion wrote it. The hero's title
+    stays medium at most: the service's line goes over it (L18)."""
+    from . import apps
+    parts = apps.episode_parts(found.episode)
+    minutes = apps.minutes_left(found.label) if found.kind == "continue" else None
+    remaining = texts.remaining.format(time=duration_text(minutes * 60, texts)) if minutes else ""
+    if found.kind == "next":
+        chip = texts.next_up
+        if parts:
+            chip = texts.separator.join([chip, _reference(parts, texts.episode_ref)])
+    elif parts:
+        chip = _reference(parts, texts.season_episode)
+        remaining = remaining or (_lower_first(found.label) if minutes is None else "")
+    else:
+        chip = service_name
+        remaining = remaining or (_lower_first(found.label) if minutes is None else "")
+    meta = []
+    if parts:
+        reference = _reference(parts, texts.episode_ref)
+        if parts[2]:
+            reference += " " + texts.episode_title.format(title=parts[2])
+        meta = [texts.show, reference]
+    elif found.episode:
+        meta = [found.episode]
+    size = title_size(found.title)
+    return Card(
+        title=found.title, chip=chip, remaining=remaining, meta=texts.separator.join(meta), plot=plot,
+        percent=int(round(found.progress * 100)) if found.kind == "continue" and found.progress else 0,
+        title_size="m" if size == "l" else size)
+
+
+def _reference(parts, template):
+    """'T1 · E3' or 'T1 E3' (template: season_episode or episode_ref), 'E5' without a season."""
+    season, number, _ = parts
+    if season is None:
+        return "E{}".format(number)
+    return template.format(season=season, episode=number)
+
+
+def _lower_first(text):
+    """'Quedan 38 min' as a caption's second part: 'quedan 38 min'."""
+    return text[:1].lower() + text[1:] if text[1:2].islower() else text
+
+
 def card(item, texts, image_url, next_up=False, dark_logos=(), is4k=False, in_continue=False):
     """Build the Card for one Jellyfin item: a movie, an episode or a series.
 

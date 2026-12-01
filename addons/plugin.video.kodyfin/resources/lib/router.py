@@ -1,7 +1,8 @@
 """plugin.video.kodyfin: rows for the skin's lists, the item pages, and the hand-off of playback to JellyCon.
 
 Rows, for lists on Inicio and the item pages:
-  ?row=continue                    Seguir viendo
+  ?row=continue                    Seguir viendo, with the cards of the household's other services
+                                   (resources/lib/servicecards.py) by last activity
   ?row=latest_movies               Novedades en pelis (first movie library)
   ?row=libraries                   Bibliotecas: a tile per library (property path opens its grid,
                                    rowpath names its row of newest items), Home.xml
@@ -537,22 +538,7 @@ def card_item(card, menu_text="", marks=None):
 def card_rows(api, row, params):
     localised = texts()
     if row == "continue":
-        entries = one_copy_each(api, continue_entries(api))
-        keep_for_screensaver(row, [entry.item for entry in entries])
-        dark = dark_logos(api, [entry.item for entry in entries])
-        marks = Marks(api)
-        listed, labelled = [], []
-        for entry in entries:
-            card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark,
-                                in_continue=True)
-            kind = marks.kind(entry.item, entry.next_up)
-            listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
-                                    (marks.labels.get(kind, ""), ("", "")))
-            listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
-            listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
-            labelled.append((card.item_id, card.title, kind))
-        announce(labelled, marks)
-        return listed
+        return continue_row(api, localised)
     if row not in ("latest_movies", "latest_shows", "similar"):
         log("unknown row " + row, xbmc.LOGWARNING)
         return []
@@ -617,14 +603,94 @@ def without_disliked(index, items):
     return [item for item in items if item.get("Id") not in banned and stored.get(item.get("Id")) not in banned]
 
 
-def continue_entries(api):
-    """Seguir viendo's cards, the most recent activity first (rows.continue_watching): what is in
-    progress, the next episode of each series, and the episodes watched last, which date the next
-    ones, asked for together. Titles untouched for a year are let go."""
+def continue_row(api, localised):
+    """Seguir viendo (spec: Seguir viendo): Kodyfin's cards by Netflix's rules, and with Ajustes' Otros
+    servicios en Seguir viendo the cards of the household's other services (resources/lib/servicecards.py),
+    one row by the last activity (rows.by_activity), a title the server has never as a service's (the
+    server index, else the titles of Kodyfin's cards). In a row that mixes them each card says where it is:
+    Kodyfin's K., or its service's official logo (L17)."""
+    hidden = load_hidden()
+    entries, others, index = continue_entries(api, hidden)
+    try:
+        entries = one_copy_each(api, entries, index)
+    finally:
+        if index is not None:
+            index.close()
+    keep_for_screensaver("continue", [entry.item for entry in entries])  # Kodyfin's alone: a slide asks the server
+    shown, mixed = entries, False
+    if others is not None:
+        cards = others.kept([entry.item.get("SeriesName") if entry.item.get("Type") == "Episode"
+                             else entry.item.get("Name") for entry in entries], hidden)
+        if cards:
+            shown = rows.by_activity(entries, cards, LIMIT)
+            entries = [entry for entry in shown if isinstance(entry, rows.Entry)]
+            mixed = len(entries) < len(shown)
+    dark = dark_logos(api, [entry.item for entry in entries])
+    marks = Marks(api)
+    listed, labelled = [], []
+    if mixed:
+        from resources.lib import servicecards
+        strings = servicecards.words(ADDON)
+    for entry in shown:
+        if not isinstance(entry, rows.Entry):
+            listed.append(servicecards.item(entry, others, localised, strings))
+            continue
+        card = present.card(entry.item, localised, api.image_url, next_up=entry.next_up, dark_logos=dark,
+                            in_continue=True)
+        kind = marks.kind(entry.item, entry.next_up)
+        listed_item = card_item(card, menu.describe(entry.item, localised, in_continue=True),
+                                (marks.labels.get(kind, ""), ("", "")))
+        listed_item.setProperty("continue", "true")  # the item menu offers Quitar de Seguir viendo
+        if mixed:  # where it is, among the services' cards: Kodyfin's K. (SourceMark); what dates it, in ms
+            listed_item.setProperties({"source": "kodyfin", "marked": "true",
+                                       "activity": str(rows.epoch_ms(entry.when))})
+        listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
+        labelled.append((card.item_id, card.title, kind))
+    announce(labelled, marks)
+    return listed
+
+
+def continue_entries(api, hidden):
+    """(entries, others, index): Seguir viendo's cards, the most recent activity first
+    (rows.continue_watching): what is in progress, the next episode of each series, and the episodes watched
+    last, which date the next ones, asked for together. Titles untouched for a year are let go, and those
+    taken out of the row (hidden: load_hidden). others: the other services' cards that could show
+    (servicecards.Found, or None), read from files while the server answers, less the titles the server has
+    (the server index, opened for them then: index, for the caller to use and close; None without them or
+    before the service built it, when only the titles of Kodyfin's cards keep theirs out)."""
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=rows.CUTOFF_DAYS)).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT, since)
     played = jobs.Job(api.played, "Episode", 0, rows.PLAYED_WINDOW)  # the slowest: the others meanwhile
+    try:
+        from resources.lib import servicecards
+        others = servicecards.found(ADDON, PROFILE)
+    except Exception as error:  # the companion's file must never keep Kodyfin's own cards from showing
+        log("Seguir viendo: the other services: {!r}".format(error), xbmc.LOGWARNING)
+        others = None
+    index = None
+    if others is not None:
+        # A title the server has never shows as a service's: the index says which, meanwhile too
+        from kodyfin import serverindex
+        index = serverindex.open_ready(SERVER_INDEX, api)
+        if index is not None:
+            try:
+                gone = others.without_server_titles(index)
+                if gone:
+                    log("Seguir viendo: {} cards of other services left out: the server has their titles".format(gone),
+                        xbmc.LOGDEBUG)
+            except Exception as error:  # sqlite3.Error: Kodyfin's cards' titles still keep theirs out
+                log("server index: {}".format(error), xbmc.LOGWARNING)
+    try:
+        return continue_after(api, hidden, since, resume, next_up, played), others, index
+    except Exception:
+        if index is not None:
+            index.close()
+        raise
+
+
+def continue_after(api, hidden, since, resume, next_up, played):
+    """continue_entries' Kodyfin cards, once the server answers."""
     in_progress, upcoming = resume.result(), next_up.result()
     # Saltar episodios de relleno: a next episode that starts a run of filler gives way to the one after
     upcoming, _ = past_filler(api, upcoming)
@@ -645,8 +711,8 @@ def continue_entries(api):
         found = {}
     for item in episodes:
         item["Genres"] = found.get(item["SeriesId"], [])
-    return rows.continue_watching(in_progress, upcoming, LIMIT, hidden=load_hidden(), played=latest,
-                                  credits=credits, since=rows.moment(since))
+    return rows.continue_watching(in_progress, upcoming, LIMIT, hidden=hidden, played=latest, credits=credits,
+                                  since=rows.moment(since))
 
 
 def credit_marks(items):
@@ -667,11 +733,16 @@ def credit_marks(items):
     return found
 
 
-def one_copy_each(api, entries):
-    """Seguir viendo: a film started in two libraries' copies shows once, its latest play."""
-    from kodyfin import serverindex
+def one_copy_each(api, entries, index=None):
+    """Seguir viendo: a film started in two libraries' copies shows once, its latest play. index: the server
+    index the row opened already (its caller closes it), else opened here when two films could be one."""
     films = [entry.item.get("Id") for entry in entries if entry.item.get("Type") == "Movie"]
-    index = serverindex.open_ready(SERVER_INDEX, api) if len(films) > 1 else None
+    if len(films) < 2:
+        return entries
+    own = index is None
+    if own:
+        from kodyfin import serverindex
+        index = serverindex.open_ready(SERVER_INDEX, api)
     if not index:
         return entries
     try:
@@ -680,7 +751,8 @@ def one_copy_each(api, entries):
         log("server index: {}".format(error), xbmc.LOGWARNING)
         return entries
     finally:
-        index.close()
+        if own:
+            index.close()
     seen, kept = set(), []
     for entry in entries:  # latest first
         key = keys.get(entry.item.get("Id")) if entry.item.get("Type") == "Movie" else None
@@ -2834,21 +2906,20 @@ def version(api, params):
 
 
 def load_hidden():
+    """The cards taken out of Seguir viendo on this device ({key: marker}): Kodyfin's (Quitar de Seguir
+    viendo, rows.hide_key) and the other services' (Ocultar, kodyfin.apps.hide_key)."""
     try:
         with open(HIDDEN, encoding="utf-8") as stored:
-            return json.load(stored)
+            hidden = json.load(stored)
     except (OSError, ValueError):
         return {}
+    return hidden if isinstance(hidden, dict) else {}
 
 
 def hide_from_continue(item):
     """Quitar de Seguir viendo, on this device only: the card comes back once its film or
     series moves on (rows.hide_key). The resume point on the server stays as it was."""
-    hidden = load_hidden()
-    key, marker = rows.hide_key(item)
-    hidden.pop(key, None)
-    hidden[key] = marker
-    hidden = dict(list(hidden.items())[-200:])  # the newest 200 are plenty
+    hidden = rows.hidden_with(load_hidden(), *rows.hide_key(item))
     os.makedirs(PROFILE, exist_ok=True)
     with open(HIDDEN, "w", encoding="utf-8") as stored:
         json.dump(hidden, stored)
@@ -3088,6 +3159,11 @@ def item_menu(api, params):
     source = focused_item()
     # Cast, "Ver las N" and the genre tiles have no menu
     if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library", "genre"):
+        return
+    # Another service's card in Seguir viendo (default.py sends it to its own menu, which needs no server)
+    if xbmc.getInfoLabel(source + ".Property(kind)") == "service":
+        from resources.lib import servicecards
+        servicecards.menu()
         return
     # A title not on the server (the person page's, or one of Mi lista's from elsewhere): its own small
     # dialog, as OK opens on the person page

@@ -94,6 +94,45 @@
           <animation type="Conditional" condition="!$EXP[HeroStale] + Skin.HasSetting(kodyfin.lessmotion)" reversible="false">
             <effect type="fade" start="0" end="100" time="300"/>
           </animation>
+          <!-- Another service's card in Seguir viendo (board L18, the plugin's servicecards.py): "Seguir
+               viendo en Netflix" after its service's official logo, over the title, which keeps to the
+               medium size under it (the plugin's titlesize). Two comparisons a frame: Seguir viendo is the
+               row in the hero (lastrow) and its card is a service's -->
+          <control type="grouplist">
+            <left>168</left>
+            <top>96</top>
+            <width>1100</width>
+            <height>34</height>
+            <orientation>horizontal</orientation>
+            <itemgap>12</itemgap>
+            <usecontrolcoords>true</usecontrolcoords>
+            <visible>String.IsEqual(Window.Property(lastrow),5000) + String.IsEqual(Container(5000).ListItem.Property(kind),service)</visible>
+            <control type="group">
+              <top>2</top>
+              <width>30</width>
+              <height>30</height>
+              <visible>!String.IsEmpty(Container(5000).ListItem.Property(logo))</visible>
+              <control type="image">
+                <width>30</width>
+                <height>30</height>
+                <texture diffuse="masks/logo.png" background="true">$INFO[Container(5000).ListItem.Property(logo)]</texture>
+                <aspectratio>stretch</aspectratio>
+              </control>
+              <control type="image">
+                <width>30</width>
+                <height>30</height>
+                <texture>sources/edge-30.png</texture>
+              </control>
+            </control>
+            <control type="label">
+              <width>auto</width>
+              <height>34</height>
+              <aligny>center</aligny>
+              <font>label</font>
+              <textcolor>text</textcolor>
+              <label>$INFO[Container(5000).ListItem.Property(continuein)]</label>
+            </control>
+          </control>
           <!-- Hero title: the clear logo, or the name in the display font, 96 px tall under the clock's
                line. Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
           <control type="image">
