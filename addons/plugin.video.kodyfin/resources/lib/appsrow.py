@@ -23,7 +23,7 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
-from kodyfin import apps
+from kodyfin import apps, kodiimage
 from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
@@ -76,17 +76,31 @@ def tone(package):
 SURFACE, STORE_TILE = "apps/surface.png", "apps/playstore.png"
 
 
-def tile_art(tile):
+def picture(path):
+    """A tile's picture keyed by its file's time (kodyfin.kodiimage), so a banner the companion draws anew
+    shows at once, not after Kodi's daily check of the file. One address for every list that draws the tile
+    (Inicio, Mover, Ajustes, Añadir app): Kodi 22 resizes nothing as it caches, and each address would be a
+    copy of its own, loaded anew."""
+    try:
+        version = int(os.stat(path).st_mtime)
+    except (OSError, TypeError, ValueError):  # androidapp://, or gone: Kodi reads it as it is
+        version = None
+    return kodiimage.wrap(path, version)
+
+
+def tile_art(tile, small=False):
     """Each kind of tile its art, so the skin draws what a tile has with no condition: a banner
     fills it (thumb); an icon sits on the surface (surface, icon); a name alone has the surface; the
-    Play Store without a banner is the skin's own tile. tile: an apps.Tile or apps.App."""
+    Play Store without a banner is the skin's own tile. tile: an apps.Tile or apps.App. small: a tile
+    drawn at 176x99 or less (Ajustes, Añadir app), which takes the companion's small banner when it
+    wrote one (apps.small_banner); Inicio's and Mover's 320x180 take the big one."""
     if tile.kind == apps.BANNER:
-        return {"thumb": tile.image}
+        return {"thumb": picture(apps.small_banner(tile.image) if small else tile.image)}
     if tile.kind == apps.STORE:
         return {"thumb": STORE_TILE}
     if tile.kind == apps.TEXT:
         return {"surface": SURFACE}
-    return {"surface": SURFACE, "icon": tile.image}
+    return {"surface": SURFACE, "icon": picture(tile.image)}
 
 
 def tile_labels(tile):
@@ -186,7 +200,7 @@ def choose_app(choices, eyebrow, heading):
     for app in choices:
         # The same picture as on the row, small (DialogSelect.xml's app rows: Property(tile))
         entry = xbmcgui.ListItem(app.label, offscreen=True)
-        entry.setArt(tile_art(app))
+        entry.setArt(tile_art(app, small=True))
         entry.setProperties(dict(tile_labels(app), tile=app.kind))
         entries.append(entry)
     try:

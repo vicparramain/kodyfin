@@ -190,9 +190,11 @@
   </include>
 
   <!-- ===== The rail (boards L41 to L43): the places, a slim column of icons on the left =====
-       Buscar, Inicio and Mi lista in the middle, Ajustes at the foot, as Netflix and Google TV keep
-       them: never opening, no labels, nothing behind it dimmed (the user, 1 December 2026; it took
-       the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
+       Buscar at the top end and Ajustes at the foot, each 38 px from the screen's edge, Buscar's icon
+       level with the clock's line (the user, 1 December 2026: "el icono de buscar en el extremo
+       superior, como el de Ajustes pero al contrario"); Inicio and Mi lista in the middle, centred on
+       the screen. As Netflix and Google TV keep them: never opening, no labels, nothing behind it
+       dimmed (the user, 1 December 2026; it took the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
        a white pill with the icon in the ink, zoomed 1.06, in 160 ms. Every window draws it outside
        its opening animation, so it never moves, and their pages start at 168 px.
        Keys: Left from a row's first card, or Back from a place's content, reach it on the place on
@@ -222,9 +224,9 @@
     <definition>
       <control type="group" id="9000">
         <control type="group">
-          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="393"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
+          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="38"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
           <control type="button" id="9001">
-            <include content="RailButton"><param name="top" value="393"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="38"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[search_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),search)">NotifyAll(service.kodyfin,rail.search)</onfocus>
             <onclick condition="$PARAM[search_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[search_here]]">SetProperty(kodyfin.rail.go,search,home)</onclick>
@@ -232,9 +234,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="471"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
+          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="469"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
           <control type="button" id="9003">
-            <include content="RailButton"><param name="top" value="471"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="469"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[home_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),home)">NotifyAll(service.kodyfin,rail.home)</onfocus>
             <onclick condition="$PARAM[home_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[home_here]]">SetProperty(kodyfin.rail.go,home,home)</onclick>
@@ -242,9 +244,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="549"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
+          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="547"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
           <control type="button" id="9002">
-            <include content="RailButton"><param name="top" value="549"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="547"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[mylist_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">NotifyAll(service.kodyfin,rail.mylist)</onfocus>
             <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[mylist_here]]">SetProperty(kodyfin.rail.go,mylist,home)</onclick>
@@ -252,9 +254,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="968"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
+          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="978"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
           <control type="button" id="9005">
-            <include content="RailButton"><param name="top" value="968"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="978"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[settings_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">NotifyAll(service.kodyfin,rail.settings)</onfocus>
             <onclick condition="$PARAM[settings_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[settings_here]]">SetProperty(kodyfin.rail.go,settings,home)</onclick>
@@ -298,7 +300,9 @@
         <control type="group">
           <left>1004</left>
           <top>532</top>
-          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</visible>
+          <!-- Hidden by <visible>, not by a fade as the rail's looks (RailFade): the dots loop, and a group
+               drawn at nothing would keep them animating, and Kodi drawing, on every frame -->
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListRowsReady]]</visible>
           <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
           <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
           <include>BusyDots</include>
@@ -341,15 +345,13 @@
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="selected">shapes/r14.png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="text">shapes/r14.png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -357,8 +359,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="ink">rail/$PARAM[place].png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -366,8 +367,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="text">rail/$PARAM[place].png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -375,15 +375,23 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="quiet">rail/$PARAM[place].png</texture>
-          <visible>![$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="![$PARAM[here]] + !Control.HasFocus($PARAM[id])"/></include>
         </control>
       </control>
     </definition>
   </include>
+  <!-- A look of the rail: shown while its condition holds, faded out in 160 ms as it stops and back
+       as it holds again, by one reversible Conditional fade that runs while the look should be hidden.
+       Kodi works it out as the window opens (applied or not, with no fade) and every frame after, so it
+       cannot be left out of step: with <visible> and a Visible and a Hidden fade, Inicio's and Mi lista's
+       looks were now and then not drawn at all as the video window opened again on Mi lista (on the
+       PC, 3 times in 7), where the window starts with its last listing's properties and the looks flip
+       twice as the new one loads. Every look is drawn always, at nothing while hidden. -->
   <include name="RailFade">
-    <animation effect="fade" start="0" end="100" time="160">Visible</animation>
-    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+    <param name="shown"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="160" condition="![$PARAM[shown]]">Conditional</animation>
+    </definition>
   </include>
 
   <!-- A rail icon's button: no look of its own (RailLook draws it), the rail's keys. Back on the rail
@@ -766,7 +774,8 @@
   <!-- Where a title is (L31, Mi lista para todo), at the watched mark's place: in Mi lista, Kodyfin's K.
        on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
        sources), its dot the accent, and on the titles from elsewhere their service's official logo
-       (ListItem.Property(logo): TMDb's, at w45), cut to the chip's corners with a faint edge; the person
+       (ListItem.Property(logo): service.kodyfin's 64 px copy of TMDb's w92, kodyfin.marks, else TMDb's
+       w45), cut to the chip's corners with a faint edge; the person
        page's titles on the user's services carry their logo too, and Seguir viendo's cards while the row
        mixes in other services (L17, CardBody). Only these rows set them; a watched title of the server
        keeps its watched mark instead (only Kodyfin's are ever watched). -->
@@ -1268,8 +1277,28 @@
   </include>
   <!-- A focused item's ring: in with the focus, out as it leaves, along the row (Unfocus) or off the
        row (Hidden: the ring shows only while its list has the focus, as Kodi draws an unfocused
-       list's current item with its focused layout) -->
+       list's current item with its focused layout).
+       Kodi builds a list item's layout with every control shown: it never works out their visibility
+       before their first frame, as it does a window's controls (SetInitialVisibility). So a ring whose
+       list has no focus as its layout is built (a row that loads, or loads again, with the focus on
+       the rail or another row) found its <visible> false at its first frame and played its Hidden fade
+       from full: a ring on the row's first title for 160 ms (Mi lista's Películas, the probe's
+       mylist-rail). The ring is held away (the time-0 slide) until its item first takes the focus,
+       and its Focus and Unfocus bring it back, so that fade plays out of sight. A ring that shows
+       while its list has no focus (Ajustes' Mover) takes RingFadeShown. -->
   <include name="RingFade">
+    <animation effect="slide" start="-4000,0" end="-4000,0" time="0" condition="true">Conditional</animation>
+    <animation type="Focus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="0" end="100" time="160"/>
+    </animation>
+    <animation type="Unfocus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="100" end="0" time="160"/>
+    </animation>
+    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+  </include>
+  <include name="RingFadeShown">
     <animation effect="fade" start="0" end="100" time="160">Focus</animation>
     <animation effect="fade" start="100" end="0" time="160">Unfocus</animation>
     <animation effect="fade" start="100" end="0" time="160">Hidden</animation>

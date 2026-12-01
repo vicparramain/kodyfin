@@ -2215,7 +2215,9 @@ SOURCE_DARK, SOURCE_DARK_EDGE = (10, 11, 14, 255), (244, 245, 247, 77)
 SOURCE_MARKS = (
     ("kodyfin", "K.", "archivo", 16, SOURCE_DARK, SOURCE_DARK_EDGE, 1.5),
 )
-SOURCE_SIZES = ((32, "", 8),)
+# Drawn at twice the 32 px a card shows it (SourceMark: a 48x32 box, keep), so the GUI only ever halves it,
+# with the focus's 1.06 zoom too (the user on the TV, 1 December 2026: the marks "un poco borrosos")
+SOURCE_SIZES = ((64, "", 16),)
 SOURCE_PAD = 7
 LOGO_SIZES = (30, 32, 34, 44)
 LOGO_EDGE = 1.5  # px, at every size
@@ -2283,8 +2285,9 @@ def build_sources():
             save(chip, "sources/{}{}.png".format(key, suffix))
             if dot is not None:
                 save(dot, "sources/{}-dot{}.png".format(key, suffix))
-    # The mask Kodi scales to each logo: a rounded square, its corner a quarter of its side
-    save(white(rounded_mask(128, 128, 32)), "masks/logo.png")
+    # The mask Kodi scales to each logo (30 to 44 px): a rounded square, its corner a quarter of its side, at
+    # 64 px so the GUI's bilinear sampling (no mipmaps) about halves it, where 128 px skipped texels at the corners
+    save(white(rounded_mask(64, 64, 16)), "masks/logo.png")
     for size in LOGO_SIZES:
         radius = size / 4.0
         big = size * SS
