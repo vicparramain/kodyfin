@@ -8,6 +8,11 @@ Kodi can show them before installing. Then addons.xml, addons.xml.md5, and an
 index.html linking the repository zip, which Kodi's file browser can open when
 the Pages URL is added as a source.
 
+Also JellyCon's index, jellycon/addons.xml and its md5: pinned/jellycon.xml as it
+is, one entry, Jellyfin's own for the release Kodyfin pins (CLAUDE.md), which
+repository.kodyfin's second dir reads over Jellyfin's server as its datadir. Kodi
+downloads that zip from Jellyfin: nothing of JellyCon is published here.
+
 Kodi only updates an add-on when its version goes up: bump addon.xml to publish.
 """
 
@@ -21,12 +26,30 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 ADDONS = REPO / "addons"
 SKIP = {"__pycache__"}
+# JellyCon's pinned index, and where it is published (repository.kodyfin's second dir reads it)
+PINNED = REPO / "pinned" / "jellycon.xml"
+PINNED_INDEX = "jellycon/addons.xml"
+JELLYCON = "plugin.video.jellycon"
 
 
 def addon_dirs():
     for path in sorted(ADDONS.iterdir()):
         if (path / "addon.xml").exists():
             yield path
+
+
+def publish_pinned(out):
+    """JellyCon's index as pinned/jellycon.xml holds it, and its md5 (as Kodi reads a dir's
+    checksum): one add-on, JellyCon, or the build stops. Its version."""
+    data = PINNED.read_bytes()
+    entries = list(ET.fromstring(data).iter("addon"))
+    if [entry.get("id") for entry in entries] != [JELLYCON]:
+        sys.exit(f"{PINNED.name}: one entry, {JELLYCON}, expected")
+    target = out / PINNED_INDEX
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    target.with_name(target.name + ".md5").write_text(hashlib.md5(data).hexdigest(), encoding="utf-8")
+    return entries[0].get("version")
 
 
 def zip_addon(source, target):
@@ -75,6 +98,7 @@ def main():
             "<h1>Kodyfin</h1>\n<p>Kodi repository. In Kodi, add this page as a file source and install:</p>\n"
             "<a href=\"{0}\">{0}</a>\n</body></html>\n".format(name), encoding="utf-8", newline="\n")
         shutil.copy2(out / repository_zip, out / name)
+    print(f"{JELLYCON} {publish_pinned(out)} (pinned, from Jellyfin's server)")
     print(f"{len(entries)} add-ons -> {out}")
 
 
