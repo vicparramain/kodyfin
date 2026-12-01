@@ -48,7 +48,8 @@ ASKING = "Window.IsActive(yesnodialog)"
 INSTALLING = "Window.IsActive(progressdialog) | Window.IsActive(extendedprogressdialog)"
 ON_SHOW = "Window.IsActive(videos)"
 # Strings (resources/language)
-HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE, WENT_DOWN =     range(32500, 32509)
+(HEADING, ONE_NEW, SOME_NEW, CANNOT_PLAY, NEEDS_BIOS, ONE_UNKNOWN, SOME_UNKNOWN, INSTALLING_CORE,
+ WENT_DOWN) = range(32500, 32509)
 
 
 def log(message, level=xbmc.LOGINFO):
