@@ -53,6 +53,11 @@ def profile(addon=None):
     return xbmcvfs.translatePath((addon or xbmcaddon.Addon(PLUGIN)).getAddonInfo("profile"))
 
 
+def marks_folder():
+    """The services' marks service.kodyfin makes (kodyfin.marks.FOLDER, in the plugin's profile)."""
+    return xbmcvfs.translatePath("special://profile/addon_data/{}/marks".format(PLUGIN))
+
+
 def words(addon):
     """{string id: text} of this module's strings, English where the language has none."""
     return {string_id: addon.getLocalizedString(string_id) or text for string_id, text in DEFAULTS.items()}
@@ -68,23 +73,10 @@ class Found(object):
         self.cards, self.labels, self.services, self.logos = cards, labels, services, logos or {}
 
     def kept(self, shown_titles, hidden):
-        """The cards to merge: Mis servicios' latest, less the titles Jellyfin's cards show (Jellyfin wins)
-        and those hidden here (kodyfin.apps.service_cards)."""
+        """The cards to merge: Mis servicios' latest, less the titles Kodyfin's own cards in the row show (one
+        card a title, Kodyfin's) and those hidden here (kodyfin.apps.service_cards). A title the server has
+        but Kodyfin's row does not stays the service's (the user's choice, 1 December 2026)."""
         return apps.service_cards(self.cards, self.services, shown_titles, self.labels, hidden)
-
-    def without_server_titles(self, index):
-        """Less the cards of titles the server has (the user's rule: a title Jellyfin has never shows as a
-        service's), as the server index finds them for certain (kodyfin.apps.server_has: the same title,
-        type and, when the card gives one, year, one title only, outside the libraries Kodyfin never
-        shows). One query for every card. Returns how many went."""
-        from kodyfin import rows
-        patterns = [apps.like_pattern(card.title) for card in self.cards]
-        copies = index.titles_like(patterns)
-        hidden = index.library_ids(rows.HIDDEN_LIBRARIES)
-        before = len(self.cards)
-        self.cards = [card for card, pattern in zip(self.cards, patterns)
-                      if not pattern or not apps.server_has(card, copies, hidden)]
-        return before - len(self.cards)
 
 
 def found(addon, folder):
@@ -113,13 +105,15 @@ def item(card, found_cards, localised, strings):
     from resources.lib.fastpage import Item
     entry = apps.card_service(card, found_cards.labels)
     name = entry.name if entry else found_cards.labels.get(card.package) or card.package
-    logo = providers.logo_url(providers.service_logo(entry, found_cards.logos)) if entry else ""
+    logo = providers.mark_url(providers.service_logo(entry, found_cards.logos), marks_folder()) if entry else ""
     shown = present.service_card(card, localised, name, plot=strings[OPENS_HINT].format(name=name))
     key, marker = apps.hide_key(card)
     listed = Item(card.title, offscreen=True)
     if card.image:
         # The app's picture on the card, cropped to it as Kodyfin's landscape art is. Not behind the hero,
-        # which keeps its tone: the picture is a card's, and its own title came out huge and soft there
+        # which shows the page's ground for it: the picture is a card's, and its own title came out huge
+        # and soft there (and the tone the hero kept until 1 December 2026 was a box of colour as large
+        # as the hero, which the next backdrop crossed as a rectangle: Home.xml)
         listed.setArt({"landscape": card.image, "thumb": card.image})
     listed.setProperties({
         "kind": "service", "service": name, "package": card.package, "launch": apps.card_launch(card),

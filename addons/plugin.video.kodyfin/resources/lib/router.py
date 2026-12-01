@@ -93,6 +93,7 @@ ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
+MARKS = os.path.join(PROFILE, "marks")  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
 DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
@@ -606,16 +607,13 @@ def without_disliked(index, items):
 def continue_row(api, localised):
     """Seguir viendo (spec: Seguir viendo): Kodyfin's cards by Netflix's rules, and with Ajustes' Otros
     servicios en Seguir viendo the cards of the household's other services (resources/lib/servicecards.py),
-    one row by the last activity (rows.by_activity), a title the server has never as a service's (the
-    server index, else the titles of Kodyfin's cards). In a row that mixes them each card says where it is:
+    one row by the last activity (rows.by_activity). A service's card shows even when the server has its
+    title (the user's choice, 1 December 2026: what is in progress there is that service's), unless Kodyfin's
+    own cards in the row have it: one card a title. In a row that mixes them each card says where it is:
     Kodyfin's K., or its service's official logo (L17)."""
     hidden = load_hidden()
-    entries, others, index = continue_entries(api, hidden)
-    try:
-        entries = one_copy_each(api, entries, index)
-    finally:
-        if index is not None:
-            index.close()
+    entries, others = continue_entries(api, hidden)
+    entries = one_copy_each(api, entries)
     keep_for_screensaver("continue", [entry.item for entry in entries])  # Kodyfin's alone: a slide asks the server
     shown, mixed = entries, False
     if others is not None:
@@ -651,13 +649,11 @@ def continue_row(api, localised):
 
 
 def continue_entries(api, hidden):
-    """(entries, others, index): Seguir viendo's cards, the most recent activity first
-    (rows.continue_watching): what is in progress, the next episode of each series, and the episodes watched
-    last, which date the next ones, asked for together. Titles untouched for a year are let go, and those
-    taken out of the row (hidden: load_hidden). others: the other services' cards that could show
-    (servicecards.Found, or None), read from files while the server answers, less the titles the server has
-    (the server index, opened for them then: index, for the caller to use and close; None without them or
-    before the service built it, when only the titles of Kodyfin's cards keep theirs out)."""
+    """(entries, others): Seguir viendo's cards, the most recent activity first (rows.continue_watching):
+    what is in progress, the next episode of each series, and the episodes watched last, which date the next
+    ones, asked for together. Titles untouched for a year are let go, and those taken out of the row (hidden:
+    load_hidden). others: the other services' cards that could show (servicecards.Found, or None), read from
+    files while the server answers."""
     since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=rows.CUTOFF_DAYS)).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     resume, next_up = jobs.Job(api.resume, LIMIT), jobs.Job(api.next_up, LIMIT, since)
@@ -668,25 +664,7 @@ def continue_entries(api, hidden):
     except Exception as error:  # the companion's file must never keep Kodyfin's own cards from showing
         log("Seguir viendo: the other services: {!r}".format(error), xbmc.LOGWARNING)
         others = None
-    index = None
-    if others is not None:
-        # A title the server has never shows as a service's: the index says which, meanwhile too
-        from kodyfin import serverindex
-        index = serverindex.open_ready(SERVER_INDEX, api)
-        if index is not None:
-            try:
-                gone = others.without_server_titles(index)
-                if gone:
-                    log("Seguir viendo: {} cards of other services left out: the server has their titles".format(gone),
-                        xbmc.LOGDEBUG)
-            except Exception as error:  # sqlite3.Error: Kodyfin's cards' titles still keep theirs out
-                log("server index: {}".format(error), xbmc.LOGWARNING)
-    try:
-        return continue_after(api, hidden, since, resume, next_up, played), others, index
-    except Exception:
-        if index is not None:
-            index.close()
-        raise
+    return continue_after(api, hidden, since, resume, next_up, played), others
 
 
 def continue_after(api, hidden, since, resume, next_up, played):
@@ -733,16 +711,11 @@ def credit_marks(items):
     return found
 
 
-def one_copy_each(api, entries, index=None):
-    """Seguir viendo: a film started in two libraries' copies shows once, its latest play. index: the server
-    index the row opened already (its caller closes it), else opened here when two films could be one."""
+def one_copy_each(api, entries):
+    """Seguir viendo: a film started in two libraries' copies shows once, its latest play."""
+    from kodyfin import serverindex
     films = [entry.item.get("Id") for entry in entries if entry.item.get("Type") == "Movie"]
-    if len(films) < 2:
-        return entries
-    own = index is None
-    if own:
-        from kodyfin import serverindex
-        index = serverindex.open_ready(SERVER_INDEX, api)
+    index = serverindex.open_ready(SERVER_INDEX, api) if len(films) > 1 else None
     if not index:
         return entries
     try:
@@ -751,8 +724,7 @@ def one_copy_each(api, entries, index=None):
         log("server index: {}".format(error), xbmc.LOGWARNING)
         return entries
     finally:
-        if own:
-            index.close()
+        index.close()
     seen, kept = set(), []
     for entry in entries:  # latest first
         key = keys.get(entry.item.get("Id")) if entry.item.get("Type") == "Movie" else None
@@ -925,7 +897,7 @@ def outside_item(found, localised, rank=None):
         "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
         "postertitle": "" if found.get("poster") else "true", "tone": present.tone({"Id": key}),
         "titlesize": present.title_size(title), "titlemode": "text",
-        "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+        "source": "service", "logo": providers.mark_url(found.get("logo") or "", MARKS),
         "meta": elsewhere.meta(found, found, localised), "rating": elsewhere.rating(found, localised),
         "plot": fit.clamp(found.get("overview") or "", *fit.HERO_SHORT)[0],
         "where": where, "whereref": words.source if where else "", "rank": str(rank) if rank else ""})
@@ -1551,7 +1523,7 @@ def person_row(api, params):
             "tone": present.tone({"Id": entry["kind"] + entry["tmdb"]}), "postertitle": "" if poster else "true",
             "posterpath": entry["poster"] or "", "tag": tag, "tagw": str(tag_width(tag)) if tag else "",
             # Its service's official logo where Mi lista puts it (SourceMark)
-            "source": "service", "logo": providers.logo_url(logo)})
+            "source": "service", "logo": providers.mark_url(logo, MARKS)})
         address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
                       poster=entry["poster"] or "", f=name)
         listed.append((address, listed_item, False))
@@ -1768,7 +1740,7 @@ def missing_title(params):
     options.append((string(NOT_INTERESTED), "remove", ""))
     actions.append(lambda: put_aside(kind, tmdb_id, title, year))
     eyebrow = elsewhere.eyebrow({"kind": kind, "year": year}, localised)
-    mark = providers.logo_url(providers.logo_path(found[0], logos)) if found else ""
+    mark = providers.mark_url(providers.logo_path(found[0], logos), MARKS) if found else ""
     choice = ask(title, options, eyebrow=eyebrow, where=providers.both(found, words), mark=mark,
                  hint=string(WHERE_HINT))
     if choice is not None:
@@ -1961,7 +1933,7 @@ def elsewhere_item(other, suffix):
         "posterpath": other.get("poster") or "", "postertitle": "" if other.get("poster") else "true",
         "tone": present.tone({"Id": other["key"]}), "titlesize": other["size"], "titlemode": "text",
         # Its service's official logo where the server's titles have Kodyfin's K. (SourceMark), and in the hero
-        "source": "service", "logo": providers.logo_url(other.get("logo") or ""),
+        "source": "service", "logo": providers.mark_url(other.get("logo") or "", MARKS),
         "where": other.get("where") or "", "hint": other.get("hint") or "",
         "meta": other.get("meta") or "", "rating": other.get("rating") or "", "plot": plot,
         # The lines the plot takes: the hint under it follows the last (MyListIncludes.xml)
@@ -3159,6 +3131,11 @@ def item_menu(api, params):
     source = focused_item()
     # Cast, "Ver las N" and the genre tiles have no menu
     if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library", "genre"):
+        return
+    # A game of Juegos: its other versions (resources/lib/gamespage.py), with no server
+    if xbmc.getInfoLabel(source + ".Property(kind)") == "game":
+        from resources.lib import gamespage
+        gamespage.menu(source, ask)
         return
     # Another service's card in Seguir viendo (default.py sends it to its own menu, which needs no server)
     if xbmc.getInfoLabel(source + ".Property(kind)") == "service":

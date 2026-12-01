@@ -29,11 +29,11 @@
        160 ms, as it leaves (Kodi plays it before it opens the next window), where it went in one frame -->
   <include name="SettingsOpen">
     <!-- From the rail (kodyfin.rail.stay), the content only fades: the place changes beside it -->
-    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay))">
+    <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay)) + String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="0" end="100" time="200"/>
       <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
     </animation>
-    <animation type="WindowOpen" reversible="false">
+    <animation type="WindowOpen" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="0" end="100" time="200"/>
     </animation>
     <include>PageClose</include>
@@ -1083,8 +1083,15 @@
     </definition>
   </include>
 
+  <!-- DialogNumeric.xml's value as Kodi writes it in its label 4 (CGUIDialogNumeric::FrameMove): an IP
+       address ("192.168.  1. 20") and a time (" 9:05", " 1:30:00") come in blocks, a date too ("1/12/2026");
+       a number or a code (asterisks) has none of those signs -->
+  <expression name="NumericBlocks">String.Contains(Control.GetLabel(4),.) | String.Contains(Control.GetLabel(4),:)</expression>
+  <expression name="NumericDate">String.Contains(Control.GetLabel(4),/)</expression>
+
   <!-- ===== DialogNumeric.xml: a key of its pad (160x72, the surface at rest, white with focus,
-       as Buscar's keys) and its two buttons under the pad (246x64, outlined at rest) ===== -->
+       as Buscar's keys) and its three buttons under the pad (160x64 under each column, outlined at
+       rest) ===== -->
   <include name="NumericKey">
     <param name="id"/>
     <param name="left"/>
@@ -1128,7 +1135,7 @@
       <control type="button" id="$PARAM[id]">
         <left>$PARAM[left]</left>
         <top>554</top>
-        <width>246</width>
+        <width>160</width>
         <height>64</height>
         <label>$PARAM[label]</label>
         <align>center</align>

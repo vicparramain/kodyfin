@@ -15,6 +15,7 @@
        the rail is over: its kodyfin.rail.stay kept the slide out of the opening, read before this -->
   <onload>SetProperty(kodyfin.rail.place,home,home)</onload>
   <onload>ClearProperty(kodyfin.rail.stay,home)</onload>
+  <onload>ClearProperty(kodyfin.rail.going,home)</onload>
   <!-- Kodi frees Home's pictures as it leaves (its resources go with any window's): coming back, the
        carousel's backdrop arrives a moment late, so its cover fades it in (CarouselIncludes.xml,
        Timers.xml's carouselcover) -->
@@ -30,17 +31,14 @@
     </control>
 
     <control type="group">
-      <!-- From the rail (kodyfin.rail.stay), the content only fades: the place changes beside it -->
-      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay))">
-        <effect type="fade" start="0" end="100" time="200"/>
+      <!-- In and out as one, under ScreenCover (after this group): the page's ground fades away as Inicio
+           opens and in as it leaves for a page, Mi lista, Buscar or Ajustes, over all of it at once, never
+           a fade of its own controls, which let the art's edges through its scrims. Opened from a page,
+           it rises 24 px meanwhile; from the rail (kodyfin.rail.stay, or a rest's kodyfin.rail.going)
+           it only fades in, the place changing beside it. -->
+      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay)) + String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
         <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
       </animation>
-      <animation type="WindowOpen" reversible="false">
-        <effect type="fade" start="0" end="100" time="200"/>
-      </animation>
-      <!-- Out as Inicio leaves for a page, Mi lista, Buscar or Ajustes (Kodi plays it before it opens
-           the next window), where it went in one frame; the bar and the clock stay -->
-      <include>PageClose</include>
 
       <!-- The hero of the title in focus in the rows. While the carousel is on show it is not drawn
            (its picture is not even loaded): the carousel is the top of Inicio then. -->
@@ -48,38 +46,24 @@
         <visible>!$EXP[CarouselOn]</visible>
         <animation effect="fade" start="0" end="100" time="240">Visible</animation>
         <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
-        <!-- Hero artwork with its scrims; the fallback tone sits under the art -->
-        <control type="image">
+        <!-- Hero artwork: the backdrop, fading in by its fadetime once it is ready, over the ground. It
+             fades into the page through its own alpha (masks/hero.png, tools/skin_assets.py inicio: from
+             the left over 860 px, into the ground over the last 420 at the foot), as two scrims of the
+             ground over it did: those faded with the picture as the hero and the carousel took turns (Kodi
+             fades a group control by control), so its edges at 520 and 820 showed through, a frame across
+             Inicio (the user on the TV, 1 December 2026: "dibuja un marco raro en toda la app, al fondo").
+             A picture with no edge shows none.
+             No tone behind it any more, not even for a title with no art (a card of another service in
+             Seguir viendo, as Friends on Netflix): a box of colour as large as the hero, which the next
+             backdrop crossed as a rectangle. The page's ground is the hero's then. -->
+        <control type="image" id="5094">
           <left>520</left>
           <top>0</top>
           <width>1400</width>
           <height>820</height>
-          <texture background="true">$VAR[HeroTone]</texture>
-          <aspectratio>stretch</aspectratio>
-          <fadetime>300</fadetime>
-        </control>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>1400</width>
-          <height>820</height>
-          <texture background="true">$VAR[HeroArt]</texture>
+          <texture background="true" diffuse="masks/hero.png" scalediffuse="false">$VAR[HeroArt]</texture>
           <aspectratio>scale</aspectratio>
           <fadetime>300</fadetime>
-        </control>
-        <control type="image">
-          <left>520</left>
-          <top>0</top>
-          <width>860</width>
-          <height>820</height>
-          <texture colordiffuse="ground">scrims/hero-left.png</texture>
-        </control>
-        <control type="image">
-          <left>0</left>
-          <top>400</top>
-          <width>1920</width>
-          <height>420</height>
-          <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         </control>
 
         <!-- The hero's text: hidden the frame the title in focus changes, in again (300 ms, rising
@@ -379,6 +363,10 @@
         <include>InicioRows</include>
       </control>
     </control>
+
+    <!-- Inicio's ground over all of it as it comes and goes (ScreenCover), under the clock, its notice
+         and the rail -->
+    <include>ScreenCover</include>
 
     <!-- The clock, its notice and the rail stay out of the page's opening animation, so they never
          slide or fade in as Inicio opens: the rail stands still from window to window, as on Netflix

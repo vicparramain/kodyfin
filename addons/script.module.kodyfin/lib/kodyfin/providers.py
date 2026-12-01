@@ -291,6 +291,17 @@ def logo_url(path, size=LOGO_SIZE):
     return IMAGES + size + path if path else ""
 
 
+def mark_url(path, folder=None):
+    """A service's mark as the cards draw it, at 32 px: the 64 px copy service.kodyfin made of TMDb's w92
+    (kodyfin.marks, in the plugin's profile: folder), else TMDb's w45 until it has made one."""
+    if path and folder:
+        from . import marks  # only where a card draws a mark
+        found = marks.file_of(folder, path)
+        if found:
+            return found
+    return logo_url(path)
+
+
 # ----- the lines ---------------------------------------------------------------------------
 
 def first(found):

@@ -4,8 +4,9 @@ The icon's NotifyAll reaches Monitor.onNotification as the service's loop waits;
 rest (kodyfin.rail.REST) in a thread of its own, so the place opens on time whatever the loop is doing,
 and a newer focus makes an older timer do nothing. Nothing is polled. When the rest runs out, the focus
 must still be on that icon in the window that sent it (System.CurrentControlId names a dialog's control
-while one is over the rail): then two builtins name the place in kodyfin.rail.go and focus the rail's
-relay (9010), which opens it unless it is on show. The relay does what OK on the icon does, so the skin
+while one is over the rail): then the page fades out (kodyfin.rail.going), and once it is out, the focus
+still there, two builtins name the place in kodyfin.rail.go and focus the rail's relay (9010), which opens
+it unless it is on show. The relay does what OK on the icon does, so the skin
 alone knows how each place opens.
 
 Only xbmc.getInfoLabel reads, and builtins act: neither waits for Kodi's GUI lock, which getCondVisibility,
@@ -59,6 +60,16 @@ class RailWatch:
                 return  # the focus moved on, or a dialog came over the rail
             if xbmc.getInfoLabel("Window(Home).Property(kodyfin.rail.stay)") == place:
                 return  # its window is on its way (OK on the icon): a second script would open a second one
+            # The page fades out at once, as one; the switch once it is out
+            xbmc.executebuiltin(rail.fading(place))
+            if rail.waits(place):  # the place opens once the page is out; Buscar's script starts at once
+                time.sleep(rail.FADE)
+                with self.lock:
+                    still = turn == self.rest.turn
+                if (not still or xbmc.getInfoLabel(WINDOW) != window
+                        or xbmc.getInfoLabel("System.CurrentControlId") != str(rail.ICONS[place])):
+                    xbmc.executebuiltin(rail.unfading())  # the focus moved on: the page comes back
+                    return
             for builtin in rail.opening(place):
                 xbmc.executebuiltin(builtin)
             log("{} after a rest".format(place), xbmc.LOGDEBUG)

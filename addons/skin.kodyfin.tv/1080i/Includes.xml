@@ -62,7 +62,7 @@
 
   <variable name="EpisodesSeason">
     <value condition="Control.HasFocus(601)">$INFO[Container(601).ListItem.Property(id)]</value>
-    <value condition="String.IsEqual(Window.Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">$INFO[Window.Property(kodyfin.season)]</value>
+    <value condition="String.IsEqual(Window(videos).Property(kodyfin.seasonfor),Container.Property(kodyfin.seriesid))">$INFO[Window(videos).Property(kodyfin.season)]</value>
     <value>$INFO[Container.Property(kodyfin.season)]</value>
   </variable>
 
@@ -190,9 +190,11 @@
   </include>
 
   <!-- ===== The rail (boards L41 to L43): the places, a slim column of icons on the left =====
-       Buscar, Inicio and Mi lista in the middle, Ajustes at the foot, as Netflix and Google TV keep
-       them: never opening, no labels, nothing behind it dimmed (the user, 1 December 2026; it took
-       the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
+       Buscar at the top end and Ajustes at the foot, each 38 px from the screen's edge, Buscar's icon
+       level with the clock's line (the user, 1 December 2026: "el icono de buscar en el extremo
+       superior, como el de Ajustes pero al contrario"); Inicio and Mi lista in the middle, centred on
+       the screen. As Netflix and Google TV keep them: never opening, no labels, nothing behind it
+       dimmed (the user, 1 December 2026; it took the top bar's place). The place on show (the *_here conditions) has a soft fill; the focus is
        a white pill with the icon in the ink, zoomed 1.06, in 160 ms. Every window draws it outside
        its opening animation, so it never moves, and their pages start at 168 px.
        Keys: Left from a row's first card, or Back from a place's content, reach it on the place on
@@ -222,9 +224,9 @@
     <definition>
       <control type="group" id="9000">
         <control type="group">
-          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="393"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
+          <include content="RailLook"><param name="id" value="9001"/><param name="top" value="38"/><param name="place" value="search"/><param name="here" value="$PARAM[search_here]"/></include>
           <control type="button" id="9001">
-            <include content="RailButton"><param name="top" value="393"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="38"/><param name="up" value="noop"/><param name="down" value="9003"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[search_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),search)">NotifyAll(service.kodyfin,rail.search)</onfocus>
             <onclick condition="$PARAM[search_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[search_here]]">SetProperty(kodyfin.rail.go,search,home)</onclick>
@@ -232,9 +234,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="471"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
+          <include content="RailLook"><param name="id" value="9003"/><param name="top" value="469"/><param name="place" value="home"/><param name="here" value="$PARAM[home_here]"/></include>
           <control type="button" id="9003">
-            <include content="RailButton"><param name="top" value="471"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="469"/><param name="up" value="9001"/><param name="down" value="9002"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[home_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),home)">NotifyAll(service.kodyfin,rail.home)</onfocus>
             <onclick condition="$PARAM[home_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[home_here]]">SetProperty(kodyfin.rail.go,home,home)</onclick>
@@ -242,9 +244,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="549"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
+          <include content="RailLook"><param name="id" value="9002"/><param name="top" value="547"/><param name="place" value="mylist"/><param name="here" value="$PARAM[mylist_here]"/></include>
           <control type="button" id="9002">
-            <include content="RailButton"><param name="top" value="549"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="547"/><param name="up" value="9003"/><param name="down" value="9005"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[mylist_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">NotifyAll(service.kodyfin,rail.mylist)</onfocus>
             <onclick condition="$PARAM[mylist_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[mylist_here]]">SetProperty(kodyfin.rail.go,mylist,home)</onclick>
@@ -252,9 +254,9 @@
           </control>
         </control>
         <control type="group">
-          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="968"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
+          <include content="RailLook"><param name="id" value="9005"/><param name="top" value="978"/><param name="place" value="settings"/><param name="here" value="$PARAM[settings_here]"/></include>
           <control type="button" id="9005">
-            <include content="RailButton"><param name="top" value="968"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
+            <include content="RailButton"><param name="top" value="978"/><param name="up" value="9002"/><param name="down" value="noop"/><param name="content" value="$PARAM[down]"/><param name="back_if" value="$PARAM[back_if]"/></include>
             <onfocus condition="![$PARAM[settings_here]] + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">NotifyAll(service.kodyfin,rail.settings)</onfocus>
             <onclick condition="$PARAM[settings_here]">SetFocus($PARAM[down])</onclick>
             <onclick condition="![$PARAM[settings_here]]">SetProperty(kodyfin.rail.go,settings,home)</onclick>
@@ -285,7 +287,29 @@
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home)">SetFocus(9003)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist)">SetFocus(9002)</onfocus>
           <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings)">SetFocus(9005)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),search) + [$PARAM[search_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),home) + [$PARAM[home_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),mylist) + [$PARAM[mylist_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+          <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.go),settings) + [$PARAM[settings_here]]">ClearProperty(kodyfin.rail.going,home)</onfocus>
           <onfocus>ClearProperty(kodyfin.rail.go,home)</onfocus>
+        </control>
+        <!-- While a rest's next place loads (kodyfin.rail.going: Mi lista's listing, Buscar's and Ajustes'
+             scripts starting) and while Mi lista's rows fill, the busy dialog's pill (BusyPill) at the busy
+             dialog's place, after 400 ms: a short switch shows none. The busy dialog draws nothing while
+             the switch's name holds (DialogBusy.xml), so one pill shows per wait: two out of step, the
+             dialog's in the middle and these 76 px right of it, read as doubled, misaligned dots (the
+             user, 1 December 2026). A window opening with the name set waits its 400 ms too (WindowOpen:
+             Kodi gives a control that is visible as its window opens no Visible animation). -->
+        <control type="group">
+          <left>904</left>
+          <top>512</top>
+          <!-- Hidden by <visible>, not by a fade as the rail's looks (RailFade): the dots loop, and a group
+               drawn at nothing would keep them animating, and Kodi drawing, on every frame -->
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListRowsReady]]</visible>
+          <animation type="WindowOpen" reversible="false"><effect type="fade" start="0" end="100" time="300" delay="400"/></animation>
+          <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
+          <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+          <include>BusyPill</include>
         </control>
         <!-- To the rail at the place on show: Left from the first card of a page's row, where the
              window has more than one place (the video window); Inicio where none is marked -->
@@ -325,15 +349,13 @@
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="selected">shapes/r14.png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <width>76</width>
           <height>64</height>
           <texture border="14" colordiffuse="text">shapes/r14.png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -341,8 +363,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="ink">rail/$PARAM[place].png</texture>
-          <visible>Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -350,8 +371,7 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="text">rail/$PARAM[place].png</texture>
-          <visible>[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="[$PARAM[here]] + !Control.HasFocus($PARAM[id]) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place])"/></include>
         </control>
         <control type="image">
           <left>22</left>
@@ -359,15 +379,23 @@
           <width>32</width>
           <height>32</height>
           <texture colordiffuse="quiet">rail/$PARAM[place].png</texture>
-          <visible>![$PARAM[here]] + !Control.HasFocus($PARAM[id])</visible>
-          <include>RailFade</include>
+          <include content="RailFade"><param name="shown" value="![$PARAM[here]] + !Control.HasFocus($PARAM[id])"/></include>
         </control>
       </control>
     </definition>
   </include>
+  <!-- A look of the rail: shown while its condition holds, faded out in 160 ms as it stops and back
+       as it holds again, by one reversible Conditional fade that runs while the look should be hidden.
+       Kodi works it out as the window opens (applied or not, with no fade) and every frame after, so it
+       cannot be left out of step: with <visible> and a Visible and a Hidden fade, Inicio's and Mi lista's
+       looks were now and then not drawn at all as the video window opened again on Mi lista (on the
+       PC, 3 times in 7), where the window starts with its last listing's properties and the looks flip
+       twice as the new one loads. Every look is drawn always, at nothing while hidden. -->
   <include name="RailFade">
-    <animation effect="fade" start="0" end="100" time="160">Visible</animation>
-    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+    <param name="shown"/>
+    <definition>
+      <animation effect="fade" start="100" end="0" time="160" condition="![$PARAM[shown]]">Conditional</animation>
+    </definition>
   </include>
 
   <!-- A rail icon's button: no look of its own (RailLook draws it), the rail's keys. Back on the rail
@@ -747,10 +775,25 @@
     <include content="NewTag"><param name="top" value="319"/></include>
   </include>
 
+  <!-- A picture Kodi loads in the background (background="true") is decoded at its control's size: Kodi 22's
+       CGUITexture asks the large texture manager for its width and height, and CImageLoader has swscale
+       shrink the picture to them (bicubic). So the 1.06 focus zoom stretched a picture decoded at its
+       drawn size, and the GPU's bilinear upscale softened it: on the TV the focused Netflix tile's edges
+       rose over 2.8 px of 4K where a decode of twice the size gives 2.25 (the user, 1 December 2026: the
+       apps' logos "se siguen viendo borrosos"). A control twice the size, drawn at half by this zoom about
+       its own corner (put it at 0,0 in a group of its place), makes Kodi keep a decode of twice the size,
+       which the GPU only ever reduces: 2:1 at rest, 1.89:1 with the focus. A list clips what it draws to
+       its rect in its items' coordinates before their animations, so the list must reach past the whole
+       control (Inicio's apps row 368 tall, Ajustes' 202, Mover's 376; a poster's mark at 12 fits). -->
+  <include name="HalfSize">
+    <animation effect="zoom" start="50" end="50" center="0,0" time="0" condition="true">Conditional</animation>
+  </include>
+
   <!-- Where a title is (L31, Mi lista para todo), at the watched mark's place: in Mi lista, Kodyfin's K.
        on the server's titles (ListItem.Property(source) kodyfin; media/sources, tools/skin_assets.py
        sources), its dot the accent, and on the titles from elsewhere their service's official logo
-       (ListItem.Property(logo): TMDb's, at w45), cut to the chip's corners with a faint edge; the person
+       (ListItem.Property(logo): service.kodyfin's 64 px copy of TMDb's w92, kodyfin.marks, else TMDb's
+       w45), cut to the chip's corners with a faint edge; the person
        page's titles on the user's services carry their logo too, and Seguir viendo's cards while the row
        mixes in other services (L17, CardBody). Only these rows set them; a watched title of the server
        keeps its watched mark instead (only Kodyfin's are ever watched). -->
@@ -776,13 +819,16 @@
           <aspectratio align="left" aligny="top">keep</aspectratio>
         </control>
       </control>
-      <control type="image">
+      <control type="group">
         <left>12</left>
         <top>12</top>
-        <width>32</width>
-        <height>32</height>
-        <texture diffuse="masks/logo.png" background="true">$INFO[ListItem.Property(logo)]</texture>
-        <aspectratio>stretch</aspectratio>
+        <control type="image">
+          <width>64</width>
+          <height>64</height>
+          <texture diffuse="masks/logo.png" background="true">$INFO[ListItem.Property(logo)]</texture>
+          <aspectratio>stretch</aspectratio>
+          <include>HalfSize</include>
+        </control>
       </control>
       <control type="image">
         <left>12</left>
@@ -1190,6 +1236,21 @@
 
   <!-- Busy indicator (mockup 16): three 16 px dots that light up in turn, opacity only,
        240 ms each; the cycle is 960 ms, so it starts and ends with every dot dim -->
+  <!-- The busy indicator on its plate (mockup 16), at its origin: a pill of 112x56 and three dots in it.
+       The busy dialog draws it at 904,512, and the rail's wait at the same place (RailWait), one at a
+       time -->
+  <include name="BusyPill">
+    <control type="image">
+      <width>112</width>
+      <height>56</height>
+      <texture border="28" colordiffuse="chip">shapes/r28.png</texture>
+    </control>
+    <control type="group">
+      <left>24</left>
+      <top>20</top>
+      <include content="BusyDots"><param name="colour" value="dark.text"/></include>
+    </control>
+  </include>
   <include name="BusyDots">
     <!-- colour: the dots' (the player's cover passes dark.text) -->
     <param name="colour" default="text"/>
@@ -1252,8 +1313,28 @@
   </include>
   <!-- A focused item's ring: in with the focus, out as it leaves, along the row (Unfocus) or off the
        row (Hidden: the ring shows only while its list has the focus, as Kodi draws an unfocused
-       list's current item with its focused layout) -->
+       list's current item with its focused layout).
+       Kodi builds a list item's layout with every control shown: it never works out their visibility
+       before their first frame, as it does a window's controls (SetInitialVisibility). So a ring whose
+       list has no focus as its layout is built (a row that loads, or loads again, with the focus on
+       the rail or another row) found its <visible> false at its first frame and played its Hidden fade
+       from full: a ring on the row's first title for 160 ms (Mi lista's Películas, the probe's
+       mylist-rail). The ring is held away (the time-0 slide) until its item first takes the focus,
+       and its Focus and Unfocus bring it back, so that fade plays out of sight. A ring that shows
+       while its list has no focus (Ajustes' Mover) takes RingFadeShown. -->
   <include name="RingFade">
+    <animation effect="slide" start="-4000,0" end="-4000,0" time="0" condition="true">Conditional</animation>
+    <animation type="Focus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="0" end="100" time="160"/>
+    </animation>
+    <animation type="Unfocus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="100" end="0" time="160"/>
+    </animation>
+    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+  </include>
+  <include name="RingFadeShown">
     <animation effect="fade" start="0" end="100" time="160">Focus</animation>
     <animation effect="fade" start="100" end="0" time="160">Unfocus</animation>
     <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
@@ -1463,9 +1544,14 @@
 
   <!-- The video window's place on the rail (Rail): Mi lista while it is the page, else the place
        the page was opened from (kodyfin.rail.place: Home's onload, Buscar's and Ajustes' Python, Mi
-       lista's opening), Inicio when none -->
-  <expression name="RailMylist">String.IsEqual(Container.Property(kodyfin.page),mylist) | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
-  <expression name="RailSearch">!String.IsEqual(Container.Property(kodyfin.page),mylist) + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
+       lista's opening), Inicio when none. Mi lista is the page only while its listing is the window's
+       (PageCurrent, as Mi lista's own page reads it): the window opens again with its last listing's
+       properties until the next page's come, so a page opened from Inicio or Buscar right after Mi
+       lista marked Mi lista for that moment (170 ms on the TV: the user's "el botón de inicio salta
+       visualmente a mi lista y luego vuelve a inicio", 1 December 2026). -->
+  <expression name="MylistPageOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</expression>
+  <expression name="RailMylist">$EXP[MylistPageOn] | String.IsEqual(Window(Home).Property(kodyfin.rail.place),mylist)</expression>
+  <expression name="RailSearch">!$EXP[MylistPageOn] + String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <expression name="RailHome">!$EXP[RailMylist] + !String.IsEqual(Window(Home).Property(kodyfin.rail.place),search)</expression>
   <!-- A page of ours is drawn only while its listing is the window's: the video window keeps the
        last listing's properties when it closes, and opened for another page it drew the last one
@@ -1477,9 +1563,54 @@
        CloseWindowSync), so the page no longer vanishes in one frame before the next place fades in.
        Not as the page hides for another listing (a Hidden fade there lost the focus). -->
   <include name="PageClose">
-    <animation type="WindowClose" reversible="false">
+    <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
       <effect type="fade" start="100" end="0" time="160"/>
     </animation>
+    <!-- A rest on the rail (kodyfin.rail.going, set by service.kodyfin's rail watch): the page fades out at
+         once, as one, while the rail and the clock stay; the window then leaves with no close animation
+         (the one above: the render loop it plays in held the next place back). The next place's window
+         opens with the name still set, so its page starts faded, and comes in as the window clears it
+         (Home's onload, the video window's 9900 once its listing is the page's, Buscar's and Ajustes'
+         onInit). One-way fades both ways, as Rise slides: a reversible fade played back ran late. -->
+    <animation effect="fade" start="100" end="0" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+    <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+  </include>
+  <!-- A screen that leaves and arrives as one (Inicio, whose carousel and hero lay scrims over their
+       art): the page itself never fades; the page's ground fades in over it as it leaves and away as it
+       comes, one layer over everything the page draws, under the rail and the clock, which stay.
+       Kodi fades a group control by control, with no picture of the group as a whole, so the page
+       faded as a group let its art's straight edges through its scrims half way (CLAUDE.md's skin
+       notes): the user's "marco raro al ir cambiando de pantallas" (1 December 2026). Two covers, as
+       Kodi multiplies a control's animations and keeps a window opening's end applied until the
+       window closes:
+       - a rest on the rail (kodyfin.rail.going, as PageClose): in over 180 ms as it begins, away over
+         220 ms once the next place clears the name (Home's onload);
+       - the window's own opening (away over 200 ms) and closing (in over 160 ms; not on a rest, after
+         which the window leaves with no close animation and the first cover is already in: its
+         opening's end, reset then, leaves it whole under that one). -->
+  <include name="ScreenCover">
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+      <animation effect="fade" start="100" end="0" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+    </control>
+    <control type="image">
+      <left>0</left>
+      <top>0</top>
+      <width>1920</width>
+      <height>1080</height>
+      <texture colordiffuse="ground">white.png</texture>
+      <animation type="WindowOpen" reversible="false">
+        <effect type="fade" start="100" end="0" time="200"/>
+      </animation>
+      <animation type="WindowClose" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">
+        <effect type="fade" start="0" end="100" time="160"/>
+      </animation>
+    </control>
   </include>
   <!-- An item page's row holds this page's items (the plugin's property for on each): a row keeps
        its last items while its new path loads, so opening a film after another showed the other's
@@ -1517,7 +1648,17 @@
        lets the picture go then (CGUIImage's AllocateOnDemand); and each page takes the other of two
        sets of pictures than the page before it (kodyfin.artslot, the plugin's fastpage.art_slot), as
        Back to a kept page lists within Kodi's wait and no frame shows the page hidden between them.
-       The next page's pictures come in over the page's ground. -->
+       The next page's backdrop fades in over the page's ground once it is ready, whenever that is
+       (the image's fadetime: Kodi starts it as the picture arrives, so a late one on the Streamer
+       fades in late, never pops). Two things stood in its way (the user, 1 December 2026: the art
+       "se recarga con un marco extraño"): the tone drew under every backdrop, a box of colour
+       until the picture came; and the scrims faded in with the pictures, but Kodi fades a layer by
+       fading each control in it, so a scrim at half its alpha over a picture at half its own let
+       the picture's straight left and bottom edges through, a frame round the art (at x 520 and
+       y 820 a quarter of the picture showed half way through the fade, where the scrims hide it
+       whole once they are in). Now the tone shows only for a title with no backdrop, and the
+       scrims never fade: they are the ground over the ground until a picture comes under them, and
+       they stay whole while the pictures fade out as the window closes (each picture's PageClose). -->
   <include name="PagePictures">
     <param name="shown"/>
     <param name="height"/>
@@ -1527,6 +1668,7 @@
     <param name="logo_height"/>
     <param name="title_away"/>
     <definition>
+      <!-- The tone, for a title with no backdrop -->
       <control type="image">
         <left>520</left>
         <top>0</top>
@@ -1534,8 +1676,9 @@
         <height>$PARAM[height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
-        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a) + String.IsEmpty(Container.Property(kodyfin.fanart))</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1546,7 +1689,7 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
-        <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1555,8 +1698,9 @@
         <height>$PARAM[height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
-        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b) + String.IsEmpty(Container.Property(kodyfin.fanart))</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1567,7 +1711,7 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
-        <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <!-- A stronger left scrim than Inicio's, with mockup 33's stops, so the meta line and its age
            badge read over a bright backdrop. Stretched from the board's 1000 px to 1300: at 1000
@@ -1580,7 +1724,6 @@
         <height>$PARAM[height]</height>
         <texture colordiffuse="ground">scrims/page-left.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <control type="image">
         <left>0</left>
@@ -1589,7 +1732,6 @@
         <height>$PARAM[scrim_height]</height>
         <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <!-- Under the clock (mockup 48): the ground from .6 to clear in 150 px, so the clock reads
            over a bright backdrop -->
@@ -1600,7 +1742,6 @@
         <height>150</height>
         <texture colordiffuse="ground">scrims/bar-top.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <!-- The clear logo, in place of the title's name (PageTitle). Kodi sets text lower than CSS:
            the logo keeps clear of the clock's line (it ends at 94), its box starts at 104. It fades with
@@ -1615,6 +1756,7 @@
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
         <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
       <control type="image">
@@ -1627,11 +1769,13 @@
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
         <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
     </definition>
   </include>
-  <!-- Each picture fades in with its page (the page's group fades so) -->
+  <!-- The tone and the logo fade in with their page (the page's group fades so); the backdrop fades
+       in by its fadetime, from the moment it is ready -->
   <include name="PagePictureIn">
     <animation effect="fade" start="0" end="100" time="200">Visible</animation>
   </include>
@@ -2351,11 +2495,16 @@
   <!-- ===== Season tab (mockups 14 and 29): a pill, white for the season on show. While the tabs
        have focus that is the focused one, with a ring; otherwise SeasonTabShown. A watched season
        starts with the 22 px watched mark (then it is never fresh), a fresh one with the accent dot;
-       the label follows them. The pill sits 4 px in, so the ring is not clipped by the layout box. ===== -->
+       the label follows them. The pill sits 4 px in, so the ring is not clipped by the layout box.
+       Its 9-slices are 44 and 52 px tall: their top and bottom borders take 22 and 26 (the curve's
+       rows), meeting at the middle. With the textures' 24 and 28 they overlapped by 4 px, and Kodi
+       drew the middle slice at a negative height over the same band: opaque, nothing showed, but as
+       the page faded in or out the band added up three times, a light line through the pill and its
+       ring (the user's "línea fina", 1 December 2026). lint_skin.py checks that borders fit. ===== -->
 
   <!-- The season on show while the tabs do not have focus: the one they left in the window for
        this series, else the series' current season (marked by the plugin) -->
-  <expression name="SeasonTabShown">[String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window.Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window.Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]</expression>
+  <expression name="SeasonTabShown">[String.IsEqual(Window(videos).Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(Window(videos).Property(kodyfin.season),ListItem.Property(id))] | [!String.IsEqual(Window(videos).Property(kodyfin.seasonfor),ListItem.Property(seriesid)) + String.IsEqual(ListItem.Property(current),true)]</expression>
 
   <include name="SeasonTab">
     <param name="w"/>
@@ -2367,7 +2516,7 @@
         <top>4</top>
         <width>$PARAM[w]</width>
         <height>44</height>
-        <texture border="24" colordiffuse="line">shapes/outline-r22.png</texture>
+        <texture border="24,22,24,22" colordiffuse="line">shapes/outline-r22.png</texture>
         <visible>![[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
@@ -2375,7 +2524,7 @@
         <top>4</top>
         <width>$PARAM[w]</width>
         <height>44</height>
-        <texture border="24" colordiffuse="text">shapes/r22.png</texture>
+        <texture border="24,22,24,22" colordiffuse="text">shapes/r22.png</texture>
         <visible>[[$PARAM[focused] + Control.HasFocus(601)] | [!Control.HasFocus(601) + $EXP[SeasonTabShown]]]</visible>
       </control>
       <control type="image">
@@ -2383,7 +2532,7 @@
         <top>0</top>
         <width>$PARAM[w]</width>
         <height>52</height>
-        <texture border="28" colordiffuse="text">shapes/ring-r22.png</texture>
+        <texture border="28,26,28,26" colordiffuse="text">shapes/ring-r22.png</texture>
         <visible>$PARAM[focused] + Control.HasFocus(601)</visible>
       </control>
       <control type="image">

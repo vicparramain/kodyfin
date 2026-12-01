@@ -18,11 +18,11 @@ class Spanish(searchservices.Texts):
 
 
 def result(tmdb_id, title, kind="Movie", date="2024-06-01", votes=300, rating=7.1, poster="/p.jpg", adult=False,
-           genres=(35,)):
+           genres=(35,), overview=""):
     """A film or series of TMDb's search or discover, as tmdb.card gives it."""
     return {"id": str(tmdb_id), "kind": kind, "title": title, "original": title, "year": int(date[:4]) if date else None,
             "votes": votes, "date": date, "rating": rating, "poster": poster, "genres": list(genres), "adult": adult,
-            "popularity": 10.0}
+            "popularity": 10.0, "overview": overview}
 
 
 NETFLIX = providers.offers(answer(ES={"flatrate": [(8, "Netflix", 0)]}))
@@ -167,17 +167,69 @@ def test_the_ai_candidates_take_the_kinds_in_turns_well_rated_and_not_the_server
         ("Movie", "900001"), ("Series", "900101"), ("Movie", "900006"), ("Series", "900103")]
     first = found[0]
     assert first == {"kind": "Movie", "tmdb": "900001", "title": "Comedia uno", "year": 2024, "poster": "/p.jpg",
-                     "genres": ["Comedia"], "rating": 7.1, "votes": 300}
+                     "genres": ["Comedia"], "rating": 7.1, "votes": 300, "premise": ""}
     assert found[1]["genres"] == ["Comedia", "Familia"]
     assert len(searchservices.ai_candidates([films, series], TODAY, count=2)) == 2
 
 
-def test_gemini_gets_only_the_title_year_type_genres_and_rating_of_them():
-    found = searchservices.ai_candidates([[result(900001, "Comedia uno")]], TODAY)
+def test_gemini_gets_only_the_title_year_type_genres_rating_and_premise_of_them():
+    """The user's choice of 1 December 2026: a title of the user's services goes with its premise too, from
+    TMDb's overview, cut to a short line, so Gemini can tell what it is about as the library's cards tell it."""
+    overview = ("Dos hermanas heredan un chiringuito en una playa de Almería y descubren que el negocio esconde "
+                "una deuda con medio pueblo. Nada sale como esperaban.")
+    found = searchservices.ai_candidates([[result(900001, "Comedia uno", overview=overview)]], TODAY)
     entry = ai.outside_entry(found[0])
     line = ai.line(entry, 151)
-    assert line == "151. Comedia uno (2024) · película · Comedia · TMDb 7,1"
-    assert "/p.jpg" not in line and "900001" not in line
+    assert line.startswith("151. Comedia uno (2024) · película · Comedia · TMDb 7,1 · de qué va: Dos hermanas heredan")
+    assert line.endswith("…") and len(entry["premise"]) <= searchservices.PREMISE + 1
+    assert "Nada sale" not in line and "/p.jpg" not in line and "900001" not in line
+    # Without an overview nothing more goes, and the themed rows' titles of the user's services never carry one
+    bare = ai.outside_entry(searchservices.ai_candidates([[result(900002, "Comedia dos")]], TODAY)[0])
+    assert ai.line(bare, 152) == "152. Comedia dos (2024) · película · Comedia · TMDb 7,1"
+    themed = ai.outside_entry({"kind": "Movie", "tmdb": "900003", "title": "Otra", "year": 2020, "genres": ["Drama"],
+                               "rating": 7.0, "overview": "Una historia inventada que no se envía."})
+    assert "premise" not in themed
+
+
+def test_the_titles_named_for_the_request_come_first_each_once():
+    named = [result(900010, "Verano en rojo"), result(900001, "Comedia uno")]
+    found = searchservices.ai_candidates([[result(900001, "Comedia uno"), result(900002, "Comedia dos")]], TODAY,
+                                         named=named)
+    assert [entry["tmdb"] for entry in found] == ["900010", "900001", "900002"]
+    assert len(searchservices.ai_candidates([[result(900001, "Comedia uno")]], TODAY, named=named, count=2)) == 2
+
+
+def test_lists_are_taken_in_turns_without_what_the_server_has_or_was_put_aside():
+    first = [result(900001, "Uno"), result(900002, "Dos"), result(900003, "Tres")]
+    second = [result(900101, "Cuatro"), result(900001, "Uno")]
+    found = searchservices.picked([first, second], TODAY, server_has={("Movie", "900002")},
+                                  put_aside={"Movie:900003"})
+    assert [card["id"] for card in found] == ["900001", "900101"]
+
+
+def test_the_requests_own_words_are_searched_as_written():
+    def words(text):
+        return searchservices.request_words(text, ai.read_wish(text, today=datetime.date(2026, 12, 1)))
+    assert words("algo de verano para reír") == ["verano"]
+    assert words("una peli navideña para ver juntos") == ["navideña"]
+    assert words("terror japonés") == []  # a genre and a nationality: discover asks for them
+    assert words("una comedia romántica") == []
+    assert words("algo de piratas, tesoros y islas desiertas") == ["piratas", "tesoros"]  # two at most
+    assert searchservices.STEM == ai.STEM
+    # The description of one title keeps its words to itself (kodyfin.aisearch.wish drops them)
+    plot = ai.read_wish("la peli de los perros y el accidente")._replace(words=())
+    assert searchservices.request_words("la peli de los perros y el accidente", plot) == []
+
+
+def test_a_premise_is_a_short_line_of_the_overview():
+    assert searchservices.premise("") == ""
+    found = searchservices.premise("Un buzo de la Guardia Civil encuentra un coche en la ría. Dentro hay algo.")
+    assert found == "Un buzo de la Guardia Civil encuentra un coche en la ría."
+    # A first sentence that only sets the scene takes the next one too, as the library's cards do
+    found = searchservices.premise("Cádiz, 1999. Dos hermanas heredan un chiringuito.")
+    assert found == "Cádiz, 1999. Dos hermanas heredan un chiringuito."
+    long = "Una familia " + "muy " * 40 + "rara."
+    assert len(searchservices.premise(long)) <= searchservices.PREMISE + 1 and searchservices.premise(long).endswith("…")
 
 
 def test_a_pick_of_gemini_is_checked_against_where_to_watch_it_as_the_rows_are():
@@ -203,14 +255,16 @@ def test_search_cards_keep_what_buscar_shows_and_sends():
     transport = Transport({"/3/search/multi": {"results": [
         {"id": 900001, "media_type": "movie", "title": "El último verano", "original_title": "The Last Summer",
          "release_date": "2024-07-05", "vote_count": 210, "vote_average": 6.84, "poster_path": "/v.jpg",
-         "genre_ids": [35, 18], "adult": False, "popularity": 31.5},
+         "genre_ids": [35, 18], "adult": False, "popularity": 31.5,
+         "overview": "Dos hermanas  vuelven a la casa de la playa."},
         {"id": 900002, "media_type": "person", "name": "Una persona"},
         {"id": 900003, "media_type": "tv", "name": "Verano infinito", "first_air_date": "", "genre_ids": [True, 18]}]}})
     client = tmdb.Client("k" * 32, transport=transport)
     cards = client.search_cards("verano")
     assert cards[0] == {"id": "900001", "kind": "Movie", "title": "El último verano", "original": "The Last Summer",
                         "year": 2024, "votes": 210, "date": "2024-07-05", "rating": 6.84, "poster": "/v.jpg",
-                        "genres": [35, 18], "adult": False, "popularity": 31.5}
+                        "genres": [35, 18], "adult": False, "popularity": 31.5,
+                        "overview": "Dos hermanas vuelven a la casa de la playa."}
     assert [card["id"] for card in cards] == ["900001", "900003"] and cards[1]["genres"] == [18]
     assert transport.calls[0][1]["query"] == "verano" and transport.calls[0][1]["include_adult"] == "false"
 

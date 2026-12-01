@@ -1180,3 +1180,50 @@ msgstr ""
 msgctxt "#30944"
 msgid "back when you watch"
 msgstr ""
+
+# Juegos (resources/lib/gamespage.py, docs/retro.md)
+msgctxt "#30945"
+msgid "Games"
+msgstr ""
+
+msgctxt "#30946"
+msgid "{count} games"
+msgstr ""
+
+msgctxt "#30947"
+msgid "1 game"
+msgstr ""
+
+msgctxt "#30948"
+msgid "No games in this folder yet"
+msgstr ""
+
+msgctxt "#30949"
+msgid "Included with Kodi's emulators"
+msgstr ""
+
+# Juegos' item menu: a game's versions by region (resources/lib/gamespage.py)
+msgctxt "#30950"
+msgid "Europe"
+msgstr ""
+
+msgctxt "#30951"
+msgid "USA"
+msgstr ""
+
+msgctxt "#30952"
+msgid "Japan"
+msgstr ""
+
+msgctxt "#30953"
+msgid "Spain"
+msgstr ""
+
+msgctxt "#30954"
+msgid "World"
+msgstr ""
+
+# Juegos when empty: where its games go, as the TV's file apps name it
+msgctxt "#30955"
+msgid "Internal storage › Juegos"
+msgstr ""
