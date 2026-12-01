@@ -19,7 +19,7 @@
   <include>SkipsMotion</include>
   <controls>
     <control type="group">
-      <animation effect="slide" end="0,-124" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-124"/><param name="condition" value="Window.IsVisible(seekbar)"/><param name="time" value="200"/></include>
       <!-- Right-aligned: the pill ends at 1824, its ring 4 px further. A grouplist keeps Left and
            Right for its own items, so the seeks go on its own onleft and onright (by its id). -->
       <control type="grouplist" id="10">
