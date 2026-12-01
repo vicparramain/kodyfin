@@ -211,6 +211,60 @@
     </definition>
   </include>
 
+  <!-- ===== Juegos' pills (MyVideoNav.xml): the grid's look, under its title =====
+       Ordenar names the order in use and opens its panel there; Favoritos shows only the favourites.
+       The plugin (gamespage.py) gives the labels and URLs: kodyfin.sortname, sortindex, favlabel, fav,
+       gamesurl.sort and gamesurl.fav. -->
+  <variable name="JuegosFavText"><value condition="String.IsEqual(Container.Property(kodyfin.fav),1)">ink</value><value>body</value></variable>
+  <variable name="JuegosFavFocus"><value condition="String.IsEqual(Container.Property(kodyfin.fav),1)">ink</value><value>text</value></variable>
+  <include name="JuegosPills">
+    <definition>
+      <control type="grouplist" id="8350">
+        <left>164</left>
+        <top>166</top>
+        <width>1600</width>
+        <height>52</height>
+        <orientation>horizontal</orientation>
+        <itemgap>6</itemgap>
+        <onleft>SetProperty(kodyfin.railfrom,8350,videos)</onleft>
+        <onleft>9009</onleft>
+        <onright>noop</onright>
+        <onup>noop</onup>
+        <ondown condition="Integer.IsGreater(Container(58).NumItems,0)">58</ondown>
+        <ondown condition="!Integer.IsGreater(Container(58).NumItems,0)">noop</ondown>
+        <onback>9460</onback>
+        <control type="button" id="8351">
+          <pulseonselect>false</pulseonselect>
+          <width>auto</width>
+          <height>52</height>
+          <label>&#x2003;&#x2002;$LOCALIZE[31200]: $INFO[Container.Property(kodyfin.sortname)]&#x2003;&#x2004;</label>
+          <font>tab</font>
+          <textcolor>body</textcolor>
+          <focusedcolor>text</focusedcolor>
+          <textoffsetx>24</textoffsetx>
+          <aligny>center</aligny>
+          <include content="LookButton">
+            <param name="focus" value="grid/sort-off-focus.png"/>
+            <param name="nofocus" value="grid/sort-off.png"/>
+            <param name="border" value="56,24,52,24"/>
+          </include>
+          <onclick>SetFocus(9431,$INFO[Container.Property(kodyfin.sortindex)],absolute)</onclick>
+        </control>
+        <include content="GridToggle">
+          <param name="id" value="8352"/>
+          <param name="label" value="$INFO[Container.Property(kodyfin.favlabel)]"/>
+          <param name="altlabel" value="&#x2003;&#x2004;&#x200A;$INFO[Container.Property(kodyfin.favlabel)]"/>
+          <param name="on" value="check-on"/>
+          <param name="on_border" value="54,24,28,24"/>
+          <param name="active" value="String.IsEqual(Container.Property(kodyfin.fav),1)"/>
+          <param name="text" value="$VAR[JuegosFavText]"/>
+          <param name="focus" value="$VAR[JuegosFavFocus]"/>
+          <param name="click" value="$INFO[Container.Property(kodyfin.gamesurl.fav)]"/>
+        </include>
+      </control>
+    </definition>
+  </include>
+
   <!-- ===== Jump by letter (mockup 30), while the grid is sorted by title =====
        The letters are drawn outside the list that takes the focus: inside a list's layouts
        Container(52) would read the letters' own items, and each letter shows whether the poster
@@ -532,6 +586,58 @@
           <include content="GridSortItem"><param name="sort" value="title"/><param name="label" value="31202"/><param name="detail" value="31206"/></include>
           <include content="GridSortItem"><param name="sort" value="year"/><param name="label" value="31203"/><param name="detail" value="31207"/></include>
           <include content="GridSortItem"><param name="sort" value="rating"/><param name="label" value="31204"/><param name="detail" value="31208"/></include>
+        </content>
+      </control>
+    </control>
+  </include>
+
+  <!-- Juegos' Ordenar panel: its rows' labels from the plugin (kodyfin.sortN.label and .detail) -->
+  <include name="JuegosSortItem">
+    <param name="n"/>
+    <param name="sort"/>
+    <definition>
+      <item>
+        <label>$INFO[Container.Property(kodyfin.sort$PARAM[n].label)]</label>
+        <label2>$INFO[Container.Property(kodyfin.sort$PARAM[n].detail)]</label2>
+        <property name="sort">$PARAM[sort]</property>
+        <onclick>Container.Update($INFO[Container.Property(kodyfin.gamesurl.sort)]$PARAM[sort]&amp;u=$INFO[System.Time(hh:mm:ss)])</onclick>
+        <onclick>SetFocus(8351)</onclick>
+      </item>
+    </definition>
+  </include>
+
+  <include name="JuegosSortPanel">
+    <include content="GridPanelDim"><param name="group" value="9430"/></include>
+    <control type="group" id="9430">
+      <visible allowhiddenfocus="true">ControlGroup(9430).HasFocus</visible>
+      <include>OsdPanelSlide</include>
+      <include content="OsdPanelFrame">
+        <param name="heading" value="$LOCALIZE[31200]"/>
+        <param name="tone" value=""/>
+        <param name="eyebrow" value="$INFO[Container.Property(kodyfin.title)]"/>
+      </include>
+      <include content="GridPanelNote"><param name="label" value=""/></include>
+      <control type="list" id="9431">
+        <left>1328</left>
+        <top>191</top>
+        <width>544</width>
+        <height>280</height>
+        <orientation>vertical</orientation>
+        <scrolltime tween="cubic" easing="out">200</scrolltime>
+        <onup>noop</onup>
+        <ondown>noop</ondown>
+        <onleft>noop</onleft>
+        <onright>noop</onright>
+        <onback>8351</onback>
+        <include content="GridPanelLayouts">
+          <param name="list" value="9431"/>
+          <param name="check" value="String.IsEqual(ListItem.Property(sort),Container.Property(kodyfin.sort))"/>
+        </include>
+        <content>
+          <include content="JuegosSortItem"><param name="n" value="0"/><param name="sort" value="recent"/></include>
+          <include content="JuegosSortItem"><param name="n" value="1"/><param name="sort" value="title"/></include>
+          <include content="JuegosSortItem"><param name="n" value="2"/><param name="sort" value="system"/></include>
+          <include content="JuegosSortItem"><param name="n" value="3"/><param name="sort" value="added"/></include>
         </content>
       </control>
     </control>

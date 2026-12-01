@@ -926,8 +926,10 @@
 
     <!-- ===================== Juegos (docs/retro.md, path A; boards 136 and 137) ===================== -->
     <!-- The games of one folder (plugin's gamespage.py), each a poster card with its name on its tone,
-         as a title with no poster; OK plays it with Kodi's RetroPlayer. The first build, for the TV's
-         games hour: one panel, by system, the focused game's system beside its name. -->
+         as a title with no poster; OK plays it with Kodi's RetroPlayer, from its newest save when it has
+         one. Ordenar (jugados hace poco, título, sistema, añadidos hace poco) and Favoritos are the
+         grid's pills: what Juegos shows lives in its URL, and Back leaves it through 9460. The focused
+         game's system, Favorito and when it was last played beside its name. -->
     <control type="group">
       <visible>String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
@@ -958,9 +960,10 @@
           <label>$INFO[Container.Property(kodyfin.count)]</label>
         </control>
       </control>
+      <include>JuegosPills</include>
       <control type="grouplist">
         <left>168</left>
-        <top>177</top>
+        <top>236</top>
         <width>1600</width>
         <height>36</height>
         <orientation>horizontal</orientation>
@@ -985,7 +988,7 @@
       </control>
       <control type="label">
         <left>168</left>
-        <top>177</top>
+        <top>236</top>
         <width>1600</width>
         <height>36</height>
         <aligny>center</aligny>
@@ -996,18 +999,19 @@
       </control>
       <control type="panel" id="58">
         <left>164</left>
-        <top>222</top>
+        <top>281</top>
         <width>1672</width>
-        <height>858</height>
+        <height>799</height>
         <orientation>vertical</orientation>
         <scrolltime tween="cubic" easing="out">240</scrolltime>
         <viewtype label="31030">icon</viewtype>
         <visible>String.IsEqual(Container.Property(kodyfin.page),games)</visible>
         <onleft>SetProperty(kodyfin.railfrom,58,videos)</onleft>
         <onleft>9009</onleft>
-        <onup>noop</onup>
+        <onup>8350</onup>
         <onright>noop</onright>
         <ondown>noop</ondown>
+        <onback>9460</onback>
         <include content="PosterLayouts"><param name="list" value="58"/></include>
       </control>
     </control>
@@ -1025,6 +1029,7 @@
     <!-- The grid's panels, over everything else on its page -->
     <include>GridSortPanel</include>
     <include>GridGenrePanel</include>
+    <include>JuegosSortPanel</include>
     <!-- Leer más: the page's whole plot, over everything else -->
     <include content="PlotPanel">
       <param name="id" value="9700"/>
