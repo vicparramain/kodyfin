@@ -239,6 +239,16 @@ TMDB_ENDPOINTS = [
     ("De tus géneros: series of the user's genres on their services", "/3/discover/tv",
      ["with_genres", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
       "sort_by", "vote_count.gte", "page"]),
+    # Buscar's AI row with the user's services (kodyfin.searchservices.discover_plan): a request's films and
+    # series on their services' plans in Spain, by its genres, years and countries, well rated, in Spanish
+    ("Buscar's AI row: a request's films on the user's services", "/3/discover/movie",
+     ["with_genres", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
+      "sort_by", "vote_count.gte", "vote_average.gte", "primary_release_date.gte", "primary_release_date.lte",
+      "with_origin_country", "language", "page"]),
+    ("Buscar's AI row: a request's series on the user's services", "/3/discover/tv",
+     ["with_genres", "watch_region", "with_watch_providers", "with_watch_monetization_types", "include_adult",
+      "sort_by", "vote_count.gte", "vote_average.gte", "first_air_date.gte", "first_air_date.lte",
+      "with_origin_country", "language", "page"]),
     ("Buscar: Personas", "/3/search/person", ["query", "language", "include_adult", "page"]),
     # The person page asks once, with its credits and bio translations appended
     ("Person page", "/3/person/{person_id}", ["language", "append_to_response"]),
@@ -250,8 +260,10 @@ TMDB_ENDPOINTS = [
     ("Ver trailer of a film not on the server", "/3/movie/{movie_id}/videos", ["language"]),
     ("Ver trailer of a series not on the server", "/3/tv/{series_id}/videos", ["language"]),
     # Buscar's AI row: a query that is a title TMDb knows well stays away from Gemini, and the title
-    # Gemini recognised is looked up by its name, then in the server index by TMDb id, else IMDb id
-    ("Buscar's AI row: is the query a known title?", "/3/search/multi", ["query", "language", "include_adult"]),
+    # Gemini recognised is looked up by its name, then in the server index by TMDb id, else IMDb id.
+    # Películas and Series with the user's services: the typed term's films and series (one answer for both)
+    ("Buscar: the typed term's titles on TMDb (the user's services; is the query a known title?)",
+     "/3/search/multi", ["query", "language", "include_adult"]),
     ("Buscar's AI row: the film Gemini recognised", "/3/search/movie", ["query", "language", "include_adult"]),
     ("Buscar's AI row: the series Gemini recognised", "/3/search/tv", ["query", "language", "include_adult"]),
     ("Buscar's AI row: a film's IMDb id", "/3/movie/{movie_id}/external_ids", []),
@@ -274,8 +286,13 @@ TMDB_FIELDS = {
         "results.ES.flatrate.display_priority", "results.ES.flatrate.logo_path"],
     "/3/watch/providers/movie": ["results.provider_id", "results.provider_name", "results.logo_path"],
     "/3/watch/providers/tv": ["results.provider_id", "results.provider_name", "results.logo_path"],
-    "/3/discover/movie": ["results.id", "total_pages"],
-    "/3/discover/tv": ["results.id", "total_pages"],
+    # Buscar's AI row reads their cards too (tmdb.card): the document declares no adult for series
+    "/3/discover/movie": ["results.id", "total_pages", "results.title", "results.original_title",
+                          "results.release_date", "results.vote_count", "results.vote_average", "results.poster_path",
+                          "results.genre_ids", "results.adult", "results.popularity"],
+    "/3/discover/tv": ["results.id", "total_pages", "results.name", "results.original_name", "results.first_air_date",
+                       "results.vote_count", "results.vote_average", "results.poster_path", "results.genre_ids",
+                       "results.popularity"],
     "/3/tv/{series_id}/recommendations": ["results.id", "results.media_type"],
     "/3/collection/{collection_id}": ["name", "parts.id", "parts.release_date"],
     # The document declares next_episode_to_air with no shape (its example is null): it has
@@ -306,10 +323,12 @@ TMDB_FIELDS = {
                                    "results.official"],
     "/3/tv/{series_id}/videos": ["results.key", "results.site", "results.type", "results.iso_639_1",
                                  "results.official"],
-    # Only the names and votes count here (the year is the title search's): the document declares no
-    # first_air_date for its results, though series come with one
+    # The names and votes, and for Buscar's titles of the user's services their cards (tmdb.card): the
+    # document declares no first_air_date for its results, though series come with one (read all the same)
     "/3/search/multi": ["results.id", "results.media_type", "results.title", "results.original_title",
-                        "results.name", "results.original_name", "results.vote_count"],
+                        "results.name", "results.original_name", "results.vote_count", "results.release_date",
+                        "results.vote_average", "results.poster_path", "results.genre_ids", "results.adult",
+                        "results.popularity"],
     "/3/search/movie": ["results.id", "results.title", "results.original_title", "results.release_date",
                         "results.vote_count"],
     "/3/search/tv": ["results.id", "results.name", "results.original_name", "results.first_air_date",
