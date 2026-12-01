@@ -48,7 +48,7 @@ A la izquierda se ve por dónde vas: el paso de ahora resaltado, los hechos con 
 3. **Jellyfin** (obligatorio).
    - Si te pide **la dirección de Jellyfin** (la misma que usas en la app del móvil), escríbela con **Escribirla con el mando** o mándala desde el móvil con el código QR. El asistente comprueba que en esa dirección hay un Jellyfin.
    - Luego sale un **código de seis cifras** muy grande, con lo que le queda (diez minutos). En el móvil, abre la app de Jellyfin, ve a **Ajustes › Quick Connect**, escribe el código y apruébalo. Si tardas y caduca, sale otro solo.
-   - Con esa única aprobación entran Kodyfin y JellyCon, que es quien reproduce los vídeos. Si JellyCon no estaba, Kodi pregunta «¿Te gustaría descargar este complemento?»: el asistente dice que sí él solo (si la pregunta se queda en pantalla, **Sí**).
+   - Con esa única aprobación entran Kodyfin y JellyCon, que es quien reproduce los vídeos. Si JellyCon no estaba, Kodi pregunta «¿Te gustaría descargar este complemento?»: el asistente dice que sí él solo (si la pregunta se queda en pantalla, **Sí**). Instala la versión de JellyCon con la que Kodyfin va fluido; si el aparato tenía el repositorio de Jellyfin, antes lo desactiva, para que Kodi no la cambie, y lo dice en una línea («Repositorio de Jellyfin · Desactivado»).
    - Sale «Hola», con tu nombre.
 4. **TMDb** (opcional). Pega la clave desde el móvil, o escríbela con el mando. El asistente la comprueba con TMDb antes de guardarla. Con ella llegan el Top 10, Recomendado para ti y las fichas de los actores.
 5. **Trakt** (opcional). La primera vez, el Client ID de tu app de Trakt (mejor desde el móvil: es largo); el asistente comprueba que Trakt lo conoce. Después, **Conectar**: sale un código que se aprueba en `trakt.tv/activate` desde el móvil. Al final pregunta si sincronizar lo visto en los dos sentidos: **Sí, sincronizar** o **Ahora no** (se cambia luego en Ajustes; [qué hace](trakt.md)).
@@ -70,7 +70,7 @@ Los nombres exactos pueden cambiar con cada versión de Google TV.
 
 - **Repetir un paso** (otra cuenta, otra clave, otra contraseña para el móvil): Ajustes › Cuentas › **Asistente de configuración**, elige el paso y **OK**. Solo se repite ese.
 - **Si dejaste el asistente a medias:** vuelve solo cada vez que abras Kodi, con «Seguimos donde lo dejaste», y sigue por el primer paso que falte.
-- **Actualizaciones:** Kodi actualiza Kodyfin solo, desde su repositorio.
+- **Actualizaciones:** Kodi actualiza Kodyfin solo, desde su repositorio. JellyCon se queda en su versión: solo cambia cuando el repositorio de Kodyfin ofrece otra.
 
 ## Si algo falla
 
