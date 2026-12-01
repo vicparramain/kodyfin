@@ -186,7 +186,7 @@
             <width>328</width>
             <height>188</height>
             <texture border="22" colordiffuse="text">shapes/ring-r16.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
