@@ -240,6 +240,8 @@ def dialog_button(control_id):
 
 
 first_footer = HEADER[True] + ROW - 8 + 24  # one row, an eyebrow: where the buttons start
+# Kodi's save question while Juegos resumes a game (kodyfin.games.SAVES_DIALOG)
+RESUMING = "Window.IsActive(10830) + String.IsEqual(Window(Home).Property(kodyfin.games.resume),1)"
 xml = """<?xml version="1.0" encoding="UTF-8"?>
 <!-- Kodi's select dialog (mockups 10, 15, 55 and L32). Our menus (the item menu, the question where to
      start, the versions, a title not here) bring an eyebrow and the header's progress line or line of
@@ -249,10 +251,15 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
      for a multiple choice (5, 8). Kodi does not size this dialog to its items, so there is a
      panel for every count up to {max_rows}, with and without the eyebrow and the buttons, centred;
      a longer list scrolls in {max_rows} rows with a scrollbar.
+     Kodi asks which save as a game with saves starts with no core named (window 10830, the newest
+     first): while Juegos resumes (Home's kodyfin.games.resume, the plugin's gamespage.py) it is answered
+     with the newest and drawn hidden; three seconds on the flag goes, so a question left open shows.
      Written by tools/skin_select_dialog.py: edit the sizes there and run it again. -->
 <window>
   <defaultcontrol always="true">3</defaultcontrol>
   <include>DialogMotion</include>
+  <onload condition="{resuming}">Action(Select)</onload>
+  <onload condition="{resuming}">AlarmClock(kodyfinresume,ClearProperty(kodyfin.games.resume,home),00:03,silent)</onload>
   <controls>
     <control type="image">
       <left>0</left>
@@ -260,10 +267,12 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
       <width>1920</width>
       <height>1080</height>
       <texture colordiffuse="dialogdim">white.png</texture>
+      <animation effect="fade" start="100" end="0" time="0" condition="{resuming}">Conditional</animation>
     </control>
     <control type="group">
       <left>{left}</left>
       <top>0</top>
+      <animation effect="fade" start="100" end="0" time="0" condition="{resuming}">Conditional</animation>
 {panels}
       <control type="group">
 {moves}
@@ -404,7 +413,7 @@ xml = """<?xml version="1.0" encoding="UTF-8"?>
     </control>
   </controls>
 </window>
-""".format(max_rows=MAX_ROWS, left=(1920 - WIDTH) // 2, panels="\n".join(panels), moves="\n".join(moves),
+""".format(max_rows=MAX_ROWS, left=(1920 - WIDTH) // 2, resuming=RESUMING, panels="\n".join(panels), moves="\n".join(moves),
            pad=PAD, row_w=ROW_W, title=TITLE[True], title_slide=slide(TITLE[False] - TITLE[True], PLAIN),
            progress_top=TITLE[True] + 46 + 20, progress_on=PROGRESS_ON, simple=list_control(3, False),
            detailed=list_control(6, True), bar_left=PAD + ROW_W + 12, list_top=HEADER[True],

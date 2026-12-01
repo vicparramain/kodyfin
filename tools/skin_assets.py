@@ -282,6 +282,14 @@ ICONS = {
     "heart": [("arc", 7.05, 8.5, 5.5, 135, 315), ("arc", 16.95, 8.5, 5.5, 225, 405),
               ("line", [(13.06, 4.61), (12, 5.67), (10.94, 4.61)]),
               ("line", [(3.16, 12.39), (12, 21.23), (20.84, 12.39)])],
+    # Juegos: Lucide's gamepad-2 (boards 136 to 146), its body in lines and arcs: corners of r 4 at the top,
+    # of r 3 under the grips, the notch between them; a cross and two buttons
+    "gamepad": [("line", [(6.68, 5), (17.32, 5)]), ("arc", 17.32, 9, 4, 270, 355), ("line", [(21.3, 8.65), (22, 16)]),
+                ("arc", 19, 16, 3, 0, 90),
+                ("line", [(19, 19), (17.6, 18.5), (15.6, 16.6), (14.2, 16), (9.8, 16), (8.4, 16.6), (6.4, 18.5), (5, 19)]),
+                ("arc", 5, 16, 3, 90, 180), ("line", [(2, 16), (2.7, 8.65)]), ("arc", 6.68, 9, 4, 185, 270),
+                ("line", [(6, 11), (10, 11)]), ("line", [(8, 9), (8, 13)]), ("circle", 15, 12, 0.45),
+                ("circle", 18, 10, 0.45)],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
@@ -568,7 +576,8 @@ def build_textures():
 # units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
 # the focus's white pill), so the modes and Claro need no copies
 RAIL_ICON, RAIL_STROKE = 32, 1.8
-RAIL_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
+RAIL_PLACES = {"search": "search", "home": "home", "mylist": "heart", "games": "gamepad",
+               "settings": "settings"}  # place -> icon
 
 
 def build_rail():

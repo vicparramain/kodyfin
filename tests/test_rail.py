@@ -108,7 +108,7 @@ def rail_actions(control_id, here, go, flags=()):
     rail_include = next(i for i in root.iter("include") if i.get("name") == "Rail")
     control = next(c for c in rail_include.iter("control") if c.get("id") == str(control_id))
     params = {name: "true" if name == here + "_here" else "false"
-              for name in ("search_here", "home_here", "mylist_here", "settings_here")}
+              for name in ("search_here", "home_here", "mylist_here", "games_here", "settings_here")}
     labels = {"Window(Home).Property(kodyfin.rail.go)": go}
     shown = {"true": True, "false": False}
     shown.update({flag: True for flag in flags})
@@ -144,16 +144,27 @@ def test_the_relay_hands_each_place_its_first_item():
     # The place on show: nothing opens, the icon keeps the focus
     assert rail_actions(rail.GO, "home", "home") == ["SetFocus(9003)", "ClearProperty(kodyfin.rail.going,home)",
                                                      "ClearProperty(kodyfin.rail.go,home)"]
+    # Juegos as Mi lista: from another page of the video window its view takes the focus, never the icon;
+    # from Inicio a window opens, the icon keeping the focus until its listing comes (9900)
+    actions = rail_actions(rail.GO, "mylist", "games", flags=("Window.IsActive(videos)",))
+    assert actions[actions.index("SetFocus(50)") - 2:actions.index("SetFocus(50)") + 2] == [
+        "SetProperty(kodyfin.back,1,videos)", "SetProperty(kodyfin.leaving,1,videos)", "SetFocus(50)",
+        "Container.Update(plugin://plugin.video.kodyfin/?page=games&t=$INFO[System.Time(hh:mm:ss)])"]
+    assert "SetFocus(9004)" not in actions and "SetProperty(kodyfin.rail.place,games,home)" in actions
+    actions = rail_actions(rail.GO, "home", "games")
+    assert "SetProperty(kodyfin.rail.stay,games,home)" in actions and actions[-2] == "SetFocus(9004)"
 
 
-def video_window_first_focus(stay, current, page):
-    """The video window's 9900 on its focus: its SetFocus actions, as Kodi reads its conditions."""
+def video_window_first_focus(stay, current, page, games=0):
+    """The video window's 9900 on its focus: its SetFocus actions, as Kodi reads its conditions (games: the
+    count of Juegos' panel 58)."""
     root = ET.parse(SKIN / "MyVideoNav.xml").getroot()
     expressions = {e.get("name"): e.text for e in ET.parse(SKIN / "Includes.xml").getroot().iter("expression")}
     control = next(c for c in root.iter("control") if c.get("id") == "9900")
     path = "plugin://plugin.video.kodyfin/?page={}&t=1".format(page)
     labels = {"Window(Home).Property(kodyfin.rail.stay)": stay, "Container.Property(kodyfin.page)": page,
-              "Container.FolderPath": path, "Container.Property(kodyfin.path)": path if current else "old"}
+              "Container.FolderPath": path, "Container.Property(kodyfin.path)": path if current else "old",
+              "Container(58).NumItems": str(games)}
     return [action.text for action in control.findall("onfocus") if action.text.startswith("SetFocus")
             and holds(action.get("condition") or "", expressions, labels)]
 
@@ -166,6 +177,16 @@ def test_mi_lista_from_the_rail_takes_the_focus_once_its_listing_is_the_page():
     # Opened otherwise, as before
     assert video_window_first_focus("", True, "mylist") == ["SetFocus(57)"]
     assert video_window_first_focus("", True, "movie") == ["SetFocus(8000)"]
+
+
+def test_juegos_from_the_rail_takes_the_focus_on_its_first_game_or_enviar_juegos():
+    # The icon keeps it while the last listing shows; then the first game, or Enviar juegos with none
+    assert video_window_first_focus("games", False, "movie") == ["SetFocus(9004)"]
+    assert video_window_first_focus("games", True, "games", games=8) == ["SetFocus(58)"]
+    assert video_window_first_focus("games", True, "games", games=0) == ["SetFocus(8353)"]
+    # Opened otherwise, the same
+    assert video_window_first_focus("", True, "games", games=3) == ["SetFocus(58)"]
+    assert video_window_first_focus("", True, "games", games=0) == ["SetFocus(8353)"]
 
 
 def test_mi_listas_view_ends_a_rests_switch_within_the_video_window():
