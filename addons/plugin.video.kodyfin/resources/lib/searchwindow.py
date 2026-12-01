@@ -688,14 +688,15 @@ class SearchWindow(xbmcgui.WindowXML):
 
     def look_aside(self):
         """A title of the user's services put aside from its dialog (No me interesa, Ya la he visto: the
-        plugin's put_aside names it in Home's kodyfin.putasidekey) leaves the rows at once."""
-        mark = (HOME.getProperty("kodyfin.putaside"), HOME.getProperty("kodyfin.putasidekey"))
+        plugin's put_aside names it in Home's kodyfin.putasidekey, "Movie:603|<when>") leaves the rows at
+        once. One property read four times a second (it takes Kodi's GUI lock a moment)."""
+        mark = HOME.getProperty("kodyfin.putasidekey")
         if mark == self.aside_mark:
             return
         first, self.aside_mark = self.aside_mark is None, mark
-        if first or not mark[1]:
+        key = mark.split("|")[0]
+        if first or not key:
             return
-        key = mark[1]
         self.put_aside.add(key)
         for list_id in (MOVIES, SHOWS, AI_FIRST, AI_AFTER):
             control = self.getControl(list_id)

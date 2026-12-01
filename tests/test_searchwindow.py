@@ -265,7 +265,7 @@ def test_one_put_aside_leaves_the_rows_at_once(window):
     made.look_aside()  # the window notes the marks as they are
     films = made.getControl(810)
     made.focused, films.selected = 810, 2
-    window.home.update({"kodyfin.putaside": "21:58:01", "kodyfin.putasidekey": "Movie:900002"})
+    window.home["kodyfin.putasidekey"] = "Movie:900002|1796000000.000"
     made.look_aside()
     assert [one.label for one in films.items] == ["Un verano en Cádiz", "El último verano"]
     assert films.selected == 1  # the title after it, or the last
