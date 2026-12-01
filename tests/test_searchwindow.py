@@ -306,3 +306,17 @@ def test_the_ai_row_shows_the_services_picks_after_the_servers_with_their_reason
     made.put_aside.add("Movie:900003")
     made.place_ai()
     assert [one.label for one in row.items] == ["Un verano en Cádiz"]
+
+
+def test_a_note_is_set_only_when_it_changes(window):
+    """A Python window's property takes Kodi's GUI lock: the notes go out only when they change."""
+    finder = Finder([(item("a1", "Un verano en Cádiz", 2021), False)], [], [entry(900001, "El último verano", 2024)])
+    finder.gate.set()
+    made = opened(window, finder)
+    searched(made)
+    until(made, lambda: made.run is None)
+    calls = []
+    made.setProperty = lambda key, value: calls.append(key)
+    made.clearProperty = lambda key: calls.append(key)
+    made.show_notes()
+    assert calls == []

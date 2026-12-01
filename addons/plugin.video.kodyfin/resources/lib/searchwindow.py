@@ -260,6 +260,7 @@ class SearchWindow(xbmcgui.WindowXML):
         # the Event their search waits on for the library's rows, the titles put aside while the window is
         # open, and the Home properties that tell one was (the plugin's put_aside)
         self.extra = {}
+        self.notes = {}  # the notes on show, by row: a window property set takes Kodi's GUI lock, so only a change
         self.titles_shown = None
         self.put_aside = set()
         self.aside_mark = None
@@ -545,8 +546,11 @@ class SearchWindow(xbmcgui.WindowXML):
     def show_notes(self):
         """Each row's note: "3 aquí · 2 en tus servicios" while it shows titles of the user's services."""
         for list_id, name in ((MOVIES, "movies"), (SHOWS, "shows")):
-            self.set("note{}".format(list_id), searchservices.note(min(len(self.got.get(name) or ()), search.LIMIT),
-                                                                    len(self.extra.get(name) or ()), self.service_texts))
+            note = searchservices.note(min(len(self.got.get(name) or ()), search.LIMIT), len(self.extra.get(name) or ()),
+                                       self.service_texts)
+            if self.notes.get(list_id, "") != note:
+                self.notes[list_id] = note
+                self.set("note{}".format(list_id), note)
 
     def add_services(self, entries):
         """The user's services' titles after the library's in their rows: without one the library's answer
@@ -607,7 +611,7 @@ class SearchWindow(xbmcgui.WindowXML):
         # Mis servicios, as Ajustes may have changed it meanwhile: read in a thread, as the window opens
         # without waiting for its cache's file; a search goes out 300 ms after a key at the soonest
         threading.Thread(target=self.finder.services.load, name="kodyfin-services", daemon=True).start()
-        self.extra = {}
+        self.extra, self.notes = {}, {}
         for key in ("query", "longquery", "count", "busy", "none", "digits", "barfrom", "key", "column", "note810",
                     "note820"):
             self.set(key, "")
@@ -628,7 +632,7 @@ class SearchWindow(xbmcgui.WindowXML):
         self.run = None
         self.empty = None
         self.strong = False
-        self.extra = {}
+        self.extra, self.notes = {}, {}
         for key in ("count", "busy", "none", "note810", "note820"):
             self.set(key, "")
         for list_id in (MOVIES, SHOWS, PEOPLE):
