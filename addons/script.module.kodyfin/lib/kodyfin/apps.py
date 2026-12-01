@@ -9,7 +9,9 @@ Where the apps come from:
   later step, youtube; beside it banners/<package>.png (the app's own TV banner, or its icon letterboxed:
   kind says which), 640x360 from 0.6.0 for Inicio's 320x180 tiles (352x198 before), and from 0.6.1
   banners/<package>-small.png, 352x198, for the tiles drawn at half that (small_banner). Kodi reads it
-  with its All files access; unreadable, it counts as missing.
+  with its All files access; unreadable, it counts as missing. From 0.7.0 COMPANION_STATUS beside it
+  says the companion keeps them fresh by itself (read_status, syncs_itself): Kodyfin then starts no
+  SyncActivity, which pauses Kodi for a moment, and only reads them.
 - Without it, Kodi's own listing of Android apps (androidapp://sources/apps/: a label and an icon
   per app with a launcher entry, phone or TV; CAndroidAppDirectory). from_kodi turns it into the
   same Listing.
@@ -102,7 +104,8 @@ def companion_target(target, **query):
 
 
 # The companion's sync: it reads the apps again, writes apps.json when anything changed and tells
-# the service (Other.updated over JSON-RPC)
+# the service (Other.updated over JSON-RPC). Only for a companion that does not sync by itself
+# (syncs_itself): an activity starting over Kodi pauses it, and a playing video, for a moment
 SYNC = "{0},,,,,,,,{0}.SyncActivity".format(COMPANION)
 
 
@@ -156,6 +159,52 @@ def parse_companion(data, folder):
     system = {key: value for key, value in (data.get("system") or {}).items()
               if isinstance(key, str) and isinstance(value, str)} if isinstance(data.get("system"), dict) else {}
     return Listing(apps, "companion", last_app, written, system, parse_cards(data.get("continue"), folder))
+
+
+# ----- the companion's status (status.json, 0.7.0 on) ---------------------------------------------
+
+# Beside its apps.json, the companion from 0.7.0 says what it is and whether it syncs by itself: its
+# accessibility service observes Android's Watch Next and preview channels and hears apps installed,
+# removed and updated, rewrites the files within seconds of a change and says Other.updated to a Kodi in
+# front (its BackgroundSync). "alive" (epoch ms) is written at each of its syncs, at wake, when the clock is
+# set and hourly while it runs, "background" false as its service stops. An older companion writes none.
+COMPANION_STATUS = "status.json"
+STATUS_VERSIONS = (1,)
+# How long its last sign of life holds (s): three of its hourly ones, so a late one never brings SyncActivity
+# back, and a companion stopped without a word (force-stopped, which also turns its service off) is asked
+# again as before within three hours
+ALIVE_FOR = 3 * 3600.0
+
+# app: its versionName; code: its versionCode; background: it syncs by itself; since, alive, synced: epoch
+# ms (its observers up, its last sign of life, its last sync of its own; 0 when it has none)
+Status = namedtuple("Status", "app code background since alive synced")
+
+
+def read_status(folder):
+    """The companion's status.json in folder as a Status, or None: an older companion writes none, and one
+    that cannot be read or is not a version this knows counts as missing."""
+    try:
+        with open(os.path.join(folder, COMPANION_STATUS), encoding="utf-8") as stored:
+            data = json.load(stored)
+    except (OSError, ValueError):
+        return None
+    return parse_status(data)
+
+
+def parse_status(data):
+    if not isinstance(data, dict) or isinstance(data.get("version"), bool) or data.get("version") not in STATUS_VERSIONS:
+        return None
+    code = _number(data.get("code"))
+    return Status(str(data.get("app") or ""), int(code or 0), data.get("background") is True,
+                  *(int(_number(data.get(key)) or 0) for key in ("since", "alive", "synced")))
+
+
+def syncs_itself(status, now):
+    """Whether the companion keeps its files fresh by itself, so Kodyfin starts no SyncActivity and only
+    reads them: its status says so and its last sign of life is under ALIVE_FOR old. now: epoch s, the
+    clock the companion writes by (a sign from the future, after the clock went back, still counts)."""
+    return (status is not None and status.background and status.alive > 0
+            and now - status.alive / 1000.0 <= ALIVE_FOR)
 
 
 # ----- other services' cards for Seguir viendo (apps.json version 2's continue[]) ---------------------
