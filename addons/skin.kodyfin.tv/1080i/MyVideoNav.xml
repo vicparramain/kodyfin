@@ -33,9 +33,9 @@
     <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
     <control type="group">
       <include>PageClose</include>
-      <animation effect="slide" end="0,-430" time="240" tween="cubic" easing="out" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-430"/><param name="condition" value="Control.HasFocus(805) | Control.HasFocus(810)"/></include>
       <control type="group">
-        <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
+        <include content="Rise"><param name="offset" value="0,-460"/><param name="condition" value="Control.HasFocus(810) + $EXP[PageHasSaga]"/></include>
         <include content="PagePictures">
           <param name="shown" value="$EXP[MoviePageOn]"/>
           <param name="height" value="820"/>
@@ -53,9 +53,9 @@
       <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
            focus, a second step for Más como esta under the saga (nested, so going from one to the
            other only moves on) -->
-      <animation effect="slide" end="0,-430" time="240" tween="cubic" easing="out" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-430"/><param name="condition" value="Control.HasFocus(805) | Control.HasFocus(810)"/></include>
       <control type="group">
-      <animation effect="slide" end="0,-460" time="240" tween="cubic" easing="out" condition="Control.HasFocus(810) + $EXP[PageHasSaga]">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-460"/><param name="condition" value="Control.HasFocus(810) + $EXP[PageHasSaga]"/></include>
 
       <!-- The hero's text fades as the page rises, so no line is left cut at the top -->
       <control type="group">
@@ -333,9 +333,9 @@
     <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
     <control type="group">
       <include>PageClose</include>
-      <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801) | Control.HasFocus(811)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-440"/><param name="condition" value="Control.HasFocus(801) | Control.HasFocus(811)"/></include>
       <control type="group">
-        <animation effect="slide" end="0,-318" time="240" tween="cubic" easing="out" condition="Control.HasFocus(811)">Conditional</animation>
+        <include content="Rise"><param name="offset" value="0,-318"/><param name="condition" value="Control.HasFocus(811)"/></include>
         <include content="PagePictures">
           <param name="shown" value="$EXP[SeriesPageOn]"/>
           <param name="height" value="760"/>
@@ -352,9 +352,9 @@
       <include>PageClose</include>
       <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
            second step for Más como esta (nested, so going from one to the other only moves on) -->
-      <animation effect="slide" end="0,-440" time="240" tween="cubic" easing="out" condition="Control.HasFocus(801) | Control.HasFocus(811)">Conditional</animation>
+      <include content="Rise"><param name="offset" value="0,-440"/><param name="condition" value="Control.HasFocus(801) | Control.HasFocus(811)"/></include>
       <control type="group">
-        <animation effect="slide" end="0,-318" time="240" tween="cubic" easing="out" condition="Control.HasFocus(811)">Conditional</animation>
+        <include content="Rise"><param name="offset" value="0,-318"/><param name="condition" value="Control.HasFocus(811)"/></include>
 
         <!-- Everything above Reparto fades while Más como esta has focus, so nothing is left cut at
              the top -->
@@ -501,7 +501,7 @@
                   <width>360</width>
                   <height>206</height>
                   <texture border="20" colordiffuse="text">shapes/ring-r14.png</texture>
-                  <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+                  <include>RingFade</include>
                   <visible>Control.HasFocus(700)</visible>
                 </control>
               </control>

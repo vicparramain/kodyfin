@@ -89,7 +89,7 @@
       <control type="group">
         <left>72</left>
         <top>28</top>
-        <animation effect="slide" end="0,-360" time="240" tween="cubic" easing="out" condition="Control.HasFocus(830) + $EXP[PersonRow1]">Conditional</animation>
+        <include content="Rise"><param name="offset" value="0,-360"/><param name="condition" value="Control.HasFocus(830) + $EXP[PersonRow1]"/></include>
 
         <!-- Photo, eyebrow, name, meta line, bio and pills; they fade out as the page rises -->
         <control type="group">
