@@ -118,8 +118,9 @@ def item(card, found_cards, localised, strings):
     key, marker = apps.hide_key(card)
     listed = Item(card.title, offscreen=True)
     if card.image:
-        # The app's picture on the card, cropped to it as Kodyfin's landscape art is, and behind the hero
-        listed.setArt({"landscape": card.image, "thumb": card.image, "fanart": card.image})
+        # The app's picture on the card, cropped to it as Kodyfin's landscape art is. Not behind the hero,
+        # which keeps its tone: the picture is a card's, and its own title came out huge and soft there
+        listed.setArt({"landscape": card.image, "thumb": card.image})
     listed.setProperties({
         "kind": "service", "service": name, "package": card.package, "launch": apps.card_launch(card),
         # Where it is (L17, L25): its service's official logo where Kodyfin's cards have the K.
