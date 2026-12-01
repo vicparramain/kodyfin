@@ -38,7 +38,7 @@ import time
 import unicodedata
 from collections import namedtuple
 
-from . import ai, fit, subtitletext
+from . import ai, fit, present, subtitletext
 
 FOLDER = "recaps"  # in the plugin's profile, one file a title
 VERSION = 1
@@ -194,7 +194,7 @@ def _cut_start(text, limit):
 
 
 def _ref(episode):
-    return "T{} · E{}".format(episode.get("ParentIndexNumber"), episode.get("IndexNumber"))
+    return present.episode_reference(episode, "T{season} · E{episode}")
 
 
 def recap_input(point, episodes=(), cues=None):

@@ -325,8 +325,16 @@ def episode_reference(item, template, texts=None):
     if isinstance(number, int):
         return template.format(season=season, episode=number) if isinstance(season, int) else "E{}".format(number)
     if isinstance(season, int) and getattr(texts, "season", None):
-        return getattr(texts, "specials", "") if season == 0 else texts.season.format(number=season)
+        return season_name(season, texts)
     return ""
+
+
+def season_name(number, texts, server_name=""):
+    """A season as Kodyfin names it: 'Temporada 2', 'Especiales' (season 0); one the server could not
+    number goes by the server's own name ('Temporada desconocida'), never 'Temporada None'."""
+    if isinstance(number, int):
+        return texts.specials if number == 0 else texts.season.format(number=number)
+    return server_name or ""
 
 
 def _lower_first(text):
