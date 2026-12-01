@@ -1740,8 +1740,9 @@ def list_changed(text_id):
 
 
 def missing_title(params):
-    """A title from elsewhere (OK or a long press on the person page's En tus servicios; a long press on one
-    of Mi lista's titles from elsewhere): a small dialog in the item menu's style (mockup L32) that says
+    """A title from elsewhere (OK or a long press on the person page's En tus servicios, on Inicio's rows and
+    in Buscar; a long press on one of Mi lista's titles from elsewhere): a small dialog in the item menu's
+    style (mockup L32) that says
     where to watch it in Spain on the user's services, after the first one's logo (Dónde verla, según
     JustWatch), and offers Añadir a Mi lista (only for a title their services have, the only ones they
     see) or Quitar, Ver en <its app> when an app of the TV has it, and Ver tráiler when TMDb has one."""
@@ -1803,7 +1804,9 @@ def put_aside(kind, tmdb_id, title, year, seen=False):
             told = trakt.queue_seen(folder, kind, tmdb_id, title, year)
     refresh_after_change([title_key])
     outside_changed()
-    # The person page's En tus servicios loads again without it (r in its path, PersonIncludes.xml)
+    # The person page's En tus servicios loads again without it (r in its path, PersonIncludes.xml), and
+    # Buscar's rows lose it at once (searchwindow.py reads the key)
+    HOME.setProperty("kodyfin.putasidekey", "{}|{:.3f}".format(title_key, time.time()))
     HOME.setProperty("kodyfin.putaside", str(xbmc.getInfoLabel("System.Time(hh:mm:ss)")))
     xbmcgui.Dialog().notification(ADDON.getAddonInfo("name"), string(SEEN_ON_TRAKT if told else SUGGESTIONS_OUT),
                                   ADDON.getAddonInfo("icon"), 3000, False)
