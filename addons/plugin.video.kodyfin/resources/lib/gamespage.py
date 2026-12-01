@@ -33,7 +33,7 @@ TEMP = "special://temp/kodyfin-games"  # a zipped game unpacked for a core that 
 SCAN = "NotifyAll(service.kodyfin,games.scan)"
 TONES = 12
 # Strings (resources/language)
-GAMES, GAMES_COUNT, ONE_GAME, NO_GAMES, INCLUDED = 30945, 30946, 30947, 30948, 30949
+GAMES, GAMES_COUNT, ONE_GAME, NO_GAMES, INCLUDED, ON_THE_TV = 30945, 30946, 30947, 30948, 30949, 30955
 REGIONS = {"europe": 30950, "usa": 30951, "japan": 30952, "spain": 30953, "world": 30954}
 
 
@@ -104,8 +104,9 @@ def page(argv):
     count = len(listed)
     text = string(GAMES_COUNT).format(count=count) if count != 1 else string(ONE_GAME)
     title = string(GAMES)
+    folder = string(ON_THE_TV) if games.android() else root  # where to put games, as the TV's own apps say it
     for key, value in (("page", "games"), ("title", title), ("count", text if count else string(NO_GAMES)),
-                       ("path", argv[0] + argv[2]), ("folder", root)):
+                       ("path", argv[0] + argv[2]), ("folder", folder)):
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
     xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
