@@ -282,3 +282,13 @@ def test_when_says_the_day_as_people_do(kodi):
     assert kodi.module.when(time.mktime((2026, 5, 4, 12, 0, 0, 0, 0, -1)), string, now) == "el 4 de mayo"
     assert kodi.module.when(time.mktime((2025, 12, 31, 12, 0, 0, 0, 0, -1)),
                             string, time.mktime((2026, 1, 1, 9, 0, 0, 0, 0, -1))) == "ayer"
+
+
+def test_the_tv_session_s_tries_keep_the_core_s_options_and_a_recompiler_start_is_still_noted(kodi):
+    jam = rom(kodi, "Jam (World).z64", n64_rom(ipl3_sum=0x861B1D6BA5, region=b"\x00"))
+    query = "?" + urllib.parse.urlencode({"action": "playgame", "file": str(jam), "core": N64, "title": "Jam",
+                                          "platform": "Nintendo 64", "options": "keep", "from": "start"})
+    kodi.module.play(query)
+    assert kodi.written == [] and kodi.settings[N64]["mupen64plus-cpucore"] == "dynamic_recompiler"
+    assert json.loads(kodi.profile(games.START_MARK).read_text(encoding="utf-8"))["path"] == str(jam)
+    assert kodi.clients == [N64]
