@@ -1015,7 +1015,9 @@
             <onback condition="$EXP[InicioFirst5000] + Integer.IsEqual(Container(5000).CurrentItem,1) + !$EXP[CarouselShown]">SetFocus(9003)</onback>
             <onback condition="!Integer.IsEqual(Container(5000).CurrentItem,1)">SetFocus(5000,0,absolute)</onback>
             <onback condition="!$EXP[InicioFirst5000]">SetFocus(5092)</onback>
-            <onclick>RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
+            <onclick condition="String.IsEqual(ListItem.Property(kind),service)">NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])</onclick>
+            <onclick condition="String.IsEqual(ListItem.Property(kind),service) + System.Platform.Android">StartAndroidActivity($INFO[ListItem.Property(launch)])</onclick>
+            <onclick condition="!String.IsEqual(ListItem.Property(kind),service)">RunPlugin($INFO[ListItem.FileNameAndPath])</onclick>
             <animation effect="fade" start="0" end="100" time="200" condition="Integer.IsGreater(Container(5000).NumItems,0)">Conditional</animation>
             <include content="CardLayouts"><param name="list" value="5000"/></include>
             <content target="videos">plugin://plugin.video.kodyfin/?row=continue&amp;refresh=$INFO[Window(Home).Property(kodyfin.refresh)]</content>

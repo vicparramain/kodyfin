@@ -56,3 +56,26 @@ def test_movers_row_rises_inside_taller_boxes():
     resting = row.find("itemlayout").find("control")
     lifted = row.find("focusedlayout").find("control").findall("control")[0]
     assert int(resting.findtext("top")) - int(lifted.findtext("top")) == 8
+
+
+def test_seguir_viendo_opens_another_services_card_in_its_app_and_plays_kodyfins():
+    # A card of Netflix's (the plugin's servicecards.py): OK opens its app on it through the companion,
+    # with no Python in between, the service told first; Kodyfin's cards play at once, as before
+    second = LISTS[1]
+    service = "String.IsEqual(ListItem.Property(kind),service)"
+    clicks = [(c.get("condition"), c.text) for c in second.findall("onclick")]
+    assert clicks == [(service, "NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)])"),
+                      (service + " + System.Platform.Android", "StartAndroidActivity($INFO[ListItem.Property(launch)])"),
+                      ("!" + service, "RunPlugin($INFO[ListItem.FileNameAndPath])")]
+
+
+def test_the_hero_says_where_a_services_card_continues_over_its_title():
+    # Board L18: "Seguir viendo en Netflix" after the service's logo, over the title, for Seguir viendo's
+    # cards of other services only
+    home = ET.parse(SKIN / "Home.xml").getroot()
+    line = next(c for c in home.iter("control") if c.get("type") == "grouplist"
+                and "Property(kind),service" in (c.findtext("visible") or ""))
+    assert line.findtext("visible") == "$EXP[HeroIsContinue] + String.IsEqual(Container(5000).ListItem.Property(kind),service)"
+    assert (line.findtext("left"), line.findtext("top")) == ("96", "96")
+    texts = [c.findtext("label") for c in line.iter("control") if c.get("type") == "label"]
+    assert texts == ["$INFO[Container(5000).ListItem.Property(continuein)]"]
