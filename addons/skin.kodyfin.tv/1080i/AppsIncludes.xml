@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Inicio's Aplicaciones (boards L21 to L28; the tiles and their focus, L25): the TV's apps as tiles
      of 320x180 (Android TV's banner size, so a banner shows 1:1), 24 px apart, under the carousel (Rows.xml's AppLayouts row, ?row=apps). A tile is the
-     app's own banner (the companion's 352x198 picture, taken from the installed app: art thumb), or,
+     app's own banner (the companion's 640x360 picture, taken from the installed app: art thumb), or,
      without one, its launcher icon on the surface with its name under it (art surface and icon,
      property name), or its name alone on the surface when no picture came (property title), or the
      Play Store's tile of ours (thumb apps/playstore.png): the plugin gives each kind its art
@@ -124,7 +124,7 @@
   </include>
 
   <!-- Ajustes' Aplicaciones (board L23): the row as it stands, its own tiles of 176x99 (half the
-       companion's 352x198 banners, so they show at their exact scale) 20 px apart, Añadir app last;
+       companion's small banners, 352x198, so the GUI only halves them) 20 px apart, Añadir app last;
        layouts of 196x107, the tile at 4,4 for the 4 px ring, the zoom 1.06 about its centre (a list's
        item is clipped to its layout box, zoomed with it). Drawn at their size, not Inicio's zoomed
        down: a list clips its items before their zoom, which cut tiles in half and hid the last one.
