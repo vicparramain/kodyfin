@@ -93,6 +93,7 @@ ADDON = xbmcaddon.Addon()
 PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 LOGO_CACHE = os.path.join(PROFILE, "logos.json")
 PAGE_CACHE = os.path.join(PROFILE, "pages")
+MARKS = os.path.join(PROFILE, "marks")  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 SERVER_INDEX = os.path.join(PROFILE, "index.sqlite")  # serverindex.FILENAME, kept by service.kodyfin
 DAILY_ROWS = os.path.join(PROFILE, "discovery.json")  # discovery.FILENAME, made by service.kodyfin
 DAILY_ROW_NAMES = ("top10", "pick", "because", "recommended", "unwatched", "saga")
@@ -896,7 +897,7 @@ def outside_item(found, localised, rank=None):
         "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
         "postertitle": "" if found.get("poster") else "true", "tone": present.tone({"Id": key}),
         "titlesize": present.title_size(title), "titlemode": "text",
-        "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+        "source": "service", "logo": providers.mark_url(found.get("logo") or "", MARKS),
         "meta": elsewhere.meta(found, found, localised), "rating": elsewhere.rating(found, localised),
         "plot": fit.clamp(found.get("overview") or "", *fit.HERO_SHORT)[0],
         "where": where, "whereref": words.source if where else "", "rank": str(rank) if rank else ""})
@@ -1522,7 +1523,7 @@ def person_row(api, params):
             "tone": present.tone({"Id": entry["kind"] + entry["tmdb"]}), "postertitle": "" if poster else "true",
             "posterpath": entry["poster"] or "", "tag": tag, "tagw": str(tag_width(tag)) if tag else "",
             # Its service's official logo where Mi lista puts it (SourceMark)
-            "source": "service", "logo": providers.logo_url(logo)})
+            "source": "service", "logo": providers.mark_url(logo, MARKS)})
         address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
                       poster=entry["poster"] or "", f=name)
         listed.append((address, listed_item, False))
@@ -1739,7 +1740,7 @@ def missing_title(params):
     options.append((string(NOT_INTERESTED), "remove", ""))
     actions.append(lambda: put_aside(kind, tmdb_id, title, year))
     eyebrow = elsewhere.eyebrow({"kind": kind, "year": year}, localised)
-    mark = providers.logo_url(providers.logo_path(found[0], logos)) if found else ""
+    mark = providers.mark_url(providers.logo_path(found[0], logos), MARKS) if found else ""
     choice = ask(title, options, eyebrow=eyebrow, where=providers.both(found, words), mark=mark,
                  hint=string(WHERE_HINT))
     if choice is not None:
@@ -1932,7 +1933,7 @@ def elsewhere_item(other, suffix):
         "posterpath": other.get("poster") or "", "postertitle": "" if other.get("poster") else "true",
         "tone": present.tone({"Id": other["key"]}), "titlesize": other["size"], "titlemode": "text",
         # Its service's official logo where the server's titles have Kodyfin's K. (SourceMark), and in the hero
-        "source": "service", "logo": providers.logo_url(other.get("logo") or ""),
+        "source": "service", "logo": providers.mark_url(other.get("logo") or "", MARKS),
         "where": other.get("where") or "", "hint": other.get("hint") or "",
         "meta": other.get("meta") or "", "rating": other.get("rating") or "", "plot": plot,
         # The lines the plot takes: the hint under it follows the last (MyListIncludes.xml)
