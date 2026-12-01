@@ -121,7 +121,7 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
+from resources.lib import aipass, homeapps, railwatch, recaps, traktservice, weatherservice
 from resources.lib.nowplaying import NowPlaying
 
 HOME_WINDOW = 10000
@@ -1032,13 +1032,15 @@ class Monitor(xbmc.Monitor):
     """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks), and
     notes when the device sleeps and wakes (System.OnSleep and OnWake), for focus_after_wake and the
     fresh Inicio (fresh), and when the screensaver ends. The weather hears of both too (it asks for
-    nothing while the device sleeps; Ajustes' NotifyAll(service.kodyfin,weather) asks at once)."""
+    nothing while the device sleeps; Ajustes' NotifyAll(service.kodyfin,weather) asks at once). A rail
+    icon that takes the focus says so (rail.<place>): resting on it opens its place (railwatch.py)."""
 
     def __init__(self, now, recapper=None, weather=None):
         super().__init__()
         self.now = now
         self.recaps = recapper
         self.apps = None  # Inicio's Aplicaciones and the companion APK (resources/lib/homeapps.py)
+        self.rail = railwatch.RailWatch()  # resting on a rail icon opens its place (railwatch.py)
         self.weather = weather
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
@@ -1059,6 +1061,7 @@ class Monitor(xbmc.Monitor):
                 self.recaps.on_notification(sender, method, data)
             if self.apps:
                 self.apps.on_notification(sender, method, data)
+            self.rail.on_notification(sender, method, data)
             if self.weather:
                 self.weather.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -1218,6 +1221,7 @@ def main():
         except Exception:  # Kodi may be closing
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
     home_apps.stop()
+    monitor.rail.stop()
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most
