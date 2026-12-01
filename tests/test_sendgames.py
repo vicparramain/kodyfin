@@ -443,6 +443,7 @@ def test_without_a_token_nothing_but_the_page_and_the_code(bridge):
     status, _, data = ask(bridge, "GET", "/api/state")
     state = json.loads(data)
     assert status == 200 and state["paired"] is False and ".nes" in state["extensions"] and not state["open"]
+    assert state["free"] == 0  # the room left is a paired browser's to know
     assert ask(bridge, "GET", "/api/check?name=a.nes&size=3")[0] == 401
     status, answer = upload(bridge, {}, "a.nes", b"abc")
     assert status == 401 and answer["error"] == "pair"
