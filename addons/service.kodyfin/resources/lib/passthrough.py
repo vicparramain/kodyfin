@@ -23,6 +23,7 @@ import xbmc
 import xbmcvfs
 
 from kodyfin import passthrough as rule
+from resources.lib.nolock import holds  # Kodi's conditions without the GUI lock
 
 MARKER_PATH = "special://profile/addon_data/service.kodyfin/" + rule.MARKER
 
@@ -186,7 +187,7 @@ class Passthrough(object):
             return
         # Player.Passthrough follows the decoder in use; Player.Process(audiodecoder) is the one
         # the sound started with, so it may still say pt- after a display reset decoded it
-        passing = xbmc.getCondVisibility("Player.Passthrough")
+        passing = holds("Player.Passthrough")
         doing = "passed through" if passing else "decoded"
         decoder = named(decoder, passing)
         if rule.needs_reopen(decision, passing, self.opened_off):

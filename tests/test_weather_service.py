@@ -9,6 +9,7 @@ import sys
 import types
 from pathlib import Path
 
+import kodicalls
 import pytest
 
 from kodyfin import weather
@@ -71,20 +72,9 @@ def kodi(monkeypatch, tmp_path):
         def abortRequested(self):
             return False
     xbmc.Player, xbmc.Monitor = Player, Monitor
+    # Window(Home) as the service writes it, with no GUI lock (resources/lib/nolock.py)
+    kodicalls.install(xbmc, fake.home, {}, written=fake.sets.append)
     xbmcgui = types.ModuleType("xbmcgui")
-
-    class Window(object):
-        def __init__(self, window_id):
-            assert window_id == 10000
-
-        def setProperty(self, key, value):
-            fake.sets.append(key)
-            fake.home[key] = value
-
-        def clearProperty(self, key):
-            fake.sets.append(key)
-            fake.home.pop(key, None)
-    xbmcgui.Window = Window
     xbmcaddon = types.ModuleType("xbmcaddon")
 
     class Addon(object):
@@ -100,8 +90,11 @@ def kodi(monkeypatch, tmp_path):
     xbmcaddon.Addon = Addon
     xbmcvfs = types.ModuleType("xbmcvfs")
     xbmcvfs.translatePath = lambda path: str(tmp_path / path.replace("special://", "").replace(":", ""))
-    for name, module in (("xbmc", xbmc), ("xbmcgui", xbmcgui), ("xbmcaddon", xbmcaddon), ("xbmcvfs", xbmcvfs)):
+    resources, lib = types.ModuleType("resources"), types.ModuleType("resources.lib")
+    for name, module in (("xbmc", xbmc), ("xbmcgui", xbmcgui), ("xbmcaddon", xbmcaddon), ("xbmcvfs", xbmcvfs),
+                         ("resources", resources), ("resources.lib", lib)):
         monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", lib)
     spec = importlib.util.spec_from_file_location("weatherservice_under_test", MODULE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

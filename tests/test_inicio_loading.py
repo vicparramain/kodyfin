@@ -517,6 +517,10 @@ def test_nothing_of_the_loading_is_read_every_frame():
         tree = ET.parse(path).getroot()
         read = [e.text or "" for e in tree.iter() if e.tag in ("visible", "expression", "enable")]
         read += [e.get("condition") for e in tree.iter("animation") if e.get("condition")]
+        # A row awake for the preload's step names itself against the step's target: one property
+        # compared with a constant, not the copies
+        read = [re.sub(r"String\.IsEqual\(Window\(Home\)\.Property\(kodyfin\.home\.next\),\d+\)", "", text)
+                for text in read]
         assert not [text for text in read if "kodyfin.held." in text or "kodyfin.home.ne" in text], path.name
     for name, values in VARIABLES.items():
         if name.startswith("InicioRow"):
@@ -532,3 +536,40 @@ def test_nothing_of_the_loading_is_read_every_frame():
         nothing = "none" if name.endswith("Target") else "kodyfin.home.none,"
         assert VARIABLES[name][-1] == (None, nothing)  # nothing to do: a harmless step
     assert "<name>inicioskin</name>" in TIMERS_XML and "ClearProperty(kodyfin.home.reach,home)" in TIMERS_XML
+
+
+def awake_rows(inicio):
+    """The rows Kodi works out this frame: each list's own <visible> (allowhiddenfocus, Rows.xml)."""
+    inicio.bools = {}
+    return [list_id for list_id in ORDER if inicio.holds(CONTROLS[list_id].find("visible").text)]
+
+
+def test_rows_away_from_the_focus_sleep_and_those_on_screen_never_do():
+    """A row is worked out from the one above the focus to five under it: the focused row, the one
+    fading out above it and the first with items under it (the one that peeks in at the bottom, past
+    up to four folded rows) always; a frame works out a handful of the 31."""
+    for list_id in ORDER:
+        visible = CONTROLS[list_id].find("visible")
+        assert visible is not None and visible.get("allowhiddenfocus") == "true", list_id
+    inicio = Inicio()
+    for empties in ((), (3, 4, 5), (9, 10, 11, 12)):
+        for place in range(len(ORDER)):
+            inicio.props["kodyfin.home.row"] = str(place)
+            inicio.items = {row(k): 0 if k in empties else 5 for k in range(len(ORDER))}
+            awake = awake_rows(inicio)
+            assert row(place) in awake
+            if place:
+                assert row(place - 1) in awake
+            below = [k for k in range(place + 1, len(ORDER)) if k not in empties]
+            if below:
+                assert row(below[0]) in awake, (place, empties)
+            assert len(awake) <= 7
+    inicio.props["kodyfin.home.row"] = "0"
+    assert awake_rows(inicio) == ORDER[:6]
+
+
+def test_the_preloads_row_is_awake_while_it_is_its_step():
+    inicio = Inicio(props={"kodyfin.home.row": "0", "kodyfin.home.next": str(row(20))})
+    assert row(20) in awake_rows(inicio)
+    inicio.props["kodyfin.home.next"] = "none"
+    assert row(20) not in awake_rows(inicio)
