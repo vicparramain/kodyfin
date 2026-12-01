@@ -229,3 +229,13 @@ def test_a_missing_core_is_installed_while_juegos_is_on_show_after_a_toast(kodi)
     toast = 'Notification("Juegos","Instalando el emulador de Game Boy…",6000)'
     assert kodi.builtins.index(toast) < kodi.builtins.index("InstallAddon(game.libretro.gambatte)") <         kodi.builtins.index("SendClick(10100,11)")
     assert kodi.builtins[-1] == "Container.Refresh"  # Juegos shows the game once its core is in
+
+
+def test_two_versions_of_one_game_are_one_new_game(kodi):
+    write(kodi.root / "Test Suite, The (USA).nes")
+    write(kodi.root / "Test Suite, The (Europe) (En,Fr,De,Es,It).nes")
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    step(kodi, games.STABLE + 3)
+    assert (kodi.root / "NES" / "Test Suite, The (USA).nes").is_file()
+    assert toasts(kodi) == ['Notification("Juegos","Nuevo juego: The Test Suite · NES",6000)']
