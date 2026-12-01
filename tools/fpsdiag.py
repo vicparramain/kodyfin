@@ -188,18 +188,14 @@ CARD_PROGRESS = ('<control type="progress"><left>0</left><top>192</top><width>35
 
 
 def card_layers_one(text):
-    """Includes.xml: Seguir viendo's card with one masked picture, one scrim and one progress control,
-    as at midday, instead of three pictures, three scrims and CardBar's three controls."""
+    """Includes.xml: Seguir viendo's card with one masked picture with its scrim (CardPicture's, scrimmed)
+    and one progress control, as at midday, instead of three pictures with their scrims and CardBar's
+    three controls."""
     def change(body):
         body = sub_exactly(r'\s*<include content="CardPicture">(?:(?!</include>).)*?masks/card-(?:cut|top)\.png'
                            r'(?:(?!</include>).)*?</include>', "", body, 2, "CardBody's cut pictures")
         body = sub_exactly(r'(<param name="mask" value="masks/card\.png"/><param name="shown" value=")[^"]*(")',
                            lambda m: m.group(1) + "true" + m.group(2), body, 1, "CardBody's picture")
-        body = sub_exactly(r'\s*<control type="image">\s*<left>0</left>\s*<top>0</top>\s*<width>352</width>'
-                           r'\s*<height>198</height>\s*<texture diffuse="masks/card-(?:cut|top)\.png">scrims/card\.png'
-                           r'</texture>\s*<visible>[^<]*</visible>\s*</control>', "", body, 2, "CardBody's cut scrims")
-        body = sub_exactly(r'(<texture diffuse="masks/card\.png">scrims/card\.png</texture>)\s*<visible>[^<]*</visible>',
-                           lambda m: m.group(1), body, 1, "CardBody's scrim")
         return sub_exactly(r'<include content="CardBar">.*?</include>', CARD_PROGRESS, body, 1, "CardBody's bar")
     return patch_include(text, "CardBody", change)
 
