@@ -1,0 +1,98 @@
+"""A page made before its OK (spec: Performance, Page speed).
+
+A page with a good kept listing (kodyfin.pagecache) opens within Kodi's own start of the call; one made
+anew waits for the router's imports and the server's answers first, a second or more on the TV, and
+every title's first opening of the day is made anew. So the focus resting REST seconds on a card that
+opens a page (a film's or a series' of the server's) tells service.kodyfin the user may open it: the
+plugin then makes that page and its rows and keeps them (the plugin's ?action=prefetch), with no change
+on screen. Its opening lists them at once; an opening that comes while the page is being made waits for
+it (pagecache.being_made) rather than asking the server the same again.
+
+One page at a time, never while a video plays, and none for a page whose listing is kept and good. A
+title asked for and not kept (the server failed) is not asked again for RETRY seconds.
+
+No Kodi imports: service.kodyfin's resources/lib/prefetcher.py reads the focus and runs the plugin.
+"""
+
+REST = 0.8  # s the focus rests on one card before its page is made
+BUSY_FOR = 6.0  # s a prefetch is taken to be under way (one at a time), unless its page is kept sooner
+RETRY = 120.0  # s before a title whose prefetch kept nothing is asked for again
+KINDS = ("movie", "series")
+# Lists whose OK plays rather than opening a page: Seguir viendo (Home's 5000)
+PLAYS = {"Home.xml": ("5000",)}
+# Windows whose lists open item pages with OK: Inicio, the video window's pages (Mi lista, a page's rows,
+# a person's, a grid) and Buscar
+WINDOWS = ("Home.xml", "MyVideoNav.xml", "script-kodyfin-search.xml")
+# A control whose card is another list's item: the carousel's Ver ficha shows its list's pick
+STANDS_FOR = {("Home.xml", "5091"): "5050"}
+# The views of the video window's own listing (the page's item, the grid's posters are a view too: 52)
+VIEWS = ("50", "51", "53", "57", "58", "500")
+
+
+def card_list(window, control):
+    """The list whose focused item is the card OK would open, for the window and control in focus, or
+    None (a button, a view of the page itself, Seguir viendo)."""
+    if window not in WINDOWS or not control or not control.isdigit():
+        return None
+    control = STANDS_FOR.get((window, control), control)
+    if control in PLAYS.get(window, ()) or (window == "MyVideoNav.xml" and control in VIEWS and control != "52"):
+        return None
+    return control
+
+
+def page_queries(item_id, kind, season=None):
+    """The page's query, then its rows' as the skin asks for them (MyVideoNav.xml, Includes.xml's paths):
+    a film's Reparto, saga and Más como esta; a series' seasons, episodes (of the season the page opens on,
+    once known), Reparto and Más como esta."""
+    if kind == "series":
+        rows = ["row=seasons&id={}".format(item_id)]
+        if season:
+            rows.append("row=episodes&series={}&season={}".format(item_id, season))
+        rows += ["row=cast&id={}".format(item_id), "row=similar&id={}".format(item_id)]
+        return ["page=item&id={}&kind=series".format(item_id)] + rows
+    return ["page=item&id={}&kind=movie".format(item_id), "row=cast&id={}".format(item_id),
+            "row=saga&id={}".format(item_id), "row=similar&id={}".format(item_id)]
+
+
+def plugin_path(item_id, kind):
+    return "plugin://plugin.video.kodyfin/?action=prefetch&id={}&kind={}".format(item_id, kind)
+
+
+class Rest:
+    """The card in focus and since when. seen() names it once it has rested REST seconds, and again at
+    each look until the caller settles it: started() (its prefetch runs) or kept() (nothing to make)."""
+
+    def __init__(self):
+        self.card, self.since, self.settled = None, None, False
+        self.busy_until = 0.0  # no other prefetch starts before (the plugin's own marker holds after)
+        self.tried = {}  # item id: when its prefetch was run
+
+    def seen(self, card, now):
+        """card: (item id, kind) in focus now, or None. Returns the card whose page is due now, or None."""
+        if card != self.card:
+            self.card, self.since, self.settled = card, now, False
+            return None
+        if card is None or self.settled or now - self.since < REST or now < self.busy_until:
+            return None
+        if now - self.tried.get(card[0], -RETRY) < RETRY:
+            self.settled = True
+            return None
+        return card
+
+    def started(self, card, now):
+        """A prefetch runs for card from now: no other one starts for BUSY_FOR seconds."""
+        self.settled = True
+        self.busy_until = now + BUSY_FOR
+        self.tried[card[0]] = now
+        for item_id in [key for key, when in self.tried.items() if now - when >= RETRY]:
+            del self.tried[item_id]
+
+    def kept(self):
+        """The card in focus needs nothing made: its page and rows are kept."""
+        self.settled = True
+
+    def succeeded(self, item_id):
+        """A prefetch kept its page: should the page be forgotten later (a mark), the next rest makes it
+        again at once. RETRY holds only a title whose prefetch kept nothing."""
+        self.tried.pop(item_id, None)
+        self.busy_until = 0.0
