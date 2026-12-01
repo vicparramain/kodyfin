@@ -11,7 +11,8 @@ its own session file, as JellyCon would after a login. JellyCon's service checks
 starts and, without one, searches the network for a server and asks in English, so on a device
 without JellyCon the wizard writes them first and installs JellyCon after: it then starts signed
 in. Its session is its own (its client name and device id), approved with kodyfin's token, so the
-user approves one code for both.
+user approves one code for both. The JellyCon it installs is the official release Kodyfin pins
+(JELLYCON_VERSION), the only one Kodyfin's repository offers.
 
 Pure: no Kodi. The wizard passes the paths and the clock.
 """
@@ -171,9 +172,16 @@ def position(steps, step):
 # ----- JellyCon ----------------------------------------------------------------------------------
 
 JELLYCON = "plugin.video.jellycon"
-JELLYCON_CLIENT = "Kodi JellyCon"  # the client name JellyCon 1.1.0 sends (jellyfin.py)
+JELLYCON_CLIENT = "Kodi JellyCon"  # the client name JellyCon sends (jellyfin.py, 1.0.2 and 1.1.0)
 JELLYCON_DEVICE = "JellyCon"  # its deviceName setting's default
-JELLYCON_VERSION = "1.1.0"  # until JellyCon itself says: the server takes its own on its next request
+# The official release Kodyfin pins (CLAUDE.md: 1.1.0's InfoDialogMonitor polls Kodi every 100 ms),
+# the one entry of repository.kodyfin's JellyCon index (pinned/jellycon.xml), which the wizard
+# installs; and the version the wizard sends as JellyCon's until JellyCon itself says (it sends
+# its add-on version): the server takes JellyCon's own on its next request
+JELLYCON_VERSION = "1.0.2+py3"
+# Jellyfin's own repository, which offers every JellyCon release: Kodi installs the highest version
+# any enabled repository offers, so the wizard turns it off before JellyCon installs (jellycon.py)
+JELLYFIN_REPOSITORY = "repository.jellyfin.kodi"
 JELLYCON_GUID = "special://temp/jellycon_guid"  # its client id, which it makes on its first run
 JELLYCON_AUTH = "auth.json"  # in its profile: {user name: {user_id, token}} (utils.save_user_details)
 # The settings of a login, besides kodisettings.JELLYCON_SETTINGS: the address, the user, keeping
