@@ -203,6 +203,63 @@ def test_a_missing_unreadable_or_unknown_companion_file_is_none(tmp_path):
     assert apps.read_companion(str(tmp_path)) is None
 
 
+NOW = 1764600000.0  # epoch s; the companion writes epoch ms
+
+
+def status_file(folder, **fields):
+    """status.json as the companion 0.7.0 writes it (its Handoff.status), with fields changed."""
+    data = {"version": 1, "app": "0.7.0", "code": 8, "background": True, "since": int(NOW * 1000) - 600000,
+            "alive": int(NOW * 1000) - 60000, "synced": int(NOW * 1000) - 120000}
+    data.update(fields)
+    (folder / apps.COMPANION_STATUS).write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def test_the_companions_status_says_its_version_and_that_it_syncs_by_itself(tmp_path):
+    status_file(tmp_path)
+    status = apps.read_status(str(tmp_path))
+    assert status == apps.Status("0.7.0", 8, True, int(NOW * 1000) - 600000, int(NOW * 1000) - 60000,
+                                 int(NOW * 1000) - 120000)
+    assert apps.syncs_itself(status, NOW)
+
+
+def test_an_older_companion_writes_no_status_and_is_asked_as_before(tmp_path):
+    # 0.6.1 and before: apps.json alone
+    (tmp_path / "apps.json").write_text(json.dumps({"version": 2, "apps": []}), encoding="utf-8")
+    assert apps.read_status(str(tmp_path)) is None
+    assert not apps.syncs_itself(None, NOW)
+
+
+def test_a_companion_whose_own_sync_is_off_or_silent_is_asked_as_before(tmp_path):
+    # Its accessibility service stopped (turned off in Android's settings): it said so
+    status_file(tmp_path, background=False)
+    assert not apps.syncs_itself(apps.read_status(str(tmp_path)), NOW)
+    # Force-stopped, which also turns the service off, with no word: its last sign of life ages
+    status_file(tmp_path, alive=int((NOW - apps.ALIVE_FOR - 60) * 1000))
+    assert not apps.syncs_itself(apps.read_status(str(tmp_path)), NOW)
+    # Two hourly signs missed are no reason yet
+    status_file(tmp_path, alive=int((NOW - 2.5 * 3600) * 1000))
+    assert apps.syncs_itself(apps.read_status(str(tmp_path)), NOW)
+    # The clock set back since it wrote: a sign from the future still counts
+    status_file(tmp_path, alive=int((NOW + 600) * 1000))
+    assert apps.syncs_itself(apps.read_status(str(tmp_path)), NOW)
+    status_file(tmp_path, alive=0)
+    assert not apps.syncs_itself(apps.read_status(str(tmp_path)), NOW)
+
+
+def test_a_status_that_cannot_be_read_or_of_an_unknown_version_counts_as_missing(tmp_path):
+    (tmp_path / apps.COMPANION_STATUS).write_text("{half", encoding="utf-8")
+    assert apps.read_status(str(tmp_path)) is None
+    for version in (2, True, "1", None):
+        status_file(tmp_path, version=version)
+        assert apps.read_status(str(tmp_path)) is None, version
+    # Odd values: only a real true syncs, and numbers that are not numbers are none
+    status_file(tmp_path, background="yes", code="8", alive="soon", app=None)
+    status = apps.read_status(str(tmp_path))
+    assert status == apps.Status("", 0, False, int(NOW * 1000) - 600000, 0, int(NOW * 1000) - 120000)
+    assert not apps.syncs_itself(status, NOW)
+    assert apps.parse_status([]) is None
+
+
 MOVISTAR = "es.plus.movistar.tv"
 
 
