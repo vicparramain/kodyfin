@@ -1178,5 +1178,5 @@ msgid "Hide from Continue watching"
 msgstr ""
 
 msgctxt "#30944"
-msgid "back when you watch more"
+msgid "back when you watch"
 msgstr ""

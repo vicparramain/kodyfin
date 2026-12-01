@@ -42,7 +42,7 @@ REFRESH = "kodyfin.refresh"  # in Seguir viendo's path (Rows.xml): a new value l
 # The plugin's strings: the hero's line and what OK does, the menu's lines and its eyebrow
 CONTINUE_IN, OPENS_HINT, OPEN_IN, HIDE, HIDE_NOTE = range(30940, 30945)
 DEFAULTS = {CONTINUE_IN: "Continue watching on {name}", OPENS_HINT: "OK opens it in {name}, where you left it.",
-            OPEN_IN: "Continue on {name}", HIDE: "Hide from Continue watching", HIDE_NOTE: "back when you watch more"}
+            OPEN_IN: "Continue on {name}", HIDE: "Hide from Continue watching", HIDE_NOTE: "back when you watch"}
 
 
 def log(message, level=xbmc.LOGINFO):
