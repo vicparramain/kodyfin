@@ -358,7 +358,7 @@
             <width>auto</width>
             <height>40</height>
             <aligny>center</aligny>
-            <font>label22</font>
+            <font>body22</font>
             <textcolor>meta</textcolor>
             <label>$LOCALIZE[31869]</label>
           </control>
