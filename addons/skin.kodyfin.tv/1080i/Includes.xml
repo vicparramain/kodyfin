@@ -1268,8 +1268,28 @@
   </include>
   <!-- A focused item's ring: in with the focus, out as it leaves, along the row (Unfocus) or off the
        row (Hidden: the ring shows only while its list has the focus, as Kodi draws an unfocused
-       list's current item with its focused layout) -->
+       list's current item with its focused layout).
+       Kodi builds a list item's layout with every control shown: it never works out their visibility
+       before their first frame, as it does a window's controls (SetInitialVisibility). So a ring whose
+       list has no focus as its layout is built (a row that loads, or loads again, with the focus on
+       the rail or another row) found its <visible> false at its first frame and played its Hidden fade
+       from full: a ring on the row's first title for 160 ms (Mi lista's Películas, the probe's
+       mylist-rail). The ring is held away (the time-0 slide) until its item first takes the focus,
+       and its Focus and Unfocus bring it back, so that fade plays out of sight. A ring that shows
+       while its list has no focus (Ajustes' Mover) takes RingFadeShown. -->
   <include name="RingFade">
+    <animation effect="slide" start="-4000,0" end="-4000,0" time="0" condition="true">Conditional</animation>
+    <animation type="Focus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="0" end="100" time="160"/>
+    </animation>
+    <animation type="Unfocus">
+      <effect type="slide" start="4000,0" end="4000,0" time="160"/>
+      <effect type="fade" start="100" end="0" time="160"/>
+    </animation>
+    <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
+  </include>
+  <include name="RingFadeShown">
     <animation effect="fade" start="0" end="100" time="160">Focus</animation>
     <animation effect="fade" start="100" end="0" time="160">Unfocus</animation>
     <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
