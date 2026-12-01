@@ -2,9 +2,9 @@
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
 
+np = pytest.importorskip("numpy")  # CI installs only pytest and pillow, as for motion_probe's tests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 motion_probe = pytest.importorskip("motion_probe")  # Windows only (PrintWindow)
 import tvmotion  # noqa: E402
