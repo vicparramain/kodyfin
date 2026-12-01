@@ -53,8 +53,6 @@ ALLOWED = {
     (PLUGIN + "settingswindow.py", "lift_cover"): "once per change of look",
     (PLUGIN + "settingswindow.py", "forget_user"): "a sign-out or another user",
     (PLUGIN + "settingswindow.py", "reload_rows"): "a row switched on or off",
-    (PLUGIN + "settingswindow.py", "mirror"): "a switch pressed",
-    (PLUGIN + "settingswindow.py", "tv_apps"): "Mis servicios opened",
     # The setup wizard, once per device: its screens follow keys and the phone; its waits are lock-free
     (SETUP + "resources/lib/setupwindow.py", "<module>"): "once per run of the wizard",
     (SETUP + "resources/lib/setupwindow.py", "Ui.*"): "the wizard's screens, key by key",
