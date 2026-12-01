@@ -8,6 +8,7 @@ import importlib.util
 import json
 import re
 import sys
+import time
 import types
 from pathlib import Path
 
@@ -83,6 +84,9 @@ def kodi(monkeypatch, tmp_path):
     spec.loader.exec_module(module)
     module.PORTS, module.LISTEN = (0,), "127.0.0.1"  # a free port, on loopback only
     monkeypatch.setattr(games, "ANDROID_STORAGE", str(tmp_path / "no-android"))
+    # The computer running the tests has addresses of its own: none unless a test gives one
+    monkeypatch.setattr(sendgames, "route_address", lambda target="": "")
+    monkeypatch.setattr(sendgames, "own_addresses", lambda: [])
     fake.module = module
     fake.service = module.SendGames(quiet_for=120)
     fake.root = Path(games.library_root(xbmcvfs.translatePath))
@@ -146,7 +150,8 @@ def test_each_address_its_own_picture(kodi):
 
 def test_without_the_home_network_it_says_so(kodi, monkeypatch):
     kodi.module.ADDRESS_WAIT, kodi.module.ADDRESS_STEP = 0.05, 0.01
-    monkeypatch.setattr(kodi.module, "outbound_address", lambda: "8.8.8.8")  # no home network's address
+    monkeypatch.setattr(sendgames, "route_address", lambda target="": "8.8.8.8")  # no home network's address
+    monkeypatch.setattr(sendgames, "own_addresses", lambda: ["127.0.0.1", "169.254.10.20"])
     kodi.labels["Network.IPAddress"] = ""
     kodi.service.handle("open")
     assert shown(kodi, "state") == "nonet" and not shown(kodi, "address")
@@ -163,12 +168,18 @@ def test_kodi_busy_working_out_its_address_is_waited_for(kodi, monkeypatch):
     assert shown(kodi, "address").startswith(ADDRESS + ":") and shown(kodi, "state") == "ready"
 
 
-def test_kodi_busy_for_long_asks_the_system(kodi, monkeypatch):
-    kodi.module.ADDRESS_WAIT, kodi.module.ADDRESS_STEP = 0.05, 0.01
+def test_kodi_busy_for_good_asks_the_system(kodi, monkeypatch):
+    # The PC's Kodi answered "Busy" for good, its routes went through a VPN (100.64/10): its own address did
+    kodi.module.ADDRESS_WAIT, kodi.module.ADDRESS_STEP = 5.0, 0.01
     kodi.labels["Network.IPAddress"] = "Ocupado"
-    monkeypatch.setattr(kodi.module, "outbound_address", lambda: "192.168.1.77")
+    monkeypatch.setattr(sendgames, "route_address", lambda target="": "100.64.1.2")
+    monkeypatch.setattr(sendgames, "own_addresses", lambda: ["100.64.1.2", "192.168.1.77"])
+    started = time.monotonic()
     kodi.service.handle("open")
-    assert shown(kodi, "address").startswith("192.168.1.77:")
+    assert shown(kodi, "address").startswith("192.168.1.77:") and time.monotonic() - started < 2  # no wait
+    monkeypatch.setattr(sendgames, "route_address", lambda target="": "192.168.1.78")
+    kodi.service.handle("open")
+    assert shown(kodi, "address").startswith("192.168.1.78:")  # the route's first
 
 
 def test_what_arrives_as_the_tv_reads_it(kodi):

@@ -312,34 +312,17 @@ class SendGames(object):
 
 
 def network_address(wait=lambda seconds: time.sleep(seconds) or False):
-    """The TV's address on the home network, as Kodi knows it (an infolabel: no lock), or "". Kodi works its
-    network labels out in a job of its own and answers "Busy" (Ocupado) until that has run (CInfoLoader: on
-    the PC, the first read after a start), so it looks again every ADDRESS_STEP s for ADDRESS_WAIT s, then asks
-    the system which address leaves for the home network. wait(seconds): True when Kodi is stopping."""
-    address, end = "", time.monotonic() + ADDRESS_WAIT
+    """The TV's address on the home network, or "": Kodi's own (an infolabel: no lock), else the one the system
+    routes to a home network by, else one of the device's own. Kodi works its network labels out in a job of
+    its own and answers "Busy" (Ocupado) until it has run, or for good where that job never ends (the PC's
+    Kodi behind a corporate network); while none will do, it looks again every ADDRESS_STEP s for ADDRESS_WAIT
+    s. wait(seconds): True when Kodi is stopping."""
+    end = time.monotonic() + ADDRESS_WAIT
     while True:
-        address = (xbmc.getInfoLabel("Network.IPAddress") or "").strip()
-        if sendgames.home_client(address) or time.monotonic() >= end:
-            break
-        if wait(ADDRESS_STEP):
-            return ""
-    if not sendgames.home_client(address):
-        address = outbound_address()
-    if not address or address in ("0.0.0.0", "127.0.0.1") or not sendgames.home_client(address):
-        return ""
-    return address
-
-
-def outbound_address():
-    """The address this device leaves by for a home network's address (a UDP socket connected sends
-    nothing: only the route is chosen), or ""."""
-    import socket
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
-            probe.connect(("192.168.0.1", 9))
-            return probe.getsockname()[0]
-    except OSError:
-        return ""
+        address = sendgames.page_address((xbmc.getInfoLabel("Network.IPAddress"), sendgames.route_address,
+                                          sendgames.own_addresses))
+        if address or time.monotonic() >= end or wait(ADDRESS_STEP):
+            return address
 
 
 def qr_picture(url):

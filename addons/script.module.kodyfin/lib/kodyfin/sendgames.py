@@ -318,6 +318,46 @@ def home_client(address):
     return any(ip.version == network.version and ip in network for network in HOME_NETWORKS)
 
 
+def shown_address(address):
+    """Whether an address can be the page's on the TV: an IPv4 address of a home network (a browser types it,
+    a phone's camera reads it), not loopback nor link-local (a device whose network gave it no address)."""
+    try:
+        ip = ipaddress.ip_address(str(address).strip())
+    except ValueError:
+        return False
+    return ip.version == 4 and home_client(str(ip)) and not (ip.is_loopback or ip.is_link_local)
+
+
+def route_address(target="192.168.0.1"):
+    """The address this device leaves by for a home network's (a UDP socket connected sends nothing: only the
+    route is chosen), or ""."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.connect((target, 9))
+            return probe.getsockname()[0]
+    except OSError:
+        return ""
+
+
+def own_addresses():
+    """The device's own IPv4 addresses, as its name resolves (a computer whose routes go through a VPN still
+    has its home network's), or []."""
+    try:
+        return [info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except (OSError, UnicodeError):
+        return []
+
+
+def page_address(candidates):
+    """The first of candidates (addresses, or callables giving one or a list) that can be the page's, or ""."""
+    for candidate in candidates:
+        found = candidate() if callable(candidate) else candidate
+        for address in (found if isinstance(found, (list, tuple)) else [found]):
+            if shown_address(address):
+                return str(address).strip()
+    return ""
+
+
 def host_is_address(host):
     """Whether a request's Host names the TV by its address (or localhost), as the page's address does: a
     name that only resolves to it is a page of another site reaching in (DNS rebinding)."""
