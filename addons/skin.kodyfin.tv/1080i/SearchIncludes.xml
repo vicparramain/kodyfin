@@ -239,7 +239,8 @@
        kodyfin.searchservices.caption), one line of JetBrains Mono 17 in the meta colour, white on the focused
        poster. Layouts of 264x412: the poster at 4,4, the caption 12 px under it; the focused poster grows by
        11 px downwards, so its caption slides down 12 px with the zoom (not with Menos animaciones, which has
-       no zoom), as ReasonLayouts' reasons do. Param list: the list's id. -->
+       no zoom), and back with it as the focus leaves, as ReasonLayouts' reasons do. Param list: the
+       list's id. -->
   <include name="SearchPosterLayouts">
     <param name="list"/>
     <definition>
@@ -274,7 +275,7 @@
             <width>248</width>
             <height>368</height>
             <texture border="18" colordiffuse="text">shapes/ring-r12.png</texture>
-            <animation effect="fade" start="0" end="100" time="160">Focus</animation>
+            <include>RingFade</include>
             <visible>Control.HasFocus($PARAM[list])</visible>
           </control>
         </control>
@@ -289,6 +290,7 @@
           <textcolor>text</textcolor>
           <label>$INFO[ListItem.Property(caption)]</label>
           <animation effect="slide" start="0,0" end="0,12" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Focus</animation>
+          <animation effect="slide" start="0,12" end="0,0" time="160" tween="cubic" easing="out" condition="!Skin.HasSetting(kodyfin.lessmotion)">Unfocus</animation>
           <visible>Control.HasFocus($PARAM[list])</visible>
         </control>
         <control type="label">
