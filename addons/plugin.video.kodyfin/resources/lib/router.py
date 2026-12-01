@@ -3132,6 +3132,11 @@ def item_menu(api, params):
     # Cast, "Ver las N" and the genre tiles have no menu
     if xbmc.getInfoLabel(source + ".Property(kind)") in ("person", "library", "genre"):
         return
+    # A game of Juegos: its other versions (resources/lib/gamespage.py), with no server
+    if xbmc.getInfoLabel(source + ".Property(kind)") == "game":
+        from resources.lib import gamespage
+        gamespage.menu(source, ask)
+        return
     # Another service's card in Seguir viendo (default.py sends it to its own menu, which needs no server)
     if xbmc.getInfoLabel(source + ".Property(kind)") == "service":
         from resources.lib import servicecards
