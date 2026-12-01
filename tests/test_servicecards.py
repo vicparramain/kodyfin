@@ -204,42 +204,30 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi, tmp_path, 
                         "Container(5000).ListItem.Property(service)": "Netflix"})
     assert servicecards.focused()["title"] == "Sombras de Triana"  # infolabels only: no GUI lock taken
 
-def server_index(tmp_path, copies):
-    """A server index holding these copies ((id, library, type, title, year), each its own title but those
-    sharing an id's stem) and the libraries' names, as the service writes them."""
+
+def server_index(profile, titles):
+    """A whole server index in the plugin's profile, holding these titles (type, title, year), as the service
+    builds it: what the row could have looked at."""
     from kodyfin import serverindex
-    index = serverindex.ServerIndex(str(tmp_path / serverindex.FILENAME))
-    with index.db:
-        for item_id, library, item_type, title, year in copies:
-            index.db.execute("INSERT INTO items (id, library, type, title, year, grp) VALUES (?, ?, ?, ?, ?, ?)",
-                             (item_id, library, item_type, title, year, "group-" + item_id.split("-")[0]))
-        for library, name in (("pelis", "Películas"), ("series", "Series"), ("estrenos", "Estrenos cine")):
-            index.db.execute("INSERT INTO libraries (id, name, type, built, synced) VALUES (?, ?, 'Movie', '', '')",
-                             (library, name))
-    return index
+    with serverindex.ServerIndex(str(profile / serverindex.FILENAME)) as index:
+        with index.db:
+            for number, (item_type, title, year) in enumerate(titles):
+                index.db.execute("INSERT INTO items (id, library, type, title, year, grp) VALUES (?, ?, ?, ?, ?, ?)",
+                                 ("item{}".format(number), "lib", item_type, title, year, "group{}".format(number)))
+            index.db.execute("INSERT INTO meta (key, value) VALUES ('complete', '1')")
 
 
-def test_a_title_the_server_has_never_shows_as_a_services(kodi, tmp_path):
+def test_a_title_the_server_has_shows_as_the_services_unless_kodyfins_row_has_it(kodi):
+    # The user's choice (1 December 2026): what is in progress on a service shows as that service's card,
+    # even when the server has the title; only Kodyfin's own cards in the row keep theirs out
     servicecards, seen, profile = kodi
-    companion(profile, [entry("El Último Verano", last=9), entry("Sombras de Triana", episode="T1 E3", last=8),
-                        entry("Dune (2021)", last=7), entry("Matrix", last=6), entry("Cierzo", last=5),
-                        entry("Estreno", last=4)])
+    server_index(profile, [("Series", "Cierzo", 2020), ("Series", "Sombras de Triana", 2024),
+                           ("Movie", "El último verano", 2024)])
+    companion(profile, [entry("Cierzo", episode="T9 E9", label="Quedan 12 min", progress=60, last=9),
+                        entry("Sombras de Triana", episode="T1 E3", last=8), entry("El Último Verano", last=7)])
     seen.settings["services"] = "netflix:1"
-    addon = sys.modules["xbmcaddon"].Addon()
-    # No index (the service has not built it yet): today's rule, Kodyfin's cards' titles alone
-    found = servicecards.found(addon, str(profile))
-    assert len(found.kept([], {})) == 6
-    index = server_index(tmp_path, [
-        ("verano-1", "pelis", "Movie", "El último verano", 2024), ("verano-2", "k4", "Movie", "El último verano", 2024),
-        ("triana", "series", "Movie", "Sombras de Triana", 2024),  # the same title, a film: not the series
-        ("dune84", "pelis", "Movie", "Dune", 1984), ("dune21", "pelis", "Movie", "Dune", 2021),
-        ("matrix99", "pelis", "Movie", "Matrix", 1999), ("matrix21", "pelis", "Movie", "Matrix", 2021),
-        ("estreno", "estrenos", "Movie", "Estreno", 2026)])  # only where Kodyfin never shows it
-    try:
-        assert found.without_server_titles(index) == 2
-    finally:
-        index.close()
-    # The film in two libraries is one title: it goes. Dune (2021) is the one of that year: it goes. Matrix,
-    # with no year, could be either: it stays, as do the series the server has only as a film, a title it
-    # lacks and the one only its cinema library holds
-    assert [card.title for card in found.kept([], {})] == ["Sombras de Triana", "Matrix", "Cierzo", "Estreno"]
+    found = servicecards.found(sys.modules["xbmcaddon"].Addon(), str(profile))
+    assert not hasattr(found, "without_server_titles")
+    # Kodyfin's row has Sombras de Triana in progress; the server's other two titles stay Netflix's cards
+    kept = found.kept(["Sombras de Triana"], {})
+    assert [card.title for card in kept] == ["Cierzo", "El Último Verano"]
