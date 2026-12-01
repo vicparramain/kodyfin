@@ -163,6 +163,17 @@ def test_logos_one_per_service_from_tmdbs_catalogue():
     assert providers.logo_url("/n.png") == "https://image.tmdb.org/t/p/w45/n.png" and providers.logo_url("") == ""
 
 
+def test_a_mark_is_the_services_64_px_copy_once_made(tmp_path):
+    folder = str(tmp_path / "marks")
+    assert providers.mark_url("/n.png", folder) == "https://image.tmdb.org/t/p/w45/n.png"
+    assert providers.mark_url("/n.png") == "https://image.tmdb.org/t/p/w45/n.png"
+    (tmp_path / "marks").mkdir()
+    (tmp_path / "marks" / "n.png").write_bytes(b"png")
+    assert providers.mark_url("/n.png", folder) == str(tmp_path / "marks" / "n.png")
+    assert providers.mark_url("/n.jpg", folder) == "https://image.tmdb.org/t/p/w45/n.jpg"
+    assert providers.mark_url("", folder) == ""
+
+
 def test_the_tvs_apps_from_kodis_listing():
     files = [{"file": "androidapp://sources/apps/com.netflix.ninja", "label": "Netflix"},
              {"file": "androidapp://sources/apps/es.made.up/", "label": " Made Up "},

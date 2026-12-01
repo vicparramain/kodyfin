@@ -53,6 +53,11 @@ def profile(addon=None):
     return xbmcvfs.translatePath((addon or xbmcaddon.Addon(PLUGIN)).getAddonInfo("profile"))
 
 
+def marks_folder():
+    """The services' marks service.kodyfin makes (kodyfin.marks.FOLDER, in the plugin's profile)."""
+    return xbmcvfs.translatePath("special://profile/addon_data/{}/marks".format(PLUGIN))
+
+
 def words(addon):
     """{string id: text} of this module's strings, English where the language has none."""
     return {string_id: addon.getLocalizedString(string_id) or text for string_id, text in DEFAULTS.items()}
@@ -100,7 +105,7 @@ def item(card, found_cards, localised, strings):
     from resources.lib.fastpage import Item
     entry = apps.card_service(card, found_cards.labels)
     name = entry.name if entry else found_cards.labels.get(card.package) or card.package
-    logo = providers.logo_url(providers.service_logo(entry, found_cards.logos)) if entry else ""
+    logo = providers.mark_url(providers.service_logo(entry, found_cards.logos), marks_folder()) if entry else ""
     shown = present.service_card(card, localised, name, plot=strings[OPENS_HINT].format(name=name))
     key, marker = apps.hide_key(card)
     listed = Item(card.title, offscreen=True)

@@ -32,6 +32,15 @@
   <expression name="ListHasShows">Integer.IsGreater(Container.Property(kodyfin.cshows),0)</expression>
   <expression name="ListEmpty">String.IsEqual(Container.Property(kodyfin.empty),true)</expression>
   <!-- This opening of the page: the window's row properties belong to it -->
+  <!-- The rows the page lists hold their titles (Mi lista comes in whole once they do) -->
+  <expression name="ListRowsReady">[!$EXP[ListHasMovies] | Integer.IsGreater(Container(7100).NumItems,0)] + [!$EXP[ListHasShows] | Integer.IsGreater(Container(7200).NumItems,0)] + [!$EXP[ListEmpty] | Integer.IsGreater(Container(7300).NumItems,0)]</expression>
+  <!-- Mi lista in once, whole: what waits for its rows (the page's group, the hero's art and tone) is held
+       at nothing, still loading, until the rows the page lists hold their titles, then fades in in 220 ms.
+       Two one-way fades, so neither plays back -->
+  <include name="ListComesWhole">
+    <animation effect="fade" start="100" end="0" time="0" reversible="false" condition="!$EXP[ListRowsReady]">Conditional</animation>
+    <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="$EXP[ListRowsReady]">Conditional</animation>
+  </include>
   <expression name="ListOwn">String.IsEqual(Window(videos).Property(kodyfin.listfor),Container.Property(kodyfin.t))</expression>
   <!-- Series has the focus, or had it last on this opening -->
   <expression name="ListOnShows">$EXP[ListOwn] + String.IsEqual(Window(videos).Property(kodyfin.listrow),7200) + $EXP[ListHasShows]</expression>
@@ -124,10 +133,11 @@
        so the scrims at half their alpha let the art's straight edges through half way, a frame round
        the art as Mi lista came and went; and the tone lay under every backdrop, a box of colour until
        the picture came. Here the art fades in by its fadetime once it is ready, over the page's ground,
-       and fades out with the page (PageClose); the tone shows only for a title with no art; the scrims
-       never fade, the ground over the ground until art comes under them. Each hides by its own visible
-       while Mi lista is not the page, so Kodi lets its picture go (a control in a hidden group keeps
-       it). -->
+       and fades out with the page (PageClose); with the page, the art and the tone wait for the rows,
+       faded but loading, and come in with them (ListComesWhole); the tone shows only for a title with
+       no art; the scrims never fade, the ground over the ground until art comes under them. Each hides
+       by its own visible while Mi lista is not the page, so Kodi lets its picture go (a control in a
+       hidden group keeps it). -->
   <expression name="ListHeroOn">String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListEmpty]</expression>
   <include name="MyListPictures">
     <control type="image">
@@ -142,6 +152,7 @@
       <animation effect="fade" start="0" end="100" time="300">Visible</animation>
       <animation effect="fade" start="100" end="0" time="300">Hidden</animation>
       <include>PageClose</include>
+      <include>ListComesWhole</include>
     </control>
     <control type="image">
       <left>520</left>
@@ -153,6 +164,7 @@
       <fadetime>300</fadetime>
       <visible>$EXP[ListHeroOn]</visible>
       <include>PageClose</include>
+      <include>ListComesWhole</include>
     </control>
     <control type="image">
       <left>520</left>
@@ -178,6 +190,13 @@
       <visible>String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <include>PageClose</include>
+      <!-- In once, whole (the user on the TV: the page "flashy" as it came, the rows seeming to take
+           the focus by turns): the hero, the row titles and their posters all wait, faded but loading
+           (Kodi does not process a hidden list), until the rows the page lists hold their titles
+           (ListRowsReady), then one fade; the rail's dots stand in meanwhile. A row reloading keeps
+           its titles (a list keeps its items while its new path loads), and Back from a title finds
+           them there, so neither waits. -->
+      <include>ListComesWhole</include>
 
       <!-- The hero of the focused title (its pictures: MyListPictures) -->
       <control type="group">

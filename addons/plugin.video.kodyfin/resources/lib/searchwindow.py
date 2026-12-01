@@ -68,6 +68,7 @@ XML = "script-kodyfin-search.xml"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 INDEX_PATH = PROFILE + serverindex.FILENAME
 PAGES = PROFILE + "pages/"  # the plugin's page cache (router.remember)
+MARKS = PROFILE + "marks"  # kodyfin.marks.FOLDER: the services' marks, made by service.kodyfin
 TICK = 20  # ms run() sleeps between two looks at the window's keys, searches and place
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
@@ -706,7 +707,7 @@ class SearchWindow(xbmcgui.WindowXML):
             "id": key, "kind": "elsewhere", "type": found["kind"], "tmdb": found["tmdb"],
             "year": str(found.get("year") or ""), "posterpath": found.get("poster") or "",
             "postertitle": "" if poster else "true", "tone": present.tone({"Id": key}),
-            "source": "service", "logo": providers.logo_url(found.get("logo") or ""),
+            "source": "service", "logo": providers.mark_url(found.get("logo") or "", xbmcvfs.translatePath(MARKS)),
             "caption": searchservices.caption(found.get("year"), self.service_texts, found.get("service") or ""),
         })
         if reason is not None:

@@ -614,6 +614,12 @@ def scenarios():
         "rail-pass": s("Up and Down along the rail's icons quickly: only the rail changes, no place opens",
                        "mark:pass; key:down; wait:150; key:down; wait:150; key:down; wait:150; key:up; wait:150; "
                        "key:up; wait:150; key:up; still:1500", setup=HOME + "; key:left; still:800"),
+        # Mi lista from the rail and out to Ajustes, resting on each (Ajustes on Pantalla: its first section
+        # shows the account); agent/tvmotion records the same on the TV
+        "mylist-rail": s("Mi lista opened by resting on the rail, then left for Ajustes the same way",
+                         "mark:arrive; key:down; still:3500; mark:leave; property:kodyfin.settings.section=display; "
+                         "key:down; still:3500", setup=HOME + "; key:left; still:800",
+                         after="builtin:ActivateWindow(Home); still:1500"),
         # Inicio's hero (a row in focus, Seguir viendo: keys only, never OK, which plays there) as Inicio leaves
         # and comes back, and Mi lista's as it goes to Ajustes and back (the art's edges: the item pages' frame)
         "hero-page": s("Inicio's hero (Seguir viendo in focus): a film's page opens, and Back to the hero",
@@ -624,9 +630,11 @@ def scenarios():
                        "mark:mylist; key:down; still:2500; mark:home; key:up; still:2500; mark:in; key:right; still:900",
                        setup=HOME + "; focus:5091; still:1500; key:down; still:900; key:down; still:1200; key:left; "
                        "still:800", after="builtin:ActivateWindow(Home); still:1500"),
-        "rail-settings": s("Mi lista to Ajustes on the rail and back to Mi lista (Ajustes' first section shows the "
-                           "account: keep its frames out of reports)",
-                           "mark:settings; key:down; still:2500; mark:mylist; key:up; still:2500",
+        "rail-settings": s("Mi lista to Ajustes on the rail and back to Mi lista (Ajustes on Pantalla: its first "
+                           "section shows the account; opened on a section, Ajustes focuses it, so the focus goes back "
+                           "to the rail first)",
+                           "mark:settings; property:kodyfin.settings.section=display; key:down; still:2500; "
+                           "focus:9005; still:600; mark:mylist; key:up; still:2500",
                            setup=HOME + "; key:left; still:800; key:down; still:2500",
                            after="builtin:ActivateWindow(Home); still:1500"),
         "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio and Buscar; passing icons opens nothing",
