@@ -286,10 +286,71 @@ def card_service(card, labels=None):
     return None
 
 
+def in_services(card, services, labels=None):
+    """Whether a card's app is one of Mis servicios' that are on (services: their keys, or a source or
+    package named there)."""
+    entry = card_service(card, labels)
+    return (entry is not None and entry.key in services) or card.source in services or card.package in services
+
+
 def hide_key(card):
     """What Ocultar de Seguir viendo keeps of another service's card, as rows.hide_key does of Kodyfin's:
     (key, marker). The card comes back with new activity there: its app dates it anew (last)."""
     return "app:{}:{}".format(card.package, title_key(card.title)), str(card.last)
+
+
+# ----- a title Jellyfin has never shows as a service's (the user's rule) ----------------------------
+
+_YEAR = re.compile(r"\((\d{4})\)\s*$")
+
+
+def card_type(card):
+    """The server index's type of a card's title: a series when the card names an episode or is a next one,
+    else a film (the companion gives no type: Watch Next's episodes carry their numbers)."""
+    return "Series" if card.kind == "next" or card.episode.strip() else "Movie"
+
+
+def card_year(card):
+    """The year a card's title ends with ("Dune (2021)"), or None: most give none."""
+    match = _YEAR.search(card.title or "")
+    return int(match.group(1)) if match else None
+
+
+def like_pattern(title):
+    """An SQLite LIKE pattern that finds every spelling of a title in the server index, more than it, which
+    title_key then narrows: ASCII letters and digits as they are (LIKE ignores their case), any other
+    letter one character of any kind (_: the card's "Último" finds "Último" and "Ultimo"; a card's
+    "Ultimo" finds no "Último", and the card stays), anything between them any run (%), open at both ends
+    (a leading "¿" or a trailing year). LIKE is SQLite's fastest scan of the titles (about 1.5 ms a
+    pattern for 19,000 copies on the PC). None for a title with fewer than three ASCII letters or digits,
+    which would match hundreds of titles ("Up" holds in 283): such a card is kept."""
+    text = _YEAR.sub("", title or "").strip()
+    parts, plain = ["%"], 0
+    for char in text:
+        if char.isascii() and char.isalnum():
+            parts.append(char)
+            plain += 1
+        elif char.isalnum():
+            parts.append("_")
+        elif parts[-1] != "%":
+            parts.append("%")
+    if parts[-1] != "%":
+        parts.append("%")
+    return "".join(parts) if plain >= 3 else None
+
+
+def server_has(card, copies, hidden_libraries=()):
+    """Whether the server has a card's title for certain, so Jellyfin's wins and the card goes: among the
+    index's copies ((title, type, year, group, library) rows, the like_pattern finds), those of the same
+    title (title_key), the same type (card_type) and, when the card gives one, the same year, outside the
+    libraries Kodyfin never shows, are all one title (one duplicate group). Several titles that could be
+    it, with none certain, keep the card, as does none."""
+    name, kind, year = title_key(card.title), card_type(card), card_year(card)
+    hidden = set(hidden_libraries)
+    groups = {group for title, item_type, item_year, group, library in copies
+              if item_type == kind and library not in hidden and (year is None or item_year == year)
+              and title_key(title) == name}
+    return len(groups) == 1
 
 
 def service_cards(cards, services, shown_titles=(), labels=None, hidden=None):
@@ -303,10 +364,7 @@ def service_cards(cards, services, shown_titles=(), labels=None, hidden=None):
     hidden = hidden or {}
     kept, seen = [], set()
     for card in sorted(cards, key=lambda card: -card.last):
-        if card.kind not in CONTINUE_KINDS:
-            continue
-        entry = card_service(card, labels)
-        if not ((entry is not None and entry.key in services) or card.source in services or card.package in services):
+        if card.kind not in CONTINUE_KINDS or not in_services(card, services, labels):
             continue
         name = title_key(card.title)
         if name in shown or name in seen:

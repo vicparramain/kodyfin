@@ -354,3 +354,48 @@ def test_reconcile_says_nothing_changed_when_the_row_would_list_the_same():
     state = seeded(NETFLIX, YOUTUBE, STORE)
     _, changed = apps.reconcile(state, listing(YOUTUBE, NETFLIX, STORE), 2000)
     assert not changed
+
+
+# ----- a title Jellyfin has never shows as a service's -------------------------------------------------
+
+def copy(title, item_type="Movie", year=2024, group=None, library="pelis"):
+    """A copy in the server index as titles_like gives it: (title, type, year, group, library)."""
+    return title, item_type, year, group or "{}:title:{}:{}".format(item_type, apps.title_key(title), year), library
+
+
+def test_a_cards_type_and_year_as_the_server_index_has_them():
+    assert apps.card_type(card("Sombras de Triana", 1, episode="T1 E3 · La saeta")) == "Series"
+    assert apps.card_type(card("Código Atlas", 1, kind="next")) == "Series"
+    assert apps.card_type(card("El último verano", 1)) == "Movie"
+    assert apps.card_year(card("Dune (2021)", 1)) == 2021 and apps.card_year(card("1917", 1)) is None
+
+
+def test_the_index_is_searched_with_a_pattern_wider_than_the_title():
+    assert apps.like_pattern("El último verano") == "%El%_ltimo%verano%"
+    assert apps.like_pattern("¡Él, el Último Verano! (2023)") == "%_l%el%_ltimo%Verano%"
+    assert apps.like_pattern("Dune") == "%Dune%"
+    # Too few letters LIKE could hold on to: hundreds of titles would match, so the card is kept
+    assert apps.like_pattern("七人の侍") is None and apps.like_pattern("Up") is None
+
+
+def test_an_exact_match_in_the_server_index_drops_the_card():
+    found = card("El Último Verano", 5)
+    assert apps.server_has(found, [copy("El último verano"), copy("El último verano", library="k4")])
+    # Its punctuation, accents and a trailing year aside, as the merge compares titles
+    assert apps.server_has(card("¡El último verano!", 5), [copy("El Último Verano (2024)")])
+    assert apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Series")])
+
+
+def test_the_same_title_of_another_type_or_year_keeps_the_card():
+    assert not apps.server_has(card("Sombras de Triana", 5, episode="T1 E3"), [copy("Sombras de Triana", "Movie")])
+    assert not apps.server_has(card("El último verano", 5), [copy("El último verano", "Series")])
+    assert not apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984)])
+    assert apps.server_has(card("Dune (2021)", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
+    # A longer title the pattern also found is another title
+    assert not apps.server_has(card("Dune", 5), [copy("Dune: Parte dos", year=2024)])
+
+
+def test_several_titles_with_none_certain_keep_the_card_and_so_does_a_hidden_librarys():
+    assert not apps.server_has(card("Dune", 5), [copy("Dune", year=1984), copy("Dune", year=2021)])
+    assert not apps.server_has(card("Estreno", 5), [copy("Estreno", library="estrenos")], hidden_libraries={"estrenos"})
+    assert not apps.server_has(card("Nada", 5), [])
