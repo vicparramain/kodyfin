@@ -149,7 +149,7 @@ def test_a_card_looks_like_kodyfins_with_its_services_logo(kodi, spanish):
     assert path.startswith("plugin://plugin.video.kodyfin/?action=noop&card=") and folder is False
     shown = item.properties
     assert (shown["kind"], shown["source"], shown["marked"]) == ("service", "service", "true")
-    assert shown["logo"] == providers.logo_url("/netflix.jpg")
+    assert shown["logo"] == "https://image.tmdb.org/t/p/w45/netflix.jpg"
     assert (shown["chip"], shown["remaining"], shown["meta"]) == ("T1 · E3", "quedan 38 min", "Serie · T1 E3 «La saeta»")
     assert shown["continuein"] == "Seguir viendo en Netflix"
     assert shown["plot"] == "OK la abre en Netflix, donde la dejaste."
