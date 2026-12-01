@@ -120,7 +120,8 @@ def window(monkeypatch, tmp_path):
         monkeypatch.setitem(sys.modules, name, made)
     module("xbmc", LOGDEBUG=0, LOGINFO=1, LOGWARNING=2, LOGERROR=3, log=lambda message, level=1: None,
            executebuiltin=lambda command, wait=False: builtins.append(command), getCondVisibility=lambda c: False,
-           getInfoLabel=lambda label: "", sleep=lambda ms: None, Monitor=object, Keyboard=object)
+           getInfoLabel=lambda label: home.get(label[len("Window(Home).Property("):-1], "")
+           if label.startswith("Window(Home).Property(") else "", sleep=lambda ms: None, Monitor=object, Keyboard=object)
     module("xbmcgui", WindowXML=WindowXML, Window=Window, ListItem=Item, getCurrentWindowId=lambda: 13000)
     module("xbmcaddon", Addon=lambda addon_id=None: types.SimpleNamespace(
         getSetting=lambda key: "", getSettingBool=lambda key: False, getLocalizedString=lambda number: "",
