@@ -1,13 +1,19 @@
-"""Juegos, the first build for the TV's games hour (docs/retro.md, path A): a page of the video window
-that lists the games of one folder, grouped by system, as poster cards (the name on its tone, as a
-title with no poster), and OK plays one with Kodi's RetroPlayer and the system's core.
+"""Juegos (docs/retro.md, path A): a page of the video window listing the games in Juegos, one card per
+game (the name on its tone, as a title with no poster), by system, then the games that are a core of
+their own; OK plays one with Kodi's RetroPlayer and its system's core, and the item menu offers its other
+versions (another region, a revision).
 
-Without the router: ?page=games and ?action=playgame come here from default.py. No GUI lock: items
-made offscreen, no window, no condition (tests/test_guilock.py).
+What it lists is the index service.kodyfin keeps (games.json in the service's profile: kodyfin.games'
+make_index, made again as games arrive); before the service has made one, Juegos is read here. Opening
+the page asks the service for a pass (NotifyAll(service.kodyfin,games.scan)): what arrived since is
+sorted and the page refreshes. A game shows only when its core is in Kodi; the service installs a missing
+one while Juegos is on show.
 
-The folder: /sdcard/kodyfin-dev/games on the TV (tools/tvnight.py games apply copies the free games
-there), else the plugin's profile (special://profile/addon_data/plugin.video.kodyfin/games)."""
+Without the router: ?page=games and ?action=playgame come here from default.py; the item menu's
+?action=menu on a game comes from the router (menu()). No GUI lock while listing: items made offscreen,
+no window, no condition (tests/test_guilock.py); what is installed is read from Kodi's add-on folder."""
 
+import json
 import os
 import urllib.parse
 
@@ -17,46 +23,28 @@ import xbmcgui
 import xbmcplugin
 import xbmcvfs
 
+from kodyfin import games
+
 PLUGIN = "plugin.video.kodyfin"
 BASE = "plugin://" + PLUGIN + "/"
-TV_FOLDER = "/sdcard/kodyfin-dev/games"
-PROFILE_FOLDER = "special://profile/addon_data/" + PLUGIN + "/games"
-
-# Each system: its name on screen, Kodi's core for it (docs/retro.md: the one proposed per system), the
-# extensions it takes, and its order in the list
-SYSTEMS = (
-    ("nes", "NES", "game.libretro.nestopia", (".nes", ".fds", ".unf", ".unif")),
-    ("snes", "Super Nintendo", "game.libretro.snes9x", (".sfc", ".smc")),
-    ("md", "Mega Drive", "game.libretro.genplus", (".md", ".gen", ".smd", ".sms", ".gg")),
-    ("gb", "Game Boy", "game.libretro.gambatte", (".gb", ".gbc", ".dmg")),
-    ("gba", "Game Boy Advance", "game.libretro.mgba", (".gba",)),
-    ("n64", "Nintendo 64", "game.libretro.mupen64plus-nx", (".n64", ".z64", ".v64")),
-)
-BY_EXTENSION = {ext: system for system in SYSTEMS for ext in system[3]}
+ADDONS = "special://home/addons/"
+INDEX = "special://profile/addon_data/service.kodyfin/games.json"
+TEMP = "special://temp/kodyfin-games"  # a zipped game unpacked for a core that reads neither zips nor Kodi's files
+SCAN = "NotifyAll(service.kodyfin,games.scan)"
 TONES = 12
 # Strings (resources/language)
-GAMES, GAMES_COUNT, ONE_GAME, NO_GAMES = 30945, 30946, 30947, 30948
+GAMES, GAMES_COUNT, ONE_GAME, NO_GAMES, INCLUDED, ON_THE_TV = 30945, 30946, 30947, 30948, 30949, 30955
+REGIONS = {"europe": 30950, "usa": 30951, "japan": 30952, "spain": 30953, "world": 30954}
 
 
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin games: " + message, level)
 
 
-def folder():
-    """The games' folder: the TV's staging folder when it exists, else the profile's."""
-    if os.path.isdir(TV_FOLDER):
-        return TV_FOLDER
-    return xbmcvfs.translatePath(PROFILE_FOLDER)
-
-
-def title_of(name):
-    """A file's name as a title: no extension, no region or revision tags, no underscores."""
-    stem = os.path.splitext(name)[0]
-    for mark in ("(", "["):
-        if mark in stem:
-            stem = stem.split(mark, 1)[0]
-    stem = stem.replace("_", " ").replace(".", " ").strip()
-    return stem[:1].upper() + stem[1:] if stem else name
+def installed(core, known={}):
+    if core not in known:
+        known[core] = os.path.isdir(xbmcvfs.translatePath(ADDONS + core))
+    return known[core]
 
 
 def tone_of(text):
@@ -67,83 +55,120 @@ def tone_of(text):
     return "{:02d}".format(total % TONES)
 
 
-def scan(root):
-    """[(system, path, title)] of the games under root and its subfolders (one level), by system's order
-    and then title."""
-    found = []
-    if not os.path.isdir(root):
-        return found
-    places = [root] + [os.path.join(root, name) for name in sorted(os.listdir(root))
-                       if os.path.isdir(os.path.join(root, name))]
-    for place in places:
-        for name in sorted(os.listdir(place)):
-            path = os.path.join(place, name)
-            system = BY_EXTENSION.get(os.path.splitext(name)[1].lower())
-            if system and os.path.isfile(path):
-                found.append((system, path, title_of(name)))
-    order = {system[0]: index for index, system in enumerate(SYSTEMS)}
-    found.sort(key=lambda entry: (order[entry[0][0]], entry[2].lower()))
-    return found
-
-
-def titles(root):
-    """{file name: {"title", "licence"}} from the folder's titles.json (tools/tvnight.py games apply
-    writes it for the free games), else nothing: the file's name stands for its title."""
-    import json
+def index(root):
+    """The service's index of Juegos when it is of this folder, else one made here."""
     try:
-        with open(os.path.join(root, "titles.json"), encoding="utf-8") as handle:
+        with open(xbmcvfs.translatePath(INDEX), encoding="utf-8") as handle:
             found = json.load(handle)
-        return found if isinstance(found, dict) else {}
-    except (OSError, ValueError):
-        return {}
+        if found.get("root") == root and found.get("version") == games.INDEX_VERSION:
+            return found
+    except (OSError, ValueError, AttributeError):
+        pass
+    return games.make_index(root)
+
+
+def card(title, meta, address, system_key, game=None):
+    item = xbmcgui.ListItem(title, offscreen=True)
+    properties = {"kind": "game", "tone": tone_of(title), "postertitle": "true", "meta": meta, "system": system_key}
+    if game and game.get("variants"):
+        properties["versions"] = json.dumps({"title": title, "system": system_key, "core": game["core"],
+                                             "variants": game["variants"]}, ensure_ascii=False)
+    item.setProperties(properties)
+    return address, item, False
+
+
+def play_address(path, core, title, system_name):
+    return BASE + "?" + urllib.parse.urlencode({"action": "playgame", "file": path, "core": core, "title": title,
+                                                "platform": system_name})
 
 
 def page(argv):
     handle = int(argv[1])
-    root = folder()
-    games = scan(root)
-    named = titles(root)
-    listed = []
-    for index, (system, path, title) in enumerate(games):
-        known = named.get(os.path.basename(path)) or {}
-        title = known.get("title") or title
-        games[index] = (system, path, title)
-        meta = " · ".join(part for part in (system[1], known.get("licence", "")) if part)
-        item = xbmcgui.ListItem(title, offscreen=True)
-        item.setProperties({"kind": "game", "tone": tone_of(title), "postertitle": "true",
-                            "meta": meta, "system": system[0]})
-        address = BASE + "?" + urllib.parse.urlencode({"action": "playgame", "file": path, "core": system[2],
-                                                        "title": title, "platform": system[1]})
-        listed.append((address, item, False))
+    root = games.library_root(xbmcvfs.translatePath)
+    xbmc.executebuiltin(SCAN)  # what arrived since is sorted, and the page refreshes when it changes
     string = xbmcaddon.Addon(PLUGIN).getLocalizedString
-    count = string(GAMES_COUNT).format(count=len(games)) if len(games) != 1 else string(ONE_GAME)
+    listed = []
+    for game in index(root).get("games", []):
+        entry = games.BY_KEY.get(game.get("system"))
+        if not entry or not game.get("core") or not installed(game["core"]):
+            continue
+        meta = " · ".join(part for part in (entry.name, game.get("licence", "")) if part)
+        listed.append(card(game["title"], meta, play_address(game["path"], game["core"], game["title"], entry.name),
+                           entry.key, game))
+    # The games that are a core of their own, when their core is in
+    for game in games.STANDALONE:
+        if installed(game.core):
+            address = BASE + "?" + urllib.parse.urlencode({"action": "playgame", "core": game.core,
+                                                            "title": game.title})
+            listed.append(card(game.title, string(INCLUDED), address, "standalone"))
+    count = len(listed)
+    text = string(GAMES_COUNT).format(count=count) if count != 1 else string(ONE_GAME)
     title = string(GAMES)
-    for key, value in (("page", "games"), ("title", title), ("count", count if games else string(NO_GAMES)),
-                       ("path", argv[0] + argv[2]), ("folder", root)):
+    folder = string(ON_THE_TV) if games.android() else root  # where to put games, as the TV's own apps say it
+    for key, value in (("page", "games"), ("title", title), ("count", text if count else string(NO_GAMES)),
+                       ("path", argv[0] + argv[2]), ("folder", folder)):
         xbmcplugin.setProperty(handle, "kodyfin." + key, value)
     xbmcplugin.setPluginCategory(handle, title)
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     xbmcplugin.addDirectoryItems(handle, listed)
     xbmcplugin.endOfDirectory(handle, succeeded=True, cacheToDisc=False)
-    log("listed {} games from {}".format(len(games), root))
+    log("listed {} games from {}".format(count, root))
 
 
 def play(query):
-    """Play a game with Kodi's RetroPlayer: its core named, so Kodi asks nothing."""
+    """Play a game with Kodi's RetroPlayer: its core named, so Kodi asks nothing; a game that is a core
+    of its own starts with no file (RunAddon); a zipped one as its core can read it (kodyfin.games.launch_path)."""
     params = dict(urllib.parse.parse_qsl(query.lstrip("?")))
-    path = params.get("file", "")
-    if not path or not os.path.isfile(path):
+    path, core = params.get("file", ""), params.get("core", "")
+    if not path:
+        if core.startswith("game.libretro.") and installed(core):
+            log("starting {}".format(core))
+            xbmc.executebuiltin("RunAddon({})".format(core))
+        return
+    if not os.path.isfile(path):
         log("no such game: " + path, xbmc.LOGWARNING)
         return
+    launch = games.launch_path(path, core, xbmcvfs.translatePath(TEMP))
     item = xbmcgui.ListItem(params.get("title", ""), offscreen=True)
-    item.setPath(path)
+    item.setPath(launch)
     tag = item.getGameInfoTag()
     tag.setTitle(params.get("title", ""))
     tag.setPlatform(params.get("platform", ""))
-    if params.get("core"):
-        tag.setGameClient(params["core"])
-    log("playing {} with {}".format(os.path.basename(path), params.get("core") or "Kodi's choice"))
-    xbmc.Player().play(path, item)
+    if core:
+        tag.setGameClient(core)
+    log("playing {} with {}{}".format(os.path.basename(path), core or "Kodi's choice",
+                                      "" if launch == path else " (from its zip)"))
+    xbmc.Player().play(launch, item)
+
+
+def version_label(label, string):
+    """A version's tags in the UI's language where they name a region ("Europe, Rev 1" is "Europa, Rev 1")."""
+    parts = []
+    for part in label.split(", "):
+        known = REGIONS.get(part.lower())
+        parts.append(string(known) if known else part)
+    return ", ".join(parts)
+
+
+def menu(source, ask):
+    """The item menu of a game with several versions: each one, the version Juegos stands for first; the
+    one picked plays. source: the focused list's item (the router's focused_item); ask: the router's menus."""
+    try:
+        data = json.loads(xbmc.getInfoLabel(source + ".Property(versions)") or "{}")
+    except ValueError:
+        return
+    variants = data.get("variants") or []
+    if not variants:
+        return
+    string = xbmcaddon.Addon(PLUGIN).getLocalizedString
+    system = games.BY_KEY.get(data.get("system"))
+    choice = ask(data.get("title", ""), [(version_label(label, string), "play", "") for _, label in variants],
+                 eyebrow=system.name if system else "")
+    if choice is None:
+        return
+    path = variants[choice][0]
+    play("?" + urllib.parse.urlencode({"file": path, "core": data.get("core", ""), "title": data.get("title", ""),
+                                       "platform": system.name if system else ""}))
 
 
 def run(argv):

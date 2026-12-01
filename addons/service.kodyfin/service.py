@@ -126,7 +126,7 @@ import xbmcaddon
 import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, homeapps, marksservice, railwatch, recaps, traktservice, weatherservice
+from resources.lib import aipass, gamesservice, homeapps, marksservice, railwatch, recaps, traktservice, weatherservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -1103,6 +1103,7 @@ class Monitor(xbmc.Monitor):
         self.rail = railwatch.RailWatch()  # resting on a rail icon opens its place (railwatch.py)
         self.weather = weather
         self.marks = None  # the services' marks (resources/lib/marksservice.py)
+        self.games = None  # Juegos' intake (resources/lib/gamesservice.py)
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
 
@@ -1133,6 +1134,8 @@ class Monitor(xbmc.Monitor):
                 self.weather.on_notification(sender, method, data)
             if self.marks:
                 self.marks.on_notification(sender, method, data)
+            if self.games:
+                self.games.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
@@ -1230,6 +1233,11 @@ def main():
     skies.start()
     # The services' marks: each logo made once at 64 px, by the daily work's rules
     monitor.marks = marksservice.start(QUIET_FOR, BUSY, INDEX_GAP, held=lambda: DIAG.holds("marks"))
+    # Juegos' intake: what arrives sorted into its system's folder, and the index Juegos lists
+    intake = gamesservice.Games(quiet_for=QUIET_FOR, busy=BUSY, gap=INDEX_GAP, held=lambda: DIAG.holds("games"))
+    monitor.games = intake
+    sorter = threading.Thread(target=intake.run, name="kodyfin-games")
+    sorter.start()
     # The service lives as long as Kodi: what it loaded to start (some 25,000 objects) never goes,
     # so the collector need not walk it again at each full collection (holding the GIL the
     # plugin's calls share)
@@ -1301,6 +1309,7 @@ def main():
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most
+    sorter.join(5)  # it looks every second for the end; a move is a rename
 
 
 if __name__ == "__main__":

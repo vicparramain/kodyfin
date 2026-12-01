@@ -1,0 +1,241 @@
+"""Juegos' intake, service.kodyfin's side (resources/lib/gamesservice.py), run on fake folders with stand-ins
+for Kodi: a pass sorts only what held still, at once when Juegos or the TV's page asks, never while a game or a
+video plays, a background one only once Kodi is idle; the index is made and Juegos refreshes when on show; each
+toast says its news once. Every file name is invented."""
+
+import importlib.util
+import json
+import os
+import re
+import sys
+import time as real_time
+import types
+from pathlib import Path
+
+import kodicalls
+import pytest
+
+from kodyfin import games
+
+ROOT = Path(__file__).resolve().parent.parent
+SERVICE = ROOT / "addons" / "service.kodyfin"
+MODULE = SERVICE / "resources" / "lib" / "gamesservice.py"
+
+
+def po(language):
+    text = (SERVICE / "resources" / "language" / language / "strings.po").read_text(encoding="utf-8")
+    return {int(number): (msgstr or msgid) for number, msgid, msgstr in
+            re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', text.replace("\r\n", "\n"))}
+
+
+class Clock(object):
+    def __init__(self):
+        self.wall, self.mono = real_time.time(), 1000.0
+
+    def time(self):
+        return self.wall
+
+    def monotonic(self):
+        return self.mono
+
+    def pass_(self, seconds):
+        self.wall += seconds
+        self.mono += seconds
+
+
+class Kodi(object):
+    def __init__(self):
+        self.home, self.builtins, self.logged = {}, [], []
+        self.idle, self.playing, self.folder_path, self.videos = 0, False, "", False
+
+
+@pytest.fixture
+def kodi(monkeypatch, tmp_path):
+    fake = Kodi()
+    spanish = po("resource.language.es_es")
+    xbmc = types.ModuleType("xbmc")
+    xbmc.LOGINFO, xbmc.LOGWARNING, xbmc.LOGERROR = 1, 2, 3
+    xbmc.log = lambda message, level=1: fake.logged.append(message)
+    xbmc.getGlobalIdleTime = lambda: fake.idle
+
+    class Player(object):
+        def isPlaying(self):
+            return fake.playing
+
+    class Monitor(object):
+        def waitForAbort(self, seconds=None):
+            return False
+
+        def abortRequested(self):
+            return False
+    xbmc.Player, xbmc.Monitor = Player, Monitor
+    kodicalls.install(xbmc, fake.home, lambda condition: fake.videos if condition == "Window.IsActive(videos)" else False,
+                      labels={}, builtin=fake.builtins.append)
+    real_label = xbmc.getInfoLabel
+    xbmc.getInfoLabel = lambda label: fake.folder_path if label == "Container.FolderPath" else real_label(label)
+    xbmcaddon = types.ModuleType("xbmcaddon")
+
+    class Addon(object):
+        def __init__(self, addon_id=None):
+            pass
+
+        def getLocalizedString(self, string_id):
+            return spanish.get(string_id, "")
+    xbmcaddon.Addon = Addon
+    xbmcvfs = types.ModuleType("xbmcvfs")
+    xbmcvfs.translatePath = lambda path: str(tmp_path / path.replace("special://", "").replace(":", ""))
+    resources, lib = types.ModuleType("resources"), types.ModuleType("resources.lib")
+    for name, module in (("xbmc", xbmc), ("xbmcaddon", xbmcaddon), ("xbmcvfs", xbmcvfs),
+                         ("resources", resources), ("resources.lib", lib)):
+        monkeypatch.setitem(sys.modules, name, module)
+    kodicalls.load_nolock(monkeypatch, "service.kodyfin", lib)
+    monkeypatch.setattr(games, "android", lambda: False)
+    spec = importlib.util.spec_from_file_location("gamesservice_under_test", MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    fake.clock = Clock()
+    module.time = fake.clock
+    fake.module = module
+    fake.monitor = Monitor()
+    fake.root = tmp_path / "home" / "Juegos"
+    fake.index = tmp_path / "profile" / "addon_data" / "service.kodyfin" / "games.json"
+    fake.service = module.Games(quiet_for=120, busy=10, gap=0)
+    for core in games.CORES:  # every core in, but where a test takes one away
+        (tmp_path / "home" / "addons" / core).mkdir(parents=True)
+    fake.addons = tmp_path / "home" / "addons"
+    return fake
+
+
+def write(path, data=b"x", age=600):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    when = real_time.time() - age
+    os.utime(path, (when, when))
+    return path
+
+
+def step(kodi, after=1):
+    """One turn of the intake's thread, after seconds."""
+    kodi.clock.pass_(after)
+    kodi.service.show_toast()
+    if kodi.service.due():
+        kodi.service.work(kodi.monitor)
+
+
+def toasts(kodi):
+    return [command for command in kodi.builtins if command.startswith("Notification(")]
+
+
+def test_juegos_asking_sorts_what_held_still_and_says_it_once(kodi):
+    write(kodi.root / "Plumber Quest (Europe).sfc")
+    write(kodi.root / "Tiny Tank (World).gb")
+    write(kodi.root / "notes.txt")
+    kodi.folder_path, kodi.videos = "plugin://plugin.video.kodyfin/?page=games", True
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    assert not (kodi.root / "Super Nintendo").exists()  # the first look only notes sizes and times
+    step(kodi, games.STABLE + 3)  # the pass that left them waiting looks again
+    assert (kodi.root / "Super Nintendo" / "Plumber Quest (Europe).sfc").is_file()
+    assert (kodi.root / "Game Boy" / "Tiny Tank (World).gb").is_file()
+    assert (kodi.root / "notes.txt").is_file()
+    index = json.loads(kodi.index.read_text(encoding="utf-8"))
+    assert [game["title"] for game in index["games"]] == ["Plumber Quest", "Tiny Tank"]
+    assert "Container.Refresh" in kodi.builtins
+    shown = toasts(kodi)
+    assert shown == ['Notification("Juegos","2 juegos nuevos en Juegos · Super Nintendo, Game Boy",6000)']
+    for _ in range(8):
+        step(kodi, 1)
+    assert toasts(kodi)[1:] == ['Notification("Juegos","1 archivo sin reconocer: sigue en Juegos",6000)']
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    for _ in range(10):
+        step(kodi, 1)
+    assert len(toasts(kodi)) == 2  # nothing new: nothing said again
+
+
+def test_nothing_moves_while_a_game_or_a_video_plays(kodi):
+    write(kodi.root / "Plumber Quest (Europe).sfc")
+    kodi.playing = True
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    for _ in range(3):
+        step(kodi, games.STABLE + 3)
+    assert not (kodi.root / "Super Nintendo").exists() and not kodi.index.exists()
+    kodi.playing = False
+    step(kodi, 1)
+    step(kodi, games.STABLE + 3)
+    assert (kodi.root / "Super Nintendo" / "Plumber Quest (Europe).sfc").is_file()
+
+
+def test_a_background_pass_waits_for_an_idle_kodi(kodi):
+    write(kodi.root / "Plumber Quest (Europe).sfc")
+    kodi.idle = 5
+    step(kodi, kodi.module.START + 1)
+    assert not kodi.index.exists()
+    kodi.idle = 200
+    step(kodi, 1)
+    assert kodi.index.exists()  # the pass at start made the index
+    step(kodi, games.STABLE + 3)
+    assert (kodi.root / "Super Nintendo" / "Plumber Quest (Europe).sfc").is_file()
+    assert "Container.Refresh" not in kodi.builtins  # Juegos is not on show
+
+
+def test_a_file_the_tv_s_page_finished_moves_at_once(kodi):
+    part = write(kodi.root / "Hero (Europe).gba.part", age=1)
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    assert not (kodi.root / "Game Boy Advance").exists()
+    part.rename(kodi.root / "Hero (Europe).gba")  # complete: the page renames it
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    assert (kodi.root / "Game Boy Advance" / "Hero (Europe).gba").is_file()
+    write(kodi.root / "Other (Europe).gba", age=1)
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", json.dumps({"file": "Other (Europe).gba"}))
+    step(kodi)
+    assert (kodi.root / "Game Boy Advance" / "Other (Europe).gba").is_file()
+
+
+def test_games_this_tv_cannot_play_are_kept_in_their_folder_and_said_plainly(kodi):
+    write(kodi.root / "Handheld Hero (Europe).cso")
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    step(kodi, games.STABLE + 3)
+    assert (kodi.root / "PSP" / "Handheld Hero (Europe).cso").is_file()
+    index = json.loads(kodi.index.read_text(encoding="utf-8"))
+    assert index["games"] == [] and index["hidden"] == {"psp": 1}
+    said = toasts(kodi)
+    assert said == ['Notification("Juegos","Juegos de PSP guardados en su carpeta: esta tele no puede jugarlos",6000)']
+    assert "No disponible" not in said[0]
+
+
+def test_a_missing_core_is_installed_while_juegos_is_on_show_after_a_toast(kodi):
+    (kodi.addons / "game.libretro.gambatte").rmdir()
+    write(kodi.root / "Game Boy" / "Tiny Tank (World).gb")
+    asked = []
+
+    def booleans(condition):
+        if condition == "Window.IsActive(videos)":
+            return True
+        if condition == "System.HasAddon(game.libretro.gambatte)":
+            return any(command.startswith("SendClick(10100,11)") for command in kodi.builtins)
+        if condition == "Window.IsActive(yesnodialog)":
+            asked.append(condition)
+            return "InstallAddon(game.libretro.gambatte)" in kodi.builtins
+        return False
+    kodicalls.install(sys.modules["xbmc"], kodi.home, booleans, builtin=kodi.builtins.append)
+    real_label = sys.modules["xbmc"].getInfoLabel
+    sys.modules["xbmc"].getInfoLabel = lambda label: ("plugin://plugin.video.kodyfin/?page=games"
+                                                       if label == "Container.FolderPath" else real_label(label))
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    toast = 'Notification("Juegos","Instalando el emulador de Game Boy…",6000)'
+    assert kodi.builtins.index(toast) < kodi.builtins.index("InstallAddon(game.libretro.gambatte)") <         kodi.builtins.index("SendClick(10100,11)")
+    assert kodi.builtins[-1] == "Container.Refresh"  # Juegos shows the game once its core is in
+
+
+def test_two_versions_of_one_game_are_one_new_game(kodi):
+    write(kodi.root / "Test Suite, The (USA).nes")
+    write(kodi.root / "Test Suite, The (Europe) (En,Fr,De,Es,It).nes")
+    kodi.service.on_notification("service.kodyfin", "Other.games.scan", "")
+    step(kodi)
+    step(kodi, games.STABLE + 3)
+    assert (kodi.root / "NES" / "Test Suite, The (USA).nes").is_file()
+    assert toasts(kodi) == ['Notification("Juegos","Nuevo juego: The Test Suite · NES",6000)']

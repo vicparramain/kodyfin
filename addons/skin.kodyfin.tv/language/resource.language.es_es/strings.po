@@ -1465,3 +1465,8 @@ msgstr "Atrás para seguir · Mantén Atrás para salir"
 msgctxt "#31975"
 msgid "Back or Circle also take you back to the game"
 msgstr "Atrás o el círculo también vuelven al juego"
+
+# A game's start (VideoFullScreen.xml): how to pause, instead of Kodi's first-time help
+msgctxt "#31976"
+msgid "To pause: PS or hold Options · on the TV remote, Back"
+msgstr "Para la pausa: PS o mantén Options · en el mando de la tele, Atrás"

@@ -515,3 +515,36 @@ msgstr ""
 msgctxt "#32490"
 msgid "Diagnosis: background work held"
 msgstr ""
+
+# Juegos' intake (resources/lib/gamesservice.py): the toasts' heading
+msgctxt "#32500"
+msgid "Games"
+msgstr ""
+
+msgctxt "#32501"
+msgid "New game: {title} · {system}"
+msgstr ""
+
+msgctxt "#32502"
+msgid "{count} new games in Juegos · {systems}"
+msgstr ""
+
+msgctxt "#32503"
+msgid "{systems} games kept in their folder: this TV can't play them"
+msgstr ""
+
+msgctxt "#32504"
+msgid "{systems} games kept in their folder: they need the console's BIOS"
+msgstr ""
+
+msgctxt "#32505"
+msgid "1 file not recognised: it stays in Juegos"
+msgstr ""
+
+msgctxt "#32506"
+msgid "{count} files not recognised: they stay in Juegos"
+msgstr ""
+
+msgctxt "#32507"
+msgid "Installing the {system} emulator…"
+msgstr ""

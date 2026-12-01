@@ -7,6 +7,12 @@
      del juego, and Kodi's help (1101) as a game first starts. -->
 <window>
   <defaultcontrol always="true">1103</defaultcontrol>
+  <!-- Kodi opens this menu by itself as a game starts while its first-time help is due (gamesgeneral.
+       showosdhelp, and again whenever no pad is known: CGameWindowFullScreen::OnInitWindow), and a menu
+       open before the game's first frame left the TV black (1 December 2026, "the screen isn't taking
+       frames"). So it closes at once then: closing clears the help for good (CDialogGameOSD::
+       OnDeinitWindow), and VideoFullScreen.xml says how to pause, over the game, for a few seconds. -->
+  <onload condition="System.GetBool(gamesgeneral.showosdhelp)">Dialog.Close(gameosd,true)</onload>
   <controls>
     <control type="image">
       <left>0</left>
