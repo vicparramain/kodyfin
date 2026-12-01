@@ -13,10 +13,12 @@ a CHUNK at a time as <name>.part in Juegos' top level, and renamed to <name> onc
 a short body or a cut connection deletes the .part. The intake (service.kodyfin, kodyfin.games) ignores
 .part files and dotfiles, sorts the rest into Juegos/<Consola> and installs a missing core: this module
 never sorts. Once a batch ends (the page says so, or SCAN_QUIET s pass with nothing arriving) it asks the
-intake to look at once, through its notification games.scan.
+intake to look at once, through its notification games.scan, naming the files it finished (the intake
+then moves them with no wait for them to hold still). Juegos and what a game is are the intake's own
+(kodyfin.games), so both agree by construction.
 
 The rules, each its own function for the tests: names (basename only; no separators, "..", control
-characters or leading dots; NAME_BYTES at most), what is a game (GAME_EXTENSIONS), what is already there
+characters or leading dots; NAME_BYTES at most), what is a game (kodyfin.games.accepted), what is already there
 (the same name and size: skipped) and what is another file of that name (" (2)"), the home network
 (private, link-local and loopback clients only; the Host an address, against DNS rebinding), the code's
 tries (WRONG_PER_CLIENT a minute each, WRONG_IN_ALL in all), the room left (never under KEEP_FREE), the
@@ -43,6 +45,8 @@ import time
 import unicodedata
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from . import games
 
 # ----- what the bridge allows ------------------------------------------------------------------------
 
@@ -87,22 +91,7 @@ STOP_WITHIN = 2.0  # seconds stop() waits for the uploads under way to end
 FONTS = ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",
          "JetBrainsMono-Medium.ttf", "JetBrainsMono-SemiBold.ttf", "Archivo-ExpandedExtraBold.ttf")
 
-# What a game is, by its extension: cartridge and disk images, disc images with their sheets (.cue, .gdi,
-# .ccd, .m3u...), compressed discs (.chd, .cso, .rvz...) and archives (an arcade set, a zipped ROM). The
-# same as kodyfin.games' ACCEPTED (the intake's table), to be swapped for it, but for DOS's loose .exe,
-# .com, .bat and .conf and Lynx's .o: those count only inside their system's folder, which a file sent to
-# Juegos' top level never is, and the folders people send are full of them.
-GAME_EXTENSIONS = frozenset((
-    ".32x", ".3ds", ".3dsx", ".7z", ".a26", ".a78", ".adf", ".adz", ".bin", ".bs", ".cas", ".ccd", ".cci",
-    ".cdi", ".cdt", ".chd", ".cia", ".ciso", ".cpr", ".crt", ".cso", ".cue", ".cxi", ".d64", ".d71", ".d81",
-    ".dmg", ".dms", ".dosz", ".dsk", ".fds", ".fig", ".g64", ".gb", ".gba", ".gbc", ".gcm", ".gcz", ".gdi",
-    ".gen", ".gg", ".hdf", ".img", ".ipf", ".iso", ".iwad", ".j64", ".jag", ".lha", ".lnx", ".lyx", ".m3u",
-    ".md", ".mdf", ".mds", ".mdx", ".mgw", ".min", ".mx1", ".mx2", ".n3d", ".n64", ".nds", ".nes", ".ngc",
-    ".ngp", ".ngpc", ".npc", ".p00", ".p8", ".p8.png", ".pak", ".pbp", ".pc2", ".pce", ".prg", ".pwad", ".raw",
-    ".rom", ".rvz", ".rzx", ".scl", ".scummvm", ".sdm", ".sfc", ".sg", ".smc", ".smd", ".sms", ".sna", ".sod",
-    ".sub", ".swc", ".szx", ".t64", ".tap", ".toc", ".trd", ".tzx", ".unf", ".unif", ".v64", ".vb", ".vboy",
-    ".vec", ".wad", ".wbfs", ".wia", ".wl1", ".wl6", ".ws", ".wsc", ".x64", ".z64", ".z80", ".zip",
-))
+SCAN_NAMES = 200  # files a scan names as finished (the intake takes them at once); the rest wait their turn
 # Characters FAT and Windows refuse in a name (Android's shared storage takes FAT's rules for some apps):
 # each becomes "_", so a folder copied to a computer later keeps every file
 FORBIDDEN = frozenset('<>:"|?*')
@@ -114,37 +103,15 @@ HOME_NETWORKS = tuple(ipaddress.ip_network(network) for network in (
     "fc00::/7", "fe80::/10", "::1/128",  # IPv6's unique local, link-local, loopback
 ))
 
-ANDROID_STORAGE = "/storage/emulated/0"
-FOLDER = "Juegos"
-HOME_FOLDER = "special://home/Juegos"
-
-
-def games_root(translate, android=None):
-    """Juegos' folder: the shared storage's on Android ("Almacenamiento interno › Juegos",
-    /storage/emulated/0/Juegos), else Kodi's home's (translate: xbmcvfs.translatePath, given
-    special://home/Juegos). kodyfin.games' library_root says the same."""
-    if android is None:
-        android = os.path.isdir(ANDROID_STORAGE)
-    if android:
-        return ANDROID_STORAGE + "/" + FOLDER
-    return translate(HOME_FOLDER).rstrip("/\\")
+# Where files go and which are games: the intake's own (kodyfin.games' library_root, ACCEPTED and accepted:
+# each system's extensions, and the ones systems share such as .bin, .cue and .zip), so what the page sends
+# is what the intake sorts
+games_root = games.library_root
+accepted = games.accepted
+extension = games.extension
 
 
 # ----- names --------------------------------------------------------------------------------------
-
-def extension(name):
-    """A file's extension, lower case: PICO-8's carts keep their double one (.p8.png)."""
-    lower = name.lower()
-    if lower.endswith(".p8.png"):
-        return ".p8.png"
-    return os.path.splitext(lower)[1]
-
-
-def accepted(name):
-    """Whether a name is a game's the bridge takes."""
-    return (extension(name) in GAME_EXTENSIONS and not name.startswith(".")
-            and not name.lower().endswith(PART))
-
 
 def split_name(name):
     """(stem, extension as written)."""
@@ -617,8 +584,9 @@ class Hooks(object):
         """What the TV's dialog shows: {"state": "receiving", index, total, name, done, size}, {"state": "done",
         "count"} or {"state": "idle"}."""
 
-    def scan(self):
-        """A batch has ended: the intake should look at Juegos now."""
+    def scan(self, names=()):
+        """A batch has ended: the intake should look at Juegos now. names: the files it finished (whole, in
+        Juegos' top level), SCAN_NAMES at most."""
 
     def log(self, message):
         pass
@@ -680,7 +648,7 @@ class Bridge(object):
         self.listed, self.listed_at = None, -INVENTORY_FOR  # inventory(root) and when
         self.state = "idle"  # what the TV was last told
         self.received = 0  # files written in the batch on show
-        self.unscanned = 0  # files written since the intake last looked
+        self.unscanned = []  # the names of the files written since the intake last looked
         self.ended = False  # the page said its batch is over
         self.last_activity = clock()
         self.reported = -STATUS_EVERY
@@ -813,15 +781,17 @@ class Bridge(object):
         self.report(force=True)
         return "new", upload
 
-    def finish(self, upload, written):
+    def finish(self, upload, written, name=None):
+        """An upload over; written: whole, as name (its own, unless a file took it meanwhile)."""
+        name = name or upload.name
         with self.lock:
             self.flight.pop(fold(upload.name), None)
             self.last_activity = self.clock()
             if written:
                 self.received += 1
-                self.unscanned += 1
+                self.unscanned.append(name)
                 if self.listed is not None:
-                    self.listed.setdefault(fold(upload.name), set()).add(upload.size)
+                    self.listed.setdefault(fold(name), set()).add(upload.size)
 
     # ----- while receiving -----
 
@@ -880,12 +850,12 @@ class Bridge(object):
                 return
             if not self.ended and self.clock() - self.last_activity < SCAN_QUIET:
                 return
-            count, scan = self.received, self.unscanned > 0
-            self.unscanned, self.ended = 0, False
+            count, names = self.received, self.unscanned[:SCAN_NAMES]
+            self.unscanned, self.ended = [], False
             self.state = "done" if count else "idle"
-        if scan:
+        if names:
             self.hooks.log("{} file(s) received: asking the intake to look".format(count))
-            self.hooks.scan()
+            self.hooks.scan(names)
         self.hooks.status({"state": "done", "count": count} if count else {"state": "idle"})
 
     def housekeeping(self):
@@ -1023,7 +993,7 @@ class Bridge(object):
 
             def state(self):
                 return {"paired": self.paired(), "free": bridge.usable(), "max": MAX_FILE, "keep": KEEP_FREE,
-                        "uploads": MAX_UPLOADS, "extensions": sorted(GAME_EXTENSIONS), "open": bridge.pairing.is_open}
+                        "uploads": MAX_UPLOADS, "extensions": sorted(games.ACCEPTED), "open": bridge.pairing.is_open}
 
             def serve_page(self):
                 nonce = secrets.token_urlsafe(16)
@@ -1161,7 +1131,7 @@ class Bridge(object):
                             os.remove(part)
                         except OSError:
                             pass
-                    bridge.finish(upload, written)
+                    bridge.finish(upload, written, os.path.basename(final))
                 name = os.path.basename(final)
                 self.send_json(201, {"status": "sent", "name": name})
 

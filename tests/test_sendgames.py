@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from kodyfin import palette, sendgames
+from kodyfin import games, palette, sendgames
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "addons" / "service.kodyfin" / "resources" / "sendgames" / "page.html"
@@ -55,21 +55,26 @@ def test_a_long_name_is_cut_and_keeps_its_extension():
     ("Zelda.nes", True), ("ZELDA.NES", True), ("Doom.WAD", True), ("Final Fantasy VII (Disc 1).chd", True),
     ("Final Fantasy VII.m3u", True), ("Track 01.bin", True), ("game.cue", True), ("arcade.zip", True),
     ("celeste.p8.png", True), ("cart.p8", True), ("set.7z", True),
-    ("readme.txt", False), ("game.nfo", False), ("cover.jpg", False), ("box.png", False), ("setup.exe", False),
-    ("run.bat", False), (".DS_Store", False), (".hidden.nes", False), ("Zelda.nes.part", False), ("Makefile", False),
+    ("DOOM.EXE", True), ("game.dosz", True),  # the intake's DOS games, sorted inside their folder
+    ("readme.txt", False), ("game.nfo", False), ("cover.jpg", False), ("box.png", False), ("notes.pdf", False),
+    (".DS_Store", False), (".hidden.nes", False), ("Zelda.nes.part", False), ("Makefile", False),
 ])
 def test_only_games_are_taken(name, game):
     assert sendgames.accepted(name) is game
 
 
-def test_the_allowlist_is_extensions_only():
-    assert all(ext.startswith(".") and ext == ext.lower() and " " not in ext for ext in sendgames.GAME_EXTENSIONS)
-    assert {".txt", ".nfo", ".jpg", ".png", ".exe", ".com", ".bat", ".part"}.isdisjoint(sendgames.GAME_EXTENSIONS)
+def test_what_is_sent_is_what_the_intake_sorts():
+    # The bridge and the intake agree by construction: Juegos and what a game is are kodyfin.games' own
+    assert sendgames.accepted is games.accepted and sendgames.games_root is games.library_root
+    assert {".txt", ".nfo", ".jpg", ".png", ".pdf", ".part"}.isdisjoint(games.ACCEPTED)
+    assert set(games.NOT_GAMES).isdisjoint(games.ACCEPTED)
 
 
-def test_games_root():
-    assert sendgames.games_root(lambda path: "/x/" + path, android=True) == "/storage/emulated/0/Juegos"
-    assert sendgames.games_root(lambda path: "C:\\Kodi\\Juegos\\", android=False) == "C:\\Kodi\\Juegos"
+def test_games_root(monkeypatch, tmp_path):
+    monkeypatch.setattr(games, "ANDROID_STORAGE", str(tmp_path))  # a device's shared storage
+    assert sendgames.games_root(lambda path: "/x/" + path) == str(tmp_path) + "/Juegos"
+    monkeypatch.setattr(games, "ANDROID_STORAGE", str(tmp_path / "none"))
+    assert sendgames.games_root(lambda path: "C:\\Kodi\\Juegos\\") == "C:\\Kodi\\Juegos"
 
 
 # ----- what is there --------------------------------------------------------------------------------
@@ -352,6 +357,7 @@ def test_the_real_page_has_every_place():
 class Host(sendgames.Hooks):
     def __init__(self):
         self.statuses, self.scans, self.logs, self.is_playing = [], 0, [], False
+        self.scanned = []  # the names each scan gave
 
     def texts(self):
         return {"title": "Enviar juegos · Kodyfin", "eyebrow": "Enviar juegos a la tele"}
@@ -365,8 +371,9 @@ class Host(sendgames.Hooks):
     def status(self, status):
         self.statuses.append(status)
 
-    def scan(self):
+    def scan(self, names=()):
         self.scans += 1
+        self.scanned.append(list(names))
 
     def log(self, message):
         self.logs.append(message)
@@ -576,6 +583,7 @@ def test_a_batch_ends_with_one_scan_and_the_count(bridge):
     assert ask(bridge, "POST", "/api/done", b"{}", cookie)[0] == 200
     bridge.tick()
     assert bridge.host_hooks.scans == 1
+    assert bridge.host_hooks.scanned[-1] == ["game0.gb", "game1.gb", "game2.gb"]  # the intake moves them at once
     assert bridge.host_hooks.statuses[-1] == {"state": "done", "count": 3}
     bridge.tick()
     assert bridge.host_hooks.scans == 1  # once
@@ -599,6 +607,25 @@ def test_a_batch_of_files_already_there_asks_no_scan(bridge):
     ask(bridge, "POST", "/api/done", b"{}", cookie)
     bridge.tick()
     assert bridge.host_hooks.scans == 0
+
+
+def test_what_the_bridge_finishes_the_intake_moves_at_once(bridge):
+    # The contract with the intake: whole files in Juegos' top level, named in the scan, so its plan moves them
+    # with no wait for them to hold still (gamesservice.py joins a name to Juegos, as here)
+    cookie = pair(bridge)
+    cart = b"NES\x1a" + bytes(12) + bytes(16384)  # an invented cart: a header and nothing in it
+    assert upload(bridge, cookie, "Invented Quest (Europe).nes", cart)[0] == 201
+    assert upload(bridge, cookie, "Invented Racer (Europe).gba", bytes(4096))[0] == 201
+    ask(bridge, "POST", "/api/done", b"{}", cookie)
+    bridge.tick()
+    root = str(bridge.root_path)
+    inbox = [(root, 2, True)]
+    waiting, report = games.plan(root, {}, boxes=inbox)
+    assert not waiting and len(report.waiting) == 2  # unnamed, just written: they would wait their turn
+    ready = [os.path.join(root, name) for name in bridge.host_hooks.scanned[-1]]
+    moves, _ = games.plan(root, {}, ready=ready, boxes=inbox)
+    assert sorted(os.path.relpath(move.target, root) for move in moves) == [
+        os.path.join("Game Boy Advance", "Invented Racer (Europe).gba"), os.path.join("NES", "Invented Quest (Europe).nes")]
 
 
 def test_a_batch_that_sent_nothing_leaves_no_end_for_the_next(bridge):
