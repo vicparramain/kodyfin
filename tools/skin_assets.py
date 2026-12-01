@@ -1277,9 +1277,12 @@ def inicio(lines):
             lines.append(indent + slide.format(pitch[k - 1], "$EXP[InicioEmpty{}]".format(ids[k - 1])))
         path = "$VAR[InicioRow{}]".format(list_id) if asks(k, spec) else held_path(spec)
         out = ['<control type="group">',
-               # Folded rows fade out at once instead of hiding: Kodi does not process a hidden
-               # list, so a path given while it is hidden would never load
-               '  <animation effect="fade" start="100" end="0" time="0" condition="$EXP[InicioEmpty{}]">Conditional</animation>'.format(list_id),
+               # A row shows only with its items: its title and cards come in together, one fade of
+               # 200 ms as the items arrive (and go the same way), never the title first and the cards
+               # after it. A fade, not <visible>: Kodi does not process a hidden list, so a path given
+               # while it is hidden would never load. Its room opens as it starts loading (the slides on
+               # InicioEmpty), so the focus has a place meanwhile and the rows under it move only once.
+               '  <animation effect="fade" start="100" end="0" time="200" condition="{}">Conditional</animation>'.format(none(list_id)),
                '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
         if kind in ROW_HINTS:
             # Where the ranking comes from (Top 10), how the pick is chosen or why (its reason, mockup
@@ -1371,7 +1374,7 @@ def inicio(lines):
                 out.append('    <onclick condition="{}">{}</onclick>'.format(OUTSIDE, escape(OUTSIDE_OPEN)))
             out.append('    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])))
         out += [
-                '    <animation effect="fade" start="0" end="100" time="200" condition="{}">Conditional</animation>'.format(has(list_id)),
+                # No fade of its own: the row's group fades its title and cards in together
                 '    <include content="{}"><param name="list" value="{}"/></include>'.format(layouts, list_id),
                 '    <content target="videos">{}</content>'.format(escape(path)),
                 '  </control>',
