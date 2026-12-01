@@ -301,7 +301,8 @@
   <!-- An icon of the rail as it shows (board L42: 76x64 at 18, radius 14, the icon 32 px): the soft
        fill of the place on show (text at 10 %), the focus's white pill with the icon in the ink, and
        the icon quiet elsewhere, each fading in and out in 160 ms; zoomed 1.06 with the button's
-       focus (a Focus animation would not reach these images). A window opening on this place from
+       focus and back, an ease-out each way (two one-way zooms, as Rise slides: a reversible one came
+       back as an ease-in), a Focus animation not reaching these images. A window opening on this place from
        the rail draws it focused from its first frame (kodyfin.rail.stay), where Kodi has focused
        another control a moment. -->
   <include name="RailLook">
@@ -313,7 +314,8 @@
       <control type="group">
         <left>18</left>
         <top>$PARAM[top]</top>
-        <animation effect="zoom" start="100" end="106" center="38,32" time="160" tween="cubic" easing="out" condition="[Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+        <animation effect="zoom" start="100" end="106" center="38,32" time="160" tween="cubic" easing="out" reversible="false" condition="[Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
+        <animation effect="zoom" start="106" end="100" center="38,32" time="160" tween="cubic" easing="out" reversible="false" condition="![Control.HasFocus($PARAM[id]) | [String.IsEqual(Window(Home).Property(kodyfin.rail.stay),$PARAM[place]) + [$PARAM[here]]]] + !Skin.HasSetting(kodyfin.lessmotion)">Conditional</animation>
         <control type="image">
           <width>76</width>
           <height>64</height>
