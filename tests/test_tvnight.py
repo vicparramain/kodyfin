@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -79,14 +80,38 @@ def test_companion_log_prints_counts_and_timings_never_titles():
     log = ("11-30 21:00:01.000 I/KodyfinHome( 999): listings granted: com.netflix.ninja: watchnext=2 channels=0 programs=0\n"
            "11-30 21:00:02.000 W/KodyfinHome( 999): Seguir viendo: Unable to resolve host example.invalid\n"
            "11-30 21:00:03.000 I/KodyfinHome( 999): Kodi answered after 412 ms\n"
-           "11-30 21:00:03.100 I/KodyfinHome( 999): sent [Home] after 450 ms\n")
+           "11-30 21:00:03.100 I/KodyfinHome( 999): sent [Home] after 450 ms\n"
+           "11-30 21:05:00.000 I/KodyfinHome( 999): background sync: synced (Watch Next) in 80 ms: Kodyfin told\n")
     keep, others = tvnight.companion_counts(log)
     assert keep == ["listings granted: com.netflix.ninja: watchnext=2 channels=0 programs=0",
-                    "Kodi answered after 412 ms", "sent [Home] after 450 ms"]
+                    "Kodi answered after 412 ms", "sent [Home] after 450 ms",
+                    "background sync: synced (Watch Next) in 80 ms: Kodyfin told"]
     assert others == 1
     counts = tvnight.apps_json_counts(json.dumps({"apps": [{}, {}], "continue": [{"source": "netflix"}, {"source": "netflix"},
                                                  {"source": "watchlist"}], "youtube": {"items": [1, 2, 3]}, "listings": True}))
     assert counts == {"apps": 2, "continue": {"netflix": 2, "watchlist": 1}, "youtube": 3, "listings": True}
+
+
+def test_the_companions_status_says_whether_it_syncs_by_itself():
+    now = 1764600000.0
+
+    def status(**fields):
+        data = {"version": 1, "app": "0.7.0", "code": 8, "background": True, "since": int(now * 1000) - 3600000,
+                "alive": int(now * 1000) - 300000, "synced": int(now * 1000) - 720000}
+        data.update(fields)
+        return json.dumps(data)
+    assert tvnight.companion_status(status(), now) == (
+        "Sincroniza sola: sí (0.7.0; última señal hace 5 min, último sync propio hace 12 min); "
+        "Kodyfin no le pide SyncActivity.")
+    assert tvnight.companion_status(status(synced=0), now).startswith(
+        "Sincroniza sola: sí (0.7.0; última señal hace 5 min, último sync propio nunca)")
+    assert tvnight.companion_status(status(background=False), now) == (
+        "Sincroniza sola: no (0.7.0; su accesibilidad está apagada); Kodyfin le pide SyncActivity.")
+    assert tvnight.companion_status(status(alive=int(now * 1000) - 5 * 3600000), now) == (
+        "Sincroniza sola: no (0.7.0; sin señal desde hace 5 h); Kodyfin le pide SyncActivity.")
+    for text in ("", "{half", json.dumps({"version": 9})):
+        assert tvnight.companion_status(text, now) == (
+            "Sincroniza sola: no (sin status.json: un companion anterior a 0.7.0); Kodyfin le pide SyncActivity.")
 
 
 def test_apps_rows_put_installed_apps_first_with_their_names():
@@ -621,6 +646,9 @@ class CompanionTV(FakeTV):
             "am start -n com.kodyfin.home/.SyncActivity": "Starting: Intent { cmp=com.kodyfin.home/.SyncActivity }\n",
             "logcat -d -v time -T '11-30 21:00:00.000' -s KodyfinHome:V": logcat,
             "cat /sdcard/Android/media/com.kodyfin.home/kodyfin/apps.json": apps,
+            "cat /sdcard/Android/media/com.kodyfin.home/kodyfin/status.json 2>/dev/null": lambda tv: json.dumps(
+                {"version": 1, "app": "0.7.0", "code": 8, "background": True, "since": int(time.time() * 1000) - 60000,
+                 "alive": int(time.time() * 1000), "synced": 0}) if tv.companion else "",
             "cmd package resolve-activity --brief " + tvnight.HOME_QUERY: lambda tv: "priority=0\n" + tv.home + "\n",
             "cmd role get-role-holders --user 0 android.app.role.HOME": lambda tv: tv.role + "\n",
             "cmd package set-home-activity --user 0 com.kodyfin.home/.HomeActivity": "Success\n",
@@ -649,6 +677,7 @@ def test_companion_steps_and_their_undo(root, tmp_path, monkeypatch):
     assert code == 0 and tv.granted, out
     assert "listings granted: com.netflix.ninja: watchnext=2" in out and "Secret" not in out
     assert "apps.json: 1 apps, Seguir viendo netflix 1, YouTube 0 vídeos" in out
+    assert "Sincroniza sola: sí (0.7.0; última señal hace 0 min, último sync propio nunca)" in out
     code, out = run(["companion", "home1", "--yes"], tv)
     assert code == 0 and "no lo ha tomado" in out, out
     code, out = run(["companion", "home2", "--yes"], tv)
