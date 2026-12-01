@@ -23,8 +23,9 @@ from collections import namedtuple
 PLAYS, BIOS, CANNOT = "plays", "bios", "cannot"
 
 # key: the code's name for it. name: its folder in Juegos and what the UI says. extensions: those only
-# this system takes, which say it wherever a file is; folder_only: those it shares (.bin, .cue, .zip...),
-# which say it only inside its folder or once a header told; names: when set, only files of these names
+# this system takes, which say it wherever a file is; folder_only: those it shares (.bin, .cue, .zip...)
+# or other files use too (a README.md, a Mac's .dmg, a certificate's .crt), which say it only inside its
+# folder or once a header told; names: when set, only files of these names
 # are games (Quake's pak0.pak). aliases: other folder names taken as it (the user's own sorting wins).
 # status: PLAYS, BIOS (the core needs a BIOS file, which Kodyfin does not handle yet: sorted, never
 # listed) or CANNOT (no core on this device runs it: sorted, never listed). discs: the core reads an
@@ -47,16 +48,16 @@ SYSTEMS = (
     system("snes", "Super Nintendo", "snes9x", (".sfc", ".smc", ".swc", ".fig", ".bs"), (".zip",),
            alternatives=("snes9x2010",), aliases=("SNES", "Super Famicom", "Super NES")),
     system("n64", "Nintendo 64", "mupen64plus-nx", (".n64", ".z64", ".v64"), (".zip",), aliases=("N64",)),
-    system("gb", "Game Boy", "gambatte", (".gb", ".dmg"), (".gbc", ".zip"), alternatives=("mgba",),
+    system("gb", "Game Boy", "gambatte", (".gb",), (".dmg", ".gbc", ".zip"), alternatives=("mgba",),
            aliases=("GB", "Gameboy")),
     system("gbc", "Game Boy Color", "gambatte", (".gbc",), (".gb", ".zip"), alternatives=("mgba",),
            aliases=("GBC", "Gameboy Color")),
     system("gba", "Game Boy Advance", "mgba", (".gba",), (".zip",), alternatives=("vba-next",),
            aliases=("GBA", "Gameboy Advance")),
-    system("vb", "Virtual Boy", "beetle-vb", (".vb", ".vboy"), (".bin", ".zip")),
+    system("vb", "Virtual Boy", "beetle-vb", (".vboy",), (".vb", ".bin", ".zip")),
     system("pokemini", "Pokémon Mini", "pokemini", (".min",), (".zip",), aliases=("Pokemon Mini",)),
     system("gw", "Game & Watch", "gw", (".mgw",), (".zip",), aliases=("Game and Watch", "Game Watch")),
-    system("md", "Mega Drive", "genplus", (".md", ".gen", ".smd", ".mdx"), (".bin", ".zip"),
+    system("md", "Mega Drive", "genplus", (".gen", ".smd"), (".md", ".bin", ".zip"),
            alternatives=("picodrive",), aliases=("Megadrive", "Genesis", "Sega Genesis", "Sega Mega Drive")),
     system("sms", "Master System", "genplus", (".sms",), (".zip",), alternatives=("picodrive",),
            aliases=("Sega Master System", "SMS")),
@@ -82,16 +83,16 @@ SYSTEMS = (
            aliases=("Arcades", "Recreativas", "MAME", "FBNeo", "FinalBurn Neo", "FBA", "Neo Geo")),
     system("a2600", "Atari 2600", "stella", (".a26",), (".bin", ".zip"), aliases=("2600", "Atari VCS")),
     system("a7800", "Atari 7800", "prosystem", (".a78",), (".bin", ".zip"), aliases=("7800",)),
-    system("lynx", "Atari Lynx", "handy", (".lnx", ".lyx"), (".o", ".zip"), aliases=("Lynx",), status=BIOS),
+    system("lynx", "Atari Lynx", "handy", (".lnx",), (".lyx", ".o", ".zip"), aliases=("Lynx",), status=BIOS),
     system("jaguar", "Atari Jaguar", None, (".j64", ".jag"), (".zip",), aliases=("Jaguar",), status=CANNOT),
     system("vectrex", "Vectrex", "vecx", (".vec",), (".bin", ".zip")),
     system("zx", "ZX Spectrum", "fuse", (".tzx", ".z80", ".szx", ".rzx", ".scl", ".trd"), (".tap", ".sna", ".dsk", ".zip"),
            aliases=("Spectrum", "Sinclair ZX Spectrum", "ZX")),
     system("cpc", "Amstrad CPC", "cap32", (".cdt", ".cpr"), (".dsk", ".sna", ".tap", ".zip"), aliases=("Amstrad", "CPC")),
     system("msx", "MSX", "fmsx", (".mx1", ".mx2"), (".rom", ".dsk", ".cas", ".zip"), aliases=("MSX2",), status=BIOS),
-    system("c64", "Commodore 64", "vice_x64", (".d64", ".t64", ".prg", ".crt", ".g64", ".x64", ".p00", ".d71", ".d81"),
-           (".tap", ".zip"), aliases=("C64", "Commodore")),
-    system("amiga", "Amiga", "uae4arm", (".adf", ".adz", ".dms", ".ipf", ".hdf", ".lha"), (".zip",),
+    system("c64", "Commodore 64", "vice_x64", (".d64", ".t64", ".prg", ".g64", ".x64", ".p00", ".d71", ".d81"),
+           (".crt", ".tap", ".zip"), aliases=("C64", "Commodore")),
+    system("amiga", "Amiga", "uae4arm", (".adf", ".adz", ".dms", ".ipf"), (".hdf", ".lha", ".zip"),
            aliases=("Commodore Amiga",), status=BIOS),
     system("dos", "DOS", "dosbox-pure", (".dosz",), (".zip", ".exe", ".com", ".bat", ".iso", ".img", ".conf"),
            aliases=("MS-DOS", "MSDOS", "PC")),
@@ -105,7 +106,8 @@ SYSTEMS = (
     # Systems no core on the Streamer runs: their games are sorted into their folder, never listed
     system("psp", "PSP", None, (".cso",), (".iso", ".pbp", ".chd"), aliases=("PlayStation Portable",), status=CANNOT),
     system("nds", "Nintendo DS", None, (".nds",), (".zip",), aliases=("DS", "NDS"), status=CANNOT),
-    system("n3ds", "Nintendo 3DS", None, (".3ds", ".cia", ".cci", ".cxi", ".3dsx"), aliases=("3DS",), status=CANNOT),
+    system("n3ds", "Nintendo 3DS", None, (".3dsx",), (".3ds", ".cia", ".cci", ".cxi"), aliases=("3DS",),
+           status=CANNOT),
     system("saturn", "Saturn", None, (), DISC_IMAGES + (".ccd", ".mds", ".bin"), aliases=("Sega Saturn",),
            status=CANNOT),
     system("dreamcast", "Dreamcast", None, (".cdi", ".gdi"), (".chd", ".cue", ".m3u"), aliases=("Sega Dreamcast",),
@@ -336,7 +338,7 @@ def group_key(system_key, title):
 
 # ----- arcade sets (arcade.tsv.gz, tools/arcade_dat.py) ---------------------------------------------------
 
-ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title")
+ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title label")
 _ARCADE = None
 
 
@@ -351,7 +353,8 @@ def arcade_sets():
                     if line.startswith("#"):
                         continue
                     name, parent, bios, cores, description = line.rstrip("\n").split("\t", 4)
-                    found[name] = ArcadeSet(name, parent, bios, cores, clean_title(description))
+                    found[name] = ArcadeSet(name, parent, bios, cores, clean_title(description),
+                                            ", ".join(tags_of(description)) or name)
         except (OSError, ValueError):
             found = {}
         _ARCADE = found
@@ -366,6 +369,9 @@ def arcade_core(entry):
 # ----- what a file's bytes say ---------------------------------------------------------------------------
 
 SYNC = b"\x00" + b"\xff" * 10 + b"\x00"
+# Extensions whose header says the system (bytes_system), for a file and for a zip's one game
+SNIFFED = (".bin", ".iso", ".img", ".mdf", ".pbp", ".gcz", ".rvz", ".wia", ".ciso", ".wad", ".iwad", ".pwad", ".md",
+           ".3ds", ".cci", ".cxi", ".cia")
 GAMECUBE_MAGIC, WII_MAGIC = 0xC2339F3D, 0x5D1C9EA3
 
 
@@ -472,6 +478,12 @@ def bytes_system(name, handle):
     ext = extension(name)
     head = handle.read(0x200)
     handle.seek(0)
+    if ext == ".md":  # a Mega Drive game, or a text in Markdown
+        return "md" if head[0x100:0x104] == b"SEGA" or head[0x101:0x105] == b"SEGA" else None
+    if ext in (".3ds", ".cci", ".cxi"):  # a 3DS game, or a 3D Studio model
+        return "n3ds" if head[0x100:0x104] in (b"NCSD", b"NCCH") else None
+    if ext == ".cia":
+        return "n3ds" if len(head) >= 4 and struct.unpack_from("<I", head, 0)[0] == 0x2020 else None
     if ext in (".iso", ".img", ".bin", ".mdf"):
         nintendo = _nintendo_disc(head)
         if nintendo:
@@ -580,6 +592,14 @@ BIOS_FILES = {"scph1001.bin", "scph5500.bin", "scph5501.bin", "scph5502.bin", "s
               "panafz10.bin", "bios.min", "syscard3.pce"}
 NOT_GAMES = (".txt", ".nfo", ".diz", ".url", ".htm", ".html", ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".sfv",
              ".md5", ".sha1", ".xml", ".dat", ".ini", ".cfg", ".srm", ".sav", ".state", ".log", ".doc", ".rtf")
+# What no arcade set holds: a zip with any of these (or with folders) is somebody's files, not chips
+NOT_CHIPS = NOT_GAMES + (".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".mp3", ".mp4", ".mkv", ".avi", ".mov",
+                         ".wav", ".flac", ".apk", ".exe", ".dll", ".py", ".js", ".json", ".csv", ".heic", ".webp")
+
+
+def looks_like_chips(members):
+    """Whether a zip's files look like an arcade set's: some, flat, none a document, picture or program."""
+    return bool(members) and all("/" not in name and not name.lower().endswith(NOT_CHIPS) for name, _ in members)
 
 
 def is_bios(name):
@@ -618,7 +638,7 @@ def zip_game(path):
     entry = UNIQUE.get(extension(name))
     if entry:
         return name, entry.key
-    if extension(name) in (".bin", ".iso", ".img", ".pbp", ".wad"):
+    if extension(name) in SNIFFED:
         try:
             with zipfile.ZipFile(path) as packed, packed.open(name) as member:
                 data = io.BytesIO(member.read(40 * 2352))
@@ -642,7 +662,7 @@ def identify(path, name=None):
         if inside:
             return Found(inside[1], inside[0], None)
         arcade = arcade_sets().get(stem_of(name).lower())
-        if arcade and _zip_members(path) is not None:
+        if arcade and looks_like_chips(_zip_members(path)):
             return Found("arcade", None, arcade)
         return None
     if ext == ".7z":
@@ -661,7 +681,7 @@ def identify(path, name=None):
     entry = UNIQUE.get(ext)
     if entry:
         return Found(entry.key, None, None)
-    if ext in (".bin", ".iso", ".img", ".mdf", ".pbp", ".gcz", ".rvz", ".wia", ".ciso", ".wad", ".iwad", ".pwad"):
+    if ext in SNIFFED:
         try:
             with open(path, "rb") as handle:
                 key = bytes_system(name, handle)
@@ -738,6 +758,7 @@ def library(root, titles=None):
             known = titles.get(name) or {}
             title = known.get("title") or title_of(os.path.relpath(path, root))
             status = entry.status
+            arcade = None
             if entry.key == "arcade":
                 sets = sets if sets is not None else arcade_sets()
                 arcade = sets.get(stem_of(name).lower())
@@ -756,14 +777,17 @@ def library(root, titles=None):
             except OSError:
                 added = 0
             key = entry.key + ":set:" + parent if parent else group_key(entry.key, title)
-            groups.setdefault(key, []).append((preference(name), name, path, title, core, alternatives, added))
+            label = arcade.label if entry.key == "arcade" and arcade else variant_label(name)
+            order_name = "(" + arcade.label + ")" if entry.key == "arcade" and arcade else name
+            groups.setdefault(key, []).append((preference(order_name), name, path, title, core, alternatives, added,
+                                               label))
     games = []
     order = {entry.key: index for index, entry in enumerate(SYSTEMS)}
     for key, versions in groups.items():
         versions.sort(key=lambda version: version[0])
-        _, name, path, title, core, alternatives, _ = versions[0]
+        _, name, path, title, core, alternatives, _, _ = versions[0]
         system_key = key.split(":", 1)[0]
-        variants = [(version[2], variant_label(version[1])) for version in versions] if len(versions) > 1 else []
+        variants = [(version[2], version[7]) for version in versions] if len(versions) > 1 else []
         games.append(Game(key, system_key, title, path, core, alternatives, variants,
                           max(version[6] for version in versions)))
     games.sort(key=lambda game: (order[game.system], _fold(game.title)))

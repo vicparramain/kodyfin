@@ -219,6 +219,8 @@ def test_headers_tell_the_shared_extensions_apart(tmp_path):
     assert sniff(tmp_path, "q.pbp", pbp(b"EG")) == "psp"
     assert sniff(tmp_path, "r.wad", b"IWAD" + bytes(60)) == "doom"
     assert sniff(tmp_path, "s.wad", struct.pack(">I", 0x20) + b"Is\x00\x00" + bytes(56)) == "wii"
+    assert sniff(tmp_path, "t.3ds", cartridge(0x100, b"NCSD")) == "n3ds"
+    assert sniff(tmp_path, "u.3ds", b"MM\x00\x00 a 3D Studio model") is None
 
 
 def cue(folder, stem, tracks=1, data=None, extra=""):
@@ -264,6 +266,10 @@ def test_a_zip_of_one_game_is_that_game_s_and_an_arcade_set_is_known_by_its_name
     assert games.is_bios("neogeo.zip") and games.is_bios("SCPH1001.BIN")
     assert not games.is_bios("gridlee.zip")
     assert games.identify(str(zipped(tmp_path / "holiday.zip", {"photo.jpg": b"x"}))) is None
+    # A zip named as a set but holding somebody's files is no arcade game
+    assert games.identify(str(zipped(tmp_path / "other" / "gridlee.zip", {"notes/letter.docx": b"x"}))) is None
+    assert games.identify(str(write(tmp_path / "README.md", b"# Notes"))) is None
+    assert games.identify(str(write(tmp_path / "Rally (Europe).md", cartridge(0x100, b"SEGA MEGA DRIVE")))).key == "md"
 
 
 # ----- the library ------------------------------------------------------------------------------------------------------------
@@ -311,9 +317,11 @@ def test_the_intake_sorts_what_held_still_and_leaves_the_rest(tmp_path):
     write(root / "notes.txt", b"x")
     write(root / "scph1001.bin", b"x")
     write(root / "Arriving (Europe).gba", b"x", age=2)  # still being written
-    write(root / "Mis cosas" / "Rally (Europe).md", b"x")
+    write(root / "Mis cosas" / "Rally (Europe).md", cartridge(0x100, b"SEGA MEGA DRIVE"))
     write(root / "Game Boy Advance" / "Kept (Europe).gba", b"x")  # the library: never the inbox's
     write(download / "Holiday.jpg", b"x")
+    for name in ("README.md", "Installer.dmg", "server.crt", "chair.3ds", "module.vb", "paper.lyx"):
+        write(download / name, b"# not a game")  # other files that share a system's extension
     write(download / "Tiny Tank (World).gb", b"x")
     write(download / "Pocket" / "Handheld Hero (Europe).cso", b"x")
     zipped(download / "documents.zip", {"letter.txt": b"x"})
@@ -337,6 +345,7 @@ def test_the_intake_sorts_what_held_still_and_leaves_the_rest(tmp_path):
     assert (root / "PlayStation" / "Space Game (USA) (Track 2).bin").is_file()
     assert not (root / "Plumber Quest (Europe).sfc").exists()
     assert (download / "Holiday.jpg").is_file() and (download / "documents.zip").is_file()
+    assert (download / "README.md").is_file() and (download / "chair.3ds").is_file()
     assert (root / "notes.txt").is_file() and (root / "scph1001.bin").is_file()
 
 
@@ -366,9 +375,10 @@ def test_disc_sets_get_a_playlist_once(tmp_path):
 def test_a_zipped_game_reaches_its_core_as_the_core_can_read_it(tmp_path):
     nes = zipped(tmp_path / "Tiny Tank (World).zip", {"Tiny Tank (World).nes": b"NES\x1a"})
     assert games.launch_path(str(nes), "game.libretro.nestopia", str(tmp_path / "temp")).startswith("zip://")
-    sega = zipped(tmp_path / "Rally (Europe).zip", {"Rally (Europe).md": b"x" * 64})
+    rom = cartridge(0x100, b"SEGA MEGA DRIVE", size=0x400)
+    sega = zipped(tmp_path / "Rally (Europe).zip", {"Rally (Europe).md": rom})
     unpacked = games.launch_path(str(sega), "game.libretro.genplus", str(tmp_path / "temp"))
-    assert unpacked == str(tmp_path / "temp" / "Rally (Europe).md") and Path(unpacked).read_bytes() == b"x" * 64
+    assert unpacked == str(tmp_path / "temp" / "Rally (Europe).md") and Path(unpacked).read_bytes() == rom
     arcade = zipped(tmp_path / "gridlee.zip", {"a.bin": b"x"})
     assert games.launch_path(str(arcade), "game.libretro.fbneo", str(tmp_path / "temp")) == str(arcade)
     assert games.launch_path(str(tmp_path / "plain.nes"), "game.libretro.nestopia", "unused") == \
