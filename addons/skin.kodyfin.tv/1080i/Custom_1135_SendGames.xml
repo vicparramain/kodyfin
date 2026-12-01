@@ -232,6 +232,9 @@
         <textcolor>meta</textcolor>
         <label>$LOCALIZE[31874]</label>
         <visible>String.IsEmpty(Window(Home).Property(kodyfin.sendgames.address)) + !String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),nonet) + !String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),failed)</visible>
+        <animation type="WindowOpen" reversible="false">
+          <effect type="fade" start="0" end="100" delay="600" time="200"/>
+        </animation>
       </control>
       <control type="label">
         <left>48</left>
@@ -243,6 +246,7 @@
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31875]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),nonet)</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
       </control>
       <control type="label">
         <left>48</left>
@@ -254,6 +258,7 @@
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31876]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),failed)</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
       </control>
 
       <!-- What arrives. Before anything: where games go -->
@@ -266,12 +271,14 @@
         <textcolor>meta</textcolor>
         <label>$LOCALIZE[31866]</label>
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),ready)</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
       </control>
       <!-- While a file comes: RECIBIENDO 3 DE 15, its size so far, its name, its bar in the accent (a
            ranges control reads the service's "0,<percent>", numbers only, from 1 %: a fill narrower than
            its round ends cannot be round) -->
       <control type="group">
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),receiving)</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
         <control type="label">
           <left>48</left>
           <top>552</top>
@@ -325,6 +332,7 @@
       <!-- A batch has come: how many, with the accent's check, while Kodyfin puts them in place -->
       <control type="group">
         <visible>String.IsEqual(Window(Home).Property(kodyfin.sendgames.state),done)</visible>
+        <animation effect="fade" start="0" end="100" time="160">Visible</animation>
         <control type="image">
           <left>48</left>
           <top>560</top>
