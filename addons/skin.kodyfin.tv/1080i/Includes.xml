@@ -1517,7 +1517,17 @@
        lets the picture go then (CGUIImage's AllocateOnDemand); and each page takes the other of two
        sets of pictures than the page before it (kodyfin.artslot, the plugin's fastpage.art_slot), as
        Back to a kept page lists within Kodi's wait and no frame shows the page hidden between them.
-       The next page's pictures come in over the page's ground. -->
+       The next page's backdrop fades in over the page's ground once it is ready, whenever that is
+       (the image's fadetime: Kodi starts it as the picture arrives, so a late one on the Streamer
+       fades in late, never pops). Two things stood in its way (the user, 1 December 2026: the art
+       "se recarga con un marco extraño"): the tone drew under every backdrop, a box of colour
+       until the picture came; and the scrims faded in with the pictures, but Kodi fades a layer by
+       fading each control in it, so a scrim at half its alpha over a picture at half its own let
+       the picture's straight left and bottom edges through, a frame round the art (at x 520 and
+       y 820 a quarter of the picture showed half way through the fade, where the scrims hide it
+       whole once they are in). Now the tone shows only for a title with no backdrop, and the
+       scrims never fade: they are the ground over the ground until a picture comes under them, and
+       they stay whole while the pictures fade out as the window closes (each picture's PageClose). -->
   <include name="PagePictures">
     <param name="shown"/>
     <param name="height"/>
@@ -1527,6 +1537,7 @@
     <param name="logo_height"/>
     <param name="title_away"/>
     <definition>
+      <!-- The tone, for a title with no backdrop -->
       <control type="image">
         <left>520</left>
         <top>0</top>
@@ -1534,8 +1545,9 @@
         <height>$PARAM[height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
-        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a) + String.IsEmpty(Container.Property(kodyfin.fanart))</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1546,7 +1558,7 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a)</visible>
-        <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1555,8 +1567,9 @@
         <height>$PARAM[height]</height>
         <texture background="true">$INFO[Container.Property(kodyfin.tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
-        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
+        <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b) + String.IsEmpty(Container.Property(kodyfin.fanart))</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <control type="image">
         <left>520</left>
@@ -1567,7 +1580,7 @@
         <aspectratio>scale</aspectratio>
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b)</visible>
-        <include>PagePictureIn</include>
+        <include>PageClose</include>
       </control>
       <!-- A stronger left scrim than Inicio's, with mockup 33's stops, so the meta line and its age
            badge read over a bright backdrop. Stretched from the board's 1000 px to 1300: at 1000
@@ -1580,7 +1593,6 @@
         <height>$PARAM[height]</height>
         <texture colordiffuse="ground">scrims/page-left.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <control type="image">
         <left>0</left>
@@ -1589,7 +1601,6 @@
         <height>$PARAM[scrim_height]</height>
         <texture colordiffuse="ground">scrims/hero-bottom.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <!-- Under the clock (mockup 48): the ground from .6 to clear in 150 px, so the clock reads
            over a bright backdrop -->
@@ -1600,7 +1611,6 @@
         <height>150</height>
         <texture colordiffuse="ground">scrims/bar-top.png</texture>
         <visible>$PARAM[shown]</visible>
-        <include>PagePictureIn</include>
       </control>
       <!-- The clear logo, in place of the title's name (PageTitle). Kodi sets text lower than CSS:
            the logo keeps clear of the clock's line (it ends at 94), its box starts at 104. It fades with
@@ -1615,6 +1625,7 @@
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),a) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
         <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
       <control type="image">
@@ -1627,11 +1638,13 @@
         <fadetime>300</fadetime>
         <visible>$PARAM[shown] + String.IsEqual(Container.Property(kodyfin.artslot),b) + String.IsEqual(Container.Property(kodyfin.titlemode),logo)</visible>
         <include>PagePictureIn</include>
+        <include>PageClose</include>
         <animation effect="fade" start="100" end="0" time="240" condition="$PARAM[title_away]">Conditional</animation>
       </control>
     </definition>
   </include>
-  <!-- Each picture fades in with its page (the page's group fades so) -->
+  <!-- The tone and the logo fade in with their page (the page's group fades so); the backdrop fades
+       in by its fadetime, from the moment it is ready -->
   <include name="PagePictureIn">
     <animation effect="fade" start="0" end="100" time="200">Visible</animation>
   </include>

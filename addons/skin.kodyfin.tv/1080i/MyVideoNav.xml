@@ -30,9 +30,9 @@
     </control>
 
     <!-- ===================== Movie page (mockup 13) ===================== -->
-    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
+    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures); each picture
+         fades out as the window closes, its scrims staying whole -->
     <control type="group">
-      <include>PageClose</include>
       <include content="Rise"><param name="offset" value="0,-430"/><param name="condition" value="Control.HasFocus(805) | Control.HasFocus(810)"/></include>
       <control type="group">
         <include content="Rise"><param name="offset" value="0,-460"/><param name="condition" value="Control.HasFocus(810) + $EXP[PageHasSaga]"/></include>
@@ -330,9 +330,9 @@
     </control>
 
     <!-- ===================== Series page (mockup 14) ===================== -->
-    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures) -->
+    <!-- Its pictures, in a layer of their own that moves as the page does (PagePictures); each picture
+         fades out as the window closes, its scrims staying whole -->
     <control type="group">
-      <include>PageClose</include>
       <include content="Rise"><param name="offset" value="0,-440"/><param name="condition" value="Control.HasFocus(801) | Control.HasFocus(811)"/></include>
       <control type="group">
         <include content="Rise"><param name="offset" value="0,-318"/><param name="condition" value="Control.HasFocus(811)"/></include>
