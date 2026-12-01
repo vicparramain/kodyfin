@@ -76,10 +76,12 @@
           <aspectratio>keep</aspectratio>
           <texture>$INFO[Window(Home).Property(kodyfin.sendgames.qr)]</texture>
         </control>
+        <!-- Centred under the card, wider than it: the PC's 1600x900 window rounds JetBrains Mono's 19 px to 12 px
+             a character, and "o apunta la cámara del móvil" (308 px on the TV) lost its last word there -->
         <control type="label">
-          <left>48</left>
+          <left>22</left>
           <top>496</top>
-          <width>328</width>
+          <width>380</width>
           <height>24</height>
           <align>center</align>
           <aligny>center</aligny>
