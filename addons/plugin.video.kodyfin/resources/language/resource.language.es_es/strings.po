@@ -1214,3 +1214,8 @@ msgstr "España"
 msgctxt "#30954"
 msgid "World"
 msgstr "Mundial"
+
+# Juegos when empty: where its games go, as the TV's file apps name it
+msgctxt "#30955"
+msgid "Internal storage › Juegos"
+msgstr "Almacenamiento interno › Juegos"

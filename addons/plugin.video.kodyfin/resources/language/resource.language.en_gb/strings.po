@@ -1222,3 +1222,8 @@ msgstr ""
 msgctxt "#30954"
 msgid "World"
 msgstr ""
+
+# Juegos when empty: where its games go, as the TV's file apps name it
+msgctxt "#30955"
+msgid "Internal storage › Juegos"
+msgstr ""
