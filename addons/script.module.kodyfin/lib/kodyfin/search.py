@@ -3,7 +3,8 @@
 Pure: no Kodi. The Buscar window (service.kodyfin) passes the clients, the server index,
 the texts and the times, and fills its lists with what comes back.
 
-- Query: what was typed on the 7x4 keyboard (letters with ñ, or the 123 page), Espacio and Borrar.
+- Query: what was typed on the 7x4 keyboard (letters with ñ, or the 123 page), Espacio, Borrar and
+  Borrar todo.
 - Pacer: one search 300 ms after the last key that changed the term; each search gets a
   generation number, and the answers of an older one are dropped.
 - Run: a search under way, its rows (Películas, Series, Personas) worked out at once.
@@ -69,6 +70,14 @@ class Query(object):
         if not self.text:
             return False
         self.text = self.text[:-1]
+        return True
+
+    def erase(self):
+        """Borrar todo (and a long press of OK on Borrar): the whole query, the page of keys staying. True
+        when there was something to erase."""
+        if not self.text:
+            return False
+        self.text = ""
         return True
 
     def replace(self, text):

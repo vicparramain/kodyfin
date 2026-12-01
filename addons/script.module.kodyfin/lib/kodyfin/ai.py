@@ -15,7 +15,9 @@ candidate shares with one of them; the same fields of the candidates, and for th
 reason their card from the server's metadata (kodyfin.reasons: runtime or seasons and episodes,
 TMDb's rating, director or creator and three actors, the country, the premise in a sentence, the
 links to what was watched); the names Gemini gave the last days' themed rows (so it gives new
-ones), and for Buscar the request itself. Never the server's address, user names, tokens, ids or
+ones), and for Buscar the request itself, with titles of the user's services after the server's: their
+title, year, type, genres and TMDb rating, and their premise from TMDb's overview (the user's choice of
+1 December 2026: outside_entry). Never the server's address, user names, tokens, ids or
 file details: candidates go as local numbers (1..N), mapped back here, and whatever number Gemini
 gives outside the list is dropped, as only what is on the server may show. Every reason is checked
 against what was sent (kodyfin.reasons.settle). Logs name counts, tokens and times, never a title
@@ -69,6 +71,10 @@ SHORT_FILM = reasons.SHORT_FILM
 SHORT_EPISODE = reasons.SHORT_EPISODE
 ASK_HISTORY = 30  # and of the history, only the most recent
 ASK_LIMIT = 20  # titles it answers at most
+# Buscar's request with titles of the user's services after the server's candidates: of those, chosen apart
+# («servicios», ASK_THEIRS at most), as among 150 of the server's Gemini filled its 20 with them alone (two live
+# requests of 1 December 2026, with and without the premises)
+ASK_THEIRS = 6
 REQUEST_LIMIT = 200  # characters of a request
 REASON_LIMIT = 70  # characters a reason keeps at most; the plugin cuts it to its lines
 GENRES_SENT = 3  # genres per title
@@ -402,14 +408,18 @@ def title_entry(title, copy_id=None, first=()):
 def outside_entry(found):
     """A title of the user's services (kodyfin.outside) among the themed rows' candidates, after the
     server's: in the prompt only its title, year, type, genres and TMDb rating (describe's "score"), as
-    for any title; the card the plugin shows travels beside them in the input ("card"), never sent. Its
-    key and id are its type and TMDb id ("Movie:603"), which no copy of the server has."""
+    for any title, and for Buscar's request its premise too (kodyfin.searchservices.premise, from TMDb's
+    overview: the user's choice of 1 December 2026), which only Buscar's entries carry; the card the plugin
+    shows travels beside them in the input ("card"), never sent. Its key and id are its type and TMDb id
+    ("Movie:603"), which no copy of the server has."""
     key = "{}:{}".format(found["kind"], found["tmdb"])
     entry = {"title": " ".join((found.get("title") or "").split()), "year": found.get("year") or None,
              "kind": found["kind"], "genres": list(found.get("genres") or [])[:GENRES_SENT], "key": key, "id": key,
              "card": found}
     if found.get("rating"):
         entry["score"] = round(float(found["rating"]), 1)
+    if found.get("premise"):
+        entry["premise"] = found["premise"]
     return entry
 
 
@@ -1244,15 +1254,30 @@ def series_note(wish, candidates):
                               either=_listed(gaps, " o de ").replace("», «", "», de «"), filed="archiva " + filed)
 
 
-def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
+# The last numbered titles are on the user's services (Buscar with them): chosen apart, so the server's never
+# crowd them out, and only those that fit
+ASK_THEIRS_TASK = ("Los títulos del {first} al {last} no están aquí: están en sus plataformas. En «titulos» elige "
+                   "solo del 1 al {mine}, y aparte, en «servicios», hasta {count} del {first} al {last} que encajen "
+                   "tan bien como los de «titulos», el que mejor encaje primero, con su motivo como los demás. Si "
+                   "ninguno encaja, deja «servicios» vacío.")
+
+
+def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT, theirs=0):
     """(system, prompt, schema) of a Buscar request: Gemini says whether it describes one title
     («titulo»: which, by its own knowledge, and the numbered titles like it) or a mood («ganas»: the
-    numbered titles that fit). wish (read_wish's): a genre series never carry adds series_note."""
+    numbered titles that fit). wish (read_wish's): a genre series never carry adds series_note. theirs: how
+    many of the last candidates are titles of the user's services, which Gemini chooses apart («servicios»:
+    ASK_THEIRS at most), its other picks staying among the server's."""
     request = " ".join((request or "").replace("«", "\"").replace("»", "\"").split())[:REQUEST_LIMIT]
     numbered_lines = [line(entry, number) for number, entry in enumerate(candidates, 1)]
+    theirs = max(0, min(theirs, len(candidates)))
+    mine = len(candidates) - theirs
     parts = [history_block(history, ASK_HISTORY), CANDIDATES_HEADING + "\n" + "\n".join(numbered_lines),
-             ASK_TASK.format(request=request, limit=min(limit, len(candidates)),
-                             similar=min(SIMILAR_LIMIT, len(candidates)))]
+             ASK_TASK.format(request=request, limit=min(limit, mine or len(candidates)),
+                             similar=min(SIMILAR_LIMIT, mine or len(candidates)))]
+    if theirs and mine:
+        parts.append(ASK_THEIRS_TASK.format(first=mine + 1, last=len(candidates), mine=mine,
+                                            count=min(ASK_THEIRS, theirs)))
     note = series_note(wish, candidates)
     if note:
         parts.append(note)
@@ -1267,6 +1292,9 @@ def ask_prompt(request, history, candidates, wish=None, limit=ASK_LIMIT):
                              "seguro": {"type": "boolean"},
                              "titulos": _picked(len(candidates), limit)},
               "required": ["pide", "busca", "seguro", "titulos"]}
+    if theirs and mine:
+        schema["properties"]["servicios"] = _picked(len(candidates), min(ASK_THEIRS, theirs))
+        schema["required"].append("servicios")
     return ASK_SYSTEM, "\n\n".join(parts), schema
 
 
@@ -1305,18 +1333,25 @@ def guesses_of(data, this_year=None, request=""):
     return found
 
 
-def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None):
-    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(); wish: what
-    the request was read as (aisearch.wish), for series_note. A request with no candidates still goes:
-    it may name a title."""
-    system, prompt, schema = ask_prompt(request, history, candidates, wish)
+def ask(client, request, history, candidates, budget=ASK_BUDGET, wish=None, theirs=0):
+    """Buscar's request: Reply(picks, guesses, sure, answer). candidates: Pool.entries(), and theirs of the
+    user's services after them (outside_entry), chosen apart; wish: what the request was read as
+    (aisearch.wish), for series_note. A request with no candidates still goes: it may name a title. The
+    picks: the server's first, then those of the user's services, each list checked to its own numbers."""
+    theirs = max(0, min(theirs, len(candidates)))
+    mine = len(candidates) - theirs
+    system, prompt, schema = ask_prompt(request, history, candidates, wish, theirs=theirs if mine else 0)
     answer = client.generate(system, prompt, schema, max_output=1536, budget=budget)
     guesses = guesses_of(answer.data, request=request)
-    picks = [{"id": entry["id"], "reason": reason, "entry": entry}
-             for entry, reason in reasons.settle(numbered(answer.data.get("titulos"), 1, candidates), history,
-                                                 request=request, fits=fits_in(CARD_REASON))]
     limit = SIMILAR_LIMIT if guesses else ASK_LIMIT
-    return Reply(picks[:limit], guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
+    if theirs and mine:
+        server = numbered(answer.data.get("titulos"), 1, candidates[:mine])[:limit]
+        found = server + numbered(answer.data.get("servicios"), mine + 1, candidates[mine:])[:ASK_THEIRS]
+    else:
+        found = numbered(answer.data.get("titulos"), 1, candidates)[:limit]
+    picks = [{"id": entry["id"], "reason": reason, "entry": entry}
+             for entry, reason in reasons.settle(found, history, request=request, fits=fits_in(CARD_REASON))]
+    return Reply(picks, guesses, bool(guesses) and answer.data.get("seguro") is True, answer)
 
 
 # ----- the cache: written by the service, read by the plugin -----------------------------

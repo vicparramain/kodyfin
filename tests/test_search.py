@@ -2,6 +2,7 @@
 
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -70,6 +71,89 @@ def test_delete_takes_the_last_character_and_stops_at_nothing():
     assert query.delete() and query.text == "m"
     assert query.delete() and query.text == ""
     assert not query.delete()
+
+
+def test_borrar_todo_empties_the_query_and_keeps_the_page():
+    query = search.Query("quiero una serie donde la magia sea el tema central")
+    query.digits = True
+    assert query.erase() and query.text == "" and query.term() == ""
+    assert query.digits  # the 123 page stays on show
+    assert not query.erase()  # nothing to erase: no search goes out again
+
+
+def window_tree():
+    import xml.etree.ElementTree as ET
+    return ET.parse(Path(__file__).resolve().parent.parent / "addons/skin.kodyfin.tv/1080i/script-kodyfin-search.xml")
+
+
+def params(include):
+    return {param.get("name"): param.get("value") for param in include.iter("param")}
+
+
+def test_the_keys_above_the_grid_lead_down_to_the_columns_under_them_and_back_up():
+    """Mic, Espacio, Borrar todo and Borrar (with the mic, on Android) and Espacio, Borrar todo and Borrar
+    (without): each key above the grid spans the letter keys from its first to its last (the columns Down
+    returns to), lies over them, and the top letter row's Up reaches the key over each column."""
+    tree = window_tree()
+    above = {params(include)["id"]: params(include) for include in tree.iter("include")
+             if include.get("content") == "SearchKey"}
+    letters = {params(include)["id"]: params(include) for include in tree.iter("include")
+               if include.get("content") == "SearchKeyEdit"}
+    for android, keys in ((True, ("401", "402", "404", "403")), (False, ("412", "414", "413"))):
+        covered = []
+        for key in keys:
+            found = above[key]
+            assert found["visible"] == ("System.Platform.Android" if android else "!System.Platform.Android")
+            first, last = int(found["first"]), int(found["last"])
+            columns = list(range(first, last + 1))
+            covered += columns
+            left, width = int(found["left"]), int(found["width"])
+            for column in columns:  # the key spans the letters under it
+                letter_left = int(letters[str(column)]["left"])
+                assert left <= letter_left and letter_left + 64 <= left + width, (key, column)
+                assert letters[str(column)]["up_android" if android else "up"] == key, (key, column)
+        assert covered == list(range(4100, 4107)), android
+    assert above["404"]["label"] == above["414"]["label"] == "$LOCALIZE[31162]"  # Borrar todo, the keyboard's
+    assert above["403"]["label"] == above["413"]["label"] == ""  # Borrar: its icon, drawn by the window
+
+
+def test_borrar_todo_is_one_of_the_windows_keys():
+    import re
+    source = (Path(__file__).resolve().parent.parent / "addons/plugin.video.kodyfin/resources/lib/searchwindow.py"
+              ).read_text(encoding="utf-8")
+    assert re.search(r"^CLEAR = \(404, 414\)", source, re.M)
+    assert "KEYBOARD = KEYS + (MIC,) + SPACE + DELETE + CLEAR" in source
+
+
+def test_a_two_line_query_shows_whole_above_the_underline():
+    """Kodi sets a textbox line's baseline at its top plus the font's ascent and the next one its line height
+    lower (Inter: 1.21 em times the font's linespacing), and cuts what passes the textbox: the second line's
+    deepest glyphs (g, p, q, y, ¿) must end inside it and above the field's underline (the TV cut the g of
+    "magia" with the textbox from 146, 1 December 2026). The one-line query is a label of 56 px in a 76 px
+    grouplist (lint_skin.py checks grouplists)."""
+    import xml.etree.ElementTree as ET
+    import sys
+    tools = Path(__file__).resolve().parent.parent / "tools"
+    sys.path.insert(0, str(tools))
+    try:
+        import lint_skin
+    finally:
+        sys.path.remove(str(tools))
+    tree = window_tree()
+    box = next(control for control in tree.iter("control") if control.get("type") == "textbox"
+               and "kodyfin.search.longquery" in (control.findtext("label") or ""))
+    top, height = float(box.findtext("top")), float(box.findtext("height"))
+    fonts = ET.parse(Path(__file__).resolve().parent.parent / "addons/skin.kodyfin.tv/1080i/Font.xml")
+    font = next(node for node in fonts.iter("font") if node.findtext("name") == box.findtext("font"))
+    size, spacing = float(font.findtext("size")), float(font.findtext("linespacing") or 1)
+    assert font.findtext("filename").startswith("Inter")
+    ascent, _, deepest = lint_skin.FONT_DEPTHS["Inter"]
+    second_line_bottom = top + 1.21 * size * spacing + (ascent + deepest) * size
+    underline = next(control for control in tree.iter("control") if control.get("type") == "image"
+                     and control.findtext("height") == "2" and control.findtext("width") == "496")
+    assert second_line_bottom <= top + height
+    assert second_line_bottom <= float(underline.findtext("top")) - 1
+    assert top >= 120  # under the top bar and the window's top: the first line's accents whole
 
 
 def test_a_query_holds_a_spoken_request():
