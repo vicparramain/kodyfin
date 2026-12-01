@@ -18,10 +18,12 @@ import xbmcgui
 
 from kodyfin import apps
 from resources.lib import appsrow
+# Window(Home) and conditions without the GUI lock: Mover waits for Inicio's row reading HOME, which also
+# gives back the row's version appsrow.save has just written (the same HOME)
+from resources.lib.nolock import HOME, holds
 
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-appmove.xml"
-HOME = xbmcgui.Window(10000)
 BAND, ARROWS, HOLDER, ROW = 10, 20, 50, 100
 # Inicio's geometry (Rows.xml, AppsIncludes.xml): the row's title at 514 under the carousel, 454 without;
 # tiles 344 apart from 96, five in view; the focus walks a row of five (movement 4)
@@ -58,8 +60,7 @@ class MoveWindow(xbmcgui.WindowXMLDialog):
         string = xbmcaddon.Addon(PLUGIN).getLocalizedString
         self.title = string(MOVING).format(name=self.items[package].label)
         self.line = string(MOVE_LINE)
-        carousel = xbmc.getCondVisibility("Integer.IsGreater(Container(5050).NumItems,0) + "
-                                          "!Skin.HasSetting(kodyfin.hiderow.pick)")
+        carousel = holds("Integer.IsGreater(Container(5050).NumItems,0) + !Skin.HasSetting(kodyfin.hiderow.pick)")
         self.top = TOP_CAROUSEL if carousel else TOP_HERO
 
     def onInit(self):

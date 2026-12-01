@@ -36,12 +36,11 @@ import traceback
 
 import xbmc
 import xbmcaddon
-import xbmcgui
 import xbmcvfs
 
 from kodyfin import ai, jellyfin, logo, playing, present, recap, subtitletext, tracks
+from resources.lib.nolock import HOME, holds  # Window(Home) and conditions without the GUI lock
 
-HOME = xbmcgui.Window(10000)
 PLUGIN = "plugin.video.kodyfin"
 PROFILE = "special://profile/addon_data/{}/".format(PLUGIN)
 JELLYCON_ID = "plugin.video.jellycon-currently_playing_id"
@@ -209,7 +208,7 @@ class Recaps(object):
         if not playing or playing.item_id != item_id:
             self.clear()
             playing = self.begin(item_id)
-        if playing.item is None or HOME.getProperty(RESUMING) or xbmc.getCondVisibility("Player.Paused"):
+        if playing.item is None or HOME.getProperty(RESUMING) or holds("Player.Paused"):
             return
         try:
             position = player.getTime()
@@ -281,7 +280,7 @@ class Recaps(object):
         if position - playing.seen_from > OFFER_WITHIN:
             playing.offered = True  # too late: what the household watches has moved on
             return
-        if not xbmc.getCondVisibility(FREE):
+        if not holds(FREE):
             return
         found = playing.offer
         publish("kodyfin.recap.", {"want": found["wanted"], "title": found["name"],
