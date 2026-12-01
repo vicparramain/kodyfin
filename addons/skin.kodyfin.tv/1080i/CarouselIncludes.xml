@@ -22,7 +22,12 @@
   <expression name="CarouselFading">!String.IsEmpty(Window(Home).Property(kodyfin.car.fade))</expression>
 
   <!-- A pick's backdrop, from the top of the screen to where Seguir viendo starts; a tone where the
-       server has none -->
+       server has none. Its foot fades into the page through its own alpha (masks/carousel-foot.png,
+       tools/skin_assets.py inicio), as a scrim of the ground over it did: that faded with it as the
+       carousel and the hero took turns (Kodi fades a group control by control), and the picture's foot
+       at 900 showed through as a line across Inicio (the user, 1 December 2026: "un marco raro en toda
+       la app"). A picture with no edge shows none. The left and top scrims stay (Carousel): they end on
+       the screen's edges or at nothing. -->
   <include name="CarouselArt">
     <param name="item"/>
     <definition>
@@ -31,7 +36,7 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture>$INFO[$PARAM[item].Property(tone),fallback/tone-,.jpg]</texture>
+        <texture diffuse="masks/carousel-foot.png">$INFO[$PARAM[item].Property(tone),fallback/tone-,.jpg]</texture>
         <aspectratio>stretch</aspectratio>
         <visible>String.IsEmpty($PARAM[item].Art(fanart))</visible>
       </control>
@@ -40,7 +45,7 @@
         <top>0</top>
         <width>1920</width>
         <height>900</height>
-        <texture background="true">$INFO[$PARAM[item].Art(fanart)]</texture>
+        <texture background="true" diffuse="masks/carousel-foot.png" scalediffuse="false">$INFO[$PARAM[item].Art(fanart)]</texture>
         <aspectratio>scale</aspectratio>
       </control>
     </definition>
@@ -203,6 +208,9 @@
       <animation effect="fade" start="0" end="100" time="240">Visible</animation>
       <animation effect="fade" start="100" end="0" time="240">Hidden</animation>
       <control type="group">
+        <!-- Once the next pick has faded in whole, this one goes (120 ms) before the list moves on:
+             under the next one's foot, which fades into the page, its own foot showed through -->
+        <animation effect="fade" start="100" end="0" delay="600" time="120" reversible="false" condition="$EXP[CarouselFading]">Conditional</animation>
         <include content="CarouselArt"><param name="item" value="Container(5050).ListItem"/></include>
       </control>
       <control type="group">
@@ -227,13 +235,13 @@
           <top>0</top>
           <width>1920</width>
           <height>900</height>
-          <texture background="true">$INFO[Container(5050).ListItem.Art(fanart)]</texture>
+          <texture background="true" diffuse="masks/carousel-foot.png" scalediffuse="false">$INFO[Container(5050).ListItem.Art(fanart)]</texture>
           <aspectratio>scale</aspectratio>
           <fadetime>300</fadetime>
         </control>
       </control>
-      <!-- The scrims: the left for the text, the top for the bar and the clock, the foot into the
-           ground where Seguir viendo starts -->
+      <!-- The scrims: the left for the text, the top for the rail and the clock; the foot is the
+           pictures' own (CarouselArt) -->
       <control type="image">
         <left>0</left>
         <top>0</top>
@@ -247,13 +255,6 @@
         <width>1920</width>
         <height>200</height>
         <texture colordiffuse="ground">scrims/carousel-top.png</texture>
-      </control>
-      <control type="image">
-        <left>0</left>
-        <top>560</top>
-        <width>1920</width>
-        <height>340</height>
-        <texture colordiffuse="ground">scrims/carousel-bottom.png</texture>
       </control>
       <control type="group">
         <include>CarouselKeySlide</include>

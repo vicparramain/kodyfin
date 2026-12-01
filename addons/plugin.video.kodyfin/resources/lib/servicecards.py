@@ -111,7 +111,9 @@ def item(card, found_cards, localised, strings):
     listed = Item(card.title, offscreen=True)
     if card.image:
         # The app's picture on the card, cropped to it as Kodyfin's landscape art is. Not behind the hero,
-        # which keeps its tone: the picture is a card's, and its own title came out huge and soft there
+        # which shows the page's ground for it: the picture is a card's, and its own title came out huge
+        # and soft there (and the tone the hero kept until 1 December 2026 was a box of colour as large
+        # as the hero, which the next backdrop crossed as a rectangle: Home.xml)
         listed.setArt({"landscape": card.image, "thumb": card.image})
     listed.setProperties({
         "kind": "service", "service": name, "package": card.package, "launch": apps.card_launch(card),
