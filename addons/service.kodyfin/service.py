@@ -93,8 +93,10 @@ load.
 
 Inicio's Aplicaciones (resources/lib/homeapps.py, kodyfin.apps): the row's file kept in step with what is
 installed (the companion APK's apps.json, else Kodi's own listing of Android apps) at start, when Kodi comes
-back to the front and when the companion says it looked again; the companion's handshake and messages
-(Home, a card to play, its files new); the focus waiting on an app's tile as Kodi comes back from it.
+back to the front and when the companion says it looked again; a companion from 0.7.0 syncs by itself (its
+status.json) and is asked nothing, an older one is asked to look (its SyncActivity); the companion's
+handshake and messages (Home, a card to play, its files new); the focus waiting on an app's tile as Kodi
+comes back from it.
 
 Ponme al día and ¿Qué me he perdido? (resources/lib/recaps.py, kodyfin.recap): what plays gets its
 dialogue fetched in the background and the OSD's pill; the pill and the recap dialog ask through

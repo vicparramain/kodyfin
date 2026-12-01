@@ -7,7 +7,7 @@ result as Window(Home) properties kodyfin.np.<key> (PlayerIncludes.xml reads the
 """
 
 from . import fit, genres, pages
-from .present import clean_title, duration_text, rating_text
+from .present import clean_title, duration_text, episode_reference, rating_text
 
 TICKS_PER_SECOND = 10000000
 
@@ -59,10 +59,9 @@ def describe(item, texts, series=None):
 
     if episode:
         title = clean_title(item.get("SeriesName") or series.get("Name"), None)[0]
-        season, number = item.get("ParentIndexNumber"), item.get("IndexNumber")
-        numbered = season is not None and number is not None
+        reference = episode_reference(item, texts.episode_ref, texts)  # what the server numbered
         line = episode_line(item, texts, LINE)
-        eyebrow = _eyebrow(title, [texts.episode_ref.format(season=season, episode=number)] if numbered else [], texts)
+        eyebrow = _eyebrow(title, [reference] if reference else [], texts)
         heading = name or title
         aired = pages.date_text(item.get("PremiereDate"), texts)
         directors = _names(item, "Director")  # two at most
@@ -359,8 +358,8 @@ def episode_line(episode, texts, box=None):
     not fit."""
     if not episode:
         return ""
-    season, number = episode.get("ParentIndexNumber"), episode.get("IndexNumber")
-    parts = [texts.season_episode.format(season=season, episode=number)] if None not in (season, number) else []
+    reference = episode_reference(episode, texts.season_episode, texts)  # 'E4' without a season
+    parts = [reference] if reference else []
     name = episode.get("Name") or ""
     if name and box:
         font, size, room = box
