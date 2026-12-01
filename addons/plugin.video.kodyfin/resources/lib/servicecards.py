@@ -70,6 +70,20 @@ class Found(object):
         and those hidden here (kodyfin.apps.service_cards)."""
         return apps.service_cards(self.cards, self.services, shown_titles, self.labels, hidden)
 
+    def without_server_titles(self, index):
+        """Less the cards of titles the server has (the user's rule: a title Jellyfin has never shows as a
+        service's), as the server index finds them for certain (kodyfin.apps.server_has: the same title,
+        type and, when the card gives one, year, one title only, outside the libraries Kodyfin never
+        shows). One query for every card. Returns how many went."""
+        from kodyfin import rows
+        patterns = [apps.like_pattern(card.title) for card in self.cards]
+        copies = index.titles_like(patterns)
+        hidden = index.library_ids(rows.HIDDEN_LIBRARIES)
+        before = len(self.cards)
+        self.cards = [card for card, pattern in zip(self.cards, patterns)
+                      if not pattern or not apps.server_has(card, copies, hidden)]
+        return before - len(self.cards)
+
 
 def found(addon, folder):
     """The other services' cards that could show, or None: with Ajustes' switch off, without the
@@ -84,7 +98,8 @@ def found(addon, folder):
     from kodyfin import providers
     cache = providers.load(os.path.join(folder, providers.FILENAME))
     services = providers.chosen(providers.parse_choices(addon.getSetting("services")), providers.installed_of(cache))
-    if not services:
+    cards = [card for card in cards if apps.in_services(card, services, labels)]
+    if not cards:
         return None
     return Found(cards, labels, services, providers.logos_of(cache))
 

@@ -202,3 +202,43 @@ def test_the_long_press_opens_it_or_hides_it_until_new_activity(kodi, tmp_path, 
                         "Container(5000).ListItem.Label": "Sombras de Triana",
                         "Container(5000).ListItem.Property(service)": "Netflix"})
     assert servicecards.focused()["title"] == "Sombras de Triana"  # infolabels only: no GUI lock taken
+
+def server_index(tmp_path, copies):
+    """A server index holding these copies ((id, library, type, title, year), each its own title but those
+    sharing an id's stem) and the libraries' names, as the service writes them."""
+    from kodyfin import serverindex
+    index = serverindex.ServerIndex(str(tmp_path / serverindex.FILENAME))
+    with index.db:
+        for item_id, library, item_type, title, year in copies:
+            index.db.execute("INSERT INTO items (id, library, type, title, year, grp) VALUES (?, ?, ?, ?, ?, ?)",
+                             (item_id, library, item_type, title, year, "group-" + item_id.split("-")[0]))
+        for library, name in (("pelis", "Películas"), ("series", "Series"), ("estrenos", "Estrenos cine")):
+            index.db.execute("INSERT INTO libraries (id, name, type, built, synced) VALUES (?, ?, 'Movie', '', '')",
+                             (library, name))
+    return index
+
+
+def test_a_title_the_server_has_never_shows_as_a_services(kodi, tmp_path):
+    servicecards, seen, profile = kodi
+    companion(profile, [entry("El Último Verano", last=9), entry("Sombras de Triana", episode="T1 E3", last=8),
+                        entry("Dune (2021)", last=7), entry("Matrix", last=6), entry("Cierzo", last=5),
+                        entry("Estreno", last=4)])
+    seen.settings["services"] = "netflix:1"
+    addon = sys.modules["xbmcaddon"].Addon()
+    # No index (the service has not built it yet): today's rule, Kodyfin's cards' titles alone
+    found = servicecards.found(addon, str(profile))
+    assert len(found.kept([], {})) == 6
+    index = server_index(tmp_path, [
+        ("verano-1", "pelis", "Movie", "El último verano", 2024), ("verano-2", "k4", "Movie", "El último verano", 2024),
+        ("triana", "series", "Movie", "Sombras de Triana", 2024),  # the same title, a film: not the series
+        ("dune84", "pelis", "Movie", "Dune", 1984), ("dune21", "pelis", "Movie", "Dune", 2021),
+        ("matrix99", "pelis", "Movie", "Matrix", 1999), ("matrix21", "pelis", "Movie", "Matrix", 2021),
+        ("estreno", "estrenos", "Movie", "Estreno", 2026)])  # only where Kodyfin never shows it
+    try:
+        assert found.without_server_titles(index) == 2
+    finally:
+        index.close()
+    # The film in two libraries is one title: it goes. Dune (2021) is the one of that year: it goes. Matrix,
+    # with no year, could be either: it stays, as do the series the server has only as a film, a title it
+    # lacks and the one only its cinema library holds
+    assert [card.title for card in found.kept([], {})] == ["Sombras de Triana", "Matrix", "Cierzo", "Estreno"]
