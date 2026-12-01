@@ -1484,7 +1484,7 @@ def build_rows():
 
     def row(list_id):
         item = "Container({}).ListItem.".format(list_id)
-        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)", "tone": item + "Property(tone)",
+        return {"art": item + "Art(fanart)", "logo": item + "Art(clearlogo)",
                 "title": item + "Label", "rating": item + "Property(rating)", "meta": item + "Property(meta)",
                 "plot": item + "Property(plot)", "size": item + "Property(titlesize)",
                 "upcoming": item + "Property(upcoming)", "upcomingref": item + "Property(upcomingref)",
@@ -1521,7 +1521,6 @@ def build_rows():
 
     lines.append("  <!-- ===== Hero ===== -->")
     variable("HeroArt", "art")
-    variable("HeroTone", "tone", "$INFO[{},fallback/tone-,.jpg]")
     variable("HeroLogo", "logo")
     variable("HeroTitle", "title")
     variable("HeroRating", "rating")
