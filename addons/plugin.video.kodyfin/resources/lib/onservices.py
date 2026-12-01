@@ -32,7 +32,9 @@ WATCH = PROFILE + providers.FILENAME
 DISMISSED = PROFILE + "dismissed.json"  # kodyfin.dismissed.FILENAME
 INDEX = PROFILE + serverindex.FILENAME
 SEARCHES = 30  # TMDb's answers kept, by term
-DISCOVER_PAGES = 2  # pages of discover a kind for a request, asked at once: the server has many of the first
+# Pages of discover a kind for a request, asked at once, and again the next ones for a kind they leave short:
+# a big server has most of what is popular (on the PC's, 68 of the 80 comedies on three services)
+DISCOVER_PAGES, DISCOVER_ROUNDS = 2, 2
 SHOWN_WAIT = 20  # s the requests of where to watch wait at most for the library's rows (a server that never
 # answers): the search they were for is long gone by then
 # s from a search going out before TMDb is asked where to watch its titles: a word typed on the remote, a key
@@ -229,8 +231,9 @@ class Services(object):
     def ai_candidates(self, wish, catalog):
         """The user's services' titles a request may get, for Gemini's candidates after the library's
         (kodyfin.searchservices.ai_candidates): discover by what the request was read as (wish), for the
-        kinds it admits, DISCOVER_PAGES pages each, all at once. [] without services, for a short request
-        or when TMDb or the server index cannot say."""
+        kinds it admits, DISCOVER_PAGES pages each, all at once, then the next pages of a kind the server
+        has too many of to leave its share, DISCOVER_ROUNDS times at most. [] without services, for a short
+        request or when TMDb or the server index cannot say."""
         if not self.active():
             return []
         like = catalog.titles.get(wish.like) if wish.like else None
@@ -255,14 +258,26 @@ class Services(object):
             except (tmdb.TmdbError, ValueError) as error:
                 log("my services' titles: {}".format(error), xbmc.LOGWARNING)
                 return []
-        tasks = [(step, page) for step in plan for page in range(1, DISCOVER_PAGES + 1)]
-        pages = jobs.each(one, tasks, at_once=len(tasks))
-        answers = [[found for (step, _), page in zip(tasks, pages) if step is wanted for found in page]
-                   for wanted in plan]
-        server = self.server_has([(found["kind"], found["id"]) for answer in answers for found in answer])
-        if server is None:
-            return []
-        return searchservices.ai_candidates(answers, time.strftime("%Y-%m-%d"), server, self.put_aside())
+        today, put_aside = time.strftime("%Y-%m-%d"), self.put_aside()
+        share = searchservices.AI_CANDIDATES // len(plan)
+        answers, server, short = [[] for _ in plan], set(), list(range(len(plan)))
+        for round_ in range(DISCOVER_ROUNDS):
+            first = round_ * DISCOVER_PAGES + 1
+            tasks = [(place, page) for place in short for page in range(first, first + DISCOVER_PAGES)]
+            pages = jobs.each(lambda task: one((plan[task[0]], task[1])), tasks, at_once=len(tasks))
+            for (place, _), page in zip(tasks, pages):
+                answers[place] += page
+            found = self.server_has([(card["kind"], card["id"]) for answer in answers for card in answer])
+            if found is None:
+                return []
+            server |= found
+            # A kind short of its share asks its next pages, unless TMDb has no more (a page came short)
+            short = [place for place in short if all(len(page) >= 20 for (at, _), page in zip(tasks, pages)
+                                                     if at == place)
+                     and len(searchservices.ai_candidates([answers[place]], today, server, put_aside)) < share]
+            if not short:
+                break
+        return searchservices.ai_candidates(answers, today, server, put_aside)
 
     def checked(self, found):
         """found (the AI's picks of the user's services' titles) as entries, those one of the user's

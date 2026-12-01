@@ -257,3 +257,19 @@ def test_the_searchs_answer_serves_the_ais_title_check(kodi):
     services.search("algo de verano")
     assert services.searched("Algo de  Verano")[0]["id"] == "900001"  # by its plain words
     assert client.asked("search") == [("algo de verano",)]
+
+
+def test_a_kind_the_server_has_most_of_asks_the_next_pages(kodi):
+    full = {page: [card(900000 + page * 100 + n, "Comedia {}".format(n)) for n in range(20)] for page in (1, 2)}
+    client = FakeTmdb(discover={("Movie", 1): full[1], ("Movie", 2): full[2],
+                                ("Movie", 3): [card(900301, "Comedia nueva")], ("Movie", 4): []})
+    kodi.index.has = {("Movie", item["id"]) for page in full.values() for item in page}
+    found = made(kodi, client).ai_candidates(ai.read_wish("una peli para reír"), types.SimpleNamespace(titles={}))
+    assert [entry["tmdb"] for entry in found] == ["900301"]
+    assert sorted(call[-1] for call in client.asked("discover")) == [1, 2, 3, 4]
+    # A kind with its share after the first pages asks no more
+    client = FakeTmdb(discover={("Movie", 1): full[1], ("Movie", 2): full[2]})
+    kodi.index.has = set()
+    assert len(made(kodi, client).ai_candidates(ai.read_wish("una peli para reír"),
+                                                 types.SimpleNamespace(titles={}))) == 20
+    assert sorted(call[-1] for call in client.asked("discover")) == [1, 2]
