@@ -541,16 +541,22 @@ def first_after(events, kind, pressed, test=lambda match: True):
 def summarise(name, transition, context, pressed, reached, focus_log, focus_ids, lines, marks):
     """The run's steps, in ms from the key (Kodi's own key line when the log has it)."""
     events = parse_log(lines)
-    key_at = first_after(events, "key", pressed - 0.5)
-    origin = key_at if key_at is not None and abs(key_at - pressed) < 0.5 else pressed
+    # The log was read from just before the key: its first key line is the key, in Kodi's own clock (the
+    # TV's may stand apart from this computer's). Log steps count from it, this computer's from the send.
+    key_at = next((seconds for seconds, _, kind, _ in events if kind == "key"), None)
+    origin = key_at if key_at is not None else pressed
     steps = {}
 
     def note(step, seconds):
         if seconds is not None and step not in steps:
             steps[step] = round((seconds - origin) * 1000)
 
-    if key_at is not None:
-        steps["key_lag_ms"] = round((key_at - pressed) * 1000)
+    def note_here(step, seconds):
+        if seconds is not None and step not in steps:
+            steps[step] = round((seconds - pressed) * 1000)
+
+    if key_at is not None and isinstance(dev.TARGET, dev.Pc):
+        steps["key_lag_ms"] = round((key_at - pressed) * 1000)  # one clock on the PC
     note("activate", first_after(events, "activate", origin) or first_after(events, "previous", origin))
     old_gone = None
     if transition.window:
@@ -599,8 +605,10 @@ def summarise(name, transition, context, pressed, reached, focus_log, focus_ids,
     # The focus where the transition leads (focus_ids, a page's buttons or the row it came back to), on the
     # page's own listing for a page, or else where it settled: the first sample from which it stays on its
     # last control
+    listed_after = own["steps"].get("listed") - origin if own and own["steps"].get("listed") else None
     after_key = [(moment, control) for moment, control, _, current in focus_log if moment >= pressed
-                 and (current or transition.opens != "page")]
+                 and (transition.opens != "page" or (current and (listed_after is None
+                                                                  or moment - pressed >= listed_after)))]
     focus_at = next((moment for moment, control in after_key if control in focus_ids), None) if focus_ids else None
     if focus_ids and focus_at is None and after_key and after_key[-1][1] not in ("", "?", "9900"):
         final = after_key[-1][1]
@@ -610,13 +618,13 @@ def summarise(name, transition, context, pressed, reached, focus_log, focus_ids,
                 steps["focus_on"] = final
                 break
     lost = [moment for moment, control in after_key if control == ""]
-    note("focus", focus_at)
+    note_here("focus", focus_at)
     if lost:
         steps["focus_none_ms"] = round(len(lost) * FOCUS_PERIOD["pc" if isinstance(dev.TARGET, dev.Pc) else "tv"]
                                        * 1000)
-    note("done", reached)
+    note_here("done", reached)
     for key, value in marks.items():
-        steps["frame_" + key] = round(value + (pressed - origin) * 1000)
+        steps["frame_" + key] = round(value)
     return {"transition": name, "steps": steps, "rows": rows, "kind": context.get("kind"),
             "cold": bool(context.get("forgot") is not None), "forgot": context.get("forgot"),
             "target": dev.TARGET.label}
