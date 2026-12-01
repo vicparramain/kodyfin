@@ -94,6 +94,21 @@
     <font><name>mono32</name><filename>JetBrainsMono-Medium.ttf</filename><size>32</size></font>
     <!-- The clock, top right, 15 % over the mockups' as the user asked -->
     <font><name>barclock</name><filename>JetBrainsMono-Medium.ttf</filename><size>42</size></font>
+    <!-- The player's panels and overlays, a type scale of their own about a quarter over the pages'
+         (the user on the TV, 1 December 2026: "en reproducción, el reparto también se ve muy
+         pequeño"): read at a glance over the video, from the sofa. PlayerIncludes.xml's panels and
+         kodyfin.playing, chapters and recap measure their lines at these sizes. -->
+    <font><name>osdheading</name><filename>Inter-SemiBold.ttf</filename><size>44</size></font>
+    <font><name>osdname</name><filename>Inter-SemiBold.ttf</filename><size>30</size></font>
+    <font><name>osdlabel</name><filename>Inter-Medium.ttf</filename><size>30</size></font>
+    <font><name>osdrating</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
+    <font><name>osdbody</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.24</linespacing></font>
+    <font><name>osdmeta</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
+    <font><name>osdhint</name><filename>JetBrainsMono-Medium.ttf</filename><size>21</size></font>
+    <font><name>osdcaps</name><filename>JetBrainsMono-Medium.ttf</filename><size>21</size><style>uppercase</style></font>
+    <font><name>osdbadge</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>18</size></font>
+    <font><name>osdbadgecaps</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>21</size><style>uppercase</style></font>
+    <font><name>mono28</name><filename>JetBrainsMono-Medium.ttf</filename><size>28</size></font>
     <font><name>mono24</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
     <font><name>mono22</name><filename>JetBrainsMono-Medium.ttf</filename><size>22</size></font>
     <font><name>mono19</name><filename>JetBrainsMono-Medium.ttf</filename><size>19</size></font>
