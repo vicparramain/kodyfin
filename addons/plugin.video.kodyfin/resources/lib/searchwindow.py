@@ -705,6 +705,7 @@ class SearchWindow(xbmcgui.WindowXML):
                     continue
                 focused = self.focus() == list_id
                 selected = control.getSelectedPosition()
+                selected -= 1 if position < selected else 0  # the same title, or the one after it
                 control.removeItem(position)  # Kodi selects the row's first title again (append)
                 if focused and control.size() and selected > 0:
                     control.selectItem(min(selected, control.size() - 1))
