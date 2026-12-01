@@ -74,6 +74,11 @@ body{margin:0}
 <div class="digit" style="left:{{d.x}}px; top:330px">{{d.n}}</div>
 </sc-for>
 <p class="abs" style="left:892px; top:376px; width:260px; font:400 19px/26px 'Inter', sans-serif; color:var(--quiet)">Solo vale mientras ves esta pantalla</p>
+<!-- For a phone (Chrome on Android 16 asks for "dispositivos cercanos" before it opens the page): under the code,
+     quiet, until a browser pairs while the dialog shows -->
+<sc-if value="{{view === 'ready'}}" hint-placeholder-val="{{false}}">
+<p class="abs" style="left:424px; top:474px; width:728px; font:400 22px/33px 'Inter', sans-serif; color:var(--quiet)">En el móvil, si el navegador pide acceso a la red local o a dispositivos cercanos, acéptalo.</p>
+</sc-if>
 
 <!-- What arrives: what the page sends now, or what the last batch left -->
 <sc-if value="{{view === 'ready'}}" hint-placeholder-val="{{false}}">
