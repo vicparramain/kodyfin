@@ -10,10 +10,11 @@ def on_app_tile():
 
 
 def on_service_card():
-    """The focus on another service's card in Seguir viendo: its menu needs neither the router nor a login."""
+    """The focus on another service's card in Seguir viendo (Home's 5000, the one control of that id): its
+    menu needs neither the router nor a login. Infolabels only, which take no GUI lock."""
     import xbmc
 
-    return xbmc.getCondVisibility("Window.IsActive(home) + Control.HasFocus(5000)") and \
+    return xbmc.getInfoLabel("System.CurrentControlId") == "5000" and \
         xbmc.getInfoLabel("Container(5000).ListItem.Property(kind)") == "service"
 
 
