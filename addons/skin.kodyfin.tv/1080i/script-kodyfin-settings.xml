@@ -4,12 +4,25 @@
      Sections on the left (100, filled by Python), the focused one's settings on the right: a
      preview, a little dimmed, while the sections have the focus; Right or OK goes in, Left or
      Back comes out. Rows with a value open our select dialog, switches flip with OK. Python sets
-     what the rows show in the window's properties kodyfin.set.*. The top of the screen is the
-     top bar's: Up from the sections will reach it there (mockups 50 to 53). -->
+     what the rows show in the window's properties kodyfin.set.*. The rail is on the left (board L43):
+     Left or Back from the sections reach it, on Ajustes. -->
 <window>
-  <defaultcontrol always="false">100</defaultcontrol>
+  <!-- Kodi focuses the default control before Python fills the window (onInit), and the sections
+       (100) are empty until then: it logged "Control 100 ... can't" at every opening. This hidden
+       button takes that first focus; onInit puts it on the sections once they are there. -->
+  <defaultcontrol always="false">99</defaultcontrol>
+  <!-- Opened from the rail (kodyfin.rail.stay): the focus on Ajustes' icon from the first frame, where
+       Kodi put it on the window's last control (settingswindow.py clears the stay) -->
+  <onload condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">SetFocus(9005)</onload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
+    <control type="button" id="99">
+      <visible allowhiddenfocus="true">false</visible>
+      <onleft>noop</onleft>
+      <onright>noop</onright>
+      <onup>noop</onup>
+      <ondown>noop</ondown>
+    </control>
     <include>SettingsBackground</include>
     <!-- The clock under the content: its corner scrim is for artwork, and would shade the
          rows that reach the top right -->
@@ -17,125 +30,125 @@
     <control type="group">
       <include>SettingsOpen</include>
       <control type="label">
-        <left>96</left>
-        <top>124</top>
+        <left>168</left>
+        <top>118</top>
         <width>800</width>
-        <height>52</height>
+        <height>60</height>
         <aligny>center</aligny>
-        <font>heading</font>
+        <font>ajheading</font>
         <textcolor>text</textcolor>
         <label>$LOCALIZE[31005]</label>
       </control>
 
-      <!-- ===== Sections: 440x64, 8 apart; the focused one white, the one on show at 10 % while
-           its settings have the focus. Seven, each layout's 72 within the list's height: Kodi counts
-           the items that fit by their layouts, and would scroll one away to show a seventh cut short ===== -->
-      <!-- Nine sections of 72 px, all in view -->
+      <!-- ===== Sections: 440x76 from 168 beside the rail (board L43), 8 apart; the focused one white, the one on show at 10 % while
+           its settings have the focus. Nine, each layout's 84 within the list's height: Kodi counts
+           the items that fit by their layouts, and would scroll one away to show one cut short ===== -->
       <control type="list" id="100">
-        <left>96</left>
-        <top>212</top>
+        <left>168</left>
+        <top>200</top>
         <width>440</width>
-        <height>648</height>
+        <height>756</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
-        <onup>9005</onup>
+        <onup>noop</onup>
+        <onleft>9005</onleft>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),accounts)">210</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),home)">220</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),playback)">230</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),display)">240</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),apps)">2601</onright>
-        <itemlayout width="440" height="72">
+        <itemlayout width="440" height="84">
           <control type="image">
-            <left>22</left>
-            <top>19</top>
-            <width>26</width>
-            <height>26</height>
+            <left>24</left>
+            <top>23</top>
+            <width>30</width>
+            <height>30</height>
             <texture colordiffuse="meta">$INFO[ListItem.Property(icon),settings/section-,.png]</texture>
           </control>
           <control type="label">
-            <left>66</left>
-            <width>320</width>
-            <height>64</height>
+            <left>76</left>
+            <width>304</width>
+            <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
-            <font>label</font>
+            <font>ajsection</font>
             <textcolor>meta</textcolor>
             <label>$INFO[ListItem.Label]</label>
           </control>
           <control type="image">
-            <left>398</left>
-            <top>22</top>
-            <width>20</width>
-            <height>20</height>
+            <left>392</left>
+            <top>26</top>
+            <width>24</width>
+            <height>24</height>
             <texture colordiffuse="meta">settings/external.png</texture>
             <visible>String.IsEqual(ListItem.Property(external),true)</visible>
           </control>
         </itemlayout>
-        <focusedlayout width="440" height="72">
+        <focusedlayout width="440" height="84">
           <control type="image">
             <width>440</width>
-            <height>64</height>
+            <height>76</height>
             <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
             <visible>Control.HasFocus(100)</visible>
           </control>
           <control type="image">
             <width>440</width>
-            <height>64</height>
+            <height>76</height>
             <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
             <visible>!Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>22</left>
-            <top>19</top>
-            <width>26</width>
-            <height>26</height>
+            <left>24</left>
+            <top>23</top>
+            <width>30</width>
+            <height>30</height>
             <texture colordiffuse="ink">$INFO[ListItem.Property(icon),settings/section-,.png]</texture>
             <visible>Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>22</left>
-            <top>19</top>
-            <width>26</width>
-            <height>26</height>
+            <left>24</left>
+            <top>23</top>
+            <width>30</width>
+            <height>30</height>
             <texture colordiffuse="text">$INFO[ListItem.Property(icon),settings/section-,.png]</texture>
             <visible>!Control.HasFocus(100)</visible>
           </control>
           <control type="label">
-            <left>66</left>
-            <width>320</width>
-            <height>64</height>
+            <left>76</left>
+            <width>304</width>
+            <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
-            <font>button</font>
+            <font>ajrow</font>
             <textcolor>ink</textcolor>
             <label>$INFO[ListItem.Label]</label>
             <visible>Control.HasFocus(100)</visible>
           </control>
           <control type="label">
-            <left>66</left>
-            <width>320</width>
-            <height>64</height>
+            <left>76</left>
+            <width>304</width>
+            <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
-            <font>button</font>
+            <font>ajrow</font>
             <textcolor>text</textcolor>
             <label>$INFO[ListItem.Label]</label>
             <visible>!Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>398</left>
-            <top>22</top>
-            <width>20</width>
-            <height>20</height>
+            <left>392</left>
+            <top>26</top>
+            <width>24</width>
+            <height>24</height>
             <texture colordiffuse="ink">settings/external.png</texture>
             <visible>String.IsEqual(ListItem.Property(external),true) + Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>398</left>
-            <top>22</top>
-            <width>20</width>
-            <height>20</height>
+            <left>392</left>
+            <top>26</top>
+            <width>24</width>
+            <height>24</height>
             <texture colordiffuse="text">settings/external.png</texture>
             <visible>String.IsEqual(ListItem.Property(external),true) + !Control.HasFocus(100)</visible>
           </control>
@@ -143,10 +156,10 @@
       </control>
 
       <control type="image">
-        <left>576</left>
-        <top>212</top>
+        <left>636</left>
+        <top>200</top>
         <width>1</width>
-        <height>770</height>
+        <height>790</height>
         <texture colordiffuse="panelline">white.png</texture>
       </control>
 
@@ -519,23 +532,26 @@
           <include>AjustesPaneMotion</include>
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31431]"/><param name="line" value="$LOCALIZE[31440]"/></include>
           <control type="label">
-            <left>640</left>
-            <top>306</top>
+            <left>700</left>
+            <top>310</top>
             <width>800</width>
-            <height>24</height>
+            <height>30</height>
             <aligny>center</aligny>
-            <font>eyebrow</font>
+            <font>ajeyebrow</font>
             <textcolor>quiet</textcolor>
             <label>$INFO[Window.Property(kodyfin.set.appscount)]</label>
           </control>
-          <control type="list" id="2601">
-            <left>636</left>
-            <top>336</top>
-            <width>1110</width>
-            <!-- As tall as the tiles before AjustesAppLayouts' zoom: a list clips what it draws to its
-                 own rect in its items' coordinates before their zoom, which cut the tiles in half -->
-            <height>190</height>
+          <!-- The tiles from 700, 196 apart: five whole and the sixth peeking at the edge; the focus walks
+               to the fifth and never onto the one the edge cuts, the row sliding under it after that
+               (a fixedlist's movement of 4, Inicio's rows' way); the list 4 px out for the ring -->
+          <control type="fixedlist" id="2601">
+            <left>696</left>
+            <top>348</top>
+            <width>1104</width>
+            <height>107</height>
             <orientation>horizontal</orientation>
+            <focusposition>0</focusposition>
+            <movement>4</movement>
             <scrolltime tween="cubic" easing="out">200</scrolltime>
             <onup>noop</onup>
             <ondown>2602</ondown>
@@ -545,14 +561,14 @@
           </control>
           <!-- The tile's caption, under it (Python moves it): its name and place, or how it moves -->
           <control type="label" id="2608">
-            <left>560</left>
-            <top>432</top>
+            <left>638</left>
+            <top>463</top>
             <width>300</width>
-            <height>26</height>
+            <height>30</height>
             <align>center</align>
             <aligny>center</aligny>
             <scroll>false</scroll>
-            <font>hint</font>
+            <font>ajhint</font>
             <textcolor>body</textcolor>
             <label>$INFO[Window.Property(kodyfin.set.appcaption)]</label>
           </control>
@@ -564,10 +580,10 @@
             <ondown>noop</ondown>
           </control>
           <control type="grouplist" id="260">
-            <left>640</left>
-            <top>470</top>
+            <left>700</left>
+            <top>508</top>
             <width>1100</width>
-            <height>64</height>
+            <height>70</height>
             <orientation>horizontal</orientation>
             <itemgap>14</itemgap>
             <onup>2601</onup>
@@ -578,11 +594,11 @@
             <include content="AjustesAppButton"><param name="id" value="2603"/><param name="label" value="$LOCALIZE[31449]"/><param name="note" value="$LOCALIZE[31451]"/></include>
           </control>
           <control type="grouplist" id="261">
-            <left>616</left>
-            <top>566</top>
+            <left>676</left>
+            <top>602</top>
             <width>1120</width>
-            <height>400</height>
-            <itemgap>8</itemgap>
+            <height>380</height>
+            <itemgap>10</itemgap>
             <orientation>vertical</orientation>
             <onleft>100</onleft>
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31443]"/></include>
@@ -613,20 +629,20 @@
           <include>AjustesPaneMotion</include>
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31450]"/><param name="line" value=""/></include>
           <control type="textbox">
-            <left>640</left>
-            <top>240</top>
+            <left>700</left>
+            <top>256</top>
             <width>1060</width>
-            <height>80</height>
-            <font>body22</font>
+            <height>72</height>
+            <font>ajbody</font>
             <textcolor>meta</textcolor>
             <label>$LOCALIZE[31452]</label>
           </control>
           <control type="grouplist">
-            <left>616</left>
-            <top>330</top>
+            <left>676</left>
+            <top>344</top>
             <width>1120</width>
-            <height>420</height>
-            <itemgap>8</itemgap>
+            <height>500</height>
+            <itemgap>10</itemgap>
             <orientation>vertical</orientation>
             <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31453]"/><param name="help" value="$LOCALIZE[31454]"/></include>
             <include content="AjustesAndroidRow"><param name="label" value="$LOCALIZE[31455]"/><param name="help" value="$LOCALIZE[31456]"/></include>
@@ -642,11 +658,11 @@
           <include>AjustesPaneMotion</include>
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31281]"/><param name="line" value="$LOCALIZE[31302]"/></include>
           <control type="textbox">
-            <left>640</left>
-            <top>312</top>
+            <left>700</left>
+            <top>320</top>
             <width>1060</width>
-            <height>120</height>
-            <font>body22</font>
+            <height>140</height>
+            <font>ajbody</font>
             <textcolor>meta</textcolor>
             <label>$LOCALIZE[31303]</label>
           </control>
@@ -658,29 +674,29 @@
           <include>AjustesPaneMotion</include>
           <include content="AjustesPaneHeading"><param name="title" value="$LOCALIZE[31134]"/><param name="line" value="$INFO[System.AddonTitle(plugin.video.kodyfin)] $INFO[System.AddonVersion(plugin.video.kodyfin)]"/></include>
           <control type="image">
-            <left>640</left>
+            <left>700</left>
             <top>320</top>
             <width>246</width>
             <height>32</height>
             <texture>logos/tmdb.png</texture>
           </control>
           <control type="textbox">
-            <left>640</left>
-            <top>372</top>
+            <left>700</left>
+            <top>380</top>
             <width>1060</width>
-            <height>64</height>
-            <font>body24</font>
+            <height>76</height>
+            <font>ajbody28</font>
             <textcolor>body</textcolor>
             <label>$LOCALIZE[31135]</label>
           </control>
           <!-- Trakt's notice (its API Use Policy), as the dialog says it -->
           <control type="label">
-            <left>640</left>
-            <top>452</top>
+            <left>700</left>
+            <top>470</top>
             <width>1060</width>
-            <height>32</height>
+            <height>36</height>
             <aligny>center</aligny>
-            <font>body22</font>
+            <font>ajbody</font>
             <textcolor>meta</textcolor>
             <label>$LOCALIZE[31549]</label>
           </control>
@@ -688,19 +704,19 @@
       </control>
 
       <control type="label">
-        <left>96</left>
-        <top>1000</top>
-        <width>1600</width>
-        <height>24</height>
+        <left>168</left>
+        <top>1002</top>
+        <width>1700</width>
+        <height>30</height>
         <aligny>center</aligny>
-        <font>hint</font>
+        <font>ajhint</font>
         <textcolor>quiet</textcolor>
         <label>$VAR[AjustesHint]</label>
       </control>
     </control>
-    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
-         Ajustes; Down and Back return to 100 -->
-    <include content="TopBar">
+    <!-- The rail, Ajustes its place on show (Kodi's settings are part of it): Left and Back from the
+         sections reach its Ajustes; Right and Back return to them (settingswindow.py takes Back) -->
+    <include content="Rail">
         <param name="settings_here" value="true"/>
         <param name="down" value="100"/>
         <param name="back_if" value="false"/>

@@ -447,8 +447,8 @@ def build_textures():
         save(white(Image.fromarray(np.clip(outer - inner, 0, 255).astype(np.uint8), "L")), f"shapes/{name}.png")
 
     # Focus ring: 4 px white ring outside the artwork's corner radius (9-slice, border = r + 6).
-    # 16: Inicio's apps; 7: the same tiles in Ajustes, at 146/320 of their size
-    for r in (7, 12, 14, 16, 22, 56):
+    # 16: Inicio's apps; 9: Ajustes' (AJUSTES_TILE)
+    for r in (9, 12, 14, 16, 22, 56):
         size = 2 * (r + 6) + 8
         outer = np.asarray(rounded_mask(size, size, r + 4), np.int16)
         inner = np.asarray(rounded_mask(size, size, r, inset=4), np.int16)
@@ -501,7 +501,7 @@ def build_textures():
     clock.putalpha(Image.fromarray(alpha, "L"))
     save(clock, "scrims/screensaver-clock.png")
 
-    build_bar()
+    build_rail()
     for name, (strokes, width, fills) in ACTION_ICONS.items():
         save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
     save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
@@ -553,41 +553,17 @@ def build_textures():
     print("textures written to", MEDIA)
 
 
-# The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html, 15 % larger: the user found it small
-# on the TV): a pill per place, 60 px tall and round, its 30 px icon 21 px in, the label 14 px after
-# the icon and 25 px of room after the label.
-# A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
-# end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
-# one width in every look and its label starts 66 px in (TopBarPill in Includes.xml). Looks, as
-# (fill, icon): rest, no fill and the icon quiet; here, the place on show, the text colour at 10 %
-# and the icon in it; focus, the text colour and the icon in the ink. Rest and here are one colour
-# each, drawn white for the skin to tint with the mode's (meta, text); focus has two, baked, and
-# Claro has its own copy (media/light). Strokes 1.9 in the icon's 24 units, as the board's.
-BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 60, 30, 21, (65, 30), 1.9
-BAR_LOOKS = {"rest": (None, (255, 255, 255)), "here": ((255, 255, 255, 26), (255, 255, 255)),
-             "focus": (TEXT_INK + (255,), INK)}
-BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
+# The rail (boards L41 to L43, Rail in Includes.xml): each place's icon, 32 px of line 1.8 of its 24
+# units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
+# the focus's white pill), so the modes and Claro need no copies
+RAIL_ICON, RAIL_STROKE = 32, 1.8
+RAIL_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
 
 
-def bar_pill(shapes, fill, ink):
-    """One look of a place's pill (BAR_LOOKS): its fill, None for none, and its icon's colour.
-    Colours stay whole where the fill fades out at the round ends, so no dark rim shows."""
-    w, h = BAR_BORDER[0] + 8 + BAR_BORDER[1], BAR_HEIGHT
-    image = Image.new("RGBA", (w, h), (fill or ink)[:3] + (0,))
-    if fill:
-        alpha = np.asarray(rounded_mask(w, h, h / 2), np.float32) * fill[3] / 255
-        image.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
-    tinted = Image.new("RGBA", (BAR_ICON, BAR_ICON), ink + (255,))
-    tinted.putalpha(icon(BAR_ICON, shapes, width=BAR_STROKE).getchannel("A"))
-    image.alpha_composite(tinted, (BAR_ICON_LEFT, (h - BAR_ICON) // 2))
-    return image
-
-
-def build_bar():
-    """The top bar's pills: media/bar/<place>-<look>.png."""
-    for place, name in BAR_PLACES.items():
-        for look, (fill, ink) in BAR_LOOKS.items():
-            save(bar_pill(ICONS[name], fill, ink), "bar/{}-{}.png".format(place, look))
+def build_rail():
+    """The rail's icons: media/rail/<place>.png."""
+    for place, name in RAIL_PLACES.items():
+        save(icon(RAIL_ICON, ICONS[name], width=RAIL_STROKE), "rail/{}.png".format(place))
 
 
 # Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)
@@ -808,10 +784,10 @@ ROW_LABEL_TOP = 454
 # A row title's 40 px and its descenders: Inter's g reaches 42.5 px down at 32 px (Kodi sets the
 # baseline at the font's bounding box, 1.11 em, and a grouplist clips at its height)
 ROW_TITLE_ROOM = 48
-# The content's left margin since the top bar took the rail's place (mockup 47): 96, 5 % of the
-# width, as on Netflix and Google TV. A list sits 4 px further left (its layouts leave that room
-# for the focus ring) and runs to the right edge.
-CONTENT_LEFT = 96
+# The content's left margin beside the rail (boards L41 to L43): 168, the rail's 112 and a 56 px
+# gutter. A list sits 4 px further left (its layouts leave that room for the focus ring) and runs to
+# the right edge.
+CONTENT_LEFT = 168
 ROW_LIST_LEFT, ROW_LIST_WIDTH = CONTENT_LEFT - 4, 1920 - (CONTENT_LEFT - 4)
 Row = namedtuple("Row", "id kind title path ready hide")
 PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
@@ -913,7 +889,7 @@ FEEDS_OTHERS = {LIBRARIES_LIST}
 # so the focus stops at the sixth; see Home.xml) and its layouts
 INICIO_KINDS = {
     # The apps: tiles of 320x180 (Android TV's banners), 24 px apart, title to title 264 (under the
-    # carousel the title at 514, Seguir viendo's at 778, its captions ending at 1068). Five show
+    # carousel the title at 506, Seguir viendo's at 770, its captions ending at 1060). Five show
     # whole, the fifth ending at 1792, the sixth peeking: the focus walks along a row of five or
     # fewer, and in a longer one stays at its first place until the row's last five (movement 4),
     # never on the tile the edge cuts
@@ -999,8 +975,8 @@ SERVICE_OPEN = ("NotifyAll(service.kodyfin,card.$INFO[ListItem.Property(package)
                 "StartAndroidActivity($INFO[ListItem.Property(launch)])")
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
-# Up from the first row with something, and Back from its first title: the top bar on Inicio, the
-# place on show (mockup 43; TopBar in Includes.xml). Left at a row's first title does nothing.
+# Left from a row's first title, and Back at the end of Inicio's way back (the first row's first
+# title, or Ver ficha): the rail on Inicio, the place on show (board L42; Rail in Includes.xml)
 INICIO_BAR = 9003
 # Back on a row below the first: Home's hidden button that sends the focus to the first row
 INICIO_TO_FIRST = 5092
@@ -1110,9 +1086,10 @@ def inicio(lines):
     # On show while it or the apps under it (L27) are the place last in focus
     lines.append('  <expression name="CarouselOn">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEqual(Window.Property(lastrow),{})] + $EXP[CarouselShown]]</expression>'.format(
         PICK_LIST, APPS_LIST))
-    # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet
-    lines.append('  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),{}) | String.IsEmpty(Window.Property(lastrow))] + $EXP[CarouselShown]]</expression>'.format(
-        PICK_LIST))
+    # Where Home's 9900 sends the focus to the carousel: the place last in focus, or none yet where
+    # there are no apps (Inicio opens on the first of them)
+    lines.append('  <expression name="CarouselTakes">[[String.IsEqual(Window.Property(lastrow),{}) | [String.IsEmpty(Window.Property(lastrow)) + !{}]] + $EXP[CarouselShown]]</expression>'.format(
+        PICK_LIST, APPS_THERE))
     lines.append('  <variable name="CarouselPath"><value condition="!{}">{}</value></variable>'.format(
         carousel_hidden, escape(CAROUSEL_PATH)))
     lines.append('  <include name="CarouselList">')
@@ -1136,8 +1113,8 @@ def inicio(lines):
     # Ver ficha: the one control of the carousel that takes the focus (mockup 108). OK opens the
     # pick's page; Left and Right go to the previous and next pick at once, stopping a fade under
     # way, and toggle kodyfin.car.key so the carousel's key animation plays for each press; Down
-    # goes to the first row with something (Kodi passes over empty rows by their own Down), Up and
-    # Back to the top bar. It shows only with the carousel (CarouselOn), fading with it, else it
+    # goes to the first row with something (Kodi passes over empty rows by their own Down), Back to
+    # the rail, on Inicio; Up nowhere: nothing is above it. It shows only with the carousel (CarouselOn), fading with it, else it
     # showed through behind the rows; hidden, it still takes the focus (Up from the first row, Back,
     # Home's 9900), and its focus puts the carousel back. Without picks, or switched off in Ajustes,
     # it is disabled, and the keys pass over it by its own navigation.
@@ -1160,7 +1137,7 @@ def inicio(lines):
                  '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
                  '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
                  '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
-                 '<onup>{}</onup>'.format(INICIO_BAR),
+                 '<onup>noop</onup>',
                  '<ondown>{}</ondown>'.format(ids[0])):
         lines.append('      ' + line)
     for side, step in (("left", -1), ("right", 1)):
@@ -1189,10 +1166,6 @@ def inicio(lines):
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
     lines.append('  <expression name="InicioBack">[$EXP[CarouselTakes] | {}]</expression>'.format(" | ".join(
         "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, shown(i)) for i in ids)))
-    # The top bar shows while the row last in focus is the first with something (the bar keeps it
-    # while it has the focus), or nothing has loaded yet; below, it fades out (mockup 46)
-    lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | $EXP[CarouselOn] | {}]</expression>'.format(
-        " | ".join("[String.IsEqual(Window.Property(lastrow),{0}) + $EXP[InicioFirst{0}]]".format(i) for i in ids)))
     # Up or Down will land somewhere: a row above, or below, that holds or is loading something
     # and is not hidden
     def can_take(i):
@@ -1292,7 +1265,9 @@ def inicio(lines):
                # while it is hidden would never load. Its room opens as it starts loading (the slides on
                # InicioEmpty), so the focus has a place meanwhile and the rows under it move only once.
                '  <animation effect="fade" start="100" end="0" time="200" condition="{}">Conditional</animation>'.format(none(list_id)),
-               '  <animation effect="fade" start="100" end="0" time="160" condition="Integer.IsGreater({},{})">Conditional</animation>'.format(row, k)]
+               # FadeAway: out as the rows rise past it, back in a moment after they come down (one-way
+               # tweens: a reversible fade played back runs late, and showed this row over the hero)
+               '  <include content="FadeAway"><param name="condition" value="Integer.IsGreater({},{})"/></include>'.format(row, k)]
         if kind in ROW_HINTS:
             # Where the ranking comes from (Top 10), how the pick is chosen or why (its reason, mockup
             # 101), who chose Elegidas para ti: beside the title, as at the row's right end it sat on
@@ -1341,9 +1316,9 @@ def inicio(lines):
             # Hidden, it never takes the focus, though it may still hold what it showed
             out.append('    <enable>!{}</enable>'.format(hidden(list_id)))
         # A row goes back to its first item as the focus leaves it, so every row is entered at
-        # its start (the user's choice); only Back from a page returns to the item left, and Up
-        # to the top bar keeps it, as Down comes back to it. Up from the first row with something
-        # reaches the bar: Kodi passes over the empty rows above, following their own Up.
+        # its start (the user's choice); only Back from a page returns to the item left. Up from
+        # the first row with something reaches Ver ficha, or nothing when the carousel is off
+        # (Kodi passes over the empty rows above, and Ver ficha disabled, by their own Up).
         if k:
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
             out.append('    <onup>{}</onup>'.format(focus[ids[k - 1]]))
@@ -1358,13 +1333,15 @@ def inicio(lines):
                                                          "!Integer.IsGreaterOrEqual({},{})".format(reach, k + 1))]
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
-        # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
-        # (a fixedlist runs onleft and onright only there, and wraps when nothing else is named)
-        out.append('    <onleft>noop</onleft>')
+        # Left at a row's first title goes to the rail (Inicio's icon), Right at its last does
+        # nothing: no row wraps, as on Netflix (a fixedlist runs onleft and onright only there, and
+        # wraps when nothing else is named)
+        out.append('    <onleft>{}</onleft>'.format(INICIO_BAR))
         out.append('    <onright>noop</onright>')
         # Back, as on Netflix: to this row's first item and to the first item of the first row
-        # with something (Home's 5092 knows which); from there to the top bar. Kodi reads all the
-        # conditions before it runs any action, so a row put back at its first item stays there.
+        # with something (Home's 5092 knows which); from there to Ver ficha and the rail. Kodi
+        # reads all the conditions before it runs any action, so a row put back at its first item
+        # stays there.
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + $EXP[CarouselShown]">SetFocus({1})</onback>'.format(
             list_id, PICK_CARD))
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + !$EXP[CarouselShown]">SetFocus({1})</onback>'.format(
@@ -1412,11 +1389,14 @@ def inicio(lines):
     guard = "String.IsEmpty({})".format(HOME_FOCUS)
     lines.append('  <include name="InicioFocus">')
     lines.append('    <onfocus condition="{} + $EXP[CarouselTakes]">SetFocus({})</onfocus>'.format(guard, PICK_CARD))
-    # Opening on the carousel before its picks have loaded (Kodi's start, a skin reload): the first
-    # row takes the focus meanwhile, and Timers.xml's carouselfirst gives it to the carousel once
-    # they have, unless a key came first
-    lines.append('    <onfocus condition="{} + [String.IsEmpty(Window.Property(lastrow)) | String.IsEqual(Window.Property(lastrow),{})] + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(
-        guard, PICK_LIST, carousel_hidden))
+    # Kodi's start: the apps' first tile, loaded or loading, straight away (never Ver ficha first)
+    lines.append('    <onfocus condition="{} + String.IsEmpty(Window.Property(lastrow)) + {}">SetFocus({},0,absolute)</onfocus>'.format(
+        guard, APPS_THERE, APPS_LIST))
+    # Opening on the carousel before its picks have loaded (a skin reload; Kodi's start without apps):
+    # the first row takes the focus meanwhile, and Timers.xml's carouselfirst gives it to the carousel
+    # once they have, unless a key came first
+    lines.append('    <onfocus condition="{} + [[String.IsEmpty(Window.Property(lastrow)) + !{}] | String.IsEqual(Window.Property(lastrow),{})] + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(
+        guard, APPS_THERE, PICK_LIST, carousel_hidden))
     for list_id in ids:
         lines.append('    <onfocus condition="{} + String.IsEqual(Window.Property(lastrow),{}) + {}">SetFocus({})</onfocus>'.format(
             guard, list_id, shown(list_id), focus[list_id]))
@@ -1438,12 +1418,15 @@ def inicio(lines):
         lines.append('    <onfocus condition="$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,{})</onfocus>'.format(list_id, k))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(lastrow,{})</onfocus>'.format(ids[0]))
     lines.append('    <onfocus condition="$EXP[InicioNothing]">SetProperty(kodyfin.home.row,0)</onfocus>')
-    # The carousel, last, so its lastrow wins: back to its first pick, and the place Inicio shows
+    # The carousel, last: back to its first pick; the place Inicio shows where there are no apps (with
+    # them, the apps' first tile, the first row with something, takes the focus under the carousel)
     lines.append('    <onfocus condition="Integer.IsGreater(Container({0}).CurrentItem,1)">Control.Move({0},-$INFO[Container({0}).CurrentItem])</onfocus>'.format(PICK_LIST))
     lines.append('    <onfocus condition="{1} + !Integer.IsEqual(Container({0}).CurrentItem,1)">Control.Move({0},1)</onfocus>'.format(PICK_LIST, has(PICK_LIST)))
     lines.append('    <onfocus>ClearProperty(kodyfin.car.fade,home)</onfocus>')
-    lines.append('    <onfocus condition="$EXP[CarouselShown]">SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST))
-    lines.append('    <onfocus condition="!$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(carousel_hidden))
+    lines.append('    <onfocus condition="$EXP[CarouselShown] + !{}">SetProperty(lastrow,{})</onfocus>'.format(APPS_THERE, PICK_LIST))
+    lines.append('    <onfocus condition="{} + !$EXP[InicioFirst{}]">SetProperty(lastrow,{})</onfocus>'.format(APPS_THERE, APPS_LIST, APPS_LIST))
+    lines.append('    <onfocus condition="{} + !$EXP[InicioFirst{}]">SetProperty(kodyfin.home.row,0)</onfocus>'.format(APPS_THERE, APPS_LIST))
+    lines.append('    <onfocus condition="!{} + !$EXP[CarouselShown] + !{}">SetProperty(kodyfin.carwant,1,home)</onfocus>'.format(APPS_THERE, carousel_hidden))
     lines.append("  </include>")
     return timer_conditions
 
@@ -1476,7 +1459,7 @@ def row_hint(kind, list_id=None):
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
 # Ver ficha's place on the carousel (mockup 108)
-CAROUSEL_BUTTON_TOP = 420
+CAROUSEL_BUTTON_TOP = 412
 def build_rows():
     """1080i/Rows.xml: the hero's values for every row, and Inicio's rows.
 
@@ -1575,16 +1558,23 @@ def build_rows():
     write_inicio_timers(conditions)
 
 
-# Inicio's carousel moves on by itself (Timers.xml's carousel): with Ver ficha focused, the picks
-# loaded and no fade under way, outside a dialog or the screensaver
-CAROUSEL_COUNTS = ("Window.IsActive(home) + Control.HasFocus({}) + Integer.IsGreater(Container({}).NumItems,1) + "
+# Inicio's carousel moves on by itself (Timers.xml's carousel): with Ver ficha or the apps under it
+# focused, the picks loaded and no fade under way, outside a dialog or the screensaver
+CAROUSEL_COUNTS = ("Window.IsActive(home) + [Control.HasFocus({}) | Control.HasFocus({})] + "
+                   "Integer.IsGreater(Container({}).NumItems,1) + "
                    "String.IsEmpty(Window(Home).Property(kodyfin.car.fade)) + !System.HasActiveModalDialog + "
-                   "!System.ScreenSaverActive").format(PICK_CARD, PICK_LIST)
-# Not while the carousel fades, nor in the second before a fade is due (8 s on the pick, 9 s since
-# the last key), so a row never starts loading as a fade starts; the fade itself waits for a row
-# that is loading
-CAROUSEL_FADE_DUE = ("Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),7) + "
-                     "System.IdleTime(8)")
+                   "!System.ScreenSaverActive").format(PICK_CARD, APPS_LIST, PICK_LIST)
+# The apps under the carousel have something, or are loading it: Inicio from its start (the remote's
+# Home, Kodi's start, the reset after hours) puts the focus on their first tile, not on Ver ficha (the
+# user's choice, 1 December 2026); a list that loads can take the focus
+APPS_THERE = "[Integer.IsGreater(Container({0}).NumItems,0) | Container({0}).IsUpdating]".format(APPS_LIST)
+# How long a pick stays before the next fades in (the user's 15 s, 1 December 2026; 8 before)
+CAROUSEL_SECONDS = 15
+# Not while the carousel fades, nor in the second before a fade is due (CAROUSEL_SECONDS on the pick,
+# a second more since the last key), so a row never starts loading as a fade starts; the fade itself
+# waits for a row that is loading
+CAROUSEL_FADE_DUE = ("Skin.TimerIsRunning(carousel) + Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),{}) + "
+                     "System.IdleTime({})").format(CAROUSEL_SECONDS - 1, CAROUSEL_SECONDS)
 
 
 def write_inicio_timers(conditions):
@@ -1639,7 +1629,7 @@ def write_inicio_timers(conditions):
               '    <onstop>SetProperty(kodyfin.hero.key,"$VAR[HeroKey]",home)</onstop>',
               "  </timer>",
               "  <!-- Inicio's carousel (mockup 108, CarouselIncludes.xml): with the focus on Ver ficha, 8 s on",
-              "       the same pick and 9 s since the last key (its dot starts filling a second after a key), the",
+              "       the same pick and {} s since the last key, the".format(CAROUSEL_SECONDS + 1),
               "       next pick fades in (kodyfin.car.fade, 600 ms); a second later the list moves on under it and",
               "       the fade ends. Leaving the carousel, a dialog or the screensaver stops the count; Left and",
               "       Right clear a fade under way, so the move never comes twice. The user's choice: the one",
@@ -1647,10 +1637,10 @@ def write_inicio_timers(conditions):
               "       row's arrival never halts it midway. -->",
               "  <timer>",
               "    <name>carousel</name>",
-              "    <description>Fade the carousel's next pick in after 8 s with no key</description>",
+              "    <description>Fade the carousel's next pick in after {} s with no key</description>".format(CAROUSEL_SECONDS),
               '    <start reset="true">{}</start>'.format(CAROUSEL_COUNTS),
-              "    <stop>![{}] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),8) + System.IdleTime(9) + !{}]</stop>".format(
-                  CAROUSEL_COUNTS, conditions["loading"]),
+              "    <stop>![{}] | [Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(carousel),{}) + System.IdleTime({}) + !{}]</stop>".format(
+                  CAROUSEL_COUNTS, CAROUSEL_SECONDS, CAROUSEL_SECONDS + 1, conditions["loading"]),
               '    <onstop condition="{}">SetProperty(kodyfin.car.fade,1,home)</onstop>'.format(CAROUSEL_COUNTS),
               "  </timer>",
               TIMERS_END]
@@ -1668,8 +1658,9 @@ def write_inicio_timers(conditions):
 # carousel's art, so what it draws stays dark in every mode (dark.surface, dark.line)
 APP_TILE, APP_RADIUS = (320, 180), 16
 APP_SURFACE, APP_LINE = (0x15, 0x17, 0x1C), (0x2E, 0x32, 0x3B)
-# Ajustes' Aplicaciones (board L23) draws Inicio's tiles at 146x82 (AjustesAppLayouts' zoom)
-AJUSTES_APP_SCALE = 146 / 320
+# Ajustes' Aplicaciones (board L23) draws its own tiles, 176x99 (half the companion's banners, so they
+# show at their exact scale), radius 9: their mask, surface and Añadir app's dashed line drawn at that size
+AJUSTES_TILE, AJUSTES_RADIUS = (176, 99), 9
 # The Play Store's own tile, where no listing gave its banner: the board's gradient (150deg, #2b3139 to
 # #1b1f25), its line, the play triangle's outline and its name, centred together
 PLAY_STORE_TILE = [(0, "#2b3139"), (1, "#1b1f25")]
@@ -1678,11 +1669,6 @@ PLAY_TRIANGLE = "M6 3.8v16.4L20 12z"
 LAST_ARROW = "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"
 # Mover's arrows beside the tile that moves (board L22): white discs of 52 with a dark chevron
 MOVE_DISC, MOVE_CHEVRON = 52, 26
-# The control centre (boards L29, L30): its rows' icons, from the boards' paths
-CONTROL_ICONS = {
-    "wifi": "M2.8 9.2a13.5 13.5 0 0 1 18.4 0M5.9 12.6a9 9 0 0 1 12.2 0M9 15.9a4.6 4.6 0 0 1 6 0M12 19.2h.01",
-    "sound": "M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",
-}
 MOVE_CHEVRONS = {"left": "M15 5l-7 7 7 7", "right": "M9 5l7 7-7 7"}
 
 
@@ -1723,13 +1709,14 @@ def build_apps():
     words.putalpha(downsample(ink, (w, h)))
     tile.alpha_composite(words)
     save(tile, "apps/playstore.png")
-    # Ajustes' Añadir app (L23): the tile's dashed line, nothing inside, and its plus. It shows only in
-    # Ajustes, where tiles are drawn at AJUSTES_APP_SCALE: lines and dashes drawn for that size
+    # Ajustes' tiles (L23): their mask and surface, and Añadir app's dashed line with nothing inside
+    # and its plus, at their own size
+    w, h = AJUSTES_TILE
+    save(white(rounded_mask(w, h, AJUSTES_RADIUS)), "masks/app-small.png")
+    save(tile_texture(Image.new("RGB", (w, h), APP_SURFACE), w, h, AJUSTES_RADIUS, 1.5, APP_LINE), "apps/surface-small.png")
     dashes = Image.new("L", (w * SS, h * SS), 0)
     draw = ImageDraw.Draw(dashes)
-    grow = 1 / AJUSTES_APP_SCALE
-    r, inset, dash, gap, line = (APP_RADIUS * SS, 1.5 * grow * SS, 7 * grow * SS, 5 * grow * SS,
-                                 1.5 * grow * SS)
+    r, inset, dash, gap, line = AJUSTES_RADIUS * SS, 1.5 * SS, 7 * SS, 5 * SS, 1.5 * SS
     left, top, right, bottom = inset, inset, w * SS - inset, h * SS - inset
     straight = [((left + r, top), (right - r, top)), ((right, top + r), (right, bottom - r)),
                 ((right - r, bottom), (left + r, bottom)), ((left, bottom - r), (left, top + r))]
@@ -1745,7 +1732,7 @@ def build_apps():
                           (left + r, bottom - r, 90)):
         draw.arc([cx - r, cy - r, cx + r, cy + r], start, start + 90, fill=255, width=round(line))
     save(white(downsample(dashes, (w, h))), "apps/add.png")
-    save(path_icon(80, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
+    save(path_icon(40, "M12 5v14M5 12h14", 1.8), "apps/plus.png")
     # ÚLTIMA's way back, 16 px, a 3 px line as the board draws it
     save(path_icon(16, LAST_ARROW, 3), "apps/last.png")
     # Mover's arrows: the disc white, the chevron in the ink, each whole in its own pixels
@@ -1756,11 +1743,6 @@ def build_apps():
         face.alpha_composite(tinted(chevron, INK), ((MOVE_DISC - MOVE_CHEVRON) // 2, (MOVE_DISC - MOVE_CHEVRON) // 2))
         face.putalpha(disc)
         save(face, "apps/move-{}.png".format(side))
-    # The control centre: the clock's pill, the bar's last stop (60 px as the bar's, round ends:
-    # 9-slice, border 30), and the panel's icons
-    save(white(rounded_mask(68, 60, 30)), "bar/clock-pill.png")
-    for name, d in CONTROL_ICONS.items():
-        save(path_icon(26, d, 1.8), "control/{}.png".format(name))
     print("apps' textures written")
 
 
@@ -3159,7 +3141,7 @@ def build_rating():
 # pixel is a page colour or a blend of two of them (an icon's edge over its fill), and keeps its
 # place along that pair as Claro's two colours. A settings row at rest changes its role (a white
 # plate on the light page, as Ajustes' rows), so it is drawn again instead.
-LIGHT_TEXTURES = ("bar/*-focus.png", "buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
+LIGHT_TEXTURES = ("buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
                   "pills/*.png", "settings/switch-off*.png", "settings/level*.png", "settings/dialog.png")
 LIGHT_PAIRS = ("text", "ink", "body", "meta", "quiet", "line", "dialog", "dialogline", "inksub")
 
@@ -3382,7 +3364,7 @@ def main():
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "sources": build_sources, "bar": build_bar, "settings": build_settings,
+         "mylist": build_mylist, "sources": build_sources, "rail": build_rail, "settings": build_settings,
          "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,

@@ -126,7 +126,7 @@ import xbmcaddon
 import xbmcvfs
 
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
-from resources.lib import aipass, homeapps, recaps, traktservice, weatherservice
+from resources.lib import aipass, homeapps, railwatch, recaps, traktservice, weatherservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -192,8 +192,8 @@ WAKE_FOCUS = (1.0, 8.0)
 # Inicio fresh after hours asleep (kodyfin.freshstart): a second after it is due, as for the focus
 # above, and then Seguir viendo has this long to load again before the focus goes on its first card
 FRESH_AFTER, FRESH_RELOAD = 1.0, 10.0
-# Home's 5091: Inicio from its start, every row at its first title, the focus on the carousel (else the
-# first row with titles)
+# Home's 5091: Inicio from its start, every row at its first title, the focus on the apps' first tile (the
+# carousel where there are no apps, else the first row with titles)
 INICIO_FROM_START = 5091
 # Nothing in the way of a fresh Inicio: no screensaver, no dialog over the window, no busy dots
 NOTHING_OVER = ("!System.ScreenSaverActive + !System.HasActiveModalDialog + !Window.IsVisible(busydialog)"
@@ -1092,13 +1092,15 @@ class Monitor(xbmc.Monitor):
     """Hands the skin's NotifyAll(service.kodyfin,...) to what plays (the tracks panel's picks), and
     notes when the device sleeps and wakes (System.OnSleep and OnWake), for focus_after_wake and the
     fresh Inicio (fresh), and when the screensaver ends. The weather hears of both too (it asks for
-    nothing while the device sleeps; Ajustes' NotifyAll(service.kodyfin,weather) asks at once)."""
+    nothing while the device sleeps; Ajustes' NotifyAll(service.kodyfin,weather) asks at once). A rail
+    icon that takes the focus says so (rail.<place>): resting on it opens its place (railwatch.py)."""
 
     def __init__(self, now, recapper=None, weather=None):
         super().__init__()
         self.now = now
         self.recaps = recapper
         self.apps = None  # Inicio's Aplicaciones and the companion APK (resources/lib/homeapps.py)
+        self.rail = railwatch.RailWatch()  # resting on a rail icon opens its place (railwatch.py)
         self.weather = weather
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
@@ -1125,6 +1127,7 @@ class Monitor(xbmc.Monitor):
                 self.recaps.on_notification(sender, method, data)
             if self.apps:
                 self.apps.on_notification(sender, method, data)
+            self.rail.on_notification(sender, method, data)
             if self.weather:
                 self.weather.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
@@ -1289,6 +1292,7 @@ def main():
         except Exception:  # Kodi may be closing
             log("audio: " + traceback.format_exc(), xbmc.LOGERROR)
     home_apps.stop()
+    monitor.rail.stop()
     indexer.join(10)  # it stops at its next pause; a request under way can take a few seconds
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most

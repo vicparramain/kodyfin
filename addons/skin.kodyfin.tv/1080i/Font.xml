@@ -35,7 +35,6 @@
     <!-- The screensaver's time, as mockups 40 and 41 draw it -->
     <font><name>bigclock</name><filename>JetBrainsMono-Medium.ttf</filename><size>112</size></font>
     <!-- The control centre's time (board L30) -->
-    <font><name>clockpanel</name><filename>JetBrainsMono-SemiBold.ttf</filename><size>64</size></font>
 
     <font><name>display84</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>84</size><style>uppercase</style></font>
     <font><name>display60</name><filename>Archivo-ExpandedExtraBold.ttf</filename><size>60</size><style>uppercase</style></font>
@@ -76,14 +75,24 @@
          the eyebrows and group titles, mono in capitals (the boards' letter spacing Kodi lacks) -->
     <font><name>note19wrap</name><filename>Inter-Regular.ttf</filename><size>19</size><linespacing>1.12</linespacing></font>
     <font><name>note21</name><filename>Inter-Regular.ttf</filename><size>21</size><linespacing>1.2</linespacing></font>
+    <!-- Ajustes (script-kodyfin-settings.xml and its includes), about 17 % over the mockups': the user
+         found it small to read on the TV (1 December 2026) -->
+    <font><name>ajheading</name><filename>Inter-SemiBold.ttf</filename><size>42</size></font>
+    <font><name>ajtitle</name><filename>Inter-SemiBold.ttf</filename><size>38</size></font>
+    <font><name>ajrow</name><filename>Inter-SemiBold.ttf</filename><size>28</size></font>
+    <font><name>ajsection</name><filename>Inter-Medium.ttf</filename><size>28</size></font>
+    <font><name>ajhelp</name><filename>Inter-Regular.ttf</filename><size>22</size></font>
+    <font><name>ajhelpwrap</name><filename>Inter-Regular.ttf</filename><size>22</size><linespacing>1.12</linespacing></font>
+    <font><name>ajbody</name><filename>Inter-Regular.ttf</filename><size>26</size><linespacing>1.24</linespacing></font>
+    <font><name>ajbody28</name><filename>Inter-Regular.ttf</filename><size>28</size><linespacing>1.24</linespacing></font>
+    <font><name>ajvalue</name><filename>JetBrainsMono-Medium.ttf</filename><size>24</size></font>
+    <font><name>ajeyebrow</name><filename>JetBrainsMono-Medium.ttf</filename><size>20</size><style>uppercase</style></font>
+    <font><name>ajhint</name><filename>JetBrainsMono-Medium.ttf</filename><size>20</size></font>
     <font><name>eyebrow</name><filename>JetBrainsMono-Medium.ttf</filename><size>17</size><style>uppercase</style></font>
 
-    <!-- The weather beside the clock (board L35, grown with the bar): three characters in 57 px -->
+    <!-- The weather beside the clock (board L35, grown with the clock): three characters in 57 px -->
     <font><name>mono32</name><filename>JetBrainsMono-Medium.ttf</filename><size>32</size></font>
-    <!-- The top bar (TopBar in Includes.xml), 15 % over the mockups' as the user asked: its places'
-         labels at rest and in focus, and the clock -->
-    <font><name>bar26</name><filename>Inter-Medium.ttf</filename><size>26</size></font>
-    <font><name>bar26strong</name><filename>Inter-SemiBold.ttf</filename><size>26</size></font>
+    <!-- The clock, top right, 15 % over the mockups' as the user asked -->
     <font><name>barclock</name><filename>JetBrainsMono-Medium.ttf</filename><size>42</size></font>
     <!-- The player's panels and overlays, a type scale of their own about a quarter over the pages'
          (the user on the TV, 1 December 2026: "en reproducción, el reparto también se ve muy
