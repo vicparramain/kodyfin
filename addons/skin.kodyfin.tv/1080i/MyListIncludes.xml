@@ -32,6 +32,8 @@
   <expression name="ListHasShows">Integer.IsGreater(Container.Property(kodyfin.cshows),0)</expression>
   <expression name="ListEmpty">String.IsEqual(Container.Property(kodyfin.empty),true)</expression>
   <!-- This opening of the page: the window's row properties belong to it -->
+  <!-- The rows the page lists hold their titles (Mi lista comes in whole once they do) -->
+  <expression name="ListRowsReady">[!$EXP[ListHasMovies] | Integer.IsGreater(Container(7100).NumItems,0)] + [!$EXP[ListHasShows] | Integer.IsGreater(Container(7200).NumItems,0)] + [!$EXP[ListEmpty] | Integer.IsGreater(Container(7300).NumItems,0)]</expression>
   <expression name="ListOwn">String.IsEqual(Window(videos).Property(kodyfin.listfor),Container.Property(kodyfin.t))</expression>
   <!-- Series has the focus, or had it last on this opening -->
   <expression name="ListOnShows">$EXP[ListOwn] + String.IsEqual(Window(videos).Property(kodyfin.listrow),7200) + $EXP[ListHasShows]</expression>
@@ -123,6 +125,14 @@
       <visible>String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent]</visible>
       <animation effect="fade" start="0" end="100" time="200">Visible</animation>
       <include>PageClose</include>
+      <!-- In once, whole (the user on the TV: the page "flashy" as it came, the rows seeming to take
+           the focus by turns): the hero, the row titles and their posters all wait, faded but loading
+           (Kodi does not process a hidden list), until the rows the page lists hold their titles
+           (ListRowsReady), then one fade; the rail's dots stand in meanwhile. A row reloading keeps
+           its titles (a list keeps its items while its new path loads), and Back from a title finds
+           them there, so neither waits. -->
+      <animation effect="fade" start="100" end="0" time="0" reversible="false" condition="!$EXP[ListRowsReady]">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="$EXP[ListRowsReady]">Conditional</animation>
 
       <!-- The hero of the focused title, its art with the fallback tone under it -->
       <control type="group">

@@ -298,7 +298,7 @@
         <control type="group">
           <left>1004</left>
           <top>532</top>
-          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))</visible>
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | [String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[PageCurrent] + !$EXP[ListRowsReady]]</visible>
           <animation effect="fade" start="0" end="100" time="300" delay="400">Visible</animation>
           <animation effect="fade" start="100" end="0" time="160">Hidden</animation>
           <include>BusyDots</include>

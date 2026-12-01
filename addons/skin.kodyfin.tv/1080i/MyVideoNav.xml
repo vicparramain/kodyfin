@@ -720,7 +720,7 @@
            (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
       <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
-      <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
