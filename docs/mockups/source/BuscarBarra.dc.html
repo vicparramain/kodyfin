@@ -29,8 +29,10 @@ body{margin:0}
 <div class="abs" style="left:96px; top:151px; height:76px; display:flex; align-items:center"><span style="font:600 56px/76px 'Inter', sans-serif">mar</span><span style="margin-left:10px; width:3px; height:52px; background:#F4F5F7"></span></div>
 <div class="abs" style="left:96px; top:225px; width:496px; height:2px; background:#2E323B"></div>
 <div class="key krest" style="left:96px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></div>
-<div class="key krest" style="left:168px; top:256px; width:208px">Espacio</div>
-<div class="key krest" style="left:384px; top:256px; width:208px">Borrar</div>
+<div class="key krest" style="left:168px; top:256px; width:136px">Espacio</div>
+<div class="key krest" style="left:312px; top:256px; width:208px">Borrar todo</div>
+<!-- Borrar: one letter, a long press of OK the whole query -->
+<div class="key krest" style="left:528px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-7.4-7z"></path><path d="M12 9l6 6M18 9l-6 6"></path></svg></div>
 <sc-for list="{{keys}}" as="k">
 <div class="key {{k.cls}}" style="left:{{k.x}}px; top:{{k.y}}px; width:64px">{{k.c}}</div>
 </sc-for>

@@ -34,19 +34,24 @@ body{margin:0}
 
 <!-- ===== The keyboard side: one search, no mode and no sparkle key ===== -->
 <!-- A query that fits stays in one line of Inter SemiBold 56; a longer one (a request, often dictated
-     or sent from the phone) is written in two lines of 34, losing its start to an ellipsis -->
+     or sent from the phone) is written in two lines of 34, losing its start to an ellipsis. The two
+     lines' baselines (176 and 214) leave the second line's g, p, q, y and ¿ whole above the underline
+     at 225 (the skin's textbox from 139: Kodi measures lines its own way; from 151 here they touched
+     it, and the TV cut the g of "magia") -->
 <sc-if value="{{!long}}" hint-placeholder-val="{{false}}">
 <div class="abs" style="left:96px; top:151px; height:76px; display:flex; align-items:center"><span style="font:600 56px/76px 'Inter', sans-serif">{{query}}</span><span style="margin-left:10px; width:3px; height:52px; background:#F4F5F7"></span></div>
 </sc-if>
 <sc-if value="{{long}}" hint-placeholder-val="{{true}}">
-<p class="abs" style="left:96px; top:151px; width:496px; height:76px; margin:0; font:600 34px/38px 'Inter', sans-serif; color:#F4F5F7">{{query}}<span style="display:inline-block; margin-left:6px; width:3px; height:32px; background:#F4F5F7; vertical-align:-5px"></span></p>
+<p class="abs" style="left:96px; top:145px; width:496px; height:76px; margin:0; font:600 34px/38px 'Inter', sans-serif; color:#F4F5F7">{{query}}<span style="display:inline-block; margin-left:6px; width:3px; height:32px; background:#F4F5F7; vertical-align:-5px"></span></p>
 </sc-if>
 <div class="abs" style="left:96px; top:225px; width:496px; height:2px; background:#2E323B"></div>
 
-<!-- Mic, Espacio and Borrar, as before the AI mode (board 49) -->
+<!-- Mic, Espacio, Borrar todo and Borrar, as board 49: Borrar is an icon over the last column (one
+     letter; a long press of OK, the whole query), and Borrar todo empties the query at once -->
 <div class="key krest" style="left:96px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"></path></svg></div>
-<div class="key krest" style="left:168px; top:256px; width:208px">Espacio</div>
-<div class="key krest" style="left:384px; top:256px; width:208px">Borrar</div>
+<div class="key krest" style="left:168px; top:256px; width:136px">Espacio</div>
+<div class="key krest" style="left:312px; top:256px; width:208px">Borrar todo</div>
+<div class="key krest" style="left:528px; top:256px; width:64px"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9CCD3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10l-7.4-7z"></path><path d="M12 9l6 6M18 9l-6 6"></path></svg></div>
 <sc-for list="{{keys}}" as="k">
 <div class="key {{k.cls}}" style="left:{{k.x}}px; top:{{k.y}}px; width:64px">{{k.c}}</div>
 </sc-for>

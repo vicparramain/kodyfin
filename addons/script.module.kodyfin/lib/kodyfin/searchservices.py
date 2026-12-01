@@ -19,13 +19,17 @@ outside card's menu (No me interesa, Ya la he visto: kodyfin.dismissed).
   the count line over the rows saying it. Under each poster, its caption: the year and, for a title of
   the user's services, its service: "2024 · Netflix" (caption).
 - The AI row (kodyfin.aisearch, only for a query read as a request: a title being typed never goes to
-  Google): TMDb's discover on the user's services' plans in Spain, by what the request was read as, its
-  kinds, genres, years and countries (discover_plan), well rated, gives AI_CANDIDATES titles the server
-  lacks (ai_candidates), sent among Gemini's candidates after the library's as kodyfin.ai.outside_entry
-  sends any title of the user's services: only the title, year, type, genres and TMDb rating. Those it
-  picks are checked against where to watch them as above and follow the library's picks in the row, each
-  with its reason, AI_SHOWN at most. A request for something short takes none, as only the server's
-  runtimes are known (kodyfin.themes does the same).
+  Google): TMDb's search for the request's own words ("verano" of "algo de verano para reír":
+  request_words), whose titles the user's services offer (checked as above), and TMDb's discover on their
+  plans in Spain, by what the request was read as, its kinds, genres, years and countries (discover_plan),
+  each well rated and lacking from the server, give up to AI_CANDIDATES titles (ai_candidates, merged: those
+  named for the request first). They go among Gemini's candidates after the library's as
+  kodyfin.ai.outside_entry sends them: the title, year, type, genres and TMDb rating, and their premise
+  (premise: TMDb's overview in Spanish, else in English, cut to PREMISE characters; the user's choice of 1
+  December 2026, so Gemini can tell what they are about, as the library's cards tell it). Those it picks are
+  checked against where to watch them as above and follow the library's picks in the row, each with its
+  reason, AI_SHOWN at most. A request for something short takes none, as only the server's runtimes are
+  known (kodyfin.themes does the same).
 
 Pure: no Kodi imports. Buscar's window and the AI row's work (plugin.video.kodyfin's searchwindow.py,
 askai.py and onservices.py) pass what TMDb and the caches say.
@@ -35,7 +39,7 @@ import re
 import unicodedata
 from collections import namedtuple
 
-from . import providers
+from . import providers, reasons
 
 FROM_LETTERS = 3  # as Personas (kodyfin.search.FROM_LETTERS): a shorter term matches half of TMDb
 LOOKUPS = 8  # titles of one search checked against where to watch them, at most
@@ -48,6 +52,12 @@ AI_CANDIDATES = 20  # the user's services' titles among Gemini's candidates, aft
 AI_SHOWN = 8  # of those it picks, shown at most, after the library's picks
 AI_PAGES = 2  # pages of discover a kind, the second only when the first leaves too few
 AI_MIN_VOTES, AI_MIN_RATING = 50, 6.0  # well known and well rated, as Inicio's suggestions (kodyfin.outside)
+AI_WORDS = 2  # the request's own words TMDb's search is asked for, at most
+AI_WORD_TITLES = 8  # of their titles, checked against where to watch them, at most
+# Characters of a premise sent with a title of the user's services: a little under the library's cards'
+# (kodyfin.reasons.PREMISE_LIMIT, 120), so twenty of them keep the request near its size
+PREMISE = 100
+STEM = 5  # the letters of a word kodyfin.ai.read_wish keeps as its stem (ai.STEM)
 
 # TMDb's genre ids by kind, as kodyfin.genres names them (TMDb's series lists merge Action & Adventure,
 # named Acción, and Sci-Fi & Fantasy, Ciencia ficción; its Kids are Familia)
@@ -288,11 +298,10 @@ def usable(result, today):
     return (result.get("votes") or 0) >= AI_MIN_VOTES and (result.get("rating") or 0) >= AI_MIN_RATING
 
 
-def ai_candidates(answers, today, server_has=(), put_aside=(), count=AI_CANDIDATES):
-    """The user's services' titles among Gemini's candidates: those of discover's answers ([[card]], one
-    list per Discover of the plan, each in TMDb's order) worth sending (usable) that the server lacks and
-    nobody put aside or watched, each once, the kinds taken in turns, count at most. Each as
-    kodyfin.ai.outside_entry takes it: its type, TMDb id, title, year, genres and rating, with its poster."""
+def picked(answers, today, server_has=(), put_aside=(), count=AI_CANDIDATES):
+    """The cards of answers ([[card]], each list in TMDb's order: a Discover's pages, or a word's search)
+    worth sending (usable) that the server lacks and nobody put aside or watched, each once, the lists taken in
+    turns, count at most."""
     server_has, put_aside = set(server_has or ()), set(put_aside or ())
 
     def wanted(result):
@@ -304,13 +313,57 @@ def ai_candidates(answers, today, server_has=(), put_aside=(), count=AI_CANDIDAT
         for found in lists:
             if row >= len(found) or len(out) >= count:
                 continue
-            result = found[row]
-            ref = (result["kind"], str(result["id"]))
-            if ref in seen:
-                continue
+            ref = (found[row]["kind"], str(found[row]["id"]))
+            if ref not in seen:
+                seen.add(ref)
+                out.append(found[row])
+    return out
+
+
+def premise(overview, limit=PREMISE):
+    """What a title of the user's services is about, as Gemini is told it: its overview's first sentence (two
+    when the first is a mere setting), cut at a word to limit characters (kodyfin.reasons.premise_of)."""
+    return reasons.premise_of(overview, limit)
+
+
+def ai_entry(result):
+    """A card as Gemini's candidates take it (kodyfin.ai.outside_entry): its type, TMDb id, title, year,
+    poster, genres, rating and votes, and its premise from its overview ("" without one: the caller asks for
+    it in English)."""
+    kind = result["kind"]
+    return {"kind": kind, "tmdb": str(result["id"]), "title": " ".join((result.get("title") or "").split()),
+            "year": result.get("year") or None, "poster": result.get("poster") or "",
+            "genres": genre_names(kind, result.get("genres")), "rating": round(float(result.get("rating") or 0), 1),
+            "votes": int(result.get("votes") or 0), "premise": premise(result.get("overview"))}
+
+
+def ai_candidates(answers, today, server_has=(), put_aside=(), count=AI_CANDIDATES, named=()):
+    """The user's services' titles among Gemini's candidates, count at most: first named, the titles of the
+    request's own words one of the user's services offers (cards, checked already), then those of discover's
+    answers ([[card]], one list per Discover of the plan) worth sending (picked: the kinds taken in turns), each
+    once and as ai_entry makes it."""
+    out, seen = [], set()
+    for result in list(named or ()) + picked(answers, today, server_has, put_aside, count):
+        ref = (result["kind"], str(result["id"]))
+        if ref not in seen and len(out) < count:
             seen.add(ref)
-            out.append({"kind": ref[0], "tmdb": ref[1], "title": " ".join((result.get("title") or "").split()),
-                        "year": result.get("year") or None, "poster": result.get("poster") or "",
-                        "genres": genre_names(ref[0], result.get("genres")),
-                        "rating": round(float(result.get("rating") or 0), 1), "votes": int(result.get("votes") or 0)})
+            out.append(ai_entry(result))
+    return out
+
+
+def request_words(text, wish):
+    """The request's own words TMDb's search is asked for, as they were written ("verano" of "algo de verano
+    para reír"): those whose stems kodyfin.ai.read_wish kept (wish.words: five letters or more, no common
+    word, no genre, mood or kind, no nationality, not the title it is like; none for the description of one
+    title), each once, AI_WORDS at most."""
+    stems, out, seen = set(wish.words or ()), [], set()
+    for raw in (text or "").split():
+        word = raw.strip(".,;:¡!¿?«»\"'()")
+        written = plain(word)
+        if not written or " " in written or len(written) < STEM or written[:STEM] not in stems or written in seen:
+            continue
+        seen.add(written)
+        out.append(word)
+        if len(out) >= AI_WORDS:
+            break
     return out
