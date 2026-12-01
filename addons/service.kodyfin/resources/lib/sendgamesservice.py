@@ -255,10 +255,13 @@ class SendGames(object):
         self.host.refresh()
         started = self.start_server()
         code = self.pairing.open()
+        receiving = self.last.get("state") == "receiving"
         with HOME.batch():
             for position, digit in enumerate(code, 1):
                 HOME.setProperty("{}code{}".format(PREFIX, position), digit)
             HOME.setProperty(PREFIX + "devices", self.devices_label())
+            if not receiving:  # no "no network" of an earlier opening while the address is looked up
+                HOME.clearProperty(PREFIX + "state")
         address = network_address(self.wait) if started else ""
         with HOME.batch():
             if not started:
@@ -270,7 +273,8 @@ class SendGames(object):
                 url = "http://{}:{}".format(address, self.bridge.port)
                 HOME.setProperty(PREFIX + "address", "{}:{}".format(address, self.bridge.port))
                 HOME.setProperty(PREFIX + "qr", qr_picture(url))
-                self.show_status(self.last)
+                # What goes on, or else ready: a batch that ended while the dialog was closed is the intake's toast
+                self.show_status(self.last if receiving else {"state": "idle"})
 
     def devices_label(self):
         count = self.pairing.count()
