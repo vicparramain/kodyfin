@@ -1194,3 +1194,76 @@ def test_game_lines_tell_a_loaded_game_from_a_failed_one():
     failed = "2026-12-01 17:05:01 T:1 error <general>: ADDON: Could not locate game.libretro.nestopia.so\n"
     lines, ok, failures = tvnight.game_lines(failed)
     assert not ok and failures
+
+
+class FakeGamesKodi(object):
+    """Kodi for the games step: two cores already in, the others installed by install_addon."""
+    installed = None
+
+    def __init__(self, session):
+        self.session = session
+        self.settings = {"gamesgeneral.enableautosave": True, "gamesgeneral.enablerewind": True,
+                         "input.enablejoystick": True}
+        FakeGamesKodi.installed = FakeGamesKodi.installed or {"game.libretro.nestopia": "2.0.0.70"}
+        self.undone = []
+
+    def versions(self):
+        return dict(FakeGamesKodi.installed)
+
+    def setting(self, key):
+        return self.settings[key]
+
+    def set_setting(self, key, value):
+        journal = (self.session.path / "journal.jsonl").read_text(encoding="utf-8")
+        assert '"key": "{}"'.format(key) in journal  # its undo written first
+        self.settings[key] = value
+        return True
+
+    def install_addon(self, addon_id):
+        journal = (self.session.path / "journal.jsonl").read_text(encoding="utf-8")
+        assert '"addon": "{}", "value": false'.format(addon_id) in journal
+        FakeGamesKodi.installed[addon_id] = "1.0"
+        return True
+
+    def undo(self, action):
+        self.undone.append(action)
+        return True, "ok"
+
+    def clean_restart(self):
+        return True
+
+
+def test_games_plan_apply_and_restore(root, monkeypatch, tmp_path):
+    tv = FakeTV()
+    tv.canned = {
+        "appops get org.xbmc.kodi MANAGE_EXTERNAL_STORAGE": "MANAGE_EXTERNAL_STORAGE: allow\n",
+        "ls -d {0} 2>/dev/null; ls {0}/*/ 2>/dev/null || true".format(tvnight.GAMES_FOLDER): "",
+    }
+    for game in tvnight.FREE_GAMES:
+        tv.canned["mkdir -p {}/{}".format(tvnight.GAMES_FOLDER, game["system"])] = ""
+    tv.canned["rm -rf " + tvnight.GAMES_FOLDER] = ""
+    local = tmp_path / "game.bin"
+    local.write_bytes(b"free")
+
+    def fetched(ctx):
+        cache = ctx.session.folder("games-cache")
+        (cache / "titles.json").write_text("{}", encoding="utf-8")
+        return [(game, local) for game in tvnight.FREE_GAMES]
+    monkeypatch.setattr(tvnight, "fetch_free_games", fetched)
+    FakeGamesKodi.installed = None
+    code, text = run(["games", "plan"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0 and "Faltan" in text and "allow" in text
+    assert not [call for call in tv.calls if call[0] == "push"]
+    code, text = run(["games", "apply"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0 and "(prueba) adb push" in text
+    assert not [call for call in tv.calls if call[0] == "push"]
+    code, text = run(["games", "apply", "--yes"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0, text
+    pushes = [call for call in tv.calls if call[0] == "push"]
+    assert len(pushes) == len(tvnight.FREE_GAMES) + 1  # the games and titles.json
+    assert set(FakeGamesKodi.installed) == set(tvnight.GAME_CORES)
+    session = only_session(root)
+    assert (session / "restore-games.sh").exists()
+    code, text = run(["games", "restore", "--yes"], tv=tv, kodi=FakeGamesKodi)
+    assert code == 0, text
+    assert ["shell", "rm -rf " + tvnight.GAMES_FOLDER] in tv.calls
