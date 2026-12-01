@@ -54,15 +54,15 @@ body{margin:0}
 <p class="abs" style="left:96px; top:66px; margin:0; height:52px; display:flex; align-items:center; font-family:'Archivo', sans-serif; font-weight:800; font-stretch:125%; font-size:44px; line-height:1; text-transform:uppercase">Orilla Norte</p>
 <p class="abs mono" style="left:96px; top:120px; margin:0; height:32px; display:flex; align-items:center; font-weight:500; font-size:24px; color:#C9CCD3">T2 · E6 · La niebla</p>
 <p class="abs mono" style="right:96px; top:70px; margin:0; height:40px; display:flex; align-items:center; font-weight:500; font-size:36px; color:#E6E8EC">21:42</p>
-<p class="abs mono" style="right:96px; top:114px; margin:0; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#A3A7B0">termina a las 22:33</p>
+<p class="abs mono" style="right:96px; top:112px; margin:0; height:32px; display:flex; align-items:center; font-weight:500; font-size:24px; color:#A3A7B0">termina a las 22:33</p>
 
 <!-- Labels over the marks: the one the playhead is in, brighter -->
 <sc-for list="{{marks}}" as="m">
 <sc-if value="{{m.label}}" hint-placeholder-val="{{true}}">
-<span class="abs mono" style="left:{{96 + m.x}}px; top:876px; height:24px; display:flex; align-items:center; font-weight:{{m.here ? 600 : 500}}; font-size:17px; color:{{m.here ? '#F4F5F7' : '#A3A7B0'}}">{{m.label}}</span>
+<span class="abs mono" style="left:{{96 + m.x}}px; top:874px; height:28px; display:flex; align-items:center; font-weight:{{m.here ? 600 : 500}}; font-size:21px; color:{{m.here ? '#F4F5F7' : '#A3A7B0'}}">{{m.label}}</span>
 </sc-if>
 </sc-for>
-<span class="abs mono" style="right:96px; top:876px; height:24px; display:flex; align-items:center; font-weight:500; font-size:17px; color:#A3A7B0">CRÉDITOS</span>
+<span class="abs mono" style="right:96px; top:874px; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#A3A7B0">CRÉDITOS</span>
 <div class="abs" style="left:96px; top:912px; width:1728px; height:6px; border-radius:3px; background:rgba(244,245,247,0.22)">
 <sc-for list="{{marks}}" as="m"><span style="position:absolute; left:{{m.x}}px; top:0; width:{{m.w}}px; height:6px; border-radius:{{m.radius}}; background:rgba(244,245,247,0.6)"></span></sc-for>
 <span style="position:absolute; left:0; top:0; width:{{played}}px; height:6px; border-radius:3px 0 0 3px; background:#5EE6B8"></span>
@@ -92,7 +92,7 @@ body{margin:0}
      the bottom; with the OSD it rises 124 px to just over the seek bar (200 ms). ===== -->
 <sc-if value="{{skip}}" hint-placeholder-val="{{true}}">
 <div class="abs" style="right:96px; top:{{skipTop}}px; display:flex; align-items:center; gap:24px">
-<span class="mono" style="font-weight:500; font-size:21px; color:#C9CCD3; text-shadow:0 1px 12px rgba(0,0,0,0.6)">{{skip.note}}</span>
+<span class="mono" style="font-weight:500; font-size:24px; color:#C9CCD3; text-shadow:0 1px 12px rgba(0,0,0,0.6)">{{skip.note}}</span>
 <span style="display:flex; align-items:center; gap:14px; height:72px; box-sizing:border-box; padding:0 32px 0 26px; border-radius:36px; font:600 24px/1 'Inter', sans-serif; white-space:nowrap; background:{{skip.focused ? '#F4F5F7' : 'rgba(10,11,14,0.55)'}}; color:{{skip.focused ? '#0A0B0E' : '#F4F5F7'}}; border:{{skip.focused ? '0' : '1.5px solid rgba(244,245,247,0.55)'}}; transform:{{skip.focused ? 'scale(1.04)' : 'none'}}; box-shadow:{{skip.focused ? '0 0 0 4px rgba(244,245,247,0.25), 0 18px 40px rgba(0,0,0,0.5)' : '0 18px 40px rgba(0,0,0,0.35)'}}">
 <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{skip.icon}}"></path></svg>{{skip.label}}</span>
 </div>
@@ -107,11 +107,11 @@ body{margin:0}
 <div style="position:absolute; left:188px; top:40px; width:18px; height:110px; background:#0b1418; clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%)"></div>
 <div style="position:absolute; left:0; top:126px; width:288px; height:36px; background:#0b1418; clip-path:polygon(0 100%, 0 60%, 40% 30%, 100% 10%, 100% 100%)"></div>
 </div>
-<p class="abs mono" style="left:340px; top:24px; margin:0; height:26px; display:flex; align-items:center; font-weight:500; font-size:19px; letter-spacing:0.14em; color:#8A8F99">{{next.eyebrow}}</p>
+<p class="abs mono" style="left:340px; top:22px; margin:0; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#8A8F99">{{next.eyebrow}}</p>
 <p class="abs" style="left:340px; top:52px; margin:0; height:40px; display:flex; align-items:center; font:600 28px/1 'Inter', sans-serif; color:#F4F5F7">{{next.title}}</p>
-<p class="abs mono" style="left:340px; top:94px; margin:0; height:28px; display:flex; align-items:center; font-weight:500; font-size:21px; color:#C9CCD3">{{next.meta}}</p>
+<p class="abs mono" style="left:340px; top:93px; margin:0; height:30px; display:flex; align-items:center; font-weight:500; font-size:24px; color:#C9CCD3">{{next.meta}}</p>
 <sc-if value="{{next.skipped}}" hint-placeholder-val="{{false}}">
-<p class="abs mono" style="left:340px; top:126px; margin:0; height:24px; display:flex; align-items:center; gap:8px; font-weight:500; font-size:19px; color:#8A8F99"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg>{{next.skipped}}</p>
+<p class="abs mono" style="left:340px; top:125px; margin:0; height:28px; display:flex; align-items:center; gap:8px; font-weight:500; font-size:21px; color:#8A8F99"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"></path></svg>{{next.skipped}}</p>
 </sc-if>
 <div class="abs" style="left:340px; top:{{next.skipped ? 164 : 132}}px; display:flex; gap:12px">
 <sc-for list="{{next.buttons}}" as="b">
