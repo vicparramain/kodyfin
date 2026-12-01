@@ -347,8 +347,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.apps = providers.installed_of(providers.load(profile_path(self.addon, providers.FILENAME)))
         threading.Thread(target=self.ask_apps, name="kodyfin-settings-apps").start()
         # What the window shows, so refresh (after every click) writes only what changed: each window
-        # property waits for the frame Kodi is drawing, and each list call goes through Kodi's door,
-        # which slows every frame while calls wait (a section's rows rising as it opened stuttered)
+        # property waited for the frame Kodi was drawing, and each list call goes through Kodi's door,
+        # which slows every frame while calls wait, as a section's rows rise into view
         self.values = {}  # kodyfin.set.<key>: value, as last set
         self.marked = None  # (mode, accent) the pickers mark
         self.apps_listed = None  # what the apps row lists
