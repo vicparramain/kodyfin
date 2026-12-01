@@ -1471,6 +1471,7 @@ def person_row(api, params):
     state = recall("person-" + params["key"]) or {}
     name = params.get("filter") if params.get("filter") in people.FILTERS else "all"
     part = params.get("part")
+    person = urllib.parse.quote(params["key"], safe="")
     entries = ((state.get("rows") or {}).get(name) or {}).get(part) or []
     localised = texts()
     listed = []
@@ -1495,9 +1496,10 @@ def person_row(api, params):
                 # The shared poster layouts mark what the user has seen (a series: every episode)
                 "watched": "true" if card.watched else "",
                 "menu": menu.describe(item, localised)})
-            # The filter in the path: a row that changes filter finds none of its old posters
-            # among the new ones, so it stays at its first title (Kodi keeps a poster it finds)
-            listed.append((card_url(card) + "&from=person&f=" + name, listed_item, True))
+            # The filter and the person in the path: a row that changes filter, or person (a film's
+            # Reparto in turn: both often have the film), finds none of its old posters among the new
+            # ones, so it stays at its first title (Kodi keeps a poster it finds)
+            listed.append((card_url(card) + "&from=person&f=" + name + "&p=" + person, listed_item, True))
         return listed
     if part != "services":
         return listed
@@ -1525,7 +1527,7 @@ def person_row(api, params):
             # Its service's official logo where Mi lista puts it (SourceMark)
             "source": "service", "logo": providers.mark_url(logo, MARKS)})
         address = url(action="missing", kind=entry["kind"], tmdb=entry["tmdb"], title=entry["title"], year=year,
-                      poster=entry["poster"] or "", f=name)
+                      poster=entry["poster"] or "", f=name, p=params["key"])
         listed.append((address, listed_item, False))
     return listed
 
@@ -3317,11 +3319,13 @@ def build(params, handle):
         done = bool(api) and bool(params.get("page") or params.get("row"))
     except jellyfin.JellyfinError as error:
         log(str(error), xbmc.LOGWARNING)
-    page_of_row = params.get("series") if params.get("row") == "episodes" else (
-        params.get("id") if params.get("row") in PAGE_ROWS else None)
+    row = params.get("row")
+    page_of_row = (params.get("series") if row == "episodes" else params.get("key") if row == "person"
+                   else params.get("id") if row in PAGE_ROWS else None)
     if page_of_row:
         # Whose page a row's items are for: a row keeps its last items while its new path loads, and
-        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml)
+        # the skin hides them meanwhile when they are another page's (MyVideoNav.xml; the person
+        # page's rows by its person, PersonIncludes.xml)
         for _, entry, _ in listed:
             entry.setProperty("for", page_of_row)
     return listed, done
