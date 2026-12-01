@@ -705,7 +705,7 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def app_item(self, tile):
         item = xbmcgui.ListItem(tile.label, offscreen=True)
-        art = appsrow.tile_art(tile)
+        art = appsrow.tile_art(tile, *appsrow.AJUSTES)
         if art.get("surface") == appsrow.SURFACE:
             art["surface"] = SMALL_SURFACE
         item.setArt(art)
