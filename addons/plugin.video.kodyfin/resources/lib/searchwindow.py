@@ -72,6 +72,8 @@ TICK = 20  # ms run() sleeps between two looks at the window's keys, searches an
 NEVER_SHOWN = 10  # s: a window Kodi has not shown by then (it refuses one under a modal dialog) goes
 QUIET = 15  # s: the voice dialog closes when it heard nothing and no key came for this long
 CLIENTS = 5  # TMDb connections kept: Personas', and the user's services' search and lookups at once
+# s a TMDb request may take: it answers in 0.1 to 0.3 s, and the AI row waits for the user's services' titles
+TMDB_TIMEOUT = 6
 ASIDE_LOOK = 0.25  # s between two looks at whether a title of the user's services was put aside
 
 # script-kodyfin-search.xml: the 7x4 keys (kodyfin.search.LETTERS' order) and the keys above them
@@ -195,7 +197,8 @@ class Finder(object):
     def __init__(self, api, tmdb_key):
         self.api = api
         self.tmdb_key = tmdb_key
-        self.clients = search.Pool(lambda: tmdb.Client(tmdb_key), keep=CLIENTS) if tmdb_key else None
+        self.clients = (search.Pool(lambda: tmdb.Client(tmdb_key, timeout=TMDB_TIMEOUT), keep=CLIENTS) if tmdb_key
+                        else None)
         # The user's services' titles (onservices.py), shared with the AI row's work
         self.services = onservices.Services(api, self.clients)
         self._hidden = None
