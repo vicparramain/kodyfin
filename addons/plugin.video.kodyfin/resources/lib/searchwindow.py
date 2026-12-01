@@ -61,7 +61,7 @@ import xbmcvfs
 
 from kodyfin import (ai, aisearch, fit, genres, jellyfin, menu, pages, people, present, providers, rows, search,
                      searchservices, serverindex, tmdb)
-from resources.lib import askai, onservices
+from resources.lib import askai, nolock, onservices  # nolock: what its loops ask of Kodi, with no GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
 XML = "script-kodyfin-search.xml"
@@ -162,28 +162,32 @@ def confirm_heard(initial):
     monitor = xbmc.Monitor()
     active = "Window.IsActive({})".format(KEYBOARD_DIALOG)
     for _ in range(40):
-        if xbmc.getCondVisibility(active) or monitor.waitForAbort(0.05):
+        if nolock.holds(active) or monitor.waitForAbort(0.05):
             break
     toasts, shown = 0, False  # the toasts of this listening, and whether one shows now
-    while xbmc.getCondVisibility(active) and HOME.getProperty("kodyfin.keyboard.voice"):
-        if HOME.getProperty("kodyfin.keyboard.again"):  # Volver a escuchar: a new listening
-            HOME.clearProperty("kodyfin.keyboard.again")
+    # Ten looks a second with no GUI lock (resources/lib/nolock.py): the conditions in one call, Home's
+    # properties as Kodi holds them (the skin sets them), the writes as builtins
+    while True:
+        on, showing, quiet = nolock.each(active, "Window.IsVisible(notification)", "System.IdleTime({})".format(QUIET))
+        if not (on and nolock.home_property("kodyfin.keyboard.voice")):
+            break
+        if nolock.home_property("kodyfin.keyboard.again"):  # Volver a escuchar: a new listening
+            nolock.HOME.clearProperty("kodyfin.keyboard.again")
             toasts = 0
-        showing = xbmc.getCondVisibility("Window.IsVisible(notification)")
         if showing and not shown:
             toasts += 1
             xbmc.executebuiltin("Dialog.Close(notification,true)")
             if toasts == 1:  # Escuchando…
-                HOME.clearProperty("kodyfin.keyboard.heard")
+                nolock.HOME.clearProperty("kodyfin.keyboard.heard")
             else:
-                HOME.setProperty("kodyfin.keyboard.heard", "nomatch")
+                nolock.HOME.setProperty("kodyfin.keyboard.heard", "nomatch")
                 log("speech to text: nothing heard")
         shown = showing
         text = xbmc.getInfoLabel("Control.GetLabel(312).index(1)")
         if text.strip() and text != initial:
             xbmc.executebuiltin("SendClick({},300)".format(KEYBOARD_DIALOG))  # Hecho
             return
-        if xbmc.getCondVisibility("System.IdleTime({})".format(QUIET)):
+        if quiet:
             xbmc.executebuiltin("SendClick({},301)".format(KEYBOARD_DIALOG))  # Cancelar
             return
         if monitor.waitForAbort(0.1):
@@ -335,7 +339,7 @@ class SearchWindow(xbmcgui.WindowXML):
         elif action_id in (CONTEXT_MENU, SHOW_INFO):  # a long press of OK; Info from a phone remote
             if focus in TITLE_ROWS:
                 xbmc.executebuiltin("RunPlugin(plugin://{}/?action=menu)".format(PLUGIN))
-            elif action_id == CONTEXT_MENU and focus in KEYBOARD and xbmc.getCondVisibility("System.Platform.Android"):
+            elif action_id == CONTEXT_MENU and focus in KEYBOARD and nolock.holds("System.Platform.Android"):
                 self.listen()
 
     def onFocus(self, control_id):
@@ -470,13 +474,17 @@ class SearchWindow(xbmcgui.WindowXML):
         if now - self.aside_looked >= ASIDE_LOOK:
             self.aside_looked = now
             self.look_aside()
-        current = xbmcgui.getCurrentWindowId()
-        if current == self.window_id:
+        # Which window is on show, in one call that takes no GUI lock (xbmcgui.getCurrentWindowId waited for
+        # the frame being drawn, every TICK); before onInit there is no id to ask for, and Window.IsActive(0)
+        # would read Home's
+        ours, home = nolock.each("Window.IsActive({})".format(self.window_id) if self.window_id else "false",
+                                 "Window.IsActive(home)")
+        if ours:
             self.seen = True
             return True
         if not self.seen:
             return time.monotonic() - self.created < NEVER_SHOWN
-        return current != HOME_ID
+        return not home
 
     def send(self, sent):
         # What the search's threads may read of the window: the pacer, never the window itself
@@ -930,9 +938,7 @@ def still_open():
     window_id = HOME.getProperty("kodyfin.search.window")
     if not window_id.isdigit():
         return None
-    try:
-        xbmcgui.Window(int(window_id))  # raises when Kodi has no window of that id
-    except Exception:  # Kodi's "Window id does not exist"
+    if not nolock.window_exists(window_id):  # Kodi has no window of that id
         HOME.clearProperty("kodyfin.search.window")  # left by a script that ended abruptly
         return None
     return int(window_id)
