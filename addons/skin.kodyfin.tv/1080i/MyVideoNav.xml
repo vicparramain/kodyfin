@@ -20,6 +20,8 @@
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <views>50,51,52,53,57,58,500</views>
+  <!-- The next opening's page waits for its listing's 9900 before it shows, and fades in (PageCurrent) -->
+  <onunload>SetProperty(kodyfin.opening,1,videos)</onunload>
   <controls>
     <control type="image">
       <left>0</left>
@@ -717,10 +719,12 @@
            Kodi focuses this button twice: as the window opens, the last listing still on show, and
            again once the page's listing came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs
            RestoreControlStates after its Refresh). The stay holds until that second time
-           (PageCurrent), or that one would send the focus down to the page (view 57, its row). -->
+           (PageListed), or that one would send the focus down to the page (view 57, its row). -->
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist)">SetFocus(9002)</onfocus>
-      <onfocus condition="$EXP[PageCurrent]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
-      <onfocus condition="$EXP[PageCurrent] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <!-- The window has done opening on its page: it shows now, by its Visible fade (PageCurrent) -->
+      <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.opening,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
       <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
