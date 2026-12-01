@@ -27,8 +27,18 @@ Inicio, the apps row).
   back there when Kodi left none or the companion's Home brings Inicio up. After hours away
   kodyfin.freshstart starts Inicio from its top instead (fresh_due).
 - The companion's handshake (Window(Home)'s kodyfin.homeapp, 1 while the service answers its
-  messages) and its messages, sender kodyfin.home: home (the remote's Home: Inicio), play (a card of
-  its own Seguir viendo: our play route, the id checked) and updated (its files are new).
+  messages; kodyfin.homeapp.entry, 1: Inicio plays its own entry, below) and its messages, sender
+  kodyfin.home: home (the remote's Home: Inicio), entry (its cover went), play (a card of its own
+  Seguir viendo: our play route, the id checked) and updated (its files are new).
+- The remote's Home, two ways (spec: Inicio, the remote's Home):
+  - caught inside Kodyfin (home with key: the companion's key filter took it before Google TV's
+    launcher could start): nothing covers Kodyfin, so Inicio moves the way Kodyfin moves, its rows back
+    to their first titles with their own glide and the focus to the first row with something, the
+    apps' first tile (Home's 5092, as Back on a row); from another window Inicio opens as from the rail;
+  - under the companion's cover, from another app (home with cover): Inicio's ground goes over it at
+    once, unseen (kodyfin.entry cover: ScreenCover), Inicio goes back to its start under it, and as the
+    companion says its cover went (entry) Inicio rises out of its ground as it does opening from a page
+    (kodyfin.entry rise); ENTRY_MAX later it rises all the same.
 """
 
 import json
@@ -50,12 +60,25 @@ HOME_ID = 10000
 COMPANION_SENDER = "kodyfin.home"
 OWN_SENDER = "service.kodyfin"
 HANDSHAKE = "kodyfin.homeapp"
+# Inicio plays its own entry after the companion's cover (its 0.8.0 reads it in the handshake)
+ENTRY_HANDSHAKE = "kodyfin.homeapp.entry"
+# Window(Home)'s cover over Inicio while the companion's is up (cover), and its way out (rise):
+# Includes.xml's ScreenCover and Home.xml's main group
+ENTRY = "kodyfin.entry"
+ENTRY_MAX = 6.0  # s: Inicio rises by itself if the companion never says its cover went
+RISE_FOR = 0.4  # s: the rise (200 ms) and the ground's fade (220 ms) are over by then
 ROW_VERSION = "kodyfin.apps"
 APPS_LIST = 5020
 # Seguir viendo: its list on Home, and Window(Home)'s property in its path, which lists it again
 CONTINUE_LIST, CONTINUE_REFRESH = 5000, "kodyfin.refresh"
 # Home's 5091: Inicio from its start (every row at its first title, the focus on the apps' first tile)
 INICIO_FROM_START = 5091
+# Home's 5092: Kodyfin's own move to the first row with something, at its first title (Back on a row)
+INICIO_TO_FIRST = 5092
+# Inicio's rows, top to bottom (tools/skin_assets.py's INICIO: the apps, Seguir viendo, the
+# recommendations, Bibliotecas and a row per library); the carousel is not one of them
+INICIO_ROWS = (APPS_LIST, CONTINUE_LIST, 5300, 5350, 5400, 5360, 5500, 5100, 5200, 5370, 5600, 5700, 5380,
+               5800, 5900) + tuple(range(6000, 6016))
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
 COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
 SYNC_GAP = 60.0  # s between two asks to the companion
@@ -91,6 +114,19 @@ def continue_on():
 def continue_cards(listing):
     """What Seguir viendo shows of a listing: its cards of Continue watching (kodyfin.apps), as they are."""
     return tuple(card for card in (listing.cards if listing else ()) if card.kind in apps.CONTINUE_KINDS)
+
+
+def home_press(data):
+    """(key, cover) of the companion's home message: key, Home caught inside Kodyfin by its key filter
+    (0.8.0 on); cover, its cover is up and it says entry as it goes (0.8.0 on). Neither from an older
+    companion, whose home comes with no data."""
+    try:
+        payload = json.loads(data) if isinstance(data, str) else (data or {})
+    except ValueError:
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    return payload.get("key") is True, payload.get("cover") is True
 
 
 def join_on():
@@ -129,15 +165,22 @@ class HomeApps(object):
         self.ask_once_home = False  # at start, the companion's file was old: ask it once Inicio shows
         self.idle_check_at = time.monotonic() + IDLE_LOOK  # when to see whether Inicio sits idle
         self.background = None  # whether the companion synced by itself when last asked (syncs_itself)
+        self.covered_at = 0.0  # monotonic: Inicio's ground went up under the companion's cover
+        self.rise_until = 0.0  # monotonic: Inicio's rise is over then (kodyfin.entry cleared)
 
     # ----- start ---------------------------------------------------------------------------
 
     def start(self):
+        # A cover left from a service that stopped under it would keep Inicio hidden: never at start
+        self.home.clearProperty(ENTRY)
         self.home.setProperty(HANDSHAKE, "1")
+        self.home.setProperty(ENTRY_HANDSHAKE, "1")
         threading.Thread(target=self.look, args=("start", True), name="kodyfin-apps", daemon=True).start()
 
     def stop(self):
         self.home.clearProperty(HANDSHAKE)
+        self.home.clearProperty(ENTRY_HANDSHAKE)
+        self.home.clearProperty(ENTRY)
 
     # ----- the looks at the installed apps ------------------------------------------------
 
@@ -250,6 +293,11 @@ class HomeApps(object):
         if self.ask_once_home and holds("Window.IsActive(home) + " + NOTHING_OVER):
             self.ask_once_home = False
             self.ask_companion("its file was old as Kodi started")
+        if self.covered_at and now - self.covered_at >= ENTRY_MAX:
+            self.entry("the companion said nothing for {:.0f} s".format(ENTRY_MAX))
+        if self.rise_until and now >= self.rise_until:
+            self.rise_until = 0.0
+            self.home.clearProperty(ENTRY)
         if now >= self.idle_check_at:
             self.idle_check_at = now + IDLE_CHECK
             if (now - self.asked_at >= IDLE_LOOK and self.companion_known()
@@ -335,7 +383,9 @@ class HomeApps(object):
             if method == "Other.updated":
                 self.look_soon("the companion looked again")
             elif method == "Other.home":
-                self.home_pressed()
+                self.home_pressed(data)
+            elif method == "Other.entry":
+                self.entry("the companion's cover went")
             elif method == "Other.play":
                 self.play(data)
 
@@ -361,16 +411,31 @@ class HomeApps(object):
         self.launched, self.returning, self.from_card = (package, time.time()), False, True
         log("{} opened from Seguir viendo{}".format(package, "" if self.android else " (not Android: nothing opens here)"))
 
-    def home_pressed(self):
+    def home_pressed(self, data=None):
         """The remote's Home, through the companion (Kodyfin is the TV's home): Inicio. Back from an
         app opened from its tile, Inicio with the focus waiting on that tile; else Inicio from its start,
-        as the top bar's Inicio. Whatever plays stops first, as Home leaves any app."""
-        self.look("the companion's Home")  # its file is new: it looked before it said so
+        as the top bar's Inicio. Whatever plays stops first, as Home leaves any app.
+        - key (home_press): Home caught inside Kodyfin before Google TV's launcher started, nothing
+          covering Kodyfin: never the last app's tile (Home pressed here means Inicio's first), and
+          Inicio moves the way Kodyfin moves (to_first). The look at the apps waits until it has.
+        - cover: the companion's cover is up: Inicio's ground goes over it first (cover_up), so all of
+          this happens out of sight, and Inicio rises out of it as the cover goes (entry)."""
+        key, cover = home_press(data)
+        if cover:
+            self.cover_up()
+        if not key:
+            self.look("the companion's Home")  # its file is new: it looked before it said so
         if xbmc.Player().isPlaying():
             xbmc.executebuiltin("PlayerControl(Stop)")
             log("Home: playback stopped")
-        from_app = self.from_app() and not self.fresh_due()
+        from_app = not key and self.from_app() and not self.fresh_due()
         self.returning = False
+        if key and holds("System.ScreenSaverActive"):
+            # The key never reached Kodi: its screensaver ends as at a key (JSON-RPC input ends it)
+            try:
+                rpc("Input.ExecuteAction", action="noop")
+            except RuntimeError as error:
+                log("noop: {}".format(error), xbmc.LOGWARNING)
         if holds("System.HasActiveModalDialog"):
             xbmc.executebuiltin("Dialog.Close(all,true)")
         if not holds("Window.IsActive(home)"):
@@ -381,9 +446,42 @@ class HomeApps(object):
             xbmc.executebuiltin("ActivateWindow(home)")
         elif from_app:
             self.focus_tile()
+        elif key:
+            self.to_first()
         else:
             xbmc.executebuiltin("SetFocus({})".format(INICIO_FROM_START))
-        log("Home: Inicio{}".format(" on the last app's tile" if from_app else " from its start"))
+        if key:
+            self.look_soon("the remote's Home in Kodyfin")
+        log("Home{}: Inicio{}".format(" in Kodyfin" if key else " under the companion's cover" if cover else "",
+                                       " on the last app's tile" if from_app else " from its start"))
+
+    def to_first(self):
+        """Home inside Kodyfin with Inicio on show: each row back to its first title by its own glide, as
+        far as it is from it (a row asleep, off the screen, unseen), never round its end as Home's 5091
+        does under a cover (Control.Move wraps); then Kodyfin's Back-to-the-top (Home's 5092): the page
+        glides to the first row with something, at its first title, the apps' first tile."""
+        for list_id in INICIO_ROWS:
+            current = xbmc.getInfoLabel("Container({}).CurrentItem".format(list_id))
+            if current.isdigit() and int(current) > 1:
+                xbmc.executebuiltin("Control.Move({},-{})".format(list_id, int(current) - 1))
+        xbmc.executebuiltin("SetFocus({})".format(INICIO_TO_FIRST))
+
+    def cover_up(self):
+        """The companion's cover hides Google TV's home: Inicio's own ground goes up under it (ScreenCover,
+        unseen), so nothing that moves as Inicio goes back to its start is ever seen."""
+        self.covered_at = time.monotonic()
+        self.rise_until = 0.0
+        self.home.setProperty(ENTRY, "cover")
+
+    def entry(self, reason):
+        """The companion's cover went (it left it at once over the same ground): Inicio rises out of its
+        ground as it does opening from a page; the name goes once the rise is over (tick)."""
+        if not self.covered_at:
+            return
+        self.covered_at = 0.0
+        self.home.setProperty(ENTRY, "rise")
+        self.rise_until = time.monotonic() + RISE_FOR
+        log("Inicio rises ({})".format(reason))
 
     def play(self, data):
         """A card of the companion's own Seguir viendo (its fallback launcher): our play route, from
