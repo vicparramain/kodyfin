@@ -4,13 +4,16 @@
      Sections on the left (100, filled by Python), the focused one's settings on the right: a
      preview, a little dimmed, while the sections have the focus; Right or OK goes in, Left or
      Back comes out. Rows with a value open our select dialog, switches flip with OK. Python sets
-     what the rows show in the window's properties kodyfin.set.*. The top of the screen is the
-     top bar's: Up from the sections will reach it there (mockups 50 to 53). -->
+     what the rows show in the window's properties kodyfin.set.*. The rail is on the left (board L43):
+     Left or Back from the sections reach it, on Ajustes. -->
 <window>
   <!-- Kodi focuses the default control before Python fills the window (onInit), and the sections
        (100) are empty until then: it logged "Control 100 ... can't" at every opening. This hidden
        button takes that first focus; onInit puts it on the sections once they are there. -->
   <defaultcontrol always="false">99</defaultcontrol>
+  <!-- Opened from the rail (kodyfin.rail.stay): the focus on Ajustes' icon from the first frame, where
+       Kodi put it on the window's last control (settingswindow.py clears the stay) -->
+  <onload condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),settings)">SetFocus(9005)</onload>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
   <controls>
     <control type="button" id="99">
@@ -27,7 +30,7 @@
     <control type="group">
       <include>SettingsOpen</include>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>118</top>
         <width>800</width>
         <height>60</height>
@@ -37,24 +40,25 @@
         <label>$LOCALIZE[31005]</label>
       </control>
 
-      <!-- ===== Sections: 500x76, 8 apart; the focused one white, the one on show at 10 % while
+      <!-- ===== Sections: 440x76 from 168 beside the rail (board L43), 8 apart; the focused one white, the one on show at 10 % while
            its settings have the focus. Nine, each layout's 84 within the list's height: Kodi counts
            the items that fit by their layouts, and would scroll one away to show one cut short ===== -->
       <control type="list" id="100">
-        <left>96</left>
+        <left>168</left>
         <top>200</top>
-        <width>500</width>
+        <width>440</width>
         <height>756</height>
         <orientation>vertical</orientation>
         <scrolltime>0</scrolltime>
-        <onup>9005</onup>
+        <onup>noop</onup>
+        <onleft>9005</onleft>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),accounts)">210</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),home)">220</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),playback)">230</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),display)">240</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),services)">250</onright>
         <onright condition="String.IsEqual(Container(100).ListItem.Property(id),apps)">2601</onright>
-        <itemlayout width="500" height="84">
+        <itemlayout width="440" height="84">
           <control type="image">
             <left>24</left>
             <top>23</top>
@@ -64,7 +68,7 @@
           </control>
           <control type="label">
             <left>76</left>
-            <width>364</width>
+            <width>304</width>
             <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
@@ -73,7 +77,7 @@
             <label>$INFO[ListItem.Label]</label>
           </control>
           <control type="image">
-            <left>452</left>
+            <left>392</left>
             <top>26</top>
             <width>24</width>
             <height>24</height>
@@ -81,15 +85,15 @@
             <visible>String.IsEqual(ListItem.Property(external),true)</visible>
           </control>
         </itemlayout>
-        <focusedlayout width="500" height="84">
+        <focusedlayout width="440" height="84">
           <control type="image">
-            <width>500</width>
+            <width>440</width>
             <height>76</height>
             <texture border="20,16,20,16" colordiffuse="text">settings/row.png</texture>
             <visible>Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <width>500</width>
+            <width>440</width>
             <height>76</height>
             <texture border="20,16,20,16" colordiffuse="selected">settings/row.png</texture>
             <visible>!Control.HasFocus(100)</visible>
@@ -112,7 +116,7 @@
           </control>
           <control type="label">
             <left>76</left>
-            <width>364</width>
+            <width>304</width>
             <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
@@ -123,7 +127,7 @@
           </control>
           <control type="label">
             <left>76</left>
-            <width>364</width>
+            <width>304</width>
             <height>76</height>
             <aligny>center</aligny>
             <scroll>false</scroll>
@@ -133,7 +137,7 @@
             <visible>!Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>452</left>
+            <left>392</left>
             <top>26</top>
             <width>24</width>
             <height>24</height>
@@ -141,7 +145,7 @@
             <visible>String.IsEqual(ListItem.Property(external),true) + Control.HasFocus(100)</visible>
           </control>
           <control type="image">
-            <left>452</left>
+            <left>392</left>
             <top>26</top>
             <width>24</width>
             <height>24</height>
@@ -691,7 +695,7 @@
       </control>
 
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>1002</top>
         <width>1700</width>
         <height>30</height>
@@ -701,9 +705,9 @@
         <label>$VAR[AjustesHint]</label>
       </control>
     </control>
-    <!-- The top bar, Ajustes its place on show (Kodi's settings are part of it): Up reaches its
-         Ajustes; Down and Back return to 100 -->
-    <include content="TopBar">
+    <!-- The rail, Ajustes its place on show (Kodi's settings are part of it): Left and Back from the
+         sections reach its Ajustes; Right and Back return to them (settingswindow.py takes Back) -->
+    <include content="Rail">
         <param name="settings_here" value="true"/>
         <param name="down" value="100"/>
         <param name="back_if" value="false"/>

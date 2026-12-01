@@ -7,7 +7,8 @@
      first, always, and a title no one can watch is not shown (the user's rules, 30 November 2026).
 
      Focus:
-     - Up from the pills reaches the top bar, on Inicio: a person page is no place of the bar.
+     - Left from the pills' first or a row's first title reaches the rail, at the place the page was
+       opened from (9009); Up from the pills goes nowhere.
      - The page opens on the first poster of the first row with titles: view 53 takes the focus
        from the page before and names that row in kodyfin.personfocus, and a skin timer
        (Timers.xml) gives it the focus as soon as it can take it: a list that has not started
@@ -82,10 +83,11 @@
         <texture>backgrounds/person.png</texture>
       </control>
 
-      <!-- The page rises while the second row has focus, as the movie page does for Más como esta,
-           and the top bar fades out with its header. Everything sits 28 px lower than mockup 06
-           draws it, clear of the bar (it ends at 94), and from 96 (mockup 47). -->
+      <!-- The page rises while the second row has focus, as the movie page does for Más como esta.
+           Everything sits 28 px lower than mockup 06 draws it, under the clock's line, and from 168
+           beside the rail (72 px right of its own lefts: this group's). -->
       <control type="group">
+        <left>72</left>
         <top>28</top>
         <animation effect="slide" end="0,-360" time="240" tween="cubic" easing="out" condition="Control.HasFocus(830) + $EXP[PersonRow1]">Conditional</animation>
 
@@ -171,9 +173,10 @@
             <height>52</height>
             <orientation>horizontal</orientation>
             <itemgap>6</itemgap>
-            <onleft>noop</onleft>
+            <onleft>SetProperty(kodyfin.railfrom,8200,videos)</onleft>
+            <onleft>9009</onleft>
             <onright>noop</onright>
-            <onup>9003</onup>
+            <onup>noop</onup>
             <ondown condition="$EXP[PersonRow1]">820</ondown>
             <ondown condition="!$EXP[PersonRow1] + $EXP[PersonRow2]">830</ondown>
             <onback condition="$EXP[PersonRow1]">9904</onback>
@@ -232,7 +235,7 @@
           <control type="label">
             <left>1048</left>
             <top>356</top>
-            <width>800</width>
+            <width>728</width>
             <height>30</height>
             <align>right</align>
             <aligny>center</aligny>
@@ -272,7 +275,7 @@
           <control type="label">
             <left>1048</left>
             <top>440</top>
-            <width>800</width>
+            <width>728</width>
             <height>40</height>
             <align>right</align>
             <aligny>center</aligny>
@@ -288,7 +291,7 @@
         <control type="list" id="820">
           <left>92</left>
           <top>492</top>
-          <width>1828</width>
+          <width>1756</width>
           <height>368</height>
           <orientation>horizontal</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
@@ -300,7 +303,8 @@
           <onup>8201</onup>
           <ondown condition="$EXP[PersonRow2]">SetFocus(820,0,absolute)</ondown>
           <ondown condition="$EXP[PersonRow2]">830</ondown>
-          <onleft>noop</onleft>
+          <onleft>SetProperty(kodyfin.railfrom,820,videos)</onleft>
+          <onleft>9009</onleft>
           <onright>noop</onright>
           <!-- Navigation ids only: their conditions are read after the actions run (9904) -->
           <onback condition="Integer.IsGreater(Container(820).CurrentItem,1)">9904</onback>
@@ -348,7 +352,7 @@
             <control type="label">
               <left>1048</left>
               <top>895</top>
-              <width>800</width>
+              <width>728</width>
               <height>40</height>
               <align>right</align>
               <aligny>center</aligny>
@@ -364,7 +368,7 @@
           <control type="list" id="830">
             <left>92</left>
             <top>947</top>
-            <width>1828</width>
+            <width>1756</width>
             <height>368</height>
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
@@ -374,7 +378,8 @@
             <onup condition="$EXP[PersonMovies]">8203</onup>
             <onup condition="$EXP[PersonShows]">8204</onup>
             <onup>8201</onup>
-            <onleft>noop</onleft>
+            <onleft>SetProperty(kodyfin.railfrom,830,videos)</onleft>
+            <onleft>9009</onleft>
             <onright>noop</onright>
             <onback condition="$EXP[PersonRow1]">SetFocus(830,0,absolute)</onback>
             <onback condition="$EXP[PersonRow1]">9904</onback>

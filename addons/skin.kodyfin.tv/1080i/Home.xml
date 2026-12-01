@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Inicio (mockups 25 to 27, 42 to 47, 108): the carousel of today's picks it opens on, the hero of
-     the focused title or tile over the rows, and the top bar with Buscar, Inicio, Mi lista and
-     Ajustes, everything from 96 (5 % of the width).
+<!-- Inicio (mockups 25 to 27, 108, boards L41 and L42): the carousel of today's picks it opens on,
+     the hero of the focused title or tile over the rows, and the rail with Buscar, Inicio, Mi lista
+     and Ajustes on the left, everything else from 168.
      Pelis and Series are no longer places: their libraries are
      Inicio's Bibliotecas row and a row each after it. Home stays in memory, so the rows keep their
      items and positions while item pages come and go. Rows come from plugin.video.kodyfin with the
@@ -11,6 +11,10 @@
   <!-- Kodi has started: Inicio's first opening takes the start-up picture's place and fades it
        away (StartupCover) -->
   <onload>SetProperty(kodyfin.started,1,home)</onload>
+  <!-- Inicio is the place on show (the rail marks it on the pages opened from here); a switch from
+       the rail is over: its kodyfin.rail.stay kept the slide out of the opening, read before this -->
+  <onload>SetProperty(kodyfin.rail.place,home,home)</onload>
+  <onload>ClearProperty(kodyfin.rail.stay,home)</onload>
   <!-- Kodi frees Home's pictures as it leaves (its resources go with any window's): coming back, the
        carousel's backdrop arrives a moment late, so its cover fades it in (CarouselIncludes.xml,
        Timers.xml's carouselcover) -->
@@ -26,7 +30,8 @@
     </control>
 
     <control type="group">
-      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion)">
+      <!-- From the rail (kodyfin.rail.stay), the content only fades: the place changes beside it -->
+      <animation type="WindowOpen" reversible="false" condition="!Skin.HasSetting(kodyfin.lessmotion) + String.IsEmpty(Window(Home).Property(kodyfin.rail.stay))">
         <effect type="fade" start="0" end="100" time="200"/>
         <effect type="slide" start="0,24" end="0,0" time="200" tween="cubic" easing="out"/>
       </animation>
@@ -89,11 +94,10 @@
           <animation type="Conditional" condition="!$EXP[HeroStale] + Skin.HasSetting(kodyfin.lessmotion)" reversible="false">
             <effect type="fade" start="0" end="100" time="300"/>
           </animation>
-          <!-- Hero title: the clear logo, or the name in the display font. The logo keeps clear of the
-               top bar (it ends at 94), so it gets 96 px of height where it had 140 beside the rail.
-               Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
+          <!-- Hero title: the clear logo, or the name in the display font, 96 px tall under the clock's
+               line. Kodi sets text lower in its box than CSS does: top is 26 px above the mockup's. -->
           <control type="image">
-            <left>96</left>
+            <left>168</left>
             <top>104</top>
             <width>900</width>
             <height>96</height>
@@ -102,7 +106,7 @@
             <visible>$EXP[HeroHasLogo]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>94</top>
             <width>1100</width>
             <height>96</height>
@@ -112,7 +116,7 @@
             <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleLarge]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>122</top>
             <width>1100</width>
             <height>70</height>
@@ -122,7 +126,7 @@
             <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleMedium]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>140</top>
             <width>1100</width>
             <height>52</height>
@@ -132,7 +136,7 @@
             <visible>!$EXP[HeroHasLogo] + $EXP[HeroTitleSmall]</visible>
           </control>
           <control type="grouplist">
-            <left>96</left>
+            <left>168</left>
             <top>217</top>
             <width>1500</width>
             <height>34</height>
@@ -238,7 +242,7 @@
             <param name="visible" value="$EXP[HeroHasWhere]"/>
           </include>
           <control type="textbox">
-            <left>96</left>
+            <left>168</left>
             <top>268</top>
             <width>860</width>
             <height>120</height>
@@ -248,7 +252,7 @@
             <animation effect="slide" end="0,39" time="0" condition="$EXP[HeroHasUpcoming] | $EXP[HeroHasWhere]">Conditional</animation>
           </control>
           <control type="group">
-            <left>96</left>
+            <left>168</left>
             <top>402</top>
             <visible>$EXP[HeroIsContinue] + Integer.IsGreater(Container(5000).ListItem.PercentPlayed,0)</visible>
             <control type="progress">
@@ -275,7 +279,7 @@
           <!-- A library or genre tile: what OK opens, under the line of its newest (mockup 27), or
                under its two lines -->
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>330</top>
             <width>1100</width>
             <height>22</height>
@@ -286,7 +290,7 @@
             <visible>$EXP[HeroIsTile] + !$EXP[HeroTileTwoLines]</visible>
           </control>
           <control type="label">
-            <left>96</left>
+            <left>168</left>
             <top>369</top>
             <width>1100</width>
             <height>22</height>
@@ -300,7 +304,7 @@
 
         <!-- Busy dots where the hero goes while its row loads (mockup 16), after 300 ms -->
         <control type="group">
-          <left>96</left>
+          <left>168</left>
           <top>164</top>
           <visible>$EXP[HeroLoading]</visible>
           <animation effect="fade" start="0" end="100" time="200" delay="300">Visible</animation>
@@ -337,9 +341,9 @@
       </control>
     </control>
 
-    <!-- The clock, its notice and the top bar stay out of the page's opening animation, so they
-         never slide or fade in as Inicio opens: the bar stands still from window to window, as on
-         Netflix (TopBar in Includes.xml) -->
+    <!-- The clock, its notice and the rail stay out of the page's opening animation, so they never
+         slide or fade in as Inicio opens: the rail stands still from window to window, as on Netflix
+         (Rail in Includes.xml) -->
     <include>Clock</include>
 
     <!-- Inicio's notice (mockup 83): one quiet line under the clock naming what arrived in Seguir
@@ -374,17 +378,15 @@
       </control>
     </control>
 
-    <!-- The top bar, Inicio its place on show. It fades out once the focus leaves the first row
-         with something and comes back with it (mockup 46); the clock stays. -->
-    <include content="TopBar">
+    <!-- The rail, Inicio its place on show (board L41) -->
+    <include content="Rail">
       <param name="home_here" value="true"/>
-      <param name="away" value="!$EXP[InicioAtTop]"/>
     </include>
 
     <!-- Inicio from its start, every row at its first item and the focus on the first row with
-         something: OK on the bar's Inicio comes here, and from another window (and Back on Buscar's
-         bar, the plugin's searchwindow.py, INICIO_FROM_START) it opens Home with kodyfin.homefocus
-         set to this button, cleared first, or 9900 would send the focus straight back here.
+         something: the TV's Home key and its return after hours (service.kodyfin) open Home with
+         kodyfin.homefocus set to this button, cleared first, or 9900 would send the focus straight
+         back here.
          Control.Move wraps around a list: moving back as many items as the list's position reaches
          its last item, and one more forward its first. -->
     <control type="button" id="5091">
@@ -394,14 +396,24 @@
       <onfocus>SetFocus(9900)</onfocus>
     </control>
 
+    <!-- Inicio from its start with the focus kept on the rail's Inicio: the rail opened Inicio from
+         another place (its 9010 sets kodyfin.homefocus to this button). Right then goes to the
+         first app's tile (9900, as Home opens), where the focus would have landed. -->
+    <control type="button" id="5093">
+      <visible allowhiddenfocus="true">false</visible>
+      <onfocus>ClearProperty(kodyfin.homefocus)</onfocus>
+      <include>InicioReset</include>
+      <onfocus>SetFocus(9003)</onfocus>
+    </control>
+
     <!-- Back on a row below the first with something: that one's first title (Rows.xml) -->
     <control type="button" id="5092">
       <visible allowhiddenfocus="true">false</visible>
       <include>InicioToFirst</include>
     </control>
 
-    <!-- Where focus belongs: on opening Home (Back from a page included) and on Down or Back from
-         the top bar: the row last in focus, at the title it had, else the first row with something
+    <!-- Where focus belongs: on opening Home (Back from a page included) and on Right or Back from
+         the rail: the row last in focus, at the title it had, else the first row with something
          (InicioFocus). Another window may name a button to go to first (kodyfin.homefocus). -->
     <control type="button" id="9900">
       <visible allowhiddenfocus="true">false</visible>

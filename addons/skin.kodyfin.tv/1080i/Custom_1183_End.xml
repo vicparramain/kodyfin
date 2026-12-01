@@ -11,7 +11,7 @@
      - Right, for a film: Más como esta, its cards from the service's static items, the focus on the
        first. OK on a card stops playback and opens its page.
      - Back hides the panel and the credits run on; Up and Down open the controls, which the panel
-       makes way for. Everything from 96, as since the top bar; Más como esta from 628.
+       makes way for. Everything from 96, as the player's panels; Más como esta from 628.
      Not over the OSD, another dialog, the pause screen or JellyCon's resume. -->
 <window type="dialog" id="1183" modality="modal">
   <visible>$EXP[SkipsMayShow] + !Window.IsActive(videoosd) + [!System.HasActiveModalDialog | Window.IsVisible(1183)] + !String.IsEmpty(Window(Home).Property(kodyfin.end.id)) + $EXP[EndOpens]</visible>

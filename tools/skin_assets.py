@@ -499,7 +499,7 @@ def build_textures():
     clock.putalpha(Image.fromarray(alpha, "L"))
     save(clock, "scrims/screensaver-clock.png")
 
-    build_bar()
+    build_rail()
     for name, (strokes, width, fills) in ACTION_ICONS.items():
         save(icon(24, strokes, width=width, fills=fills), f"icons/action-{name}.png")
     save(icon(12, [("line", [(5, 12.5), (9.5, 17), (19, 7.5)])], width=3), "icons/check-small.png")
@@ -551,41 +551,17 @@ def build_textures():
     print("textures written to", MEDIA)
 
 
-# The top bar (mockups 42, 43, 48 and 49, BarraSuperior.dc.html, 15 % larger: the user found it small
-# on the TV): a pill per place, 60 px tall and round, its 30 px icon 21 px in, the label 14 px after
-# the icon and 25 px of room after the label.
-# A button draws no icon, so each look of a place is a 9-slice whose left border holds the round
-# end and the icon (BAR_BORDER: left and right borders, the middle 8 px stretched); the button has
-# one width in every look and its label starts 66 px in (TopBarPill in Includes.xml). Looks, as
-# (fill, icon): rest, no fill and the icon quiet; here, the place on show, the text colour at 10 %
-# and the icon in it; focus, the text colour and the icon in the ink. Rest and here are one colour
-# each, drawn white for the skin to tint with the mode's (meta, text); focus has two, baked, and
-# Claro has its own copy (media/light). Strokes 1.9 in the icon's 24 units, as the board's.
-BAR_HEIGHT, BAR_ICON, BAR_ICON_LEFT, BAR_BORDER, BAR_STROKE = 60, 30, 21, (65, 30), 1.9
-BAR_LOOKS = {"rest": (None, (255, 255, 255)), "here": ((255, 255, 255, 26), (255, 255, 255)),
-             "focus": (TEXT_INK + (255,), INK)}
-BAR_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
+# The rail (boards L41 to L43, Rail in Includes.xml): each place's icon, 32 px of line 1.8 of its 24
+# units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
+# the focus's white pill), so the modes and Claro need no copies
+RAIL_ICON, RAIL_STROKE = 32, 1.8
+RAIL_PLACES = {"search": "search", "home": "home", "mylist": "heart", "settings": "settings"}  # place -> icon
 
 
-def bar_pill(shapes, fill, ink):
-    """One look of a place's pill (BAR_LOOKS): its fill, None for none, and its icon's colour.
-    Colours stay whole where the fill fades out at the round ends, so no dark rim shows."""
-    w, h = BAR_BORDER[0] + 8 + BAR_BORDER[1], BAR_HEIGHT
-    image = Image.new("RGBA", (w, h), (fill or ink)[:3] + (0,))
-    if fill:
-        alpha = np.asarray(rounded_mask(w, h, h / 2), np.float32) * fill[3] / 255
-        image.putalpha(Image.fromarray(alpha.round().astype(np.uint8), "L"))
-    tinted = Image.new("RGBA", (BAR_ICON, BAR_ICON), ink + (255,))
-    tinted.putalpha(icon(BAR_ICON, shapes, width=BAR_STROKE).getchannel("A"))
-    image.alpha_composite(tinted, (BAR_ICON_LEFT, (h - BAR_ICON) // 2))
-    return image
-
-
-def build_bar():
-    """The top bar's pills: media/bar/<place>-<look>.png."""
-    for place, name in BAR_PLACES.items():
-        for look, (fill, ink) in BAR_LOOKS.items():
-            save(bar_pill(ICONS[name], fill, ink), "bar/{}-{}.png".format(place, look))
+def build_rail():
+    """The rail's icons: media/rail/<place>.png."""
+    for place, name in RAIL_PLACES.items():
+        save(icon(RAIL_ICON, ICONS[name], width=RAIL_STROKE), "rail/{}.png".format(place))
 
 
 # Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)
@@ -806,10 +782,10 @@ ROW_LABEL_TOP = 454
 # A row title's 40 px and its descenders: Inter's g reaches 42.5 px down at 32 px (Kodi sets the
 # baseline at the font's bounding box, 1.11 em, and a grouplist clips at its height)
 ROW_TITLE_ROOM = 48
-# The content's left margin since the top bar took the rail's place (mockup 47): 96, 5 % of the
-# width, as on Netflix and Google TV. A list sits 4 px further left (its layouts leave that room
-# for the focus ring) and runs to the right edge.
-CONTENT_LEFT = 96
+# The content's left margin beside the rail (boards L41 to L43): 168, the rail's 112 and a 56 px
+# gutter. A list sits 4 px further left (its layouts leave that room for the focus ring) and runs to
+# the right edge.
+CONTENT_LEFT = 168
 ROW_LIST_LEFT, ROW_LIST_WIDTH = CONTENT_LEFT - 4, 1920 - (CONTENT_LEFT - 4)
 Row = namedtuple("Row", "id kind title path ready hide")
 PLUGIN_ROW = "plugin://plugin.video.kodyfin/?row="
@@ -977,8 +953,8 @@ OUTSIDE = "String.IsEqual(ListItem.Property(kind),elsewhere)"
 OUTSIDE_OPEN = "RunPlugin($INFO[ListItem.FileNameAndPath])"
 # Tiles: their hero says what OK opens (HeroIsTile)
 TILE_ROWS = [row.id for row in INICIO if row.kind in ("genres", "libraries")]
-# Up from the first row with something, and Back from its first title: the top bar on Inicio, the
-# place on show (mockup 43; TopBar in Includes.xml). Left at a row's first title does nothing.
+# Left from a row's first title, and Back at the end of Inicio's way back (the first row's first
+# title, or Ver ficha): the rail on Inicio, the place on show (board L42; Rail in Includes.xml)
 INICIO_BAR = 9003
 # Back on a row below the first: Home's hidden button that sends the focus to the first row
 INICIO_TO_FIRST = 5092
@@ -1098,8 +1074,8 @@ def inicio(lines):
     # Ver ficha: the one control of the carousel that takes the focus (mockup 108). OK opens the
     # pick's page; Left and Right go to the previous and next pick at once, stopping a fade under
     # way, and toggle kodyfin.car.key so the carousel's key animation plays for each press; Down
-    # goes to the first row with something (Kodi passes over empty rows by their own Down), Up and
-    # Back to the top bar. It shows only with the carousel (CarouselOn), fading with it, else it
+    # goes to the first row with something (Kodi passes over empty rows by their own Down), Back to
+    # the rail, on Inicio; Up nowhere: nothing is above it. It shows only with the carousel (CarouselOn), fading with it, else it
     # showed through behind the rows; hidden, it still takes the focus (Up from the first row, Back,
     # Home's 9900), and its focus puts the carousel back. Without picks, or switched off in Ajustes,
     # it is disabled, and the keys pass over it by its own navigation.
@@ -1122,7 +1098,7 @@ def inicio(lines):
                  '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
                  '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
                  '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
-                 '<onup>{}</onup>'.format(INICIO_BAR),
+                 '<onup>noop</onup>',
                  '<ondown>{}</ondown>'.format(ids[0])):
         lines.append('      ' + line)
     for side, step in (("left", -1), ("right", 1)):
@@ -1151,10 +1127,6 @@ def inicio(lines):
     lines.append('  <expression name="InicioNothing">[{}]</expression>'.format(" + ".join(none(i) for i in ids)))
     lines.append('  <expression name="InicioBack">[$EXP[CarouselTakes] | {}]</expression>'.format(" | ".join(
         "[String.IsEqual(Window.Property(lastrow),{}) + {}]".format(i, shown(i)) for i in ids)))
-    # The top bar shows while the row last in focus is the first with something (the bar keeps it
-    # while it has the focus), or nothing has loaded yet; below, it fades out (mockup 46)
-    lines.append('  <expression name="InicioAtTop">[String.IsEmpty(Window.Property(lastrow)) | $EXP[InicioNothing] | $EXP[CarouselOn] | {}]</expression>'.format(
-        " | ".join("[String.IsEqual(Window.Property(lastrow),{0}) + $EXP[InicioFirst{0}]]".format(i) for i in ids)))
     # Up or Down will land somewhere: a row above, or below, that holds or is loading something
     # and is not hidden
     def can_take(i):
@@ -1295,9 +1267,9 @@ def inicio(lines):
             # Hidden, it never takes the focus, though it may still hold what it showed
             out.append('    <enable>!{}</enable>'.format(hidden(list_id)))
         # A row goes back to its first item as the focus leaves it, so every row is entered at
-        # its start (the user's choice); only Back from a page returns to the item left, and Up
-        # to the top bar keeps it, as Down comes back to it. Up from the first row with something
-        # reaches the bar: Kodi passes over the empty rows above, following their own Up.
+        # its start (the user's choice); only Back from a page returns to the item left. Up from
+        # the first row with something reaches Ver ficha, or nothing when the carousel is off
+        # (Kodi passes over the empty rows above, and Ver ficha disabled, by their own Up).
         if k:
             out.append('    <onup condition="$EXP[InicioAbove{0}]">SetFocus({0},0,absolute)</onup>'.format(list_id))
             out.append('    <onup>{}</onup>'.format(focus[ids[k - 1]]))
@@ -1312,13 +1284,15 @@ def inicio(lines):
                                                          "!Integer.IsGreaterOrEqual({},{})".format(reach, k + 1))]
             out.append('    <ondown condition="$EXP[InicioBelow{0}]">SetFocus({0},0,absolute)</ondown>'.format(list_id))
             out.append('    <ondown>{}</ondown>'.format(focus[ids[k + 1]]))
-        # Left at a row's first title and Right at its last do nothing: no row wraps, as on Netflix
-        # (a fixedlist runs onleft and onright only there, and wraps when nothing else is named)
-        out.append('    <onleft>noop</onleft>')
+        # Left at a row's first title goes to the rail (Inicio's icon), Right at its last does
+        # nothing: no row wraps, as on Netflix (a fixedlist runs onleft and onright only there, and
+        # wraps when nothing else is named)
+        out.append('    <onleft>{}</onleft>'.format(INICIO_BAR))
         out.append('    <onright>noop</onright>')
         # Back, as on Netflix: to this row's first item and to the first item of the first row
-        # with something (Home's 5092 knows which); from there to the top bar. Kodi reads all the
-        # conditions before it runs any action, so a row put back at its first item stays there.
+        # with something (Home's 5092 knows which); from there to Ver ficha and the rail. Kodi
+        # reads all the conditions before it runs any action, so a row put back at its first item
+        # stays there.
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + $EXP[CarouselShown]">SetFocus({1})</onback>'.format(
             list_id, PICK_CARD))
         out.append('    <onback condition="$EXP[InicioFirst{0}] + Integer.IsEqual(Container({0}).CurrentItem,1) + !$EXP[CarouselShown]">SetFocus({1})</onback>'.format(
@@ -3112,7 +3086,7 @@ def build_rating():
 # pixel is a page colour or a blend of two of them (an icon's edge over its fill), and keeps its
 # place along that pair as Claro's two colours. A settings row at rest changes its role (a white
 # plate on the light page, as Ajustes' rows), so it is drawn again instead.
-LIGHT_TEXTURES = ("bar/*-focus.png", "buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
+LIGHT_TEXTURES = ("buttons/*.png", "grid/*-on*.png", "grid/*-off*.png", "grid/clear-quiet*.png",
                   "pills/*.png", "settings/switch-off*.png", "settings/level*.png", "settings/dialog.png")
 LIGHT_PAIRS = ("text", "ink", "body", "meta", "quiet", "line", "dialog", "dialogline", "inksub")
 
@@ -3335,7 +3309,7 @@ def main():
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
          "search": build_search, "person": build_person, "tmdb": build_tmdb_logo, "grid": build_grid,
-         "mylist": build_mylist, "sources": build_sources, "bar": build_bar, "settings": build_settings,
+         "mylist": build_mylist, "sources": build_sources, "rail": build_rail, "settings": build_settings,
          "skips": build_skips,
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "ai": build_ai, "recap": build_recap,

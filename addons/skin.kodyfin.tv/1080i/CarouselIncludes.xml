@@ -56,7 +56,7 @@
     <param name="item"/>
     <definition>
       <control type="image">
-        <left>96</left>
+        <left>168</left>
         <top>146</top>
         <width>900</width>
         <height>96</height>
@@ -65,7 +65,7 @@
         <visible>!String.IsEmpty($PARAM[item].Art(clearlogo))</visible>
       </control>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>136</top>
         <width>1100</width>
         <height>96</height>
@@ -75,7 +75,7 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),l)</visible>
       </control>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>164</top>
         <width>1100</width>
         <height>70</height>
@@ -85,7 +85,7 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),m)</visible>
       </control>
       <control type="label">
-        <left>96</left>
+        <left>168</left>
         <top>182</top>
         <width>1100</width>
         <height>52</height>
@@ -95,7 +95,7 @@
         <visible>String.IsEmpty($PARAM[item].Art(clearlogo)) + String.IsEqual($PARAM[item].Property(titlesize),s)</visible>
       </control>
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>252</top>
         <width>1500</width>
         <height>34</height>
@@ -163,7 +163,7 @@
         </control>
       </control>
       <control type="textbox">
-        <left>96</left>
+        <left>168</left>
         <top>304</top>
         <width>860</width>
         <height>80</height>
@@ -279,7 +279,7 @@
     <control type="group">
       <visible>Integer.IsGreater(Container(5050).NumItems,1)</visible>
       <control type="grouplist">
-        <left>332</left>
+        <left>404</left>
         <top>439</top>
         <width>400</width>
         <height>10</height>
@@ -295,7 +295,7 @@
         <include content="CarouselDot"><param name="n" value="8"/></include>
       </control>
       <control type="group">
-        <left>332</left>
+        <left>404</left>
         <top>439</top>
         <animation effect="slide" end="20,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,2)">Conditional</animation>
         <animation effect="slide" end="40,0" time="0" condition="Integer.IsEqual(Container(5050).CurrentItem,3)">Conditional</animation>

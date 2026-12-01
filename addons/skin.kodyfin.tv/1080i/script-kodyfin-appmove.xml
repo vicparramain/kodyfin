@@ -35,15 +35,16 @@
     <control type="group" id="10">
       <left>0</left>
       <top>506</top>
+      <!-- From the rail's edge: the rail stays, dimmed with the rest of Inicio -->
       <control type="image">
-        <left>0</left>
+        <left>112</left>
         <top>-18</top>
-        <width>1920</width>
+        <width>1808</width>
         <height>280</height>
         <texture colordiffuse="ground">white.png</texture>
       </control>
       <control type="grouplist">
-        <left>96</left>
+        <left>168</left>
         <top>0</top>
         <width>1700</width>
         <height>48</height>
@@ -69,9 +70,9 @@
       <!-- The row: Inicio's layouts 8 px taller, the tiles at rest 8 px lower in them, so the one that
            moves rises inside its box (Kodi cuts an item at its box) -->
       <control type="fixedlist" id="100">
-        <left>92</left>
+        <left>164</left>
         <top>42</top>
-        <width>1828</width>
+        <width>1756</width>
         <height>196</height>
         <orientation>horizontal</orientation>
         <focusposition>0</focusposition>
