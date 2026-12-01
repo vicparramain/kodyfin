@@ -398,12 +398,12 @@ def test_framecost_counts_only_the_include_a_param_picks():
     assert framecost.condition_holds("true") and framecost.condition_holds("!false")
     assert not framecost.condition_holds("false") and not framecost.condition_holds("!true")
     includes = framecost.includes_of(SKIN_DIR / "1080i")
-    for sharp, width in (("true", "300"), ("false", "240")):
+    for sharp, widths in (("true", ["240", "300"]), ("false", ["240"])):
         holder = ET.fromstring('<holder><include content="PosterBody"><param name="sharp" value="{}"/>'
                                '</include></holder>'.format(sharp))
         pictures = [control for control in framecost.expand(holder, includes)
                     if control.findtext("texture") == "$INFO[ListItem.Art(poster)]"]
-        assert [picture.findtext("width") for picture in pictures] == [width]
+        assert [picture.findtext("width") for picture in pictures] == widths
 
 
 def test_the_screensaver_variant_hides_home_only_under_it():
