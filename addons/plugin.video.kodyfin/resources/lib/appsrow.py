@@ -76,38 +76,29 @@ def tone(package):
 SURFACE, STORE_TILE = "apps/surface.png", "apps/playstore.png"
 
 
-# The sizes a tile's picture is drawn at, besides Inicio's (and the Mover's) 320x180 tile, which takes the
-# banner as it is (the companion draws it at 640x360: the GUI halves it, and the focus's zoom stays a
-# reduction): (banner, icon), Kodi's cache keeping a copy resized once for each (kodyfin.kodiimage), as the
-# GUI's bilinear sampling, with no mipmaps, would skip texels drawing a big picture small
-INICIO_ICON = (136, 76)  # the icon's 16:9 canvas in the tile's 160x76 icon place (AppTile)
-AJUSTES = ((176, 99), (78, 44))  # Ajustes' tiles (AjustesAppTile)
-PICKER = ((71, 40), (28, 16))  # Añadir app's mini tiles (DialogSelect.xml)
-
-
-def picture(path, size=None):
-    """A tile's picture as Kodi caches it: resized once to size (width, height) when given, and keyed by its
-    file's time, so a banner the companion draws anew shows at once, not after Kodi's daily check."""
+def picture(path):
+    """A tile's picture keyed by its file's time (kodyfin.kodiimage), so a banner the companion draws anew
+    shows at once, not after Kodi's daily check of the file. One address for every list that draws the tile
+    (Inicio, Mover, Ajustes, Añadir app): Kodi 22 resizes nothing as it caches, and each address would be a
+    copy of its own, loaded anew."""
     try:
         version = int(os.stat(path).st_mtime)
     except (OSError, TypeError, ValueError):  # androidapp://, or gone: Kodi reads it as it is
         version = None
-    width, height = size or (0, 0)
-    return kodiimage.wrap(path, width, height, version)
+    return kodiimage.wrap(path, version)
 
 
-def tile_art(tile, banner=None, icon=INICIO_ICON):
+def tile_art(tile):
     """Each kind of tile its art, so the skin draws what a tile has with no condition: a banner
     fills it (thumb); an icon sits on the surface (surface, icon); a name alone has the surface; the
-    Play Store without a banner is the skin's own tile. tile: an apps.Tile or apps.App. banner, icon: the
-    sizes they are drawn at (Inicio's by default, the banner as it is)."""
+    Play Store without a banner is the skin's own tile. tile: an apps.Tile or apps.App."""
     if tile.kind == apps.BANNER:
-        return {"thumb": picture(tile.image, banner)}
+        return {"thumb": picture(tile.image)}
     if tile.kind == apps.STORE:
         return {"thumb": STORE_TILE}
     if tile.kind == apps.TEXT:
         return {"surface": SURFACE}
-    return {"surface": SURFACE, "icon": picture(tile.image, icon)}
+    return {"surface": SURFACE, "icon": picture(tile.image)}
 
 
 def tile_labels(tile):
@@ -207,7 +198,7 @@ def choose_app(choices, eyebrow, heading):
     for app in choices:
         # The same picture as on the row, small (DialogSelect.xml's app rows: Property(tile))
         entry = xbmcgui.ListItem(app.label, offscreen=True)
-        entry.setArt(tile_art(app, *PICKER))
+        entry.setArt(tile_art(app))
         entry.setProperties(dict(tile_labels(app), tile=app.kind))
         entries.append(entry)
     try:
