@@ -4,7 +4,9 @@ for the service, and the other systems' games start as they did. Every ROM here 
 
 import importlib.util
 import json
+import re
 import struct
+import time
 import sys
 import types
 import urllib.parse
@@ -14,7 +16,8 @@ import pytest
 
 from kodyfin import games
 
-MODULE = Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyfin" / "resources" / "lib" / "gamespage.py"
+PLUGIN = Path(__file__).resolve().parent.parent / "addons" / "plugin.video.kodyfin"
+MODULE = PLUGIN / "resources" / "lib" / "gamespage.py"
 N64 = "game.libretro.mupen64plus-nx"
 
 
@@ -28,10 +31,18 @@ def n64_rom(ipl3_sum=0xD057C85244, region=b"P"):
     return bytes(data)
 
 
+def spanish():
+    text = (PLUGIN / "resources" / "language" / "resource.language.es_es" / "strings.po").read_text(encoding="utf-8")
+    return {int(number): (msgstr or msgid) for number, msgid, msgstr in
+            re.findall(r'msgctxt "#(\d+)"\nmsgid "(.*)"\nmsgstr "(.*)"', text.replace("\r\n", "\n"))}
+
+
 class Kodi(object):
     def __init__(self, tmp_path):
         self.tmp = tmp_path
         self.played, self.builtins, self.written = [], [], []
+        self.clients, self.properties, self.listed, self.labels, self.asked = [], {}, [], {}, []
+        self.answer = None
         self.settings = {N64: {"mupen64plus-cpucore": "dynamic_recompiler"}, "game.libretro.nestopia": {}}
 
     def path(self, special):
@@ -60,6 +71,9 @@ def kodi(tmp_path, monkeypatch):
             fake.played.append((path, item.title))
 
     class Tag(object):
+        def setGameClient(self, core):
+            fake.clients.append(core)
+
         def __getattr__(self, name):
             return lambda *args: None
 
@@ -70,6 +84,9 @@ def kodi(tmp_path, monkeypatch):
 
         def setPath(self, path):
             self.path = path
+
+        def setProperties(self, values):
+            self.props = dict(values)
 
         def getGameInfoTag(self):
             return Tag()
@@ -88,18 +105,26 @@ def kodi(tmp_path, monkeypatch):
             fake.settings[self.id][key] = value
 
         def getLocalizedString(self, number):
-            return ""
+            return strings.get(number, "")
 
+    strings = spanish()
     module("xbmc", LOGINFO=1, LOGWARNING=2, log=lambda message, level=1: None, Player=Player,
-           executebuiltin=lambda command, wait=False: fake.builtins.append(command), getInfoLabel=lambda label: "")
+           executebuiltin=lambda command, wait=False: fake.builtins.append(command),
+           getInfoLabel=lambda label: fake.labels.get(label, ""))
     module("xbmcgui", ListItem=ListItem)
     module("xbmcaddon", Addon=Addon)
-    module("xbmcplugin")
+    module("xbmcplugin", SORT_METHOD_NONE=0, setPluginCategory=lambda handle, title: None,
+           addSortMethod=lambda handle, method: None, endOfDirectory=lambda handle, **kwargs: None,
+           setProperty=lambda handle, key, value: fake.properties.__setitem__(key, value),
+           addDirectoryItems=lambda handle, items: fake.listed.extend(items))
     module("xbmcvfs", translatePath=fake.path)
     spec = importlib.util.spec_from_file_location("gamespage_under_test", MODULE)
     fake.module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(fake.module)
     monkeypatch.setattr(fake.module, "installed", lambda core, known=None: core in fake.settings)
+    monkeypatch.setattr(games, "android", lambda: False)
+    fake.ask = lambda title, options, eyebrow="": (fake.asked.append((title, [option[0] for option in options])),
+                                                   fake.answer)[1]
     return fake
 
 
@@ -144,3 +169,116 @@ def test_other_systems_cores_are_left_as_they_are(kodi):
     kodi.start(nes, "game.libretro.nestopia", "Nova")
     assert kodi.written == [] and kodi.played == [(str(nes), "Nova")]
     assert not kodi.profile(games.START_MARK).exists()
+
+
+
+# ----- Seguir jugando, favourites and Juegos' order -------------------------------------------------------------
+
+def library(kodi):
+    """Three invented NES games in Juegos and the service's index of them."""
+    root = kodi.tmp / "home" / "Juegos"
+    listed = []
+    for number, title in enumerate(("Alfa", "Beta", "Gamma")):
+        rom = root / "NES" / "{} (Europe).nes".format(title)
+        rom.parent.mkdir(parents=True, exist_ok=True)
+        rom.write_bytes(b"NES\x1a" + bytes(32))
+        listed.append({"key": "nes:" + title.lower(), "system": "nes", "title": title, "path": str(rom),
+                       "core": "game.libretro.nestopia", "alternatives": [], "variants": [], "added": 100 + number,
+                       "licence": ""})
+    index = kodi.profile("games.json")
+    index.parent.mkdir(parents=True, exist_ok=True)
+    index.write_text(json.dumps({"version": games.INDEX_VERSION, "root": str(root), "games": listed}), encoding="utf-8")
+    return listed
+
+
+def marks(kodi, name, value=None):
+    target = kodi.tmp / "profile" / "addon_data" / "plugin.video.kodyfin" / name
+    if value is not None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(value), encoding="utf-8")
+    return json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+
+
+def titles(kodi):
+    return [item.title for _, item, _ in kodi.listed]
+
+
+def test_juegos_lists_the_games_started_last_first_and_favoritos_only_the_favourites(kodi):
+    library(kodi)
+    now = time.time()
+    marks(kodi, "games-played.json", {"nes:gamma": now - 3600, "nes:alfa": now - 86400 * 3})
+    marks(kodi, "games-favourites.json", {"nes:beta": now})
+    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games"])
+    assert titles(kodi) == ["Gamma", "Alfa", "Beta"]
+    metas = {item.title: item.props["meta"] for _, item, _ in kodi.listed}
+    assert metas["Gamma"] == "NES · hoy" or metas["Gamma"] == "NES · ayer"  # an hour ago: today, or past midnight
+    assert metas["Alfa"] == "NES · hace 3 días" and metas["Beta"] == "NES · Favorito"
+    assert kodi.properties["kodyfin.sort"] == "recent" and kodi.properties["kodyfin.sortindex"] == "0"
+    assert kodi.properties["kodyfin.sortname"] == "Jugados hace poco"
+    assert kodi.properties["kodyfin.gamesurl.sort"] == "plugin://plugin.video.kodyfin/?page=games&sort="
+    assert kodi.properties["kodyfin.gamesurl.fav"] == "plugin://plugin.video.kodyfin/?page=games&sort=recent&fav=1"
+    assert kodi.properties["kodyfin.sort3.label"] == "Añadidos hace poco"
+    kodi.listed.clear()
+    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games&sort=title&fav=1"])
+    assert titles(kodi) == ["Beta"] and kodi.properties["kodyfin.fav"] == "1"
+    assert kodi.properties["kodyfin.gamesurl.fav"] == "plugin://plugin.video.kodyfin/?page=games&sort=title"
+    kodi.listed.clear()
+    marks(kodi, "games-favourites.json", {})
+    kodi.module.page(["plugin://plugin.video.kodyfin/", "1", "?page=games&fav=1"])
+    assert titles(kodi) == [] and kodi.properties["kodyfin.count"].startswith("Aún no hay favoritos")
+
+
+def test_a_game_with_a_save_resumes_from_it_and_empezar_de_nuevo_starts_afresh(kodi):
+    listed = library(kodi)
+    alfa = listed[0]
+    folder = kodi.tmp / "profile" / "games" / "Alfa (Europe).nes_{:08x}".format(
+        games.kodi_crc(games.save_key(alfa["path"])))
+    folder.mkdir(parents=True)
+    (folder / "20261201_153153.sav").write_bytes(b"x")
+    address = kodi.module.play_address(alfa["path"], alfa["core"], "Alfa", "NES", alfa["key"])
+    kodi.module.play("?" + address.split("?", 1)[1])
+    assert kodi.clients == []  # no core named: Kodi asks which save, and the skin picks the newest
+    assert "SetProperty(kodyfin.games.resume,1,home)" in kodi.builtins
+    assert set(marks(kodi, "games-played.json")) == {"nes:alfa"}
+    kodi.builtins.clear()
+    kodi.module.play("?" + kodi.module.play_address(alfa["path"], alfa["core"], "Alfa", "NES", alfa["key"],
+                                                    start="start").split("?", 1)[1])
+    assert kodi.clients == ["game.libretro.nestopia"] and not kodi.builtins
+    beta = listed[1]  # no save: its core named, as before
+    kodi.module.play("?" + kodi.module.play_address(beta["path"], beta["core"], "Beta", "NES", beta["key"]).split("?", 1)[1])
+    assert kodi.clients[-1] == "game.libretro.nestopia"
+
+
+def test_a_game_s_menu_offers_its_save_its_favourite_and_its_versions(kodi):
+    listed = library(kodi)
+    alfa = dict(listed[0], variants=[[listed[0]["path"], "Europe"], [listed[0]["path"].replace("Europe", "USA"), "USA"]])
+    folder = kodi.tmp / "profile" / "games" / "x_{:08x}".format(games.kodi_crc(games.save_key(alfa["path"])))
+    folder.mkdir(parents=True)
+    (folder / "20261201_153153.sav").write_bytes(b"x")
+    source = "Container(58).ListItem"
+    kodi.labels[source + ".Property(game)"] = json.dumps({"key": alfa["key"], "title": "Alfa", "system": "nes",
+                                                          "core": alfa["core"], "path": alfa["path"],
+                                                          "variants": alfa["variants"]})
+    kodi.answer = 2  # Añadir a favoritos
+    kodi.module.menu(source, kodi.ask)
+    assert kodi.asked[-1] == ("Alfa", ["Seguir jugando", "Empezar de nuevo", "Añadir a favoritos",
+                                       "Jugar la versión EE. UU."])
+    assert set(marks(kodi, "games-favourites.json")) == {"nes:alfa"} and "Container.Refresh" in kodi.builtins
+    kodi.answer = 2
+    kodi.module.menu(source, kodi.ask)
+    assert kodi.asked[-1][1][2] == "Quitar de favoritos" and marks(kodi, "games-favourites.json") == {}
+    kodi.answer = 1  # Empezar de nuevo
+    kodi.module.menu(source, kodi.ask)
+    assert kodi.clients == ["game.libretro.nestopia"] and kodi.played[-1][0] == alfa["path"]
+
+
+def test_when_says_the_day_as_people_do(kodi):
+    string = spanish().get
+    now = time.mktime((2026, 12, 1, 21, 0, 0, 0, 0, -1))
+    day = 86400
+    assert kodi.module.when(now - 3600, string, now) == "hoy"
+    assert kodi.module.when(now - day, string, now) == "ayer"
+    assert kodi.module.when(now - 4 * day, string, now) == "hace 4 días"
+    assert kodi.module.when(time.mktime((2026, 5, 4, 12, 0, 0, 0, 0, -1)), string, now) == "el 4 de mayo"
+    assert kodi.module.when(time.mktime((2025, 12, 31, 12, 0, 0, 0, 0, -1)),
+                            string, time.mktime((2026, 1, 1, 9, 0, 0, 0, 0, -1))) == "ayer"
