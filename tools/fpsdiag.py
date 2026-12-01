@@ -1643,19 +1643,52 @@ def git_skin(ref, folder):
     return Path(folder) / "addons" / SKIN
 
 
-def compare_skins(root, against, awake=None):
-    """{letter: (name, skin folder)}: A main's (against), B this checkout's, C the checkout's with rows
-    awake `awake` under the focus."""
+# Home hidden under Kodyfin's screensaver once it has faded in (1 s, so 2 s on Kodi's half-second timers):
+# hidden controls are not worked out and keep their pictures, so Home costs nothing under it; the wake
+# key ends System.ScreenSaverActive at once, so Home is back under the dialog as it fades out
+SAVER_TIMER = """  <timer>
+    <name>fpsdiagsaver</name>
+    <description>fpsdiag: Home hidden under the screensaver once it has faded in</description>
+    <start reset="true">System.ScreenSaverActive + Window.IsVisible(screensaver-kodyfin.xml)</start>
+    <stop>!System.ScreenSaverActive</stop>
+  </timer>
+"""
+SAVER_HIDES = ("<visible>!System.ScreenSaverActive | !Skin.TimerIsRunning(fpsdiagsaver) | "
+               "!Integer.IsGreaterOrEqual(Skin.TimerElapsedSecs(fpsdiagsaver),2)</visible>")
+
+
+def home_hidden_under_saver(text):
+    """Home.xml: its content (the hero, the carousel, the rows) hidden under the screensaver."""
+    return sub_exactly(r'(<control type="group">)(\s*<animation type="WindowOpen")',
+                       lambda m: m.group(1) + SAVER_HIDES + m.group(2), text, 1, "Home's content group")
+
+
+def saver_timer(text):
+    """Timers.xml: the timer that counts the screensaver's time on show."""
+    return sub_exactly(r"</timers>", SAVER_TIMER + "</timers>", text, 1, "Timers.xml's end")
+
+
+def compare_skins(root, against, awake=None, saver=False):
+    """{letter: (name, skin folder)}: A main's (against), B this checkout's, then with --awake the
+    checkout's with rows awake `awake` under the focus, and with --saver-hide the checkout's with Home
+    hidden under the screensaver."""
     root = Path(root)
     skins = collections.OrderedDict()
     skins["A"] = ("{} ({})".format(against, git("rev-parse", "--short", against)), git_skin(against, root / "against"))
     copy_addon(REPO / "addons" / SKIN, root / "candidate" / SKIN)
     skins["B"] = ("esta rama ({})".format(git("rev-parse", "--short", "HEAD")), root / "candidate" / SKIN)
+    letters = iter("CD")
     if awake is not None:
         folder = root / "awake" / SKIN
         copy_addon(REPO / "addons" / SKIN, folder)
         write_text(folder / "1080i" / "Rows.xml", awake_window(awake)(read_text(folder / "1080i" / "Rows.xml")))
-        skins["C"] = ("esta rama, filas despiertas {} bajo el foco".format(awake), folder)
+        skins[next(letters)] = ("esta rama, filas despiertas {} bajo el foco".format(awake), folder)
+    if saver:
+        folder = root / "saver" / SKIN
+        copy_addon(REPO / "addons" / SKIN, folder)
+        write_text(folder / "1080i" / "Home.xml", home_hidden_under_saver(read_text(folder / "1080i" / "Home.xml")))
+        write_text(folder / "1080i" / "Timers.xml", saver_timer(read_text(folder / "1080i" / "Timers.xml")))
+        skins[next(letters)] = ("esta rama, Inicio oculto bajo el salvapantallas", folder)
     return skins
 
 
@@ -1830,9 +1863,9 @@ def compare(args, out=print):
     if facts["dirty"] and not args.any_branch:
         out("El candidato sale de esta rama sin cambios sin confirmar: confírmalos o usa --any-branch.")
         return 1
-    skins = compare_skins(root / "compare", args.against, args.awake)
-    if not args.order and "C" in skins:
-        order = "ABCCBA"
+    skins = compare_skins(root / "compare", args.against, args.awake, args.saver_hide)
+    if not args.order and len(skins) > 2:
+        order = "".join(skins) + "".join(reversed(skins))  # ABC CBA: the evening's drift on each alike
     order = "".join(letter for letter in order if letter in skins)
     for letter, (name, folder) in skins.items():
         lint = lint_skin(folder)
@@ -2071,7 +2104,9 @@ def build_parser():
     parser.add_argument("--walks", type=int, default=COMPARE_WALKS, help="compare: walks a run")
     parser.add_argument("--screensaver", type=float, default=SCREENSAVER_S,
                         help="compare: seconds of Kodyfin's screensaver before the walk that wakes it (0: none)")
-    parser.add_argument("--awake", type=int, help="compare: also C, this skin with rows awake N under the focus")
+    parser.add_argument("--awake", type=int, help="compare: also this skin with rows awake N under the focus")
+    parser.add_argument("--saver-hide", action="store_true",
+                        help="compare: also this skin with Home hidden under the screensaver once it has faded in")
     return parser
 
 
