@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="KODYFIN_LANG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kodyfin</title>
+<!-- Enviar juegos (kodyfin.sendgames; boards 148 to 151): the page the TV serves on the home network. The
+     server fills in the theme's colours (kodyfin.palette, the dark mode with the TV's accent), the strings in
+     Kodi's language and the nonce of this style and script; the fonts are the skin's. -->
+<style nonce="KODYFIN_NONCE">
+@font-face{font-family:'Inter'; font-weight:400; font-display:swap; src:url(/fonts/Inter-Regular.ttf) format('truetype')}
+@font-face{font-family:'Inter'; font-weight:500; font-display:swap; src:url(/fonts/Inter-Medium.ttf) format('truetype')}
+@font-face{font-family:'Inter'; font-weight:600; font-display:swap; src:url(/fonts/Inter-SemiBold.ttf) format('truetype')}
+@font-face{font-family:'Inter'; font-weight:700; font-display:swap; src:url(/fonts/Inter-Bold.ttf) format('truetype')}
+@font-face{font-family:'JetBrains Mono'; font-weight:500; font-display:swap; src:url(/fonts/JetBrainsMono-Medium.ttf) format('truetype')}
+@font-face{font-family:'JetBrains Mono'; font-weight:600; font-display:swap; src:url(/fonts/JetBrainsMono-SemiBold.ttf) format('truetype')}
+@font-face{font-family:'Archivo'; font-weight:800; font-stretch:125%; font-display:swap; src:url(/fonts/Archivo-ExpandedExtraBold.ttf) format('truetype')}
+:root{/*KODYFIN_PALETTE*/}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0; background:var(--ground); color:var(--text)}
+body{font:400 17px/1.5 'Inter', system-ui, sans-serif; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%}
+button{font:inherit}
+.page{max-width:760px; margin:0 auto; padding:40px 32px 64px}
+.brand{margin:0 0 56px; font:800 24px/1 'Archivo', 'Inter', sans-serif; font-stretch:125%; letter-spacing:-0.01em}
+.brand b{color:var(--accent)}
+.eyebrow{margin:0 0 12px; font:500 13px/1.3 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--quiet)}
+h1{margin:0 0 14px; font:600 40px/1.15 'Inter', sans-serif; letter-spacing:-0.01em}
+.lead{margin:0 0 32px; max-width:620px; font-size:19px; line-height:1.5; color:var(--body)}
+.digits{display:flex; gap:12px; margin:0 0 28px}
+.digits input{width:72px; height:88px; padding:0; border:0; border-radius:14px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); color:var(--text); font:500 48px/1 'JetBrains Mono', monospace; text-align:center; caret-color:var(--accent); -webkit-appearance:none; appearance:none}
+.digits input:focus{outline:none; box-shadow:inset 0 0 0 2px var(--text)}
+.digits input:disabled{color:var(--meta)}
+.error{min-height:26px; margin:0 0 20px; color:var(--text); font-weight:500}
+.error:empty{visibility:hidden}
+.error::before{content:''; display:inline-block; width:8px; height:8px; margin:0 10px 2px 2px; border-radius:4px; background:var(--accent)}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:10px; height:52px; padding:0 24px; border:0; border-radius:14px; font:600 17px/1 'Inter', sans-serif; cursor:pointer; text-decoration:none}
+.btn svg{flex:none}
+.btn:disabled{cursor:default; opacity:.5}
+.btn:focus-visible, .digits input:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.primary{background:var(--text); color:var(--ink)}
+.secondary{background:transparent; color:var(--body); box-shadow:inset 0 0 0 1.5px var(--line); font-weight:500}
+.secondary:hover{background:var(--selected)}
+.drop{display:flex; flex-direction:column; align-items:center; padding:56px 32px 48px; border-radius:20px; background:var(--surface); outline:2px dashed var(--line); outline-offset:-2px; text-align:center}
+.drop.over{background:var(--avatar); outline-color:var(--accent)}
+.drop h2{margin:22px 0 8px; font:600 24px/1.25 'Inter', sans-serif}
+.drop p{margin:0 0 28px; max-width:470px; color:var(--meta); font-size:16px}
+.drop .icon{width:64px; height:64px; border-radius:32px; background:var(--selected); display:flex; align-items:center; justify-content:center; color:var(--text)}
+.drop.over .icon{background:var(--accent); color:var(--ink)}
+.choose{display:flex; gap:12px; flex-wrap:wrap; justify-content:center}
+.tap{display:none}
+.notes{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:20px 4px 0; color:var(--meta); font-size:15px}
+.notes span{display:inline-flex; align-items:center; gap:10px}
+.notice{margin:20px 4px 0; color:var(--text); font-weight:500}
+.total{margin:4px 0 10px}
+.bar{height:6px; border-radius:3px; background:var(--herotrack); overflow:hidden}
+.bar i{display:block; width:0; height:100%; border-radius:3px; background:var(--accent)}
+.meta{margin:0; font:500 14px/1.4 'JetBrains Mono', monospace; color:var(--meta)}
+.keep{display:flex; align-items:center; gap:12px; margin:22px 0 26px; padding:14px 18px; border-radius:14px; background:var(--surface); color:var(--body); font-size:15px}
+.keep svg{flex:none}
+.files{list-style:none; margin:0 0 28px; padding:0; border-radius:14px; background:var(--surface)}
+.files:empty{display:none}
+.files li{display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:4px 14px; min-height:56px; padding:9px 18px; border-top:1px solid var(--dialogline)}
+.files li:first-child{border-top:0}
+.files .name{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500}
+.files .side{font:500 13px/1.3 'JetBrains Mono', monospace; color:var(--meta); text-align:right; white-space:nowrap}
+.files .mark{width:24px; height:24px; border-radius:12px; display:flex; align-items:center; justify-content:center}
+.files .sent .mark{background:var(--accent); color:var(--ink)}
+.files .sending .mark{box-shadow:inset 0 0 0 2px var(--accent); color:var(--accent)}
+.files .queued .mark, .files .exists .mark{box-shadow:inset 0 0 0 1.5px var(--line)}
+.files .queued .name{color:var(--meta); font-weight:400}
+.files .refused .mark{box-shadow:inset 0 0 0 1.5px var(--meta); color:var(--text); font:700 14px/1 'Inter', sans-serif}
+.files .bar{grid-column:2 / 4; height:4px}
+.files .why{grid-column:2 / 4; margin-top:-2px; color:var(--meta); font-size:15px}
+.more{margin:-16px 0 28px 4px; color:var(--quiet); font-size:15px}
+.more:empty{display:none}
+.check{width:64px; height:64px; margin:0 0 24px; border-radius:32px; background:var(--accent); color:var(--ink); display:flex; align-items:center; justify-content:center}
+.check.none{background:var(--selected); color:var(--text)}
+.quiet{margin:0 0 10px; color:var(--meta); font-size:16px}
+.quiet:empty{display:none}
+.actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:28px}
+.picker{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
+@media (max-width:560px){
+  .page{padding:22px 20px 40px}
+  .brand{margin-bottom:36px; font-size:21px}
+  h1{font-size:30px}
+  .lead{font-size:17px; margin-bottom:26px}
+  .digits{gap:10px}
+  .digits input{width:64px; height:80px; font-size:42px}
+  .btn{height:52px; width:100%}
+  .drop{padding:36px 20px 28px}
+  .drop h2{font-size:21px}
+  .choose{width:100%}
+  .notes{flex-direction:column; gap:10px}
+  .files li{grid-template-columns:24px minmax(0,1fr); padding:10px 14px; gap:2px 12px}
+  .files .side{grid-column:2; text-align:left}
+  .files .bar, .files .why{grid-column:2}
+  .actions{flex-direction:column}
+}
+@media (max-width:560px), (pointer:coarse){
+  .drag, .folder{display:none}
+  .tap{display:inline}
+}
+</style>
+</head>
+<body>
+<main class="page">
+<p class="brand">Kodyfin<b>.</b></p>
+
+<section id="view-code" hidden>
+<p class="eyebrow" data-text="eyebrow"></p>
+<h1 data-text="codeTitle"></h1>
+<p class="lead" data-text="codeLead"></p>
+<form id="code-form" autocomplete="off">
+<div class="digits" id="digits">
+<input inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code">
+<input inputmode="numeric" pattern="[0-9]*" maxlength="1">
+<input inputmode="numeric" pattern="[0-9]*" maxlength="1">
+<input inputmode="numeric" pattern="[0-9]*" maxlength="1">
+</div>
+<p class="error" id="code-error" role="alert"></p>
+<button class="btn primary" id="pair" type="submit" data-text="pair"></button>
+</form>
+</section>
+
+<section id="view-send" hidden>
+<p class="eyebrow" data-text="eyebrow"></p>
+<h1 data-text="sendTitle"></h1>
+<p class="lead" data-text="sendLead"></p>
+<div class="drop" id="drop">
+<span class="icon"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+<h2><span class="drag" data-text="drag"></span><span class="tap" data-text="tap"></span></h2>
+<p data-text="onlyGames"></p>
+<div class="choose">
+<button class="btn primary" id="choose-files" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5"/></svg><span data-text="chooseFiles"></span></button>
+<button class="btn secondary folder" id="choose-folder" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-text="chooseFolder"></span></button>
+</div>
+<input class="picker" id="pick-files" type="file" multiple tabindex="-1">
+<input class="picker" id="pick-folder" type="file" multiple webkitdirectory tabindex="-1">
+</div>
+<p class="notice" id="send-notice" role="status" hidden></p>
+<div class="notes">
+<span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span data-text="keepOn"></span></span>
+<span id="free-note" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15h16M4 15l2.5-9h11L20 15v4H4zM16.5 17.5h.01"/></svg><span id="free"></span></span>
+</div>
+</section>
+
+<section id="view-progress" hidden>
+<p class="eyebrow" data-text="eyebrow"></p>
+<h1 id="progress-title"></h1>
+<div class="total"><div class="bar"><i id="total-bar"></i></div></div>
+<p class="meta" id="total-meta"></p>
+<p class="keep"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span data-text="keepOpen"></span></p>
+<ul class="files" id="progress-files"></ul>
+<p class="more" id="progress-more"></p>
+<button class="btn secondary" id="cancel" type="button" data-text="cancel"></button>
+</section>
+
+<section id="view-done" hidden>
+<span class="check" id="done-check"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+<h1 id="done-title"></h1>
+<p class="lead" id="done-lead"></p>
+<p class="eyebrow" id="refused-heading" hidden></p>
+<ul class="files" id="refused-files"></ul>
+<p class="more" id="refused-more"></p>
+<p class="quiet" id="done-already"></p>
+<p class="quiet" id="done-skipped"></p>
+<div class="actions"><button class="btn primary" id="again" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span data-text="again"></span></button></div>
+</section>
+</main>
+
+<script id="texts" type="application/json">KODYFIN_TEXTS</script>
+<script nonce="KODYFIN_NONCE">
+(function () {
+  'use strict';
+  var T = JSON.parse(document.getElementById('texts').textContent || '{}');
+  var lang = document.documentElement.lang || 'es';
+  var decimal = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+  var integer = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+  var SHOWN = 8;  // rows of a list on show; the rest as "y N más"
+  var RETRIES = 3;
+  var state = { paired: false, free: 0, max: 0, uploads: 2, extensions: [], open: false };
+  var extensions = {};
+  var batch = null;
+
+  function $(id) { return document.getElementById(id); }
+  function say(key) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return (T[key] || '').replace(/\{(\d)\}/g, function (_, i) { return args[+i]; });
+  }
+  function count(n, one, many) { return n === 1 ? say(one, n) : say(many, integer.format(n)); }
+  function size(bytes) {
+    var units = ['B', 'KB', 'MB', 'GB'], value = bytes, unit = 0;
+    while (value >= 1024 && unit < 3) { value /= 1024; unit += 1; }
+    return (unit === 3 || (unit === 2 && value < 10) ? decimal : integer).format(value) + ' ' + units[unit];
+  }
+  function extension(name) {
+    var lower = name.toLowerCase();
+    if (lower.slice(-7) === '.p8.png') return '.p8.png';
+    var dot = lower.lastIndexOf('.');
+    return dot > 0 ? lower.slice(dot) : '';
+  }
+  function isGame(name) { return name.charAt(0) !== '.' && extensions[extension(name)] === true; }
+  function show(view) {
+    ['code', 'send', 'progress', 'done'].forEach(function (name) { $('view-' + name).hidden = name !== view; });
+    window.scrollTo(0, 0);
+  }
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  var ICONS = { sent: 'M5 12.5l4.5 4.5L19 7.5', sending: 'M12 19V6M6.5 11.5L12 6l5.5 5.5' };
+  function icon(kind) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '14'); svg.setAttribute('height', '14'); svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', kind === 'sent' ? '3' : '2.6');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', ICONS[kind]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  // ----- talking to the TV -----------------------------------------------------------------------
+  function request(method, path, body) {
+    var options = { method: method, cache: 'no-store', credentials: 'same-origin' };
+    if (body !== undefined) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+    return fetch(path, options).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return { status: response.status, data: data };
+      });
+    }, function () { return { status: 0, data: {} }; });
+  }
+  function load() {
+    return request('GET', '/api/state').then(function (answer) {
+      if (answer.status !== 200) return false;
+      state = answer.data;
+      extensions = {};
+      (state.extensions || []).forEach(function (ext) { extensions[ext] = true; });
+      return true;
+    });
+  }
+
+  // ----- the code ------------------------------------------------------------------------------------
+  var digits = Array.prototype.slice.call(document.querySelectorAll('#digits input'));
+  var waitUntil = 0;
+  function codeError(text) { $('code-error').textContent = text || ''; }
+  function clearDigits() { digits.forEach(function (input) { input.value = ''; }); }
+  function showCode(message) {
+    show('code');
+    clearDigits();
+    codeError(message || (state.open ? '' : T.closed));
+    lockDigits(Date.now() < waitUntil);
+    if (Date.now() >= waitUntil) digits[0].focus();
+  }
+  function lockDigits(locked) {
+    digits.forEach(function (input) { input.disabled = locked; });
+    $('pair').disabled = locked;
+  }
+  function typed() { return digits.map(function (input) { return input.value; }).join(''); }
+  digits.forEach(function (input, i) {
+    input.setAttribute('aria-label', say('codeDigit', i + 1));
+    input.addEventListener('input', function () {
+      var clean = input.value.replace(/\D/g, '');
+      if (clean.length > 1) { spread(clean, i); return; }
+      input.value = clean;
+      if (clean && i < digits.length - 1) digits[i + 1].focus();
+      if (typed().length === digits.length) submitCode();
+    });
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Backspace' && !input.value && i > 0) { digits[i - 1].value = ''; digits[i - 1].focus(); event.preventDefault(); }
+      if (event.key === 'ArrowLeft' && i > 0) { digits[i - 1].focus(); event.preventDefault(); }
+      if (event.key === 'ArrowRight' && i < digits.length - 1) { digits[i + 1].focus(); event.preventDefault(); }
+    });
+    input.addEventListener('focus', function () { input.select(); });
+    input.addEventListener('paste', function (event) {
+      var text = (event.clipboardData || window.clipboardData).getData('text') || '';
+      event.preventDefault();
+      spread(text.replace(/\D/g, ''), i);
+    });
+  });
+  function spread(text, from) {
+    for (var k = 0; k < text.length && from + k < digits.length; k++) digits[from + k].value = text.charAt(k);
+    var next = Math.min(from + text.length, digits.length - 1);
+    digits[next].focus();
+    if (typed().length === digits.length) submitCode();
+  }
+  var pairing = false;
+  function submitCode() {
+    var code = typed();
+    if (pairing || code.length !== digits.length || Date.now() < waitUntil) return;
+    pairing = true;
+    lockDigits(true);
+    request('POST', '/api/pair', { code: code }).then(function (answer) {
+      pairing = false;
+      if (answer.status === 200) {
+        load().then(function () { showSend(); });
+        return;
+      }
+      if (answer.status === 429) {
+        var seconds = answer.data.wait || 60;
+        waitUntil = Date.now() + seconds * 1000;
+        clearDigits();
+        codeError(say('wait', seconds));
+        setTimeout(function () { lockDigits(false); codeError(''); digits[0].focus(); }, seconds * 1000);
+        return;
+      }
+      lockDigits(false);
+      clearDigits();
+      codeError(answer.status === 403 ? T.wrong : answer.status === 409 ? T.closed : T.offline);
+      digits[0].focus();
+    });
+  }
+  $('code-form').addEventListener('submit', function (event) { event.preventDefault(); submitCode(); });
+
+  // ----- choosing what to send -----------------------------------------------------------------------
+  function showSend(notice) {
+    show('send');
+    $('free-note').hidden = !state.free;
+    $('free').textContent = say('free', size(state.free || 0));
+    $('send-notice').hidden = !notice;
+    $('send-notice').textContent = notice || '';
+  }
+  $('choose-files').addEventListener('click', function () { $('pick-files').click(); });
+  $('choose-folder').addEventListener('click', function () { $('pick-folder').click(); });
+  ['pick-files', 'pick-folder'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      var files = Array.prototype.slice.call($(id).files || []);
+      $(id).value = '';
+      chosen(files);
+    });
+  });
+  // A file or a folder dropped anywhere on the page counts: the browser would open it otherwise
+  var depth = 0;
+  function sending() { return !$('view-send').hidden; }
+  document.addEventListener('dragenter', function (event) {
+    event.preventDefault();
+    depth += 1;
+    if (sending()) $('drop').classList.add('over');
+  });
+  document.addEventListener('dragover', function (event) {
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = sending() ? 'copy' : 'none';
+  });
+  document.addEventListener('dragleave', function () {
+    depth = Math.max(0, depth - 1);
+    if (!depth) $('drop').classList.remove('over');
+  });
+  document.addEventListener('drop', function (event) {
+    event.preventDefault();
+    depth = 0;
+    $('drop').classList.remove('over');
+    if (!sending() || !event.dataTransfer) return;
+    // The entries must be taken while the event lasts; walking them can wait
+    var entries = [], loose = [];
+    Array.prototype.forEach.call(event.dataTransfer.items || [], function (item) {
+      if (item.kind !== 'file') return;
+      var entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+      if (entry) entries.push(entry);
+      else if (item.getAsFile()) loose.push(item.getAsFile());
+    });
+    if (!entries.length && !loose.length) loose = Array.prototype.slice.call(event.dataTransfer.files || []);
+    walkAll(entries).then(function (files) { chosen(files.concat(loose)); });
+  });
+  function readEntries(reader) {
+    return new Promise(function (resolve) { reader.readEntries(resolve, function () { resolve([]); }); });
+  }
+  function walk(entry, out) {
+    if (entry.name.charAt(0) === '.') return Promise.resolve();
+    if (entry.isFile) {
+      return new Promise(function (resolve) {
+        entry.file(function (file) { out.push(file); resolve(); }, function () { resolve(); });
+      });
+    }
+    if (!entry.isDirectory) return Promise.resolve();
+    var reader = entry.createReader();
+    function more() {
+      return readEntries(reader).then(function (children) {
+        if (!children.length) return undefined;
+        return children.reduce(function (chain, child) {
+          return chain.then(function () { return walk(child, out); });
+        }, Promise.resolve()).then(more);
+      });
+    }
+    return more();
+  }
+  function walkAll(entries) {
+    var out = [];
+    return entries.reduce(function (chain, entry) {
+      return chain.then(function () { return walk(entry, out); });
+    }, Promise.resolve()).then(function () { return out; });
+  }
+  function chosen(files) {
+    if (!files.length) return;
+    var games = [], skipped = {}, skippedCount = 0;
+    files.forEach(function (file) {
+      if (isGame(file.name)) games.push(file);
+      else {
+        skippedCount += 1;
+        var ext = extension(file.name);
+        if (ext) skipped[ext] = (skipped[ext] || 0) + 1;
+      }
+    });
+    if (!games.length) { showSend(T.noGames); return; }
+    start(games, skippedCount, skipped);
+  }
+
+  // ----- sending ----------------------------------------------------------------------------------------
+  function start(files, skippedCount, skipped) {
+    batch = {
+      items: files.map(function (file, i) {
+        return { file: file, name: file.name, size: file.size, index: i + 1, state: 'queued', done: 0, reason: '', xhr: null };
+      }),
+      skippedCount: skippedCount, skipped: skipped, active: 0, cancelled: false, samples: [], ended: false
+    };
+    batch.total = batch.items.reduce(function (sum, item) { return sum + item.size; }, 0);
+    show('progress');
+    window.addEventListener('beforeunload', stay);
+    render();
+    pump();
+  }
+  function stay(event) { event.preventDefault(); event.returnValue = ''; return ''; }
+  function pump() {
+    if (!batch || batch.ended) return;
+    var limit = Math.max(1, state.uploads || 2);
+    for (var i = 0; i < batch.items.length && batch.active < limit; i++) {
+      if (batch.items[i].state === 'queued') send(batch.items[i]);
+    }
+    if (!batch.active && !batch.items.some(function (item) { return item.state === 'queued'; })) finish();
+  }
+  function settle(item, outcome, reason) {
+    item.state = outcome;
+    item.reason = reason || '';
+    item.xhr = null;
+    if (outcome === 'sent') item.done = item.size;
+    batch.active -= 1;
+    render(true);
+    pump();
+  }
+  function query(item) {
+    return 'name=' + encodeURIComponent(item.name) + '&size=' + item.size + '&index=' + item.index + '&total=' + batch.items.length;
+  }
+  function send(item, attempt) {
+    attempt = attempt || 0;
+    if (!attempt) batch.active += 1;
+    item.state = 'sending';
+    item.done = 0;
+    render();
+    request('GET', '/api/check?' + query(item)).then(function (answer) {
+      if (batch.cancelled) return settle(item, 'refused', 'cancelled');
+      if (answer.status === 401) return lost(item);
+      if (answer.status !== 200) return retry(item, attempt, 'cut');
+      var data = answer.data;
+      if (data.status === 'exists') return settle(item, 'exists');
+      if (data.status === 'refused') return settle(item, 'refused', data.reason);
+      put(item, attempt);
+    });
+  }
+  function retry(item, attempt, reason) {
+    if (batch.cancelled) return settle(item, 'refused', 'cancelled');
+    if (attempt + 1 >= RETRIES) return settle(item, 'refused', reason);
+    setTimeout(function () { send(item, attempt + 1); }, 1500 * (attempt + 1));
+  }
+  function lost(item) {
+    // The TV forgot this browser (Olvidar dispositivos): nothing more goes
+    batch.items.forEach(function (other) {
+      if (other.state === 'queued') { other.state = 'refused'; other.reason = 'pair'; }
+    });
+    state.paired = false;
+    settle(item, 'refused', 'pair');
+  }
+  function put(item, attempt) {
+    var xhr = new XMLHttpRequest();
+    item.xhr = xhr;
+    xhr.open('PUT', '/api/upload?' + query(item));
+    xhr.upload.onprogress = function (event) { item.done = event.loaded; sample(); render(); };
+    xhr.onload = function () {
+      var data = {};
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) { data = {}; }
+      if (xhr.status === 201) return settle(item, 'sent');
+      if (data.status === 'exists') return settle(item, 'exists');
+      if (xhr.status === 401) return lost(item);
+      if (xhr.status === 429 || xhr.status === 503) return retry(item, attempt, 'busy');
+      settle(item, 'refused', data.error || 'cut');
+    };
+    xhr.onerror = function () { retry(item, attempt, 'cut'); };  // the check that follows says what happened
+    xhr.onabort = function () { settle(item, 'refused', 'cancelled'); };
+    xhr.send(item.file);
+  }
+  function sample() {
+    var now = Date.now();
+    batch.samples.push([now, sent()]);
+    while (batch.samples.length > 2 && now - batch.samples[0][0] > 15000) batch.samples.shift();
+  }
+  function sent() {
+    return batch.items.reduce(function (sum, item) {
+      return sum + (item.state === 'sent' ? item.size : item.state === 'sending' ? item.done : 0);
+    }, 0);
+  }
+  function left() {
+    var first = batch.samples[0], last = batch.samples[batch.samples.length - 1];
+    if (!first || last[0] - first[0] < 3000) return '';
+    var rate = (last[1] - first[1]) / ((last[0] - first[0]) / 1000);
+    var remaining = batch.items.reduce(function (sum, item) {
+      return sum + (item.state === 'queued' ? item.size : item.state === 'sending' ? item.size - item.done : 0);
+    }, 0);
+    if (rate <= 0) return '';
+    var minutes = Math.ceil(remaining / rate / 60);
+    return minutes <= 1 ? T.leftSoon : say('leftMinutes', integer.format(minutes));
+  }
+  function row(item, withBar) {
+    var li = el('li', item.state === 'exists' ? 'exists' : item.state);
+    var mark = el('span', 'mark');
+    if (item.state === 'sent' || item.state === 'sending') mark.appendChild(icon(item.state));
+    if (item.state === 'refused') mark.textContent = '!';
+    li.appendChild(mark);
+    li.appendChild(el('span', 'name', item.name));
+    var side = size(item.size);
+    if (item.state === 'sending') side = integer.format(Math.floor(100 * item.done / Math.max(1, item.size))) + ' % · ' + side;
+    li.appendChild(el('span', 'side', side));
+    if (withBar && item.state === 'sending') {
+      var bar = el('div', 'bar'), fill = el('i');
+      fill.style.width = (100 * item.done / Math.max(1, item.size)) + '%';
+      bar.appendChild(fill);
+      li.appendChild(bar);
+    }
+    if (item.state === 'exists') li.appendChild(el('span', 'why', T.already));
+    if (item.state === 'refused') li.appendChild(el('span', 'why', reason(item.reason)));
+    return li;
+  }
+  function reason(key) { return say('reason_' + key, size(state.max || 0)) || T.reason_cut; }
+  var drawn = 0;
+  function render(force) {
+    var now = Date.now();
+    if (!force && now - drawn < 100) return;  // the progress events come faster than a person reads
+    drawn = now;
+    var items = batch.items;
+    var finished = items.filter(function (item) { return item.state !== 'queued' && item.state !== 'sending'; }).length;
+    $('progress-title').textContent = say('sendingTitle', integer.format(Math.min(finished + 1, items.length)), integer.format(items.length));
+    var done = sent();
+    $('total-bar').style.width = (batch.total ? 100 * done / batch.total : 0) + '%';
+    var meta = say('progress', size(done), size(batch.total)), eta = left();
+    $('total-meta').textContent = eta ? meta + ' · ' + eta : meta;
+    // On show: the last two that ended, those on their way, then those waiting, SHOWN in all
+    var ended = items.filter(function (item) { return item.state === 'sent' || item.state === 'exists' || item.state === 'refused'; });
+    var going = items.filter(function (item) { return item.state === 'sending'; });
+    var waiting = items.filter(function (item) { return item.state === 'queued'; });
+    var shown = ended.slice(-2).concat(going);
+    var room = Math.max(0, SHOWN - shown.length);
+    shown = shown.concat(waiting.slice(0, room));
+    var list = $('progress-files');
+    list.textContent = '';
+    shown.forEach(function (item) { list.appendChild(row(item, true)); });
+    var notes = [];
+    if (waiting.length > room) notes.push(say('more', integer.format(waiting.length - room)));
+    if (batch.skippedCount) notes.push(skippedText(false));
+    $('progress-more').textContent = notes.join(' · ');
+  }
+  function skippedText(past) {
+    var kinds = Object.keys(batch.skipped).sort(function (a, b) { return batch.skipped[b] - batch.skipped[a]; }).slice(0, 3).join(', ');
+    var n = batch.skippedCount;
+    if (past) return n === 1 ? say('skippedDoneOne', kinds) : say('skippedDone', integer.format(n), kinds);
+    return n === 1 ? say('skippedOne', kinds) : say('skipped', integer.format(n), kinds);
+  }
+  $('cancel').addEventListener('click', function () {
+    if (!batch) return;
+    batch.cancelled = true;
+    batch.items.forEach(function (item) {
+      if (item.state === 'queued') { item.state = 'refused'; item.reason = 'cancelled'; }
+      if (item.xhr) item.xhr.abort();
+    });
+    pump();
+  });
+  function finish() {
+    if (batch.ended) return;
+    batch.ended = true;
+    window.removeEventListener('beforeunload', stay);
+    render(true);
+    request('POST', '/api/done', {});
+    var items = batch.items;
+    var sentCount = items.filter(function (item) { return item.state === 'sent'; }).length;
+    var already = items.filter(function (item) { return item.state === 'exists'; }).length;
+    var refused = items.filter(function (item) { return item.state === 'refused'; });
+    $('done-check').classList.toggle('none', !sentCount);
+    $('done-title').textContent = sentCount === 1 ? say('doneTitleOne') : sentCount ? say('doneTitle', integer.format(sentCount)) : T.doneTitleNone;
+    $('done-lead').textContent = sentCount === 1 ? T.doneLeadOne : sentCount ? T.doneLead : '';
+    $('done-lead').hidden = !sentCount;
+    $('refused-heading').hidden = !refused.length;
+    $('refused-heading').textContent = say('refusedHeading', integer.format(refused.length));
+    var list = $('refused-files');
+    list.textContent = '';
+    refused.slice(0, SHOWN * 2).forEach(function (item) { list.appendChild(row(item, false)); });
+    $('refused-more').textContent = refused.length > SHOWN * 2 ? say('more', integer.format(refused.length - SHOWN * 2)) : '';
+    $('done-already').textContent = already === 1 ? T.alreadyOne : already ? say('alreadyCount', integer.format(already)) : '';
+    $('done-skipped').textContent = batch.skippedCount ? skippedText(true) : '';
+    show('done');
+    $('again').focus();
+  }
+  $('again').addEventListener('click', function () {
+    load().then(function (ok) {
+      if (!ok) return showSend(T.offline);
+      if (state.paired) showSend(); else showCode();
+    });
+  });
+
+  // ----- start ------------------------------------------------------------------------------------------
+  Array.prototype.forEach.call(document.querySelectorAll('[data-text]'), function (node) {
+    node.textContent = T[node.getAttribute('data-text')] || '';
+  });
+  document.title = T.title || document.title;
+  load().then(function (ok) {
+    if (!ok) { showCode(T.offline); return; }
+    if (state.paired) showSend(); else showCode();
+  });
+  // Back from the TV (the dialog opened meanwhile): the code's line follows
+  window.addEventListener('focus', function () {
+    if ($('view-code').hidden || pairing || Date.now() < waitUntil) return;
+    load().then(function (ok) {
+      if (!ok) return;
+      if (state.paired) return showSend();
+      if (!$('code-error').textContent || $('code-error').textContent === T.closed) codeError(state.open ? '' : T.closed);
+    });
+  });
+})();
+</script>
+</body>
+</html>
