@@ -24,8 +24,8 @@ GOING_PROPERTY = "kodyfin.rail.going"
 # started during the fade, made it step as Kodi made the script's interpreter (the lead's choice: a smooth
 # fade is worth its 200 ms there).
 SCRIPTS = ("search",)
-ICONS = {"search": 9001, "home": 9003, "movies": 9006, "shows": 9007, "mylist": 9002, "games": 9004,
-         "settings": 9005}
+ICONS = {"search": 9001, "home": 9003, "movies": 9006, "shows": 9007, "anime": 9011, "docs": 9012,
+         "mylist": 9002, "games": 9004, "settings": 9005}
 GO = 9010  # the rail's hidden relay: opens the place kodyfin.rail.go names, unless it is on show
 GO_PROPERTY = "kodyfin.rail.go"
 MESSAGE = "Other.rail."

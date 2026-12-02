@@ -164,6 +164,30 @@
             <heading>30260</heading>
           </control>
         </setting>
+        <!-- The libraries the rail's Anime leave out of its grid (Ajustes › Inicio) -->
+        <setting id="anime_left_out" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
+        <!-- The libraries the rail's Documentales leave out of its grid (Ajustes › Inicio) -->
+        <setting id="docs_left_out" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
         <setting id="less_motion" type="boolean" label="30260" help="">
           <level>0</level>
           <default>false</default>

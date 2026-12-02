@@ -108,9 +108,10 @@ def test_a_rail_place_is_reached_past_the_icons_between(monkeypatch):
     transitions = pagespeed.transitions()
     for games in (False, True):
         monkeypatch.setattr(pagespeed, "holds", lambda condition: games or condition != "Control.IsVisible(9004)")
-        assert pagespeed.timed_keys(transitions["mylist"]) == (["down"] * 2, "down")  # Películas, Series
-        assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["down"] * 3, "return")
-        assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (4 if games else 3), "down")
+        # Películas, Series, Anime, Documentales
+        assert pagespeed.timed_keys(transitions["mylist"]) == (["down"] * 4, "down")
+        assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["down"] * 5, "return")
+        assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (6 if games else 5), "down")
     assert pagespeed.timed_keys(transitions["search"]) == ([], "up")
 
 
