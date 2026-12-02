@@ -504,7 +504,8 @@ TASKS = {"hours": "las horas vistas, con lo que más horas se llevó",
          "favourites": "la serie y la película del mes, con sus datos (episodios, horas, veces vista)",
          "genres": "cómo se reparten los géneros, con un título del primero",
          "days": "el día de la semana que más ve y su racha", "anime": "el anime frente al resto, con un título de anime",
-         "closing": "una despedida cálida que recoja algo de los datos y diga hasta {next}"}
+         "closing": "una despedida cálida que recoja algo de los datos, sin repetir las horas, las películas ni los "
+                    "episodios, y diga hasta {next}"}
 
 
 def _line(title):
