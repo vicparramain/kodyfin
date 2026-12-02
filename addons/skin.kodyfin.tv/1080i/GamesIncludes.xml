@@ -134,8 +134,12 @@
   <expression name="GamesHeroShapeScreen">[String.IsEqual(Window(videos).Property(kodyfin.gameshero),7500) + String.IsEqual(Container(7500).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7500).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7501) + String.IsEqual(Container(7501).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7501).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7510) + String.IsEqual(Container(7510).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7510).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7511) + String.IsEqual(Container(7511).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7511).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7512) + String.IsEqual(Container(7512).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7512).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7513) + String.IsEqual(Container(7513).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7513).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7514) + String.IsEqual(Container(7514).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7514).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7515) + String.IsEqual(Container(7515).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7515).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7516) + String.IsEqual(Container(7516).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7516).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7517) + String.IsEqual(Container(7517).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7517).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7518) + String.IsEqual(Container(7518).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7518).ListItem.Art(box))] | [String.IsEqual(Window(videos).Property(kodyfin.gameshero),7519) + String.IsEqual(Container(7519).ListItem.Property(shape),screen) + !String.IsEmpty(Container(7519).ListItem.Art(box))]</expression>
 
   <expression name="GamesOn">String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[PageCurrent]</expression>
-  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue))</expression>
-  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites))</expression>
+  <!-- A row the page lists, unless a deletion left it with nothing on this version of the page (the plugin's
+       kodyfin.games.fold.<row>, its version: a page listed anew goes by its own properties again) -->
+  <expression name="GamesHasContinue">!String.IsEmpty(Container.Property(kodyfin.ncontinue)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.c),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesHasFavourites">!String.IsEmpty(Container.Property(kodyfin.nfavourites)) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.f),Container.Property(kodyfin.v))</expression>
+  <!-- A deletion on this version of the page: the rows' counts are their own items' -->
+  <expression name="GamesDeleted">String.IsEqual(Window(Home).Property(kodyfin.games.dv),Container.Property(kodyfin.v))</expression>
   <expression name="GamesListed">Integer.IsGreater(Container(58).NumItems,0)</expression>
 
   <!-- The rows' paths: the page's version in them (kodyfin.rowbase), anew only when what they show changed.
@@ -146,52 +150,116 @@
     <value condition="!String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$INFO[Window(videos).Property(kodyfin.gamesbase)]</value>
   </variable>
   <variable name="GamesContinuePath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasContinue]">$VAR[GamesRowBase]&amp;row=continue</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.ncontinue))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=continue&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.c)]</value>
   </variable>
   <variable name="GamesFavouritesPath">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + $EXP[GamesHasFavourites]">$VAR[GamesRowBase]&amp;row=favourites</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Container.Property(kodyfin.nfavourites))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=favourites&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.f)]</value>
+  </variable>
+  <variable name="GamesFavouritesCount">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7501).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.nfavourites)]</value>
   </variable>
   <variable name="GamesSlot0Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),0)">$VAR[GamesRowBase]&amp;row=system&amp;n=0</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=0</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),0)">$VAR[GamesRowBase]&amp;row=system&amp;n=0&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s0)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=0&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s0)]</value>
+  </variable>
+  <expression name="GamesSlot0Gone">Integer.IsGreater(Container.Property(kodyfin.rows),0) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s0),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot0On">Integer.IsGreater(Container.Property(kodyfin.rows),0) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s0),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot0Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7510).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r0.count)]</value>
   </variable>
   <variable name="GamesSlot1Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),1)">$VAR[GamesRowBase]&amp;row=system&amp;n=1</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=1</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),1)">$VAR[GamesRowBase]&amp;row=system&amp;n=1&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s1)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=1&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s1)]</value>
+  </variable>
+  <expression name="GamesSlot1Gone">Integer.IsGreater(Container.Property(kodyfin.rows),1) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s1),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot1On">Integer.IsGreater(Container.Property(kodyfin.rows),1) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s1),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot1Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7511).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r1.count)]</value>
   </variable>
   <variable name="GamesSlot2Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),2)">$VAR[GamesRowBase]&amp;row=system&amp;n=2</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=2</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),2)">$VAR[GamesRowBase]&amp;row=system&amp;n=2&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s2)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=2&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s2)]</value>
+  </variable>
+  <expression name="GamesSlot2Gone">Integer.IsGreater(Container.Property(kodyfin.rows),2) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s2),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot2On">Integer.IsGreater(Container.Property(kodyfin.rows),2) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s2),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot2Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7512).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r2.count)]</value>
   </variable>
   <variable name="GamesSlot3Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),3)">$VAR[GamesRowBase]&amp;row=system&amp;n=3</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=3</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),3)">$VAR[GamesRowBase]&amp;row=system&amp;n=3&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s3)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=3&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s3)]</value>
+  </variable>
+  <expression name="GamesSlot3Gone">Integer.IsGreater(Container.Property(kodyfin.rows),3) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s3),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot3On">Integer.IsGreater(Container.Property(kodyfin.rows),3) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s3),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot3Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7513).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r3.count)]</value>
   </variable>
   <variable name="GamesSlot4Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),4)">$VAR[GamesRowBase]&amp;row=system&amp;n=4</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=4</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),4)">$VAR[GamesRowBase]&amp;row=system&amp;n=4&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s4)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=4&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s4)]</value>
+  </variable>
+  <expression name="GamesSlot4Gone">Integer.IsGreater(Container.Property(kodyfin.rows),4) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s4),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot4On">Integer.IsGreater(Container.Property(kodyfin.rows),4) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s4),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot4Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7514).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r4.count)]</value>
   </variable>
   <variable name="GamesSlot5Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),5)">$VAR[GamesRowBase]&amp;row=system&amp;n=5</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=5</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),5)">$VAR[GamesRowBase]&amp;row=system&amp;n=5&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s5)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=5&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s5)]</value>
+  </variable>
+  <expression name="GamesSlot5Gone">Integer.IsGreater(Container.Property(kodyfin.rows),5) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s5),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot5On">Integer.IsGreater(Container.Property(kodyfin.rows),5) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s5),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot5Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7515).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r5.count)]</value>
   </variable>
   <variable name="GamesSlot6Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),6)">$VAR[GamesRowBase]&amp;row=system&amp;n=6</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=6</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),6)">$VAR[GamesRowBase]&amp;row=system&amp;n=6&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s6)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=6&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s6)]</value>
+  </variable>
+  <expression name="GamesSlot6Gone">Integer.IsGreater(Container.Property(kodyfin.rows),6) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s6),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot6On">Integer.IsGreater(Container.Property(kodyfin.rows),6) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s6),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot6Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7516).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r6.count)]</value>
   </variable>
   <variable name="GamesSlot7Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),7)">$VAR[GamesRowBase]&amp;row=system&amp;n=7</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=7</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),7)">$VAR[GamesRowBase]&amp;row=system&amp;n=7&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s7)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=7&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s7)]</value>
+  </variable>
+  <expression name="GamesSlot7Gone">Integer.IsGreater(Container.Property(kodyfin.rows),7) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s7),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot7On">Integer.IsGreater(Container.Property(kodyfin.rows),7) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s7),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot7Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7517).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r7.count)]</value>
   </variable>
   <variable name="GamesSlot8Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),8)">$VAR[GamesRowBase]&amp;row=system&amp;n=8</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=8</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),8)">$VAR[GamesRowBase]&amp;row=system&amp;n=8&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s8)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=8&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s8)]</value>
+  </variable>
+  <expression name="GamesSlot8Gone">Integer.IsGreater(Container.Property(kodyfin.rows),8) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s8),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot8On">Integer.IsGreater(Container.Property(kodyfin.rows),8) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s8),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot8Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7518).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r8.count)]</value>
   </variable>
   <variable name="GamesSlot9Path">
-    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),9)">$VAR[GamesRowBase]&amp;row=system&amp;n=9</value>
-    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=9</value>
+    <value condition="String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container.Property(kodyfin.rows),9)">$VAR[GamesRowBase]&amp;row=system&amp;n=9&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s9)]</value>
+    <value condition="!String.IsEqual(Container.Property(kodyfin.page),games) + !String.IsEmpty(Window(videos).Property(kodyfin.gamesbase))">$VAR[GamesRowBase]&amp;row=system&amp;n=9&amp;d=$INFO[Window(Home).Property(kodyfin.games.d.s9)]</value>
+  </variable>
+  <expression name="GamesSlot9Gone">Integer.IsGreater(Container.Property(kodyfin.rows),9) + String.IsEqual(Window(Home).Property(kodyfin.games.fold.s9),Container.Property(kodyfin.v))</expression>
+  <expression name="GamesSlot9On">Integer.IsGreater(Container.Property(kodyfin.rows),9) + !String.IsEqual(Window(Home).Property(kodyfin.games.fold.s9),Container.Property(kodyfin.v))</expression>
+  <variable name="GamesSlot9Count">
+    <value condition="$EXP[GamesDeleted]">$INFO[Container(7519).NumItems]</value>
+    <value>$INFO[Container.Property(kodyfin.r9.count)]</value>
   </variable>
 
   <!-- The hero's picture (the game's shot or title screen, kodyfin.gamecovers' hero), its scrims under the
@@ -435,17 +503,17 @@
         <visible>$EXP[GamesListed]</visible>
         <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasContinue] + Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7501) + !ControlGroup(8350).HasFocus">Conditional</animation>
         <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="$EXP[GamesHasFavourites] + Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7510) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7511) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7512) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7513) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7514) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7515) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7516) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7517) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7518) + !ControlGroup(8350).HasFocus">Conditional</animation>
-        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7519) + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7511) + $EXP[GamesSlot0On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7512) + $EXP[GamesSlot1On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7513) + $EXP[GamesSlot2On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7514) + $EXP[GamesSlot3On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7515) + $EXP[GamesSlot4On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7516) + $EXP[GamesSlot5On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7517) + $EXP[GamesSlot6On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7518) + $EXP[GamesSlot7On] + !ControlGroup(8350).HasFocus">Conditional</animation>
+        <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7519) + $EXP[GamesSlot8On] + !ControlGroup(8350).HasFocus">Conditional</animation>
       <control type="group">
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasContinue]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7501) + !ControlGroup(8350).HasFocus"/></include>
         <include content="ListRowTitle">
           <param name="top" value="500"/>
@@ -482,13 +550,13 @@
       </control>
       </control>
       <control type="group">
-        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="fade" start="100" end="0" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
         <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7510) + !ControlGroup(8350).HasFocus"/></include>
         <include content="ListRowTitle">
           <param name="top" value="806"/>
           <param name="label" value="$INFO[Container.Property(kodyfin.favourites)]"/>
-          <param name="count" value="$INFO[Container.Property(kodyfin.nfavourites)]"/>
+          <param name="count" value="$VAR[GamesFavouritesCount]"/>
         </include>
       <control type="fixedlist" id="7501">
         <left>164</left>
@@ -520,15 +588,16 @@
       </control>
       </control>
       <control type="group">
-        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasContinue]">Conditional</animation>
-        <animation effect="slide" end="0,-306" time="0" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
+        <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasContinue]">Conditional</animation>
+        <animation effect="slide" end="0,-306" time="240" tween="cubic" easing="inout" condition="!$EXP[GamesHasFavourites]">Conditional</animation>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),0)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot0On]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7511) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="1112"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r0.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r0.count)]"/>
+            <param name="count" value="$VAR[GamesSlot0Count]"/>
           </include>
       <control type="fixedlist" id="7510">
         <left>164</left>
@@ -716,12 +785,14 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),1)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot1On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7512) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="1512"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r1.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r1.count)]"/>
+            <param name="count" value="$VAR[GamesSlot1Count]"/>
           </include>
       <control type="fixedlist" id="7511">
         <left>164</left>
@@ -909,12 +980,15 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),2)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot2On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7513) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="1912"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r2.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r2.count)]"/>
+            <param name="count" value="$VAR[GamesSlot2Count]"/>
           </include>
       <control type="fixedlist" id="7512">
         <left>164</left>
@@ -1102,12 +1176,16 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),3)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot3On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7514) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="2312"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r3.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r3.count)]"/>
+            <param name="count" value="$VAR[GamesSlot3Count]"/>
           </include>
       <control type="fixedlist" id="7513">
         <left>164</left>
@@ -1295,12 +1373,17 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),4)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot4On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7515) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="2712"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r4.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r4.count)]"/>
+            <param name="count" value="$VAR[GamesSlot4Count]"/>
           </include>
       <control type="fixedlist" id="7514">
         <left>164</left>
@@ -1488,12 +1571,18 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),5)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot5On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot4Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7516) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="3112"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r5.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r5.count)]"/>
+            <param name="count" value="$VAR[GamesSlot5Count]"/>
           </include>
       <control type="fixedlist" id="7515">
         <left>164</left>
@@ -1681,12 +1770,19 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),6)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot6On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot4Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot5Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7517) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="3512"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r6.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r6.count)]"/>
+            <param name="count" value="$VAR[GamesSlot6Count]"/>
           </include>
       <control type="fixedlist" id="7516">
         <left>164</left>
@@ -1874,12 +1970,20 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),7)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot7On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot4Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot5Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot6Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7518) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="3912"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r7.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r7.count)]"/>
+            <param name="count" value="$VAR[GamesSlot7Count]"/>
           </include>
       <control type="fixedlist" id="7517">
         <left>164</left>
@@ -2067,12 +2171,21 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),8)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot8On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot4Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot5Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot6Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot7Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7519) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="4312"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r8.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r8.count)]"/>
+            <param name="count" value="$VAR[GamesSlot8Count]"/>
           </include>
       <control type="fixedlist" id="7518">
         <left>164</left>
@@ -2260,12 +2373,22 @@
       </control>
         </control>
         <control type="group">
-          <animation effect="fade" start="100" end="0" time="0" condition="!Integer.IsGreater(Container.Property(kodyfin.rows),9)">Conditional</animation>
+          <animation effect="fade" start="100" end="0" time="200" condition="!$EXP[GamesSlot9On]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot0Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot1Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot2Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot3Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot4Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot5Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot6Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot7Gone]">Conditional</animation>
+          <animation effect="slide" end="0,-400" time="240" tween="cubic" easing="inout" condition="$EXP[GamesSlot8Gone]">Conditional</animation>
+
           <include content="FadeAway"><param name="condition" value="Integer.IsGreaterOrEqual(Window(videos).Property(kodyfin.gamesrow),7520) + !ControlGroup(8350).HasFocus"/></include>
           <include content="ListRowTitle">
             <param name="top" value="4712"/>
             <param name="label" value="$INFO[Container.Property(kodyfin.r9.title)]"/>
-            <param name="count" value="$INFO[Container.Property(kodyfin.r9.count)]"/>
+            <param name="count" value="$VAR[GamesSlot9Count]"/>
           </include>
       <control type="fixedlist" id="7519">
         <left>164</left>
