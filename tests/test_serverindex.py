@@ -358,6 +358,15 @@ def test_the_copies_of_a_library_or_of_a_genre_for_the_grids(server, path):
         assert [row[0] for row in index.grid_copies("Series", every=True)] == ["show"]
         assert sorted((title.id, title.is4k) for title in grid.titles(every, hidden={"estrenos"})) == [
             ("other", False), ("solo", False), ("uhd", True)]
+        # Anime and Documentales: a title whose copy is in a library named so, or carries the genre
+        rows_of = [("a1", "anime-lib", 0, "", "A", 2020, None, "g1", "|Animación|"),
+                   ("a2", "pelis", 0, "", "A", 2020, None, "g1", "|Animación|"),  # g1's other copy
+                   ("c1", "infantil", 0, "", "C", 2020, None, "g2", "|Animación|Familia|"),  # a cartoon
+                   ("s1", "series", 0, "", "S", 2020, None, "g3", "|Anime|Acción|"),
+                   ("d1", "pelis", 0, "", "D", 2020, None, "g4", "|Documental|"),
+                   ("d2", "doc-lib", 0, "", "E", 2020, None, "g5", "|Historia|")]
+        assert grid.category_groups(rows_of, "anime", {"anime-lib"}) == {"g1", "g3"}
+        assert grid.category_groups(rows_of, "docs", {"doc-lib"}) == {"g4", "g5"}
         # Ajustes takes Películas 4K out of Películas (grid_left_out, joined to the hidden): its film still
         # shows, once, from the other library's copy; switched back on, from the 4K one again
         assert sorted((title.id, title.is4k) for title in grid.titles(every, hidden={"estrenos", "k4"})) == [

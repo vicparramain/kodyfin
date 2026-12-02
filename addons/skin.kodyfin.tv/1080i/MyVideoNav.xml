@@ -761,11 +761,17 @@
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),movies) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),shows) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9007)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),shows) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),anime) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9011)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),anime) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),docs) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9012)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),docs) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
       <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),movies)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),shows)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),anime)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),docs)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <!-- The window has done opening on its page: it shows now, by its Visible fade (PageCurrent) -->
       <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.opening,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
@@ -991,6 +997,8 @@
       <param name="home_here" value="$EXP[RailHome]"/>
       <param name="movies_here" value="$EXP[RailMovies]"/>
       <param name="shows_here" value="$EXP[RailShows]"/>
+      <param name="anime_here" value="$EXP[RailAnime]"/>
+      <param name="docs_here" value="$EXP[RailDocs]"/>
       <param name="mylist_here" value="$EXP[RailMylist]"/>
       <param name="games_here" value="$EXP[RailGames]"/>
       <param name="down" value="9901"/>

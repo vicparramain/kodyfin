@@ -101,9 +101,12 @@ ROW_SWITCHES = dict(zip((2213, 2201, 2214, 2215) + tuple(range(2202, 2210)), pre
 GEMINI_KEY, AI_SWITCH = 2120, 2121
 GEMINI_HEADING, GEMINI_SAVED, GEMINI_REFUSED, GEMINI_UNCHECKED = 30571, 30575, 30576, 30577
 LIBRARIES, LESS_MOTION = 2210, 2212
-# Bibliotecas en Películas and en Series: the libraries the rail's two grids merge (the plugin's grid_left_out)
-GRID_LIBRARIES = {2216: "movies", 2217: "shows"}
-GRID_LIBRARIES_HEADING = {"movies": 31977, "shows": 31978}
+# Bibliotecas en Películas, en Series, en Anime and en Documentales: the libraries the rail's grids merge
+# (the plugin's grid_left_out for the first two, anime_left_out and docs_left_out: router.GRID_LEFT_OUT)
+GRID_LIBRARIES = {2216: "movies", 2217: "shows", 2218: "anime", 2219: "docs"}
+GRID_LIBRARIES_HEADING = {"movies": 31977, "shows": 31978, "anime": 31983, "docs": 31984}
+GRID_LEFT_OUT = {"movies": "grid_left_out", "shows": "grid_left_out", "anime": "anime_left_out",
+                 "docs": "docs_left_out"}
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 AI_SUBTITLES = 2310  # Traducir con IA si faltan (the service's aisubs.py), shown with a Gemini key
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
@@ -1109,12 +1112,12 @@ class SettingsWindow(xbmcgui.WindowXML):
 
     def grid_libraries(self, kind):
         """The libraries Películas (kind movies) or Series can merge: every one of that kind but those
-        Kodyfin never shows, whatever Inicio shows."""
-        return [library for library in self.libraries() if library.kind == kind]
+        Kodyfin never shows, whatever Inicio shows; Anime and Documentales draw on every one."""
+        return [library for library in self.libraries() if library.kind == kind or kind not in ("movies", "shows")]
 
     def grid_libraries_value(self, kind):
         shown = self.grid_libraries(kind)
-        left_out = set(preferences.hidden_ids(self.addon.getSetting("grid_left_out")))
+        left_out = set(preferences.hidden_ids(self.addon.getSetting(GRID_LEFT_OUT[kind])))
         merged = [library for library in shown if library.id not in left_out]
         return preferences.libraries_label(len(merged), len(shown), self.words) if shown else ""
 
@@ -1127,7 +1130,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         shown = self.grid_libraries(kind)
         if not shown:
             return
-        left_out = set(preferences.hidden_ids(self.addon.getSetting("grid_left_out")))
+        left_out = set(preferences.hidden_ids(self.addon.getSetting(GRID_LEFT_OUT[kind])))
         chosen = xbmcgui.Dialog().multiselect(kodi_string(GRID_LIBRARIES_HEADING[kind]),
                                               [library.name for library in shown],
                                               preselect=[i for i, library in enumerate(shown) if library.id not in left_out])
@@ -1136,7 +1139,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         # The other kind's choice stays as it was
         left_out = {library_id for library_id in left_out if library_id not in {library.id for library in shown}}
         left_out.update(library.id for i, library in enumerate(shown) if i not in chosen)
-        self.addon.setSetting("grid_left_out", preferences.stored_ids(left_out))
+        self.addon.setSetting(GRID_LEFT_OUT[kind], preferences.stored_ids(left_out))
 
     def pick_audio(self):
         current = preferences.audio_choice(kodi_setting("locale.audiolanguage", "mediadefault"))

@@ -1684,3 +1684,28 @@ msgstr ""
 msgctxt "#31979"
 msgid "Those you take out still open from Libraries"
 msgstr ""
+
+# A grid of films and series (Anime, Documentales): both, before its Películas and Series pills
+msgctxt "#31980"
+msgid "All"
+msgstr ""
+
+# The rail: Anime, films and series of every library
+msgctxt "#31981"
+msgid "Anime"
+msgstr ""
+
+# The rail: Documentales, films and series of every library
+msgctxt "#31982"
+msgid "Documentaries"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Anime draws on, each on or off
+msgctxt "#31983"
+msgid "Libraries in Anime"
+msgstr ""
+
+# Ajustes › Inicio: the libraries the rail's Documentales draws on, each on or off
+msgctxt "#31984"
+msgid "Libraries in Documentaries"
+msgstr ""
