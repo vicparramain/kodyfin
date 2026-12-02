@@ -2,8 +2,9 @@
 <!-- Plan de maratón (kodyfin.marathon): the series page's button, in Includes.xml's PageButtonPlace
      ($PARAM[id]88 labelled, 988 round). OK runs the plugin's marathon_plan, which offers the goals or,
      with a plan of this series running, how it stands, to change its day or cancel it. The button says
-     whether a plan runs by its label, Plan de maratón or Maratón en marcha, padded by the plugin to one
-     width (kodyfin.pages), so the buttons after it stay still. The page's own state is its planned;
+     whether a plan runs by its label, Plan de maratón or Tu maratón, padded by the plugin to one width
+     (kodyfin.pages), so the buttons after it stay still: their widths differ by whole spaces (6 px),
+     as a thin or hair space in the padding left the row a pixel off on the PC. The page's own state is its planned;
      a plan made or cancelled from it switches the label at once: Home's kodyfin.planfor names the
      series, plan says which way and planat dates it, a second past the page's builtat, so a page built
      later shows its own state again (the plan may have ended meanwhile). -->
