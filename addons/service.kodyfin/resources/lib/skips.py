@@ -61,6 +61,15 @@ LABEL_KEYS = ("mark", "markstart", "markend") + tuple("markx{}".format(k) for k 
 PLAY = "RunPlugin(plugin://{}/?action=play&id={}&ticks={})"
 
 
+def note_saving(kind, seconds, episodes=0):
+    """What a skip saved, for Kodyfin Wrapped (resources/lib/wrappedservice.py), imported as it is first needed."""
+    try:
+        from resources.lib import wrappedservice
+    except ImportError:  # the tests' stand-in package holds only the modules they load
+        return
+    wrappedservice.note_saving(kind, seconds, episodes)
+
+
 def log(message, level=xbmc.LOGINFO):
     xbmc.log("kodyfin-service: skips: " + message, level)
 
@@ -137,6 +146,7 @@ class Skips(object):
         self.session = None
         self.following = None  # the next episode as Jellyfin gave it, for the look-ahead
         self.skipped = ""  # the filler it comes past, for a look-up again (kodyfin.filler)
+        self.filler_ahead = None  # (episodes, seconds) of the filler the next episode passes over
         self.series_item = None
         self.ahead_for = None
         self.own_seek = None
@@ -461,6 +471,10 @@ class Skips(object):
     def carry_out(self, actions, player):
         for action in actions:
             if action[0] == "seek":
+                try:  # Kodyfin Wrapped's time saved: what the jump passed over (a jump back takes it off)
+                    note_saving("skip", action[1] - player.getTime())
+                except RuntimeError:
+                    pass
                 self.own_seek = (action[1], time.monotonic())
                 self.jumped_at = time.monotonic()
                 HOME.setProperty(JUMPED, "1")
@@ -489,6 +503,13 @@ class Skips(object):
             self.save_memory()
         if self.session.credits_reached:
             self.mark_watched(self.item_id)
+        try:  # Kodyfin Wrapped's time saved: the credits left, and the filler episodes passed over
+            note_saving("credits", max(0.0, player.getTotalTime() - player.getTime()))
+        except RuntimeError:
+            pass
+        if self.filler_ahead:
+            note_saving("filler", self.filler_ahead[1], self.filler_ahead[0])
+            self.filler_ahead = None
         log("next episode {}".format(upcoming.id[:8]))
         self.switch_to(player, upcoming.id, upcoming.ticks)
 

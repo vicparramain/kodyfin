@@ -35,7 +35,7 @@ import xbmcvfs
 
 from kodyfin import (ai, apps, jellyfin, lockfree, palette, preferences, providers, rows, tmdb, tracks, trakt, weather,
                      wizard)
-from resources.lib import appsrow, traktlogin
+from resources.lib import appsrow, traktlogin, wrappedview
 from resources.lib import nolock  # what the window's loops ask of Kodi, with no GUI lock
 
 PLUGIN = "plugin.video.kodyfin"
@@ -139,6 +139,10 @@ SECTION_OF_ROW = {MODE_PICKER: "display", ACCENT_PICKER: "display", CLOCK: "disp
 # 2501 on), and Mostrar alquiler y compra
 SERVICE_ROWS = dict(zip(range(2501, 2501 + len(providers.SERVICES)), (entry.key for entry in providers.SERVICES)))
 RENT_BUY = 2520
+
+# Inicio's Tu resumen (Kodyfin Wrapped, resources/lib/wrappedview.py): a row per summary offered, the year's
+# first in December; OK opens its cards
+WRAPPED_ROWS = (2230, 2231)
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
@@ -503,6 +507,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             self.flip("row_" + ROW_SWITCHES[control_id])  # the skin follows in refresh()
         elif control_id == LIBRARIES:
             self.pick_libraries()
+        elif control_id in WRAPPED_ROWS:
+            self.show_wrapped(WRAPPED_ROWS.index(control_id))
         elif control_id in GRID_LIBRARIES:
             self.pick_grid_libraries(GRID_LIBRARIES[control_id])
         elif control_id == LESS_MOTION:
@@ -737,6 +743,13 @@ class SettingsWindow(xbmcgui.WindowXML):
         for kind in GRID_LIBRARIES.values():
             self.set("grid." + kind, self.grid_libraries_value(kind))
         self.set("lessmotion", "true" if less else "")
+        self.summaries = wrappedview.offered()
+        for place, row in enumerate(WRAPPED_ROWS):
+            label, value, help_text = (wrappedview.row_texts(self.summaries[place], string)
+                                       if place < len(self.summaries) else ("", "", ""))
+            self.set("wrapped{}".format(place), label)
+            self.set("wrapped{}.value".format(place), value)
+            self.set("wrapped{}.help".format(place), help_text)
         for name, on in mirrored.items():
             if held[has_setting(name)] != on:
                 skin_bool(name, on)
@@ -774,6 +787,14 @@ class SettingsWindow(xbmcgui.WindowXML):
 
         self.show_services(addon)
         self.show_games(addon)
+
+    def show_wrapped(self, place):
+        """A summary's cards over Ajustes (Custom_1137_Wrapped.xml), its posters from the server."""
+        summaries = getattr(self, "summaries", None) or []
+        if place >= len(summaries):
+            return
+        api = client(self.addon)
+        wrappedview.show(summaries[place], self.addon.getLocalizedString, wrappedview.image_of(api) if api else None)
 
     def show_games(self, addon):
         """Juegos: the pad (service.kodyfin's kodyfin.pad, lock-free), Kodi's game settings, the space taken

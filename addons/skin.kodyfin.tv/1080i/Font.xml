@@ -123,5 +123,7 @@
          and the code's four digits -->
     <font><name>mono44</name><filename>JetBrainsMono-Medium.ttf</filename><size>44</size></font>
     <font><name>mono88</name><filename>JetBrainsMono-Medium.ttf</filename><size>88</size></font>
+    <!-- Kodyfin Wrapped (Custom_1137_Wrapped.xml): a card's line (kodyfin.wrapped.TEXT_BOX) -->
+    <font><name>wrappedline</name><filename>Inter-Regular.ttf</filename><size>30</size></font>
   </fontset>
 </fonts>
