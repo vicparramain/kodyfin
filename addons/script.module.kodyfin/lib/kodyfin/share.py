@@ -12,7 +12,8 @@ What a text names a title by, the surest first:
   phrase of everyday speech);
 - what a link's own page calls it, asked only when nothing before named a title: a Netflix title (its page's
   title), a short link (boxd.it: where it leads). A YouTube link names nothing by itself: only YouTube's oEmbed
-  would tell its title, which sends the link to Google, so it waits for the user's word (ASK_YOUTUBE). Nor do
+  tells its title, which sends that link, and nothing else, to YouTube (ASK_YOUTUBE: the user's choice,
+  2 December 2026). Nor do
   Instagram's and TikTok's: their pages need a login or a script, and TikTok's oEmbed no longer gives a
   caption (2 December 2026), so only the post's text pasted counts.
 
@@ -30,7 +31,7 @@ from collections import namedtuple
 
 from . import duplicates
 
-ASK_YOUTUBE = False  # the user's word first: the link would go to YouTube (Google) for its title
+ASK_YOUTUBE = True  # the user's choice, 2 December 2026: a shared YouTube link goes to YouTube's oEmbed for its title
 SEARCHES = 3  # TMDb searches a share may make
 PAGES = 3  # pages a share may read (a short link, then the page it leads to)
 MIN_VOTES = 20  # a weak phrase's title must be known to this many voters

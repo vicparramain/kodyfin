@@ -267,15 +267,17 @@ def test_a_short_link_leads_to_its_page():
     assert caption["status"] == "server" and caption["id"] == "m-2"
 
 
-def test_youtube_waits_for_the_user_s_word():
-    # Its title is YouTube's to say (oEmbed): the link would go to Google, so nothing is asked
+def test_youtube_is_asked_for_its_own_link_alone():
+    # Its title is YouTube's to say (oEmbed): the user let the link go to YouTube (2 December 2026); switched
+    # off, nothing is asked
+    assert share.ASK_YOUTUBE is True
     look = Look()
-    assert share.resolve("https://youtu.be/AbCdEfGhIjK", look) == {"status": "unknown"}
-    assert look.asked == [] and share.ASK_YOUTUBE is False
+    assert share.resolve("https://youtu.be/AbCdEfGhIjK", look, ask_youtube=False) == {"status": "unknown"}
+    assert look.asked == []
     look = Look(pages={share.YOUTUBE_OEMBED + "https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DAbCdEfGhIjK":
                        json.dumps({"title": "LAS MAREAS | Tráiler oficial (2022)"})},
                 services={"900": ["Filmin"]})
-    assert share.resolve("https://youtu.be/AbCdEfGhIjK", look, ask_youtube=True)["service"] == "Filmin"
+    assert share.resolve("https://youtu.be/AbCdEfGhIjK", look)["service"] == "Filmin"
 
 
 def test_searches_are_few():
