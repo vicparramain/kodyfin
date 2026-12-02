@@ -1,8 +1,14 @@
-"""The rating (No me gusta, Me gusta, Me encanta): what it reads, what it sends, its record."""
+"""The rating (No me gusta, Me gusta, Me encanta): what it reads, what it sends, its record, and
+where the skin draws it."""
+
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
 import pytest
 
 from kodyfin import jellyfin, mylist, ratings
+
+SKIN = Path(__file__).resolve().parent.parent / "addons" / "skin.kodyfin.tv"
 
 
 class FakeServer(object):
@@ -201,3 +207,16 @@ def test_trakt_hears_of_each_rating(paths, tmp_path):
     assert [(job["kind"], job["title"]["ids"], job["rating"]) for job in jobs] == [
         ("movies", {"tmdb": 607}, 3), ("movies", {"tmdb": 607}, None)]
     assert ratings.TRAKT_CHOICES == {"down": "dislike", "up": "like", "love": "love"}
+
+
+def test_valorars_three_open_where_the_pages_buttons_start():
+    """Open, Valorar's three and their line stand in for the page's row of buttons at its left edge,
+    168 beside the rail, never left of it (at 96 they crowded the rail: the user's photo of IT, 2
+    December 2026)."""
+    tray = next(include for include in ET.parse(SKIN / "1080i" / "EndIncludes.xml").getroot()
+                if include.get("name") == "RateTray")
+    lefts = [control.findtext("left") for control in tray.find("definition")]
+    page = ET.parse(SKIN / "1080i" / "MyVideoNav.xml").getroot()
+    rows = {control.get("id"): control.findtext("left") for control in page.iter("control")
+            if control.get("id") in ("8000", "8100")}
+    assert lefts == ["168", "168"] and rows == {"8000": "168", "8100": "168"}
