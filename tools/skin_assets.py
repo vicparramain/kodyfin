@@ -2497,9 +2497,33 @@ def build_notifications():
 # Inicio's carousel (mockup 108): the scrims over its backdrop, darker on the left for the text (a little
 # darker than the board, as real backdrops are brighter than its gradient), at
 # the top behind the bar and the clock, and into the ground at its foot, where Seguir viendo starts
-CAROUSEL_LEFT = [(0.0, 0.94), (0.30, 0.8), (0.52, 0.5), (0.72, 0.1), (0.85, 0.0), (1.0, 0.0)]
-CAROUSEL_TOP = [(0.0, 0.6), (1.0, 0.0)]
-CAROUSEL_BOTTOM = [(0.0, 0.0), (0.55, 0.85), (1.0, 1.0)]
+def eased(alpha, length, start, end, count=97):
+    """Stops along a strip `length` px long: alpha(x), x in px, sampled where a smoothstep needs them (no
+    slope where it starts or ends: no line there). start and end: where the curve runs, flat beyond."""
+    stops = []
+    for i in range(count):
+        x = length * i / (count - 1)
+        t = min(1.0, max(0.0, (x - start) / float(end - start)))
+        stops.append((i / (count - 1), alpha(t * t * (3 - 2 * t))))
+    return stops
+
+
+# Inicio's art into the page (the user on the TV, 2 December 2026: "sigo viendo el corte abrupto en el
+# fanart del carrusel, me gustaría más difuminado para no ver esa línea tan recta"): straight ramps with
+# kinks read as a line on the Frame's backlight zones. Long smoothsteps instead, each at least as dark
+# as before over the text (x up to 1100) and the rows' titles, at most 2 % of the ground at the art's far
+# edge. The carousel's left: 0.94 to x 90, then down to nothing at x 2090 (its steepest 0.00070 a px,
+# against 0.00104 with kinks at 576, 998, 1382 and 1632); its top, 0.6 to nothing over 200 px; its foot,
+# from y 300 to the ground at 900 (was 560 to 900).
+CAROUSEL_LEFT = eased(lambda e: 0.94 * (1 - e), 1920, 90, 2090)
+CAROUSEL_TOP = eased(lambda e: 0.6 * (1 - e), 200, 0, 200)
+CAROUSEL_BOTTOM_TOP = 300  # the foot's scrim from here to 900 (CarouselIncludes.xml)
+CAROUSEL_BOTTOM = eased(lambda e: e, 600, 0, 600)
+# The hero's picture (1400x820 at 520,0; masks/hero.png): from its left edge (x 520) to nothing at x 2040,
+# 1.8 % at its right edge (its steepest 0.00099 a px, against 0.00129 with a kink at 761); at its foot from
+# y 220 to the ground at 740, whole below (was 400 to 820), never lighter than before under the rows
+INICIO_HERO_LEFT = (eased(lambda e: 1 - e, 1520, 0, 1520), 0, 1520)
+INICIO_HERO_BOTTOM = (eased(lambda e: e, 600, 0, 520), 220, 600)
 
 
 def scrim_profile(stops, length, start, span):
@@ -2537,7 +2561,7 @@ def build_inicio():
     carousel keeps its scrims (CarouselIncludes.xml): they stay whole while its pictures fade under them,
     which also keeps the picks' crossfade exact, where two pictures each fading into the page add up in
     between (masks/carousel-foot.png, the carousel's foot in its pictures, did so for a day)."""
-    save(fade_mask((1400, 820), [(HERO_LEFT, 0, 860)], [(HERO_BOTTOM, 400, 420)]), "masks/hero.png")
+    save(fade_mask((1400, 820), [INICIO_HERO_LEFT], [INICIO_HERO_BOTTOM]), "masks/hero.png")
     print("Inicio's masks written to", MEDIA)
 
 
@@ -2547,7 +2571,7 @@ def build_discovery():
         save(page_button(OSD_ICONS["info"], focused), "buttons/info-{}.png".format(PAGE_BUTTON_STATES[focused]))
     save(gradient_strip(CAROUSEL_LEFT, 1920, vertical=False, color=FADE), "scrims/carousel-left.png")
     save(gradient_strip(CAROUSEL_TOP, 200, vertical=True, color=FADE), "scrims/carousel-top.png")
-    save(gradient_strip(CAROUSEL_BOTTOM, 340, vertical=True, color=FADE), "scrims/carousel-bottom.png")
+    save(gradient_strip(CAROUSEL_BOTTOM, 600, vertical=True, color=FADE), "scrims/carousel-bottom.png")
     save(icon(24, CALENDAR, width=1.8), "icons/calendar.png")
     print("discovery icons written to", MEDIA)
 
