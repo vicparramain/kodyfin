@@ -814,6 +814,15 @@ msgctxt "#32701"
 msgid "What you start from 23:00 plays in night mode on the Sonos soundbar"
 msgstr "Lo que empieces desde las 23:00 suena en modo noche en la barra Sonos"
 
+# Kodyfin Wrapped (resources/lib/wrappedservice.py): Inicio's notice of a new summary; {0} is the month
+msgctxt "#32800"
+msgid "Your {0} summary is ready · Settings › Home"
+msgstr "Ya está tu resumen de {0} · Ajustes › Inicio"
+
+msgctxt "#32801"
+msgid "Your year in Kodyfin is ready · Settings › Home"
+msgstr "Ya está tu año en Kodyfin · Ajustes › Inicio"
+
 # Kodyfin en el móvil (the page's tabs, resources/sendgames/page.html; resources/lib/phoneservice.py)
 msgctxt "#32780"
 msgid "Kodyfin on your phone"
