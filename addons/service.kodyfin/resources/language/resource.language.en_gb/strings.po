@@ -796,3 +796,11 @@ msgstr ""
 msgctxt "#32667"
 msgid "{0} devices paired"
 msgstr ""
+
+msgctxt "#32668"
+msgid "Turning off in 1 minute · OK to keep watching"
+msgstr ""
+
+msgctxt "#32669"
+msgid "at the end"
+msgstr ""

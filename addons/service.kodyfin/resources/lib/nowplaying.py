@@ -50,7 +50,8 @@ import xbmcgui
 import xbmcvfs
 
 from kodyfin import (aisubs, chapters, filler, jellyfin, jobs, logo, pages, playing, present, rows, serverindex,
-                     trackmemory, tracks, trakt, watching)
+                     sleeptimer, trackmemory, tracks, trakt, watching)
+from kodyfin import apps as companion
 from resources.lib.aisubs import AiSubtitles
 from resources.lib.choices import MEMORY, Choices, setting
 from resources.lib.endpanel import EndPanel
@@ -72,6 +73,13 @@ FILLER_PATH = PLUGIN_PROFILE + filler.FILENAME  # the anime's filler and recap m
 PEOPLE_PATH = PLUGIN_PROFILE + "people/"
 PERSON_TTL = 7 * 24 * 3600
 PREFIX = "kodyfin.np."
+# The Temporizador (kodyfin.sleeptimer): its toast and the moon's "at the end" (this add-on's strings)
+SLEEP_WARNING, SLEEP_AT_END = 32668, 32669
+# The companion's versionCode from which LaunchActivity's target=sleep now=1 puts the device to sleep at once
+# (above 0.7.0's rollback build, versionCode 10)
+COMPANION_SLEEPS_FROM = 11
+SLEEP_CHECK = 15.0  # s: still awake after asking the companion: Kodyfin's screensaver instead
+KEEP_ACROSS = 10.0  # s from a stop to the next start that keeps a timer of minutes (an episode that follows)
 DESCRIBED = (("id", "kind", "series", "title", "line", "eyebrow", "heading", "heading2", "rating", "meta", "age", "agew",
               "facts", "plot", "plotlines", "pauseplot", "logo", "versions", "cast", "next", "nextticks", "nextline",
               "pcount")
@@ -95,7 +103,8 @@ TRACKS = (("audio", "subtitles", "acount", "aon", "scount", "son", "afocus", "sf
           + tuple("a{}{}".format(k, part) for k in range(1, tracks.AUDIO_ROWS + 1) for part in ("", ".detail", ".on"))
           + tuple("s{}{}".format(k, part) for k in range(tracks.SUBTITLE_ROWS) for part in ("", ".detail", ".on")))
 # The panel's delays and switches, how it plays, and what stops at the end
-SESSION = ("adelay", "adelayon", "sdelay", "sdelayon", "rememberable", "remember", "sleep", "stillthere",
+SESSION = ("adelay", "adelayon", "sdelay", "sdelayon", "rememberable", "remember", "sleep", "sleepleft", "sleepfade",
+           "stillthere",
            "method", "quality")
 # The panel's rows are buttons: an audio row is AUDIO_ROW + its place (1 to 8), a subtitle row
 # SUBTITLE_ROW + its place (0, off, to 23) (PlayerIncludes.xml)
@@ -168,6 +177,14 @@ def filler_skip_on():
         return xbmcaddon.Addon(PLUGIN).getSettingBool("filler_skip")
     except (RuntimeError, TypeError):
         return False
+
+
+def service_string(string_id):
+    """One of this add-on's strings (its own language files: the Temporizador's)."""
+    try:
+        return xbmcaddon.Addon().getLocalizedString(string_id)
+    except RuntimeError:
+        return ""
 
 
 def track_words():
@@ -281,7 +298,10 @@ class NowPlaying(object):
         self.monitor = xbmc.Monitor()
         self.ai = AiSubtitles(client, log, self.choices.language, self.monitor.abortRequested)
         self.strings = None  # this add-on, for its strings
-        self.sleep = False
+        self.timer = sleeptimer.Timer()  # the Temporizador: it acts only while a video plays
+        self.stopped_at = -KEEP_ACROSS  # monotonic: playback stopped last
+        self.sleep_check_at = 0.0  # monotonic: the device should be asleep by then
+        self.last_look = time.monotonic()
         self.stopping = False
         self.still_there_on = True
         self.method = ""
@@ -298,6 +318,7 @@ class NowPlaying(object):
     def tick(self, player):
         """The loop's look. Returns the seconds until the skips have something to do (the loop
         then looks sooner than its half second), or None."""
+        self.check_asleep()
         self.player = player
         self.watch_resume(player)
         if not player.isPlayingVideo():
@@ -322,7 +343,7 @@ class NowPlaying(object):
             self.tell_kodi(found[2], player)
         hint = None
         try:
-            hint = self.skips.tick(player, self.item_id, self.asking(), self.sleep)
+            hint = self.skips.tick(player, self.item_id, self.asking(), self.timer.mode == "end")
             position = player.getTime()
             self.skips.publish(position)
             self.end.tick(self.item_id, position, player.getTotalTime())
@@ -337,6 +358,7 @@ class NowPlaying(object):
         self.show_chapters(player)
         self.show_quality()
         self.watch_end(player)
+        self.watch_timer(player)
         self.show_session()
         self.scrobble(player)
         return hint
@@ -391,7 +413,8 @@ class NowPlaying(object):
             self.choices.item("episode", self.series)
         self.method = playing.method(now.get("playback_type")) if now else ""
         self.quality = ""
-        self.sleep = False
+        if self.timer.mode == "end" or time.monotonic() - self.stopped_at > KEEP_ACROSS:
+            self.timer.cancel()
         self.stopping = False
         self.still_there_on = setting("still_there")
         self.state = {}
@@ -733,9 +756,9 @@ class NowPlaying(object):
                     and self.streak.asking(time.monotonic(), xbmc.getGlobalIdleTime()))
 
     def watch_end(self, player):
-        """Apagar al terminar, or ¿Sigues ahí? unanswered: playback stops at the episode's end, so
-        nothing plays next and Kodi stays idle (the TV then sleeps by itself)."""
-        if self.stopping or self.kind != "episode" or not (self.sleep or self.asking()):
+        """¿Sigues ahí? unanswered: playback stops at the episode's end, so nothing plays next and Kodi
+        stays idle (the TV then sleeps by itself). The Temporizador's end is watch_timer's."""
+        if self.stopping or self.kind != "episode" or not self.asking():
             return
         try:
             position, total = player.getTime(), player.getTotalTime()
@@ -743,13 +766,87 @@ class NowPlaying(object):
             return
         if watching.at_end(position, total):
             self.stopping = True
-            log("playback stops at the end of the episode ({})".format(
-                "Apagar al terminar" if self.sleep else "¿Sigues ahí?"))
+            log("playback stops at the end of the episode (¿Sigues ahí?)")
             player.stop()
+
+    def watch_timer(self, player):
+        """The Temporizador while a video plays: the moon's minutes, the toast a minute before (any key
+        since cancels it), the picture faded to black, then playback stopped and the device asleep."""
+        if not self.timer.armed or self.stopping or not player.isPlayingVideo():
+            return
+        try:
+            position, total = player.getTime(), player.getTotalTime()
+        except RuntimeError:
+            return
+        now = time.monotonic()
+        if self.timer.keyed(now, xbmc.getGlobalIdleTime()):
+            xbmc.executebuiltin("Dialog.Close(notification,true)")
+            self.set("sleep", "")
+            self.set("sleepleft", "")
+            log("Temporizador: a key after its warning, off")
+            return
+        if self.timer.warn(now, position, total):
+            # One line: Kodi's toast with the line as its heading (no commas in it: the builtin splits on them)
+            xbmc.executebuiltin("Notification({},,8000)".format(service_string(SLEEP_WARNING).replace(",", " ")))
+        self.set("sleepleft", self.moon(now, position, total))
+        if self.timer.fading(now, position, total):
+            self.set("sleepfade", "1")
+        if self.timer.due(now, position, total):
+            self.stopping = True
+            log("Temporizador: playback stops and the device sleeps")
+            player.stop()
+            self.timer.cancel()
+            self.go_to_sleep()
+
+    def moon(self, now, position, total):
+        """The OSD's moon: the minutes left ("23 min"), or "at the end" before its length is near."""
+        minutes = self.timer.minutes_left(now, position, total)
+        if self.timer.mode == "end" and (minutes is None or minutes > 60):
+            return service_string(SLEEP_AT_END)
+        return "{} min".format(minutes) if minutes is not None else ""
+
+    def go_to_sleep(self):
+        """The device to sleep through the companion (its LaunchActivity, nothing playing now: the moment
+        it takes over Kodi is unseen), which its accessibility service does without a key; else, or if
+        the device is still awake SLEEP_CHECK later, Kodyfin's screensaver, never Inicio left on."""
+        status = companion.read_status(companion.COMPANION_FOLDER)
+        if (status is not None and status.code >= COMPANION_SLEEPS_FROM
+                and companion.syncs_itself(status, time.time())):
+            xbmc.executebuiltin("StartAndroidActivity({})".format(companion.companion_target("sleep", now=1)))
+            self.sleep_check_at = time.monotonic() + SLEEP_CHECK
+            log("Temporizador: the companion puts the device to sleep")
+        else:
+            xbmc.executebuiltin("ActivateScreensaver")
+            log("Temporizador: no companion that sleeps the device: the screensaver")
+
+    def check_asleep(self):
+        """Still awake SLEEP_CHECK after asking the companion (the loop never stood still meanwhile, as it
+        does while the device sleeps): Kodyfin's screensaver."""
+        now = time.monotonic()
+        stood_still = now - self.last_look > 5.0
+        self.last_look = now
+        if not self.sleep_check_at:
+            return
+        if stood_still:
+            self.sleep_check_at = 0.0  # the device slept
+        elif now >= self.sleep_check_at:
+            self.sleep_check_at = 0.0
+            xbmc.executebuiltin("ActivateScreensaver")
+            log("Temporizador: the device is still awake: the screensaver")
+
+    def set_timer(self, choice):
+        """The OSD's Temporizador (the plugin's sleepmenu): a choice of sleeptimer.CHOICES."""
+        if not xbmc.Player().isPlayingVideo():
+            return
+        self.timer.arm(choice, time.monotonic())
+        self.set("sleep", "1" if self.timer.mode == "end" else "")
+        self.set("sleepleft", "" if not self.timer.armed else self.moon(time.monotonic(), None, None))
+        self.set("sleepfade", "")
+        log("Temporizador: {}".format(choice))
 
     def show_session(self):
         values = self.choices.properties()
-        values.update(sleep="1" if self.sleep else "", stillthere="1" if self.asking() else "",
+        values.update(sleep="1" if self.timer.mode == "end" else "", stillthere="1" if self.asking() else "",
                       method=self.method, quality=self.quality)
         for key, value in values.items():
             self.set(key, value)
@@ -937,8 +1034,8 @@ class NowPlaying(object):
                 self.choices.step(which, how, video)
         elif name == "remember":
             self.choices.toggle_remember(self.state)
-        elif name == "sleep":
-            self.sleep = not self.sleep and self.kind == "episode"
+        elif kind == "sleep" and rest in sleeptimer.CHOICES:
+            self.set_timer(rest)
         elif kind == "chapter" and rest.isdigit():
             self.jump_chapter(int(rest))
             return
@@ -996,7 +1093,7 @@ class NowPlaying(object):
         self.state = {}
         self.file = None
         self.kind = None
-        self.sleep = False
+        self.stopped_at = time.monotonic()  # a timer of minutes goes on only into what starts right after
         self.stopping = False
         self.method = ""
         self.quality = ""
