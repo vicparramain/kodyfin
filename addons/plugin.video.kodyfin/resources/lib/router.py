@@ -3510,6 +3510,11 @@ def prefetch_page(params):
     is on show, whose own calls make them then."""
     global BEGUN, LISTING
     from kodyfin import prefetch
+    if hasattr(os, "nice"):
+        try:
+            os.nice(prefetch.NICE)  # this thread's (Linux and Android: niceness is a thread's)
+        except OSError:
+            pass
     if params.get("page") == "mylist" or params.get("place") == "mylist":
         return prefetch_mylist(params)
     if params.get("place") in prefetch.PLACE_PAGES:
