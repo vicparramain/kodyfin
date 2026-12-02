@@ -15,7 +15,7 @@ No Kodi here: the service's resources/lib/railwatch.py does the waiting and the 
 REST = 0.35  # s the focus rests on an icon before its place starts to open
 # s the page takes to fade out (PageClose in the skin's Includes.xml: 180 ms) before the switch, so the
 # window leaves with nothing left to fade and the next place can draw at once
-FADE = 0.2
+FADE = 0.13
 GOING_PROPERTY = "kodyfin.rail.going"
 # Places that start at once, their start hidden behind the page's fade: Buscar, whose script takes a
 # second or so before its window opens, the old window on show meanwhile. Every other place waits for the
@@ -24,8 +24,8 @@ GOING_PROPERTY = "kodyfin.rail.going"
 # started during the fade, made it step as Kodi made the script's interpreter (the lead's choice: a smooth
 # fade is worth its 200 ms there).
 SCRIPTS = ("search",)
-ICONS = {"search": 9001, "home": 9003, "movies": 9006, "shows": 9007, "mylist": 9002, "games": 9004,
-         "settings": 9005}
+ICONS = {"search": 9001, "home": 9003, "movies": 9006, "shows": 9007, "anime": 9011, "docs": 9012,
+         "mylist": 9002, "games": 9004, "settings": 9005}
 GO = 9010  # the rail's hidden relay: opens the place kodyfin.rail.go names, unless it is on show
 GO_PROPERTY = "kodyfin.rail.go"
 MESSAGE = "Other.rail."

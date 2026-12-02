@@ -58,6 +58,33 @@
       <label>$LOCALIZE[31022] $INFO[Player.FinishTime(hh:mm)]$VAR[PlayerSleeps]</label>
       <visible>!String.IsEmpty(Player.TimeRemaining)</visible>
     </control>
+    <!-- The Temporizador armed (service.kodyfin, kodyfin.sleeptimer): a small moon and the minutes left,
+         or "al terminar", under the end time -->
+    <control type="grouplist">
+      <right>96</right>
+      <top>146</top>
+      <width>560</width>
+      <height>32</height>
+      <orientation>horizontal</orientation>
+      <align>right</align>
+      <itemgap>8</itemgap>
+      <usecontrolcoords>true</usecontrolcoords>
+      <visible>!String.IsEmpty(Window(Home).Property(kodyfin.np.sleepleft))</visible>
+      <control type="image">
+        <top>6</top>
+        <width>20</width>
+        <height>20</height>
+        <texture colordiffuse="dark.meta">osd/moon.png</texture>
+      </control>
+      <control type="label">
+        <width>auto</width>
+        <height>32</height>
+        <aligny>center</aligny>
+        <font>osdmeta</font>
+        <textcolor>dark.meta</textcolor>
+        <label>$INFO[Window(Home).Property(kodyfin.np.sleepleft)]</label>
+      </control>
+    </control>
   </include>
 
   <!-- The pause screen's plot (mockup 70): cut to its four lines by the service, else Kodi's -->
@@ -1143,13 +1170,13 @@
         </include>
         <include content="OsdSwitchButton">
           <param name="id" value="9393"/>
-          <param name="on" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.sleep))"/>
+          <param name="on" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.sleepleft))"/>
           <param name="label" value="$LOCALIZE[31379]"/>
           <param name="help" value="$LOCALIZE[31380]"/>
-          <param name="click" value="NotifyAll(service.kodyfin,sleep)"/>
+          <param name="click" value="RunScript(plugin.video.kodyfin,sleeptimer)"/>
           <param name="up" value="9392"/>
           <param name="down" value="noop"/>
-          <param name="visible" value="String.IsEqual(Window(Home).Property(kodyfin.np.kind),episode)"/>
+          <param name="visible" value="Player.HasVideo"/>
         </include>
       </control>
     </control>

@@ -2352,15 +2352,18 @@ def grid_page(handle, api, params):
     genre grid shows nothing."""
     from kodyfin import grid
     genre_scope = params.get("page") == "genre"
-    every = not genre_scope and not params.get("id")  # the rail's Películas or Series
+    every = not genre_scope and not params.get("id")  # the rail's Películas, Series, Anime or Documentales
+    show = ""  # Anime's and Documentales' pill: Todo (""), Películas (movies) or Series (shows)
     if genre_scope:
         name = params.get("name") or ""
         kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
         library, title, scope = None, name, "genre:{}|{}".format(name, kind)
         base = [("page", "genre"), ("name", name), ("kind", kind)]
     elif every:
-        kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
-        library, name, title, scope = None, "", string(MOVIES_PILL if kind == "movies" else SHOWS_PILL), "all:" + kind
+        kind = params.get("kind") if params.get("kind") in RAIL_GRIDS else "movies"
+        if kind in grid.CATEGORIES and params.get("show") in rows.ITEM_TYPES:
+            show = params["show"]
+        library, name, title, scope = None, "", rail_grid_title(kind), "all:" + kind
         base = [("page", "library"), ("kind", kind)]
     else:
         library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params.get("id")), None)
@@ -2368,37 +2371,45 @@ def grid_page(handle, api, params):
             return []
         name, kind, title, scope = "", library.kind, library.name, library.id
         base = [("page", "library"), ("id", library.id)]
+    # What the grid keeps goes by the libraries Películas and Series leave out too (Ajustes), so a new
+    # choice is never served what the last one worked out; the sort stays the grid's
+    left_out = grid_left_out(api, kind) if every else []
+    kept_scope = scope + ("|" + show if show else "") + ("|without:" + ",".join(left_out) if left_out else "")
     opened = params.get("t", "")
+    pills = list(base)  # Todo, Películas and Series: the same grid, its sort and filters kept
+    if show:
+        base.append(("show", show))
     base.append(("t", opened))
 
     state = grid.parse(params, grid.remembered_sorts(GRID_SORTS).get(scope))
-    if kind != "movies":
+    if kind == "shows" or show == "shows":
         state = state._replace(uhd=False)  # no series is 4K
     if params.get("sort") in grid.SORTS:
         grid.remember_sort(GRID_SORTS, scope, state.sort)
-    key = "|".join((scope, opened, grid.key(state)))
+    key = "|".join((kept_scope, opened, grid.key(state)))
     cached = recall("grid") or {}
     if cached.get("key") != key or not 0 <= time.time() - cached.get("time", 0) < GRID_TTL:
-        if grid_again(cached, scope, grid.key(state)):
+        if grid_again(cached, kept_scope, grid.key(state)):
             # The same grid in another opening (Bibliotecas again after a film): what the last one
             # worked out and the posters it fetched serve again, from its first page, with no index
             # query and no request (some 0.5 s on the PC, the request most of it)
-            cached = dict(cached, shown=GRID_PAGE, key=key, opening=scope + "|" + opened)
+            cached = dict(cached, shown=GRID_PAGE, key=key, opening=kept_scope + "|" + opened)
             kept = dict(cached)
             # The page more (more) goes by this opening's key: kept once Kodi has the listing
             AFTER_LISTING.append(lambda: remember("grid", kept))
         else:
-            previous = cached if cached.get("opening") == scope + "|" + opened else {}
-            cached = grid_titles(api, library, name, kind, state, previous, every=every)
+            previous = cached if cached.get("opening") == kept_scope + "|" + opened else {}
+            cached = grid_titles(api, library, name, kind, state, previous, every=every, left_out=left_out,
+                                 show=show)
             if cached is None:
-                if genre_scope:
-                    log("genre grid: the server index is not ready yet", xbmc.LOGWARNING)
+                if genre_scope or kind in grid.CATEGORIES:  # both need the index to know their titles
+                    log("{} grid: the server index is not ready yet".format(kind), xbmc.LOGWARNING)
                     return []
                 cached = server_grid()
-            cached.update(key=key, time=time.time(), opening=scope + "|" + opened, scope=scope,
+            cached.update(key=key, time=time.time(), opening=kept_scope + "|" + opened, scope=kept_scope,
                           state=grid.key(state))
     if every and cached["mode"] == "server":
-        library = largest_library(api, kind)  # no whole index yet: one library, as the server pages it
+        library = largest_library(api, kind, left_out)  # no whole index yet: one library, as the server pages it
         if not library:
             return []
     fill_grid(api, library, state, cached)
@@ -2430,6 +2441,12 @@ def grid_page(handle, api, params):
         properties.update(genre_panel(base, state, cached, localised))
     if not genre_scope:
         properties["railplace"] = kind
+    if kind in grid.CATEGORIES:  # Todo, Películas, Series (GridIncludes.xml's 8303, 8301, 8302)
+        properties.update({"mixed": "1", "kind": show or "all", "uhdfilter": "" if show == "shows" else "1",
+                           "hasmovies": "1", "hasshows": "1"})
+        for choice, value in (("all", ""), ("movies", "movies"), ("shows", "shows")):
+            properties["gridurl." + choice] = grid_url(pills + ([("show", value)] if value else []) + [("t", opened)]
+                                                       + grid.query(state, uhd=state.uhd and value != "shows", at=""))
     if genre_scope:
         # Películas or Series: the same genre among the other kind's titles, in its own sort
         properties["genrepage"] = name
@@ -2454,13 +2471,36 @@ def grid_page(handle, api, params):
     return listed
 
 
-def largest_library(api, kind):
+def largest_library(api, kind, left_out=()):
     """Películas' or Series' grid while the server index is not whole (none merges the libraries' copies
     then): the largest library of that kind Inicio's Bibliotecas shows (rows.rail_library), paged by the
-    server."""
+    server; none Ajustes takes out of the grid (left_out) while another is left."""
     from kodyfin import preferences
-    return rows.rail_library(cached_views(api), kind, preferences.hidden_ids(ADDON.getSetting("hidden_libraries")),
-                             title_counts(api))
+    hidden = preferences.hidden_ids(ADDON.getSetting("hidden_libraries")) + list(left_out)
+    return rows.rail_library(cached_views(api), kind, hidden, title_counts(api))
+
+
+# The rail's grids of every library (?page=library&kind=..): their titles, and the setting that leaves
+# libraries out of each (Ajustes › Inicio: Bibliotecas en Películas, en Series, en Anime, en Documentales)
+RAIL_GRIDS = ("movies", "shows", "anime", "docs")
+RAIL_GRID_TITLES = {"anime": 31981, "docs": 31982}  # the skin's strings, as the rail names them
+GRID_LEFT_OUT = {"movies": "grid_left_out", "shows": "grid_left_out", "anime": "anime_left_out",
+                 "docs": "docs_left_out"}
+
+
+def rail_grid_title(kind):
+    if kind in RAIL_GRID_TITLES:
+        return xbmc.getLocalizedString(RAIL_GRID_TITLES[kind])
+    return string(MOVIES_PILL if kind == "movies" else SHOWS_PILL)
+
+
+def grid_left_out(api, kind):
+    """The libraries Ajustes takes out of the rail's grid of this kind (Películas' and Series' of their
+    kind, Anime's and Documentales' of both), sorted, those the server still has only."""
+    from kodyfin import preferences
+    chosen = set(preferences.hidden_ids(ADDON.getSetting(GRID_LEFT_OUT[kind])))
+    return sorted(library.id for library in rows.libraries(cached_views(api))
+                  if library.id in chosen and (library.kind == kind or kind not in rows.ITEM_TYPES)) if chosen else []
 
 
 def grid_again(cached, scope, state_key):
@@ -2474,24 +2514,27 @@ def grid_again(cached, scope, state_key):
     return 0 <= time.time() - made < pagecache.ROW_MAX_AGE and made > max(pagecache.epochs(fastpage.folder()))
 
 
-def grid_titles(api, library, genre, kind, state, previous, every=False):
+def grid_titles(api, library, genre, kind, state, previous, every=False, left_out=(), show=""):
     """What a grid's URL asks for, worked out from the server index: the titles in order from
     its letter on, the counts, the letters there are titles for and the Género panel's rows.
     previous: the state of the URL before, of the same grid, whose watched ids and posters serve
     again. every: every library of the kind (Películas, Series), whose copies are all there, so a
-    4K one marks its title with no other query. None without a whole index, or for a library the
-    index does not have yet."""
+    4K one marks its title with no other query; left_out: the libraries Ajustes takes out of them,
+    whose copies go as a hidden library's do, so a title another library has shows from that copy;
+    show: Anime's and Documentales' films or series alone (kind anime or docs: kodyfin.grid.CATEGORIES).
+    None without a whole index, or for a library the index does not have yet."""
     import sqlite3
 
     from kodyfin import genres, grid, serverindex
     index = serverindex.open_ready(SERVER_INDEX, api)
     if not index:
         return None
-    item_type = rows.ITEM_TYPES[kind]
+    item_types = [rows.ITEM_TYPES[show or kind]] if (show or kind) in rows.ITEM_TYPES else list(rows.ITEM_TYPES.values())
+    item_type = item_types[0]
     other = False
     try:
         if every:
-            copies, groups_4k = index.grid_copies(item_type, every=True), ()
+            copies, groups_4k = [row for each in item_types for row in index.grid_copies(each, every=True)], ()
         elif library:
             copies = index.grid_copies(item_type, library=library.id)
             groups_4k = index.groups_4k({row[7] for row in copies}) if copies and kind == "movies" else ()
@@ -2508,11 +2551,17 @@ def grid_titles(api, library, genre, kind, state, previous, every=False):
         index.close()
     if (library or every) and not copies:
         return None
-    found = grid.titles(copies, groups_4k, rows.hidden_ids(cached_views(api)), genre=genre or None)
+    hidden = rows.hidden_ids(cached_views(api)) | set(left_out)
+    if kind in grid.CATEGORIES:  # Anime, Documentales: the titles one of whose shown copies is of it
+        named = set().union(*(rows.named_ids(cached_views(api), word) for word in grid.CATEGORIES[kind][0]))
+        wanted = grid.category_groups([row for row in copies if row[1] not in hidden], kind, named)
+        copies = [row for row in copies if row[7] in wanted]
+    found = grid.titles(copies, groups_4k, hidden, genre=genre or None)
     played = previous.get("played")
     if state.unwatched and played is None:
         try:
-            played = api.played_ids(item_type, library.id if library else None)
+            played = [item_id for each in item_types
+                      for item_id in api.played_ids(each, library.id if library else None)]
         except jellyfin.JellyfinError as error:
             log("grid: what was watched: {}".format(error), xbmc.LOGWARNING)
     played = set(played or ())
@@ -3461,6 +3510,10 @@ def prefetch_page(params):
     is on show, whose own calls make them then."""
     global BEGUN, LISTING
     from kodyfin import prefetch
+    if params.get("page") == "mylist" or params.get("place") == "mylist":
+        return prefetch_mylist(params)
+    if params.get("place") in prefetch.PLACE_PAGES:
+        return prefetch_place(params)
     item_id, kind = params.get("id", ""), params.get("kind", "movie")
     began = time.perf_counter()
     kept, now_stamp = fastpage.folder(), fastpage.stamp()
@@ -3484,7 +3537,9 @@ def prefetch_page(params):
 
     made, skipped = [], []
     page_query = prefetch.page_queries(item_id, kind)[0]
-    pagecache.making(kept, item_id)  # default.py wrote it already; an opening meanwhile waits for it
+    # Marked once the router is loaded: an opening waits only for a prefetch already making its page, never for
+    # one still importing (the first call after an update compiles them: 7 s on the PC)
+    pagecache.making(kept, item_id)
     try:
         inner, page, good = entry_of(page_query)
         season = (page or {}).get("properties", {}).get("kodyfin.season") if good else None
@@ -3518,6 +3573,83 @@ def prefetch_page(params):
     log("prefetch {} made {} in {:.0f} ms{}".format(kind, ", ".join(made) or "nothing (kept already)",
                                                    (time.perf_counter() - began) * 1000,
                                                    "; " + ", ".join(skipped) if skipped else ""), xbmc.LOGDEBUG)
+
+
+def prefetch_place(params):
+    """A rail place's grid made ahead as the focus comes to its icon (kodyfin.prefetch.PLACE_PAGES): the
+    grid works out its titles and fetches its posters, which it keeps for its opening (kodyfin.grid), only
+    while the focus is on the icon or the grid opens; an opening meanwhile waits for it."""
+    global BEGUN, LISTING
+    from kodyfin import prefetch
+    place = params.get("place")
+    control, query = prefetch.PLACE_PAGES[place]
+    marker = prefetch.place_marker(place)
+    kept = fastpage.folder()
+    began = time.perf_counter()
+    if not prefetch.still_wanted(marker, params.get("control", control), "",
+                                 xbmc.getInfoLabel("System.CurrentControlId"), "",
+                                 xbmc.getInfoLabel("Container.FolderPath")):
+        return
+    pagecache.making(kept, marker)
+    listed = []
+    try:
+        inner = pagecache.parse(query)
+        BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+        listed, _ = build(inner, -1)
+    finally:
+        pagecache.made(kept, marker)
+    log("prefetch {} listed {} in {:.0f} ms".format(place, len(listed), (time.perf_counter() - began) * 1000),
+        xbmc.LOGDEBUG)
+
+
+def prefetch_mylist(params):
+    """Mi lista made ahead as the focus rests on its rail icon (kodyfin.prefetch.mylist_path): its page,
+    then its rows for the version the page lists, kept (pagecache's row=mylist by kind and version), so its
+    opening lists them all at once. Each step only while the focus is on the icon or Mi lista opens; an
+    opening meanwhile waits for the page (pagecache.making, MYLIST)."""
+    global BEGUN, LISTING
+    from kodyfin import prefetch
+    began = time.perf_counter()
+    kept, now_stamp = fastpage.folder(), fastpage.stamp()
+    control = params.get("control", prefetch.MYLIST_ICON)
+
+    def wanted():
+        return prefetch.still_wanted(pagecache.MYLIST, control, "", xbmc.getInfoLabel("System.CurrentControlId"), "",
+                                     xbmc.getInfoLabel("Container.FolderPath"))
+
+    def good(query):
+        value = pagecache.load(kept, pagecache.key(pagecache.parse(query)))
+        return value if value is not None and pagecache.verdict(value, now_stamp, pagecache.epochs(kept)) else None
+
+    made = []
+    pagecache.making(kept, pagecache.MYLIST)
+    try:
+        page_query = prefetch.mylist_queries()[0]
+        page = good(page_query)
+        if page is None and wanted():
+            inner = pagecache.parse(page_query)
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            page = keep(inner, [entry.data(address, folder) for address, entry, folder in listed], page_query)                 if done else None
+            if page:
+                made.append("page")
+        properties = (page or {}).get("properties") or {}
+        rows = prefetch.mylist_queries(properties.get("kodyfin.v"), properties.get("kodyfin.cmovies", "0") != "0",
+                                       properties.get("kodyfin.cshows", "0") != "0")[1:]
+        for query in rows:
+            if not wanted():
+                break
+            if good(query) is not None:
+                continue
+            inner = pagecache.parse(query)
+            BEGUN, LISTING = time.time(), fastpage.Listing(-1)
+            listed, done = build(inner, -1)
+            if done and keep(inner, [entry.data(address, folder) for address, entry, folder in listed], query):
+                made.append(inner.get("kind", "?"))
+    finally:
+        pagecache.made(kept, pagecache.MYLIST)
+    log("prefetch mylist made {} in {:.0f} ms".format(", ".join(made) or "nothing", (time.perf_counter() - began) * 1000),
+        xbmc.LOGDEBUG)
 
 
 def forget_kept(item_ids=None):

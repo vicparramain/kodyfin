@@ -1262,6 +1262,7 @@ def main():
     pictures = SplashWatch()
     # A page made before its OK: the focus resting on a card has the plugin make and keep its page
     fetcher = prefetcher.Prefetcher()
+    monitor.rail.on_focus = fetcher.rail_focus  # Mi lista made ahead as the focus comes to its icon
     while not monitor.abortRequested():
         hint = None
         try:

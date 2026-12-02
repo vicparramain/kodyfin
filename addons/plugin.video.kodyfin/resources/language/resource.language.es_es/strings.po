@@ -1465,3 +1465,23 @@ msgstr "Tus juegos por tamaño"
 msgctxt "#31014"
 msgid "Never played"
 msgstr "Sin jugar"
+
+msgctxt "#31020"
+msgid "Sleep timer"
+msgstr "Temporizador"
+
+msgctxt "#31021"
+msgid "At the end of this episode"
+msgstr "Al terminar este episodio"
+
+msgctxt "#31022"
+msgid "At the end of this film"
+msgstr "Al terminar esta película"
+
+msgctxt "#31023"
+msgid "{0} minutes"
+msgstr "{0} minutos"
+
+msgctxt "#31024"
+msgid "Off"
+msgstr "Desactivar"
