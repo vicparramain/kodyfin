@@ -253,7 +253,7 @@ def _streak(days):
 
 def _brief(title):
     return {"id": title["id"], "name": title["name"], "year": title["year"], "kind": title["kind"],
-            "genres": title["genres"]}
+            "genres": title["genres"], "anime": title["anime"]}
 
 
 def summarize(plays, period, day_of=local_day):
@@ -397,24 +397,27 @@ MONTHS = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
           "noviembre", "diciembre")
 KIND_WORDS = {"Movie": "película", "Series": "serie"}
 
-SYSTEM = """Escribes las frases de «Tu mes en Kodyfin», el resumen de lo que se vio en la tele de una casa de España con Kodyfin, al estilo de Spotify Wrapped: cálidas, con chispa y concretas.
+SYSTEM = """Escribes las frases de «Tu mes en Kodyfin» (o «Tu año», en diciembre), el resumen de lo que se vio en la tele de una casa de España con Kodyfin, al estilo de Spotify Wrapped: cálidas, con chispa y concretas.
 Reglas:
 1. Escribe en español de España y habla de tú, en singular, a quien ve la tele («has visto», «tu»), nunca en plural («habéis», «vuestro»).
 2. Cada frase es corta, de 40 a 90 caracteres, natural y sin punto final.
 3. Usa solo los datos que te doy. No inventes ni deduzcas nada: ni cifras nuevas, ni cuentas, ni equivalencias («casi dos días»), ni comparaciones con otros meses, ni gustos, ni nada de lo que pasa en los títulos.
 4. Las cifras van con números y tal como vienen en los datos. Los títulos van entre «» y tal como vienen.
 5. Nada de superlativos vacíos («obra maestra», «increíble»), ni emojis.
-6. Cada frase habla de lo suyo y no repite lo que dice otra."""
+6. Cada frase habla de lo suyo y no repite lo que dice otra.
+7. Cada tarjeta ya muestra en grande su cifra principal: la frase no la repite sin más, la cuenta desde otro ángulo con otro dato (un título, un género, el día)."""
 
-TASKS = {"hours": "las horas vistas", "counts": "las películas y los episodios",
-         "favourites": "la serie y la película del mes", "genres": "los géneros",
-         "habits": "el día de la semana que más ve y su racha", "anime": "el anime frente al resto",
+TASKS = {"hours": "las horas vistas, con lo que más horas se llevó",
+         "counts": "las películas y los episodios, con la serie o la película que destacó",
+         "favourites": "la serie y la película del mes, con sus datos (episodios, horas, veces vista)",
+         "genres": "cómo se reparten los géneros, con un título del primero",
+         "habits": "el día de la semana que más ve y su racha", "anime": "el anime frente al resto, con un título de anime",
          "closing": "una despedida que recoja algo de los datos y diga hasta {next}"}
 
 
 def _line(title):
     parts = [str(title["year"])] if title.get("year") else []
-    parts.append(KIND_WORDS.get(title.get("kind"), "título"))
+    parts.append(KIND_WORDS.get(title.get("kind"), "título") + (" de anime" if title.get("anime") else ""))
     if title.get("genres"):
         parts.append(", ".join(title["genres"]))
     return "«{}» ({})".format(title["name"], "; ".join(parts))
@@ -490,9 +493,11 @@ def allowed_numbers(summary):
 
 
 def sent_titles(summary):
+    """{plain name: (its genres' plain names, whether it is anime)} of the titles sent."""
     from . import ai
     titles = [summary.get(name) for name in ("top_series", "top_film")] + list(summary.get("others") or ())
-    return {ai.plain(title["name"]) for title in titles if title and title.get("name")}
+    return {ai.plain(title["name"]): ({ai.plain(name) for name in title.get("genres") or ()}, bool(title.get("anime")))
+            for title in titles if title and title.get("name")}
 
 
 def sent_genres(summary):
@@ -528,10 +533,18 @@ def check(text, summary):
         if month not in months and re.search(r"\b{}\b".format(month), plain):
             return ""
     genres = sent_genres(summary)
-    for word in GENRE_WORDS:
-        if re.search(r"\b{}s?\b".format(word), plain) and not any(word in genre for genre in genres):
-            return ""
-    if re.search(r"\banimes?\b", plain) and "anime" not in cards(summary):
+    named = [word for word in GENRE_WORDS if re.search(r"\b{}s?\b".format(word), plain)]
+    if any(not any(word in genre for genre in genres) for word in named):
+        return ""
+    anime = re.search(r"\banimes?\b", plain)
+    if anime and "anime" not in cards(summary):
+        return ""
+    # A genre named beside titles is said of them: each must be of a genre named (Flash-Lite put a
+    # science-fiction film under "El drama domina, con títulos como…"), or anime when anime is named
+    quoted = [titles[ai.plain(title)] for title in QUOTED.findall(text)]
+    if named and any(not any(word in genre for word in named for genre in own) for own, _ in quoted):
+        return ""
+    if anime and not named and any(not is_anime for _, is_anime in quoted):
         return ""
     if not fit.fits(text, *TEXT_BOX):
         return ""
