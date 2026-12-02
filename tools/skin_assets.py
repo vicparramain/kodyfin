@@ -859,6 +859,7 @@ LIBRARIES_LIST, LIBRARY_BASE, LIBRARY_ROWS = 5900, 6000, 16
 # takes the focus: OK opens the pick's page, Left and Right move the list (Control.Move wraps around),
 # so no request and no plugin call. Ajustes' switch for it is the old row's (kodyfin.hiderow.pick).
 PICK_LIST, PICK_CARD = 5050, 5052
+QUEVEMOS_ENTRY = 5056  # ¿Qué vemos? over the carousel (Home.xml): Up from Ver ficha, and from the apps without it
 # Elegidas para ti (mockup 100): the titles Gemini chose today, each with its reason under it. Its
 # path, and the carousel's, carry Window(Home)'s kodyfin.ai, which the service changes with the answer.
 CHOSEN_LIST = 5350
@@ -898,6 +899,8 @@ def library_tile(j, field):
     return "Container({}).ListItemAbsolute({}).{}".format(LIBRARIES_LIST, j, field)
 
 
+# Próximamente's list (service.kodyfin's UPCOMING_LIST names it too)
+UPCOMING_LIST = 5250
 # Ajustes › Inicio hides a row with a switch: the settings window sets the skin's
 # kodyfin.hiderow.<name> while it is off (unset, the row shows). Seguir viendo always shows, and the
 # library rows follow the libraries Ajustes leaves out (the plugin's), not a switch.
@@ -926,6 +929,11 @@ INICIO = (
     Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + watched(5500), None, HIDE_ROW("recommended")),
     Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + watched(5100), None, HIDE_ROW("latest_movies")),
     Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + watched(5200), None, HIDE_ROW("latest_shows")),
+    # Próximamente (kodyfin.upcoming): what comes next of the series followed and of Mi lista's films, each
+    # poster with its day and where it will be. service.kodyfin bumps its kodyfin.w.<list id> when the day
+    # turns or the daily work made it anew (UpcomingWatch)
+    Row(UPCOMING_LIST, "posters", "$LOCALIZE[31050]", PLUGIN_ROW + "upcoming" + watched(UPCOMING_LIST), None,
+        HIDE_ROW("upcoming")),
     theme_row(2),
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + watched(5700), None, HIDE_ROW("unwatched")),
@@ -1237,7 +1245,7 @@ def inicio(lines):
                  '<onfocus>SetProperty(lastrow,{})</onfocus>'.format(PICK_LIST),
                  '<onfocus>SetProperty(kodyfin.home.row,0)</onfocus>',
                  '<onfocus>ClearProperty(kodyfin.carwant,home)</onfocus>',
-                 '<onup>noop</onup>',
+                 '<onup>{}</onup>'.format(QUEVEMOS_ENTRY),
                  '<ondown>{}</ondown>'.format(ids[0])):
         lines.append('      ' + line)
     for side, step in (("left", -1), ("right", 1)):
@@ -2437,6 +2445,7 @@ CALENDAR = [("rect", 3.5, 5, 17, 15.5, 2.5), ("line", [(3.5, 10), (20.5, 10)]), 
 
 # ----- the AI's picks (mockups 100 to 104) ---------------------------------------------------
 
+QUEVEMOS_CARD = (528, 297)  # ¿Qué vemos?'s card
 # The sparkle, a four-pointed star, filled: the boards' path in 24 units
 SPARK = "M12 2.5c.7 4.9 3.1 7.3 8 8-4.9.7-7.3 3.1-8 8-.7-4.9-3.1-7.3-8-8 4.9-.7 7.3-3.1 8-8z"
 
@@ -2446,6 +2455,9 @@ def build_ai():
     reason), 24 (Preguntar and Pregúntale a la IA) and 28 (Buscar's key), tinted by colordiffuse."""
     star = [point for line in svg_polylines(SPARK) for point in line]
     save(icon(28, [], fills=[star]), "icons/spark.png")
+    # ¿Qué vemos?'s cards (script-kodyfin-quevemos.xml, AiIncludes.xml's QueVemosCard): the picture's mask and,
+    # tinted, the plates while Gemini is asked; its radius is shapes/ring-r16.png's, as Aplicaciones' tiles
+    save(white(rounded_mask(*QUEVEMOS_CARD, APP_RADIUS)), "masks/pick.png")
     print("AI icons written to", MEDIA)
 
 

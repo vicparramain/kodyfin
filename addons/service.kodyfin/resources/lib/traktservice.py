@@ -11,7 +11,8 @@ user's OK what is watched elsewhere comes back to Jellyfin as played marks.
   in the outbox. A stop past 80 % that cannot reach Trakt waits as a play for the history.
 - The look, in service.py's index thread while Kodi is idle (on start, after a wake, then every
   few hours): Trakt's activities, then its watched lists and ratings when they moved (the sync and
-  the daily rows read them). With the service's trakt_sync switch on (Ajustes: Sincronizar lo visto
+  the daily rows read them), and once a day its calendar of the account's shows (Próximamente, read
+  only: kodyfin.upcoming). With the service's trakt_sync switch on (Ajustes: Sincronizar lo visto
   con Trakt), both ways, Trakt's first:
   - Trakt to Jellyfin (pull): what Trakt has watched since the last import, matched exactly
     (kodyfin.traktimport) and marked played in Jellyfin at Trakt's date, every copy; never an
@@ -25,6 +26,7 @@ user's OK what is watched elsewhere comes back to Jellyfin as played marks.
   account; Desconectar deletes it all.
 """
 
+import datetime
 import json
 import os
 import queue
@@ -37,7 +39,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import jellyfin, outside, serverindex, trakt, traktimport, traktsync
+from kodyfin import jellyfin, outside, serverindex, trakt, traktimport, traktsync, upcoming
 
 PLUGIN = "plugin.video.kodyfin"
 INDEX = "special://profile/addon_data/{}/{}".format(PLUGIN, serverindex.FILENAME)
@@ -509,6 +511,14 @@ def daily(session, state, plugin_client, pause, index_path=None):
         titles_path = os.path.join(session.path, outside.TRAKT_TITLES)
         if lists is not None or not os.path.exists(titles_path):
             write_json(titles_path, {"titles": [list(pair) for pair in sorted(watched.titles())]})
+        # Próximamente: the account's shows airing this month, read once a day (kodyfin.upcoming)
+        calendar_path = os.path.join(session.path, upcoming.CALENDAR)
+        today = datetime.date.today()
+        if upcoming.calendar_due(read_json(calendar_path), today):
+            shows = upcoming.calendar_shows(ask("calendar", (today - datetime.timedelta(days=1)).isoformat(),
+                                                upcoming.CALENDAR_DAYS))
+            write_json(calendar_path, {"day": today.isoformat(), "shows": shows})
+            log("calendar read: {} episodes".format(len(shows)))
         ratings_path = os.path.join(session.path, RATINGS)
         if traktsync.activities_changed(state.activities, activities, RATED) or not os.path.exists(ratings_path):
             rated = traktsync.rated(ask("ratings", "movies"), ask("ratings", "shows"))
@@ -636,4 +646,7 @@ def rows_data(path=None):
     ratings = read_json(os.path.join(path, RATINGS))
     watched = read_json(os.path.join(path, WATCHED))
     return {"ratings": ratings if isinstance(ratings, list) else [],
-            "watched": sorted(traktsync.Watched(watched if isinstance(watched, dict) else {}).titles())}
+            "watched": sorted(traktsync.Watched(watched if isinstance(watched, dict) else {}).titles()),
+            # Próximamente's shows, as the calendar was last read (kodyfin.upcoming)
+            "calendar": upcoming.calendar_kept(read_json(os.path.join(path, upcoming.CALENDAR)),
+                                               datetime.date.today())}

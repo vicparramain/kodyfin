@@ -3,6 +3,7 @@ the dialog's notifications do to Window(Home) (a code while it shows, the addres
 paired), how what arrives reads on the TV, when the server starts by itself, the intake's notification, and
 that neither the code nor the address reaches the log."""
 
+import hashlib
 import http.client
 import importlib.util
 import json
@@ -88,7 +89,7 @@ def kodi(monkeypatch, tmp_path):
     monkeypatch.setattr(sendgames, "route_address", lambda target="": "")
     monkeypatch.setattr(sendgames, "own_addresses", lambda: [])
     fake.module = module
-    fake.service = module.SendGames(quiet_for=120)
+    fake.service = module.SendGames()
     fake.root = Path(games.library_root(xbmcvfs.translatePath))
     yield fake
     fake.service.stop()
@@ -233,23 +234,32 @@ def test_a_batch_that_ended_with_the_dialog_closed_is_not_its_news(kodi):
     assert shown(kodi, "state") == "done" and shown(kodi, "count") == "2 juegos recibidos"
 
 
-def test_the_server_starts_by_itself_only_quiet_and_with_a_browser_paired(kodi):
-    kodi.idle = 1000
+def test_the_server_starts_by_itself_a_minute_on_with_a_browser_paired(kodi):
+    # The phone is a remote and a second screen while something plays too: no quiet moment to wait for
+    kodi.service.started -= kodi.module.START_AFTER
     kodi.service.maybe_start()
     assert kodi.service.bridge is None  # nobody paired: only the dialog starts it
     kodi.service.pairing.devices = [{"hash": "0" * 64, "since": 0}]
-    kodi.service.next_look = 0
-    kodi.idle, kodi.playing = 1000, True
+    kodi.service.next_look, kodi.service.started = 0, time.monotonic()
     kodi.service.maybe_start()
-    assert kodi.service.bridge is None  # something plays
+    assert kodi.service.bridge is None  # Kodi's own start-up work comes first
     kodi.service.next_look = 0
-    kodi.idle, kodi.playing = 30, False
-    kodi.service.maybe_start()
-    assert kodi.service.bridge is None  # a key a moment ago
-    kodi.service.next_look = 0
-    kodi.idle = 121
+    kodi.service.started -= kodi.module.START_AFTER
+    kodi.idle, kodi.playing = 0, True
     kodi.service.maybe_start()
     assert kodi.service.bridge is not None
+
+
+def test_each_entry_s_qr_code_opens_its_tab(kodi):
+    kodi.service.handle("open")
+    games = shown(kodi, "qr")
+    kodi.home[PREFIX + "for"] = "phone"  # Ajustes › Cuentas › Kodyfin en el móvil
+    kodi.service.handle("open")
+    remote = shown(kodi, "qr")
+    assert Path(remote).exists()
+    base = "http://{}:{}/".format(ADDRESS, kodi.service.bridge.port)
+    named = lambda url: "qr-{}.png".format(hashlib.sha1(url.encode("utf-8")).hexdigest()[:12])  # noqa: E731
+    assert Path(games).name == named(base + "#juegos") and Path(remote).name == named(base)
 
 
 def test_the_intake_hears_of_a_batch_and_its_files(kodi):

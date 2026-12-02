@@ -222,6 +222,9 @@ TMDB_ENDPOINTS = [
     # at once and Spain's is kept. JustWatch's data, credited wherever it shows (TMDb's terms). The
     # person page's posters not on the server, and the same appended to Mi lista's details
     ("Person page and Mi lista: where to watch a film", "/3/movie/{movie_id}/watch/providers", []),
+    # Próximamente (kodyfin.upcoming): a film of Mi lista's coming release in Spain, by the daily work, kept
+    # three days; its note may name the service it comes to
+    ("Próximamente: a film's release dates (Spain's kept)", "/3/movie/{movie_id}/release_dates", []),
     ("Person page and Mi lista: where to watch a series", "/3/tv/{series_id}/watch/providers", []),
     # Mis servicios: the providers' logos, a month (kodyfin.providers.catalog)
     ("Mis servicios: the providers of films in Spain, with their logos", "/3/watch/providers/movie",
@@ -270,6 +273,9 @@ TMDB_ENDPOINTS = [
     ("Buscar's AI row: the series Gemini recognised", "/3/search/tv", ["query", "language", "include_adult"]),
     ("Buscar's AI row: a film's IMDb id", "/3/movie/{movie_id}/external_ids", []),
     ("Buscar's AI row: a series' IMDb id", "/3/tv/{series_id}/external_ids", []),
+    # Kodyfin en el móvil's Compartir (kodyfin.share): a link shared from IMDb names its title by its IMDb id;
+    # a TMDb link's title comes from /3/movie/{movie_id} and /3/tv/{series_id}, a phrase's from search/multi
+    ("Compartir: the title an IMDb link names", "/3/find/{external_id}", ["external_source", "language"]),
 ]
 TMDB_UNDOCUMENTED = {("/3/trending/all/{time_window}", "page")}
 # Response fields we read: path -> properties of the answer (dotted: inside a list or object)
@@ -286,6 +292,8 @@ TMDB_FIELDS = {
     "/3/tv/{series_id}/watch/providers": [
         "results.ES.flatrate.provider_id", "results.ES.flatrate.provider_name",
         "results.ES.flatrate.display_priority", "results.ES.flatrate.logo_path"],
+    "/3/movie/{movie_id}/release_dates": ["results.iso_3166_1", "results.release_dates.release_date",
+                                          "results.release_dates.type", "results.release_dates.note"],
     "/3/watch/providers/movie": ["results.provider_id", "results.provider_name", "results.logo_path"],
     "/3/watch/providers/tv": ["results.provider_id", "results.provider_name", "results.logo_path"],
     # Buscar's AI row reads their cards too (tmdb.card): the document declares no adult for series
@@ -337,6 +345,11 @@ TMDB_FIELDS = {
                      "results.vote_count"],
     "/3/movie/{movie_id}/external_ids": ["imdb_id"],
     "/3/tv/{series_id}/external_ids": ["imdb_id"],
+    # Compartir reads a found title as a card (tmdb.card). The document declares tv_results an array with no
+    # shape: its series come as search/tv's (id, name, original_name, first_air_date, poster_path, vote_count;
+    # checked live 2 December 2026)
+    "/3/find/{external_id}": ["movie_results.id", "movie_results.title", "movie_results.original_title",
+                              "movie_results.release_date", "movie_results.poster_path", "movie_results.vote_count"],
 }
 
 # Segment databases (service.kodyfin's skips and next episode), each checked against the API
@@ -424,6 +437,11 @@ TRAKT_ENDPOINTS = [
     # Called without the rating: optional in Trakt's routes (the legacy blueprint), every rating then
     ("Ratings for the taste profile, in pages", "get", "/sync/ratings/{type}/{rating}", "api.trakt.tv", [],
      ["rating", "rated_at"]),
+    # Próximamente (kodyfin.upcoming): target "my", the account's shows, from yesterday for a month, once a
+    # day; read only
+    ("Próximamente: the account's shows airing this month", "get", "/calendars/{target}/shows/{start_date}/{days}",
+     "api.trakt.tv", [], ["first_aired", "episode.season", "episode.number", "show.title", "show.year",
+                          "show.ids.tmdb"]),
 ]
 # What the current document leaves out of its schemas, though Trakt takes or gives it: an episode
 # without ids of its own scrobbled by its show's ids, season and number (the legacy blueprint's "show

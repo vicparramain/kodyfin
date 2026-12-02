@@ -168,6 +168,12 @@ NEW_EPISODE, NEW_SEASON = 30482, 30483
 FOLLOWING_TEXT_IDS = {"episode": 30484, "season": 30485, "today": 30486, "tomorrow": 30487, "weekday": 30488,
                       "date": 30489, "date_year": 30490, "weekdays": 30491, "months": 30492, "reference": 30493,
                       "one": 30494, "one_season": 30495, "two": 30496, "more": 30497}
+# Próximamente (kodyfin.upcoming): the row of what comes next of the series followed and of Mi lista's films,
+# made by service.kodyfin, and the notice on the day
+UPCOMING = os.path.join(PROFILE, "upcoming.json")
+UPCOMING_TEXT_IDS = {"today": 31120, "tomorrow": 31121, "weekdays": 31122, "months": 31123, "date": 31124,
+                     "film": 31125, "one": 31126, "one_season": 31127, "one_film": 31128, "two": 31129,
+                     "more": 31130}
 # Plan de maratón (kodyfin.marathon): the plan, its button's two labels and its words
 MARATHON = os.path.join(PROFILE, "marathon.json")  # kodyfin.marathon.FILENAME
 PLAN, PLAN_ON, OTHER_DATE, CHANGE_DATE, CANCEL_PLAN, WHEN_TITLE, REPLACES_PLAN = (31160, 31161, 31164, 31175,
@@ -497,18 +503,29 @@ class Marks(object):
         return self.labels.get(kind, ""), coming
 
 
-def announce(cards, marks):
+def announce(cards, marks, api):
     """Inicio's notice (mockup 83): one line under the clock naming what arrived in Seguir viendo
-    since its series was watched, each episode once (NOTIFIED). The skin shows it for a few seconds
-    (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the row."""
-    if not marks.ledger:
+    since its series was watched, each episode once (NOTIFIED); else, with Próximamente on, what comes
+    today ("Hoy: nuevo episodio de …", kodyfin.upcoming), each title once on its day. The skin shows it
+    for a few seconds (Timers.xml puts it away). cards: [(episode id, series title, label kind)] of the
+    row."""
+    soon = ADDON.getSettingBool("row_upcoming")
+    if not marks.ledger and not soon:
         return
     notified = following.load_notified(NOTIFIED)
-    found = following.arrivals(cards, set(notified))
-    if not found:
+    found = following.arrivals(cards, set(notified)) if marks.ledger else []
+    today = upcoming_today(api, set(notified)) if soon else []
+    if found:
+        line = following.notice(found, marks.words)
+        # What comes today of a series whose episode the notice names now is named with it
+        titles = {card[1] for card in found}
+        named = [card[0] for card in found] + [key for key, title, _ in today if title in titles]
+    elif today:
+        from kodyfin import upcoming
+        line, named = upcoming.notice(today, upcoming_texts()), [key for key, _, _ in today]
+    else:
         return
-    line = following.notice(found, marks.words)
-    following.save_notified(NOTIFIED, notified + [card[0] for card in found])
+    following.save_notified(NOTIFIED, notified + named)
     show_notice(line)
 
 
@@ -673,7 +690,7 @@ def continue_row(api, localised):
         listed.append((url(action="play", id=card.item_id, ticks=card.resume_ticks), listed_item, False))
         labelled.append((card.item_id, card.title, kind))
     if not plan.announce():  # the arrivals wait for the row's next listing then
-        announce(labelled, marks)
+        announce(labelled, marks, api)
     return listed
 
 
@@ -921,6 +938,79 @@ def merge_copies(index, items, limit, page_id=None, hidden=()):
 
 
 # ----- Inicio's daily rows (made by service.kodyfin) ---------------------------------------
+
+def upcoming_texts():
+    from kodyfin import upcoming
+    words = upcoming.Texts()
+    for name, string_id in UPCOMING_TEXT_IDS.items():
+        value = string(string_id)
+        if value:
+            setattr(words, name, value)
+    return words
+
+
+def upcoming_entries(api, made=None):
+    """Próximamente's cards as the service made them (kodyfin.upcoming; made: as read already), from today
+    on, less those of a service switched off since or put aside since: with no request."""
+    from kodyfin import stamps, upcoming
+    made = upcoming.read(UPCOMING, stamps.fingerprint(api)) if made is None else made
+    if not made.get("titles"):
+        return []
+    from kodyfin import dismissed, providers
+    return upcoming.kept(made, datetime.date.today(), providers.parse_choices(ADDON.getSetting("services")),
+                         ADDON.getSettingBool("rent_buy"), upcoming.not_for_me(dismissed.load(DISMISSED)))
+
+
+def upcoming_today(api, named):
+    """Today's cards of Próximamente no notice named yet: [(notice key, title, kind)]. Seguir viendo asks on
+    every listing: the file alone unless something comes today."""
+    from kodyfin import stamps, upcoming
+    made, today = upcoming.read(UPCOMING, stamps.fingerprint(api)), datetime.date.today()
+    if not upcoming.due(made.get("titles") or [], today, named):
+        return []
+    return upcoming.due(upcoming_entries(api, made), today, named)
+
+
+def upcoming_row(api):
+    """Próximamente (kodyfin.upcoming): the next episodes of the series the household follows and the
+    coming releases of Mi lista's films, Jellyfin first, each with its day on its chip (HOY, MAÑANA,
+    VIERNES, 12 DIC) and where it will be: Kodyfin's K. for a series the server has (its card opens its
+    page; Inicio's hero says when it airs, as the series page does), else its service's official logo
+    (OK opens its dialog; the hero says when it comes after the logo, with JustWatch's credit). The
+    server's cards in one request; no other."""
+    from kodyfin import upcoming
+    entries = upcoming_entries(api)[:LIMIT]
+    if not entries:
+        return []
+    ids = [found["id"] for found in entries if found.get("id")]
+    items = {item["Id"]: item for item in api.items(ids)} if ids else {}
+    localised, words, said = texts(), upcoming_texts(), following_texts()
+    today = datetime.date.today()
+    dark = dark_logos(api, list(items.values()))
+    listed = []
+    for found in entries:
+        chip = upcoming.chip(found["date"], today, words)
+        coming = upcoming.line(found, today, words, said)
+        if found.get("id"):
+            item = items.get(found["id"])
+            if not item:  # gone from the server since the service made the row
+                continue
+            card = present.card(item, localised, api.image_url, dark_logos=dark)
+            entry = card_item(card, menu.describe(item, localised), ("", coming))
+            # Its day where a poster's chips go, Kodyfin's K. where Mi lista puts it; never the watched
+            # mark, as what comes is not seen
+            entry.setProperties({"tag": chip, "tagw": str(tag_width(chip)) if chip else "", "source": "kodyfin",
+                                 "watched": ""})
+            listed.append((card_url(card), entry, True))
+            continue
+        address, entry, folder = outside_item(found, localised)
+        entry.setProperties({"tag": chip, "tagw": str(tag_width(chip)) if chip else "",
+                             # When it comes, after its service's logo: the day before the place
+                             "where": coming[0] or entry.getProperty("where"),
+                             "whereref": "" if found.get("noted") else where_texts().source})
+        listed.append((address, entry, folder))
+    return listed
+
 
 def daily_rows(api):
     """What the service made today for this server and user (kodyfin.discovery), or None."""
@@ -3681,6 +3771,8 @@ def build(params, handle):
                 listed = theme_row(api, params)
             elif row == "genres":
                 listed = genre_row(api)
+            elif row == "upcoming":
+                listed = upcoming_row(api)
             else:
                 listed = card_rows(api, row, params)
         done = bool(api) and bool(params.get("page") or params.get("row"))

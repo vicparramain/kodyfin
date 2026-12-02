@@ -102,6 +102,31 @@ msgctxt "#31034"
 msgid "WATCHED"
 msgstr ""
 
+# ¿Qué vemos? (Inicio's entry, script-kodyfin-quevemos.xml, the voice dialog's hint)
+msgctxt "#31065"
+msgid "What shall we watch?"
+msgstr ""
+
+msgctxt "#31066"
+msgid "Three more"
+msgstr ""
+
+msgctxt "#31067"
+msgid "Ask for something else"
+msgstr ""
+
+msgctxt "#31068"
+msgid "With Gemini, Google's AI: it can be wrong"
+msgstr ""
+
+msgctxt "#31069"
+msgid "Where to watch: JustWatch"
+msgstr ""
+
+msgctxt "#31070"
+msgid "Say what you feel like: “something light under an hour”"
+msgstr ""
+
 # Player: the OSD's pills and the seek bar's segment labels
 msgctxt "#31100"
 msgid "Audio"
@@ -381,6 +406,27 @@ msgid "OK to see them all, sorted and filtered"
 msgstr ""
 
 # Mi lista: the row of films
+# Kodyfin en el móvil (Ajustes › Cuentas, and Custom_1135_SendGames.xml opened from there)
+msgctxt "#31217"
+msgid "Phone"
+msgstr ""
+
+msgctxt "#31218"
+msgid "Kodyfin on your phone"
+msgstr ""
+
+msgctxt "#31219"
+msgid "Remote, keyboard, sharing and what's on, from the phone's browser"
+msgstr ""
+
+msgctxt "#31220"
+msgid "Use your phone as a remote"
+msgstr ""
+
+msgctxt "#31221"
+msgid "On the page: the remote, typing into Buscar, a title you saw elsewhere opened here, and what's on now."
+msgstr ""
+
 msgctxt "#31241"
 msgid "Movies"
 msgstr ""
@@ -1524,7 +1570,7 @@ msgid "It couldn't start. Close this screen and open it again."
 msgstr ""
 
 msgctxt "#31877"
-msgid "On a phone, if the browser asks for access to the local network or to nearby devices, allow it."
+msgid "Doesn't the page open on the phone? Give Chrome the Nearby devices permission: Settings › Apps › Chrome › Permissions."
 msgstr ""
 
 # Ajustes › Juegos: its section, until the games' own settings come, with Enviar juegos
@@ -1735,6 +1781,10 @@ msgstr ""
 
 msgctxt "#31039"
 msgid "Voices clearer over the music"
+msgstr ""
+
+msgctxt "#31050"
+msgid "Coming soon"
 msgstr ""
 
 # ¿Quién es este? and Buscar una escena: the paused player's top row and its panels (XrayIncludes.xml)
