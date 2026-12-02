@@ -433,6 +433,21 @@ SETTINGS = ("builtin:RunScript(plugin.video.kodyfin,settings); "
             "until:Window.IsActive(script-kodyfin-settings.xml)@20000; still:1500")
 
 
+# Kodyfin Wrapped (Custom_1137_Wrapped.xml): Ajustes on Inicio, the focus on Tu resumen's first row (the summaries
+# the PC's service worked out), and the cards open from it
+WRAPPED_ROW = ("builtin:RunScript(plugin.video.kodyfin,settings,home); "
+               "until:Window.IsActive(script-kodyfin-settings.xml)@15000; still:1500; key:right; still:800")
+WRAPPED = WRAPPED_ROW + "; ok@2230; until:Window.IsVisible(1137)@8000; still:1500"
+WRAPPED_WATCH = ("Window(Home).Property(kodyfin.wrapped.card)",)
+
+
+def wrapped_steps(count, still=900):
+    """Right through count cards and Left back, each press marked."""
+    there = "; ".join("mark:right{0}; key:right; still:{1}".format(step, still) for step in range(1, count + 1))
+    back = "; ".join("mark:left{0}; key:left; still:{1}".format(step, still) for step in range(1, count + 1))
+    return there + "; " + back
+
+
 def updown(count, still=700):
     """Down count times and back up as many, each key once the window stood still: the glides of the
     last down and the first up compared, and so on."""
@@ -661,6 +676,18 @@ def scenarios():
                        setup=HOME + "; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=library&"
                        "id={library}&t={t},return); until:String.IsEqual(Container.Property(kodyfin.page),library)"
                        "@20000; still:1500", needs=("library",)),
+        # Kodyfin Wrapped: its opening from Ajustes' row, a walk through its cards and back, and a card's row
+        "wrapped-open": s("Kodyfin Wrapped opens from Ajustes' Tu resumen", "mark:open; ok@2230; "
+                          "until:Window.IsVisible(1137)@8000; still:1500", setup=HOME + "; " + WRAPPED_ROW,
+                          after="action:back; still:800; " + HOME, watch=WRAPPED_WATCH),
+        "wrapped-steps": s("Right through six of Kodyfin Wrapped's cards and Left back", wrapped_steps(6),
+                           setup=HOME + "; " + WRAPPED, after="action:back; still:800; " + HOME,
+                           watch=WRAPPED_WATCH + ("System.CurrentControlId",)),
+        "wrapped-row": s("Tu top 5's row: Down into it, Right along two posters, Up out of it, Right to the next card",
+                         "mark:right; key:right; still:900; mark:down; key:down; still:900; mark:along; key:right; "
+                         "still:700; key:right; still:700; mark:up; key:up; still:900; mark:next; key:right; still:900",
+                         setup=HOME + "; " + WRAPPED, after="action:back; still:800; " + HOME,
+                         watch=WRAPPED_WATCH + ("System.CurrentControlId",)),
         # Places
         "mylist": s("Mi lista from Inicio, and Back (to the rail)",
                     "mark:open; builtin:ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=mylist&t={t},return); "
