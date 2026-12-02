@@ -77,7 +77,7 @@ INICIO_FROM_START = 5091
 INICIO_TO_FIRST = 5092
 # Inicio's rows, top to bottom (tools/skin_assets.py's INICIO: the apps, Seguir viendo, the
 # recommendations, Bibliotecas and a row per library); the carousel is not one of them
-INICIO_ROWS = (APPS_LIST, CONTINUE_LIST, 5300, 5350, 5400, 5360, 5500, 5100, 5200, 5370, 5600, 5700, 5380,
+INICIO_ROWS = (APPS_LIST, CONTINUE_LIST, 5030, 5300, 5350, 5400, 5360, 5500, 5100, 5200, 5370, 5600, 5700, 5380,
                5800, 5900) + tuple(range(6000, 6016))
 AWAY = 10.0  # s the loop stood still: Android froze Kodi behind another app, or the device slept
 COMPANION_WAIT = 4.0  # s after coming back for the companion to say it looked, else it is asked
