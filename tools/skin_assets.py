@@ -296,6 +296,13 @@ ICONS = {
              ("line", [(17, 7.5), (21, 7.5)]), ("line", [(17, 16.5), (21, 16.5)])],
     # Series: Lucide's tv, a screen with its aerial
     "tv": [("rect", 2, 7, 20, 15, 2), ("line", [(17, 2), (12, 7), (7, 2)])],
+    # Anime: a torii in Lucide's lines (Lucide has none): the top beam turned up at its ends, the tie
+    # beam, the two posts and the strut between the beams
+    "torii": [("line", [(2.5, 4), (5, 5.5), (19, 5.5), (21.5, 4)]), ("line", [(4.5, 9.5), (19.5, 9.5)]),
+              ("line", [(7, 5.5), (7, 21)]), ("line", [(17, 5.5), (17, 21)]), ("line", [(12, 5.5), (12, 9.5)])],
+    # Documentales: Lucide's globe, its meridians two arcs of r 14.5 through the poles
+    "globe": [("circle", 12, 12, 10), ("arc", 22.5, 12, 14.5, 136.4, 223.6), ("arc", 1.5, 12, 14.5, 316.4, 403.6),
+              ("line", [(2, 12), (22, 12)])],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
@@ -582,8 +589,8 @@ def build_textures():
 # units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
 # the focus's white pill), so the modes and Claro need no copies
 RAIL_ICON, RAIL_STROKE = 32, 1.8
-RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "mylist": "heart",
-               "games": "gamepad", "settings": "settings"}  # place -> icon
+RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "anime": "torii",
+               "docs": "globe", "mylist": "heart", "games": "gamepad", "settings": "settings"}  # place -> icon
 
 
 # The rail open (its names, as Netflix's menu): the page's ground over the content, white here and tinted

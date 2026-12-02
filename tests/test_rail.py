@@ -108,8 +108,8 @@ def rail_actions(control_id, here, go, flags=()):
     rail_include = next(i for i in root.iter("include") if i.get("name") == "Rail")
     control = next(c for c in rail_include.iter("control") if c.get("id") == str(control_id))
     params = {name: "true" if name == here + "_here" else "false"
-              for name in ("search_here", "home_here", "movies_here", "shows_here", "mylist_here", "games_here",
-                           "settings_here")}
+              for name in ("search_here", "home_here", "movies_here", "shows_here", "anime_here", "docs_here",
+                           "mylist_here", "games_here", "settings_here")}
     labels = {"Window(Home).Property(kodyfin.rail.go)": go}
     shown = {"true": True, "false": False}
     shown.update({flag: True for flag in flags})
@@ -157,7 +157,7 @@ def test_the_relay_hands_each_place_its_first_item():
 
 
 def test_peliculas_and_series_open_their_grid_as_mi_lista_opens():
-    for place, icon in (("movies", 9006), ("shows", 9007)):
+    for place, icon in (("movies", 9006), ("shows", 9007), ("anime", 9011), ("docs", 9012)):
         grid = "plugin://plugin.video.kodyfin/?page=library&kind={}&t=$INFO[System.Time(hh:mm:ss)]".format(place)
         # From another page of the video window (Mi lista, the other grid): its view takes the focus, never the icon
         for here in ("mylist", "shows" if place == "movies" else "movies"):
@@ -181,8 +181,8 @@ def test_peliculas_and_series_open_their_grid_as_mi_lista_opens():
 def test_left_from_a_page_reaches_the_rail_at_its_place():
     """9009, which Left from a page's first item focuses: Juegos' and the grids' icons too (Juegos' went to
     Inicio's until 2 December 2026)."""
-    for here, icon in (("search", 9001), ("home", 9003), ("movies", 9006), ("shows", 9007), ("mylist", 9002),
-                       ("games", 9004), ("settings", 9005), ("none", 9003)):
+    for here, icon in (("search", 9001), ("home", 9003), ("movies", 9006), ("shows", 9007), ("anime", 9011),
+                       ("docs", 9012), ("mylist", 9002), ("games", 9004), ("settings", 9005), ("none", 9003)):
         assert rail_actions(9009, here, "") == ["SetFocus({})".format(icon)]
 
 
@@ -222,7 +222,7 @@ def test_juegos_from_the_rail_takes_the_focus_on_its_first_game_or_enviar_juegos
 
 
 def test_peliculas_and_series_from_the_rail_take_the_focus_on_their_grids_first_title():
-    for place, icon in (("movies", "9006"), ("shows", "9007")):
+    for place, icon in (("movies", "9006"), ("shows", "9007"), ("anime", "9011"), ("docs", "9012")):
         # The icon keeps it while the last listing shows (Mi lista's, a film's); then the grid's first title
         assert video_window_first_focus(place, False, "mylist") == ["SetFocus({})".format(icon)]
         assert video_window_first_focus(place, False, "movie") == ["SetFocus({})".format(icon)]
@@ -237,7 +237,7 @@ def test_a_library_grid_marks_peliculas_or_series_and_a_page_opened_from_it_keep
     expressions = {e.get("name"): e.text for e in ET.parse(SKIN / "Includes.xml").getroot().iter("expression")}
     grid = "plugin://plugin.video.kodyfin/?page=library&kind=movies&t=17:00:00"
     film = "plugin://plugin.video.kodyfin/?page=item&id=m1&t=17:01:00"
-    names = ("Search", "Home", "Movies", "Shows", "Mylist", "Games")
+    names = ("Search", "Home", "Movies", "Shows", "Anime", "Docs", "Mylist", "Games")
 
     def marked(page, railplace, path, folder, place):
         labels = {"Container.Property(kodyfin.page)": page, "Container.Property(kodyfin.railplace)": railplace,
@@ -255,6 +255,10 @@ def test_a_library_grid_marks_peliculas_or_series_and_a_page_opened_from_it_keep
     assert marked("library", "movies", grid, film, "home") == ["home"]
     # A genre's grid is no library's: the place it was opened from
     assert marked("library", "", grid, grid, "home") == ["home"]
+    # Anime's and Documentales' grids, and a page opened from one
+    assert marked("library", "anime", grid, grid, "home") == ["anime"]
+    assert marked("library", "docs", grid, grid, "movies") == ["docs"]
+    assert marked("series", "", film, film, "anime") == ["anime"]
     # Mi lista and Juegos as before
     assert marked("mylist", "", grid, grid, "movies") == ["mylist"]
     assert marked("games", "", grid, grid, "movies") == ["games"]
