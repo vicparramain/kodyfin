@@ -56,10 +56,21 @@ def test_what_says_how_a_page_opened_never_names_another_entry():
     assert pagecache.key(dict(server, t="1", w="2")) == pagecache.key(dict(server, t="3"))
 
 
-def test_a_grid_keeps_its_whole_query_as_its_items_carry_its_opening():
+def test_a_grid_is_kept_by_what_it_shows_not_by_its_opening():
     grid = {"page": "library", "id": ID, "t": "10:00:00", "sort": "title"}
-    assert pagecache.key(grid) != pagecache.key(dict(grid, t="10:05:00"))
-    assert pagecache.key(dict(grid, w="5")) == pagecache.key(grid)
+    assert pagecache.key(grid) == pagecache.key(dict(grid, t="10:05:00", u="10:06:00", w="5"))
+    assert pagecache.key(grid) != pagecache.key(dict(grid, sort="added"))
+    rail = {"page": "library", "kind": "movies", "t": "10:00:00"}
+    assert pagecache.key(rail) == pagecache.key({"page": "library", "kind": "movies"})  # made ahead with no t
+    assert pagecache.key(rail) != pagecache.key(dict(rail, show="shows"))
+
+
+def test_a_kept_grids_pills_take_this_openings_time():
+    kept = {"kodyfin.gridurl.added": "plugin://plugin.video.kodyfin/?page=library&kind=movies&sort=added&t=10%3A00%3A00",
+            "kodyfin.page": "library"}
+    now = pagecache.with_opening(kept, "10:00:00", "11:30:00")
+    assert now["kodyfin.gridurl.added"].endswith("&t=11%3A30%3A00") and now["kodyfin.page"] == "library"
+    assert pagecache.with_opening(kept, "", "11:30:00") == kept
 
 
 def test_routes_never_kept():

@@ -81,13 +81,17 @@ def mylist_path():
 # it fetched (kodyfin.grid's own keeping), which its opening then reuses. Buscar and Ajustes are scripts:
 # nothing to make ahead. A place to come (Anime, Documentales, En directo) adds its icon and its page here.
 PLACE_PAGES = {"mylist": (MYLIST_ICON, "page=mylist"), "movies": ("9006", "page=library&kind=movies"),
-               "shows": ("9007", "page=library&kind=shows")}
+               "shows": ("9007", "page=library&kind=shows"), "anime": ("9011", "page=library&kind=anime"),
+               "docs": ("9012", "page=library&kind=docs")}
+GRID_PLACES = ("movies", "shows", "anime", "docs")  # kept under their stable key, made ahead when Kodi is idle
+IDLE_FOR = 20  # s with no key before a grid place no longer kept is made in the background
 PLACE_AGAIN = 600.0  # s before a place made ahead with nothing kept to tell (a grid) is made again
 
 
-def place_path(place):
+def place_path(place, background=False):
     icon, _ = PLACE_PAGES[place]
-    return "plugin://plugin.video.kodyfin/?action=prefetch&place={}&control={}".format(place, icon)
+    return "plugin://plugin.video.kodyfin/?action=prefetch&place={}&control={}{}".format(
+        place, icon, "&bg=1" if background else "")
 
 
 def place_marker(place):
