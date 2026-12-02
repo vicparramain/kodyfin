@@ -232,7 +232,7 @@ def press(button):
 # The rail's icons, top to bottom (Rail in Includes.xml): Buscar, Inicio, Películas, Series, Mi lista, Juegos
 # (only once games are set up: RailHasGames) and Ajustes. A place opens once the focus rests on its icon
 # (kodyfin.rail.REST, 0.35 s), so Downs PASS_MS apart pass icons and open nothing.
-RAIL = ("9001", "9003", "9006", "9007", "9002", "9004", "9005")
+RAIL = ("9001", "9003", "9006", "9007", "9002", "9004", "9012", "9005")
 PASS_MS = 150
 
 
