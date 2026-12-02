@@ -53,7 +53,8 @@ sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
 
 PLUGIN_BASE = "plugin://plugin.video.kodyfin/"
 # The plugin call of the page a transition opens (its query's start)
-OWN_CALL = {"page": "?page=item", "mylist": "?page=mylist"}
+OWN_CALL = {"page": "?page=item", "mylist": "?page=mylist", "movies": "?page=library&kind=movies",
+            "shows": "?page=library&kind=shows", "games": "?page=games"}
 GROUND_TOLERANCE = 8.0  # mean luma from the ground under which the content area is the ground
 APPEAR = 0.15  # share of the way from the ground (or the old page) to the final frame: the page shows
 COMPLETE = 0.97  # share of the way: the page stands complete (its pictures and rows in)
@@ -66,6 +67,7 @@ AREA = (160, 120, 1920, 1080)
 # Inicio's rows whose OK opens an item page (never Seguir viendo, 5000, whose OK plays from the server)
 PAGE_ROWS = {"movie": (5300, 5100, 5350, 5400, 5500), "series": (5200, 5300, 5350, 5400, 5500)}
 HOME = "builtin:ActivateWindow(Home); until:Window.IsActive(home); still:900"
+LISTED_CURRENT = "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)"
 # Buscar's and Ajustes' scripts end once Inicio is back (searchwindow.run): Back, then Inicio
 LEAVE = "action:back; wait:900; " + HOME
 
@@ -200,6 +202,17 @@ def transitions():
                     "Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),"
                     "Container.FolderPath)",
                     window="MyVideoNav.xml", opens="mylist"),
+        "movies": t("Películas by resting on the rail's icon (its grid of every film)", HOME + "; focus:9003; still:700",
+                    "rail:9006", "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),library) + "
+                    "String.Contains(Container.FolderPath,kind=movies) + " + LISTED_CURRENT,
+                    window="MyVideoNav.xml", opens="movies"),
+        "shows": t("Series by resting on the rail's icon (its grid of every series)", HOME + "; focus:9003; still:700",
+                   "rail:9007", "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),library) + "
+                   "String.Contains(Container.FolderPath,kind=shows) + " + LISTED_CURRENT,
+                   window="MyVideoNav.xml", opens="shows"),
+        "games": t("Juegos by resting on the rail's icon", HOME + "; focus:9003; still:700", "rail:9004",
+                   "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games) + " + LISTED_CURRENT,
+                   window="MyVideoNav.xml", opens="games"),
         "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Down onto it",
                        HOME + "; focus:9003; still:700", "rail:9002,return",
                        "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + "

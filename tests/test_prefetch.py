@@ -160,3 +160,21 @@ def test_a_prefetch_goes_on_only_while_its_card_has_the_focus_or_its_page_opens(
 
 def test_the_prefetch_call_names_where_its_card_was():
     assert prefetch.plugin_path(ID, "series", "5091", "5050").endswith("&kind=series&control=5091&list=5050")
+
+
+def test_mi_listas_rows_are_kept_by_kind_and_version():
+    movies = pagecache.key(pagecache.parse("row=mylist&kind=movies&v=6a56b855"))
+    assert movies and movies != pagecache.key(pagecache.parse("row=mylist&kind=movies&v=0badf00d"))
+    assert movies != pagecache.key(pagecache.parse("row=mylist&kind=shows&v=6a56b855"))
+    assert pagecache.key(pagecache.parse("row=mylist&kind=top10&w=1")) is None  # the empty page's Top 10
+    assert ("row", "mylist") in pagecache.MARKED
+    assert prefetch.mylist_queries("6a56b855", True, False) == ["page=mylist", "row=mylist&kind=movies&v=6a56b855"]
+    assert prefetch.mylist_queries() == ["page=mylist"]
+
+
+def test_mi_listas_prefetch_goes_on_while_its_icon_has_the_focus_or_it_opens(tmp_path):
+    assert prefetch.still_wanted("mylist", "9002", "", "9002", "", "")
+    assert prefetch.still_wanted("mylist", "9002", "", "", "", "plugin://plugin.video.kodyfin/?page=mylist&t=1")
+    assert not prefetch.still_wanted("mylist", "9002", "", "9005", "", "")  # on to Ajustes
+    pagecache.making(str(tmp_path), pagecache.MYLIST)
+    assert pagecache.being_made(str(tmp_path), pagecache.MYLIST) is not None

@@ -1909,7 +1909,7 @@
          opens with the name still set, so its page starts faded, and comes in as the window clears it
          (Home's onload, the video window's 9900 once its listing is the page's, Buscar's and Ajustes'
          onInit). One-way fades both ways, as Rise slides: a reversible fade played back ran late. -->
-    <animation effect="fade" start="100" end="0" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
+    <animation effect="fade" start="100" end="0" time="120" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
     <animation effect="fade" start="0" end="100" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going))">Conditional</animation>
   </include>
   <!-- A screen that leaves and arrives as one (Inicio, whose carousel and hero lay scrims over their
@@ -1936,7 +1936,7 @@
       <height>1080</height>
       <texture colordiffuse="ground">white.png</texture>
       <animation effect="fade" start="100" end="0" time="220" tween="cubic" easing="out" reversible="false" condition="String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) + !String.IsEqual(Window(Home).Property(kodyfin.entry),cover)">Conditional</animation>
-      <animation effect="fade" start="0" end="100" time="180" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | String.IsEqual(Window(Home).Property(kodyfin.entry),cover)">Conditional</animation>
+      <animation effect="fade" start="0" end="100" time="120" tween="cubic" easing="out" reversible="false" condition="!String.IsEmpty(Window(Home).Property(kodyfin.rail.going)) | String.IsEqual(Window(Home).Property(kodyfin.entry),cover)">Conditional</animation>
     </control>
     <control type="image">
       <left>0</left>
