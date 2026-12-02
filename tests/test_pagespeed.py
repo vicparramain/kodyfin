@@ -111,8 +111,8 @@ def test_a_rail_place_is_reached_past_the_icons_between(monkeypatch):
         # Mi lista right under Buscar, above Inicio (the user, 2 December 2026): one Up
         assert pagespeed.timed_keys(transitions["mylist"]) == ([], "up")
         assert pagespeed.timed_keys(transitions["mylist-ok"]) == (["up"], "return")
-        # Películas, Series, Anime, Documentales, Juegos when shown, En directo
-        assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (6 if games else 5), "down")
+        # Películas, Series, Anime, Documentales, Juegos when shown
+        assert pagespeed.timed_keys(transitions["settings"]) == (["down"] * (5 if games else 4), "down")
         assert pagespeed.timed_keys(transitions["search"]) == (["up"], "up")  # past Mi lista
 
 
