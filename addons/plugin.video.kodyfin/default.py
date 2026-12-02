@@ -30,6 +30,11 @@ if sys.argv[1:2] == ["search"]:
     from resources.lib import searchwindow
 
     searchwindow.run()
+elif sys.argv[1:2] == ["quevemos"]:
+    # ¿Qué vemos?: RunScript(plugin.video.kodyfin,quevemos) from Inicio (resources/lib/quevemos.py)
+    from resources.lib import quevemos
+
+    quevemos.run()
 elif sys.argv[1:2] == ["sleeptimer"]:
     # The player's Temporizador: RunScript(plugin.video.kodyfin,sleeptimer) from the OSD
     # (resources/lib/sleepmenu.py)

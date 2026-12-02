@@ -153,7 +153,7 @@ def wish(pool, text):
     """The request read locally for its candidates (kodyfin.ai.Pool.wish), without the words that
     would bring titles named so when it describes one title."""
     found = pool.wish(text)
-    return found._replace(words=()) if describes(text) else found
+    return found._replace(words=(), minutes=None) if describes(text) else found
 
 
 def cards(pool, keys, wish, api):
