@@ -31,6 +31,8 @@ from resources.lib.nolock import HOME  # Window(Home) without the GUI lock
 PLUGIN = "plugin.video.kodyfin"
 PATH = "special://profile/addon_data/{}/{}".format(PLUGIN, ai.FILENAME)
 CHANGED = "kodyfin.ai"  # Window(Home): the answer changed; Elegidas para ti's path carries it
+# Window(Home): Gemini may be asked (a key, the switch on), so Inicio shows ¿Qué vemos? (Home.xml's 5056)
+ASKABLE = "kodyfin.aiask"
 
 
 def log(message, level=xbmc.LOGINFO):
@@ -63,6 +65,13 @@ def moment():
 
 def changed():
     HOME.setProperty(CHANGED, str(int(time.time())))
+
+
+def mark_askable():
+    """Window(Home)'s kodyfin.aiask as the key and the switch say: at the service's start and when they change
+    (its loop's moment), so Inicio's ¿Qué vemos? shows only where Gemini can answer."""
+    key, _, on = settings()
+    HOME.setProperty(ASKABLE, "1" if key and on else "")
 
 
 def new_input(source, data):
