@@ -290,6 +290,12 @@ ICONS = {
                 ("arc", 5, 16, 3, 90, 180), ("line", [(2, 16), (2.7, 8.65)]), ("arc", 6.68, 9, 4, 185, 270),
                 ("line", [(6, 11), (10, 11)]), ("line", [(8, 9), (8, 13)]), ("circle", 15, 12, 0.45),
                 ("circle", 18, 10, 0.45)],
+    # Películas: Lucide's film, a frame of film with its two rows of sprocket holes
+    "film": [("rect", 3, 3, 18, 18, 2), ("line", [(7, 3), (7, 21)]), ("line", [(17, 3), (17, 21)]),
+             ("line", [(3, 12), (21, 12)]), ("line", [(3, 7.5), (7, 7.5)]), ("line", [(3, 16.5), (7, 16.5)]),
+             ("line", [(17, 7.5), (21, 7.5)]), ("line", [(17, 16.5), (21, 16.5)])],
+    # Series: Lucide's tv, a screen with its aerial
+    "tv": [("rect", 2, 7, 20, 15, 2), ("line", [(17, 2), (12, 7), (7, 2)])],
 }
 STAR = [(12, 3.2), (14.6, 8.7), (20.6, 9.4), (16.1, 13.5), (17.3, 19.4), (12, 16.5), (6.7, 19.4), (7.9, 13.5),
         (3.4, 9.4), (9.4, 8.7)]
@@ -576,14 +582,25 @@ def build_textures():
 # units, drawn white for the skin to tint by state (quiet at rest, text on the place on show, ink on
 # the focus's white pill), so the modes and Claro need no copies
 RAIL_ICON, RAIL_STROKE = 32, 1.8
-RAIL_PLACES = {"search": "search", "home": "home", "mylist": "heart", "games": "gamepad",
-               "settings": "settings"}  # place -> icon
+RAIL_PLACES = {"search": "search", "home": "home", "movies": "film", "shows": "tv", "mylist": "heart",
+               "games": "gamepad", "settings": "settings"}  # place -> icon
+
+
+# The rail open (its names, as Netflix's menu): the page's ground over the content, white here and tinted
+# by the skin (colordiffuse="ground"), so it is dark in Oscuro and Negro and light in Claro. Drawn 880 px
+# wide: nearly opaque under the icons and their names (0.96 to 40 %, 352 px), then a smoothstep to clear
+# at its end, with no corner a linear stop would show as a band
+RAIL_OPEN_SOLID, RAIL_OPEN_ALPHA = 0.4, 0.96
 
 
 def build_rail():
-    """The rail's icons: media/rail/<place>.png."""
+    """The rail's icons, media/rail/<place>.png, and the panel under it while open, scrims/rail-open.png."""
     for place, name in RAIL_PLACES.items():
         save(icon(RAIL_ICON, ICONS[name], width=RAIL_STROKE), "rail/{}.png".format(place))
+    t = np.linspace(0, 1, 65)
+    fall = np.clip((t - RAIL_OPEN_SOLID) / (1 - RAIL_OPEN_SOLID), 0, 1)
+    alpha = RAIL_OPEN_ALPHA * (1 - fall * fall * (3 - 2 * fall))
+    save(gradient_strip(list(zip(t, alpha)), 512, vertical=False, color=FADE), "scrims/rail-open.png")
 
 
 # Buscar (mockup 05): radial-gradient(circle at 78% 30%, rgba(47,154,168,.14), transparent 38%)

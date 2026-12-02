@@ -108,7 +108,8 @@ def rail_actions(control_id, here, go, flags=()):
     rail_include = next(i for i in root.iter("include") if i.get("name") == "Rail")
     control = next(c for c in rail_include.iter("control") if c.get("id") == str(control_id))
     params = {name: "true" if name == here + "_here" else "false"
-              for name in ("search_here", "home_here", "mylist_here", "games_here", "settings_here")}
+              for name in ("search_here", "home_here", "movies_here", "shows_here", "mylist_here", "games_here",
+                           "settings_here")}
     labels = {"Window(Home).Property(kodyfin.rail.go)": go}
     shown = {"true": True, "false": False}
     shown.update({flag: True for flag in flags})
@@ -155,16 +156,47 @@ def test_the_relay_hands_each_place_its_first_item():
     assert "SetProperty(kodyfin.rail.stay,games,home)" in actions and actions[-2] == "SetFocus(9004)"
 
 
-def video_window_first_focus(stay, current, page, games=0):
+def test_peliculas_and_series_open_their_grid_as_mi_lista_opens():
+    for place, icon in (("movies", 9006), ("shows", 9007)):
+        grid = "plugin://plugin.video.kodyfin/?page=library&kind={}&t=$INFO[System.Time(hh:mm:ss)]".format(place)
+        # From another page of the video window (Mi lista, the other grid): its view takes the focus, never the icon
+        for here in ("mylist", "shows" if place == "movies" else "movies"):
+            actions = rail_actions(rail.GO, here, place, flags=("Window.IsActive(videos)",))
+            assert actions[actions.index("SetFocus(50)") - 2:actions.index("SetFocus(50)") + 2] == [
+                "SetProperty(kodyfin.back,1,videos)", "SetProperty(kodyfin.leaving,1,videos)", "SetFocus(50)",
+                "Container.Update({})".format(grid)]
+            assert "SetFocus({})".format(icon) not in actions
+            assert "SetProperty(kodyfin.rail.place,{},home)".format(place) in actions
+        # From Inicio a window opens, the icon keeping the focus until its listing comes (9900)
+        actions = rail_actions(rail.GO, "home", place)
+        assert actions[-4:] == ["SetProperty(kodyfin.rail.stay,{},home)".format(place),
+                                "ActivateWindow(Videos,{},return)".format(grid), "SetFocus({})".format(icon),
+                                "ClearProperty(kodyfin.rail.go,home)"]
+        # On show: nothing opens
+        assert rail_actions(rail.GO, place, place) == ["SetFocus({})".format(icon),
+                                                       "ClearProperty(kodyfin.rail.going,home)",
+                                                       "ClearProperty(kodyfin.rail.go,home)"]
+
+
+def test_left_from_a_page_reaches_the_rail_at_its_place():
+    """9009, which Left from a page's first item focuses: Juegos' and the grids' icons too (Juegos' went to
+    Inicio's until 2 December 2026)."""
+    for here, icon in (("search", 9001), ("home", 9003), ("movies", 9006), ("shows", 9007), ("mylist", 9002),
+                       ("games", 9004), ("settings", 9005), ("none", 9003)):
+        assert rail_actions(9009, here, "") == ["SetFocus({})".format(icon)]
+
+
+def video_window_first_focus(stay, current, page, games=0, railplace="", grid=0):
     """The video window's 9900 on its focus: its SetFocus actions, as Kodi reads its conditions (games: the
-    count of Juegos' panel 58)."""
+    count of Juegos' panel 58; grid: the grid's 52)."""
     root = ET.parse(SKIN / "MyVideoNav.xml").getroot()
     expressions = {e.get("name"): e.text for e in ET.parse(SKIN / "Includes.xml").getroot().iter("expression")}
     control = next(c for c in root.iter("control") if c.get("id") == "9900")
     path = "plugin://plugin.video.kodyfin/?page={}&t=1".format(page)
     labels = {"Window(Home).Property(kodyfin.rail.stay)": stay, "Container.Property(kodyfin.page)": page,
               "Container.FolderPath": path, "Container.Property(kodyfin.path)": path if current else "old",
-              "Container(58).NumItems": str(games)}
+              "Container(58).NumItems": str(games), "Container.Property(kodyfin.railplace)": railplace,
+              "Container(52).NumItems": str(grid)}
     return [action.text for action in control.findall("onfocus") if action.text.startswith("SetFocus")
             and holds(action.get("condition") or "", expressions, labels)]
 
@@ -187,6 +219,59 @@ def test_juegos_from_the_rail_takes_the_focus_on_its_first_game_or_enviar_juegos
     # Opened otherwise, the same
     assert video_window_first_focus("", True, "games", games=3) == ["SetFocus(58)"]
     assert video_window_first_focus("", True, "games", games=0) == ["SetFocus(8353)"]
+
+
+def test_peliculas_and_series_from_the_rail_take_the_focus_on_their_grids_first_title():
+    for place, icon in (("movies", "9006"), ("shows", "9007")):
+        # The icon keeps it while the last listing shows (Mi lista's, a film's); then the grid's first title
+        assert video_window_first_focus(place, False, "mylist") == ["SetFocus({})".format(icon)]
+        assert video_window_first_focus(place, False, "movie") == ["SetFocus({})".format(icon)]
+        assert video_window_first_focus(place, True, "library", railplace=place, grid=126) == ["SetFocus(52)"]
+        # A grid with nothing to show: the icon keeps it
+        assert video_window_first_focus(place, True, "library", railplace=place) == ["SetFocus({})".format(icon)]
+    # A grid opened otherwise (Bibliotecas), as before
+    assert video_window_first_focus("", True, "library", railplace="movies", grid=126) == ["SetFocus(52)"]
+
+
+def test_a_library_grid_marks_peliculas_or_series_and_a_page_opened_from_it_keeps_the_mark():
+    expressions = {e.get("name"): e.text for e in ET.parse(SKIN / "Includes.xml").getroot().iter("expression")}
+    grid = "plugin://plugin.video.kodyfin/?page=library&kind=movies&t=17:00:00"
+    film = "plugin://plugin.video.kodyfin/?page=item&id=m1&t=17:01:00"
+    names = ("Search", "Home", "Movies", "Shows", "Mylist", "Games")
+
+    def marked(page, railplace, path, folder, place):
+        labels = {"Container.Property(kodyfin.page)": page, "Container.Property(kodyfin.railplace)": railplace,
+                  "Container.Property(kodyfin.path)": path, "Container.FolderPath": folder,
+                  "Window(Home).Property(kodyfin.rail.place)": place}
+        return [name.lower() for name in names if holds("$EXP[Rail{}]".format(name), expressions, labels)]
+
+    # The films' grid on show, from the rail or from Inicio's Bibliotecas; the series' grid
+    assert marked("library", "movies", grid, grid, "movies") == ["movies"]
+    assert marked("library", "movies", grid, grid, "home") == ["movies"]
+    assert marked("library", "shows", grid, grid, "mylist") == ["shows"]
+    # A film's page opened from the rail's grid keeps Películas; the window opening on it with the grid's
+    # listing still held marks the place it was opened from
+    assert marked("movie", "", film, film, "movies") == ["movies"]
+    assert marked("library", "movies", grid, film, "home") == ["home"]
+    # A genre's grid is no library's: the place it was opened from
+    assert marked("library", "", grid, grid, "home") == ["home"]
+    # Mi lista and Juegos as before
+    assert marked("mylist", "", grid, grid, "movies") == ["mylist"]
+    assert marked("games", "", grid, grid, "movies") == ["games"]
+
+
+def test_the_rail_opens_while_it_has_the_focus_or_a_place_from_it_is_on_its_way():
+    expressions = {e.get("name"): e.text for e in ET.parse(SKIN / "Includes.xml").getroot().iter("expression")}
+    stay = "Window(Home).Property(kodyfin.rail.stay)"
+    assert holds("$EXP[RailOpen]", expressions, {}, {"ControlGroup(9000).HasFocus": True})
+    assert holds("$EXP[RailOpen]", expressions, {stay: "movies"})
+    assert not holds("$EXP[RailOpen]", expressions, {})
+    # Its names and panel hide by <visible>, so Kodi works none of it out while the rail rests
+    text = (SKIN / "Includes.xml").read_text(encoding="utf-8")
+    block = text[text.index('<include name="Rail">'):text.index('<include name="RailLook">')]
+    assert block.count("<visible>$EXP[RailOpen]</visible>") == 2
+    for place in rail.ICONS:
+        assert 'name="place" value="{}"'.format(place) in block[:block.index('<control type="button"')]
 
 
 def test_mi_listas_view_ends_a_rests_switch_within_the_video_window():

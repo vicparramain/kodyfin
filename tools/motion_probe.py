@@ -446,11 +446,11 @@ class Scenario:
 
 
 # Areas for zoom.png (x, y, w, h in TV px): a series page's season tabs (from Temporada 1 to the fifth),
-# the rail's Inicio and Mi lista (RAIL_ALL: from Buscar), and Mi lista's first poster (Películas', its
-# focus ring and zoom included, with the second's edge and the row's title)
+# the rail's Inicio to Mi lista with their names (RAIL_ALL: from Buscar), and Mi lista's first poster
+# (Películas', its focus ring and zoom included, with the second's edge and the row's title)
 TABS = (150, 455, 1100, 75)
-RAIL = (0, 450, 130, 180)
-RAIL_ALL = (10, 30, 100, 590)  # Buscar too
+RAIL = (0, 380, 420, 320)
+RAIL_ALL = (10, 30, 410, 670)  # Buscar too
 CAROUSEL_DOTS = (396, 428, 240, 32)  # the carousel's dots, with room for a wrap's 34 px glide
 MYLIST_FIRST = (140, 440, 330, 470)
 # What Mi lista's first row and its focus do meanwhile: its titles and whether it loads, its place, the
@@ -797,21 +797,33 @@ def scenarios():
                            "focus:9005; still:600; mark:mylist; key:up; still:2500; expect:7100|7200|7300",
                            setup=HOME + "; key:left; still:800; key:down; still:2500; key:left; still:900",
                            after="builtin:ActivateWindow(Home); still:1500"),
-        "rail-rest": s("Resting on the rail's icons opens Mi lista, Inicio and Buscar, each taking the focus on its "
-                       "first item, and Left back to the icon; passing icons opens nothing",
+        # Películas and Series (9006, 9007) open their grid on its first title (52), from Inicio's window and
+        # from each other's page of the video window; the rail open (its names) while it has the focus
+        "rail-rest": s("Resting on the rail's icons opens Películas, Series, Mi lista, Inicio and Buscar, each taking "
+                       "the focus on its first item, and Left back to the icon; passing icons opens nothing",
+                       "mark:movies; key:down; until:Control.HasFocus(52)@15000; still:1200; expect:52; key:left; "
+                       "still:900; expect:9006; "
+                       "mark:shows; key:down; until:Control.HasFocus(52)@15000; still:1200; expect:52; key:left; "
+                       "still:900; expect:9007; "
                        "mark:mylist; key:down; still:2500; expect:7100|7200|7300; key:left; still:900; expect:9002; "
-                       "mark:home; key:up; still:2500; expect:5020|5050; key:left; still:900; expect:9003; "
+                       "mark:home; key:up; wait:150; key:up; wait:150; key:up; still:2500; expect:5020|5050; "
+                       "key:left; still:900; expect:9003; "
                        "mark:search; key:up; still:2500; expect:4100; key:left; still:900; expect:9001; mark:pass; "
                        "key:down; wait:150; key:down; wait:150; key:up; wait:150; key:up; still:2000; expect:9001; "
                        "mark:in; key:right; still:900", setup=HOME + "; key:left; still:800",
-                       after="builtin:ActivateWindow(Home); still:1500"),
+                       after="builtin:ActivateWindow(Home); still:1500", zoom=RAIL_ALL),
         # Each place by OK on its icon from another window, as the user does: the place takes the focus on its
         # first item (Ajustes' first section shows the account, so it is left to a check of the focus alone)
-        "rail-ok": s("OK on the rail's icons opens Mi lista, Inicio and Buscar, each taking the focus on its "
-                     "first item",
+        "rail-ok": s("OK on the rail's icons opens Películas, Series, Mi lista, Inicio and Buscar, each taking the "
+                     "focus on its first item",
+                     "mark:movies; key:down; wait:150; ok@9006; until:Control.HasFocus(52)@15000; still:1200; "
+                     "expect:52; key:left; still:900; "
+                     "mark:shows; key:down; wait:150; ok@9007; until:Control.HasFocus(52)@15000; still:1200; "
+                     "expect:52; key:left; still:900; "
                      "mark:mylist; key:down; wait:150; ok@9002; still:2500; expect:7100|7200|7300; key:left; "
                      "still:900; "
-                     "mark:home; key:up; wait:150; ok@9003; still:2500; expect:5020|5050; key:left; still:900; "
+                     "mark:home; key:up; wait:150; key:up; wait:150; key:up; wait:150; ok@9003; still:2500; "
+                     "expect:5020|5050; key:left; still:900; "
                      "mark:search; key:up; wait:150; ok@9001; still:2500; expect:4100; key:left; still:900",
                      setup=HOME + "; key:left; still:800", after="builtin:ActivateWindow(Home); still:1500", zoom=RAIL),
         # The player, with tools/test_video.py's file only (python tools/test_video.py --pc first): never

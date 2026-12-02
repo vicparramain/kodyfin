@@ -234,8 +234,7 @@ def test_a_focus_9900_kept_while_a_page_loaded_goes_where_9900_sends_it():
     # nowhere. Timers.xml's pagefocus sends it on once a page is on show, as 9900 does as a page opens.
     window = ET.parse(SKIN / "MyVideoNav.xml").getroot()
     default = next(control for control in window.iter("control") if control.get("id") == "9900")
-    away = ("!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + "
-            "!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + ")
+    away = "!$EXP[RailStayPage] + "  # no place of the video window opened from the rail (Includes.xml)
     sends = {node.get("condition")[len(away):]: node.text for node in default.findall("onfocus")
              if (node.get("condition") or "").startswith(away) and "kodyfin.page)," in node.get("condition")}
     timer = next(timer for timer in ET.parse(SKIN / "Timers.xml").getroot().findall("timer")
