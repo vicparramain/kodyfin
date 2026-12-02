@@ -379,6 +379,13 @@
           <visible>false</visible>
           <control type="toggle"/>
         </setting>
+        <!-- Próximamente: what comes next of the series followed and of Mi lista's films (kodyfin.upcoming) -->
+        <setting id="row_upcoming" type="boolean" label="30260" help="">
+          <level>0</level>
+          <default>true</default>
+          <visible>false</visible>
+          <control type="toggle"/>
+        </setting>
         <setting id="row_saga" type="boolean" label="30260" help="">
           <level>0</level>
           <default>true</default>

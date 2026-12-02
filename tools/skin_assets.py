@@ -899,6 +899,8 @@ def library_tile(j, field):
     return "Container({}).ListItemAbsolute({}).{}".format(LIBRARIES_LIST, j, field)
 
 
+# Próximamente's list (service.kodyfin's UPCOMING_LIST names it too)
+UPCOMING_LIST = 5250
 # Ajustes › Inicio hides a row with a switch: the settings window sets the skin's
 # kodyfin.hiderow.<name> while it is off (unset, the row shows). Seguir viendo always shows, and the
 # library rows follow the libraries Ajustes leaves out (the plugin's), not a switch.
@@ -927,6 +929,11 @@ INICIO = (
     Row(5500, "posters", "$LOCALIZE[31014]", PLUGIN_ROW + "recommended" + watched(5500), None, HIDE_ROW("recommended")),
     Row(5100, "posters", "$LOCALIZE[31011]", PLUGIN_ROW + "latest_movies" + watched(5100), None, HIDE_ROW("latest_movies")),
     Row(5200, "posters", "$LOCALIZE[31012]", PLUGIN_ROW + "latest_shows" + watched(5200), None, HIDE_ROW("latest_shows")),
+    # Próximamente (kodyfin.upcoming): what comes next of the series followed and of Mi lista's films, each
+    # poster with its day and where it will be. service.kodyfin bumps its kodyfin.w.<list id> when the day
+    # turns or the daily work made it anew (UpcomingWatch)
+    Row(UPCOMING_LIST, "posters", "$LOCALIZE[31050]", PLUGIN_ROW + "upcoming" + watched(UPCOMING_LIST), None,
+        HIDE_ROW("upcoming")),
     theme_row(2),
     Row(5600, "genres", "$LOCALIZE[31015]", PLUGIN_ROW + "genres", None, HIDE_ROW("genres")),
     Row(5700, "posters", "$LOCALIZE[31016]", PLUGIN_ROW + "unwatched" + watched(5700), None, HIDE_ROW("unwatched")),
