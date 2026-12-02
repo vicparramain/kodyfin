@@ -7,6 +7,7 @@ getCurrentWindowId take (the TV's lag, 1 December 2026).
 """
 
 import os
+import threading
 import time
 
 import xbmc
@@ -30,6 +31,8 @@ class Prefetcher:
         self.started_at = 0.0
         self.where = ("", "")  # the control with the focus and the list of the card last seen
         self.idle_next = 0.0  # when the idle look for grids not kept comes next
+        self.lock = threading.Lock()
+        self.rail_turn = 0  # the latest rail icon's focus: an older one's timer does nothing
         profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
         self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
         self.settings = os.path.join(profile, "settings.xml")
@@ -101,10 +104,26 @@ class Prefetcher:
             properties.get("kodyfin.cshows", "0") != "0")[1:])
 
     def rail_focus(self, place):
-        """The rail's icon of a place took the focus: its page (Mi lista's rows too) is made at once, under
-        the rest that opens it (the call stops should the focus move on), unless it is kept or was made
-        lately (a grid keeps its own work: PLACE_AGAIN, or until a mark)."""
-        if place not in prefetch.PLACE_PAGES or self.running or xbmc.Player().isPlayingVideo():
+        """The rail's icon of a place took the focus: once it has stayed there PLACE_REST, its page (Mi
+        lista's rows too) is made, under the rest that opens it (the call stops should the focus move on),
+        unless it is kept. Passing icons on the way to another place starts nothing."""
+        if place not in prefetch.PLACE_PAGES:
+            return
+        with self.lock:
+            self.rail_turn += 1
+            turn = self.rail_turn
+        timer = threading.Timer(prefetch.PLACE_REST, self.rail_rested, (place, turn))
+        timer.daemon = True
+        timer.start()
+
+    def rail_rested(self, place, turn):
+        with self.lock:
+            if turn != self.rail_turn:
+                return  # the focus went on to another icon
+        icon, _ = prefetch.PLACE_PAGES[place]
+        if xbmc.getInfoLabel("System.CurrentControlId") != icon:
+            return
+        if self.running or xbmc.Player().isPlayingVideo():
             return
         if pagecache.being_made(self.kept, prefetch.place_marker(place)) is not None:
             return
