@@ -277,12 +277,16 @@ def cast(item, texts, image_url, limit=20):
 
 def credits(item, texts, limit=2, writers=None):
     """'Dirección Mario Ibarra · Guion Lía Ferrer': up to `limit` directors and as many writers, or
-    `writers` of them when given (0: none)."""
+    `writers` of them when given (0: none). A name the skin's fonts cannot draw (kanji: an anime's staff
+    as the server names them) is left out, where it drew as a row of empty boxes (people.drawn)."""
+    from .people import drawn
+
     def names(kind, most):
         found = []
         for person in item.get("People") or []:
-            if person.get("Type") == kind and person.get("Name") and person["Name"] not in found:
-                found.append(person["Name"])
+            name = person.get("Name")
+            if person.get("Type") == kind and name and name not in found and drawn(name):
+                found.append(name)
         return found[:most]
     parts = []
     directors = names("Director", limit)

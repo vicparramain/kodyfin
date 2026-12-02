@@ -88,10 +88,39 @@ def role(department, gender, texts):
 
 # ----- the person ----------------------------------------------------------------------
 
+# Scripts the skin's fonts draw (Inter: Latin, Greek, Cyrillic). Kodi has no fallback font for its
+# windows: a name in kanji, Hangul, Thai, Arabic or Hebrew came as a row of empty boxes ("▯▯▯")
+DRAWN_SCRIPTS = ("LATIN", "GREEK", "CYRILLIC")
+ALIASES = 5  # other names kept for a person whose name the fonts cannot draw
+
+
+def drawn(text):
+    """Whether the skin's fonts draw every letter of text."""
+    return all(unicodedata.name(character, "").startswith(DRAWN_SCRIPTS)
+               for character in text or "" if character.isalpha())
+
+
+def display_name(data, fallback=""):
+    """The name the page shows: TMDb's; when the fonts cannot draw it (a Japanese voice actor's in kanji),
+    the first of their other names that they can (TMDb's also_known_as, as "Akari Mōrino" for "森野 灯"),
+    else fallback (the server's name) when they can draw that; else TMDb's all the same."""
+    name = (data.get("name") or "").strip()
+    if drawn(name):
+        return name or (fallback or "").strip()
+    for alias in [alias.strip() for alias in data.get("also_known_as") or [] if alias] + [(fallback or "").strip()]:
+        if alias and drawn(alias):
+            return alias
+    return name
+
+
 def trim(data):
     """TMDb's answer for a person (tmdb.Client.person) with only what the page reads: the
-    person, their credits and the Spanish and English bios."""
+    person, their credits and the Spanish and English bios; and, for a name the fonts cannot
+    draw, the other names they can (an empty list when none: the copy holds them)."""
     kept = {key: data[key] for key in _PERSON_KEYS if data.get(key) not in _EMPTY}
+    if not drawn(data.get("name") or ""):
+        kept["also_known_as"] = [alias for alias in data.get("also_known_as") or []
+                                 if alias and alias.strip() and drawn(alias)][:ALIASES]
     for part in ("movie_credits", "tv_credits"):
         block = data.get(part) or {}
         kept[part] = {side: [{key: credit[key] for key in _CREDIT_KEYS if credit.get(key) not in _EMPTY}

@@ -37,6 +37,14 @@
   <expression name="PersonRow1">[$EXP[PersonAll] + Integer.IsGreater(Container.Property(kodyfin.c1all),0)] | [$EXP[PersonMovies] + Integer.IsGreater(Container.Property(kodyfin.c1movies),0)] | [$EXP[PersonShows] + Integer.IsGreater(Container.Property(kodyfin.c1shows),0)]</expression>
   <expression name="PersonRow2">[$EXP[PersonAll] + Integer.IsGreater(Container.Property(kodyfin.c2all),0)] | [$EXP[PersonMovies] + Integer.IsGreater(Container.Property(kodyfin.c2movies),0)] | [$EXP[PersonShows] + Integer.IsGreater(Container.Property(kodyfin.c2shows),0)]</expression>
 
+  <!-- A row holds this person's titles (the plugin's property for on each item: the person's key). A row
+       keeps its last items while its new path loads, and hidden while an item page showed it kept them:
+       the next person's page (another of the film's cast) showed the last one's posters until its own
+       came. Unseen meanwhile, each row and its heading fade in as their own come (RowFresh, as the item
+       pages' rows). A filter changed keeps the person, so the rows fade out and in by IsUpdating. -->
+  <expression name="PersonServerFresh">String.IsEqual(Container(820).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.personkey))</expression>
+  <expression name="PersonServicesFresh">String.IsEqual(Container(830).ListItemAbsolute(0).Property(for),Container.Property(kodyfin.personkey))</expression>
+
   <variable name="PersonFilter">
     <value condition="$EXP[PersonMovies]">movies</value>
     <value condition="$EXP[PersonShows]">shows</value>
@@ -242,6 +250,7 @@
         <!-- En Kodyfin (Jellyfin's titles), with its count, and the line about the title in focus -->
         <control type="group">
           <visible>$EXP[PersonRow1]</visible>
+          <include content="RowFresh"><param name="fresh" value="$EXP[PersonServerFresh]"/></include>
           <control type="grouplist">
             <left>96</left>
             <top>440</top>
@@ -290,6 +299,7 @@
           <orientation>horizontal</orientation>
           <scrolltime tween="cubic" easing="out">240</scrolltime>
           <animation effect="fade" start="100" end="0" time="200" condition="Container(820).IsUpdating">Conditional</animation>
+          <include content="RowFresh"><param name="fresh" value="$EXP[PersonServerFresh]"/></include>
           <!-- Up reaches the pill of the filter on show -->
           <onup>SetFocus(820,0,absolute)</onup>
           <onup condition="$EXP[PersonMovies]">8203</onup>
@@ -319,6 +329,7 @@
           <animation effect="slide" end="0,-455" time="0" condition="!$EXP[PersonRow1]">Conditional</animation>
           <control type="group">
             <visible>$EXP[PersonRow2]</visible>
+            <include content="RowFresh"><param name="fresh" value="$EXP[PersonServicesFresh]"/></include>
             <control type="grouplist">
               <left>96</left>
               <top>895</top>
@@ -367,6 +378,7 @@
             <orientation>horizontal</orientation>
             <scrolltime tween="cubic" easing="out">240</scrolltime>
             <animation effect="fade" start="100" end="0" time="200" condition="Container(830).IsUpdating">Conditional</animation>
+            <include content="RowFresh"><param name="fresh" value="$EXP[PersonServicesFresh]"/></include>
             <onup>SetFocus(830,0,absolute)</onup>
             <onup condition="$EXP[PersonRow1]">820</onup>
             <onup condition="$EXP[PersonMovies]">8203</onup>

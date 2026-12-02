@@ -285,7 +285,9 @@ class Pc:
     def install(self, addon_id, clean):
         target = self.home / "addons" / addon_id
         shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(clean, target)
+        # Over what rmtree could not take: a __pycache__ Kodi's running Python holds stays, and
+        # copytree into it raised, leaving the add-on with no code at all (1 December 2026)
+        shutil.copytree(clean, target, dirs_exist_ok=True)
         return bridge("register", addon_id)
 
     def capture(self, path):
