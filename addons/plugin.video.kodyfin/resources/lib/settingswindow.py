@@ -112,12 +112,15 @@ GRID_LEFT_OUT = {"movies": "grid_left_out", "shows": "grid_left_out", "anime": "
                  "docs": "docs_left_out"}
 AUDIO, SUBTITLES, REMEMBER, STILL_THERE = 2301, 2302, 2303, 2307
 AI_SUBTITLES = 2310  # Traducir con IA si faltan (the service's aisubs.py), shown with a Gemini key
+# Modo noche automático (the service's sonosservice.py, kodyfin.sonos), shown while a Sonos soundbar answers
+SONOS_NIGHT = 2312
 # Saltos (mockups 66 and 67): Intro, Resumen, Siguiente episodio and Al acabar una película, each
 # row the plugin's setting it shows (kodyfin.skipping reads them), and its value's property
 SKIP_ROWS = {2305: "intro_skip", 2308: "recap_skip", 2306: "next_countdown", 2309: "film_end"}
 SKIP_PROPERTIES = {"intro_skip": "skip", "recap_skip": "recap", "next_countdown": "next", "film_end": "filmend"}
 # The service's switches behind rows (service.kodyfin's resources/settings.xml)
-SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_SUBTITLES: "ai_subtitles"}
+SERVICE_SWITCHES = {REMEMBER: "remember_series", STILL_THERE: "still_there", AI_SUBTITLES: "ai_subtitles",
+                    SONOS_NIGHT: "sonos_night"}
 # Saltar episodios de relleno (Saltos): an anime's next episode past the filler and recaps MyAnimeList
 # flags (kodyfin.filler), the plugin's filler_skip, which the plugin and the service read
 FILLER_SKIP = 2311
@@ -747,6 +750,7 @@ class SettingsWindow(xbmcgui.WindowXML):
         self.set("remember", "true" if service_bool("remember_series") else "")
         self.set("aisubtitles", "true" if service_bool("ai_subtitles") else "")
         self.set("stillthere", "true" if service_bool("still_there") else "")
+        self.set("sonosnight", "true" if service_bool("sonos_night", False) else "")
         self.set("fillerskip", "true" if addon.getSettingBool("filler_skip") else "")
         for setting, name in SKIP_PROPERTIES.items():
             self.set(name, preferences.skip_label(setting, addon.getSetting(setting), words, row=True))

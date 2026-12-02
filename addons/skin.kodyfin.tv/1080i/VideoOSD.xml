@@ -169,6 +169,9 @@
             <param name="click" value="SetFocus(9360)"/>
             <param name="click2" value="SetFocus($INFO[Window(Home).Property(kodyfin.np.afocus)])"/>
             <param name="click2_if" value="!String.IsEmpty(Window(Home).Property(kodyfin.np.afocus))"/>
+            <!-- The soundbar's switches read again as the panel opens (sonosservice.py) -->
+            <param name="click3" value="NotifyAll(service.kodyfin,sonos.read)"/>
+            <param name="click3_if" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos))"/>
           </include>
           <include content="OsdPill">
             <param name="id" value="9203"/>
