@@ -388,6 +388,7 @@ def test_an_older_companions_home_is_as_before(kodi):
 
 def test_the_rows_home_sends_back_are_inicios_rows(kodi):
     sys.path.insert(0, str(ROOT / "tools"))
+    pytest.importorskip("numpy")  # skin_assets needs it; CI installs only pytest and pillow
     import skin_assets
     # homeapps.py names them without the skin's tools: the same ids, top to bottom
     assert list(kodi.module.INICIO_ROWS) == [row.id for row in skin_assets.INICIO]

@@ -805,6 +805,15 @@ msgctxt "#32669"
 msgid "at the end"
 msgstr ""
 
+# Ajustes › Reproducción: Modo noche automático (resources/lib/sonosservice.py, kodyfin.sonos)
+msgctxt "#32700"
+msgid "Automatic night mode"
+msgstr ""
+
+msgctxt "#32701"
+msgid "What you start from 23:00 plays in night mode on the Sonos soundbar"
+msgstr ""
+
 # Kodyfin en el móvil (the page's tabs, resources/sendgames/page.html; resources/lib/phoneservice.py)
 msgctxt "#32780"
 msgid "Kodyfin on your phone"

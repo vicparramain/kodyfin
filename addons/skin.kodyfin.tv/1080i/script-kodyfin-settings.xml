@@ -385,18 +385,28 @@
                  key only, as Recomendaciones con IA (its row passes the keys on while hidden) -->
             <include content="AjustesSwitchRow">
               <param name="id" value="2310"/>
-              <param name="up" value="2303"/><param name="down" value="2305"/>
+              <param name="up" value="2303"/><param name="down" value="2312"/>
               <param name="label" value="$ADDON[service.kodyfin 32376]"/>
               <param name="help" value="$ADDON[service.kodyfin 32377]"/>
               <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.aisubtitles),true)"/>
               <param name="visible" value="String.IsEqual(Window.Property(kodyfin.set.geminikey),true)"/>
+            </include>
+            <!-- Modo noche automático: the service's sonos_night, named by its strings, off by default; while a
+                 Sonos soundbar answers on the home network (kodyfin.sonos), its row passing the keys on else -->
+            <include content="AjustesSwitchRow">
+              <param name="id" value="2312"/>
+              <param name="up" value="2310"/><param name="down" value="2305"/>
+              <param name="label" value="$ADDON[service.kodyfin 32700]"/>
+              <param name="help" value="$ADDON[service.kodyfin 32701]"/>
+              <param name="on" value="String.IsEqual(Window.Property(kodyfin.set.sonosnight),true)"/>
+              <param name="visible" value="!String.IsEmpty(Window(Home).Property(kodyfin.sonos))"/>
             </include>
             <!-- Saltos (mockup 66): Intro, Resumen, Siguiente episodio and Al acabar una película open
                  our select dialog with their choices (kodyfin.skipping's); ¿Sigues ahí? is a switch -->
             <include content="AjustesGroupTitle"><param name="label" value="$LOCALIZE[31305]"/></include>
             <include content="AjustesValueRow">
               <param name="id" value="2305"/>
-              <param name="up" value="2310"/><param name="down" value="2308"/>
+              <param name="up" value="2312"/><param name="down" value="2308"/>
               <param name="label" value="$LOCALIZE[31327]"/>
               <param name="help" value="$LOCALIZE[31328]"/>
               <param name="value" value="$INFO[Window.Property(kodyfin.set.skip)]"/>
