@@ -1489,3 +1489,47 @@ msgstr "Desactivar"
 msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
+
+msgctxt "#31120"
+msgid "TODAY"
+msgstr "HOY"
+
+msgctxt "#31121"
+msgid "TOMORROW"
+msgstr "MAÑANA"
+
+msgctxt "#31122"
+msgid "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY"
+msgstr "LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO DOMINGO"
+
+msgctxt "#31123"
+msgid "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"
+msgstr "ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC"
+
+msgctxt "#31124"
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+msgctxt "#31125"
+msgid "Premieres {when}"
+msgstr "Se estrena {when}"
+
+msgctxt "#31126"
+msgid "Today: new episode of {title}"
+msgstr "Hoy: nuevo episodio de {title}"
+
+msgctxt "#31127"
+msgid "Today: new season of {title}"
+msgstr "Hoy: nueva temporada de {title}"
+
+msgctxt "#31128"
+msgid "Today: {title} premieres"
+msgstr "Hoy se estrena {title}"
+
+msgctxt "#31129"
+msgid "New today: {first} and {second}"
+msgstr "Hoy: novedades de {first} y {second}"
+
+msgctxt "#31130"
+msgid "New today: {first} and {count} more"
+msgstr "Hoy: novedades de {first} y {count} más"
