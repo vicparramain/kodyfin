@@ -213,6 +213,7 @@ class Juegos(object):
                 found.append({"key": key, "system": "standalone", "title": game.title, "path": "", "core": game.core,
                               "added": 0, "standalone": True})
         self.games = games.sort_games(found, how, self.played)
+        self._continuing = None
 
     def version(self):
         """What the rows show is made of: a new one lists them again."""
@@ -221,9 +222,26 @@ class Juegos(object):
                 sorted(self.favourites), covers, [game["key"] for game in self.games]]
         return "{:08x}".format(zlib.crc32(json.dumps(made, sort_keys=True).encode("utf-8")))
 
+    def last_played(self, game):
+        """When a game was last played: Kodyfin's start, or its newest save when that is later (a game
+        played before Kodyfin noted starts, or saved since)."""
+        started = self.played.get(game["key"], 0)
+        save = self.save_of(game)
+        if save:
+            try:
+                started = max(started, os.path.getmtime(save))
+            except OSError:
+                pass
+        return started
+
     def continuing(self):
-        started = [game for game in self.games if game["key"] in self.played]
-        return sorted(started, key=lambda game: -self.played[game["key"]])[:CONTINUE_MAX]
+        """Seguir jugando: the games started or saved last, newest first."""
+        if self._continuing is None:
+            started = [(self.last_played(game), game) for game in self.games]
+            started = [entry for entry in started if entry[0]]
+            started.sort(key=lambda entry: -entry[0])
+            self._continuing = [game for _, game in started[:CONTINUE_MAX]]
+        return self._continuing
 
     def favourite_games(self):
         return [] if self.only_favourites else [game for game in self.games if game["key"] in self.favourites]
@@ -280,8 +298,8 @@ def game_item(juegos, game, string, version, wide=False, continuing=False):
     name = system_name(game, string)
     key = game["key"]
     favourite = key in juegos.favourites
-    played = juegos.played.get(key)
     save = juegos.save_of(game)
+    played = juegos.last_played(game) if continuing else juegos.played.get(key)
     known = juegos.titles.get(os.path.basename(game.get("path") or "")) or {}
     licence = game.get("licence") or known.get("licence", "")
     art = juegos.art(game, wide)

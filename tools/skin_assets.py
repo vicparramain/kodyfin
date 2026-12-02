@@ -4040,6 +4040,8 @@ def build_games_xml():
         </control>
 ''')
     for shape, width in GAME_SHAPES.items():
+        if shape == "screen":  # an arcade card's "box" is its screen: the hero's picture already
+            continue
         lines.append('''        <control type="image">
           <left>{left}</left>
           <top>120</top>
