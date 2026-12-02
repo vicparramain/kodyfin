@@ -19,7 +19,7 @@
 <window>
   <defaultcontrol always="true">9900</defaultcontrol>
   <backgroundcolor>0xff0a0b0e</backgroundcolor>
-  <views>50,51,52,53,57,58,500</views>
+  <views>50,51,52,53,57,58,59,500</views>
   <!-- The next opening's page waits for its listing's 9900 before it shows, and fades in (PageCurrent) -->
   <onunload>SetProperty(kodyfin.opening,1,videos)</onunload>
   <controls>
@@ -757,6 +757,8 @@
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + !$EXP[PageListed]">SetFocus(9004)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageListed] + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageListed] + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),live) + !$EXP[PageListed]">SetFocus(9013)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),live) + $EXP[PageListed] + String.IsEqual(Container.Property(kodyfin.page),live)">SetFocus(59)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),movies) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9006)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),movies) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),shows) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9007)</onfocus>
@@ -768,6 +770,7 @@
       <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),live)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),movies)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),shows)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),anime)">ClearProperty(kodyfin.rail.going,home)</onfocus>
@@ -781,6 +784,7 @@
       <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
       <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
       <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),live)">SetFocus(59)</onfocus>
       <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
       <!-- An empty Juegos offers Enviar juegos at once (board 147) -->
       <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
@@ -820,6 +824,7 @@
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListHasMovies] + !$EXP[ListOnShows]">SetFocus(7100)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + !$EXP[ListHasMovies] + $EXP[ListHasShows]">SetFocus(7200)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),mylist) + $EXP[ListEmpty]">SetFocus(7300)</onfocus>
+      <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEqual(Container.Property(kodyfin.page),live)">SetFocus(59)</onfocus>
       <onfocus condition="String.IsEmpty(Window(videos).Property(kodyfin.railfrom)) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
     </control>
 
@@ -988,6 +993,10 @@
          save when it has one; Ordenar, Favoritos, Mando and Enviar juegos are its pills, under the hero. -->
     <include>GamesPage</include>
 
+    <!-- ===================== En directo (spec: En directo) ===================== -->
+    <!-- Its hero, rows and cards: LiveIncludes.xml (tools/skin_assets.py live). OK plays the channel. -->
+    <include>LivePage</include>
+
     <include>Clock</include>
 
     <!-- The rail: Mi lista, Juegos, Películas or Series is its place on show while it is the page, else the
@@ -1001,6 +1010,7 @@
       <param name="docs_here" value="$EXP[RailDocs]"/>
       <param name="mylist_here" value="$EXP[RailMylist]"/>
       <param name="games_here" value="$EXP[RailGames]"/>
+      <param name="live_here" value="$EXP[RailLive]"/>
       <param name="down" value="9901"/>
     </include>
     <!-- The grid's panels, over everything else on its page -->

@@ -16,6 +16,14 @@ def on_youtube_card():
     return xbmc.getInfoLabel("System.CurrentControlId") == "5010"
 
 
+def on_live_card():
+    """The focus on a channel of En directo (Inicio's 5030, the page's rows). Infolabels only: no GUI lock."""
+    import xbmc
+
+    focused = xbmc.getInfoLabel("System.CurrentControlId")
+    return focused.isdigit() and xbmc.getInfoLabel("Container({}).ListItem.Property(kind)".format(focused)) == "live"
+
+
 def on_service_card():
     """The focus on another service's card in Seguir viendo (Home's 5000, the one control of that id): its
     menu needs neither the router nor a login. Infolabels only, which take no GUI lock."""
@@ -60,6 +68,12 @@ elif QUERY.startswith("?page=games") or QUERY.startswith("?action=playgame"):
     from resources.lib import gamespage
 
     gamespage.run(sys.argv)
+elif QUERY.startswith("?page=live") or QUERY.startswith("?action=playlive") or QUERY.startswith("?row=live"):
+    # En directo: Pluto TV's and Samsung TV Plus' channels, Inicio's row and the player's strip, without the
+    # router (resources/lib/livepage.py, kodyfin.livetv)
+    from resources.lib import livepage
+
+    livepage.run(sys.argv)
 elif QUERY.startswith("?row=youtube"):
     # Inicio's YouTube row, from the companion's file alone (resources/lib/youtuberow.py)
     from resources.lib import youtuberow
@@ -67,6 +81,8 @@ elif QUERY.startswith("?row=youtube"):
     youtuberow.run(sys.argv)
 elif QUERY.startswith("?action=menu") and on_youtube_card():
     pass  # a video of YouTube's row: OK opens it in YouTube, and it has no menu of its own
+elif QUERY.startswith("?action=menu") and on_live_card():
+    pass  # a channel of En directo: OK plays it, and it has no menu of its own
 elif QUERY.startswith("?row=apps"):
     # Inicio's Aplicaciones, on every Inicio: without the router's imports (resources/lib/appsrow.py)
     from resources.lib import appsrow

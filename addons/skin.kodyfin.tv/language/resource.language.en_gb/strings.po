@@ -1717,3 +1717,27 @@ msgstr ""
 msgctxt "#31997"
 msgid "on YouTube"
 msgstr ""
+
+msgctxt "#31930"
+msgid "Live"
+msgstr ""
+
+msgctxt "#31931"
+msgid "Free channels from Pluto TV and Samsung TV Plus, with ads"
+msgstr ""
+
+msgctxt "#31932"
+msgid "Services"
+msgstr ""
+
+msgctxt "#31933"
+msgid "Its free channels, no account needed"
+msgstr ""
+
+msgctxt "#31934"
+msgid "Categories"
+msgstr ""
+
+msgctxt "#31935"
+msgid "Shown on the page and in Inicio's row"
+msgstr ""

@@ -197,7 +197,7 @@ def transitions():
         # Inicio's icon pass the icons between PASS_MS apart, as a quick hand does, and the run is timed from
         # the last (rail:<icon>): the rail's order changes (Películas and Series came between Inicio and Mi
         # lista, so one Down opened Películas, timed as Mi lista: the TV, 2 December 2026)
-        "mylist": t("Mi lista by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
+        "mylist": t("Mi lista by resting on the rail's icon (Up onto it from Inicio's: it sits under Buscar)",
                     HOME + "; focus:9003; still:700", "rail:9002", "Window.IsActive(videos) + String.IsEqual("
                     "Container.Property(kodyfin.page),mylist) + String.IsEqual(Container.Property(kodyfin.path),"
                     "Container.FolderPath)",
@@ -213,13 +213,13 @@ def transitions():
         "games": t("Juegos by resting on the rail's icon", HOME + "; focus:9003; still:700", "rail:9004",
                    "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),games) + " + LISTED_CURRENT,
                    window="MyVideoNav.xml", opens="games"),
-        "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Down onto it",
+        "mylist-ok": t("Mi lista by OK on the rail's icon, 150 ms after Up onto it",
                        HOME + "; focus:9003; still:700", "rail:9002,return",
                        "Window.IsActive(videos) + String.IsEqual(Container.Property(kodyfin.page),mylist) + "
                        "String.IsEqual(Container.Property(kodyfin.path),Container.FolderPath)",
                        window="MyVideoNav.xml", opens="mylist"),
-        "search": t("Buscar by resting on the rail's icon (Up onto it from Inicio's)",
-                    HOME + "; focus:9003; still:700", "key:up", "Window.IsActive(script-kodyfin-search.xml)",
+        "search": t("Buscar by resting on the rail's icon (Up onto it from Inicio's, past Mi lista)",
+                    HOME + "; focus:9003; still:700", "rail:9001", "Window.IsActive(script-kodyfin-search.xml)",
                     window="script-kodyfin-search.xml", opens="search", after=LEAVE),
         "settings": t("Ajustes by resting on the rail's icon (Down onto it from Inicio's, past the icons between)",
                       HOME + "; focus:9003; still:700", "rail:9005",
@@ -242,18 +242,20 @@ def press(button):
     dev.rpc("Input.ButtonEvent", {"button": button, "keymap": "KB"})
 
 
-# The rail's icons, top to bottom (Rail in Includes.xml): Buscar, Inicio, Películas, Series, Anime, Documentales,
-# Mi lista, Juegos
-# (only once games are set up: RailHasGames) and Ajustes. A place opens once the focus rests on its icon
-# (kodyfin.rail.REST, 0.35 s), so Downs PASS_MS apart pass icons and open nothing.
-RAIL = ("9001", "9003", "9006", "9007", "9011", "9012", "9002", "9004", "9005")
+# The rail's icons, top to bottom (Rail in Includes.xml): Buscar and Mi lista, then Inicio, Películas, Series,
+# Anime, Documentales, Juegos (only once games are set up: RailHasGames), En directo (unless both its services
+# are off: RailHasLive) and Ajustes. A place opens once the focus rests on its icon (kodyfin.rail.REST, 0.35 s),
+# so keys PASS_MS apart pass icons and open nothing.
+RAIL = ("9001", "9002", "9003", "9006", "9007", "9011", "9012", "9004", "9013", "9005")
 PASS_MS = 150
 
 
 def rail_walk(target, start="9003"):
-    """Downs from start's icon onto target's: one for each icon shown between them, and one onto it."""
-    between = RAIL[RAIL.index(start) + 1:RAIL.index(target) + 1]
-    return sum(1 for icon in between if holds("Control.IsVisible({})".format(icon)))
+    """(the key, how many): Downs, or Ups for an icon above start's (Mi lista, Buscar), from start's icon onto
+    target's: one for each icon shown between them, and one onto it."""
+    first, last = RAIL.index(start), RAIL.index(target)
+    between = RAIL[first + 1:last + 1] if last >= first else RAIL[last:first]
+    return "down" if last >= first else "up", sum(1 for icon in between if holds("Control.IsVisible({})".format(icon)))
 
 
 def timed_keys(transition):
@@ -264,8 +266,9 @@ def timed_keys(transition):
     if kind != "rail":
         return [], value
     target, _, button = value.partition(",")
-    downs = ["down"] * rail_walk(target)
-    return (downs, button) if button else (downs[:-1], downs[-1])
+    key, count = rail_walk(target)
+    keys = [key] * count
+    return (keys, button) if button else (keys[:-1], keys[-1])
 
 
 class Refused(Exception):
