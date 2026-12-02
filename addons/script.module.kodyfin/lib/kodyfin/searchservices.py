@@ -162,13 +162,14 @@ def candidates(results, today, server_has=(), put_aside=(), limit=LOOKUPS, min_v
 def entry(result, offer, logo=""):
     """A title of the user's services as Buscar shows it, from TMDb's card of it (search_cards',
     discover_cards') and the offer it is shown with (kodyfin.providers.Offer): its type and TMDb id, title,
-    year, poster, genres, rating, the service, how it offers it and that service's logo (TMDb's path)."""
+    year, poster and backdrop, genres, rating, the service, how it offers it and that service's logo (TMDb's path)."""
     kind = "Series" if result.get("kind") == "Series" else "Movie"
     service = providers.SERVICE_OF.get(offer.provider)
     genres = result.get("genres") or []
     return {"kind": kind, "tmdb": str(result.get("id") or result.get("tmdb") or ""),
             "title": " ".join((result.get("title") or result.get("original") or "").split()),
             "year": result.get("year") or None, "poster": result.get("poster") or "",
+            "backdrop": result.get("backdrop") or "",
             "genres": genre_names(kind, genres) if genres and isinstance(genres[0], int) else list(genres)[:3],
             "rating": float(result.get("rating") or 0), "votes": int(result.get("votes") or 0),
             "service": service.key if service else "", "offer": offer.kind, "logo": logo or offer.logo or ""}
@@ -273,7 +274,7 @@ def discover_plan(wish, like=None):
     Discover per kind it admits, with its genres (and those of the title it is like: like, the catalog's
     title, else None), its years and its countries; [] for a request for something short, as only the
     server's runtimes are known."""
-    if wish.short:
+    if wish.short or wish.minutes:
         return []
     kinds = tuple(wish.kinds)
     names = list(wish.genres)
@@ -333,6 +334,7 @@ def ai_entry(result):
     kind = result["kind"]
     return {"kind": kind, "tmdb": str(result["id"]), "title": " ".join((result.get("title") or "").split()),
             "year": result.get("year") or None, "poster": result.get("poster") or "",
+            "backdrop": result.get("backdrop") or "",
             "genres": genre_names(kind, result.get("genres")), "rating": round(float(result.get("rating") or 0), 1),
             "votes": int(result.get("votes") or 0), "premise": premise(result.get("overview"))}
 

@@ -2,7 +2,7 @@
 
 The daily rows need ids only: this week's trending titles, a title's recommendations, the
 collection a film belongs to and that collection's films, and the next episode of the series the
-user follows (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
+user follows and the release dates of Mi lista's films (Próximamente). A film page's saga row names its collection. Buscar finds people by name,
 and for its AI row titles by name (a query that is a known title stays away from Gemini; the title
 Gemini recognised is looked up, with its IMDb id when the server index lacks its TMDb id), and the
 titles of the user's services it shows after the server's: those of the typed term, and a request's
@@ -150,6 +150,11 @@ class Client(object):
             return None
         return coming["air_date"], coming.get("season_number"), coming.get("episode_number")
 
+    def release_dates(self, movie_id):
+        """A film's release dates in every country (Próximamente: Mi lista's films), TMDb's answer as it
+        comes (kodyfin.upcoming.releases keeps Spain's). The route takes no language."""
+        return self.get("/movie/{}/release_dates".format(movie_id), language=None)
+
     def search_people(self, query, page=1):
         """People whose name matches, in TMDb's order (the most popular first):
         [{"id", "name", "department", "gender", "photo", "popularity"}]. department is what they
@@ -207,6 +212,23 @@ class Client(object):
         data = self.get("/discover/{}".format(media), **params)
         return ([card(result, media) for result in data.get("results") or [] if result.get("id")],
                 data.get("total_pages") or 1)
+
+    def find_imdb(self, imdb_id):
+        """The film or series an IMDb id names ("tt0133093"), as card() gives it, or None: a link shared from
+        IMDb on the phone's page (kodyfin.share)."""
+        data = self.get("/find/{}".format(imdb_id), external_source="imdb_id")
+        for media in ("movie", "tv"):
+            for result in data.get(media + "_results") or []:
+                if result.get("id"):
+                    return card(result, media)
+        return None
+
+    def title(self, kind, tmdb_id):
+        """A film or series (kind "Movie" or "Series") by its TMDb id, as card() gives it: a TMDb link shared on
+        the phone's page (kodyfin.share)."""
+        media = "movie" if kind == "Movie" else "tv"
+        found = self.get("/{}/{}".format(media, tmdb_id))
+        return card(found, media) if found.get("id") else None
 
     def imdb_id(self, kind, tmdb_id):
         """A film's or series' IMDb id ("tt0107048"), or None: the server index may know a copy by it alone."""
@@ -312,13 +334,13 @@ def _title(result, media):
 def card(result, media):
     """A film or series of a search's or discover's results with what Buscar shows and sends of a title of
     the user's services: _title's, and its date ('YYYY-MM-DD', "" without one), TMDb's rating, its poster's
-    path, its genre ids, whether it is adult, its popularity and its overview in the client's language ("" when
+    and its backdrop's paths (¿Qué vemos?'s cards draw the backdrop), its genre ids, whether it is adult, its popularity and its overview in the client's language ("" when
     TMDb has none in it: overview() asks another)."""
     found = _title(result, media)
     date = (result.get("release_date") if media == "movie" else result.get("first_air_date")) or ""
     genres = result.get("genre_ids") or []
     found.update({"date": date[:10], "rating": float(result.get("vote_average") or 0),
-                  "poster": result.get("poster_path") or "",
+                  "poster": result.get("poster_path") or "", "backdrop": result.get("backdrop_path") or "",
                   "genres": [genre for genre in genres if isinstance(genre, int) and not isinstance(genre, bool)],
                   "adult": bool(result.get("adult")), "popularity": float(result.get("popularity") or 0),
                   "overview": " ".join(str(result.get("overview") or "").split())})

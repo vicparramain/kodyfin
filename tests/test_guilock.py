@@ -44,6 +44,11 @@ ALLOWED = {
     (PLUGIN + "searchwindow.py", "SearchWindow.*"): "Buscar's own window, key by key",
     (PLUGIN + "searchwindow.py", "run"): "Buscar's opening and end",
     (PLUGIN + "searchwindow.py", "still_open"): "once per opening of Buscar",
+    # ¿Qué vemos?: its cards, buttons and lines change as keys are pressed and Gemini's picks come in; its script
+    # notes its window id as it opens and ends
+    (PLUGIN + "quevemos.py", "QueVemosWindow.*"): "¿Qué vemos?'s own window, key by key",
+    (PLUGIN + "quevemos.py", "run"): "¿Qué vemos?'s opening and end",
+    (PLUGIN + "quevemos.py", "still_open"): "once per opening of ¿Qué vemos?",
     # Ajustes: its sections, rows and pickers follow keys; a change of look raises and lifts the cover on
     # Home's properties, which the reloaded skin's cover reads at once (kept as xbmcgui.Window's writes)
     (PLUGIN + "settingswindow.py", "<module>"): "once per opening of Ajustes",
@@ -73,6 +78,7 @@ POLLS = {
     (PLUGIN + "searchwindow.py", "SearchWindow.tick"),  # fifty times a second while Buscar lives
     (PLUGIN + "searchwindow.py", "SearchWindow.ai_tick"),
     (PLUGIN + "voicekeys.py", "confirm_heard"),  # ten times a second while the voice keyboard is up
+    (PLUGIN + "quevemos.py", "QueVemosWindow.tick"),  # fifty times a second while ¿Qué vemos? lives
     (PLUGIN + "settingswindow.py", "SettingsWindow.still_whole"),
     (PLUGIN + "settingswindow.py", "wait_for_skin"),
     (PLUGIN + "appsrow.py", "run"),  # Inicio's apps row, on every Inicio

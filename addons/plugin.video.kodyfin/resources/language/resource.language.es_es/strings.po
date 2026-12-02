@@ -1490,6 +1490,31 @@ msgctxt "#31025"
 msgid "OK opens it in YouTube."
 msgstr "OK lo abre en YouTube."
 
+# ¿Qué vemos? (resources/lib/quevemos.py)
+msgctxt "#31140"
+msgid "What do you feel like watching?"
+msgstr "¿Qué te apetece ver?"
+
+msgctxt "#31141"
+msgid "Choosing three for you…"
+msgstr "Eligiendo tres para ti…"
+
+msgctxt "#31142"
+msgid "Choosing three more…"
+msgstr "Eligiendo otras tres…"
+
+msgctxt "#31143"
+msgid "Nothing fits “{request}”: try asking for it another way"
+msgstr "Nada encaja con «{request}»: prueba a pedirlo de otra forma"
+
+msgctxt "#31144"
+msgid "¿Qué vemos? needs a Gemini key (Settings, Accounts)"
+msgstr "¿Qué vemos? necesita la clave de Gemini (Ajustes, Cuentas)"
+
+msgctxt "#31145"
+msgid "“{request}”"
+msgstr "«{request}»"
+
 msgctxt "#31160"
 msgid "Marathon plan"
 msgstr "Plan de maratón"
@@ -1569,6 +1594,50 @@ msgstr "¿Para cuándo?"
 msgctxt "#31179"
 msgid "Replaces the plan for {title}"
 msgstr "Sustituye el plan de {title}"
+
+msgctxt "#31120"
+msgid "TODAY"
+msgstr "HOY"
+
+msgctxt "#31121"
+msgid "TOMORROW"
+msgstr "MAÑANA"
+
+msgctxt "#31122"
+msgid "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY"
+msgstr "LUNES MARTES MIÉRCOLES JUEVES VIERNES SÁBADO DOMINGO"
+
+msgctxt "#31123"
+msgid "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC"
+msgstr "ENE FEB MAR ABR MAY JUN JUL AGO SEP OCT NOV DIC"
+
+msgctxt "#31124"
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+msgctxt "#31125"
+msgid "Premieres {when}"
+msgstr "Se estrena {when}"
+
+msgctxt "#31126"
+msgid "Today: new episode of {title}"
+msgstr "Hoy: nuevo episodio de {title}"
+
+msgctxt "#31127"
+msgid "Today: new season of {title}"
+msgstr "Hoy: nueva temporada de {title}"
+
+msgctxt "#31128"
+msgid "Today: {title} premieres"
+msgstr "Hoy se estrena {title}"
+
+msgctxt "#31129"
+msgid "New today: {first} and {second}"
+msgstr "Hoy: novedades de {first} y {second}"
+
+msgctxt "#31130"
+msgid "New today: {first} and {count} more"
+msgstr "Hoy: novedades de {first} y {count} más"
 
 # Buscar una escena: the keyboard's heading (resources/lib/scenequery.py)
 msgctxt "#31230"

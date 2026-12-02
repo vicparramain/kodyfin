@@ -107,6 +107,7 @@ class FakeTmdb(object):
         self.next = {}  # series -> (air date, season, episode)
         self.titles = {}  # (kind, id) -> details with watch/providers appended, for the user's services
         self.discovered = {}  # kind -> [(kind, id)]: De tus géneros on the user's services
+        self.dates = {}  # film -> its release dates' answer (Próximamente)
         self.requests = 0
         self.calls = []
 
@@ -139,6 +140,10 @@ class FakeTmdb(object):
     def details(self, kind, tmdb_id):
         self._call("details {}:{}".format(kind, tmdb_id))
         return self.titles.get((kind, tmdb_id))
+
+    def release_dates(self, movie_id):
+        self._call("dates " + movie_id)
+        return self.dates.get(movie_id, {"results": []})
 
     def discover_titles(self, kind, genre_ids, provider_ids, kinds, region="ES", min_votes=200, page=1):
         self._call("discover {} {} {} {}".format(kind, ",".join(map(str, genre_ids)), ",".join(map(str, provider_ids)),
@@ -538,3 +543,62 @@ def test_the_themed_rows_get_the_titles_the_rows_left(world, tmp_path):
     assert summary.ai["more"][-2:] == themed and not set(entry["card"]["tmdb"] for entry in themed) & set(shown)
     assert set(themed[0]) == {"title", "year", "kind", "genres", "key", "id", "card", "score"}
     assert summary.outside["themes"] == 2
+
+
+def test_proximamente_jellyfin_first_and_the_rest_only_on_the_users_services(world, tmp_path):
+    """The ledger's series and the Trakt account's watched shows the server has are Kodyfin's; the shows it
+    lacks, and Mi lista's titles from elsewhere, only on one of the user's services; a film by its release
+    in Spain. Nothing for what nobody can watch."""
+    from kodyfin import dismissed, elsewhere, providers, upcoming
+    index, api, trend, lib = world
+    index.add("sx1", lib["Series"], kind="Series", tmdb_id="900810")
+    trend.next = {"sh0": ("2026-12-04", 3, 2), "900805": ("2026-11-27", 2, 1)}
+
+    def noon(day, season=1, episode=1, tmdb_id="900810"):
+        moment = datetime.datetime.strptime(day, "%Y-%m-%d") + datetime.timedelta(hours=12)
+        return {"tmdb": tmdb_id, "title": "x", "year": 2025, "aired": int((moment - datetime.datetime(1970, 1, 1))
+                                                                         .total_seconds()),
+                "season": season, "episode": episode}
+    calendar = [noon("2026-11-28", 1, 3),  # aired: the next one counts
+                noon("2026-12-02", 1, 4),
+                noon("2026-12-01", 1, 1, "900801"),  # on Netflix
+                noon("2026-12-03", 1, 1, "900802"),  # on Movistar Plus+, not theirs
+                noon("2026-12-05", 2, 1, "900806"),  # watchlisted, never watched: not followed
+                noon("2026-12-06", 1, 9, "900807")]  # put aside with No me interesa
+    trakt = {"ratings": [], "watched": [["Series", "900810"], ["Series", "900801"], ["Series", "900802"],
+                                         ["Series", "900807"]], "calendar": calendar}
+    trend.titles = {("Series", "900801"): on_service("Vista en Netflix", kind="Series"),
+                    ("Series", "900802"): on_service("Vista en Movistar", provider=2241, kind="Series"),
+                    ("Series", "900807"): on_service("Apartada", kind="Series"),
+                    ("Movie", "900803"): on_service("Estreno de Netflix", provider=2241),
+                    ("Series", "900805"): on_service("Guardada", kind="Series")}
+    trend.dates = {"900803": {"results": [{"iso_3166_1": "ES", "release_dates": [
+                       {"release_date": "2026-12-12T00:00:00.000Z", "type": 4, "note": "Netflix"}]}]},
+                   "900804": {"results": [{"iso_3166_1": "ES", "release_dates": [
+                       {"release_date": "2026-12-05T00:00:00.000Z", "type": 3, "note": ""}]}]}}
+    saved = str(tmp_path / elsewhere.FILENAME)
+    elsewhere.save(saved, [elsewhere.made("Movie", "900803", "Estreno de Netflix", 2026, "/e.jpg", 3),
+                           elsewhere.made("Movie", "900804", "Solo en cines", 2026, now=2),
+                           elsewhere.made("Movie", "900809", "De hace años", 2001, now=1),
+                           elsewhere.made("Series", "900805", "Guardada", 2024)])
+    put_aside = str(tmp_path / dismissed.FILENAME)
+    dismissed.add(put_aside, "Series:900807", dismissed.NOT_FOR_ME)
+    path = str(tmp_path / upcoming.FILENAME)
+    make(world, tmp_path, following_path=str(tmp_path / following.FILENAME), upcoming_path=path, trakt=trakt,
+         outside={"services": ["netflix"], "rent_buy": False, "watch": str(tmp_path / providers.FILENAME),
+                  "dismissed": put_aside, "elsewhere": saved})
+    made = upcoming.read(path, serverindex.fingerprint(api))
+    assert made["services"] == ["netflix"]
+    shown = [(found.get("id") or found["tmdb"], found["date"], found.get("season"), found.get("episode"))
+             for found in made["titles"]]
+    # Kodyfin's first by day (the calendar's next episode of sx1, the ledger's of sh0), then the services'
+    assert shown == [("sx1", "2026-12-02", 1, 4), ("sh0", "2026-12-04", 3, 2), ("900801", "2026-12-01", 1, 1),
+                     ("900803", "2026-12-12", None, None)]
+    sx1, film = made["titles"][0], made["titles"][3]
+    assert sx1["key"] == "Series:tmdb:900810" and sx1["title"] == "Title sx1" and "service" not in sx1
+    # Movistar's film, named Netflix's by its Spanish release's note: on Netflix that day, no JustWatch credit
+    assert film["service"] == "netflix" and film["noted"] and film["title"] == "Estreno de Netflix"
+    assert made["titles"][2]["service"] == "netflix" and made["titles"][2]["title"] == "Vista en Netflix"
+    # A film out long ago is not asked for its dates; the saved series' next episode passed (none)
+    assert "dates 900809" not in trend.calls and "dates 900804" in trend.calls
+

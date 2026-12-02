@@ -31,10 +31,12 @@
   <expression name="SpeechToast">String.IsEqual(Control.GetLabel(401),$LOCALIZE[39177])</expression>
 
   <!-- The voice dialog's hint (DialogKeyboard.xml): what to say, with Gemini a request too
-       (kodyfin.keyboard.ai), or what came of the listening (kodyfin.keyboard.heard, searchwindow.py) -->
+       (kodyfin.keyboard.ai; ¿Qué vemos?'s own example when it says quevemos), or what came of the listening (kodyfin.keyboard.heard, searchwindow.py) -->
   <variable name="KeyboardVoiceHint">
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.heard))">$LOCALIZE[31781]</value>
+    <!-- Buscar una escena's request (the plugin's scenequery.py, XrayIncludes.xml) -->
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.scene))">$LOCALIZE[31554]</value>
+    <value condition="String.IsEqual(Window(Home).Property(kodyfin.keyboard.ai),quevemos)">$LOCALIZE[31070]</value>
     <value condition="!String.IsEmpty(Window(Home).Property(kodyfin.keyboard.ai))">$LOCALIZE[31785]</value>
     <value>$LOCALIZE[31166]</value>
   </variable>

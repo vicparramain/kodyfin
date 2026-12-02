@@ -109,6 +109,55 @@
     </definition>
   </include>
 
+  <!-- ¿Qué vemos?'s card (script-kodyfin-quevemos.xml), 528x297: the title's backdrop (ListItem.Art(picture):
+       the server's at kodyfin.quevemos.PICTURE, TMDb's at TMDB_BACKDROP) through masks/pick.png, its foot
+       darkened for the logo, or the name in the display font, and for a title of the user's services its
+       service's official logo at the top left (SourceMark). The surface's plate where there is no picture, alone,
+       as two layers of one mask would add up at the corners. -->
+  <include name="QueVemosCard">
+    <control type="image">
+      <width>528</width>
+      <height>297</height>
+      <texture colordiffuse="surface">masks/pick.png</texture>
+      <visible>String.IsEmpty(ListItem.Art(picture))</visible>
+    </control>
+    <control type="group">
+      <visible>!String.IsEmpty(ListItem.Art(picture))</visible>
+      <control type="image">
+        <width>528</width>
+        <height>297</height>
+        <texture diffuse="masks/pick.png" background="true">$INFO[ListItem.Art(picture)]</texture>
+        <aspectratio scalediffuse="false">scale</aspectratio>
+      </control>
+      <control type="image">
+        <width>528</width>
+        <height>297</height>
+        <texture diffuse="masks/pick.png">scrims/card-foot.png</texture>
+      </control>
+    </control>
+    <control type="image">
+      <left>24</left>
+      <top>185</top>
+      <width>320</width>
+      <height>88</height>
+      <texture background="true">$INFO[ListItem.Art(cardlogo)]</texture>
+      <aspectratio align="left" aligny="bottom">keep</aspectratio>
+      <visible>String.IsEqual(ListItem.Property(titlemode),logo)</visible>
+    </control>
+    <control type="label">
+      <left>24</left>
+      <top>228</top>
+      <width>480</width>
+      <height>44</height>
+      <scroll>false</scroll>
+      <font>display28</font>
+      <textcolor>white</textcolor>
+      <label>$INFO[ListItem.Label]</label>
+      <visible>String.IsEqual(ListItem.Property(titlemode),text)</visible>
+    </control>
+    <include>SourceMark</include>
+  </include>
+
   <include name="FoundText">
     <control type="label">
       <left>284</left>
