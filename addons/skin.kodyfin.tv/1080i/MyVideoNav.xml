@@ -745,9 +745,10 @@
       <onfocus>ClearProperty(kodyfin.tocast,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.castat,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.leaving,videos)</onfocus>
-      <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's or Juegos' icon while
-           the page loads, and goes into it once its listing is the page's: view 57, its first title;
-           Juegos' first game, or Enviar juegos while it has none (Rail in Includes.xml). For a plugin path Kodi focuses this button twice: as the window opens, the
+      <!-- Opened from the rail (kodyfin.rail.stay): the focus stays on Mi lista's, Juegos', Películas' or
+           Series' icon while the page loads, and goes into it once its listing is the page's: view 57, its
+           first title; Juegos' first game, or Enviar juegos while it has none; the grid's first title (52),
+           the icon keeping it should the grid have none (Rail in Includes.xml). For a plugin path Kodi focuses this button twice: as the window opens, the
            last listing still on show, whose page must not take it, and again once the page's listing
            came (CGUIMediaWindow's PLUGIN_REFRESH_DELAY runs RestoreControlStates after its Refresh,
            PageListed). The window's way back from the rail starts afresh (kodyfin.railfrom, 9901). -->
@@ -756,21 +757,27 @@
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + !$EXP[PageListed]">SetFocus(9004)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageListed] + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
       <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + $EXP[PageListed] + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),movies) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9006)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),movies) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),shows) + [!$EXP[PageListed] | !Integer.IsGreater(Container(52).NumItems,0)]">SetFocus(9007)</onfocus>
+      <onfocus condition="String.IsEqual(Window(Home).Property(kodyfin.rail.stay),shows) + $EXP[PageListed] + Integer.IsGreater(Container(52).NumItems,0)">SetFocus(52)</onfocus>
       <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.rail.stay,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),mylist)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),games)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),movies)">ClearProperty(kodyfin.rail.going,home)</onfocus>
+      <onfocus condition="$EXP[PageListed] + String.IsEqual(Window(Home).Property(kodyfin.rail.going),shows)">ClearProperty(kodyfin.rail.going,home)</onfocus>
       <!-- The window has done opening on its page: it shows now, by its Visible fade (PageCurrent) -->
       <onfocus condition="$EXP[PageListed]">ClearProperty(kodyfin.opening,videos)</onfocus>
       <onfocus>ClearProperty(kodyfin.railfrom,videos)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),movie)">SetFocus(8000)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),series)">SetFocus(8100)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEmpty(Container.Property(kodyfin.page))">SetFocus(500)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),library)">SetFocus(52)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),person)">SetFocus(53)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),mylist)">SetFocus(57)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),games) + Integer.IsGreater(Container(58).NumItems,0)">SetFocus(58)</onfocus>
       <!-- An empty Juegos offers Enviar juegos at once (board 147) -->
-      <onfocus condition="!String.IsEqual(Window(Home).Property(kodyfin.rail.stay),mylist) + !String.IsEqual(Window(Home).Property(kodyfin.rail.stay),games) + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
+      <onfocus condition="!$EXP[RailStayPage] + String.IsEqual(Container.Property(kodyfin.page),games) + !Integer.IsGreater(Container(58).NumItems,0)">SetFocus(8353)</onfocus>
     </control>
 
     <!-- Right or Back on the rail: back where Left left a page's row or buttons (kodyfin.railfrom),
@@ -1069,11 +1076,13 @@
 
     <include>Clock</include>
 
-    <!-- The rail: Mi lista or Juegos is its place on show while it is the page, else the place the page
-         was opened from (RailMylist, RailGames, RailSearch, RailHome) -->
+    <!-- The rail: Mi lista, Juegos, Películas or Series is its place on show while it is the page, else the
+         place the page was opened from (RailMylist, RailGames, RailMovies, RailShows, RailSearch, RailHome) -->
     <include content="Rail">
       <param name="search_here" value="$EXP[RailSearch]"/>
       <param name="home_here" value="$EXP[RailHome]"/>
+      <param name="movies_here" value="$EXP[RailMovies]"/>
+      <param name="shows_here" value="$EXP[RailShows]"/>
       <param name="mylist_here" value="$EXP[RailMylist]"/>
       <param name="games_here" value="$EXP[RailGames]"/>
       <param name="down" value="9901"/>
