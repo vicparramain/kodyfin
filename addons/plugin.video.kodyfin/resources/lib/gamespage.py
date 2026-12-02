@@ -208,6 +208,9 @@ class Juegos(object):
         self.root = games.library_root(xbmcvfs.translatePath)
         self.played, self.favourites = read_marks(PLAYED), read_marks(FAVOURITES)
         self.index = index(self.root)
+        for name, marks in ((PLAYED, self.played), (FAVOURITES, self.favourites)):
+            if games.carry_marks(self.index, marks):  # a game its fingerprint named since (kodyfin.gamedats)
+                write_marks(name, marks)
         self.titles = games.read_titles(self.root)
         self.covers = gamecovers.read_state(self.root)
         self.saves = Saves()
