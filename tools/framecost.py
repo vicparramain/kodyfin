@@ -10,6 +10,13 @@ taken as holding items (the library rows as the household's four), each list's i
 width over its layout's (one more, the one the edge cuts) and every control of a layout as worked out:
 the count compares skins and focus places, it does not time them. The rest of Inicio (the hero, the
 carousel, the top bar) is the same in both skins and is left out.
+
+A second count follows Kodi closer, for a typical card of each row (TYPICAL: its picture in, Seguir
+viendo's started, nothing watched, new, 4K or marked): a list item's group works out its children only
+while it is shown (CGUIListGroup::Process runs from DoProcess, after its own <visible>), so a control is
+worked out when every group above it shows, and drawn when it shows itself. Conditions are read as that
+card would answer them (ListItem's art, properties and progress); the rest (skin settings, other
+windows' properties, $EXP) as false, but a list's own focus, true in the focused row's focused layout.
 """
 
 import argparse
@@ -143,9 +150,12 @@ def row_lists(res_dir, includes):
         if item is None or focused is None:
             continue
         visible = element.find("visible")
+        card = dict(TYPICAL, **(STARTED if element.get("id") == "5000" else {}))
         rows.append({"id": int(element.get("id")), "width": float(element.findtext("width") or 0),
                      "item_width": float(item.get("width") or 1), "item": count_controls(list(item)),
                      "focused": count_controls(list(focused)),
+                     "typical": worked_and_drawn(list(item), card),
+                     "typical_focused": worked_and_drawn(list(focused), card, True),
                      "visible": visible.text if visible is not None else None})
     return rows
 
@@ -172,6 +182,159 @@ def frame_cost(rows, focus_row):
         total += (in_view - 1) * row["item"] + row["focused"]
         worked += 1
     return total, worked
+
+
+def typical_cost(rows, focus_row):
+    """(controls worked out, controls drawn, terms read) in a frame with typical cards (TYPICAL): the rows
+    awake with the focus on focus_row, each row's current card in its focused layout (Kodi draws a list's
+    current item so, focused or not)."""
+    totals = [0, 0, 0]
+    for row in rows:
+        if row["id"] >= 6000 + LIBRARY_ROWS_HELD or not awake(row["visible"], focus_row):
+            continue
+        in_view = int(row["width"] // row["item_width"]) + 1
+        for n in range(3):
+            totals[n] += (in_view - 1) * row["typical"][n] + row["typical_focused"][n]
+    return tuple(totals)
+
+
+# A typical card of each kind, as the rows hold them most of the time: what its conditions read
+TYPICAL = {"ListItem.Art(poster)": "p.jpg", "ListItem.Art(landscape)": "l.jpg", "ListItem.Art(fanart)": "f.jpg",
+           "ListItem.Art(thumb)": "t.jpg", "ListItem.Art(icon)": "i.png", "ListItem.Label": "Title",
+           "ListItem.Property(tone)": "3", "ListItem.Property(titlemode)": "text", "ListItem.Property(kind)": "movie"}
+STARTED = {"ListItem.PercentPlayed": "40"}  # Seguir viendo's cards
+
+
+def _split(inner):
+    """A function's arguments: the commas outside brackets."""
+    parts, depth, current = [], 0, ""
+    for char in inner:
+        if char == "," and depth == 0:
+            parts.append(current.strip())
+            current = ""
+            continue
+        depth += char in "(["
+        depth -= char in ")]"
+        current += char
+    parts.append(current.strip())
+    return parts
+
+
+def _atom(text, item, focused):
+    text = text.strip()
+    if text.lower() in ("true", "yes"):
+        return True
+    match = re.match(r"^([\w.]+)\((.*)\)$", text)
+    if not match:
+        return False
+    function, parts = match.group(1), _split(match.group(2))
+    if function == "String.IsEmpty":
+        return not item.get(parts[0], "")
+    if function == "String.IsEqual" and len(parts) == 2:
+        return item.get(parts[0], "").lower() == parts[1].lower()
+    if function.startswith("Integer.Is") and len(parts) == 2:
+        try:
+            left, right = float(item.get(parts[0], "") or 0), float(parts[1])
+        except ValueError:
+            return False
+        return {"Integer.IsEqual": left == right, "Integer.IsGreater": left > right, "Integer.IsLess": left < right,
+                "Integer.IsGreaterOrEqual": left >= right, "Integer.IsLessOrEqual": left <= right}.get(function, False)
+    if function == "Control.HasFocus":
+        return focused
+    return False
+
+
+def _tokens(condition):
+    """A condition's tokens: !, +, |, [, ] and its atoms (a function call keeps its brackets and commas)."""
+    tokens, i = [], 0
+    while i < len(condition):
+        char = condition[i]
+        if char in "!+|[]":
+            tokens.append(char)
+            i += 1
+            continue
+        if char.isspace():
+            i += 1
+            continue
+        start, depth = i, 0
+        while i < len(condition):
+            char = condition[i]
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            elif depth == 0 and char in "!+|[]":
+                break
+            i += 1
+        tokens.append(condition[start:i].strip())
+    return tokens
+
+
+def holds(condition, item, focused=False):
+    """A <visible> as a typical card (item) answers it: !, + (and), | (or) and [ ] (grouping), with the
+    atoms _atom reads; anything else as false. No condition: shown."""
+    if condition is None:
+        return True
+    tokens = _tokens(condition)
+    position = [0]
+
+    def expression():
+        value = term()
+        while position[0] < len(tokens) and tokens[position[0]] == "|":
+            position[0] += 1
+            value = term() or value
+        return value
+
+    def term():
+        value = factor()
+        while position[0] < len(tokens) and tokens[position[0]] == "+":
+            position[0] += 1
+            value = factor() and value
+        return value
+
+    def factor():
+        if position[0] >= len(tokens):
+            return False
+        token = tokens[position[0]]
+        position[0] += 1
+        if token == "!":
+            return not factor()
+        if token == "[":
+            value = expression()
+            position[0] += 1  # its "]"
+            return value
+        return _atom(token, item, focused)
+
+    return expression()
+
+
+def terms(condition):
+    """How many terms a condition reads (its atoms: every token but ! + | [ ])."""
+    return len([token for token in _tokens(condition) if token not in "!+|[]"]) if condition else 0
+
+
+def worked_and_drawn(elements, item, focused=False):
+    """(controls worked out a frame, controls drawn, terms read) of a layout for a typical card: a group's
+    children only while it shows (CGUIListGroup::Process), a control drawn when it shows, and the terms
+    of the <visible> and Conditional animations of each control worked out."""
+    worked = drawn = read = 0
+    for element in elements:
+        if element.tag != "control":
+            more = worked_and_drawn(list(element), item, focused)
+            worked, drawn, read = worked + more[0], drawn + more[1], read + more[2]
+            continue
+        worked += 1
+        condition = element.findtext("visible")
+        read += terms(condition) + sum(terms(animation.get("condition")) for animation in element.findall("animation")
+                                       if (animation.text or "").strip() == "Conditional")
+        shown = holds(condition, item, focused)
+        if element.get("type") == "group":
+            if shown:
+                more = worked_and_drawn(list(element), item, focused)
+                worked, drawn, read = worked + more[0], drawn + more[1], read + more[2]
+        elif shown:
+            drawn += 1
+    return worked, drawn, read
 
 
 def skin_rows(skin_dir):
@@ -207,6 +370,15 @@ def main(argv=None):
         print("  {:>15}   {:>12} ({:>2})   {:>12} ({:>2})".format(focus_row, a[0], a[1], b[0], b[1]))
     print("Por ítem (una tarjeta / la del foco): " + ", ".join(
         "{} {}/{}".format(row["id"], row["item"], row["focused"]) for row in mine[:6]))
+    print()
+    print("Con tarjetas típicas (TYPICAL): trabajados (los hijos de un grupo solo mientras se ve) / dibujados /"
+          " términos de condición leídos:")
+    print("  foco en la fila   {:>22}   {:>22}".format(args.against, "esta rama"))
+    for focus_row in focus_rows:
+        a, b = typical_cost(theirs, focus_row), typical_cost(mine, focus_row)
+        print("  {:>15}   {:>6} / {:>4} / {:>6}   {:>6} / {:>4} / {:>6}".format(focus_row, *(a + b)))
+    print("Por ítem típico (trabajados/dibujados/términos; la del foco): " + ", ".join(
+        "{} {}/{}/{}; {}/{}/{}".format(row["id"], *(row["typical"] + row["typical_focused"])) for row in mine[:6]))
     return 0
 
 
