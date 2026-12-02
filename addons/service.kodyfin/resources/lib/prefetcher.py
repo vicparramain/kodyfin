@@ -1,0 +1,87 @@
+"""A page made before its OK (kodyfin.prefetch): the focus resting on a card that opens a page, the plugin
+makes and keeps that page and its rows (RunPlugin ?action=prefetch), so its opening lists them at once.
+
+Looked at with the service's loop, twice a second. Only xbmc.getInfoLabel reads and a builtin acts:
+neither waits for Kodi's GUI lock, which getCondVisibility, xbmcgui.Window's properties and
+getCurrentWindowId take (the TV's lag, 1 December 2026).
+"""
+
+import os
+
+import xbmc
+import xbmcvfs
+
+from kodyfin import pagecache, prefetch
+
+PLUGIN = "plugin.video.kodyfin"
+WINDOW = "Window.Property(xmlfile)"  # the window on show, as its file names it (Buscar's id varies)
+
+
+def log(message, level=xbmc.LOGDEBUG):
+    xbmc.log("[service.kodyfin] prefetch: {}".format(message), level)
+
+
+class Prefetcher:
+
+    def __init__(self):
+        self.rest = prefetch.Rest()
+        self.running = None  # the card whose page was asked for last, until it is kept or BUSY_FOR passed
+        self.started_at = 0.0
+        profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
+        self.kept = os.path.join(profile, "pages", pagecache.FOLDER)
+        self.settings = os.path.join(profile, "settings.xml")
+        self.plugin_code = xbmcvfs.translatePath("special://home/addons/{}/resources/lib".format(PLUGIN))
+        self.module_code = os.path.dirname(os.path.abspath(pagecache.__file__))
+
+    def card(self):
+        """(item id, kind) of the card whose page OK would open, or None."""
+        listed = prefetch.card_list(xbmc.getInfoLabel(WINDOW), xbmc.getInfoLabel("System.CurrentControlId"))
+        if listed is None:
+            return None
+        kind = xbmc.getInfoLabel("Container({}).ListItem.Property(kind)".format(listed))
+        if kind not in prefetch.KINDS:
+            return None
+        item_id = xbmc.getInfoLabel("Container({}).ListItem.Property(id)".format(listed))
+        return (item_id, kind) if pagecache.key({"page": "item", "id": item_id}) else None
+
+    def stamp(self):
+        """The plugin's stamp as its fastpage reads it: an entry made with another is made again."""
+        return pagecache.stamp_of(self.settings, self.plugin_code, self.module_code,
+                                  xbmc.getLanguage(xbmc.ISO_639_1), xbmc.getInfoLabel("Skin.CurrentColourTheme"))
+
+    def good(self, query, stamp, epochs):
+        """The good kept entry of a query, or None."""
+        value = pagecache.load(self.kept, pagecache.key(pagecache.parse(query)))
+        return value if value is not None and pagecache.verdict(value, stamp, epochs) is not None else None
+
+    def kept_whole(self, item_id, kind):
+        """Whether the page and the rows its opening asks for list from good kept entries."""
+        stamp, epochs = self.stamp(), pagecache.epochs(self.kept)
+        page = self.good(prefetch.page_queries(item_id, kind)[0], stamp, epochs)
+        if page is None:
+            return False
+        season = (page.get("properties") or {}).get("kodyfin.season")
+        return all(self.good(query, stamp, epochs) is not None
+                   for query in prefetch.page_queries(item_id, kind, season)[1:])
+
+    def tick(self, now, playing):
+        """The loop's look: a card that rested long enough gets its page made, unless it is kept."""
+        if self.running and pagecache.being_made(self.kept, self.running[0]) is None:
+            # The last prefetch: its page kept, its title may be asked again at once (should a mark forget
+            # it); nothing kept within BUSY_FOR, RETRY holds its title
+            if self.good(prefetch.page_queries(*self.running)[0], self.stamp(), pagecache.epochs(self.kept)):
+                self.rest.succeeded(self.running[0])
+                self.running = None
+            elif now >= self.started_at + prefetch.BUSY_FOR:
+                self.running = None
+        card = None if playing or xbmc.getGlobalIdleTime() >= prefetch.ACTIVE_FOR else self.card()
+        due = self.rest.seen(card, now)
+        if due is None or self.running:  # one at a time: the next look tries again
+            return
+        if self.kept_whole(*due):
+            self.rest.kept()
+            return
+        self.rest.started(due, now)
+        self.running, self.started_at = due, now
+        xbmc.executebuiltin("RunPlugin({})".format(prefetch.plugin_path(*due)))
+        log("{} after a rest".format(due[1]))

@@ -980,8 +980,21 @@ def held_path(spec):
 # OK: Seguir viendo plays at once; a poster opens its page (the time makes each opening a new
 # path: with the same one, Kodi's "return" keeps the window where it was); a genre or library
 # tile its grid.
-ITEM_PAGE = ("ActivateWindow(Videos,plugin://plugin.video.kodyfin/?page=item&id=$INFO[ListItem.Property(id)]"
-             "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)],return)")
+ITEM_PATH = ("plugin://plugin.video.kodyfin/?page=item&id=$INFO[ListItem.Property(id)]"
+             "&kind=$INFO[ListItem.Property(kind)]&t=$INFO[System.Time(hh:mm:ss)]")
+ITEM_PAGE = "ActivateWindow(Videos,{},return)".format(ITEM_PATH)
+# The page's skeleton (spec: Performance, Page speed): what the card already has goes to Window(Home) as OK
+# opens its page, so the video window draws its backdrop, logo or title and plot the moment it opens, under
+# what the listing then brings (MyVideoNav.xml's PageOpening). Its path names the opening: the same text as
+# ActivateWindow's, worked out in the same frame. $ESCINFO quotes what may hold commas or quotes. The plot
+# only from a row's card, fitted to the hero's box as the film page fits its own (fit.HERO, fit.MOVIE).
+ITEM_OPENING = ["SetProperty(kodyfin.open.path,{},home)".format(ITEM_PATH),
+                "SetProperty(kodyfin.open.kind,$INFO[ListItem.Property(kind)],home)",
+                "SetProperty(kodyfin.open.fanart,$ESCINFO[ListItem.Art(fanart)],home)",
+                "SetProperty(kodyfin.open.logo,$ESCINFO[ListItem.Art(clearlogo)],home)",
+                "SetProperty(kodyfin.open.title,$ESCINFO[ListItem.Label],home)",
+                "SetProperty(kodyfin.open.titlesize,$INFO[ListItem.Property(titlesize)],home)",
+                "SetProperty(kodyfin.open.plot,$ESCINFO[ListItem.Property(plot)],home)"]
 TILE_GRID = "ActivateWindow(Videos,$INFO[ListItem.Property(path)]&t=$INFO[System.Time(hh:mm:ss)],return)"
 INICIO_OPEN = {"apps": APPS_OPEN, "cards": "RunPlugin($INFO[ListItem.FileNameAndPath])", "top10": ITEM_PAGE,
                "posters": ITEM_PAGE,
@@ -1173,6 +1186,8 @@ def inicio(lines):
     lines.append('      <onback>SetFocus({})</onback>'.format(INICIO_BAR))
     # OK during a fade opens the pick on show, which the fade's end puts back at once
     lines.append('      <onclick>ClearProperty(kodyfin.car.fade,home)</onclick>')
+    # The page's skeleton from the pick on show; its plot is fitted to the carousel's two lines, not the page's
+    lines += ['      <onclick>{}</onclick>'.format(escape(action)) for action in PICK_OPENING]
     lines.append('      <onclick>{}</onclick>'.format(escape(PICK_PAGE)))
     lines.append('    </control>')
     lines.append('  </include>')
@@ -1384,9 +1399,10 @@ def inicio(lines):
         else:
             condition = ' condition="!String.IsEmpty(ListItem.Property(path))"' if INICIO_OPEN[kind] == TILE_GRID else ""
             if INICIO_OPEN[kind] == ITEM_PAGE:
-                # A title of the user's services opens its dialog, the server's its page
+                # A title of the user's services opens its dialog, the server's its page, its skeleton first
                 condition = ' condition="!{}"'.format(OUTSIDE)
                 out.append('    <onclick condition="{}">{}</onclick>'.format(OUTSIDE, escape(OUTSIDE_OPEN)))
+                out += ['    <onclick{}>{}</onclick>'.format(condition, escape(action)) for action in ITEM_OPENING]
             out.append('    <onclick{}>{}</onclick>'.format(condition, escape(INICIO_OPEN[kind])))
         out += [
                 # No fade of its own: the row's group fades its title and cards in together
@@ -1482,6 +1498,8 @@ def row_hint(kind, list_id=None):
         return sparkle(16, 19, "quiet") + quiet_hint(ROW_HINTS[kind])
     return quiet_hint(ROW_HINTS[kind])
 PICK_PAGE = ITEM_PAGE.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST))
+PICK_OPENING = [action.replace("ListItem.", "Container({}).ListItem.".format(PICK_LIST)) for action in ITEM_OPENING
+                if "open.plot" not in action] + ["ClearProperty(kodyfin.open.plot,home)"]
 # Ver ficha's place on the carousel (mockup 108)
 CAROUSEL_BUTTON_TOP = 412
 def build_rows():
@@ -3427,11 +3445,101 @@ def build_splash():
         len(sizes), min(sizes) // 1024, -(-max(sizes) // 1024)))
 
 
+# ----- the video window's button textures, held while Inicio shows (spec: Performance, Page speed) ------
+
+# Kodi frees a window's textures 5 s after it closes (CGUITextureManager's unused textures) and decodes them
+# again as it opens: every button of the video window (the item pages' slots, round and labelled, the grid's
+# and the person page's pills) is allocated as the window opens, shown or not, which held an item page's
+# opening from Inicio 80 to 150 ms on the PC before its listing was asked for (20 to 40 within 5 s).
+# Inicio holds those textures with hidden buttons of its own (Home.xml's PageTextures), so they never
+# leave Kodi while the user goes between Inicio and the pages. Written between these marks of Includes.xml.
+PAGE_TEXTURES_BEGIN = "  <!-- ===== The video window's button textures: written by tools/skin_assets.py pagetextures ===== -->"
+PAGE_TEXTURES_END = "  <!-- ===== end of the video window's button textures ===== -->"
+TEXTURE_TAGS = ("texture", "texturefocus", "texturenofocus", "alttexturefocus", "alttexturenofocus", "texturebg",
+                "lefttexture", "midtexture", "righttexture", "overlaytexture", "textureslidernib",
+                "textureslidernibfocus", "textureradioonfocus", "textureradioofffocus", "textureradioonnofocus",
+                "textureradiooffnofocus", "textureradioon", "textureradiooff", "textureslidebar", "texturesliderbar")
+
+
+def window_textures(name, light):
+    """The textures a window's controls other than images name (allocated as the window opens: an image is
+    allocated only while shown), outside list layouts, for the dark modes or Claro (light)."""
+    import xml.etree.ElementTree as ET
+    sys.path.insert(0, str(REPO / "tools"))
+    import framecost
+    held = framecost.condition_holds
+
+    def holds(condition):
+        if condition and "Skin.CurrentColourTheme,white" in condition:
+            return condition.lstrip().startswith("!") != light
+        return held(condition)
+    framecost.condition_holds = holds
+    try:
+        includes = framecost.includes_of(SKIN / "1080i")
+        includes.pop("PageTexturesHeld", None)  # what Inicio holds for the video window is not Inicio's own
+        root = ET.parse(SKIN / "1080i" / name).getroot()
+        found = set()
+
+        def walk(element):
+            for child in element:
+                if child.tag in ("itemlayout", "focusedlayout", "content"):
+                    continue
+                if child.tag == "control" and child.get("type") != "image":
+                    for texture in child:
+                        if texture.tag in TEXTURE_TAGS and (texture.text or "").strip() and "$" not in texture.text:
+                            found.add(texture.text.strip())
+                walk(child)
+        for element in framecost.expand(root.find("controls"), includes):
+            walk(element) if element.tag != "control" else walk(_holder_of(element))
+        return found
+    finally:
+        framecost.condition_holds = held
+
+
+def _holder_of(element):
+    import xml.etree.ElementTree as ET
+    holder = ET.Element("controls")
+    holder.append(element)
+    return holder
+
+
+def page_textures_block():
+    """Includes.xml's PageTextures: for the dark modes and for Claro, a hidden button per two textures the
+    video window allocates as it opens and Inicio does not."""
+    from xml.sax.saxutils import escape
+    lines = [PAGE_TEXTURES_BEGIN]
+    for name, light in (("PageTexturesDark", False), ("PageTexturesLight", True)):
+        wanted = sorted(window_textures("MyVideoNav.xml", light) - window_textures("Home.xml", light))
+        lines += ['  <include name="{}">'.format(name), "    <definition>"]
+        for index in range(0, len(wanted), 2):
+            pair = wanted[index:index + 2]
+            lines.append('      <control type="button"><width>1</width><height>1</height>'
+                         '<texturefocus>{}</texturefocus><texturenofocus>{}</texturenofocus></control>'.format(
+                             escape(pair[0]), escape(pair[-1])))
+        lines += ["    </definition>", "  </include>"]
+    lines.append(PAGE_TEXTURES_END)
+    return "\n".join(lines)
+
+
+def build_pagetextures():
+    path = SKIN / "1080i" / "Includes.xml"
+    text = path.read_text(encoding="utf-8")
+    block = page_textures_block()
+    if PAGE_TEXTURES_BEGIN in text:
+        begin, end = text.index(PAGE_TEXTURES_BEGIN), text.index(PAGE_TEXTURES_END) + len(PAGE_TEXTURES_END)
+        text = text[:begin] + block + text[end:]
+    else:
+        closing = text.rindex("</includes>")
+        text = text[:closing] + block + "\n\n" + text[closing:]
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print("the video window's button textures written to", path.relative_to(REPO))
+
+
 def main():
     steps = sys.argv[1:] or ["fonts", "textures", "fallbacks", "metrics", "layouts", "rows", "player", "person", "grid",
                              "mylist", "sources", "settings", "skips", "setup", "rating", "discovery", "inicio", "ai",
                              "recap",
-                             "notifications", "apps", "weather", "themes", "splash", "light"]
+                             "notifications", "apps", "weather", "themes", "splash", "light", "pagetextures"]
     for step in steps:
         {"fonts": build_fonts, "textures": build_textures, "fallbacks": build_fallbacks,
          "metrics": build_metrics, "layouts": build_layouts, "rows": build_rows, "player": build_player,
@@ -3441,7 +3549,8 @@ def main():
          "setup": build_setup, "rating": build_rating,
          "discovery": build_discovery, "inicio": build_inicio, "ai": build_ai, "recap": build_recap,
          "notifications": build_notifications, "weather": build_weather, "themes": build_themes,
-         "splash": build_splash, "light": build_light, "apps": build_apps}[step]()
+         "splash": build_splash, "light": build_light, "apps": build_apps,
+         "pagetextures": build_pagetextures}[step]()
 
 
 if __name__ == "__main__":

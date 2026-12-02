@@ -36,16 +36,9 @@ def stamp():
     module's folders of code, which an install makes anew and Python then writes its __pycache__
     in), Kodi's language, the settings file's time and the colour theme."""
     profile = xbmcvfs.translatePath("special://profile/addon_data/{}/".format(PLUGIN))
-    times = []
-    for path in (os.path.join(profile, "settings.xml"), os.path.dirname(os.path.abspath(__file__)),
-                 os.path.dirname(os.path.abspath(pagecache.__file__))):
-        try:
-            times.append(int(os.stat(path).st_mtime))
-        except OSError:
-            times.append(0)
-    settings, plugin, module = times
-    return pagecache.stamp(plugin, module, xbmc.getLanguage(xbmc.ISO_639_1), settings,
-                           xbmc.getInfoLabel("Skin.CurrentColourTheme"))
+    return pagecache.stamp_of(os.path.join(profile, "settings.xml"), os.path.dirname(os.path.abspath(__file__)),
+                              os.path.dirname(os.path.abspath(pagecache.__file__)),
+                              xbmc.getLanguage(xbmc.ISO_639_1), xbmc.getInfoLabel("Skin.CurrentColourTheme"))
 
 
 SLOT = "artslot"  # in the kept listings' folder: the item page listed last and its set of pictures
@@ -245,6 +238,35 @@ def taken(request, item_id):
 # ----- listed again from the cache -------------------------------------------------------------
 
 LISTED = []  # holds True once serve has handed its listing to Kodi
+WAIT_STEP = 0.03  # s between two looks at a page a prefetch is making
+
+
+def mark_prefetch(query):
+    """A prefetch's page marked as being made (pagecache.making) as its call starts, before the router's
+    imports: the router's prefetch_page ends the mark."""
+    try:
+        pagecache.making(folder(), pagecache.parse(query).get("id", ""))
+    except OSError:
+        pass
+
+
+def made_meanwhile(kept, name, found, item_id):
+    """(entry, verdict) of a page a prefetch is making now (kodyfin.prefetch: the focus rested on its card
+    before OK), waited for, as its requests are on their way already; (None, None) when none is under way
+    or it kept nothing good. pagecache.MAKING_FOR bounds the wait."""
+    if pagecache.being_made(kept, item_id) is None:
+        return None, None
+    now_stamp = stamp()
+    while True:
+        time.sleep(WAIT_STEP)
+        under_way = pagecache.being_made(kept, item_id) is not None
+        value = pagecache.load(kept, name)
+        if value is not None and tuple(value.get("route") or ()) == found:
+            state = pagecache.verdict(value, now_stamp, pagecache.epochs(kept))
+            if state is not None:
+                return value, state
+        if not under_way:
+            return None, None
 
 
 def attempt(argv):
@@ -270,6 +292,8 @@ def serve(argv):
     state = None
     if value is not None and tuple(value.get("route") or ()) == found:
         state = pagecache.verdict(value, stamp(), pagecache.epochs(kept))
+    if state is None and found == ("page", "item"):
+        value, state = made_meanwhile(kept, name, found, params.get("id", ""))
     if state is None:
         ahead(params)
         return False
