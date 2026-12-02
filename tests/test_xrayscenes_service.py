@@ -4,6 +4,7 @@ the recaps' one fetch, and a press asks for the rest. Gemini is never asked: its
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -34,6 +35,7 @@ def lookups(kodi, monkeypatch):  # noqa: F811
         builtins.append(command)
         install(command)
     xbmc.executebuiltin = builtin
+    xbmc.Monitor = lambda: types.SimpleNamespace(waitForAbort=lambda seconds: False)
     xbmc.Player.seekTime = lambda self, seconds: seeks.append(seconds)
     xbmc.Player.pause = lambda self: seeks.append("pause")
     server = type(kodi.server)

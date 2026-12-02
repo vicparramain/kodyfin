@@ -31,6 +31,7 @@ XRAY_ROWS = ("name", "actor", "photo", "initials", "tone", "text")
 SCENE_ROWS = ("line", "time")
 XRAY_FOCUS, SCENE_FOCUS, FIRST_MOMENT = 9451, 9471, 9481  # the panels' focus (XrayIncludes.xml)
 BUCKET = 15  # seconds: a press within them asks nothing again
+KEYBOARD_GONE = 40  # looks, 50 ms apart, for the keyboard dialog to go before the first moment takes the focus
 # The line of a moment (XrayIncludes.xml's rows): Inter 26 in the row's 616 px, one line
 MOMENT_LINE = ("inter-regular", 26, 612)
 
@@ -229,8 +230,13 @@ class XrayScenes(object):
         self.found = found[:scenes.SHOWN]
         r.publish("kodyfin.scene.", dict(rows(scenes.SHOWN, SCENE_ROWS, values), message="",
                                               ai="1" if asked else "", state="ready"))
-        # The first moment takes the focus, while the panel still waits on its busy dots
-        if holds("Control.HasFocus({})".format(SCENE_FOCUS)):
+        # The first moment takes the focus while the panel still waits on its busy dots, once the keyboard has
+        # gone: a SetFocus while a dialog closes can go to it and be lost (a short wait, after a press only)
+        monitor = xbmc.Monitor()
+        for _ in range(KEYBOARD_GONE):
+            if not holds("Window.IsVisible(virtualkeyboard)") or monitor.waitForAbort(0.05):
+                break
+        if not monitor.waitForAbort(0.1) and holds("Control.HasFocus({})".format(SCENE_FOCUS)):
             xbmc.executebuiltin("SetFocus({})".format(FIRST_MOMENT))
 
     def jump(self, place):

@@ -121,6 +121,7 @@
     <param name="id"/>
     <param name="kind"/>
     <param name="pill"/>
+    <param name="down" default="noop"/>
     <definition>
       <control type="button" id="$PARAM[id]">
         <left>1208</left>
@@ -138,7 +139,7 @@
         <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
         <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
         <onup>noop</onup>
-        <ondown>noop</ondown>
+        <ondown>$PARAM[down]</ondown>
         <onleft>noop</onleft>
         <onright>noop</onright>
       </control>
@@ -396,10 +397,12 @@
       <visible allowhiddenfocus="true">ControlGroup(9470).HasFocus</visible>
       <include>PlayerPanelSlide</include>
       <include content="PlayerPanelFrame"><param name="heading" value="$LOCALIZE[31551]"/></include>
+      <!-- Down reaches the moments, should the service's SetFocus to the first one be lost -->
       <include content="OsdLookupFocus">
         <param name="id" value="9471"/>
         <param name="kind" value="scene"/>
         <param name="pill" value="9222"/>
+        <param name="down" value="9481"/>
       </include>
       <!-- What was asked, in quotes -->
       <control type="label">
