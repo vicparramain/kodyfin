@@ -911,6 +911,16 @@ The user approved these, each with a mockup first where it shows something new:
 
 Profiles were declined: the household shares one Jellyfin user, so there is no per-person Seguir viendo or Mi lista to keep apart.
 
+### Kodyfin Wrapped: Tu mes en Kodyfin (asked 2 December 2026)
+
+A monthly summary of what the household watched, in the spirit of Spotify Wrapped, and in December the year's (January to November, the months that are over).
+
+- *Cards* (the skin's Custom_1137_Wrapped.xml, over the page's ground): Tu tiempo (the hours, on how many days), Lo que viste (films, and episodes of how many series), Tus favoritas (the series and the film of the month with their posters: the series watched longest, the film watched again, else loved, liked or best rated), Tus géneros (four bars), Tus días (the weekday watched most, the week's bars, the longest streak), Anime (its share of the hours, a split bar; no card without anime) and Y hasta aquí. Right and OK step on, Left back, OK on the last card and Back leave; a card comes in from the side it is stepped to (240 ms, the one left goes in 160), Menos animaciones keeps the fades. Nothing moves by itself.
+- *Where:* Ajustes › Inicio › Tu resumen, a row per summary offered (the year's first in December), and a notice on Inicio once, as someone is there ("Ya está tu resumen de noviembre · Ajustes › Inicio"). The control centre that the request named went on 1 December.
+- *Data* (`kodyfin.wrapped`), all read only: the service's own play log from December 2026 (`kodyfin.playlog`: each play's start, stop and minutes, unpaused; service.kodyfin's playlog.jsonl, 400 days), Jellyfin's played films and episodes since the period began (each at its last play, its whole runtime) and those in progress (their position), and Trakt's history (/sync/history) while connected. Only titles on the server count (Trakt's by their ids: Ya la he visto never does), and one viewing several sources tell is one play (less than 4 h apart: the log's, then Trakt's, then Jellyfin's). Anime as the rail's: a library named so or the genre.
+- *When:* the service's daily work (hourly look, Kodi idle, a pause before each request), once per summary; wrapped.json in the plugin's profile. Never on Inicio's load.
+- *Gemini* writes one line a card, once per summary (again a day later when it fails, three times at most), at temperature 0.4: only titles, years, genres, types and the summary's numbers go (the user's choice, 2 December 2026). Each line is checked against them (numbers, «titles», weekdays, months, genres, the singular, its two lines of 900 px) and one that fails is left out; the cards say their own words without the AI.
+
 ## Build order
 
 Each milestone ends with something running on the TV, compared with its mockup where there is one.
