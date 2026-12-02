@@ -16,7 +16,8 @@ Where the plays come from, all read only (nothing is written to Jellyfin or Trak
   their ids (kodyfin.trakt.keys_of), as the summary is of what was watched here: a title marked Ya la he visto
   on an outside card never counts.
 One viewing told by several sources is one play: plays of a title less than SAME_VIEWING apart are one, the
-log's kept first (its minutes are exact), then Trakt's (its date is), then Jellyfin's.
+log's kept first (its minutes are exact), then Trakt's (its date is), then Jellyfin's. Titles marked watched
+together (a whole series at once) are marks, not plays, and count for nothing.
 
 The cards' short lines come from Gemini (kodyfin.ai), asked once per summary at the service's turn: only
 titles, years, genres, types (film or series) and the summary's numbers go to Google (the user's choice,
@@ -39,6 +40,9 @@ from . import genres as genre_names
 FILENAME = "wrapped.json"  # in the plugin's profile, written by the service
 VERSION = 1
 SAME_VIEWING = 4 * 3600  # seconds: plays of one title closer than this are one viewing
+# Seconds within which titles marked watched together (a whole series at once, Marcar como vista) are marks,
+# not plays: two titles watched one after the other end at least a runtime apart
+MARKED_TOGETHER = 90
 COMPLETE = 0.7  # of a runtime the log saw watched: the title counts as watched
 LEAST_MINUTES = 60  # a period with less watched has no summary
 GENRES = 4  # genres on their card
@@ -195,8 +199,25 @@ def plays_of(start, end, played=(), in_progress=(), series=None, logged=(), hist
             key, item = match
             found.append(Play(key, title_of(item, series, anime), _epoch(entry.get("watched_at")), _runtime(item),
                               True, "trakt"))
-    plays = [play for play in _merged(found) if play.when is not None and start <= play.when < end]
+    plays = [play for play in _merged(_unmarked(found)) if start <= play.when < end]
     return sorted(plays, key=lambda play: play.when)
+
+
+def _unmarked(plays):
+    """The plays less the titles marked watched together: Jellyfin's and Trakt's dates of two or more titles
+    within MARKED_TOGETHER of each other (Trakt has Jellyfin's marks once the sync sent them). The log's
+    plays are always plays."""
+    told = sorted((play for play in plays if play.source != "log" and play.when is not None),
+                  key=lambda play: play.when)
+    marks, run = set(), []
+    for play in told + [None]:
+        if run and (play is None or play.when - run[-1].when > MARKED_TOGETHER):
+            if len({other.key for other in run}) > 1:
+                marks.update(id(other) for other in run)
+            run = []
+        if play is not None:
+            run.append(play)
+    return [play for play in plays if play.when is not None and id(play) not in marks]
 
 
 def _merged(plays):

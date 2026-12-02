@@ -183,3 +183,12 @@ def test_a_film_begun_meets_its_log_entry_by_its_jellyfin_id_though_listed_witho
                              logged=[(entry, begun)])
     assert [(play.key, play.source, play.minutes, play.complete) for play in plays] == \
         [("movie:tmdb:9004", "log", 40.0, False)]
+
+
+def test_a_series_marked_watched_at_once_is_no_play_but_copies_of_one_film_are_one():
+    marked = [episode("e-01{:02d}".format(number), "s-0001", number, 45, "2026-11-20T10:00:{:02d}.0000000Z".format(number))
+              for number in range(1, 9)]
+    copies = [film(item_id, "Bruma", 2022, "9004", ["Drama"], 100, "2026-11-25T21:40:00.0000000Z")
+              for item_id in ("f-0004", "f-0005")]
+    plays = wrapped.plays_of(at("2026-11-01T00:00:00Z"), at("2026-12-01T00:00:00Z"), marked + copies, series=SERIES)
+    assert [(play.title["name"], play.minutes) for play in plays] == [("Bruma", 100)]
