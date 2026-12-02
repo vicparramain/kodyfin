@@ -119,6 +119,7 @@ class Games(object):
         self.parts = set()  # Juegos' top-level <name>.part files seen, as the paths they will have
         self.seen = {}  # kodyfin.games.plan's sizes and times between passes
         self.reported = set()  # unknown files and BIOS already said
+        self.tidied = set()  # (zip, its time) already looked at for what came with its game
         self.asleep = False
         self.next_pass = time.monotonic() + START
         self.again_at = None
@@ -270,6 +271,7 @@ class Games(object):
         moved, failed, report = self.sort(root, pause)
         if moved is None:
             return  # stopped by a key or a game: the next pass takes it up
+        report = self.tidy(root, moved, report, pause)
         playlists = games.write_playlists(root)
         for path in playlists:
             log("wrote " + os.path.basename(path))
@@ -284,6 +286,47 @@ class Games(object):
             juegos_changed()
         if asked and self.index and juegos_on_show():
             self.install_cores(monitor)
+
+    def tidy(self, root, moved, report, pause):
+        """What came with the games and serves nothing goes (the user's wish, 2 December 2026): the makers'
+        files inside a zip of one console game as it is sorted, and once each zip already in a system's
+        folder; and the makers' files that arrived loose in Juegos' inboxes (never in Download, never a save,
+        never an arcade set). Returns the report without the files deleted."""
+        zips = [move.target for unit in moved for move in unit if move.target.lower().endswith(".zip")]
+        for entry in games.SYSTEMS:
+            folder = os.path.join(root, entry.name)
+            try:
+                names = os.listdir(folder)
+            except OSError:
+                continue
+            zips.extend(os.path.join(folder, name) for name in names if name.lower().endswith(".zip"))
+        for path in zips:
+            try:
+                mark = (path, os.path.getmtime(path))
+            except OSError:
+                continue
+            if mark in self.tidied:
+                continue
+            if pause():
+                break
+            removed = games.strip_zip(path)
+            if removed:
+                log("tidied {}: {} file(s) that came with it removed".format(os.path.basename(path), removed))
+            try:
+                self.tidied.add((path, os.path.getmtime(path)))
+            except OSError:
+                pass
+        gone = []
+        for path in report.unknown:
+            if games.is_makers_file(os.path.basename(path)):
+                try:
+                    os.remove(path)
+                    gone.append(path)
+                except OSError:
+                    continue
+        if gone:
+            log("deleted what came with the games: " + "; ".join(os.path.basename(path) for path in gone))
+        return report._replace(unknown=[path for path in report.unknown if path not in gone])
 
     # ----- a game ending, the pads -----------------------------------------------------------------------
 
