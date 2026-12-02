@@ -1708,3 +1708,11 @@ msgstr "Bibliotecas en Anime"
 msgctxt "#31984"
 msgid "Libraries in Documentaries"
 msgstr "Bibliotecas en Documentales"
+
+msgctxt "#31996"
+msgid "Recommended"
+msgstr "Recomendado"
+
+msgctxt "#31997"
+msgid "on YouTube"
+msgstr "en YouTube"

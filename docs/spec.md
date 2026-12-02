@@ -199,6 +199,7 @@ Every row here shows what is on the server and not yet watched first, so its fir
 | Row | Source | Rule |
 |---|---|---|
 | Seguir viendo | Jellyfin resume and next up | Always first |
+| Recomendado en YouTube (board L20, built 2 December 2026) | YouTube's recommended channel on the TV, about 7 videos, as the companion syncs its preview programs into `apps.json`'s `youtube` (`kodyfin.apps.read_youtube`; the plugin's `youtuberow.py`, no router, no server) | Cards of YouTube's own thumbnail (`hqdefault`, 480×360 cropped to 16:9), the title under each, then the channel (companion 0.8.1 on; an older one's file says YouTube) and the length. OK opens YouTube on the video through the companion's preview target, from the skin, never while something plays or waits paused. Never asked on Inicio's load (`INICIO_WAITS`): it opens as the focus comes to Seguir viendo or as the idle preload's first step; the service lists it again when the companion's videos change (`kodyfin.youtube`). Ajustes › Inicio hides it |
 | Top 10 de la semana | TMDb trending this week (films and series), matched against the server index | Ranked with big numbers, as on Netflix |
 | Porque viste «título» | Jellyfin similar items for one of your last plays | The source title rotates daily |
 | Filas temáticas (three places) | Gemini, once a day, among the daily scoring's best the other rows left | 2 or 3 rows named afresh each day (AI picks with Gemini) |

@@ -1493,3 +1493,7 @@ msgstr ""
 msgctxt "#31024"
 msgid "Off"
 msgstr ""
+
+msgctxt "#31025"
+msgid "OK opens it in YouTube."
+msgstr ""
