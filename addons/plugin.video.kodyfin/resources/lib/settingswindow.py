@@ -147,6 +147,7 @@ RENT_BUY = 2520
 # Inicio's Tu resumen (Kodyfin Wrapped, resources/lib/wrappedview.py): a row per summary offered, the year's
 # first in December; OK opens its cards
 WRAPPED_ROWS = (2230, 2231)
+WRAPPED_REST = 0.5  # s the focus rests on one before its cards are made ahead
 
 # The sections: (id, label string, icon in media/settings/section-*.png)
 SECTION_ROWS = (("accounts", 31294, "account"), ("playback", 31295, "play"), ("home", 10000, "home"),
@@ -366,6 +367,9 @@ class SettingsWindow(xbmcgui.WindowXML):
         """section and row: where to open; position: the choice to select in a picker row;
         covered: under the cover of a change of look, which goes once that row has the focus."""
         self.addon = xbmcaddon.Addon(PLUGIN)
+        # Kodyfin Wrapped's cards made ahead (prepare_wrapped) and opened (show_wrapped) share their pages' stamp, so
+        # OK finds them made; a new one after each opening, as each opening of a page asks a path of its own
+        self.wrapped_stamp, self.wrapped_rest = int(time.time()), None
         self.words = texts(self.addon)
         self.section, self.row, self.position = section, row, position
         # When to lift the cover (covered): once the row has the focus, and in any case after a few
@@ -630,6 +634,8 @@ class SettingsWindow(xbmcgui.WindowXML):
         if now >= getattr(self, "pad_at", 0.0) and getattr(self, "addon", None) is not None:
             self.pad_at = now + 2  # the pad as the service last read it (every 5 s while Ajustes shows)
             self.show_pad(self.addon)
+        if getattr(self, "wrapped_rest", None):
+            self.prepare_wrapped(now)
         if self.focus_at and now >= self.focus_at[1]:
             self.setFocusId(self.focus_at[0])
             self.focus_at = None
@@ -804,7 +810,24 @@ class SettingsWindow(xbmcgui.WindowXML):
         if place >= len(summaries):
             return
         api = client(self.addon)
-        wrappedview.show(summaries[place], self.addon.getLocalizedString, wrappedview.image_of(api) if api else None)
+        wrappedview.show(summaries[place], self.addon.getLocalizedString, wrappedview.image_of(api),
+                         now=self.wrapped_stamp)
+        self.wrapped_stamp = int(time.time()) + 1
+
+    def onFocus(self, control_id):
+        """A Tu resumen row in focus: its cards are made ahead once the focus has rested a moment (tick)."""
+        self.wrapped_rest = (control_id, time.monotonic()) if control_id in WRAPPED_ROWS else None
+
+    def prepare_wrapped(self, now):
+        """The cards of the row the focus rests on, published ahead of OK (wrappedview.prepare), once."""
+        control_id, since = self.wrapped_rest
+        if now - since < WRAPPED_REST:
+            return
+        self.wrapped_rest = None
+        place, summaries = WRAPPED_ROWS.index(control_id), getattr(self, "summaries", None) or []
+        if place < len(summaries) and getattr(self, "addon", None) is not None:
+            wrappedview.prepare(summaries[place], self.addon.getLocalizedString, wrappedview.image_of(
+                client(self.addon)), now=self.wrapped_stamp)
 
     def show_games(self, addon):
         """Juegos: the pad (service.kodyfin's kodyfin.pad, lock-free), Kodi's game settings, the space taken

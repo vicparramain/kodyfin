@@ -456,7 +456,7 @@ msgid "Your summary"
 msgstr ""
 
 msgctxt "#31250"
-msgid "◀ ▶ through the cards · OK opens · Back to leave"
+msgid "◀ ▶ cards · OK opens"
 msgstr ""
 
 msgctxt "#31251"
@@ -525,6 +525,14 @@ msgstr ""
 
 msgctxt "#31267"
 msgid "skipping intros, recaps, credits and filler"
+msgstr ""
+
+msgctxt "#31268"
+msgid "◀ ▶ cards · ▼ posters · OK opens"
+msgstr ""
+
+msgctxt "#31269"
+msgid "◀ ▶ posters · ▲ cards · OK opens"
 msgstr ""
 
 # Kodi's settings hub (Settings.xml, mockup 52): its heading and a line under each tile
