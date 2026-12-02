@@ -95,18 +95,18 @@
         <left>640</left>
         <top>272</top>
         <width>600</width>
-        <height>600</height>
+        <height>540</height>
         <texture border="22" colordiffuse="surface">shapes/r20.png</texture>
       </control>
       <control type="gamecontroller" id="31">
-        <left>670</left>
-        <top>302</top>
-        <width>540</width>
-        <height>540</height>
+        <left>685</left>
+        <top>287</top>
+        <width>510</width>
+        <height>510</height>
       </control>
       <control type="textbox" id="32">
         <left>640</left>
-        <top>892</top>
+        <top>832</top>
         <width>600</width>
         <height>96</height>
         <font>body22</font>
@@ -165,7 +165,7 @@
       <!-- Hecho, Restablecer, the skipping fix and Kodi's help -->
       <control type="grouplist" id="9001">
         <left>164</left>
-        <top>936</top>
+        <top>976</top>
         <width>1500</width>
         <height>64</height>
         <itemgap>12</itemgap>

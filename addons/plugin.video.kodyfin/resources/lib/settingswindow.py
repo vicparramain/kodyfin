@@ -545,6 +545,8 @@ class SettingsWindow(xbmcgui.WindowXML):
             if on:
                 set_kodi_setting("gamesgeneral.rewindtime", REWIND_SECONDS)
             set_kodi_setting("gamesgeneral.enablerewind", on)
+        elif control_id == GAMES_SPACE:
+            self.measuring = False  # measured again, now
         elif control_id == N64_ROW:
             string = self.addon.getLocalizedString
             xbmcgui.Dialog().textviewer(string(N64_HEADING), string(N64_TEXT))

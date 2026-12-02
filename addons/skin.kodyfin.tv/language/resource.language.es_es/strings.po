@@ -1642,8 +1642,8 @@ msgid "Rewind"
 msgstr "Rebobinar"
 
 msgctxt "#31904"
-msgid "Go back a few seconds while you play. It takes a lot of memory: it may close Kodyfin on this TV"
-msgstr "Vuelve unos segundos atrás mientras juegas. Usa mucha memoria: puede cerrar Kodyfin en esta tele"
+msgid "Go back a few seconds. It takes a lot of memory: it may close Kodyfin"
+msgstr "Vuelve unos segundos atrás. Usa mucha memoria: puede cerrar Kodyfin"
 
 msgctxt "#31905"
 msgid "Nintendo 64"

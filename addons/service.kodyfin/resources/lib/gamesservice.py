@@ -116,6 +116,7 @@ class Games(object):
         self.covers_state = None  # covers.json, as last read or written
         self.covers_after = 0.0  # monotonic time before which no picture is asked for (GitHub's limit)
         self.covers_new = False  # pictures came since Juegos last listed
+        self.cover_tops = {}  # each libretro repository's top tree, asked once a run
         self.game_on = False
         self.game_ended = None  # monotonic time a game ended
         self.pad_at = 0.0
@@ -338,7 +339,7 @@ class Games(object):
             return self.asleep or xbmc.Player().isPlaying() or xbmc.getGlobalIdleTime() < self.busy
 
         key, system, stem, title = wanted[0]
-        fetcher = gamecovers.Fetcher(root, web_get, pause=pause, log=log)
+        fetcher = gamecovers.Fetcher(root, web_get, pause=pause, log=log, tops=self.cover_tops)
         try:
             entry = fetcher.game(key, system, stem, title)
         except gamecovers.Stopped:
@@ -346,7 +347,7 @@ class Games(object):
         except gamecovers.Unreachable as error:
             wait = (error.until - time.time()) if error.until else COVERS_BACKOFF
             self.covers_after = time.monotonic() + max(60, min(wait, 6 * 3600))
-            log("pictures: GitHub {} ; again in {} min".format(error, int(max(60, wait) // 60)), xbmc.LOGWARNING)
+            log("pictures: GitHub {}; again in {} min".format(error, int(max(60, wait) // 60)), xbmc.LOGWARNING)
             return
         state = self.cover_state(root)
         state[key] = entry
