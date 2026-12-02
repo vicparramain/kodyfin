@@ -9,8 +9,9 @@ API, which needs no key.
 What leaves the TV: a system's name (its repository's listing, once a month) and the names of the
 household's games' pictures; never a file, nor anything else of the household's.
 
-Matching, careful: a picture named as the game's own file (the No-Intro name most sets carry), else one
-whose title is the game's (its file's or titles.json's, cleaned as Juegos shows titles: tags, articles
+Matching, careful: a picture named as the game's own dump, the database's name its fingerprint found
+(kodyfin.gamedats: in that dat's repository first), else its file's (the No-Intro name most sets carry),
+else one whose title is the game's (its file's or titles.json's, cleaned as Juegos shows titles: tags, articles
 and subtitles aside), the version closest to the game's own tags (its regions, no beta or demo unless
 it is one), then Spain's or Europe's, the USA's, Japan's. Nothing that is not that title: no cover
 rather than a wrong game's.
@@ -24,6 +25,7 @@ import json
 import os
 import re
 import time
+from collections import namedtuple
 
 from kodyfin import games
 
@@ -291,43 +293,53 @@ def listing_path(root, repo, kind):
     return os.path.join(folder(root), LISTINGS, "{} {}.txt".format(repo, kind))
 
 
-def due(entry, now):
-    """Whether a game's pictures are to be looked for: never looked, or looked for in vain RETRY_DAYS ago."""
+def due(entry, now, name=""):
+    """Whether a game's pictures are to be looked for: never looked, looked for in vain RETRY_DAYS ago, or
+    in vain before the database named it (name: its dump's, kodyfin.gamedats)."""
     if not entry:
         return True
     if entry.get("box") or entry.get("shot"):
         return False
+    if name and entry.get("by") != name:
+        return True
     return now - entry.get("at", 0) > RETRY_DAYS * 86400
 
 
+# A game whose pictures are due: stem, the name a picture of it would have (its dump's in the database, else
+# its file's); repo, the repository its dat names, looked in first (None: its system's order)
+Wanted = namedtuple("Wanted", "key system stem title repo")
+
+
 def wanted(index, state, installed=lambda core: True, now=None):
-    """[(game key, system key, file stem, title)] whose pictures are due, in the order Juegos lists them:
-    the index's games, then the games that are a core of their own (with their core in)."""
+    """[Wanted] whose pictures are due, in the order Juegos lists them: the index's games, then the games
+    that are a core of their own (with their core in)."""
     now = time.time() if now is None else now
     found = []
     for game in (index or {}).get("games", []):
-        key, system = game.get("key"), game.get("system")
-        if not key or system not in REPOS or not due(state.get(key), now):
+        key, system, name = game.get("key"), game.get("system"), game.get("name") or ""
+        if not key or system not in REPOS or not due(state.get(key), now, name):
             continue
-        stem = games.stem_of(os.path.basename(game.get("path") or ""))
+        stem = name or games.stem_of(os.path.basename(game.get("path") or ""))
         if system == "arcade":
             arcade = games.arcade_sets().get(stem.lower())
             stem = arcade.description if arcade else stem  # libretro names arcade pictures by their DAT's title
-        found.append((key, system, stem, game.get("title") or ""))
+        found.append(Wanted(key, system, stem, game.get("title") or "", game.get("dat") or None))
     for core, repo in STANDALONE_REPOS.items():
         key = "standalone:" + core
         title = next((entry.title for entry in games.STANDALONE if entry.core == core), "")
         if installed(core) and due(state.get(key), now):
-            found.append((key, "standalone", title, title))
+            found.append(Wanted(key, "standalone", title, title, None))
     return found
 
 
-def repos_for(key, system_key):
-    """The libretro repositories a game's pictures may be in, in order."""
+def repos_for(key, system_key, first=None):
+    """The libretro repositories a game's pictures may be in, in order (first, the one its dat names,
+    before the others)."""
     if system_key == "standalone":
         core = key.split(":", 1)[1]
         return (STANDALONE_REPOS[core],) if core in STANDALONE_REPOS else ()
-    return REPOS.get(system_key, ())
+    repos = REPOS.get(system_key, ())
+    return (first,) + tuple(repo for repo in repos if repo != first) if first in repos else repos
 
 
 # ----- fetching ---------------------------------------------------------------------------------------------
@@ -423,21 +435,22 @@ class Fetcher(object):
             name = os.path.basename(target)[:-4]
         return None
 
-    def find(self, key, system, stem, title):
+    def find(self, key, system, stem, title, repo=None):
         """(repo, name) of a game's pictures: its box's name, else a shot's or a title screen's (a game
-        libretro has no box of); None when no repository of its system has a picture of it."""
-        for repo in repos_for(key, system):
+        libretro has no box of); None when no repository of its system has a picture of it. repo: the
+        one its dat names, looked in first."""
+        for repo in repos_for(key, system, repo):
             for kind in ("box", "snap", "title"):
                 name = best(self.listing(repo, kind), stem, title)
                 if name:
                     return repo, name
         return None
 
-    def game(self, key, system, stem, title):
-        """Look for a game's pictures and keep them: covers.json's entry for it."""
+    def game(self, key, system, stem, title, repo=None):
+        """Look for a game's pictures and keep them: covers.json's entry for it (by: the name looked by)."""
         from kodyfin import pngscale
-        entry = {"at": int(self.now()), "name": "", "box": False, "shot": False, "hero": False}
-        found = self.find(key, system, stem, title)
+        entry = {"at": int(self.now()), "name": "", "box": False, "shot": False, "hero": False, "by": stem}
+        found = self.find(key, system, stem, title, repo)
         if not found:
             self.log("{}: no pictures".format(key))
             return entry
