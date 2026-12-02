@@ -491,12 +491,16 @@ class ServerIndex(object):
         return self.db.execute("SELECT id, library, type, title, year, tmdb, added, is4k, grp, genres, rating "
                                "FROM items")
 
-    def grid_copies(self, item_type, library=None, raw_genres=None):
+    def grid_copies(self, item_type, library=None, raw_genres=None, every=False):
         """The copies a grid is made of (kodyfin.grid.titles): rows of (id, library, is4k, added,
         title, year, rating, group, genres) for every film (item_type "Movie") or series of one
         library, or with raw_genres (the server's names of one genre) every copy, in any library,
-        of the titles a copy of which has one of them."""
+        of the titles a copy of which has one of them; every: every copy of that type in every library
+        (the rail's Películas and Series, one grid of all of them)."""
         columns = "SELECT id, library, is4k, added, title, year, rating, grp, genres FROM items "
+        if every:  # nearly every row: a scan reads them faster than items_tmdb's lookups (21 ms to 28 on the PC)
+            return self.db.execute(columns.replace("FROM items", "FROM items NOT INDEXED") + "WHERE type = ?",
+                                   (item_type,)).fetchall()
         if library is not None:
             return self.db.execute(columns + "WHERE library = ? AND type = ?", (library, item_type)).fetchall()
         marks = [mark for mark in (genre_text([name]) for name in raw_genres or ()) if mark]
