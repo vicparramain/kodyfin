@@ -40,6 +40,7 @@
         <include content="Rise"><param name="offset" value="0,-460"/><param name="condition" value="Control.HasFocus(810) + $EXP[PageHasSaga]"/></include>
         <include content="PagePictures">
           <param name="shown" value="$EXP[MoviePageOn]"/>
+          <param name="skeleton" value="$EXP[MovieSkeleton]"/>
           <param name="height" value="820"/>
           <param name="scrim_top" value="380"/>
           <param name="scrim_height" value="440"/>
@@ -48,9 +49,38 @@
         </include>
       </control>
     </control>
+    <!-- Its title and plot: the card's from the moment the window opens (the skeleton, Includes.xml's
+         PageOpening), the page's once it is current, in one group shown throughout, so they fade in once
+         and the listing's frame changes nothing (the same text in the same controls) -->
+    <control type="group">
+      <visible>$EXP[MoviePageOn] | $EXP[MovieSkeleton]</visible>
+      <include>SkeletonIn</include>
+      <include>PageClose</include>
+      <include content="Rise"><param name="offset" value="0,-430"/><param name="condition" value="Control.HasFocus(805) | Control.HasFocus(810)"/></include>
+      <control type="group">
+        <include content="Rise"><param name="offset" value="0,-460"/><param name="condition" value="Control.HasFocus(810) + $EXP[PageHasSaga]"/></include>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
+          <include content="PageTitle">
+            <param name="top" value="106"/>
+            <param name="medium_top" value="134"/>
+            <param name="small_top" value="152"/>
+          </include>
+          <control type="textbox">
+            <left>168</left>
+            <top>278</top>
+            <width>860</width>
+            <height>120</height>
+            <font>body</font>
+            <textcolor>body</textcolor>
+            <label>$VAR[MoviePlotText]</label>
+          </control>
+        </control>
+      </control>
+    </control>
     <control type="group">
       <visible>$EXP[MoviePageOn]</visible>
-      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="0" end="100" time="150">Visible</animation>
       <include>PageClose</include>
       <!-- The saga (mockup 87) and Más como esta sit below the fold: the page rises while one has
            focus, a second step for Más como esta under the saga (nested, so going from one to the
@@ -62,23 +92,9 @@
       <!-- The hero's text fades as the page rises, so no line is left cut at the top -->
       <control type="group">
         <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(805) | Control.HasFocus(810)">Conditional</animation>
-        <include content="PageTitle">
-          <param name="top" value="106"/>
-          <param name="medium_top" value="134"/>
-          <param name="small_top" value="152"/>
-        </include>
         <include content="PageMeta">
           <param name="top" value="231"/>
         </include>
-        <control type="textbox">
-          <left>168</left>
-          <top>278</top>
-          <width>860</width>
-          <height>120</height>
-          <font>body</font>
-          <textcolor>body</textcolor>
-          <label>$INFO[Container.Property(kodyfin.plot)]</label>
-        </control>
         <control type="label">
           <left>168</left>
           <top>414</top>
@@ -340,6 +356,7 @@
         <include content="Rise"><param name="offset" value="0,-318"/><param name="condition" value="Control.HasFocus(811)"/></include>
         <include content="PagePictures">
           <param name="shown" value="$EXP[SeriesPageOn]"/>
+          <param name="skeleton" value="$EXP[SeriesSkeleton]"/>
           <param name="height" value="760"/>
           <param name="scrim_top" value="300"/>
           <param name="scrim_height" value="460"/>
@@ -348,9 +365,28 @@
         </include>
       </control>
     </control>
+    <!-- Its title: the card's from the moment the window opens (the skeleton), the page's once it is
+         current, shown throughout. Its plot comes with the page: fitted to two lines, the card's to three. -->
+    <control type="group">
+      <visible>$EXP[SeriesPageOn] | $EXP[SeriesSkeleton]</visible>
+      <include>SkeletonIn</include>
+      <include>PageClose</include>
+      <include content="Rise"><param name="offset" value="0,-440"/><param name="condition" value="Control.HasFocus(801) | Control.HasFocus(811)"/></include>
+      <control type="group">
+        <include content="Rise"><param name="offset" value="0,-318"/><param name="condition" value="Control.HasFocus(811)"/></include>
+        <control type="group">
+          <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(811)">Conditional</animation>
+          <include content="PageTitle">
+            <param name="top" value="86"/>
+            <param name="medium_top" value="114"/>
+            <param name="small_top" value="132"/>
+          </include>
+        </control>
+      </control>
+    </control>
     <control type="group">
       <visible>$EXP[SeriesPageOn]</visible>
-      <animation effect="fade" start="0" end="100" time="200">Visible</animation>
+      <animation effect="fade" start="0" end="100" time="150">Visible</animation>
       <include>PageClose</include>
       <!-- Reparto and Más como esta sit below the fold: the page rises while they have focus, a
            second step for Más como esta (nested, so going from one to the other only moves on) -->
@@ -362,11 +398,6 @@
              the top -->
         <control type="group">
           <animation effect="fade" start="100" end="0" time="240" condition="Control.HasFocus(811)">Conditional</animation>
-          <include content="PageTitle">
-            <param name="top" value="86"/>
-            <param name="medium_top" value="114"/>
-            <param name="small_top" value="132"/>
-          </include>
           <include content="PageMeta">
             <param name="top" value="211"/>
           </include>
