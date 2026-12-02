@@ -30,6 +30,8 @@
   <include file="CarouselIncludes.xml"/>
   <!-- Ponme al día and ¿Qué me he perdido? (mockups 115 to 118) -->
   <include file="RecapIncludes.xml"/>
+  <!-- Plan de maratón: the series page's button -->
+  <include file="PlanIncludes.xml"/>
   <!-- Kodi's start-up picture handing over to Inicio (mockups 133 to 135) -->
   <include file="StartupIncludes.xml"/>
   <!-- Inicio's Aplicaciones: the apps' tiles under the carousel (boards L21 to L28) -->
@@ -2507,6 +2509,9 @@
       <!-- Ponme al día (mockup 115, RecapIncludes.xml): $PARAM[id]89, and 99 round, as a place's
            labelled ids are its own and one digit, and its round ones start with 9 -->
       <include content="PageRecapSlot"><param name="id" value="$PARAM[id]89"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
+      <!-- Plan de maratón (PlanIncludes.xml): $PARAM[id]88, and 988 round -->
+      <include content="PagePlanSlot"><param name="id" value="$PARAM[id]88"/><param name="n" value="$PARAM[n]"/><param name="show" value="![$PARAM[round]]"/></include>
+      <include content="PageRoundPlan"><param name="id" value="$PARAM[id]988"/><param name="n" value="$PARAM[n]"/><param name="show" value="$PARAM[round]"/></include>
       <!-- A full row (mockup 37): the same buttons, round, ids $PARAM[id]91 to 98 -->
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]91"/><param name="n" value="$PARAM[n]"/><param name="icon" value="play"/><param name="show" value="$PARAM[round]"/></include>
       <include content="PageRoundSlot"><param name="id" value="$PARAM[id]92"/><param name="n" value="$PARAM[n]"/><param name="icon" value="restart"/><param name="show" value="$PARAM[round]"/></include>
@@ -2612,6 +2617,8 @@
   <variable name="PageRoundName">
     <value condition="String.EndsWith(System.CurrentControlId,95) + $EXP[PageSeen]">$INFO[Container.Property(kodyfin.unseenname)]</value>
     <value condition="String.EndsWith(System.CurrentControlId,95)">$INFO[Container.Property(kodyfin.seenname)]</value>
+    <value condition="String.EndsWith(System.CurrentControlId,988) + $EXP[PagePlanOn]">$INFO[Container.Property(kodyfin.planonname)]</value>
+    <value condition="String.EndsWith(System.CurrentControlId,988)">$INFO[Container.Property(kodyfin.planname)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80209) | String.StartsWith(System.CurrentControlId,81209)">$INFO[Container.Property(kodyfin.b2name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80309) | String.StartsWith(System.CurrentControlId,81309)">$INFO[Container.Property(kodyfin.b3name)]</value>
     <value condition="String.StartsWith(System.CurrentControlId,80409) | String.StartsWith(System.CurrentControlId,81409)">$INFO[Container.Property(kodyfin.b4name)]</value>
@@ -3296,6 +3303,7 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/heart-focus.png</texturefocus><texturenofocus>buttons/heart-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/heartfull-focus.png</texturefocus><texturenofocus>buttons/heartfull-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/more-focus.png</texturefocus><texturenofocus>buttons/more-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/plan-focus.png</texturefocus><texturenofocus>buttons/plan-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/play-focus.png</texturefocus><texturenofocus>buttons/play-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/rate-focus.png</texturefocus><texturenofocus>buttons/rate-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/ratedown-focus.png</texturefocus><texturenofocus>buttons/ratedown-nofocus.png</texturenofocus></control>
@@ -3310,6 +3318,7 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-love-focus.png</texturefocus><texturenofocus>buttons/round-love-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-lovepicked-focus.png</texturefocus><texturenofocus>buttons/round-lovepicked-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-more-focus.png</texturefocus><texturenofocus>buttons/round-more-nofocus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-plan-focus.png</texturefocus><texturenofocus>buttons/round-plan-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-play-focus.png</texturefocus><texturenofocus>buttons/round-play-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-rate-focus.png</texturefocus><texturenofocus>buttons/round-rate-nofocus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>buttons/round-ratedown-focus.png</texturefocus><texturenofocus>buttons/round-ratedown-nofocus.png</texturenofocus></control>
@@ -3348,7 +3357,8 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>grid/bar.png</texturefocus><texturenofocus>light/buttons/heart-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/heart-nofocus.png</texturefocus><texturenofocus>light/buttons/heartfull-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/heartfull-nofocus.png</texturefocus><texturenofocus>light/buttons/more-focus.png</texturenofocus></control>
-      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/more-nofocus.png</texturefocus><texturenofocus>light/buttons/play-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/more-nofocus.png</texturefocus><texturenofocus>light/buttons/plan-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/plan-nofocus.png</texturefocus><texturenofocus>light/buttons/play-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/play-nofocus.png</texturefocus><texturenofocus>light/buttons/rate-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/rate-nofocus.png</texturefocus><texturenofocus>light/buttons/ratedown-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/ratedown-nofocus.png</texturefocus><texturenofocus>light/buttons/ratelove-focus.png</texturenofocus></control>
@@ -3362,7 +3372,8 @@
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-heartfull-nofocus.png</texturefocus><texturenofocus>light/buttons/round-love-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-love-nofocus.png</texturefocus><texturenofocus>light/buttons/round-lovepicked-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-lovepicked-nofocus.png</texturefocus><texturenofocus>light/buttons/round-more-focus.png</texturenofocus></control>
-      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-more-nofocus.png</texturefocus><texturenofocus>light/buttons/round-play-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-more-nofocus.png</texturefocus><texturenofocus>light/buttons/round-plan-focus.png</texturenofocus></control>
+      <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-plan-nofocus.png</texturefocus><texturenofocus>light/buttons/round-play-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-play-nofocus.png</texturefocus><texturenofocus>light/buttons/round-rate-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-rate-nofocus.png</texturefocus><texturenofocus>light/buttons/round-ratedown-focus.png</texturenofocus></control>
       <control type="button"><width>1</width><height>1</height><texturefocus>light/buttons/round-ratedown-nofocus.png</texturefocus><texturenofocus>light/buttons/round-ratelove-focus.png</texturenofocus></control>

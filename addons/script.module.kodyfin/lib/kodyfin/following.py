@@ -217,17 +217,15 @@ class Texts(object):
     more = "New episodes of {first} and {count} more shows"
 
 
-def when_text(day, today, texts):
-    """When a day comes, as Próximamente's line says it: "hoy", "mañana", "el viernes 5" within the
-    week, else "el 12 de diciembre" (and the year when it differs); "" for a day passed."""
+def day_words(day, today, texts):
+    """A day as the UI says it from today on: "hoy", "mañana", "el viernes 5" within the week, else
+    "el 12 de diciembre" (and the year when it differs). Próximamente and Plan de maratón."""
     days = (day - today).days
-    if days < 0:
-        return ""
     if days == 0:
         return texts.today
     if days == 1:
         return texts.tomorrow
-    if days < 7:
+    if 0 < days < 7:
         return texts.weekday.format(weekday=texts.weekdays.split()[day.weekday()], day=day.day)
     if day.year == today.year:
         return texts.date.format(month=texts.months.split()[day.month - 1], day=day.day)
@@ -245,9 +243,10 @@ def upcoming(entry, today, texts):
     moment = parse(nxt[0])
     if not moment:
         return "", ""
-    when = when_text(moment.date(), today, texts)
-    if not when:
+    day = moment.date()
+    if day < today:
         return "", ""
+    when = day_words(day, today, texts)
     season, episode = nxt[1], nxt[2]
     premiere = episode == 1 and isinstance(season, int) and season > 1
     line = (texts.season if premiere else texts.episode).format(when=when)

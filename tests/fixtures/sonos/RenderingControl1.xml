@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- An invented RenderingControl SCPD in the shape a Sonos player serves at /xml/RenderingControl1.xml,
+     cut to what Kodyfin calls and one action besides (tests/test_sonos.py, tools/sonos_probe.py fake) -->
+<scpd xmlns="urn:schemas-upnp-org:service-1-0">
+  <specVersion><major>1</major><minor>0</minor></specVersion>
+  <serviceStateTable>
+    <stateVariable sendEvents="no"><name>A_ARG_TYPE_InstanceID</name><dataType>ui4</dataType></stateVariable>
+    <stateVariable sendEvents="no"><name>A_ARG_TYPE_Channel</name><dataType>string</dataType></stateVariable>
+    <stateVariable sendEvents="no"><name>A_ARG_TYPE_EQType</name><dataType>string</dataType></stateVariable>
+    <stateVariable sendEvents="no"><name>A_ARG_TYPE_EQValue</name><dataType>i2</dataType></stateVariable>
+    <stateVariable sendEvents="no"><name>Volume</name><dataType>ui2</dataType></stateVariable>
+  </serviceStateTable>
+  <actionList>
+    <action>
+      <name>GetVolume</name>
+      <argumentList>
+        <argument><name>InstanceID</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_InstanceID</relatedStateVariable></argument>
+        <argument><name>Channel</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_Channel</relatedStateVariable></argument>
+        <argument><name>CurrentVolume</name><direction>out</direction><relatedStateVariable>Volume</relatedStateVariable></argument>
+      </argumentList>
+    </action>
+    <action>
+      <name>GetEQ</name>
+      <argumentList>
+        <argument><name>InstanceID</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_InstanceID</relatedStateVariable></argument>
+        <argument><name>EQType</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_EQType</relatedStateVariable></argument>
+        <argument><name>CurrentValue</name><direction>out</direction><relatedStateVariable>A_ARG_TYPE_EQValue</relatedStateVariable></argument>
+      </argumentList>
+    </action>
+    <action>
+      <name>SetEQ</name>
+      <argumentList>
+        <argument><name>InstanceID</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_InstanceID</relatedStateVariable></argument>
+        <argument><name>EQType</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_EQType</relatedStateVariable></argument>
+        <argument><name>DesiredValue</name><direction>in</direction><relatedStateVariable>A_ARG_TYPE_EQValue</relatedStateVariable></argument>
+      </argumentList>
+    </action>
+  </actionList>
+</scpd>

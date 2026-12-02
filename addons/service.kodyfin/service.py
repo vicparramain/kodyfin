@@ -111,6 +111,11 @@ publishes Window(Home)'s kodyfin.weather.* from what it keeps, at once at start,
 every half hour while Kodi is in use and idle (the place from the network once a day at most, or the
 city typed in Ajustes), never while the device sleeps nor on Inicio's load.
 
+The soundbar's Modo noche and Mejora de diálogos (resources/lib/sonosservice.py, kodyfin.sonos): the
+Sonos found on the home network (SSDP) and kept, its two values read as the Audio y subtítulos panel
+opens and set from its switches, and Modo noche automático as a film or an episode starts at night, put
+back after it; a thread of its own, one request at a time.
+
 Enviar juegos (resources/lib/sendgamesservice.py, kodyfin.sendgames): a page on the home network where a
 computer or a phone sends game files to Juegos, paired once with a code the dialog Enviar juegos shows
 (ActivateWindow(1135)); the server runs from the first quiet moment once a browser is paired, or from the
@@ -139,7 +144,7 @@ import xbmcvfs
 from kodyfin import diag, filler, freshstart, jellyfin, segmentsources, serverindex, splash
 from resources.lib import (aipass, gamesservice, homeapps, marksservice, prefetcher, railwatch, recaps, traktservice,
                            weatherservice)
-from resources.lib import sendgamesservice
+from resources.lib import sendgamesservice, sonosservice
 from resources.lib.nolock import HOME, each, holds
 from resources.lib.nowplaying import NowPlaying
 
@@ -1126,6 +1131,7 @@ class Monitor(xbmc.Monitor):
         self.marks = None  # the services' marks (resources/lib/marksservice.py)
         self.games = None  # Juegos' intake (resources/lib/gamesservice.py)
         self.sendgames = None  # Enviar juegos: the dialog's open, close and forget (resources/lib/sendgamesservice.py)
+        self.soundbar = None  # the Sonos' switches (resources/lib/sonosservice.py)
         self.woke_at = None
         self.fresh = freshstart.Watch(time.time())
 
@@ -1160,6 +1166,8 @@ class Monitor(xbmc.Monitor):
                 self.games.on_notification(sender, method, data)
             if self.sendgames:
                 self.sendgames.on_notification(sender, method, data)
+            if self.soundbar:
+                self.soundbar.on_notification(sender, method, data)
         except Exception:  # a bug here must not end the service
             log("notification: " + traceback.format_exc(), xbmc.LOGERROR)
 
@@ -1287,6 +1295,10 @@ def main():
     # Enviar juegos: the page for the household's games, from the first quiet moment or the dialog's opening
     monitor.sendgames = sendgamesservice.SendGames(quiet_for=QUIET_FOR)
     monitor.sendgames.start()
+    # The Sonos' Modo noche and Mejora de diálogos: the panel's switches and the night's own
+    soundbar = sonosservice.Soundbar()
+    monitor.soundbar = now.soundbar = soundbar
+    soundbar.start()
     # The service lives as long as Kodi: what it loaded to start (some 25,000 objects) never goes,
     # so the collector need not walk it again at each full collection (holding the GIL the
     # plugin's calls share)
@@ -1372,6 +1384,7 @@ def main():
     live.join(5)  # it looks every second; a stop being sent goes first
     skies.join(5)  # it looks every second for the end; a request under way takes 10 s at most
     sorter.join(5)  # it looks every second for the end; a move is a rename
+    soundbar.stop()  # it looks every second for the end; a request under way takes 1.5 s at most
 
 
 if __name__ == "__main__":
