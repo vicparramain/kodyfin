@@ -804,3 +804,24 @@ msgstr "Se apagará en 1 minuto · OK para seguir viendo"
 msgctxt "#32669"
 msgid "at the end"
 msgstr "al terminar"
+
+# ¿Quién es este? and Buscar una escena (resources/lib/xrayscenes.py)
+msgctxt "#32820"
+msgid "Nobody is named in the last minutes."
+msgstr "No se nombra a nadie en los últimos minutos."
+
+msgctxt "#32821"
+msgid "It isn't in the subtitles."
+msgstr "No aparece en los subtítulos."
+
+msgctxt "#32822"
+msgid "That line isn't in the subtitles. To look for what happens, add a Gemini key in Ajustes › Cuentas."
+msgstr "Esa frase no aparece en los subtítulos. Para buscar por lo que pasa, añade una clave de Gemini en Ajustes › Cuentas."
+
+msgctxt "#32823"
+msgid "later on"
+msgstr "más adelante"
+
+msgctxt "#32824"
+msgid "Asking Gemini…"
+msgstr "Preguntando a Gemini…"
