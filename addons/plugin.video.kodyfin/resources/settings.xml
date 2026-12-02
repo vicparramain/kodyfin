@@ -152,6 +152,18 @@
             <heading>30260</heading>
           </control>
         </setting>
+        <!-- The libraries the rail's Películas and Series leave out of their grid (Ajustes › Inicio) -->
+        <setting id="grid_left_out" type="string" label="30260" help="">
+          <level>0</level>
+          <default></default>
+          <constraints>
+            <allowempty>true</allowempty>
+          </constraints>
+          <visible>false</visible>
+          <control type="edit" format="string">
+            <heading>30260</heading>
+          </control>
+        </setting>
         <setting id="less_motion" type="boolean" label="30260" help="">
           <level>0</level>
           <default>false</default>
