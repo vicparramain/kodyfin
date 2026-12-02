@@ -79,7 +79,7 @@ def mylist_path():
 # focus comes to their icon, under the rail's own rest, and listed at once as they open. Mi lista keeps its
 # page and rows (mylist_queries); a grid of every film or series keeps what it worked out and the posters
 # it fetched (kodyfin.grid's own keeping), which its opening then reuses. Buscar and Ajustes are scripts:
-# nothing to make ahead. A place to come (Anime, Documentales, En directo) adds its icon and its page here.
+# nothing to make ahead. A place to come adds its icon and its page here.
 PLACE_PAGES = {"mylist": (MYLIST_ICON, "page=mylist"), "movies": ("9006", "page=library&kind=movies"),
                "shows": ("9007", "page=library&kind=shows"), "anime": ("9011", "page=library&kind=anime"),
                "docs": ("9012", "page=library&kind=docs"), "games": ("9004", "page=games")}
