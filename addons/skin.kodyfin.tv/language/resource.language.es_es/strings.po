@@ -1668,3 +1668,18 @@ msgstr "Tus juegos, sus partidas y sus carátulas"
 msgctxt "#31910"
 msgid "Ignore a stuck button"
 msgstr "Ignorar un botón atascado"
+
+# Ajustes › Inicio: the libraries the rail's Películas merges, each on or off
+msgctxt "#31977"
+msgid "Libraries in Movies"
+msgstr "Bibliotecas en Películas"
+
+# Ajustes › Inicio: the libraries the rail's Series merges, each on or off
+msgctxt "#31978"
+msgid "Libraries in Series"
+msgstr "Bibliotecas en Series"
+
+# Ajustes › Inicio: under both, a library taken out of them still opens from Bibliotecas
+msgctxt "#31979"
+msgid "Those you take out still open from Libraries"
+msgstr "Las que quites se siguen abriendo desde Bibliotecas"
