@@ -37,6 +37,8 @@ Pages open in Kodi's video window, so Kodi keeps the history and Back works:
   ?page=item&id=..                 a movie or series page; its listed items are the page's buttons
   ?page=library&id=..&t=..         the library grid: every item, a page at a time, with its sort,
                                    filters and letter: &sort=..&unwatched=1&uhd=1&genre=..&at=..
+  ?page=library&kind=movies|shows&t=..  the rail's Películas and Series: the grid of the largest
+                                   library of that kind Bibliotecas shows (rows.rail_library)
   ?page=genre&name=..&kind=movies|shows&t=..  a genre's grid across libraries, the same grid
   ?page=person&tmdb=..[&name=..][&from=<eyebrow>]&t=..  a person (mockup 06), from Reparto and Buscar.
                                    A Reparto person comes with person=<server id> and ci=<place in
@@ -2309,9 +2311,11 @@ def grid_url(pairs):
 
 
 def grid_page(handle, api, params):
-    """The library grid (?page=library&id=..) and the genre grids (?page=genre&name=..&kind=..):
+    """The library grid (?page=library&id=..; the rail's Películas and Series name a kind instead,
+    rows.rail_library picking the library) and the genre grids (?page=genre&name=..&kind=..):
     one poster per title, a bar of pills to sort and filter, and the jump by letter while sorted
-    by title (kodyfin.grid, MyVideoNav.xml).
+    by title (kodyfin.grid, MyVideoNav.xml). A library grid's railplace (its kind) marks Películas
+    or Series on the rail, wherever it was opened from.
 
     The URL says what the grid shows (sort, unwatched, uhd, genre, at): each pill opens its own
     URL, which Kodi keeps in its history, so Back from an item page comes back to it. The titles
@@ -2326,8 +2330,13 @@ def grid_page(handle, api, params):
         kind = params.get("kind") if params.get("kind") in rows.ITEM_TYPES else "movies"
         library, title, scope = None, name, "genre:{}|{}".format(name, kind)
         base = [("page", "genre"), ("name", name), ("kind", kind)]
-    else:
+    elif params.get("id"):
         library = next((lib for lib in rows.libraries(cached_views(api)) if lib.id == params.get("id")), None)
+    else:  # the rail's Películas or Series (?page=library&kind=..): its largest library of that kind
+        from kodyfin import preferences
+        library = rows.rail_library(cached_views(api), params.get("kind"),
+                                    preferences.hidden_ids(ADDON.getSetting("hidden_libraries")), title_counts(api))
+    if not genre_scope:
         if not library:
             return []
         name, kind, title, scope = "", library.kind, library.name, library.id
@@ -2388,6 +2397,8 @@ def grid_page(handle, api, params):
         properties["letters"] = "1"
     if cached.get("genres") is not None:
         properties.update(genre_panel(base, state, cached, localised))
+    if not genre_scope:
+        properties["railplace"] = kind
     if genre_scope:
         # Películas or Series: the same genre among the other kind's titles, in its own sort
         properties["genrepage"] = name
@@ -3287,7 +3298,8 @@ def build(params, handle):
     needs = {"cast": "id", "similar": "id", "seasons": "id", "episodes": "season", "library": "id",
              "person": "key", "mylist": "kind"}
     # A person page checks its own (tmdb or name); Mi lista needs nothing
-    page_needs = {"genre": "name", "person": "", "mylist": ""}
+    page_needs = {"genre": "name", "person": "", "mylist": "",
+                  "library": "id" if params.get("id") else "kind"}  # the rail's Películas and Series: a kind
     missing = needs.get(params.get("row")) or (page_needs.get(params["page"], "id") if params.get("page") else None)
     if missing and not params.get(missing):
         api = None
