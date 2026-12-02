@@ -338,7 +338,7 @@ def group_key(system_key, title):
 
 # ----- arcade sets (arcade.tsv.gz, tools/arcade_dat.py) ---------------------------------------------------
 
-ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title label")
+ArcadeSet = namedtuple("ArcadeSet", "name parent bios cores title label description")
 _ARCADE = None
 
 
@@ -354,7 +354,7 @@ def arcade_sets():
                         continue
                     name, parent, bios, cores, description = line.rstrip("\n").split("\t", 4)
                     found[name] = ArcadeSet(name, parent, bios, cores, clean_title(description),
-                                            ", ".join(tags_of(description)) or name)
+                                            ", ".join(tags_of(description)) or name, description)
         except (OSError, ValueError):
             found = {}
         _ARCADE = found
