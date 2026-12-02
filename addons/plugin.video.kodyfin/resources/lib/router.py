@@ -744,7 +744,9 @@ class PlanRow(object):
             return entries
         item.setdefault("Genres", [])
         started = ((item.get("UserData") or {}).get("PlaybackPositionTicks") or 0) > 0
-        return ([rows.Entry(item, not started, "")] + entries)[:LIMIT]
+        # Dated now: among the other services' cards (rows.by_activity) an undated card would come last
+        now = rows.moment(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"))
+        return ([rows.Entry(item, not started, now)] + entries)[:LIMIT]
 
     def lead(self, shown):
         """The row with the other services' cards: the plan's series first all the same."""
