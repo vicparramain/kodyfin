@@ -365,42 +365,39 @@ def query_of(argv):
 PAGE_ROUTE, ROW_ROUTE = ("page", "games"), ("row", "games")
 
 
-def files_stamp(root):
-    """Juegos' page is made of these files: the service's index, the played and favourite marks, the covers'
-    state and the free games' titles. Their times name its kept listing, so any change lists it anew; the rows
-    go by the page's version (v), which their paths carry."""
-    from kodyfin import gamecovers
-    times = []
-    for path in (xbmcvfs.translatePath(INDEX), xbmcvfs.translatePath(PROFILE + PLAYED),
-                 xbmcvfs.translatePath(PROFILE + FAVOURITES), os.path.join(gamecovers.folder(root), gamecovers.STATE),
-                 os.path.join(root, games.META, games.TITLES)):
-        try:
-            times.append(os.stat(path).st_mtime_ns)  # to the nanosecond: a change in the same second counts
-        except OSError:
-            times.append(0)
-    return times
+def made_of(root):
+    """The files Juegos is made of: the service's index, the played and favourite marks, the covers' state and
+    the free games' titles. A kept page or row lists while each has the time it had as it was made
+    (pagecache.verdict), so any change lists them anew; the rows go by the page's version (v) too."""
+    from kodyfin import gamecovers, pagecache
+    return pagecache.files_of([xbmcvfs.translatePath(INDEX), profile_file(PLAYED), profile_file(FAVOURITES),
+                               os.path.join(gamecovers.folder(root), gamecovers.STATE),
+                               os.path.join(root, games.META, games.TITLES)])
 
 
-def kept_name(route, *parts):
-    from kodyfin import pagecache
-    return "{}-{}-{}.bin".format(route[0], route[1], pagecache._digest(json.dumps(parts)))
-
-
-def kept(name, route):
-    """The good kept entry of that name, or None."""
+def kept(params):
+    """(name, its good kept entry or None) of a page's or row's query, named as fastpage finds it (name None:
+    never kept)."""
     from kodyfin import pagecache
     from resources.lib import fastpage
+    found, name = pagecache.route(params), pagecache.key(params)
+    if found is None or name is None:
+        return None, None
     folder = fastpage.folder()
     value = pagecache.load(folder, name)
-    if value is None or tuple(value.get("route") or ()) != route:
-        return None
-    return value if pagecache.verdict(value, fastpage.stamp(), pagecache.epochs(folder)) else None
+    if value is None or tuple(value.get("route") or ()) != found:
+        return name, None
+    return name, (value if pagecache.verdict(value, fastpage.stamp(), pagecache.epochs(folder)) else None)
 
 
-def keep(name, route, query, began, properties, category, items, extra=None):
+def keep(name, route, query, began, properties, category, items, files, extra=None):
+    """Kept for fastpage, which lists it without this module (content: never set, as gamespage lists)."""
+    if name is None:
+        return
     from kodyfin import pagecache
     from resources.lib import fastpage
     value = pagecache.entry(route, query, began, fastpage.stamp(), properties, category, items)
+    value.update({"files": files, "content": False})
     if extra:
         value.update(extra)
     try:
@@ -430,10 +427,6 @@ def listed_line(kind, items, began, made):
     xbmc.log("kodyfin: " + text, xbmc.LOGDEBUG)
 
 
-def page_name(root, how, only_favourites):
-    return kept_name(PAGE_ROUTE, how, only_favourites, files_stamp(root))
-
-
 def page(argv):
     handle = int(argv[1])
     query = query_of(argv)
@@ -443,9 +436,8 @@ def page(argv):
         return row(handle, query, how, only_favourites)
     xbmc.executebuiltin(SCAN)  # what arrived since is sorted, and the page refreshes when it changes
     began = time.perf_counter()
-    root = games.library_root(xbmcvfs.translatePath)
-    name = page_name(root, how, only_favourites)
-    value, made = kept(name, PAGE_ROUTE), None
+    name, value = kept(query)
+    made = None
     if value is None:
         value = make_page(name, how, only_favourites, argv[2].lstrip("?"))
         made = time.perf_counter() - began
@@ -455,10 +447,11 @@ def page(argv):
     listed_line("page", value["items"], began, made)
 
 
-def make_page(name, how, only_favourites, query):
+def make_page(kept_as, how, only_favourites, query):
     """Juegos' page as data, kept under name: its properties (kodyfin.*), its category, its own item and its
     rows' slots (games-rows.json)."""
     began = time.time()
+    files = made_of(games.library_root(xbmcvfs.translatePath))  # before what they hold is read
     string = xbmcaddon.Addon(PLUGIN).getLocalizedString
     juegos = Juegos(how, only_favourites)
     version = juegos.version()
@@ -504,8 +497,9 @@ def make_page(name, how, only_favourites, query):
     rows_note = rows_of(version, systems, continuing, favourites)
     value = {"route": list(PAGE_ROUTE), "properties": {"kodyfin." + key: val for key, val in properties.items()},
              "category": title, "items": items, "rows": rows_note}
-    keep(name, PAGE_ROUTE, query, began, value["properties"], title, items, {"rows": rows_note, "v": version,
-                                                                              "slots": len(systems)})
+    keep(kept_as, PAGE_ROUTE, query, began, value["properties"], title, items, files,
+         {"rows": rows_note, "v": version, "slots": len(systems), "then": SCAN,
+          "writes": [[profile_file(ROWS), json.dumps(rows_note, ensure_ascii=False)]]})
     log("listed {} games from {} ({} rows)".format(count, juegos.root, len(systems)))
     return value
 
@@ -539,14 +533,13 @@ def row(handle, query, how, only_favourites):
     """One of the page's rows: continue (Seguir jugando), favourites, or system with n, its slot. Kept by
     the page's version (v), which its path carries: listed again at once while that version stands."""
     began = time.perf_counter()
-    version, which = query.get("v", ""), query.get("row")
-    name = kept_name(ROW_ROUTE, which, query.get("n", ""), how, only_favourites, version)
-    value, made = kept(name, ROW_ROUTE) if version else None, None
+    name, value = kept(query)
+    made = None
     if value is None:
+        made_at, files = time.time(), made_of(games.library_root(xbmcvfs.translatePath))
         items = make_row(query, how, only_favourites)
         made = time.perf_counter() - began
-        if version:
-            keep(name, ROW_ROUTE, urllib.parse.urlencode(query), time.time(), {}, "", items)
+        keep(name, ROW_ROUTE, urllib.parse.urlencode(query), made_at, {}, "", items, files)
         value = {"items": items}
     xbmcplugin.addSortMethod(handle, xbmcplugin.SORT_METHOD_NONE)
     from resources.lib import fastpage
@@ -575,26 +568,38 @@ def make_row(query, how, only_favourites):
     return [entry.data(address, folder) for address, entry, folder in listed]
 
 
-def prefetch():
-    """Juegos made ahead (its rail icon's dwell, or the service after an intake or a game): its page for the
-    default sort and its rows, kept, unless kept already."""
+def prefetch(marker=None, wanted=lambda: True):
+    """Juegos made ahead (its rail icon's rest, or the service after an intake or a game): its page as the rail
+    opens it and its rows, kept, unless kept already. marker: pagecache.making's while the page is made (an
+    opening meanwhile waits for it); wanted: whether to go on to the next row (the focus still on the icon)."""
+    from kodyfin import pagecache
+    from resources.lib import fastpage
     how = games.SORTS[0]
-    root = games.library_root(xbmcvfs.translatePath)
-    name = page_name(root, how, False)
-    value = kept(name, PAGE_ROUTE) or make_page(name, how, False, "page=games")
+    name, value = kept({"page": "games"})
+    if value is None:
+        if marker:
+            pagecache.making(fastpage.folder(), marker)
+        try:
+            value = make_page(name, how, False, "page=games")
+        finally:
+            if marker:
+                pagecache.made(fastpage.folder(), marker)
     version = value.get("v") or (value.get("rows") or {}).get("v", "")
     if not version:
         return
-    wanted = [("continue", "")] * bool((value.get("rows") or {}).get("continue")) + \
+    rows = [("continue", "")] * bool((value.get("rows") or {}).get("continue")) + \
         [("favourites", "")] * bool((value.get("rows") or {}).get("favourites")) + \
         [("system", str(slot)) for slot in range(value.get("slots", len((value.get("rows") or {}).get("slots") or ())))]
-    for which, slot in wanted:
-        query = {"page": "games", "row": which, "sort": how, "v": version}
+    for which, slot in rows:
+        if not wanted():
+            return
+        query = {"page": "games", "sort": how, "v": version, "row": which}
         if slot:
             query["n"] = slot
-        name = kept_name(ROW_ROUTE, which, slot, how, False, version)
-        if kept(name, ROW_ROUTE) is None:
-            keep(name, ROW_ROUTE, urllib.parse.urlencode(query), time.time(), {}, "", make_row(query, how, False))
+        name, value = kept(query)
+        if value is None:
+            made_at, files = time.time(), made_of(games.library_root(xbmcvfs.translatePath))
+            keep(name, ROW_ROUTE, urllib.parse.urlencode(query), made_at, {}, "", make_row(query, how, False), files)
 
 
 def service_file(name):
