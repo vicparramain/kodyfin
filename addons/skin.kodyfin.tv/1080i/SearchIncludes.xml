@@ -7,7 +7,7 @@
 <includes>
   <!-- Where Right from the rail has nothing to go back to (script-kodyfin-search.xml's 9900): no
        key or row named, or a row that has lost its titles since -->
-  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),870) + Integer.IsEqual(Container(870).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),871) + Integer.IsEqual(Container(871).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),851) + Integer.IsEqual(Container(851).NumItems,0)]</expression>
+  <expression name="SearchBarFromGone">String.IsEmpty(Window.Property(kodyfin.search.barfrom)) | [String.IsEqual(Window.Property(kodyfin.search.barfrom),890) + Integer.IsEqual(Container(890).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),840) + Integer.IsEqual(Container(840).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),870) + Integer.IsEqual(Container(870).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),871) + Integer.IsEqual(Container(871).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),850) + Integer.IsEqual(Container(850).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),810) + Integer.IsEqual(Container(810).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),820) + Integer.IsEqual(Container(820).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),830) + Integer.IsEqual(Container(830).NumItems,0)] | [String.IsEqual(Window.Property(kodyfin.search.barfrom),851) + Integer.IsEqual(Container(851).NumItems,0)]</expression>
 
   <!-- A result row holds titles (Python fills them); an AI row takes its room while its placeholders
        show too (searchwindow.py sets kodyfin.search.aibusy to the row's place: first or after) -->
@@ -44,6 +44,9 @@
   <!-- Where the focus goes back to the keyboard: the key it left (kodyfin.search.key, which the
        window sets as each key takes the focus: Kodi runs no onfocus of an edit), else "a" -->
   <expression name="SearchKeyGone">String.IsEmpty(Window.Property(kodyfin.search.key))</expression>
+  <!-- Left from a row: back to the suggestion the results were entered from (kodyfin.search.from, which
+       the window sets as the suggestions or a key take the focus), while there is one -->
+  <expression name="SearchLeftToSuggestions">String.IsEqual(Window.Property(kodyfin.search.from),890) + Integer.IsGreater(Container(890).NumItems,0)</expression>
 
   <!-- A key's letter in its two colours, at rest and focused, on the letters or the 123 page -->
   <include name="SearchKeyText">
@@ -348,6 +351,144 @@
         </control>
       </control>
     </definition>
+  </include>
+
+  <!-- The suggestions under the keys (890, kodyfin.suggest): a line each, Inter Medium 24 in the body colour;
+       the focused one a white pill of the keys' shape and width with its text dark in SemiBold, as the item
+       menus' rows; "Persona" or "Género" at the right of a person's and a genre's (ListItem.Property(note)),
+       whose name then stops short of it. Kodi draws an unfocused list's current line with the focused
+       layout: the pill only while the column has the focus. Written out whole, no include inside. -->
+  <include name="SuggestionLayouts">
+    <itemlayout width="496" height="56">
+      <control type="label">
+        <left>20</left>
+        <top>4</top>
+        <width>456</width>
+        <height>48</height>
+        <aligny>center</aligny>
+        <scroll>false</scroll>
+        <font>label</font>
+        <textcolor>body</textcolor>
+        <label>$INFO[ListItem.Label]</label>
+        <visible>String.IsEmpty(ListItem.Property(note))</visible>
+      </control>
+      <control type="group">
+        <visible>!String.IsEmpty(ListItem.Property(note))</visible>
+        <control type="label">
+          <left>20</left>
+          <top>4</top>
+          <width>340</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>label</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+        </control>
+        <control type="label">
+          <left>20</left>
+          <top>4</top>
+          <width>456</width>
+          <height>48</height>
+          <align>right</align>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>hint</font>
+          <textcolor>quiet</textcolor>
+          <label>$INFO[ListItem.Property(note)]</label>
+        </control>
+      </control>
+    </itemlayout>
+    <focusedlayout width="496" height="56">
+      <control type="group">
+        <visible>Control.HasFocus(890)</visible>
+        <control type="image">
+          <top>4</top>
+          <width>496</width>
+          <height>48</height>
+          <texture border="14" colordiffuse="text">shapes/r12.png</texture>
+        </control>
+        <control type="label">
+          <left>20</left>
+          <top>4</top>
+          <width>456</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>button</font>
+          <textcolor>ink</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>String.IsEmpty(ListItem.Property(note))</visible>
+        </control>
+        <control type="group">
+          <visible>!String.IsEmpty(ListItem.Property(note))</visible>
+          <control type="label">
+            <left>20</left>
+            <top>4</top>
+            <width>340</width>
+            <height>48</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>button</font>
+            <textcolor>ink</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>20</left>
+            <top>4</top>
+            <width>456</width>
+            <height>48</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>hint</font>
+            <textcolor>inksub</textcolor>
+            <label>$INFO[ListItem.Property(note)]</label>
+          </control>
+        </control>
+      </control>
+      <control type="group">
+        <visible>!Control.HasFocus(890)</visible>
+        <control type="label">
+          <left>20</left>
+          <top>4</top>
+          <width>456</width>
+          <height>48</height>
+          <aligny>center</aligny>
+          <scroll>false</scroll>
+          <font>label</font>
+          <textcolor>body</textcolor>
+          <label>$INFO[ListItem.Label]</label>
+          <visible>String.IsEmpty(ListItem.Property(note))</visible>
+        </control>
+        <control type="group">
+          <visible>!String.IsEmpty(ListItem.Property(note))</visible>
+          <control type="label">
+            <left>20</left>
+            <top>4</top>
+            <width>340</width>
+            <height>48</height>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>label</font>
+            <textcolor>body</textcolor>
+            <label>$INFO[ListItem.Label]</label>
+          </control>
+          <control type="label">
+            <left>20</left>
+            <top>4</top>
+            <width>456</width>
+            <height>48</height>
+            <align>right</align>
+            <aligny>center</aligny>
+            <scroll>false</scroll>
+            <font>hint</font>
+            <textcolor>quiet</textcolor>
+            <label>$INFO[ListItem.Property(note)]</label>
+          </control>
+        </control>
+      </control>
+    </focusedlayout>
   </include>
 
   <!-- Five placeholder cards where an AI row's posters will be, while Gemini is asked (mockup 16) -->
