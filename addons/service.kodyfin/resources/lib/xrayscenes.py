@@ -34,6 +34,7 @@ BUCKET = 15  # seconds: a press within them asks nothing again
 KEYBOARD_GONE = 40  # looks, 50 ms apart, for the keyboard dialog to go before the first moment takes the focus
 # The line of a moment (XrayIncludes.xml's rows): Inter 26 in the row's 616 px, one line
 MOMENT_LINE = ("inter-regular", 26, 612)
+REQUEST_WIDTH = 652  # the request, in quotes over the moments: Inter 26 in the panel's 656 px
 
 # Our strings (resources/language)
 NOBODY, NOT_FOUND, NOT_FOUND_NO_KEY, LATER, ASKING = 32820, 32821, 32822, 32823, 32824
@@ -86,8 +87,8 @@ class XrayScenes(object):
     def xray(self):
         playing, position = self.recaps.playing, self.position()
         r.publish("kodyfin.xray.", dict(rows(xray.SHOWN, XRAY_ROWS), note="", ai="", message="",
-                                             span=r.string(r.UP_TO_MINUTE).format(minute=int(position // 60)),
-                                             state="loading"))
+                                        span=r.string(r.UP_TO_MINUTE).format(minute=int(position // 60)),
+                                        state="loading"))
         threading.Thread(target=self.tell_xray, args=(playing, position), name="kodyfin-xray", daemon=True).start()
 
     def xray_message(self, text):
@@ -169,7 +170,7 @@ class XrayScenes(object):
                            (place, "photo"): photo, (place, "initials"): pages.initials(entry.character),
                            (place, "tone"): present.tone(person), (place, "text"): text})
         r.publish("kodyfin.xray.", dict(rows(xray.SHOWN, XRAY_ROWS, values), message="", note=note,
-                                             ai="1" if texts else "", state="ready"))
+                                        ai="1" if texts else "", state="ready"))
 
     # ----- Buscar una escena ----------------------------------------------------------------------
 
@@ -179,8 +180,11 @@ class XrayScenes(object):
         if not request:
             return
         self.found = []
-        r.publish("kodyfin.scene.", dict(rows(scenes.SHOWN, SCENE_ROWS), ai="", message="",
-                                              shown="«{}»".format(request), state="loading"))
+        from kodyfin import fit
+        font, size, _ = MOMENT_LINE
+        shown = fit.first_fitting(["«{}»".format(request)], font, size, REQUEST_WIDTH)
+        r.publish("kodyfin.scene.", dict(rows(scenes.SHOWN, SCENE_ROWS), ai="", message="", shown=shown,
+                                         state="loading"))
         threading.Thread(target=self.find, args=(playing, request, position), name="kodyfin-scene", daemon=True).start()
 
     def scene_message(self, text):
@@ -229,7 +233,7 @@ class XrayScenes(object):
             values[(place, "time")] = "{} · {}".format(clock, later) if moment.ahead else clock
         self.found = found[:scenes.SHOWN]
         r.publish("kodyfin.scene.", dict(rows(scenes.SHOWN, SCENE_ROWS, values), message="",
-                                              ai="1" if asked else "", state="ready"))
+                                         ai="1" if asked else "", state="ready"))
         # The first moment takes the focus while the panel still waits on its busy dots, once the keyboard has
         # gone: a SetFocus while a dialog closes can go to it and be lost (a short wait, after a press only)
         monitor = xbmc.Monitor()
