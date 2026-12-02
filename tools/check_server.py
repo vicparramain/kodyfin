@@ -1,7 +1,7 @@
 """Check the Jellyfin server and TMDb against what kodyfin relies on.
 
 Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi local_copy.json]
-                                    [--trakt-openapi local_copy.json] [--trakt-live]
+                                    [--trakt-openapi local_copy.json] [--trakt-live] [--games]
 
 1. Every endpoint, query parameter, enum value and response field we use,
    checked against the server's own OpenAPI document. Add an endpoint to
@@ -30,6 +30,10 @@ Usage: python tools/check_server.py [--openapi local_copy.json] [--tmdb-openapi 
    parameters and variables kodyfin asks for and the answer's fields it reads, then one live call
    each for a public place (Madrid); and GeoJS, which publishes no document, by one live call whose
    fields are checked and never printed: its answer is this computer's place.
+8. Juegos' names (kodyfin.gamedats): every dat of libretro-database a listed system's games are looked
+   up in, on GitHub's raw files, answers; one is read whole as the TV reads it (gzip, its CRCs and names
+   parsed) and asked again with its ETag, which must answer 304. --games runs this part alone (no
+   Jellyfin server, nor .env, needed).
 
 Read-only: it only sends GET requests, but for --trakt-live's device code, which changes nothing.
 Secrets are never printed, nor request URLs, nor the place GeoJS gives.
@@ -46,7 +50,7 @@ from pathlib import Path
 from devenv import REPO, Jellyfin, read_env
 
 sys.path.insert(0, str(REPO / "addons" / "script.module.kodyfin" / "lib"))
-from kodyfin import tmdb, weather  # noqa: E402
+from kodyfin import gamedats, tmdb, weather  # noqa: E402
 
 # (purpose, method, path, query parameters we send)
 ENDPOINTS = [
@@ -896,13 +900,77 @@ def check_anime_list():
     return 1 if missing or not rows else 0
 
 
+# The dat read whole: a cartridge system's, about 290 KB as GitHub sends it
+GAME_DAT = (gamedats.NO_INTRO, "Nintendo - Game Boy Advance")
+
+
+def check_game_dats():
+    """Every dat kodyfin.gamedats may ask for answers (HEAD, nothing read); one is read whole and parsed as
+    the TV does, then asked with its ETag."""
+    import gzip
+    problems = 0
+    dats = sorted({entry for entries in gamedats.DATS.values() for entry in entries})
+    for folder, name in dats:
+        request = urllib.request.Request(gamedats.url_of(folder, name), method="HEAD",
+                                         headers={"User-Agent": "kodyfin-dev"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                status = response.status
+        except urllib.error.HTTPError as error:
+            status = error.code
+        except (urllib.error.URLError, OSError) as error:
+            status = str(error)
+        if status != 200:
+            problems += 1
+            print(f"  WARN    {folder}/{name}.dat answers {status}")
+    print(f"  {'ok' if not problems else 'WARN':7} {len(dats) - problems} of {len(dats)} dats answer "
+          f"({', '.join(sorted({folder for folder, _ in dats}))})")
+    url = gamedats.url_of(*GAME_DAT)
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "kodyfin-dev", "Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            body, etag = response.read(), response.headers.get("ETag", "")
+            if response.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+        table = gamedats.parse_dat(body.decode("utf-8", "replace"), GAME_DAT[0])
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        print(f"  WARN    {GAME_DAT[1]}'s dat not read ({error})")
+        return problems + 1
+    named = sum(1 for name in table.values() if name and "(" in name)
+    good = len(table) > 1000 and named > len(table) * 0.9
+    print(f"  {'ok' if good else 'WARN':7} {GAME_DAT[1]}: {len(body) // 1024} KB, {len(table)} dumps by CRC, "
+          f"{named} named with their tags")
+    problems += 0 if good else 1
+    if not etag:
+        print("  WARN    no ETag: each week's ask would read the whole dat again")
+        return problems + 1
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "kodyfin-dev", "Accept-Encoding": "gzip",
+                                                       "If-None-Match": etag})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            status = response.status
+    except urllib.error.HTTPError as error:
+        status = error.code
+    except (urllib.error.URLError, OSError) as error:
+        status = str(error)
+    print(f"  {'ok' if status == 304 else 'WARN':7} asked again with its ETag: {status}")
+    return problems + (0 if status == 304 else 1)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--openapi", help="use a local copy of openapi.json instead of downloading it")
     parser.add_argument("--tmdb-openapi", help="use a local copy of TMDb's API document instead of downloading it")
     parser.add_argument("--trakt-openapi", help="use a local copy of Trakt's API document instead of downloading it")
     parser.add_argument("--trakt-live", action="store_true", help="ask Trakt for one device code (TRAKT_CLIENT_ID)")
+    parser.add_argument("--games", action="store_true", help="only Juegos' dats (libretro-database)")
     args = parser.parse_args()
+
+    if args.games:
+        print("8. Juegos' names (libretro-database)")
+        problems = check_game_dats()
+        print(f"\nProblems: {problems}")
+        sys.exit(1 if problems else 0)
 
     server = Jellyfin()
     info = server.get("/System/Info/Public")
@@ -957,6 +1025,9 @@ def main():
 
     print("\n7. The weather (Open-Meteo, GeoJS)")
     problems += check_weather()
+
+    print("\n8. Juegos' names (libretro-database)")
+    problems += check_game_dats()
 
     print(f"\nProblems: {problems}")
     sys.exit(1 if problems else 0)

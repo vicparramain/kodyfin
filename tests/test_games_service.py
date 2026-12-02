@@ -386,3 +386,63 @@ def test_a_playstation_pads_map_gets_its_consoles_and_mando_its_legend(kodi):
     assert "game.controller.snes" in pad.read_text(encoding="utf-8")
     assert remote.read_text(encoding="utf-8") == REMOTE_MAP
     assert any(line.endswith("pad map: " + pad.name) for line in kodi.logged)
+
+
+def test_a_renamed_game_finds_its_name_and_then_its_pictures(kodi, monkeypatch):
+    """The household's own name for a dump: its CRC finds the database's name while Kodi is idle and nothing
+    plays, the index is made again with it, and its pictures are looked for by that name."""
+    import gzip
+    import zlib
+    from kodyfin import gamecovers, gamedats, pngscale
+    for core in gamecovers.STANDALONE_REPOS:  # only the one game here
+        (kodi.addons / core).rmdir()
+    dump = b"an invented dump of an invented game"
+    write(kodi.root / "Game Boy Advance" / "Mi fontanero.gba", dump)
+    kodi.service.make_index(str(kodi.root))
+    text = ('game (\n\tname "Plumber Quest (Europe)"\n\trom ( name "Plumber Quest (Europe).gba" size 36 crc {:08X} '
+            'md5 00 )\n)\n').format(zlib.crc32(dump))
+    top = json.dumps({"tree": [{"path": "Named_Boxarts", "type": "tree", "sha": "b1"}]}).encode()
+    listing = json.dumps({"tree": [{"path": "Plumber Quest (Europe).png", "type": "blob"}]}).encode()
+    box = pngscale.write(600, 420, 3, [bytes(1800)] * 420)
+    asked = []
+
+    def get(url, headers=None):
+        asked.append(url)
+        if url == gamedats.url_of(gamedats.NO_INTRO, "Nintendo - Game Boy Advance"):
+            return 200, {"content-encoding": "gzip"}, gzip.compress(text.encode())
+        if url.endswith("/git/trees/HEAD"):
+            return 200, {}, top
+        if url.endswith("/git/trees/b1"):
+            return 200, {}, listing
+        if "Named_Boxarts/Plumber%20Quest%20%28Europe%29" in url or "Named_Boxarts/Plumber%20Quest%20(Europe)" in url:
+            return 200, {}, box
+        return 404, {}, b""
+    monkeypatch.setattr(kodi.module, "web_get", get)
+
+    def turn():
+        kodi.clock.pass_(1)
+        if kodi.service.names_due():
+            kodi.service.identify(kodi.monitor)
+        elif kodi.service.covers_due():
+            kodi.service.covers(kodi.monitor)
+
+    kodi.idle = 30
+    turn()
+    assert not asked and not kodi.service.names_due()  # a key half a minute ago
+    kodi.idle, kodi.playing = 200, True
+    turn()
+    assert not asked  # nothing while a video or a game plays
+    kodi.playing = False
+    for _ in range(8):
+        turn()
+    game = kodi.service.index["games"][0]
+    assert game["title"] == "Plumber Quest" and game["key"] == "gba:plumberquest" and game["aka"] == ["gba:mifontanero"]
+    assert json.loads(kodi.index.read_text(encoding="utf-8"))["games"][0]["name"] == "Plumber Quest (Europe)"
+    entry = gamecovers.read_state(str(kodi.root))["gba:plumberquest"]
+    assert entry["box"] and entry["name"] == "Plumber Quest (Europe)"
+    assert asked[0] == gamedats.url_of(gamedats.NO_INTRO, "Nintendo - Game Boy Advance")
+    assert not any("fontanero" in url.lower() for url in asked)  # the household's file name never leaves
+    count = len(asked)
+    for _ in range(3):
+        turn()
+    assert len(asked) == count and not kodi.service.names_due()

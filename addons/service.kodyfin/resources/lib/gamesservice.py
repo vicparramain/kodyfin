@@ -22,6 +22,13 @@ A Nintendo 64 game started on the recompiler (kodyfin.games.core_options) is not
 ends (START_MARK); a note left as the service starts means Kodi went down with that game, which then plays
 on the interpreter (UNSAFE), and the household is told once.
 
+Names (kodyfin.gamedats): each listed game's CRC (a zip's from its directory, any other file hashed a band
+at a time and kept by its path, size and time) looked up in libretro's database, whose dats of the systems
+Juegos holds come from GitHub once (a week later at the soonest, while a game is still unknown), so a file
+the household renamed still shows its official name and finds its pictures. Under the same rules as the
+pictures, and before them: a pause before each request and between CPU steps, stopped by a key, a game,
+a video or a file arriving; the index is made again once every name is in.
+
 Pictures (kodyfin.gamecovers): each listed game's box, shot and title screen from libretro's thumbnails,
 under the background rules: only once nobody has pressed a key for quiet_for seconds and nothing plays,
 one game at a time, a pause before every request and between every band of a picture's rows, stopped by
@@ -47,7 +54,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-from kodyfin import gamecovers, games, lockfree, padmaps, pads
+from kodyfin import gamecovers, gamedats, games, lockfree, padmaps, pads
 from resources.lib.nolock import HOME, each
 
 PROFILE = "special://profile/addon_data/service.kodyfin/"
@@ -132,6 +139,10 @@ class Games(object):
         self.covers_after = 0.0  # monotonic time before which no picture is asked for (GitHub's limit)
         self.covers_new = False  # pictures came since Juegos last listed
         self.cover_tops = {}  # each libretro repository's top tree, asked once a run
+        self.identifier = None  # kodyfin.gamedats' fingerprints, kept across steps (a hash a stop left)
+        self.names_after = 0.0  # monotonic time before which no dat is asked for (GitHub out of reach)
+        self.names_new = False  # names came since the index was made
+        self.names_settled = None  # the index whose every name is in, and until when (monotonic) it holds
         self.game_on = False
         self.game_ended = None  # monotonic time a game ended
         self.pad_at = 0.0
@@ -186,6 +197,8 @@ class Games(object):
                     self.watch_pad(pad_shows)
                 if not self.held() and self.due():
                     self.work(monitor)
+                elif not game_on and not self.held() and self.names_due():
+                    self.identify(monitor)
                 elif not game_on and not self.held() and self.covers_due():
                     self.covers(monitor)
             except Exception:  # a bug here must not end the intake
@@ -365,6 +378,59 @@ class Games(object):
             self.pad_ready = tended.ready
             HOME.setProperty(PAD_READY, tended.ready)
 
+    # ----- names (kodyfin.gamedats) ----------------------------------------------------------------------
+
+    def names_due(self):
+        """Fingerprints are worked out under the pictures' rules, while a listed game still waits for its
+        name (looked at again every EVERY seconds once all are in, for a week-old dat)."""
+        if self.asleep or time.monotonic() < self.names_after or not self.index:
+            return False
+        settled = self.names_settled
+        if settled and settled[0] is self.index and time.monotonic() < settled[1]:
+            return False
+        return xbmc.getGlobalIdleTime() >= self.quiet_for and not xbmc.Player().isPlaying()
+
+    def identify(self, monitor):
+        """One step of the fingerprints; once every name is in, the index is made again with them."""
+        root = games.library_root(xbmcvfs.translatePath)
+
+        def stop():
+            return self.asleep or self.asked.is_set() or xbmc.Player().isPlaying() or \
+                xbmc.getGlobalIdleTime() < self.busy
+
+        def pause():
+            return monitor.waitForAbort(COVERS_PAUSE) or stop()
+
+        def between():
+            return monitor.waitForAbort(self.gap) or stop()
+
+        if self.identifier is None or self.identifier.root != root:
+            self.identifier = gamedats.Identifier(os.path.join(root, games.META), root, web_get, log=log,
+                                                  now=time.time)
+        identifier = self.identifier
+        identifier.pause, identifier.between = pause, between
+        try:
+            busy = identifier.step(gamedats.listed(self.index))
+        except gamedats.Stopped:
+            return  # a key, a game, a video or a file arriving: the next quiet moment takes it up again
+        except gamedats.Unreachable as error:
+            wait = (error.until - time.time()) if error.until else COVERS_BACKOFF
+            self.names_after = time.monotonic() + max(60, min(wait, 6 * 3600))
+            log("names: GitHub {}; again in {} min".format(error, int(max(60, wait) // 60)), xbmc.LOGWARNING)
+            return
+        finally:
+            self.names_new = self.names_new or identifier.named
+            identifier.named = False
+        if busy:
+            return
+        self.names_settled = (self.index, time.monotonic() + EVERY)
+        if self.names_new:
+            self.names_new = False
+            log("names in: the index is made again")
+            if self.make_index(root, force=True):
+                juegos_changed()
+            self.names_settled = (self.index, time.monotonic() + EVERY)
+
     # ----- pictures (kodyfin.gamecovers) ---------------------------------------------------------------
 
     def cover_state(self, root):
@@ -405,10 +471,10 @@ class Games(object):
                 return True
             return self.asleep or xbmc.Player().isPlaying() or xbmc.getGlobalIdleTime() < self.busy
 
-        key, system, stem, title = wanted[0]
+        key = wanted[0].key
         fetcher = gamecovers.Fetcher(root, web_get, pause=pause, log=log, tops=self.cover_tops)
         try:
-            entry = fetcher.game(key, system, stem, title)
+            entry = fetcher.game(*wanted[0])
         except gamecovers.Stopped:
             return  # a key, a game or a video: the next quiet moment takes it up again
         except gamecovers.Unreachable as error:
@@ -582,11 +648,12 @@ def remove(path):
         pass
 
 
-def web_get(url):
-    """(status, headers, body) of a GET for kodyfin.gamecovers: GitHub's API and raw files, one at a time."""
+def web_get(url, headers=None):
+    """(status, headers, body) of a GET for kodyfin.gamecovers and kodyfin.gamedats: GitHub's API and raw
+    files, one at a time; a gzip body comes as it is sent (gamedats unpacks it)."""
     import urllib.error
     import urllib.request
-    request = urllib.request.Request(url, headers={"User-Agent": gamecovers.AGENT})
+    request = urllib.request.Request(url, headers=dict(headers or {}, **{"User-Agent": gamecovers.AGENT}))
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, {key.lower(): value for key, value in response.headers.items()}, response.read()
