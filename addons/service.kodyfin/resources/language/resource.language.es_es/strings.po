@@ -805,6 +805,15 @@ msgctxt "#32669"
 msgid "at the end"
 msgstr "al terminar"
 
+# Ajustes › Reproducción: Modo noche automático (resources/lib/sonosservice.py, kodyfin.sonos)
+msgctxt "#32700"
+msgid "Automatic night mode"
+msgstr "Modo noche automático"
+
+msgctxt "#32701"
+msgid "What you start from 23:00 plays in night mode on the Sonos soundbar"
+msgstr "Lo que empieces desde las 23:00 suena en modo noche en la barra Sonos"
+
 # ¿Quién es este? and Buscar una escena (resources/lib/xrayscenes.py)
 msgctxt "#32820"
 msgid "Nobody is named in the last minutes."
