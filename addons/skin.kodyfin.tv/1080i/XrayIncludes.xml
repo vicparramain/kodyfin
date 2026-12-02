@@ -385,7 +385,8 @@
           <onback>9222</onback>
           <onfocus>SetProperty(kodyfin.osdpanel,1,home)</onfocus>
           <onunfocus>ClearProperty(kodyfin.osdpanel,home)</onunfocus>
-          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.scene.$PARAM[n].line))</visible>
+          <!-- Only the moments of a search that has ended take the focus: Down while one is under way stays -->
+          <visible>!String.IsEmpty(Window(Home).Property(kodyfin.scene.$PARAM[n].line)) + $EXP[SceneReady]</visible>
         </control>
       </control>
     </definition>
