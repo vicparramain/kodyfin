@@ -20,11 +20,6 @@
   <!-- Back from a person page opened from Reparto: Reparto again, on the same person -->
   <onload condition="$EXP[OsdOpensOnCast]">SetFocus(9321,$INFO[Window(Home).Property(kodyfin.osd.castat)],absolute)</onload>
   <onload>ClearProperty(kodyfin.osd.open,home)</onload>
-  <!-- A channel of En directo plays: the strip of channels takes the focus, on the one playing (LiveOsd) -->
-  <onload condition="$EXP[PlayerLive]">SetFocus(9480)</onload>
-  <!-- The strip lists round the channel playing at its next opening (a channel the strip started leaves it
-       where it was while the OSD shows: kodyfin.live.at) -->
-  <onunload condition="$EXP[PlayerLive]">SetProperty(kodyfin.live.at,$INFO[Window(Home).Property(kodyfin.live.key)],home)</onunload>
   <onload>ClearProperty(kodyfin.osd.castat,home)</onload>
   <onunload>ClearProperty(kodyfin.osdpanel,home)</onunload>
   <!-- The Episodios panel shows the season playing again at the next opening -->
@@ -36,8 +31,6 @@
       <!-- While a delay has focus, the OSD fades out round the panel, so the picture shows whole
            and the lips can be judged (mockup 56); it comes back as the focus leaves -->
       <control type="group">
-        <!-- Not over a channel of En directo: its own look (LiveOsd) -->
-        <visible>!$EXP[PlayerLive]</visible>
         <animation effect="fade" start="100" end="0" time="200" condition="Control.HasFocus(9390) | Control.HasFocus(9391)">Conditional</animation>
         <include>PlayerTop</include>
         <include content="PlayerBar"><param name="elapsed" value="$VAR[PlayerSeekElapsed]"/></include>
@@ -222,9 +215,6 @@
         </control>
 
       </control>
-
-      <!-- En directo: the strip of channels, what is on now and next (LiveIncludes.xml) -->
-      <include>LiveOsd</include>
 
       <!-- Side panels, over the rest -->
       <include>OsdTracksPanel</include>
